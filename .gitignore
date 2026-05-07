@@ -1,0 +1,23 @@
+# Agent/session local files
+.codex
+**/.codex
+
+# Python/build/runtime noise
+**/__pycache__/
+*.py[cod]
+.venv/
+**/.venv*/
+node_modules/
+
+# Scraper HTTP caches
+reagraph/.cache/
+react-flow/.cache/
+ogma js/scraped-examples/.cache/
+
+# Generated scrape/export outputs
+# yfiles/output/
+# ogma js/scraped-examples/output/
+# research/raw-exports/
+
+
+ogma js/scraped-examples/.cache/*
