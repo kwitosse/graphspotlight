@@ -12,6 +12,7 @@ import {
 } from '@graphora/interactions'
 import {
   createCircularLayout,
+  createForceLayout,
   layoutsPackageDependencies,
   layoutsPackageName
 } from '@graphora/layouts'
@@ -38,6 +39,7 @@ describe('workspace package smoke test', () => {
     expect(interactionsPackageName).toBe('@graphora/interactions')
     expect(reactPackageName).toBe('@graphora/react')
     expect(createCircularLayout().name).toBe('circular')
+    expect(createForceLayout().name).toBe('force')
   })
 
   it('links internal package dependencies through package imports', () => {
