@@ -31,6 +31,7 @@ import {
   type RenderLabel,
   type RenderNode,
   type RenderSnapshot,
+  type ViewportSize,
   type ViewportPartial,
   type ViewportState,
   type WorldPoint
@@ -74,12 +75,30 @@ export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {
   readonly layoutName: string
 }
 
+export type GraphEngineRenderHandle = number | ReturnType<typeof setTimeout>
+
+export interface GraphEngineRenderScheduler {
+  schedule(callback: () => void): GraphEngineRenderHandle
+  cancel(handle: GraphEngineRenderHandle): void
+}
+
+export interface GraphEngineResizeObserver {
+  observe(container: HTMLElement): void
+  disconnect(): void
+}
+
+export type GraphEngineResizeObserverFactory = (
+  callback: (size: ViewportSize) => void
+) => GraphEngineResizeObserver | null
+
 export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   graph?: RawGraph<NodeData, EdgeData>
   store?: GraphStore<NodeData, EdgeData>
   renderer?: GraphRenderer<NodeData, EdgeData>
   layout?: GraphEngineLayout<NodeData, EdgeData>
   viewport?: ViewportState
+  renderScheduler?: GraphEngineRenderScheduler
+  resizeObserverFactory?: GraphEngineResizeObserverFactory | null
 }
 
 export class GraphEngine<
@@ -90,8 +109,12 @@ export class GraphEngine<
 
   private readonly renderer?: GraphRenderer<NodeData, EdgeData>
   private readonly layout?: GraphEngineLayout<NodeData, EdgeData>
+  private readonly renderScheduler: GraphEngineRenderScheduler
+  private readonly resizeObserverFactory: GraphEngineResizeObserverFactory | null
   private viewport: ViewportState
   private readonly cleanups = new Set<Unsubscribe>()
+  private pendingRender: GraphEngineRenderHandle | null = null
+  private resizeObserver: GraphEngineResizeObserver | null = null
   private renderSuppressionDepth = 0
   private mounted = false
   private destroyed = false
@@ -101,6 +124,11 @@ export class GraphEngine<
     this.renderer = options.renderer
     this.layout = options.layout
     this.viewport = options.viewport ?? createViewport()
+    this.renderScheduler = options.renderScheduler ?? defaultRenderScheduler
+    this.resizeObserverFactory =
+      options.resizeObserverFactory === undefined
+        ? createDefaultResizeObserver
+        : options.resizeObserverFactory
 
     if (options.store && options.graph) {
       this.store.loadGraph(options.graph)
@@ -108,15 +136,11 @@ export class GraphEngine<
 
     this.trackCleanup(
       this.store.on('graph:changed', () => {
-        if (
-          this.destroyed ||
-          !this.mounted ||
-          this.renderSuppressionDepth > 0
-        ) {
+        if (this.destroyed || this.renderSuppressionDepth > 0) {
           return
         }
 
-        this.render()
+        this.scheduleRenderIfMounted()
       })
     )
   }
@@ -130,7 +154,9 @@ export class GraphEngine<
 
     this.renderer?.mount(container)
     this.mounted = true
-    this.render()
+    this.resize(readContainerSize(container, this.viewport))
+    this.observeContainer(container)
+    this.invalidateRender()
   }
 
   unmount(): void {
@@ -138,6 +164,8 @@ export class GraphEngine<
       return
     }
 
+    this.cancelPendingRender()
+    this.disconnectResizeObserver()
     this.renderer?.unmount()
     this.mounted = false
   }
@@ -153,6 +181,8 @@ export class GraphEngine<
     this.cleanups.clear()
 
     this.unmount()
+    this.cancelPendingRender()
+    this.disconnectResizeObserver()
     this.renderer?.destroy?.()
     this.destroyed = true
   }
@@ -176,15 +206,47 @@ export class GraphEngine<
   setViewport(viewport: ViewportPartial): ViewportState {
     this.assertActive()
 
+    const previousViewport = this.viewport
     this.viewport = updateViewport(this.viewport, viewport)
-    this.renderIfMounted()
+
+    if (hasViewportSizeChanged(previousViewport, this.viewport)) {
+      this.renderer?.resize({
+        width: this.viewport.width,
+        height: this.viewport.height
+      })
+    }
+
+    this.scheduleRenderIfMounted()
 
     return this.viewport
+  }
+
+  resize(size: ViewportSize): ViewportState {
+    this.assertActive()
+
+    this.viewport = updateViewport(this.viewport, size)
+    this.renderer?.resize({
+      width: this.viewport.width,
+      height: this.viewport.height
+    })
+    this.scheduleRenderIfMounted()
+
+    return this.viewport
+  }
+
+  invalidateRender(): void {
+    this.assertActive()
+    this.scheduleRenderIfMounted()
   }
 
   render(): void {
     this.assertActive()
 
+    this.cancelPendingRender()
+    this.renderNow()
+  }
+
+  private renderNow(): void {
     this.renderer?.render(this.createRenderSnapshot())
   }
 
@@ -207,7 +269,7 @@ export class GraphEngine<
       this.renderSuppressionDepth -= 1
     }
 
-    this.renderIfMounted()
+    this.scheduleRenderIfMounted()
 
     return Object.freeze({
       result,
@@ -275,12 +337,59 @@ export class GraphEngine<
     }
   }
 
-  private renderIfMounted(): void {
-    if (!this.mounted) {
+  private scheduleRenderIfMounted(): void {
+    if (
+      this.destroyed ||
+      !this.mounted ||
+      this.renderer === undefined ||
+      this.renderSuppressionDepth > 0 ||
+      this.pendingRender !== null
+    ) {
       return
     }
 
-    this.render()
+    this.pendingRender = this.renderScheduler.schedule(() => {
+      this.pendingRender = null
+
+      if (this.destroyed || !this.mounted) {
+        return
+      }
+
+      this.renderNow()
+    })
+  }
+
+  private cancelPendingRender(): void {
+    if (this.pendingRender === null) {
+      return
+    }
+
+    this.renderScheduler.cancel(this.pendingRender)
+    this.pendingRender = null
+  }
+
+  private observeContainer(container: HTMLElement): void {
+    this.disconnectResizeObserver()
+
+    const observer = this.resizeObserverFactory?.((size) => {
+      if (this.destroyed || !this.mounted) {
+        return
+      }
+
+      this.resize(size)
+    })
+
+    if (observer === null || observer === undefined) {
+      return
+    }
+
+    observer.observe(container)
+    this.resizeObserver = observer
+  }
+
+  private disconnectResizeObserver(): void {
+    this.resizeObserver?.disconnect()
+    this.resizeObserver = null
   }
 
   private createRenderSnapshot(): RenderSnapshot<NodeData, EdgeData> {
@@ -347,6 +456,95 @@ function fitViewportAfterLayout(
   const fitOptions = options.fitToView === true ? undefined : options.fitToView
 
   return fitBounds(viewport, result.bounds, fitOptions)
+}
+
+const defaultRenderScheduler: GraphEngineRenderScheduler = {
+  schedule(callback) {
+    if (typeof globalThis.requestAnimationFrame === 'function') {
+      return globalThis.requestAnimationFrame(callback)
+    }
+
+    return setTimeout(callback, 0)
+  },
+  cancel(handle) {
+    if (
+      typeof handle === 'number' &&
+      typeof globalThis.cancelAnimationFrame === 'function'
+    ) {
+      globalThis.cancelAnimationFrame(handle)
+      return
+    }
+
+    clearTimeout(handle)
+  }
+}
+
+function createDefaultResizeObserver(
+  callback: (size: ViewportSize) => void
+): GraphEngineResizeObserver | null {
+  if (typeof globalThis.ResizeObserver !== 'function') {
+    return null
+  }
+
+  return new globalThis.ResizeObserver((entries) => {
+    const entry = entries[0]
+
+    if (entry === undefined || !isUsableViewportSize(entry.contentRect)) {
+      return
+    }
+
+    callback({
+      width: entry.contentRect.width,
+      height: entry.contentRect.height
+    })
+  })
+}
+
+function readContainerSize(
+  container: HTMLElement,
+  fallback: ViewportSize
+): ViewportSize {
+  const clientSize = {
+    width: container.clientWidth,
+    height: container.clientHeight
+  }
+
+  if (isUsableViewportSize(clientSize)) {
+    return clientSize
+  }
+
+  const bounds = container.getBoundingClientRect?.()
+
+  if (bounds !== undefined && isUsableViewportSize(bounds)) {
+    return {
+      width: bounds.width,
+      height: bounds.height
+    }
+  }
+
+  return {
+    width: fallback.width,
+    height: fallback.height
+  }
+}
+
+function isUsableViewportSize(size: ViewportSize): boolean {
+  return (
+    Number.isFinite(size.width) &&
+    Number.isFinite(size.height) &&
+    size.width > 0 &&
+    size.height > 0
+  )
+}
+
+function hasViewportSizeChanged(
+  previousViewport: ViewportState,
+  nextViewport: ViewportState
+): boolean {
+  return (
+    previousViewport.width !== nextViewport.width ||
+    previousViewport.height !== nextViewport.height
+  )
 }
 
 function validateLayoutResultForStore<NodeData, EdgeData>(

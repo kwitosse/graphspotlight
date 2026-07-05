@@ -72,5 +72,30 @@ engine.setViewport({
 })
 ```
 
+## Render And Resize Lifecycle
+
+Mounted engines schedule renderer updates through render invalidation. Graph
+changes, viewport updates, layout application, and resize changes request a
+render and coalesce while a frame is already pending. `render()` remains
+available as an immediate escape hatch for tests or controlled integrations.
+
+```ts
+engine.invalidateRender()
+engine.resize({ width: 640, height: 360 })
+engine.render()
+```
+
+`resize(size)` updates the engine viewport dimensions, calls
+`renderer.resize(size)`, and invalidates the mounted renderer. During `mount`,
+the engine reads the container dimensions when possible, resizes the renderer
+before the first scheduled render, and attaches a `ResizeObserver` when the
+environment provides one. `unmount()` and `destroy()` cancel pending renders and
+disconnect resize observation so renderer work does not run after teardown.
+
+Tests and non-browser adapters can inject a narrow `renderScheduler` or
+`resizeObserverFactory` through `createGraphEngine` options. These hooks are
+for lifecycle integration only; application features should still use the
+public engine, renderer, layout, and interaction APIs.
+
 Dedicated renderer, layout, interaction, viewport, and React work should extend
 their own packages rather than expanding this package into an application SDK.

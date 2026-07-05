@@ -11,13 +11,91 @@ import {
   GraphEngine,
   createGraphEngine,
   type GraphEngineLayout,
+  type GraphEngineRenderScheduler,
   type GraphEngineRenderer
 } from '@graphora/engine'
 import { createCircularLayout, type LayoutResult } from '@graphora/layouts'
-import type { PickResult, RenderSnapshot } from '@graphora/renderer'
+import type {
+  PickResult,
+  RenderSnapshot,
+  ViewportSize
+} from '@graphora/renderer'
 
-function testContainer(): HTMLElement {
-  return { nodeType: 1 } as HTMLElement
+function testContainer(size?: ViewportSize): HTMLElement {
+  return {
+    nodeType: 1,
+    clientWidth: size?.width,
+    clientHeight: size?.height,
+    getBoundingClientRect: () => ({
+      width: size?.width ?? 0,
+      height: size?.height ?? 0
+    })
+  } as HTMLElement
+}
+
+function manualRenderScheduler(): {
+  readonly scheduler: GraphEngineRenderScheduler
+  flush(): void
+  pendingCount(): number
+} {
+  let nextHandle = 1
+  const callbacks = new Map<number, () => void>()
+
+  return {
+    scheduler: {
+      schedule(callback) {
+        const handle = nextHandle
+        nextHandle += 1
+        callbacks.set(handle, callback)
+
+        return handle
+      },
+      cancel(handle) {
+        callbacks.delete(handle as number)
+      }
+    },
+    flush() {
+      const pendingCallbacks = [...callbacks.values()]
+      callbacks.clear()
+
+      for (const callback of pendingCallbacks) {
+        callback()
+      }
+    },
+    pendingCount() {
+      return callbacks.size
+    }
+  }
+}
+
+function resizeObserverHarness(): {
+  readonly factory: (callback: (size: ViewportSize) => void) => {
+    observe(container: HTMLElement): void
+    disconnect(): void
+  }
+  readonly observe: ReturnType<typeof vi.fn>
+  readonly disconnect: ReturnType<typeof vi.fn>
+  resize(size: ViewportSize): void
+} {
+  let callback: ((size: ViewportSize) => void) | null = null
+  const observe = vi.fn()
+  const disconnect = vi.fn()
+
+  return {
+    factory(nextCallback) {
+      callback = nextCallback
+
+      return {
+        observe,
+        disconnect
+      }
+    },
+    observe,
+    disconnect,
+    resize(size) {
+      callback?.(size)
+    }
+  }
 }
 
 function eventTypes(events: readonly GraphEvent[]): readonly GraphEventType[] {
@@ -92,6 +170,7 @@ describe('GraphEngine', () => {
   })
 
   it('mounts a renderer and renders the current snapshot', () => {
+    const scheduler = manualRenderScheduler()
     const renderSnapshots: RenderSnapshot[] = []
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
@@ -104,17 +183,25 @@ describe('GraphEngine', () => {
       graph: {
         nodes: [{ id: 'a', label: 'Alpha', position: { x: 10, y: 20 } }]
       },
-      renderer
+      renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
     })
-    const container = testContainer()
+    const container = testContainer({ width: 640, height: 480 })
 
     engine.mount(container)
 
     expect(renderer.mount).toHaveBeenCalledWith(container)
+    expect(renderer.resize).toHaveBeenCalledWith({ width: 640, height: 480 })
+    expect(renderer.render).not.toHaveBeenCalled()
+    expect(scheduler.pendingCount()).toBe(1)
+
+    scheduler.flush()
+
     expect(renderer.render).toHaveBeenCalledTimes(1)
     expect(renderSnapshots[0]).toMatchObject({
       version: 1,
-      viewport: { center: { x: 0, y: 0 }, zoom: 1 },
+      viewport: { width: 640, height: 480, center: { x: 0, y: 0 }, zoom: 1 },
       nodes: [
         {
           id: 'a',
@@ -305,6 +392,7 @@ describe('GraphEngine', () => {
   })
 
   it('renders once after layout application with updated positions and viewport', () => {
+    const scheduler = manualRenderScheduler()
     const renderSnapshots: RenderSnapshot[] = []
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
@@ -322,6 +410,8 @@ describe('GraphEngine', () => {
         edges: [{ id: 'ab', source: 'a', target: 'b' }]
       },
       renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null,
       viewport: {
         width: 800,
         height: 600,
@@ -334,6 +424,7 @@ describe('GraphEngine', () => {
     const [firstNode, secondNode] = engine.snapshot().nodes
 
     engine.mount(testContainer())
+    scheduler.flush()
     engine.applyLayoutResult(
       layoutResult(
         [
@@ -344,6 +435,9 @@ describe('GraphEngine', () => {
       ),
       { fitToView: { padding: 100 } }
     )
+
+    expect(renderer.render).toHaveBeenCalledTimes(1)
+    scheduler.flush()
 
     expect(renderer.render).toHaveBeenCalledTimes(2)
     expect(renderSnapshots.at(-1)).toMatchObject({
@@ -379,6 +473,7 @@ describe('GraphEngine', () => {
   })
 
   it('exposes viewport accessors and redraws mounted renderers after viewport updates', () => {
+    const scheduler = manualRenderScheduler()
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
       unmount: vi.fn(),
@@ -388,10 +483,13 @@ describe('GraphEngine', () => {
     }
     const engine = createGraphEngine({
       graph: { nodes: [{ id: 'a' }] },
-      renderer
+      renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
     })
 
     engine.mount(testContainer())
+    scheduler.flush()
     expect(engine.setViewport({ center: { x: 10, y: 20 }, zoom: 2 })).toEqual(
       engine.getViewport()
     )
@@ -400,6 +498,9 @@ describe('GraphEngine', () => {
       center: { x: 10, y: 20 },
       zoom: 2
     })
+    expect(renderer.render).toHaveBeenCalledTimes(1)
+    scheduler.flush()
+
     expect(renderer.render).toHaveBeenCalledTimes(2)
   })
 
@@ -422,6 +523,120 @@ describe('GraphEngine', () => {
 
     expect(renderer.unmount).toHaveBeenCalledTimes(1)
     expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a'])
+  })
+
+  it('coalesces repeated graph changes into one scheduled render', () => {
+    const scheduler = manualRenderScheduler()
+    const renderSnapshots: RenderSnapshot[] = []
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn((snapshot) => renderSnapshots.push(snapshot)),
+      pick: vi.fn((): PickResult | null => null)
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }] },
+      renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
+    })
+
+    engine.mount(testContainer())
+    scheduler.flush()
+    engine.store.addNode({ id: 'b' })
+    engine.store.addNode({ id: 'c' })
+
+    expect(scheduler.pendingCount()).toBe(1)
+    expect(renderer.render).toHaveBeenCalledTimes(1)
+
+    scheduler.flush()
+
+    expect(renderer.render).toHaveBeenCalledTimes(2)
+    expect(renderSnapshots.at(-1)).toMatchObject({
+      version: 3,
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+    })
+  })
+
+  it('resizes renderer and viewport through manual and observed resize paths', () => {
+    const scheduler = manualRenderScheduler()
+    const resizeObserver = resizeObserverHarness()
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }] },
+      renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: resizeObserver.factory
+    })
+    const container = testContainer({ width: 320, height: 240 })
+
+    engine.mount(container)
+
+    expect(resizeObserver.observe).toHaveBeenCalledWith(container)
+    expect(renderer.resize).toHaveBeenCalledWith({ width: 320, height: 240 })
+    expect(engine.getViewport()).toMatchObject({ width: 320, height: 240 })
+
+    scheduler.flush()
+    expect(engine.resize({ width: 640, height: 480 })).toMatchObject({
+      width: 640,
+      height: 480
+    })
+    resizeObserver.resize({ width: 800, height: 600 })
+
+    expect(renderer.resize).toHaveBeenLastCalledWith({
+      width: 800,
+      height: 600
+    })
+    expect(engine.getViewport()).toMatchObject({ width: 800, height: 600 })
+    expect(scheduler.pendingCount()).toBe(1)
+
+    scheduler.flush()
+    expect(renderer.render).toHaveBeenCalledTimes(2)
+
+    engine.unmount()
+    expect(resizeObserver.disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels pending scheduled renders on unmount and destroy', () => {
+    const scheduler = manualRenderScheduler()
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      destroy: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }] },
+      renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
+    })
+
+    engine.mount(testContainer())
+    expect(scheduler.pendingCount()).toBe(1)
+
+    engine.unmount()
+    scheduler.flush()
+
+    expect(renderer.render).not.toHaveBeenCalled()
+
+    engine.mount(testContainer())
+    expect(scheduler.pendingCount()).toBe(1)
+
+    engine.destroy()
+    scheduler.flush()
+
+    expect(renderer.render).not.toHaveBeenCalled()
+    expect(renderer.destroy).toHaveBeenCalledTimes(1)
   })
 
   it('destroys renderer resources and user subscriptions idempotently', () => {
@@ -449,6 +664,7 @@ describe('GraphEngine', () => {
   })
 
   it('does not render after destroy when an external store changes', () => {
+    const scheduler = manualRenderScheduler()
     const store = createGraphStore({ nodes: [{ id: 'a' }] })
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
@@ -457,13 +673,20 @@ describe('GraphEngine', () => {
       render: vi.fn(),
       pick: vi.fn((): PickResult | null => null)
     }
-    const engine = createGraphEngine({ store, renderer })
+    const engine = createGraphEngine({
+      store,
+      renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
+    })
 
     engine.mount(testContainer())
+    scheduler.flush()
     expect(renderer.render).toHaveBeenCalledTimes(1)
 
     engine.destroy()
     store.addNode({ id: 'b' })
+    scheduler.flush()
 
     expect(renderer.render).toHaveBeenCalledTimes(1)
   })
