@@ -1,0 +1,411 @@
+import type { GraphBounds } from '@graphora/core'
+
+export interface ScreenPoint {
+  readonly x: number
+  readonly y: number
+}
+
+export interface WorldPoint {
+  readonly x: number
+  readonly y: number
+}
+
+export interface ViewportSize {
+  readonly width: number
+  readonly height: number
+}
+
+export interface ViewportState extends ViewportSize {
+  readonly center: WorldPoint
+  readonly zoom: number
+  readonly minZoom: number
+  readonly maxZoom: number
+}
+
+export interface ViewportPadding {
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly left: number
+}
+
+export type ViewportPaddingInput =
+  number | Partial<ViewportPadding> | ViewportPadding
+
+export interface FitBoundsOptions {
+  readonly padding?: ViewportPaddingInput
+}
+
+export type ViewportChangeReason = 'set' | 'pan' | 'zoom' | 'fit'
+
+export interface ViewportEventBase {
+  readonly viewport: ViewportState
+  readonly previousViewport: ViewportState
+}
+
+export interface ViewportChangedEvent extends ViewportEventBase {
+  readonly type: 'viewport:changed'
+  readonly reason: ViewportChangeReason
+}
+
+export interface ViewportPannedEvent extends ViewportEventBase {
+  readonly type: 'viewport:panned'
+  readonly delta: ScreenPoint
+}
+
+export interface ViewportZoomedEvent extends ViewportEventBase {
+  readonly type: 'viewport:zoomed'
+  readonly screenPoint: ScreenPoint
+}
+
+export interface ViewportFitEvent extends ViewportEventBase {
+  readonly type: 'viewport:fit'
+  readonly bounds: GraphBounds | null
+}
+
+export type ViewportEvent =
+  | ViewportChangedEvent
+  | ViewportPannedEvent
+  | ViewportZoomedEvent
+  | ViewportFitEvent
+
+export type ViewportPartial = Partial<ViewportSize> &
+  Partial<Pick<ViewportState, 'zoom' | 'minZoom' | 'maxZoom'>> & {
+    readonly center?: WorldPoint
+  }
+
+const DEFAULT_VIEWPORT_WIDTH = 1
+const DEFAULT_VIEWPORT_HEIGHT = 1
+const DEFAULT_MIN_ZOOM = 0.1
+const DEFAULT_MAX_ZOOM = 8
+
+export const DEFAULT_VIEWPORT_PADDING: ViewportPadding = Object.freeze({
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0
+})
+
+export const DEFAULT_VIEWPORT_STATE: ViewportState = freezeViewport({
+  width: DEFAULT_VIEWPORT_WIDTH,
+  height: DEFAULT_VIEWPORT_HEIGHT,
+  center: { x: 0, y: 0 },
+  zoom: 1,
+  minZoom: DEFAULT_MIN_ZOOM,
+  maxZoom: DEFAULT_MAX_ZOOM
+})
+
+export function createViewport(partial: ViewportPartial = {}): ViewportState {
+  return setViewport(DEFAULT_VIEWPORT_STATE, partial)
+}
+
+export function worldToScreen(
+  viewport: ViewportState,
+  point: WorldPoint
+): ScreenPoint {
+  const validViewport = validateViewport(viewport)
+  validatePoint(point, 'World point')
+
+  return freezePoint({
+    x:
+      (point.x - validViewport.center.x) * validViewport.zoom +
+      validViewport.width / 2,
+    y:
+      (point.y - validViewport.center.y) * validViewport.zoom +
+      validViewport.height / 2
+  })
+}
+
+export function screenToWorld(
+  viewport: ViewportState,
+  point: ScreenPoint
+): WorldPoint {
+  const validViewport = validateViewport(viewport)
+  validatePoint(point, 'Screen point')
+
+  return freezePoint({
+    x:
+      (point.x - validViewport.width / 2) / validViewport.zoom +
+      validViewport.center.x,
+    y:
+      (point.y - validViewport.height / 2) / validViewport.zoom +
+      validViewport.center.y
+  })
+}
+
+export function setViewport(
+  viewport: ViewportState,
+  partial: ViewportPartial
+): ViewportState {
+  const current = validateViewport(viewport)
+  const width = partial.width ?? current.width
+  const height = partial.height ?? current.height
+  const center = partial.center ?? current.center
+  const minZoom = partial.minZoom ?? current.minZoom
+  const maxZoom = partial.maxZoom ?? current.maxZoom
+  const requestedZoom = partial.zoom ?? current.zoom
+
+  validateSize({ width, height })
+  validatePoint(center, 'Viewport center')
+  validateZoomRange(minZoom, maxZoom)
+  validateFiniteNumber(requestedZoom, 'Viewport zoom')
+
+  return freezeViewport({
+    width,
+    height,
+    center: { x: center.x, y: center.y },
+    zoom: clampZoom(requestedZoom, minZoom, maxZoom),
+    minZoom,
+    maxZoom
+  })
+}
+
+export function panBy(
+  viewport: ViewportState,
+  delta: ScreenPoint
+): ViewportState {
+  const validViewport = validateViewport(viewport)
+  validatePoint(delta, 'Pan delta')
+
+  return setViewport(validViewport, {
+    center: {
+      x: validViewport.center.x - delta.x / validViewport.zoom,
+      y: validViewport.center.y - delta.y / validViewport.zoom
+    }
+  })
+}
+
+export function zoomAt(
+  viewport: ViewportState,
+  screenPoint: ScreenPoint,
+  nextZoom: number
+): ViewportState {
+  const validViewport = validateViewport(viewport)
+  validatePoint(screenPoint, 'Zoom screen point')
+  validateFiniteNumber(nextZoom, 'Viewport zoom')
+
+  const clampedZoom = clampZoom(
+    nextZoom,
+    validViewport.minZoom,
+    validViewport.maxZoom
+  )
+  const worldPoint = screenToWorld(validViewport, screenPoint)
+
+  return setViewport(validViewport, {
+    center: {
+      x: worldPoint.x - (screenPoint.x - validViewport.width / 2) / clampedZoom,
+      y: worldPoint.y - (screenPoint.y - validViewport.height / 2) / clampedZoom
+    },
+    zoom: clampedZoom
+  })
+}
+
+export function fitBounds(
+  viewport: ViewportState,
+  bounds: GraphBounds | null,
+  options: FitBoundsOptions = {}
+): ViewportState {
+  const validViewport = validateViewport(viewport)
+  const padding = normalizePadding(options.padding)
+  validateAvailableArea(validViewport, padding)
+
+  if (bounds === null) {
+    return setViewport(validViewport, {})
+  }
+
+  validateBounds(bounds)
+
+  const center = {
+    x: (bounds.minX + bounds.maxX) / 2,
+    y: (bounds.minY + bounds.maxY) / 2
+  }
+  const availableWidth = validViewport.width - padding.left - padding.right
+  const availableHeight = validViewport.height - padding.top - padding.bottom
+  const widthZoom =
+    bounds.width > 0 ? availableWidth / bounds.width : validViewport.maxZoom
+  const heightZoom =
+    bounds.height > 0 ? availableHeight / bounds.height : validViewport.maxZoom
+  const nextZoom = Math.min(widthZoom, heightZoom)
+
+  return setViewport(validViewport, {
+    center,
+    zoom: nextZoom
+  })
+}
+
+export function clampViewportZoom(viewport: ViewportState): ViewportState {
+  const validViewport = validateViewport(viewport)
+
+  return setViewport(validViewport, {
+    zoom: validViewport.zoom
+  })
+}
+
+export function clampZoom(
+  zoom: number,
+  minZoom: number,
+  maxZoom: number
+): number {
+  validateFiniteNumber(zoom, 'Viewport zoom')
+  validateZoomRange(minZoom, maxZoom)
+
+  return Math.min(Math.max(zoom, minZoom), maxZoom)
+}
+
+function validateViewport(viewport: ViewportState): ViewportState {
+  if (typeof viewport !== 'object' || viewport === null) {
+    throw new Error('Viewport must be an object.')
+  }
+
+  validateSize(viewport)
+  validatePoint(viewport.center, 'Viewport center')
+  validateZoomRange(viewport.minZoom, viewport.maxZoom)
+  validateFiniteNumber(viewport.zoom, 'Viewport zoom')
+
+  return viewport
+}
+
+function validateSize(size: ViewportSize): void {
+  validateFiniteNumber(size.width, 'Viewport width')
+  validateFiniteNumber(size.height, 'Viewport height')
+
+  if (size.width <= 0 || size.height <= 0) {
+    throw new Error('Viewport width and height must be greater than 0.')
+  }
+}
+
+function validatePoint(point: ScreenPoint | WorldPoint, label: string): void {
+  if (typeof point !== 'object' || point === null) {
+    throw new Error(`${label} must be an object with finite x and y numbers.`)
+  }
+
+  validateFiniteNumber(point.x, `${label} x`)
+  validateFiniteNumber(point.y, `${label} y`)
+}
+
+function validateZoomRange(minZoom: number, maxZoom: number): void {
+  validateFiniteNumber(minZoom, 'Viewport minZoom')
+  validateFiniteNumber(maxZoom, 'Viewport maxZoom')
+
+  if (minZoom <= 0 || maxZoom <= 0) {
+    throw new Error('Viewport minZoom and maxZoom must be greater than 0.')
+  }
+
+  if (minZoom > maxZoom) {
+    throw new Error('Viewport minZoom must be less than or equal to maxZoom.')
+  }
+}
+
+function validateFiniteNumber(value: number, label: string): void {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error(`${label} must be a finite number.`)
+  }
+}
+
+function validateBounds(bounds: GraphBounds): void {
+  const values = [
+    ['Bounds minX', bounds.minX],
+    ['Bounds minY', bounds.minY],
+    ['Bounds maxX', bounds.maxX],
+    ['Bounds maxY', bounds.maxY],
+    ['Bounds width', bounds.width],
+    ['Bounds height', bounds.height]
+  ] as const
+
+  for (const [label, value] of values) {
+    validateFiniteNumber(value, label)
+  }
+
+  if (bounds.width < 0 || bounds.height < 0) {
+    throw new Error(
+      'Bounds width and height must be greater than or equal to 0.'
+    )
+  }
+
+  if (bounds.minX > bounds.maxX || bounds.minY > bounds.maxY) {
+    throw new Error('Bounds minimum values must be less than maximum values.')
+  }
+}
+
+function normalizePadding(padding?: ViewportPaddingInput): ViewportPadding {
+  if (padding === undefined) {
+    return DEFAULT_VIEWPORT_PADDING
+  }
+
+  if (typeof padding === 'number') {
+    validateFiniteNumber(padding, 'Viewport padding')
+
+    if (padding < 0) {
+      throw new Error('Viewport padding must be greater than or equal to 0.')
+    }
+
+    return freezePadding({
+      top: padding,
+      right: padding,
+      bottom: padding,
+      left: padding
+    })
+  }
+
+  if (typeof padding !== 'object' || padding === null) {
+    throw new Error('Viewport padding must be a number or padding object.')
+  }
+
+  const normalized = {
+    top: padding.top ?? 0,
+    right: padding.right ?? 0,
+    bottom: padding.bottom ?? 0,
+    left: padding.left ?? 0
+  }
+
+  for (const [side, value] of Object.entries(normalized)) {
+    validateFiniteNumber(value, `Viewport padding ${side}`)
+
+    if (value < 0) {
+      throw new Error('Viewport padding must be greater than or equal to 0.')
+    }
+  }
+
+  return freezePadding(normalized)
+}
+
+function validateAvailableArea(
+  viewport: ViewportState,
+  padding: ViewportPadding
+): void {
+  if (
+    viewport.width - padding.left - padding.right <= 0 ||
+    viewport.height - padding.top - padding.bottom <= 0
+  ) {
+    throw new Error('Viewport padding must leave positive width and height.')
+  }
+}
+
+function freezeViewport(viewport: ViewportState): ViewportState {
+  return Object.freeze({
+    width: viewport.width,
+    height: viewport.height,
+    center: freezePoint(viewport.center),
+    zoom: viewport.zoom,
+    minZoom: viewport.minZoom,
+    maxZoom: viewport.maxZoom
+  })
+}
+
+function freezePoint<TPoint extends ScreenPoint | WorldPoint>(
+  point: TPoint
+): TPoint {
+  return Object.freeze({
+    x: point.x,
+    y: point.y
+  }) as TPoint
+}
+
+function freezePadding(padding: ViewportPadding): ViewportPadding {
+  return Object.freeze({
+    top: padding.top,
+    right: padding.right,
+    bottom: padding.bottom,
+    left: padding.left
+  })
+}
