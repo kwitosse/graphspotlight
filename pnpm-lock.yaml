@@ -40,6 +40,9 @@ importers:
       '@graphora/core':
         specifier: workspace:*
         version: link:../core
+      '@graphora/renderer':
+        specifier: workspace:*
+        version: link:../renderer
 
   packages/interactions:
     dependencies:

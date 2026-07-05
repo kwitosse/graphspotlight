@@ -1,0 +1,197 @@
+import type { GraphAttributes, GraphId, InternalGraphId } from '@graphora/core'
+
+import type {
+  ScreenPoint,
+  ViewportSize,
+  ViewportState,
+  WorldPoint
+} from './viewport.js'
+
+export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
+  mount(container: HTMLElement): void
+  unmount(): void
+  destroy?(): void
+  resize(size: ViewportSize): void
+  render(snapshot: RenderSnapshot<NodeData, EdgeData>): void
+  pick(
+    point: ScreenPoint,
+    snapshot?: RenderSnapshot<NodeData, EdgeData>
+  ): PickResult<NodeData, EdgeData> | null
+}
+
+export interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
+  readonly viewport: ViewportState
+  readonly nodes: readonly RenderNode<NodeData>[]
+  readonly edges: readonly RenderEdge<EdgeData>[]
+  readonly labels: readonly RenderLabel[]
+  readonly theme: ResolvedTheme
+  readonly interaction: InteractionRenderState
+  readonly version?: number
+}
+
+export interface RenderNode<NodeData = unknown> {
+  readonly id: GraphId
+  readonly key: InternalGraphId
+  readonly position: WorldPoint
+  readonly radius: number
+  readonly size: RenderSize
+  readonly label?: string
+  readonly data?: NodeData
+  readonly attributes: Readonly<GraphAttributes>
+  readonly needsLayout: boolean
+  readonly style: ResolvedNodeStyle
+}
+
+export interface RenderEdge<EdgeData = unknown> {
+  readonly id: GraphId
+  readonly key: InternalGraphId
+  readonly sourceId: GraphId
+  readonly targetId: GraphId
+  readonly sourceKey: InternalGraphId
+  readonly targetKey: InternalGraphId
+  readonly sourcePoint: WorldPoint
+  readonly targetPoint: WorldPoint
+  readonly label?: string
+  readonly data?: EdgeData
+  readonly attributes: Readonly<GraphAttributes>
+  readonly directed: boolean
+  readonly style: ResolvedEdgeStyle
+}
+
+export interface RenderLabel {
+  readonly id: GraphId
+  readonly ownerType: RenderItemKind
+  readonly ownerId: GraphId
+  readonly ownerKey: InternalGraphId
+  readonly text: string
+  readonly position: WorldPoint
+  readonly style: ResolvedLabelStyle
+}
+
+export interface RenderSize {
+  readonly width: number
+  readonly height: number
+}
+
+export type RenderItemKind = 'node' | 'edge'
+
+export interface InteractionRenderState {
+  readonly hoveredNodeId: GraphId | null
+  readonly hoveredEdgeId: GraphId | null
+  readonly selectedNodeIds: readonly GraphId[]
+  readonly selectedEdgeIds: readonly GraphId[]
+  readonly focusedNodeId: GraphId | null
+  readonly focusedEdgeId: GraphId | null
+  readonly draggingNodeId: GraphId | null
+}
+
+export interface ResolvedTheme {
+  readonly backgroundColor: string
+  readonly node: ResolvedNodeStyle
+  readonly edge: ResolvedEdgeStyle
+  readonly label: ResolvedLabelStyle
+}
+
+export interface ResolvedNodeStyle {
+  readonly fill: string
+  readonly stroke: string
+  readonly strokeWidth: number
+  readonly radius: number
+  readonly opacity: number
+  readonly visible: boolean
+}
+
+export interface ResolvedEdgeStyle {
+  readonly stroke: string
+  readonly strokeWidth: number
+  readonly opacity: number
+  readonly visible: boolean
+  readonly curved: boolean
+  readonly arrow: RenderArrowStyle
+}
+
+export interface RenderArrowStyle {
+  readonly end: boolean
+  readonly size: number
+}
+
+export interface ResolvedLabelStyle {
+  readonly fill: string
+  readonly fontFamily: string
+  readonly fontSize: number
+  readonly fontWeight: string
+  readonly visible: boolean
+}
+
+export type PickResult<NodeData = unknown, EdgeData = unknown> =
+  | NodePickResult<NodeData>
+  | EdgePickResult<EdgeData>
+  | CanvasPickResult
+  | MissPickResult
+
+export interface PickResultBase {
+  readonly screenPoint: ScreenPoint
+  readonly worldPoint: WorldPoint
+  readonly distance?: number
+}
+
+export interface NodePickResult<NodeData = unknown> extends PickResultBase {
+  readonly type: 'node'
+  readonly nodeId: GraphId
+  readonly node: RenderNode<NodeData>
+}
+
+export interface EdgePickResult<EdgeData = unknown> extends PickResultBase {
+  readonly type: 'edge'
+  readonly edgeId: GraphId
+  readonly edge: RenderEdge<EdgeData>
+}
+
+export interface CanvasPickResult extends PickResultBase {
+  readonly type: 'canvas'
+}
+
+export interface MissPickResult extends PickResultBase {
+  readonly type: 'miss'
+}
+
+export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
+  backgroundColor: '#ffffff',
+  node: Object.freeze({
+    fill: '#2563eb',
+    stroke: '#1e3a8a',
+    strokeWidth: 1,
+    radius: 16,
+    opacity: 1,
+    visible: true
+  }),
+  edge: Object.freeze({
+    stroke: '#64748b',
+    strokeWidth: 1.5,
+    opacity: 1,
+    visible: true,
+    curved: false,
+    arrow: Object.freeze({
+      end: true,
+      size: 8
+    })
+  }),
+  label: Object.freeze({
+    fill: '#0f172a',
+    fontFamily: 'system-ui, sans-serif',
+    fontSize: 12,
+    fontWeight: '400',
+    visible: true
+  })
+})
+
+export const DEFAULT_INTERACTION_RENDER_STATE: InteractionRenderState =
+  Object.freeze({
+    hoveredNodeId: null,
+    hoveredEdgeId: null,
+    selectedNodeIds: Object.freeze([]),
+    selectedEdgeIds: Object.freeze([]),
+    focusedNodeId: null,
+    focusedEdgeId: null,
+    draggingNodeId: null
+  })

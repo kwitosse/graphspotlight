@@ -4,6 +4,42 @@ Package name: `@graphora/renderer`
 
 Planned responsibility: renderer interfaces, viewport and camera coordination, drawing, labels, style resolution, hit testing, and picking.
 
+## Renderer Contract
+
+`@graphora/renderer` now exposes the public `GraphRenderer` contract. The
+contract is framework-agnostic and does not import React.
+
+Renderer lifecycle:
+
+- `mount(container)` attaches renderer-owned resources to an `HTMLElement`.
+- `resize(size)` accepts the shared `ViewportSize` shape.
+- `render(snapshot)` receives a renderer-ready `RenderSnapshot`.
+- `pick(point, snapshot?)` returns a typed node, edge, canvas, or miss result,
+  or `null` when a renderer chooses not to report a result.
+- `unmount()` releases mounted resources while keeping the renderer reusable.
+- `destroy()` is optional and releases final renderer resources.
+
+`RenderSnapshot` is resolved drawing input. It contains:
+
+- `viewport`: current `ViewportState`
+- `nodes`: render nodes with graph identity, world position, size/radius,
+  optional labels/data/attributes, resolved node style, and `needsLayout`
+- `edges`: render edges with graph identity, endpoint identity, resolved
+  endpoint world points, optional labels/data/attributes, direction, and style
+- `labels`: resolved label items owned by nodes or edges
+- `theme`: default resolved theme values for V0.1
+- `interaction`: hover, selection, focus, and drag state for draw passes
+- `version`: optional source version for cache invalidation
+
+Renderers should not accept raw graph input directly. Raw graph parsing,
+normalization, mutation, and store snapshots remain outside the renderer
+package. The engine is responsible for adapting core graph snapshots into
+renderer-ready snapshots before calling `render`.
+
+The current contract defines the API shape only. It does not implement Canvas
+drawing, render scheduling, hit-test algorithms, interactions, layouts, React
+bindings, or custom visual plugins.
+
 ## Viewport Model
 
 The current implementation exposes pure viewport state and coordinate utilities.

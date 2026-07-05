@@ -37,7 +37,10 @@ describe('workspace package smoke test', () => {
   })
 
   it('links internal package dependencies through package imports', () => {
-    expect(enginePackageDependencies).toEqual([corePackageName])
+    expect(enginePackageDependencies).toEqual([
+      corePackageName,
+      rendererPackageName
+    ])
     expect(rendererPackageDependencies).toEqual([corePackageName])
     expect(layoutsPackageDependencies).toEqual([corePackageName])
     expect(interactionsPackageDependencies).toEqual([

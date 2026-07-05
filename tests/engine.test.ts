@@ -13,6 +13,7 @@ import {
   type GraphEngineLayout,
   type GraphEngineRenderer
 } from '@graphora/engine'
+import type { PickResult, RenderSnapshot } from '@graphora/renderer'
 
 function testContainer(): HTMLElement {
   return { nodeType: 1 } as HTMLElement
@@ -80,13 +81,18 @@ describe('GraphEngine', () => {
   })
 
   it('mounts a renderer and renders the current snapshot', () => {
-    const renderSnapshots: GraphSnapshot[] = []
+    const renderSnapshots: RenderSnapshot[] = []
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
-      render: vi.fn((snapshot) => renderSnapshots.push(snapshot))
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn((snapshot) => renderSnapshots.push(snapshot)),
+      pick: vi.fn((): PickResult | null => null)
     }
     const engine = createGraphEngine({
-      graph: { nodes: [{ id: 'a' }] },
+      graph: {
+        nodes: [{ id: 'a', label: 'Alpha', position: { x: 10, y: 20 } }]
+      },
       renderer
     })
     const container = testContainer()
@@ -95,7 +101,22 @@ describe('GraphEngine', () => {
 
     expect(renderer.mount).toHaveBeenCalledWith(container)
     expect(renderer.render).toHaveBeenCalledTimes(1)
-    expect(renderSnapshots[0]?.version).toBe(1)
+    expect(renderSnapshots[0]).toMatchObject({
+      version: 1,
+      viewport: { center: { x: 0, y: 0 }, zoom: 1 },
+      nodes: [
+        {
+          id: 'a',
+          position: { x: 10, y: 20 },
+          label: 'Alpha',
+          needsLayout: false
+        }
+      ],
+      edges: [],
+      labels: [{ ownerType: 'node', ownerId: 'a', text: 'Alpha' }],
+      theme: { backgroundColor: '#ffffff' },
+      interaction: { hoveredNodeId: null, selectedNodeIds: [] }
+    })
   })
 
   it('runs a layout hook on mount and graph changes', () => {
@@ -104,7 +125,11 @@ describe('GraphEngine', () => {
       run: vi.fn((snapshot) => layoutSnapshots.push(snapshot))
     }
     const renderer: GraphEngineRenderer = {
-      render: vi.fn()
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
     }
     const engine = createGraphEngine({
       graph: { nodes: [{ id: 'a' }] },
@@ -123,7 +148,10 @@ describe('GraphEngine', () => {
   it('unmounts renderer resources idempotently without clearing graph state', () => {
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
-      unmount: vi.fn()
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
     }
     const engine = createGraphEngine({
       graph: { nodes: [{ id: 'a' }] },
@@ -145,7 +173,9 @@ describe('GraphEngine', () => {
       mount: vi.fn(),
       unmount: vi.fn(),
       destroy: vi.fn(),
-      render: vi.fn()
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
     }
     const engine = createGraphEngine({ store, renderer })
 
@@ -163,7 +193,11 @@ describe('GraphEngine', () => {
   it('does not render after destroy when an external store changes', () => {
     const store = createGraphStore({ nodes: [{ id: 'a' }] })
     const renderer: GraphEngineRenderer = {
-      render: vi.fn()
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
     }
     const engine = createGraphEngine({ store, renderer })
 

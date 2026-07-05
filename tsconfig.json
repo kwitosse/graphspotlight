@@ -2,8 +2,8 @@
   "files": [],
   "references": [
     { "path": "./packages/core" },
-    { "path": "./packages/engine" },
     { "path": "./packages/renderer" },
+    { "path": "./packages/engine" },
     { "path": "./packages/layouts" },
     { "path": "./packages/interactions" },
     { "path": "./packages/react" }

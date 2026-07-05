@@ -10,6 +10,33 @@ export const rendererPackageInfo: PackageInfo = {
 export const rendererPackageDependencies = [corePackageName] as const
 
 export {
+  DEFAULT_INTERACTION_RENDER_STATE,
+  DEFAULT_RENDER_THEME
+} from './contract.js'
+
+export type {
+  CanvasPickResult,
+  EdgePickResult,
+  GraphRenderer,
+  InteractionRenderState,
+  MissPickResult,
+  NodePickResult,
+  PickResult,
+  PickResultBase,
+  RenderArrowStyle,
+  RenderEdge,
+  RenderItemKind,
+  RenderLabel,
+  RenderNode,
+  RenderSize,
+  RenderSnapshot,
+  ResolvedEdgeStyle,
+  ResolvedLabelStyle,
+  ResolvedNodeStyle,
+  ResolvedTheme
+} from './contract.js'
+
+export {
   DEFAULT_VIEWPORT_PADDING,
   DEFAULT_VIEWPORT_STATE,
   clampViewportZoom,

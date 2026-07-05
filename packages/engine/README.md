@@ -5,7 +5,7 @@ Package name: `@graphora/engine`
 Responsibility: framework-agnostic runtime orchestration for Graphora.
 
 The engine creates or accepts a `GraphStore`, exposes core graph selectors and
-event subscriptions, coordinates narrow renderer and layout lifecycle hooks, and
+event subscriptions, coordinates renderer and layout lifecycle hooks, and
 owns teardown cleanup. It does not implement rendering, layout algorithms,
 interactions, viewport math, or React behavior.
 
@@ -30,8 +30,13 @@ engine.loadGraph({ nodes: [{ id: 'next' }] })
 engine.destroy()
 ```
 
-Renderer and layout integrations are intentionally narrow placeholders for the
-V0.1 orchestration slice:
+Renderer integrations use the public `GraphRenderer` contract from
+`@graphora/renderer`. `GraphEngineRenderer` remains as a compatibility type
+alias, not a separate renderer API. The engine adapts core graph snapshots into
+renderer-ready `RenderSnapshot` values before calling `renderer.render`.
+
+Layout integration is still intentionally narrow for the V0.1 orchestration
+slice:
 
 ```ts
 import type { GraphEngineRenderer, GraphEngineLayout } from '@graphora/engine'

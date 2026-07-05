@@ -18,6 +18,7 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*"
+    "@graphora/core": "workspace:*",
+    "@graphora/renderer": "workspace:*"
   }
 }
