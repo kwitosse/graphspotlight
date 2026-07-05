@@ -8,3 +8,21 @@ export const layoutsPackageInfo: PackageInfo = {
 }
 
 export const layoutsPackageDependencies = [corePackageName] as const
+
+export {
+  CircularLayout,
+  DEFAULT_CIRCULAR_LAYOUT_RADIUS,
+  createCircularLayout
+} from './circular.js'
+
+export type {
+  CircularLayoutDirection,
+  CircularLayoutOptions
+} from './circular.js'
+
+export type {
+  GraphLayout,
+  LayoutInput,
+  LayoutNodePosition,
+  LayoutResult
+} from './types.js'
