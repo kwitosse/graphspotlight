@@ -38,6 +38,19 @@ basic directed arrowheads, nodes, and resolved labels in a stable order. It
 uses `worldToScreen` for placement and stores a device-pixel-ratio-adjusted
 canvas backing size during `resize`.
 
+V0.1 edge, arrow, and label behavior:
+
+- straight edges render as one Canvas line segment
+- curved edges use one simple quadratic curve when `edge.style.curved` is true
+- directed edges draw an end arrowhead only when `edge.style.arrow.end` is true
+- arrowhead tips are offset from the target node radius when the target node is
+  present in the render snapshot
+- node labels are placed below the resolved node radius with a small font-scaled
+  gap
+- edge labels are supported at the resolved label position, which the engine
+  currently provides as the midpoint between edge endpoints
+- hidden or empty labels are skipped
+
 Current limits:
 
 - `pick(point, snapshot?)` returns real node results for visible nodes and a
@@ -47,8 +60,8 @@ Current limits:
   to `TASK-033`.
 - styling is limited to already-resolved snapshot fields. Broad style and theme
   resolution is intentionally small for V0.1.
-- curved edges, label placement polish, and richer arrow behavior belong to
-  `TASK-071`.
+- edge label placement follows the engine-provided midpoint for V0.1; label
+  collision, rotation, wrapping, halos, and level-of-detail are deferred.
 
 ## Styling And Themes
 

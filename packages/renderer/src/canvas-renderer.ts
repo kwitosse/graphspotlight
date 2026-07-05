@@ -171,6 +171,16 @@ export class CanvasGraphRenderer<
 
     const source = worldToScreen(snapshot.viewport, edge.sourcePoint)
     const target = worldToScreen(snapshot.viewport, edge.targetPoint)
+    const targetNode = findRenderNode(snapshot.nodes, edge.targetKey)
+    const arrowTip =
+      edge.directed && edge.style.arrow.end
+        ? offsetPointFromTarget(
+            edge.style.curved ? curveControlPoint(source, target) : source,
+            target,
+            targetNode === null ? 0 : targetNode.radius * snapshot.viewport.zoom
+          )
+        : target
+    const edgeEnd = edge.directed && edge.style.arrow.end ? arrowTip : target
 
     context.save()
     context.globalAlpha = edge.style.opacity
@@ -182,9 +192,9 @@ export class CanvasGraphRenderer<
 
     if (edge.style.curved) {
       const control = curveControlPoint(source, target)
-      context.quadraticCurveTo(control.x, control.y, target.x, target.y)
+      context.quadraticCurveTo(control.x, control.y, edgeEnd.x, edgeEnd.y)
     } else {
-      context.lineTo(target.x, target.y)
+      context.lineTo(edgeEnd.x, edgeEnd.y)
     }
 
     context.stroke()
@@ -192,8 +202,8 @@ export class CanvasGraphRenderer<
     if (edge.directed && edge.style.arrow.end) {
       this.drawArrowhead(
         context,
-        source,
-        target,
+        edge.style.curved ? curveControlPoint(source, target) : source,
+        arrowTip,
         edge.style.arrow.size,
         edge.style.stroke
       )
@@ -240,17 +250,17 @@ export class CanvasGraphRenderer<
     }
 
     const point = worldToScreen(snapshot.viewport, label.position)
+    const labelPoint =
+      label.ownerType === 'node'
+        ? nodeLabelPoint(snapshot, label, point)
+        : point
 
     context.save()
     context.fillStyle = label.style.fill
     context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
     context.textAlign = 'center'
     context.textBaseline = label.ownerType === 'node' ? 'top' : 'middle'
-    context.fillText(
-      label.text,
-      point.x,
-      label.ownerType === 'node' ? point.y + label.style.fontSize : point.y
-    )
+    context.fillText(label.text, labelPoint.x, labelPoint.y)
     context.restore()
   }
 
@@ -381,6 +391,13 @@ function findPickedNode<NodeData>(
   }
 }
 
+function findRenderNode<NodeData>(
+  nodes: readonly RenderNode<NodeData>[],
+  key: string
+): RenderNode<NodeData> | null {
+  return nodes.find((node) => node.key === key) ?? null
+}
+
 function curveControlPoint(
   source: ScreenPoint,
   target: ScreenPoint
@@ -402,5 +419,51 @@ function curveControlPoint(
   return {
     x: midpoint.x - (dy / length) * offset,
     y: midpoint.y + (dx / length) * offset
+  }
+}
+
+function offsetPointFromTarget(
+  source: ScreenPoint,
+  target: ScreenPoint,
+  offset: number
+): ScreenPoint {
+  if (offset <= 0) {
+    return target
+  }
+
+  const dx = target.x - source.x
+  const dy = target.y - source.y
+  const length = Math.hypot(dx, dy)
+
+  if (length === 0) {
+    return target
+  }
+
+  return {
+    x: target.x - (dx / length) * offset,
+    y: target.y - (dy / length) * offset
+  }
+}
+
+function nodeLabelPoint<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  label: RenderLabel,
+  point: ScreenPoint
+): ScreenPoint {
+  const node = findRenderNode(snapshot.nodes, label.ownerKey)
+
+  if (node === null) {
+    return {
+      x: point.x,
+      y: point.y + label.style.fontSize
+    }
+  }
+
+  return {
+    x: point.x,
+    y:
+      point.y +
+      node.radius * snapshot.viewport.zoom +
+      Math.max(4, label.style.fontSize * 0.25)
   }
 }

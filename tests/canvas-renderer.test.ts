@@ -201,7 +201,7 @@ describe('CanvasGraphRenderer', () => {
         { type: 'moveTo', x: 130, y: 100 },
         { type: 'lineTo', x: 170, y: 100 },
         { type: 'arc', x: 150, y: 100, radius: 20 },
-        { type: 'fillText', text: 'Alpha', x: 150, y: 112 },
+        { type: 'fillText', text: 'Alpha', x: 150, y: 124 },
         { type: 'fillText', text: 'connects', x: 150, y: 100 }
       ])
     )
@@ -211,6 +211,122 @@ describe('CanvasGraphRenderer', () => {
     expect(
       context.commands.filter((command) => command.type === 'fill')
     ).not.toHaveLength(0)
+  })
+
+  it('draws curved edges and offsets arrowheads from target nodes', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const baseSnapshot = createSnapshot()
+    const snapshot = {
+      ...baseSnapshot,
+      nodes: [
+        baseSnapshot.nodes[0],
+        {
+          ...baseSnapshot.nodes[0],
+          id: 'b',
+          key: 'b',
+          position: { x: 20, y: 0 },
+          label: undefined
+        }
+      ],
+      edges: [
+        {
+          ...baseSnapshot.edges[0],
+          targetId: 'b',
+          targetKey: 'b',
+          sourcePoint: { x: -20, y: 0 },
+          targetPoint: { x: 20, y: 0 },
+          style: {
+            ...baseSnapshot.edges[0].style,
+            curved: true
+          }
+        }
+      ],
+      labels: []
+    }
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.render(snapshot)
+
+    const curve = context.commands.find(
+      (
+        command
+      ): command is Extract<CanvasCommand, { type: 'quadraticCurveTo' }> =>
+        command.type === 'quadraticCurveTo'
+    )
+    const arrowTip = context.commands.find(
+      (command): command is Extract<CanvasCommand, { type: 'moveTo' }> =>
+        command.type === 'moveTo' && command.x !== 110
+    )
+
+    expect(context.commands).toEqual(
+      expect.arrayContaining([{ type: 'moveTo', x: 110, y: 100 }])
+    )
+    expect(curve?.x).toBeLessThan(190)
+    expect(curve?.x).toBeGreaterThan(160)
+    expect(arrowTip?.x).toBe(curve?.x)
+    expect(arrowTip?.y).toBe(curve?.y)
+  })
+
+  it('skips arrowheads when edges are undirected or arrow ends are disabled', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const baseSnapshot = createSnapshot()
+    const snapshot = {
+      ...baseSnapshot,
+      edges: [
+        {
+          ...baseSnapshot.edges[0],
+          directed: false,
+          style: {
+            ...baseSnapshot.edges[0].style,
+            arrow: { ...baseSnapshot.edges[0].style.arrow, end: false }
+          }
+        }
+      ]
+    }
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.render(snapshot)
+
+    expect(
+      context.commands.some((command) => command.type === 'closePath')
+    ).toBe(false)
+  })
+
+  it('skips hidden and empty labels', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const baseSnapshot = createSnapshot()
+    const snapshot = {
+      ...baseSnapshot,
+      labels: [
+        {
+          ...baseSnapshot.labels[0],
+          style: {
+            ...baseSnapshot.labels[0].style,
+            visible: false
+          }
+        },
+        {
+          ...baseSnapshot.labels[1],
+          text: ''
+        }
+      ]
+    }
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.render(snapshot)
+
+    expect(
+      context.commands.some((command) => command.type === 'fillText')
+    ).toBe(false)
   })
 
   it('picks visible nodes through viewport coordinate conversion', () => {
