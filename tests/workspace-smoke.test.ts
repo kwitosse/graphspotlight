@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { corePackageInfo, corePackageName } from '@graphora/core'
 import {
+  enginePackageDependencies,
+  enginePackageInfo,
+  enginePackageName
+} from '@graphora/engine'
+import {
   interactionsPackageDependencies,
   interactionsPackageName
 } from '@graphora/interactions'
@@ -21,6 +26,10 @@ describe('workspace package smoke test', () => {
       name: '@graphora/core',
       area: 'core'
     })
+    expect(enginePackageInfo).toEqual({
+      name: '@graphora/engine',
+      area: 'engine'
+    })
     expect(rendererPackageName).toBe('@graphora/renderer')
     expect(layoutsPackageName).toBe('@graphora/layouts')
     expect(interactionsPackageName).toBe('@graphora/interactions')
@@ -28,6 +37,7 @@ describe('workspace package smoke test', () => {
   })
 
   it('links internal package dependencies through package imports', () => {
+    expect(enginePackageDependencies).toEqual([corePackageName])
     expect(rendererPackageDependencies).toEqual([corePackageName])
     expect(layoutsPackageDependencies).toEqual([corePackageName])
     expect(interactionsPackageDependencies).toEqual([
@@ -36,6 +46,7 @@ describe('workspace package smoke test', () => {
     ])
     expect(reactPackageDependencies).toEqual([
       corePackageName,
+      enginePackageName,
       rendererPackageName,
       layoutsPackageName,
       interactionsPackageName

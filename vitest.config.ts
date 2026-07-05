@@ -9,6 +9,10 @@ export default defineConfig({
     alias: {
       '@graphora/core': new URL('./packages/core/src/index.ts', import.meta.url)
         .pathname,
+      '@graphora/engine': new URL(
+        './packages/engine/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/renderer': new URL(
         './packages/renderer/src/index.ts',
         import.meta.url

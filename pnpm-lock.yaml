@@ -35,6 +35,12 @@ importers:
 
   packages/core: {}
 
+  packages/engine:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/interactions:
     dependencies:
       '@graphora/core':
@@ -55,6 +61,9 @@ importers:
       '@graphora/core':
         specifier: workspace:*
         version: link:../core
+      '@graphora/engine':
+        specifier: workspace:*
+        version: link:../engine
       '@graphora/interactions':
         specifier: workspace:*
         version: link:../interactions

@@ -1,4 +1,5 @@
 import { corePackageName, type PackageInfo } from '@graphora/core'
+import { enginePackageName } from '@graphora/engine'
 import { interactionsPackageName } from '@graphora/interactions'
 import { layoutsPackageName } from '@graphora/layouts'
 import { rendererPackageName } from '@graphora/renderer'
@@ -12,6 +13,7 @@ export const reactPackageInfo: PackageInfo = {
 
 export const reactPackageDependencies = [
   corePackageName,
+  enginePackageName,
   rendererPackageName,
   layoutsPackageName,
   interactionsPackageName
