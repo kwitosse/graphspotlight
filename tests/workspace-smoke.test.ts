@@ -17,6 +17,7 @@ import {
 } from '@graphora/layouts'
 import { reactPackageDependencies, reactPackageName } from '@graphora/react'
 import {
+  CanvasGraphRenderer,
   rendererPackageDependencies,
   rendererPackageName
 } from '@graphora/renderer'
@@ -31,6 +32,7 @@ describe('workspace package smoke test', () => {
       name: '@graphora/engine',
       area: 'engine'
     })
+    expect(CanvasGraphRenderer).toBeTypeOf('function')
     expect(rendererPackageName).toBe('@graphora/renderer')
     expect(layoutsPackageName).toBe('@graphora/layouts')
     expect(interactionsPackageName).toBe('@graphora/interactions')

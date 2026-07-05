@@ -4,6 +4,51 @@ Package name: `@graphora/renderer`
 
 Planned responsibility: renderer interfaces, viewport and camera coordination, drawing, labels, style resolution, hit testing, and picking.
 
+## Canvas 2D Renderer
+
+`CanvasGraphRenderer` is the first concrete renderer. It owns one `<canvas>`
+element inside the container passed to `mount`, uses Canvas 2D drawing
+primitives, and implements the public `GraphRenderer` lifecycle.
+
+Minimal usage:
+
+```ts
+import { createGraphEngine } from '@graphora/engine'
+import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+
+const renderer = new CanvasGraphRenderer()
+const engine = createGraphEngine({
+  graph: {
+    nodes: [
+      { id: 'a', label: 'Alpha', position: { x: -40, y: 0 } },
+      { id: 'b', label: 'Beta', position: { x: 40, y: 0 } }
+    ],
+    edges: [{ id: 'ab', source: 'a', target: 'b', label: 'connects' }]
+  },
+  renderer,
+  viewport: createViewport({ width: 640, height: 360 })
+})
+
+renderer.resize({ width: 640, height: 360 })
+engine.mount(document.querySelector('#graph')!)
+```
+
+The renderer clears and paints the snapshot background, then draws edges,
+basic directed arrowheads, nodes, and resolved labels in a stable order. It
+uses `worldToScreen` for placement and stores a device-pixel-ratio-adjusted
+canvas backing size during `resize`.
+
+Current limits:
+
+- `pick(point, snapshot?)` returns a typed `canvas` result only. Real node and
+  edge hit testing belongs to `TASK-050`.
+- resize scheduling, `ResizeObserver`, and animation-frame invalidation belong
+  to `TASK-033`.
+- styling is limited to already-resolved snapshot fields. Broad style and theme
+  resolution belongs to `TASK-070`.
+- curved edges, label placement polish, and richer arrow behavior belong to
+  `TASK-071`.
+
 ## Renderer Contract
 
 `@graphora/renderer` now exposes the public `GraphRenderer` contract. The

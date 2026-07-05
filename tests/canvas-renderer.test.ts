@@ -1,0 +1,310 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  CanvasGraphRenderer,
+  DEFAULT_INTERACTION_RENDER_STATE,
+  DEFAULT_RENDER_THEME,
+  createViewport,
+  type RenderSnapshot
+} from '@graphora/renderer'
+
+type CanvasCommand =
+  | { type: 'arc'; x: number; y: number; radius: number }
+  | { type: 'beginPath' }
+  | { type: 'clearRect'; width: number; height: number }
+  | { type: 'closePath' }
+  | { type: 'fill' }
+  | { type: 'fillRect'; width: number; height: number }
+  | { type: 'fillText'; text: string; x: number; y: number }
+  | { type: 'lineTo'; x: number; y: number }
+  | { type: 'moveTo'; x: number; y: number }
+  | { type: 'quadraticCurveTo'; x: number; y: number }
+  | { type: 'restore' }
+  | { type: 'save' }
+  | { type: 'setTransform'; a: number; d: number }
+  | { type: 'stroke' }
+
+class FakeCanvasContext {
+  readonly commands: CanvasCommand[] = []
+  fillStyle = ''
+  font = ''
+  globalAlpha = 1
+  lineCap = 'butt'
+  lineWidth = 1
+  strokeStyle = ''
+  textAlign = 'start'
+  textBaseline = 'alphabetic'
+
+  save(): void {
+    this.commands.push({ type: 'save' })
+  }
+
+  restore(): void {
+    this.commands.push({ type: 'restore' })
+  }
+
+  setTransform(a: number, _b: number, _c: number, d: number): void {
+    this.commands.push({ type: 'setTransform', a, d })
+  }
+
+  clearRect(_x: number, _y: number, width: number, height: number): void {
+    this.commands.push({ type: 'clearRect', width, height })
+  }
+
+  fillRect(_x: number, _y: number, width: number, height: number): void {
+    this.commands.push({ type: 'fillRect', width, height })
+  }
+
+  beginPath(): void {
+    this.commands.push({ type: 'beginPath' })
+  }
+
+  moveTo(x: number, y: number): void {
+    this.commands.push({ type: 'moveTo', x, y })
+  }
+
+  lineTo(x: number, y: number): void {
+    this.commands.push({ type: 'lineTo', x, y })
+  }
+
+  quadraticCurveTo(_cpX: number, _cpY: number, x: number, y: number): void {
+    this.commands.push({ type: 'quadraticCurveTo', x, y })
+  }
+
+  stroke(): void {
+    this.commands.push({ type: 'stroke' })
+  }
+
+  arc(x: number, y: number, radius: number): void {
+    this.commands.push({ type: 'arc', x, y, radius })
+  }
+
+  fill(): void {
+    this.commands.push({ type: 'fill' })
+  }
+
+  closePath(): void {
+    this.commands.push({ type: 'closePath' })
+  }
+
+  fillText(text: string, x: number, y: number): void {
+    this.commands.push({ type: 'fillText', text, x, y })
+  }
+}
+
+class FakeCanvas {
+  readonly style: Record<string, string> = {}
+  parentNode: FakeContainer | null = null
+  width = 0
+  height = 0
+  readonly attributes = new Map<string, string>()
+
+  constructor(private readonly context: FakeCanvasContext | null) {}
+
+  getContext(type: string): FakeCanvasContext | null {
+    return type === '2d' ? this.context : null
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value)
+  }
+}
+
+class FakeDocument {
+  constructor(private readonly canvas: FakeCanvas) {}
+
+  createElement(tagName: string): FakeCanvas {
+    if (tagName !== 'canvas') {
+      throw new Error(`Unexpected element: ${tagName}`)
+    }
+
+    return this.canvas
+  }
+}
+
+class FakeContainer {
+  readonly children: FakeCanvas[] = []
+  readonly ownerDocument: FakeDocument
+
+  constructor(canvas: FakeCanvas) {
+    this.ownerDocument = new FakeDocument(canvas)
+  }
+
+  appendChild(canvas: FakeCanvas): FakeCanvas {
+    canvas.parentNode = this
+    this.children.push(canvas)
+
+    return canvas
+  }
+
+  removeChild(canvas: FakeCanvas): FakeCanvas {
+    this.children.splice(this.children.indexOf(canvas), 1)
+    canvas.parentNode = null
+
+    return canvas
+  }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('CanvasGraphRenderer', () => {
+  it('mounts one owned canvas, resizes its backing store, and tears down safely', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.resize({ width: 320, height: 240 })
+
+    expect(container.children).toEqual([canvas])
+    expect(canvas.width).toBe(640)
+    expect(canvas.height).toBe(480)
+    expect(canvas.style).toMatchObject({
+      display: 'block',
+      width: '320px',
+      height: '240px'
+    })
+    expect(canvas.attributes.get('data-graphora-renderer')).toBe('canvas-2d')
+
+    renderer.unmount()
+    renderer.unmount()
+    expect(container.children).toEqual([])
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.destroy()
+    renderer.destroy()
+
+    expect(container.children).toEqual([])
+    expect(() => renderer.resize({ width: 1, height: 1 })).toThrow(
+      'CanvasGraphRenderer has been destroyed.'
+    )
+  })
+
+  it('clears and draws background, edges, arrows, nodes, and labels from a render snapshot', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const snapshot = createSnapshot()
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.render(snapshot)
+
+    expect(context.commands).toEqual(
+      expect.arrayContaining([
+        { type: 'clearRect', width: 300, height: 200 },
+        { type: 'fillRect', width: 300, height: 200 },
+        { type: 'moveTo', x: 130, y: 100 },
+        { type: 'lineTo', x: 170, y: 100 },
+        { type: 'arc', x: 150, y: 100, radius: 20 },
+        { type: 'fillText', text: 'Alpha', x: 150, y: 112 },
+        { type: 'fillText', text: 'connects', x: 150, y: 100 }
+      ])
+    )
+    expect(
+      context.commands.some((command) => command.type === 'closePath')
+    ).toBe(true)
+    expect(
+      context.commands.filter((command) => command.type === 'fill')
+    ).not.toHaveLength(0)
+  })
+
+  it('supports a minimal canvas pick result until real hit testing lands', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const snapshot = createSnapshot()
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.render(snapshot)
+
+    expect(renderer.pick({ x: 150, y: 100 })).toMatchObject({
+      type: 'canvas',
+      screenPoint: { x: 150, y: 100 },
+      worldPoint: { x: 0, y: 0 }
+    })
+  })
+
+  it('reports missing canvas context as an explicit setup failure', () => {
+    const canvas = new FakeCanvas(null)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer()
+
+    expect(() => renderer.mount(container as unknown as HTMLElement)).toThrow(
+      'CanvasGraphRenderer requires a 2D canvas context.'
+    )
+  })
+})
+
+function createSnapshot(): RenderSnapshot {
+  const viewport = createViewport({
+    width: 300,
+    height: 200,
+    center: { x: 0, y: 0 },
+    zoom: 2
+  })
+
+  return {
+    viewport,
+    nodes: [
+      {
+        id: 'a',
+        key: 'a',
+        position: { x: 0, y: 0 },
+        radius: 10,
+        size: { width: 20, height: 20 },
+        label: 'Alpha',
+        attributes: {},
+        needsLayout: false,
+        style: {
+          ...DEFAULT_RENDER_THEME.node,
+          radius: 10
+        }
+      }
+    ],
+    edges: [
+      {
+        id: 'ab',
+        key: 'ab',
+        sourceId: 'a',
+        targetId: 'b',
+        sourceKey: 'a',
+        targetKey: 'b',
+        sourcePoint: { x: -10, y: 0 },
+        targetPoint: { x: 10, y: 0 },
+        label: 'connects',
+        attributes: {},
+        directed: true,
+        style: DEFAULT_RENDER_THEME.edge
+      }
+    ],
+    labels: [
+      {
+        id: 'node:a:label',
+        ownerType: 'node',
+        ownerId: 'a',
+        ownerKey: 'a',
+        text: 'Alpha',
+        position: { x: 0, y: 0 },
+        style: DEFAULT_RENDER_THEME.label
+      },
+      {
+        id: 'edge:ab:label',
+        ownerType: 'edge',
+        ownerId: 'ab',
+        ownerKey: 'ab',
+        text: 'connects',
+        position: { x: 0, y: 0 },
+        style: DEFAULT_RENDER_THEME.label
+      }
+    ],
+    theme: DEFAULT_RENDER_THEME,
+    interaction: DEFAULT_INTERACTION_RENDER_STATE,
+    version: 1
+  }
+}

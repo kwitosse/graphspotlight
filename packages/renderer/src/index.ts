@@ -13,6 +13,9 @@ export {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME
 } from './contract.js'
+export { CanvasGraphRenderer } from './canvas-renderer.js'
+
+export type { CanvasGraphRendererOptions } from './canvas-renderer.js'
 
 export type {
   CanvasPickResult,
