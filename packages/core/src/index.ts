@@ -9,3 +9,27 @@ export const corePackageInfo: PackageInfo = {
   name: corePackageName,
   area: 'core'
 }
+
+export { GraphError } from './errors.js'
+export { createGraphStore, GraphStore } from './graph-store.js'
+export { validateRawGraph } from './validate.js'
+export type { GraphErrorCode, GraphIssue } from './errors.js'
+export type {
+  EdgesBetweenOptions,
+  GraphAttributeValue,
+  GraphAttributes,
+  GraphBounds,
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  GraphSelectors,
+  GraphSnapshot,
+  InternalGraphId,
+  LayoutAdjacency,
+  LayoutGraphSnapshot,
+  NeighborDirection,
+  Point,
+  RawEdge,
+  RawGraph,
+  RawNode
+} from './types.js'

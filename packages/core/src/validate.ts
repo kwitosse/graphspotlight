@@ -1,0 +1,275 @@
+import { GraphError, type GraphIssue } from './errors.js'
+import {
+  createGeneratedEdgeId,
+  isValidGraphId,
+  normalizeGraphId
+} from './ids.js'
+import type { GraphId, Point, RawEdge, RawGraph, RawNode } from './types.js'
+
+function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function describeId(id: GraphId): string {
+  return JSON.stringify(id)
+}
+
+function validatePosition(
+  position: unknown,
+  issues: GraphIssue[],
+  itemId: GraphId | undefined
+): position is Point | undefined {
+  if (position === undefined) {
+    return true
+  }
+
+  if (!isRecord(position)) {
+    issues.push({
+      code: 'INVALID_POSITION',
+      message: 'Node position must be an object with finite x and y values.',
+      itemType: 'node',
+      itemId,
+      field: 'position'
+    })
+    return false
+  }
+
+  if (
+    typeof position.x !== 'number' ||
+    !Number.isFinite(position.x) ||
+    typeof position.y !== 'number' ||
+    !Number.isFinite(position.y)
+  ) {
+    issues.push({
+      code: 'INVALID_POSITION',
+      message: 'Node position x and y must be finite numbers.',
+      itemType: 'node',
+      itemId,
+      field: 'position'
+    })
+    return false
+  }
+
+  return true
+}
+
+function validateNode(
+  rawNode: unknown,
+  index: number,
+  issues: GraphIssue[]
+): rawNode is RawNode {
+  if (!isRecord(rawNode)) {
+    issues.push({
+      code: 'INVALID_NODE',
+      message: `Node at index ${index} must be an object.`,
+      itemType: 'node'
+    })
+    return false
+  }
+
+  const itemId = isValidGraphId(rawNode.id) ? rawNode.id : undefined
+
+  if (!isValidGraphId(rawNode.id)) {
+    issues.push({
+      code: 'INVALID_NODE',
+      message: `Node at index ${index} must have a string or finite number id.`,
+      itemType: 'node',
+      field: 'id'
+    })
+  }
+
+  validatePosition(rawNode.position, issues, itemId)
+
+  return true
+}
+
+function validateEdge(
+  rawEdge: unknown,
+  index: number,
+  issues: GraphIssue[]
+): rawEdge is RawEdge {
+  if (!isRecord(rawEdge)) {
+    issues.push({
+      code: 'INVALID_EDGE',
+      message: `Edge at index ${index} must be an object.`,
+      itemType: 'edge'
+    })
+    return false
+  }
+
+  const itemId = isValidGraphId(rawEdge.id) ? rawEdge.id : undefined
+
+  if (rawEdge.id !== undefined && !isValidGraphId(rawEdge.id)) {
+    issues.push({
+      code: 'INVALID_EDGE',
+      message: `Edge at index ${index} must have a string or finite number id when id is provided.`,
+      itemType: 'edge',
+      field: 'id'
+    })
+  }
+
+  if (!isValidGraphId(rawEdge.source)) {
+    issues.push({
+      code: 'INVALID_EDGE',
+      message: `Edge at index ${index} must have a string or finite number source id.`,
+      itemType: 'edge',
+      itemId,
+      field: 'source'
+    })
+  }
+
+  if (!isValidGraphId(rawEdge.target)) {
+    issues.push({
+      code: 'INVALID_EDGE',
+      message: `Edge at index ${index} must have a string or finite number target id.`,
+      itemType: 'edge',
+      itemId,
+      field: 'target'
+    })
+  }
+
+  return true
+}
+
+export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
+  graph: unknown
+): asserts graph is RawGraph<NodeData, EdgeData> {
+  const issues: GraphIssue[] = []
+
+  if (!isRecord(graph)) {
+    throw new GraphError([
+      {
+        code: 'INVALID_GRAPH',
+        message: 'Graph input must be an object.',
+        itemType: 'graph'
+      }
+    ])
+  }
+
+  if (!Array.isArray(graph.nodes)) {
+    issues.push({
+      code: 'INVALID_GRAPH',
+      message: 'Graph input must include a nodes array.',
+      itemType: 'graph',
+      field: 'nodes'
+    })
+  }
+
+  if (graph.edges !== undefined && !Array.isArray(graph.edges)) {
+    issues.push({
+      code: 'INVALID_GRAPH',
+      message: 'Graph edges must be an array when provided.',
+      itemType: 'graph',
+      field: 'edges'
+    })
+  }
+
+  const rawNodes = Array.isArray(graph.nodes) ? graph.nodes : []
+  const rawEdges = Array.isArray(graph.edges) ? graph.edges : []
+  const nodeKeys = new Map<string, GraphId>()
+  const explicitEdgeKeys = new Map<string, GraphId>()
+
+  for (const [index, rawNode] of rawNodes.entries()) {
+    if (!validateNode(rawNode, index, issues) || !isValidGraphId(rawNode.id)) {
+      continue
+    }
+
+    const key = normalizeGraphId(rawNode.id)
+    const existingId = nodeKeys.get(key)
+
+    if (existingId !== undefined) {
+      issues.push({
+        code: 'DUPLICATE_NODE_ID',
+        message: `Node id ${describeId(rawNode.id)} duplicates existing node id ${describeId(existingId)} after normalization.`,
+        itemType: 'node',
+        itemId: rawNode.id,
+        field: 'id'
+      })
+      continue
+    }
+
+    nodeKeys.set(key, rawNode.id)
+  }
+
+  for (const [index, rawEdge] of rawEdges.entries()) {
+    if (!validateEdge(rawEdge, index, issues)) {
+      continue
+    }
+
+    if (rawEdge.id !== undefined && isValidGraphId(rawEdge.id)) {
+      const key = normalizeGraphId(rawEdge.id)
+      const existingId = explicitEdgeKeys.get(key)
+
+      if (existingId !== undefined) {
+        issues.push({
+          code: 'DUPLICATE_EDGE_ID',
+          message: `Edge id ${describeId(rawEdge.id)} duplicates existing edge id ${describeId(existingId)} after normalization.`,
+          itemType: 'edge',
+          itemId: rawEdge.id,
+          field: 'id'
+        })
+      } else {
+        explicitEdgeKeys.set(key, rawEdge.id)
+      }
+    }
+
+    if (isValidGraphId(rawEdge.source)) {
+      const sourceKey = normalizeGraphId(rawEdge.source)
+
+      if (!nodeKeys.has(sourceKey)) {
+        issues.push({
+          code: 'MISSING_EDGE_SOURCE',
+          message: `Edge source ${describeId(rawEdge.source)} does not reference an existing node.`,
+          itemType: 'edge',
+          itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
+          field: 'source'
+        })
+      }
+    }
+
+    if (isValidGraphId(rawEdge.target)) {
+      const targetKey = normalizeGraphId(rawEdge.target)
+
+      if (!nodeKeys.has(targetKey)) {
+        issues.push({
+          code: 'MISSING_EDGE_TARGET',
+          message: `Edge target ${describeId(rawEdge.target)} does not reference an existing node.`,
+          itemType: 'edge',
+          itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
+          field: 'target'
+        })
+      }
+    }
+  }
+
+  for (const [index, rawEdge] of rawEdges.entries()) {
+    if (!isRecord(rawEdge) || rawEdge.id !== undefined) {
+      continue
+    }
+
+    if (!isValidGraphId(rawEdge.source) || !isValidGraphId(rawEdge.target)) {
+      continue
+    }
+
+    const generatedId = createGeneratedEdgeId(
+      normalizeGraphId(rawEdge.source),
+      normalizeGraphId(rawEdge.target),
+      index
+    )
+    const generatedKey = normalizeGraphId(generatedId)
+
+    if (explicitEdgeKeys.has(generatedKey)) {
+      issues.push({
+        code: 'GENERATED_EDGE_ID_COLLISION',
+        message: `Generated edge id ${describeId(generatedId)} collides with an explicit edge id.`,
+        itemType: 'edge',
+        itemId: generatedId,
+        field: 'id'
+      })
+    }
+  }
+
+  if (issues.length > 0) {
+    throw new GraphError(issues)
+  }
+}
