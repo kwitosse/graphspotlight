@@ -8,6 +8,8 @@
 .venv/
 **/.venv*/
 node_modules/
+.pnpm-store/
+graph-library/packages/*/dist/
 
 # Scraper HTTP caches
 reagraph/.cache/

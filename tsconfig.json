@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/renderer" },
+    { "path": "./packages/layouts" },
+    { "path": "./packages/interactions" },
+    { "path": "./packages/react" }
+  ]
+}

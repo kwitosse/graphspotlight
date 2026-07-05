@@ -1,8 +1,52 @@
 # Graph Library
 
-This is the future implementation workspace for the new graph visualization library.
+This is the implementation workspace for the new graph visualization library.
 
-There is no production code here yet. The initial folder structure mirrors the architecture direction from the research: engine first, modular packages, React binding second.
+The initial workspace mirrors the architecture direction from the research: engine first, modular packages, React binding second.
+
+## Tooling
+
+The workspace uses:
+
+- pnpm workspaces
+- TypeScript project references
+- `tsc -b` for package builds
+- Vitest for unit and integration tests
+- ESLint with `typescript-eslint`
+- Prettier for formatting
+
+Install dependencies from this folder:
+
+```bash
+pnpm install
+```
+
+Build all packages:
+
+```bash
+pnpm build
+```
+
+Run tests:
+
+```bash
+pnpm test
+```
+
+Run type checking without pretty output:
+
+```bash
+pnpm typecheck
+```
+
+Run lint and format checks:
+
+```bash
+pnpm lint
+pnpm format
+```
+
+The package names use the temporary internal scope `@graph-library/*` until a final public library name is chosen.
 
 ## Planned Package Areas
 
