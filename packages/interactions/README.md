@@ -95,3 +95,39 @@ at zoom `2` moves the node by 10 world units. Applying a drag uses
 This package does not yet attach DOM pointer listeners or call
 `setPointerCapture`; integrations can use the stored pointer ID as the
 framework-agnostic capture token until pointer lifecycle work lands.
+
+## Pan And Zoom
+
+Pan and zoom controls wrap the renderer viewport utilities with small
+interaction-state helpers. They do not attach DOM event listeners.
+
+```ts
+import {
+  startPan,
+  updatePan,
+  zoomViewportByWheel
+} from '@graphora/interactions'
+
+let pan = startPan({
+  pointerId: 1,
+  screenPoint: { x: 120, y: 80 },
+  viewport
+}).state
+
+const nextPan = updatePan(pan, {
+  pointerId: 1,
+  screenPoint: { x: 140, y: 80 }
+})
+
+const nextZoom = zoomViewportByWheel(nextPan.viewport!, {
+  screenPoint: { x: 200, y: 120 },
+  deltaY: -100
+})
+```
+
+`updatePan` uses the viewport from pan start plus the current screen delta, so
+the visible graph follows the pointer according to the established viewport
+`panBy` convention. `zoomViewportByWheel` delegates to `zoomAt`, preserving the
+world point under the cursor while clamping to the viewport zoom range.
+
+Use `fitViewportToBounds` and `fitViewportToNode` for graph and item fitting.
