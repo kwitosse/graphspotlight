@@ -40,6 +40,9 @@ importers:
       '@graphora/core':
         specifier: workspace:*
         version: link:../core
+      '@graphora/layouts':
+        specifier: workspace:*
+        version: link:../layouts
       '@graphora/renderer':
         specifier: workspace:*
         version: link:../renderer

@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@graphora/core": "workspace:*",
+    "@graphora/layouts": "workspace:*",
     "@graphora/renderer": "workspace:*"
   }
 }

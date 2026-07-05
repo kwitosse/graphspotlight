@@ -3,23 +3,35 @@ import {
   createGraphStore,
   type GraphEvent,
   type GraphEventTarget,
+  type GraphId,
   type GraphMutationResult,
   type GraphSnapshot,
   type GraphStore,
+  type InternalGraphId,
   type PackageInfo,
+  type Point,
   type RawGraph,
   type Unsubscribe
 } from '@graphora/core'
 import {
+  layoutsPackageName,
+  type GraphLayout,
+  type LayoutResult
+} from '@graphora/layouts'
+import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createViewport,
+  fitBounds,
   rendererPackageName,
+  setViewport as updateViewport,
+  type FitBoundsOptions,
   type GraphRenderer,
   type RenderEdge,
   type RenderLabel,
   type RenderNode,
   type RenderSnapshot,
+  type ViewportPartial,
   type ViewportState,
   type WorldPoint
 } from '@graphora/renderer'
@@ -33,7 +45,8 @@ export const enginePackageInfo: PackageInfo = {
 
 export const enginePackageDependencies = [
   corePackageName,
-  rendererPackageName
+  rendererPackageName,
+  layoutsPackageName
 ] as const
 
 export type GraphEngineRenderer<
@@ -41,8 +54,24 @@ export type GraphEngineRenderer<
   EdgeData = unknown
 > = GraphRenderer<NodeData, EdgeData>
 
-export interface GraphEngineLayout<NodeData = unknown, EdgeData = unknown> {
-  run?(snapshot: GraphSnapshot<NodeData, EdgeData>): void | Promise<void>
+export type GraphEngineLayout<
+  NodeData = unknown,
+  EdgeData = unknown
+> = GraphLayout<NodeData, EdgeData>
+
+export interface GraphEngineLayoutOptions {
+  readonly fitToView?: boolean | FitBoundsOptions
+}
+
+export interface GraphEngineLayoutApplication {
+  readonly result: LayoutResult
+  readonly appliedNodeCount: number
+  readonly bounds: LayoutResult['bounds']
+  readonly viewport: ViewportState
+}
+
+export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {
+  readonly layoutName: string
 }
 
 export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
@@ -63,6 +92,7 @@ export class GraphEngine<
   private readonly layout?: GraphEngineLayout<NodeData, EdgeData>
   private viewport: ViewportState
   private readonly cleanups = new Set<Unsubscribe>()
+  private renderSuppressionDepth = 0
   private mounted = false
   private destroyed = false
 
@@ -78,11 +108,14 @@ export class GraphEngine<
 
     this.trackCleanup(
       this.store.on('graph:changed', () => {
-        if (this.destroyed || !this.mounted) {
+        if (
+          this.destroyed ||
+          !this.mounted ||
+          this.renderSuppressionDepth > 0
+        ) {
           return
         }
 
-        this.runLayout()
         this.render()
       })
     )
@@ -97,7 +130,6 @@ export class GraphEngine<
 
     this.renderer?.mount(container)
     this.mounted = true
-    this.runLayout()
     this.render()
   }
 
@@ -135,16 +167,72 @@ export class GraphEngine<
     return this.store.snapshot()
   }
 
+  getViewport(): ViewportState {
+    this.assertActive()
+
+    return this.viewport
+  }
+
+  setViewport(viewport: ViewportPartial): ViewportState {
+    this.assertActive()
+
+    this.viewport = updateViewport(this.viewport, viewport)
+    this.renderIfMounted()
+
+    return this.viewport
+  }
+
   render(): void {
     this.assertActive()
 
     this.renderer?.render(this.createRenderSnapshot())
   }
 
-  runLayout(): void | Promise<void> {
+  applyLayoutResult(
+    result: LayoutResult,
+    options: GraphEngineLayoutOptions = {}
+  ): GraphEngineLayoutApplication {
+    this.assertActive()
+    validateLayoutResultForStore(result, this.store)
+
+    this.renderSuppressionDepth += 1
+
+    try {
+      for (const nodePosition of result.positions) {
+        this.store.updateNodePosition(nodePosition.id, nodePosition.position)
+      }
+
+      this.viewport = fitViewportAfterLayout(this.viewport, result, options)
+    } finally {
+      this.renderSuppressionDepth -= 1
+    }
+
+    this.renderIfMounted()
+
+    return Object.freeze({
+      result,
+      appliedNodeCount: result.positions.length,
+      bounds: result.bounds,
+      viewport: this.viewport
+    })
+  }
+
+  async runLayout(
+    options: GraphEngineLayoutOptions = {}
+  ): Promise<GraphEngineLayoutRun | null> {
     this.assertActive()
 
-    return this.layout?.run?.(this.snapshot())
+    if (!this.layout) {
+      return null
+    }
+
+    const result = await this.layout.run(this.snapshot())
+    const application = this.applyLayoutResult(result, options)
+
+    return Object.freeze({
+      ...application,
+      layoutName: this.layout.name
+    })
   }
 
   on<TType extends GraphEvent<NodeData, EdgeData>['type']>(
@@ -185,6 +273,14 @@ export class GraphEngine<
     if (this.destroyed) {
       throw new Error('GraphEngine has been destroyed.')
     }
+  }
+
+  private renderIfMounted(): void {
+    if (!this.mounted) {
+      return
+    }
+
+    this.render()
   }
 
   private createRenderSnapshot(): RenderSnapshot<NodeData, EdgeData> {
@@ -236,6 +332,62 @@ export class GraphEngine<
       interaction: DEFAULT_INTERACTION_RENDER_STATE,
       version: snapshot.version
     }
+  }
+}
+
+function fitViewportAfterLayout(
+  viewport: ViewportState,
+  result: LayoutResult,
+  options: GraphEngineLayoutOptions
+): ViewportState {
+  if (options.fitToView === undefined || options.fitToView === false) {
+    return viewport
+  }
+
+  const fitOptions = options.fitToView === true ? undefined : options.fitToView
+
+  return fitBounds(viewport, result.bounds, fitOptions)
+}
+
+function validateLayoutResultForStore<NodeData, EdgeData>(
+  result: LayoutResult,
+  store: GraphStore<NodeData, EdgeData>
+): void {
+  const seenKeys = new Set<InternalGraphId>()
+
+  for (const nodePosition of result.positions) {
+    validateLayoutNodePosition(nodePosition.position, nodePosition.id)
+
+    if (seenKeys.has(nodePosition.key)) {
+      throw new Error(
+        `Layout result contains duplicate node key ${JSON.stringify(nodePosition.key)}.`
+      )
+    }
+
+    seenKeys.add(nodePosition.key)
+
+    const node = store.getNode(nodePosition.id)
+
+    if (!node || node.key !== nodePosition.key) {
+      throw new Error(
+        `Layout result references unknown node ${JSON.stringify(nodePosition.id)}.`
+      )
+    }
+  }
+}
+
+function validateLayoutNodePosition(position: Point, nodeId: GraphId): void {
+  if (
+    typeof position !== 'object' ||
+    position === null ||
+    typeof position.x !== 'number' ||
+    !Number.isFinite(position.x) ||
+    typeof position.y !== 'number' ||
+    !Number.isFinite(position.y)
+  ) {
+    throw new Error(
+      `Layout result position for node ${JSON.stringify(nodeId)} must contain finite x and y numbers.`
+    )
   }
 }
 

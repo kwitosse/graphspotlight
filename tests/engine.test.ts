@@ -13,6 +13,7 @@ import {
   type GraphEngineLayout,
   type GraphEngineRenderer
 } from '@graphora/engine'
+import { createCircularLayout, type LayoutResult } from '@graphora/layouts'
 import type { PickResult, RenderSnapshot } from '@graphora/renderer'
 
 function testContainer(): HTMLElement {
@@ -21,6 +22,16 @@ function testContainer(): HTMLElement {
 
 function eventTypes(events: readonly GraphEvent[]): readonly GraphEventType[] {
   return events.map((event) => event.type)
+}
+
+function layoutResult(
+  positions: LayoutResult['positions'],
+  bounds: LayoutResult['bounds']
+): LayoutResult {
+  return {
+    positions,
+    bounds
+  }
 }
 
 describe('GraphEngine', () => {
@@ -119,11 +130,255 @@ describe('GraphEngine', () => {
     })
   })
 
-  it('runs a layout hook on mount and graph changes', () => {
-    const layoutSnapshots: GraphSnapshot[] = []
-    const layout: GraphEngineLayout = {
-      run: vi.fn((snapshot) => layoutSnapshots.push(snapshot))
+  it('runs the configured public layout and applies positions through core mutations', async () => {
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
     }
+    const layout = createCircularLayout({ radius: 50 })
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      layout,
+      renderer
+    })
+    const events: GraphEvent[] = []
+
+    engine.onAny((event) => events.push(event))
+    const application = await engine.runLayout()
+
+    expect(application).toMatchObject({
+      layoutName: 'circular',
+      appliedNodeCount: 2,
+      bounds: { minX: -50, maxX: 50 }
+    })
+    const positionedSnapshot = engine.snapshot()
+
+    expect(positionedSnapshot).toMatchObject({
+      version: 3,
+      nodes: [
+        { id: 'a', needsLayout: false },
+        { id: 'b', needsLayout: false }
+      ]
+    })
+    expect(positionedSnapshot.nodes[0].position?.x).toBeCloseTo(50)
+    expect(positionedSnapshot.nodes[0].position?.y).toBeCloseTo(0)
+    expect(positionedSnapshot.nodes[1].position?.x).toBeCloseTo(-50)
+    expect(positionedSnapshot.nodes[1].position?.y).toBeCloseTo(0)
+    expect(eventTypes(events)).toEqual([
+      'node:position-updated',
+      'graph:changed',
+      'node:position-updated',
+      'graph:changed'
+    ])
+    expect(
+      events
+        .filter((event) => event.type === 'graph:changed')
+        .map((event) => event.reason)
+    ).toEqual(['position:update', 'position:update'])
+    expect(renderer.render).not.toHaveBeenCalled()
+  })
+
+  it('supports async layouts and fit-to-view options', async () => {
+    const layout: GraphEngineLayout = {
+      name: 'async-test',
+      async run(snapshot: GraphSnapshot): Promise<LayoutResult> {
+        const [first, second] = snapshot.nodes
+
+        return layoutResult(
+          [
+            { id: first.id, key: first.key, position: { x: -100, y: -50 } },
+            { id: second.id, key: second.key, position: { x: 100, y: 50 } }
+          ],
+          {
+            minX: -100,
+            minY: -50,
+            maxX: 100,
+            maxY: 50,
+            width: 200,
+            height: 100
+          }
+        )
+      }
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      layout,
+      viewport: {
+        width: 800,
+        height: 600,
+        center: { x: 20, y: 30 },
+        zoom: 1,
+        minZoom: 0.5,
+        maxZoom: 10
+      }
+    })
+
+    const application = await engine.runLayout({
+      fitToView: { padding: { left: 100, right: 100, top: 100, bottom: 100 } }
+    })
+
+    expect(application).toMatchObject({
+      layoutName: 'async-test',
+      appliedNodeCount: 2,
+      viewport: { center: { x: 0, y: 0 }, zoom: 3 }
+    })
+    expect(engine.getViewport()).toMatchObject({
+      center: { x: 0, y: 0 },
+      zoom: 3
+    })
+  })
+
+  it('fits empty, single-node, and multi-node layout results through viewport utilities', () => {
+    const baseViewport = {
+      width: 800,
+      height: 600,
+      center: { x: 10, y: -10 },
+      zoom: 1,
+      minZoom: 0.5,
+      maxZoom: 4
+    }
+    const emptyEngine = createGraphEngine({
+      graph: { nodes: [] },
+      viewport: baseViewport
+    })
+    const singleEngine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }] },
+      viewport: baseViewport
+    })
+    const multiEngine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      viewport: baseViewport
+    })
+    const [singleNode] = singleEngine.snapshot().nodes
+    const [firstNode, secondNode] = multiEngine.snapshot().nodes
+
+    expect(
+      emptyEngine.applyLayoutResult(layoutResult([], null), {
+        fitToView: true
+      }).viewport
+    ).toEqual(baseViewport)
+    expect(
+      singleEngine.applyLayoutResult(
+        layoutResult(
+          [
+            {
+              id: singleNode.id,
+              key: singleNode.key,
+              position: { x: 25, y: -10 }
+            }
+          ],
+          { minX: 25, minY: -10, maxX: 25, maxY: -10, width: 0, height: 0 }
+        ),
+        { fitToView: true }
+      ).viewport
+    ).toMatchObject({ center: { x: 25, y: -10 }, zoom: 4 })
+    expect(
+      multiEngine.applyLayoutResult(
+        layoutResult(
+          [
+            {
+              id: firstNode.id,
+              key: firstNode.key,
+              position: { x: -100, y: -50 }
+            },
+            {
+              id: secondNode.id,
+              key: secondNode.key,
+              position: { x: 100, y: 50 }
+            }
+          ],
+          {
+            minX: -100,
+            minY: -50,
+            maxX: 100,
+            maxY: 50,
+            width: 200,
+            height: 100
+          }
+        ),
+        { fitToView: true }
+      ).viewport
+    ).toMatchObject({ center: { x: 0, y: 0 }, zoom: 4 })
+  })
+
+  it('renders once after layout application with updated positions and viewport', () => {
+    const renderSnapshots: RenderSnapshot[] = []
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn((snapshot) => renderSnapshots.push(snapshot)),
+      pick: vi.fn((): PickResult | null => null)
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'a', label: 'Alpha' },
+          { id: 'b', label: 'Beta' }
+        ],
+        edges: [{ id: 'ab', source: 'a', target: 'b' }]
+      },
+      renderer,
+      viewport: {
+        width: 800,
+        height: 600,
+        center: { x: 0, y: 0 },
+        zoom: 1,
+        minZoom: 0.5,
+        maxZoom: 8
+      }
+    })
+    const [firstNode, secondNode] = engine.snapshot().nodes
+
+    engine.mount(testContainer())
+    engine.applyLayoutResult(
+      layoutResult(
+        [
+          { id: firstNode.id, key: firstNode.key, position: { x: -100, y: 0 } },
+          { id: secondNode.id, key: secondNode.key, position: { x: 100, y: 0 } }
+        ],
+        { minX: -100, minY: 0, maxX: 100, maxY: 0, width: 200, height: 0 }
+      ),
+      { fitToView: { padding: 100 } }
+    )
+
+    expect(renderer.render).toHaveBeenCalledTimes(2)
+    expect(renderSnapshots.at(-1)).toMatchObject({
+      version: 3,
+      viewport: { center: { x: 0, y: 0 }, zoom: 3 },
+      nodes: [
+        { id: 'a', position: { x: -100, y: 0 }, needsLayout: false },
+        { id: 'b', position: { x: 100, y: 0 }, needsLayout: false }
+      ],
+      edges: [
+        {
+          id: 'ab',
+          sourcePoint: { x: -100, y: 0 },
+          targetPoint: { x: 100, y: 0 }
+        }
+      ]
+    })
+  })
+
+  it('rejects unknown layout result nodes before mutating the store', () => {
+    const engine = createGraphEngine({ graph: { nodes: [{ id: 'a' }] } })
+    const beforeSnapshot = engine.snapshot()
+
+    expect(() =>
+      engine.applyLayoutResult(
+        layoutResult(
+          [{ id: 'missing', key: 'missing', position: { x: 1, y: 2 } }],
+          { minX: 1, minY: 2, maxX: 1, maxY: 2, width: 0, height: 0 }
+        )
+      )
+    ).toThrow('Layout result references unknown node "missing".')
+    expect(engine.snapshot()).toEqual(beforeSnapshot)
+  })
+
+  it('exposes viewport accessors and redraws mounted renderers after viewport updates', () => {
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
       unmount: vi.fn(),
@@ -133,15 +388,18 @@ describe('GraphEngine', () => {
     }
     const engine = createGraphEngine({
       graph: { nodes: [{ id: 'a' }] },
-      layout,
       renderer
     })
 
     engine.mount(testContainer())
-    engine.loadGraph({ nodes: [{ id: 'b' }] })
+    expect(engine.setViewport({ center: { x: 10, y: 20 }, zoom: 2 })).toEqual(
+      engine.getViewport()
+    )
 
-    expect(layout.run).toHaveBeenCalledTimes(2)
-    expect(layoutSnapshots.map((snapshot) => snapshot.version)).toEqual([1, 2])
+    expect(engine.getViewport()).toMatchObject({
+      center: { x: 10, y: 20 },
+      zoom: 2
+    })
     expect(renderer.render).toHaveBeenCalledTimes(2)
   })
 
@@ -217,6 +475,26 @@ describe('GraphEngine', () => {
     engine.destroy()
 
     expect(() => engine.loadGraph(graph)).toThrow(
+      'GraphEngine has been destroyed.'
+    )
+  })
+
+  it('rejects layout application after destroy', async () => {
+    const layout: GraphEngineLayout = {
+      name: 'destroyed-test',
+      run: vi.fn(() => layoutResult([], null))
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }] },
+      layout
+    })
+
+    engine.destroy()
+
+    expect(() => engine.applyLayoutResult(layoutResult([], null))).toThrow(
+      'GraphEngine has been destroyed.'
+    )
+    await expect(engine.runLayout()).rejects.toThrow(
       'GraphEngine has been destroyed.'
     )
   })
