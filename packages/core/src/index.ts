@@ -1,4 +1,4 @@
-export const corePackageName = '@graph-library/core'
+export const corePackageName = '@graphora/core'
 
 export interface PackageInfo {
   readonly name: string

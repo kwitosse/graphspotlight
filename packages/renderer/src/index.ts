@@ -1,6 +1,6 @@
-import { corePackageName, type PackageInfo } from '@graph-library/core'
+import { corePackageName, type PackageInfo } from '@graphora/core'
 
-export const rendererPackageName = '@graph-library/renderer'
+export const rendererPackageName = '@graphora/renderer'
 
 export const rendererPackageInfo: PackageInfo = {
   name: rendererPackageName,

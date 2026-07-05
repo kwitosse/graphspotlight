@@ -37,31 +37,31 @@ importers:
 
   packages/interactions:
     dependencies:
-      '@graph-library/core':
+      '@graphora/core':
         specifier: workspace:*
         version: link:../core
-      '@graph-library/renderer':
+      '@graphora/renderer':
         specifier: workspace:*
         version: link:../renderer
 
   packages/layouts:
     dependencies:
-      '@graph-library/core':
+      '@graphora/core':
         specifier: workspace:*
         version: link:../core
 
   packages/react:
     dependencies:
-      '@graph-library/core':
+      '@graphora/core':
         specifier: workspace:*
         version: link:../core
-      '@graph-library/interactions':
+      '@graphora/interactions':
         specifier: workspace:*
         version: link:../interactions
-      '@graph-library/layouts':
+      '@graphora/layouts':
         specifier: workspace:*
         version: link:../layouts
-      '@graph-library/renderer':
+      '@graphora/renderer':
         specifier: workspace:*
         version: link:../renderer
       react:
@@ -70,7 +70,7 @@ importers:
 
   packages/renderer:
     dependencies:
-      '@graph-library/core':
+      '@graphora/core':
         specifier: workspace:*
         version: link:../core
 

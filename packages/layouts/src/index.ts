@@ -1,6 +1,6 @@
-import { corePackageName, type PackageInfo } from '@graph-library/core'
+import { corePackageName, type PackageInfo } from '@graphora/core'
 
-export const layoutsPackageName = '@graph-library/layouts'
+export const layoutsPackageName = '@graphora/layouts'
 
 export const layoutsPackageInfo: PackageInfo = {
   name: layoutsPackageName,

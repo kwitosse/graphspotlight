@@ -1,6 +1,6 @@
-# Graph Library
+# Graphora
 
-This is the implementation workspace for the new graph visualization library.
+This is the implementation workspace for Graphora, the new graph visualization library.
 
 The initial workspace mirrors the architecture direction from the research: engine first, modular packages, React binding second.
 
@@ -46,7 +46,7 @@ pnpm lint
 pnpm format
 ```
 
-The package names use the temporary internal scope `@graph-library/*` until a final public library name is chosen.
+The public package scope is `@graphora/*`.
 
 ## Planned Package Areas
 

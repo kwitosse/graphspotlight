@@ -7,23 +7,21 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@graph-library/core': new URL(
-        './packages/core/src/index.ts',
-        import.meta.url
-      ).pathname,
-      '@graph-library/renderer': new URL(
+      '@graphora/core': new URL('./packages/core/src/index.ts', import.meta.url)
+        .pathname,
+      '@graphora/renderer': new URL(
         './packages/renderer/src/index.ts',
         import.meta.url
       ).pathname,
-      '@graph-library/layouts': new URL(
+      '@graphora/layouts': new URL(
         './packages/layouts/src/index.ts',
         import.meta.url
       ).pathname,
-      '@graph-library/interactions': new URL(
+      '@graphora/interactions': new URL(
         './packages/interactions/src/index.ts',
         import.meta.url
       ).pathname,
-      '@graph-library/react': new URL(
+      '@graphora/react': new URL(
         './packages/react/src/index.ts',
         import.meta.url
       ).pathname

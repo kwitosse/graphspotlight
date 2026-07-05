@@ -6,11 +6,11 @@
     "moduleResolution": "NodeNext",
     "baseUrl": ".",
     "paths": {
-      "@graph-library/core": ["packages/core/src/index.ts"],
-      "@graph-library/renderer": ["packages/renderer/src/index.ts"],
-      "@graph-library/layouts": ["packages/layouts/src/index.ts"],
-      "@graph-library/interactions": ["packages/interactions/src/index.ts"],
-      "@graph-library/react": ["packages/react/src/index.ts"]
+      "@graphora/core": ["packages/core/src/index.ts"],
+      "@graphora/renderer": ["packages/renderer/src/index.ts"],
+      "@graphora/layouts": ["packages/layouts/src/index.ts"],
+      "@graphora/interactions": ["packages/interactions/src/index.ts"],
+      "@graphora/react": ["packages/react/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

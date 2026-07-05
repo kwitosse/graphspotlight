@@ -1,5 +1,5 @@
 {
-  "name": "@graph-library/react",
+  "name": "@graphora/react",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -18,10 +18,10 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graph-library/core": "workspace:*",
-    "@graph-library/interactions": "workspace:*",
-    "@graph-library/layouts": "workspace:*",
-    "@graph-library/renderer": "workspace:*"
+    "@graphora/core": "workspace:*",
+    "@graphora/interactions": "workspace:*",
+    "@graphora/layouts": "workspace:*",
+    "@graphora/renderer": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=18"

@@ -1,9 +1,9 @@
-import { corePackageName, type PackageInfo } from '@graph-library/core'
-import { interactionsPackageName } from '@graph-library/interactions'
-import { layoutsPackageName } from '@graph-library/layouts'
-import { rendererPackageName } from '@graph-library/renderer'
+import { corePackageName, type PackageInfo } from '@graphora/core'
+import { interactionsPackageName } from '@graphora/interactions'
+import { layoutsPackageName } from '@graphora/layouts'
+import { rendererPackageName } from '@graphora/renderer'
 
-export const reactPackageName = '@graph-library/react'
+export const reactPackageName = '@graphora/react'
 
 export const reactPackageInfo: PackageInfo = {
   name: reactPackageName,

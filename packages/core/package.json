@@ -1,5 +1,5 @@
 {
-  "name": "@graph-library/core",
+  "name": "@graphora/core",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",

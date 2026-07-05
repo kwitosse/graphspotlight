@@ -1,6 +1,6 @@
-# Graph Library Agent Guide
+# Graphora Agent Guide
 
-This folder is reserved for the implementation of the new graph visualization library.
+This folder is reserved for the implementation of Graphora, the new graph visualization library.
 
 ## Current State
 

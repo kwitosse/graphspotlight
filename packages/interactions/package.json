@@ -1,5 +1,5 @@
 {
-  "name": "@graph-library/interactions",
+  "name": "@graphora/interactions",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -18,7 +18,7 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graph-library/core": "workspace:*",
-    "@graph-library/renderer": "workspace:*"
+    "@graphora/core": "workspace:*",
+    "@graphora/renderer": "workspace:*"
   }
 }
