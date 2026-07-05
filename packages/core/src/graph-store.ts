@@ -15,6 +15,10 @@ import { GraphError, type GraphIssue } from './errors.js'
 import type {
   AttributeUpdateMode,
   EdgesBetweenOptions,
+  GraphChangedReason,
+  GraphEvent,
+  GraphEventTarget,
+  GraphEventType,
   GraphAttributes,
   GraphBounds,
   GraphEdge,
@@ -29,9 +33,18 @@ import type {
   Point,
   RawEdge,
   RawGraph,
-  RawNode
+  RawNode,
+  Unsubscribe
 } from './types.js'
 import { validateRawGraph } from './validate.js'
+
+type GraphEventListener<NodeData, EdgeData> = (
+  event: GraphEvent<NodeData, EdgeData>
+) => void
+
+type GraphEventFactory<NodeData, EdgeData> = (
+  version: number
+) => GraphEvent<NodeData, EdgeData>
 
 function createEmptySnapshot<
   NodeData = unknown,
@@ -102,13 +115,21 @@ function validateAttributeUpdateMode(
   }
 }
 
-export class GraphStore<
-  NodeData = unknown,
-  EdgeData = unknown
-> implements GraphSelectors<NodeData, EdgeData> {
+export class GraphStore<NodeData = unknown, EdgeData = unknown>
+  implements
+    GraphSelectors<NodeData, EdgeData>,
+    GraphEventTarget<NodeData, EdgeData>
+{
   private state: GraphStoreSnapshot<NodeData, EdgeData>
   private version = 0
   private nextGeneratedEdgeSequence = 0
+  private readonly listenersByType = new Map<
+    GraphEventType,
+    Set<GraphEventListener<NodeData, EdgeData>>
+  >()
+  private readonly anyListeners = new Set<
+    GraphEventListener<NodeData, EdgeData>
+  >()
 
   constructor(graph?: RawGraph<NodeData, EdgeData>) {
     this.state = createEmptySnapshot()
@@ -129,13 +150,31 @@ export class GraphStore<
     this.state = nextState
     this.nextGeneratedEdgeSequence = nextGeneratedEdgeSequence
 
-    return this.commit()
+    return this.commit(
+      [
+        (version) => ({
+          type: 'graph:loaded',
+          version,
+          nodeCount: this.state.nodes.length,
+          edgeCount: this.state.edges.length
+        })
+      ],
+      'load'
+    )
   }
 
   clear(): GraphMutationResult {
     this.state = createEmptySnapshot()
 
-    return this.commit()
+    return this.commit(
+      [
+        (version) => ({
+          type: 'graph:cleared',
+          version
+        })
+      ],
+      'clear'
+    )
   }
 
   addNode(node: RawNode<NodeData>): GraphMutationResult {
@@ -179,7 +218,18 @@ export class GraphStore<
       this.state.edges
     )
 
-    return this.commit()
+    return this.commit(
+      [
+        (version) => ({
+          type: 'node:added',
+          version,
+          nodeId: nextNode.id,
+          nodeKey: nextNode.key,
+          node: nextNode
+        })
+      ],
+      'node:add'
+    )
   }
 
   addEdge(edge: RawEdge<EdgeData>): GraphMutationResult {
@@ -282,11 +332,28 @@ export class GraphStore<
       this.nextGeneratedEdgeSequence += 1
     }
 
-    return this.commit()
+    return this.commit(
+      [
+        (version) => ({
+          type: 'edge:added',
+          version,
+          edgeId: nextEdge.id,
+          edgeKey: nextEdge.key,
+          edge: nextEdge
+        })
+      ],
+      'edge:add'
+    )
   }
 
   removeNode(id: GraphId): GraphMutationResult {
     const node = this.getRequiredNode(id)
+    const removedEdges = this.state.edges.filter(
+      (edge) => edge.sourceKey === node.key || edge.targetKey === node.key
+    )
+    const removedEdgeIds = Object.freeze(
+      removedEdges.map((edge) => edge.id)
+    ) as readonly GraphId[]
     const nextNodes = this.state.nodes.filter((item) => item.key !== node.key)
     const nextEdges = this.state.edges.filter(
       (edge) => edge.sourceKey !== node.key && edge.targetKey !== node.key
@@ -294,7 +361,29 @@ export class GraphStore<
 
     this.state = createGraphStoreSnapshotFromRecords(nextNodes, nextEdges)
 
-    return this.commit()
+    return this.commit(
+      [
+        ...removedEdges.map(
+          (edge): GraphEventFactory<NodeData, EdgeData> =>
+            (version) => ({
+              type: 'edge:removed',
+              version,
+              edgeId: edge.id,
+              edgeKey: edge.key,
+              sourceId: edge.source,
+              targetId: edge.target
+            })
+        ),
+        (version) => ({
+          type: 'node:removed',
+          version,
+          nodeId: node.id,
+          nodeKey: node.key,
+          removedEdgeIds
+        })
+      ],
+      'node:remove'
+    )
   }
 
   removeEdge(id: GraphId): GraphMutationResult {
@@ -305,21 +394,33 @@ export class GraphStore<
       this.state.edges.filter((item) => item.key !== edge.key)
     )
 
-    return this.commit()
+    return this.commit(
+      [
+        (version) => ({
+          type: 'edge:removed',
+          version,
+          edgeId: edge.id,
+          edgeKey: edge.key,
+          sourceId: edge.source,
+          targetId: edge.target
+        })
+      ],
+      'edge:remove'
+    )
   }
 
   updateNodeData(id: GraphId, data: NodeData): GraphMutationResult {
     const node = this.getRequiredNode(id)
     const nextNode: GraphNode<NodeData> = Object.freeze({ ...node, data })
 
-    return this.replaceNode(nextNode)
+    return this.replaceNode(nextNode, 'data')
   }
 
   updateEdgeData(id: GraphId, data: EdgeData): GraphMutationResult {
     const edge = this.getRequiredEdge(id)
     const nextEdge: GraphEdge<EdgeData> = Object.freeze({ ...edge, data })
 
-    return this.replaceEdge(nextEdge)
+    return this.replaceEdge(nextEdge, 'data')
   }
 
   updateNodeAttributes(
@@ -338,7 +439,7 @@ export class GraphStore<
       attributes: Object.freeze({ ...nextAttributes })
     })
 
-    return this.replaceNode(nextNode)
+    return this.replaceNode(nextNode, 'attributes')
   }
 
   updateEdgeAttributes(
@@ -357,7 +458,7 @@ export class GraphStore<
       attributes: Object.freeze({ ...nextAttributes })
     })
 
-    return this.replaceEdge(nextEdge)
+    return this.replaceEdge(nextEdge, 'attributes')
   }
 
   updateNodePosition(id: GraphId, position: Point | null): GraphMutationResult {
@@ -372,7 +473,53 @@ export class GraphStore<
       needsLayout: nextPosition === null
     })
 
-    return this.replaceNode(nextNode)
+    this.state = createGraphStoreSnapshotFromRecords(
+      this.state.nodes.map((item) =>
+        item.key === nextNode.key ? nextNode : item
+      ),
+      this.state.edges
+    )
+
+    return this.commit(
+      [
+        (version) => ({
+          type: 'node:position-updated',
+          version,
+          nodeId: nextNode.id,
+          nodeKey: nextNode.key,
+          position: nextNode.position
+        })
+      ],
+      'position:update'
+    )
+  }
+
+  on<TType extends GraphEvent<NodeData, EdgeData>['type']>(
+    type: TType,
+    handler: (
+      event: Extract<GraphEvent<NodeData, EdgeData>, { type: TType }>
+    ) => void
+  ): Unsubscribe {
+    const listeners = this.listenersByType.get(type) ?? new Set()
+    const listener = handler as GraphEventListener<NodeData, EdgeData>
+
+    listeners.add(listener)
+    this.listenersByType.set(type, listeners)
+
+    return () => {
+      listeners.delete(listener)
+      if (listeners.size === 0) {
+        this.listenersByType.delete(type)
+      }
+    }
+  }
+
+  onAny(handler: (event: GraphEvent<NodeData, EdgeData>) => void): Unsubscribe {
+    this.anyListeners.add(handler)
+
+    return () => {
+      this.anyListeners.delete(handler)
+    }
   }
 
   getNode(id: GraphId): GraphNode<NodeData> | undefined {
@@ -588,28 +735,84 @@ export class GraphStore<
     return edge
   }
 
-  private replaceNode(node: GraphNode<NodeData>): GraphMutationResult {
+  private replaceNode(
+    node: GraphNode<NodeData>,
+    change: 'data' | 'attributes'
+  ): GraphMutationResult {
     this.state = createGraphStoreSnapshotFromRecords(
       this.state.nodes.map((item) => (item.key === node.key ? node : item)),
       this.state.edges
     )
 
-    return this.commit()
+    return this.commit(
+      [
+        (version) => ({
+          type: 'node:updated',
+          version,
+          nodeId: node.id,
+          nodeKey: node.key,
+          node,
+          change
+        })
+      ],
+      'node:update'
+    )
   }
 
-  private replaceEdge(edge: GraphEdge<EdgeData>): GraphMutationResult {
+  private replaceEdge(
+    edge: GraphEdge<EdgeData>,
+    change: 'data' | 'attributes'
+  ): GraphMutationResult {
     this.state = createGraphStoreSnapshotFromRecords(
       this.state.nodes,
       this.state.edges.map((item) => (item.key === edge.key ? edge : item))
     )
 
-    return this.commit()
+    return this.commit(
+      [
+        (version) => ({
+          type: 'edge:updated',
+          version,
+          edgeId: edge.id,
+          edgeKey: edge.key,
+          edge,
+          change
+        })
+      ],
+      'edge:update'
+    )
   }
 
-  private commit(): GraphMutationResult {
+  private commit(
+    eventFactories: readonly GraphEventFactory<NodeData, EdgeData>[],
+    reason: GraphChangedReason
+  ): GraphMutationResult {
     this.version += 1
+    const version = this.version
 
-    return { ok: true, version: this.version }
+    for (const createEvent of eventFactories) {
+      this.emit(createEvent(version))
+    }
+
+    this.emit({
+      type: 'graph:changed',
+      version,
+      reason
+    })
+
+    return { ok: true, version }
+  }
+
+  private emit(event: GraphEvent<NodeData, EdgeData>): void {
+    const typeListeners = this.listenersByType.get(event.type)
+
+    for (const listener of [...(typeListeners ?? [])]) {
+      listener(event)
+    }
+
+    for (const listener of [...this.anyListeners]) {
+      listener(event)
+    }
   }
 }
 

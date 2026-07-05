@@ -156,3 +156,112 @@ export interface GraphMutationResult {
   ok: true
   version: number
 }
+
+export type GraphEvent<NodeData = unknown, EdgeData = unknown> =
+  | GraphLoadedEvent
+  | GraphClearedEvent
+  | NodeAddedEvent<NodeData>
+  | NodeRemovedEvent
+  | NodeUpdatedEvent<NodeData>
+  | EdgeAddedEvent<EdgeData>
+  | EdgeRemovedEvent
+  | EdgeUpdatedEvent<EdgeData>
+  | NodePositionUpdatedEvent
+  | GraphChangedEvent
+
+export interface GraphEventBase {
+  readonly type: string
+  readonly version: number
+}
+
+export interface GraphLoadedEvent extends GraphEventBase {
+  readonly type: 'graph:loaded'
+  readonly nodeCount: number
+  readonly edgeCount: number
+}
+
+export interface GraphClearedEvent extends GraphEventBase {
+  readonly type: 'graph:cleared'
+}
+
+export interface NodeAddedEvent<NodeData = unknown> extends GraphEventBase {
+  readonly type: 'node:added'
+  readonly nodeId: GraphId
+  readonly nodeKey: InternalGraphId
+  readonly node: GraphNode<NodeData>
+}
+
+export interface NodeRemovedEvent extends GraphEventBase {
+  readonly type: 'node:removed'
+  readonly nodeId: GraphId
+  readonly nodeKey: InternalGraphId
+  readonly removedEdgeIds: readonly GraphId[]
+}
+
+export interface NodeUpdatedEvent<NodeData = unknown> extends GraphEventBase {
+  readonly type: 'node:updated'
+  readonly nodeId: GraphId
+  readonly nodeKey: InternalGraphId
+  readonly node: GraphNode<NodeData>
+  readonly change: 'data' | 'attributes'
+}
+
+export interface EdgeAddedEvent<EdgeData = unknown> extends GraphEventBase {
+  readonly type: 'edge:added'
+  readonly edgeId: GraphId
+  readonly edgeKey: InternalGraphId
+  readonly edge: GraphEdge<EdgeData>
+}
+
+export interface EdgeRemovedEvent extends GraphEventBase {
+  readonly type: 'edge:removed'
+  readonly edgeId: GraphId
+  readonly edgeKey: InternalGraphId
+  readonly sourceId: GraphId
+  readonly targetId: GraphId
+}
+
+export interface EdgeUpdatedEvent<EdgeData = unknown> extends GraphEventBase {
+  readonly type: 'edge:updated'
+  readonly edgeId: GraphId
+  readonly edgeKey: InternalGraphId
+  readonly edge: GraphEdge<EdgeData>
+  readonly change: 'data' | 'attributes'
+}
+
+export interface NodePositionUpdatedEvent extends GraphEventBase {
+  readonly type: 'node:position-updated'
+  readonly nodeId: GraphId
+  readonly nodeKey: InternalGraphId
+  readonly position: Point | null
+}
+
+export type GraphChangedReason =
+  | 'load'
+  | 'clear'
+  | 'node:add'
+  | 'node:remove'
+  | 'node:update'
+  | 'edge:add'
+  | 'edge:remove'
+  | 'edge:update'
+  | 'position:update'
+
+export interface GraphChangedEvent extends GraphEventBase {
+  readonly type: 'graph:changed'
+  readonly reason: GraphChangedReason
+}
+
+export type GraphEventType = GraphEvent['type']
+
+export type Unsubscribe = () => void
+
+export interface GraphEventTarget<NodeData = unknown, EdgeData = unknown> {
+  on<TType extends GraphEvent<NodeData, EdgeData>['type']>(
+    type: TType,
+    handler: (
+      event: Extract<GraphEvent<NodeData, EdgeData>, { type: TType }>
+    ) => void
+  ): Unsubscribe
+  onAny(handler: (event: GraphEvent<NodeData, EdgeData>) => void): Unsubscribe
+}

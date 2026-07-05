@@ -2,7 +2,7 @@
 
 Package name: `@graphora/core`
 
-Responsibility: graph data model types, raw graph validation, normalization, read selectors, snapshots, mutations, and the future event foundation.
+Responsibility: graph data model types, raw graph validation, normalization, read selectors, snapshots, mutations, and graph events.
 
 ## Creating A Store
 
@@ -66,6 +66,42 @@ Successful mutations return `{ ok: true, version }` and increment the graph vers
 
 Removing a node also removes every connected edge by default, including incoming edges, outgoing edges, self-loops, and parallel edges. Remaining nodes and edges are reindexed in deterministic order, adjacency indices are rebuilt, and bounds are recomputed.
 
+## Events
+
+`GraphStore` implements a small synchronous typed event target:
+
+```ts
+const unsubscribeNodeAdded = store.on('node:added', (event) => {
+  console.log(event.nodeId, event.version)
+})
+
+const unsubscribeAll = store.onAny((event) => {
+  console.log(event.type, event.version)
+})
+
+unsubscribeNodeAdded()
+unsubscribeAll()
+```
+
+Supported event types:
+
+- `graph:loaded`
+- `graph:cleared`
+- `node:added`
+- `node:removed`
+- `node:updated`
+- `edge:added`
+- `edge:removed`
+- `edge:updated`
+- `node:position-updated`
+- `graph:changed`
+
+Every successful mutation emits its granular event or events first, then one aggregate `graph:changed` event with the same final graph version. `graph:changed.reason` is one of `load`, `clear`, `node:add`, `node:remove`, `node:update`, `edge:add`, `edge:remove`, `edge:update`, or `position:update`.
+
+`removeNode(id)` emits one `edge:removed` event for each connected edge in current edge order, then `node:removed`, then one `graph:changed`. Removal events include IDs and normalized keys captured before removal. Add and update events include the current frozen runtime record where it still exists.
+
+Invalid mutations throw `GraphError` before state changes, version increments, or event emission. Unsubscribe functions are safe to call more than once, and events are dispatched synchronously without timers, promises, DOM `EventTarget`, or external emitter dependencies.
+
 ## Current Boundary
 
-This package currently implements raw graph normalization, read access, and scoped graph mutations. Event subscriptions, renderer behavior, layouts, interactions, ports, handles, grouping, filtering, and GraphML are deferred to later tasks.
+This package currently implements raw graph normalization, read access, scoped graph mutations, snapshots, and graph event subscriptions. Renderer behavior, layouts, interactions, ports, handles, grouping, filtering, batch mutations, undo/redo, async event queues, DOM `EventTarget` integration, and GraphML are deferred to later tasks.
