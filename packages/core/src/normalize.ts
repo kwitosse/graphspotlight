@@ -8,11 +8,14 @@ import type {
   GraphAttributes,
   GraphBounds,
   GraphEdge,
+  GraphId,
   GraphNode,
   GraphStoreSnapshot,
   InternalGraphId,
   Point,
-  RawGraph
+  RawEdge,
+  RawGraph,
+  RawNode
 } from './types.js'
 
 function readonlyAttributes(
@@ -87,8 +90,71 @@ function calculateBounds(
   })
 }
 
-export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
-  graph: RawGraph<NodeData, EdgeData>
+export function createGraphNode<NodeData = unknown>(
+  rawNode: RawNode<NodeData>,
+  index: number
+): GraphNode<NodeData> {
+  const key = normalizeGraphId(rawNode.id)
+  const position = rawNode.position ? readonlyPoint(rawNode.position) : null
+
+  return Object.freeze({
+    id: rawNode.id,
+    key,
+    data: rawNode.data,
+    label: rawNode.label,
+    attributes: readonlyAttributes(rawNode.attributes),
+    position,
+    needsLayout: position === null,
+    index
+  })
+}
+
+export interface CreateGraphEdgeOptions {
+  id?: GraphId
+  generatedId?: boolean
+  generatedSequence?: number
+}
+
+export function createGraphEdge<EdgeData = unknown>(
+  rawEdge: RawEdge<EdgeData>,
+  index: number,
+  options: CreateGraphEdgeOptions = {}
+): GraphEdge<EdgeData> {
+  const sourceKey = normalizeGraphId(rawEdge.source)
+  const targetKey = normalizeGraphId(rawEdge.target)
+  const generatedId = options.generatedId ?? rawEdge.id === undefined
+  const id =
+    options.id ??
+    rawEdge.id ??
+    createGeneratedEdgeId(
+      sourceKey,
+      targetKey,
+      options.generatedSequence ?? index
+    )
+  const key = normalizeGraphId(id)
+
+  return Object.freeze({
+    id,
+    key,
+    source: rawEdge.source,
+    target: rawEdge.target,
+    sourceKey,
+    targetKey,
+    data: rawEdge.data,
+    label: rawEdge.label,
+    directed: rawEdge.directed ?? true,
+    attributes: readonlyAttributes(rawEdge.attributes),
+    generatedId,
+    index
+  })
+}
+
+export function createGraphStoreSnapshotFromRecords<
+  NodeData = unknown,
+  EdgeData = unknown
+>(
+  nodeRecords: readonly GraphNode<NodeData>[],
+  edgeRecords: readonly GraphEdge<EdgeData>[]
 ): GraphStoreSnapshot<NodeData, EdgeData> {
   const nodeByKey = new Map<InternalGraphId, GraphNode<NodeData>>()
   const edgeByKey = new Map<InternalGraphId, GraphEdge<EdgeData>>()
@@ -107,70 +173,43 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
   const directedEdgeKeysByPairKey = new Map<string, InternalGraphId[]>()
   const undirectedEdgeKeysByPairKey = new Map<string, InternalGraphId[]>()
 
-  const nodes = graph.nodes.map((rawNode, index) => {
-    const key = normalizeGraphId(rawNode.id)
-    const position = rawNode.position ? readonlyPoint(rawNode.position) : null
-    const node: GraphNode<NodeData> = Object.freeze({
-      id: rawNode.id,
-      key,
-      data: rawNode.data,
-      label: rawNode.label,
-      attributes: readonlyAttributes(rawNode.attributes),
-      position,
-      needsLayout: position === null,
-      index
-    })
+  const nodes = nodeRecords.map((node, index) => {
+    const nextNode: GraphNode<NodeData> =
+      node.index === index ? node : Object.freeze({ ...node, index })
 
-    nodeByKey.set(key, node)
-    outgoingEdgeKeysByNodeKey.set(key, [])
-    incomingEdgeKeysByNodeKey.set(key, [])
-    incidentEdgeKeysByNodeKey.set(key, [])
+    nodeByKey.set(nextNode.key, nextNode)
+    outgoingEdgeKeysByNodeKey.set(nextNode.key, [])
+    incomingEdgeKeysByNodeKey.set(nextNode.key, [])
+    incidentEdgeKeysByNodeKey.set(nextNode.key, [])
 
-    return node
+    return nextNode
   })
 
-  const edges = (graph.edges ?? []).map((rawEdge, index) => {
-    const sourceKey = normalizeGraphId(rawEdge.source)
-    const targetKey = normalizeGraphId(rawEdge.target)
-    const generatedId = rawEdge.id === undefined
-    const id = rawEdge.id ?? createGeneratedEdgeId(sourceKey, targetKey, index)
-    const key = normalizeGraphId(id)
-    const edge: GraphEdge<EdgeData> = Object.freeze({
-      id,
-      key,
-      source: rawEdge.source,
-      target: rawEdge.target,
-      sourceKey,
-      targetKey,
-      data: rawEdge.data,
-      label: rawEdge.label,
-      directed: rawEdge.directed ?? true,
-      attributes: readonlyAttributes(rawEdge.attributes),
-      generatedId,
-      index
-    })
+  const edges = edgeRecords.map((edge, index) => {
+    const nextEdge: GraphEdge<EdgeData> =
+      edge.index === index ? edge : Object.freeze({ ...edge, index })
 
-    edgeByKey.set(key, edge)
-    edgesAdd(outgoingEdgeKeysByNodeKey, sourceKey, key)
-    edgesAdd(incomingEdgeKeysByNodeKey, targetKey, key)
-    edgesAdd(incidentEdgeKeysByNodeKey, sourceKey, key)
+    edgeByKey.set(nextEdge.key, nextEdge)
+    edgesAdd(outgoingEdgeKeysByNodeKey, nextEdge.sourceKey, nextEdge.key)
+    edgesAdd(incomingEdgeKeysByNodeKey, nextEdge.targetKey, nextEdge.key)
+    edgesAdd(incidentEdgeKeysByNodeKey, nextEdge.sourceKey, nextEdge.key)
 
-    if (sourceKey !== targetKey) {
-      edgesAdd(incidentEdgeKeysByNodeKey, targetKey, key)
+    if (nextEdge.sourceKey !== nextEdge.targetKey) {
+      edgesAdd(incidentEdgeKeysByNodeKey, nextEdge.targetKey, nextEdge.key)
     }
 
     addToIndex(
       directedEdgeKeysByPairKey,
-      createDirectedPairKey(sourceKey, targetKey),
-      key
+      createDirectedPairKey(nextEdge.sourceKey, nextEdge.targetKey),
+      nextEdge.key
     )
     addToIndex(
       undirectedEdgeKeysByPairKey,
-      createUndirectedPairKey(sourceKey, targetKey),
-      key
+      createUndirectedPairKey(nextEdge.sourceKey, nextEdge.targetKey),
+      nextEdge.key
     )
 
-    return edge
+    return nextEdge
   })
 
   return {
@@ -187,6 +226,19 @@ export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
     ),
     bounds: calculateBounds(nodes)
   }
+}
+
+export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
+  graph: RawGraph<NodeData, EdgeData>
+): GraphStoreSnapshot<NodeData, EdgeData> {
+  const nodes = graph.nodes.map((rawNode, index) =>
+    createGraphNode(rawNode, index)
+  )
+  const edges = (graph.edges ?? []).map((rawEdge, index) =>
+    createGraphEdge(rawEdge, index)
+  )
+
+  return createGraphStoreSnapshotFromRecords(nodes, edges)
 }
 
 function edgesAdd(

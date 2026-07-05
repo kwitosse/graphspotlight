@@ -149,3 +149,10 @@ export interface GraphStoreSnapshot<NodeData = unknown, EdgeData = unknown> {
   >
   readonly bounds: GraphBounds | null
 }
+
+export type AttributeUpdateMode = 'merge' | 'replace'
+
+export interface GraphMutationResult {
+  ok: true
+  version: number
+}

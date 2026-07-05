@@ -1,22 +1,35 @@
 import {
   createDirectedPairKey,
+  createGeneratedEdgeId,
   createUndirectedPairKey,
   isValidGraphId,
   normalizeGraphId
 } from './ids.js'
-import { normalizeRawGraph } from './normalize.js'
+import {
+  createGraphEdge,
+  createGraphNode,
+  createGraphStoreSnapshotFromRecords,
+  normalizeRawGraph
+} from './normalize.js'
+import { GraphError, type GraphIssue } from './errors.js'
 import type {
+  AttributeUpdateMode,
   EdgesBetweenOptions,
+  GraphAttributes,
   GraphBounds,
   GraphEdge,
   GraphId,
+  GraphMutationResult,
   GraphNode,
   GraphSelectors,
   GraphSnapshot,
   GraphStoreSnapshot,
   InternalGraphId,
   NeighborDirection,
-  RawGraph
+  Point,
+  RawEdge,
+  RawGraph,
+  RawNode
 } from './types.js'
 import { validateRawGraph } from './validate.js'
 
@@ -24,17 +37,68 @@ function createEmptySnapshot<
   NodeData = unknown,
   EdgeData = unknown
 >(): GraphStoreSnapshot<NodeData, EdgeData> {
-  return {
-    nodeByKey: new Map(),
-    edgeByKey: new Map(),
-    nodes: Object.freeze([]),
-    edges: Object.freeze([]),
-    outgoingEdgeKeysByNodeKey: new Map(),
-    incomingEdgeKeysByNodeKey: new Map(),
-    incidentEdgeKeysByNodeKey: new Map(),
-    directedEdgeKeysByPairKey: new Map(),
-    undirectedEdgeKeysByPairKey: new Map(),
-    bounds: null
+  return createGraphStoreSnapshotFromRecords<NodeData, EdgeData>([], [])
+}
+
+function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function throwGraphError(issue: GraphIssue): never {
+  throw new GraphError([issue])
+}
+
+function validatePoint(
+  position: unknown,
+  itemId: GraphId,
+  options: { allowNull?: boolean } = {}
+): void {
+  if (position === null && options.allowNull === true) {
+    return
+  }
+
+  if (
+    !isRecord(position) ||
+    typeof position.x !== 'number' ||
+    !Number.isFinite(position.x) ||
+    typeof position.y !== 'number' ||
+    !Number.isFinite(position.y)
+  ) {
+    throwGraphError({
+      code: 'INVALID_POSITION',
+      message: 'Node position x and y must be finite numbers.',
+      itemType: 'node',
+      itemId,
+      field: 'position'
+    })
+  }
+}
+
+function validateAttributes(
+  attributes: GraphAttributes,
+  itemType: 'node' | 'edge'
+): void {
+  if (!isRecord(attributes)) {
+    throwGraphError({
+      code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
+      message: `${itemType === 'node' ? 'Node' : 'Edge'} attributes must be an object.`,
+      itemType,
+      field: 'attributes'
+    })
+  }
+}
+
+function validateAttributeUpdateMode(
+  mode: AttributeUpdateMode,
+  itemType: 'node' | 'edge'
+): void {
+  if (mode !== 'merge' && mode !== 'replace') {
+    throwGraphError({
+      code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
+      message: 'Attribute update mode must be "merge" or "replace".',
+      itemType,
+      field: 'mode'
+    })
   }
 }
 
@@ -44,6 +108,7 @@ export class GraphStore<
 > implements GraphSelectors<NodeData, EdgeData> {
   private state: GraphStoreSnapshot<NodeData, EdgeData>
   private version = 0
+  private nextGeneratedEdgeSequence = 0
 
   constructor(graph?: RawGraph<NodeData, EdgeData>) {
     this.state = createEmptySnapshot()
@@ -53,15 +118,261 @@ export class GraphStore<
     }
   }
 
-  loadGraph(graph: RawGraph<NodeData, EdgeData>): {
-    ok: true
-    version: number
-  } {
+  loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
     validateRawGraph<NodeData, EdgeData>(graph)
-    this.state = normalizeRawGraph(graph)
-    this.version += 1
+    const nextState = normalizeRawGraph(graph)
+    const nextGeneratedEdgeSequence = Math.max(
+      this.nextGeneratedEdgeSequence,
+      graph.edges?.length ?? 0
+    )
 
-    return { ok: true, version: this.version }
+    this.state = nextState
+    this.nextGeneratedEdgeSequence = nextGeneratedEdgeSequence
+
+    return this.commit()
+  }
+
+  clear(): GraphMutationResult {
+    this.state = createEmptySnapshot()
+
+    return this.commit()
+  }
+
+  addNode(node: RawNode<NodeData>): GraphMutationResult {
+    if (!isRecord(node)) {
+      throwGraphError({
+        code: 'INVALID_NODE',
+        message: 'Node must be an object.',
+        itemType: 'node'
+      })
+    }
+
+    if (!isValidGraphId(node.id)) {
+      throwGraphError({
+        code: 'INVALID_NODE',
+        message: 'Node must have a string or finite number id.',
+        itemType: 'node',
+        field: 'id'
+      })
+    }
+
+    if (node.position !== undefined) {
+      validatePoint(node.position, node.id)
+    }
+
+    const key = normalizeGraphId(node.id)
+
+    if (this.state.nodeByKey.has(key)) {
+      throwGraphError({
+        code: 'DUPLICATE_NODE_ID',
+        message: `Node id ${JSON.stringify(node.id)} already exists after normalization.`,
+        itemType: 'node',
+        itemId: node.id,
+        field: 'id'
+      })
+    }
+
+    const nextNode = createGraphNode(node, this.state.nodes.length)
+
+    this.state = createGraphStoreSnapshotFromRecords(
+      [...this.state.nodes, nextNode],
+      this.state.edges
+    )
+
+    return this.commit()
+  }
+
+  addEdge(edge: RawEdge<EdgeData>): GraphMutationResult {
+    if (!isRecord(edge)) {
+      throwGraphError({
+        code: 'INVALID_EDGE',
+        message: 'Edge must be an object.',
+        itemType: 'edge'
+      })
+    }
+
+    const itemId = isValidGraphId(edge.id) ? edge.id : undefined
+
+    if (edge.id !== undefined && !isValidGraphId(edge.id)) {
+      throwGraphError({
+        code: 'INVALID_EDGE',
+        message: 'Edge id must be a string or finite number when provided.',
+        itemType: 'edge',
+        field: 'id'
+      })
+    }
+
+    if (!isValidGraphId(edge.source)) {
+      throwGraphError({
+        code: 'INVALID_EDGE',
+        message: 'Edge source must be a string or finite number node id.',
+        itemType: 'edge',
+        itemId,
+        field: 'source'
+      })
+    }
+
+    if (!isValidGraphId(edge.target)) {
+      throwGraphError({
+        code: 'INVALID_EDGE',
+        message: 'Edge target must be a string or finite number node id.',
+        itemType: 'edge',
+        itemId,
+        field: 'target'
+      })
+    }
+
+    const sourceKey = normalizeGraphId(edge.source)
+    const targetKey = normalizeGraphId(edge.target)
+
+    if (!this.state.nodeByKey.has(sourceKey)) {
+      throwGraphError({
+        code: 'MISSING_EDGE_SOURCE',
+        message: `Edge source ${JSON.stringify(edge.source)} does not reference an existing node.`,
+        itemType: 'edge',
+        itemId,
+        field: 'source'
+      })
+    }
+
+    if (!this.state.nodeByKey.has(targetKey)) {
+      throwGraphError({
+        code: 'MISSING_EDGE_TARGET',
+        message: `Edge target ${JSON.stringify(edge.target)} does not reference an existing node.`,
+        itemType: 'edge',
+        itemId,
+        field: 'target'
+      })
+    }
+
+    const generatedId = edge.id === undefined
+    const edgeId =
+      edge.id ??
+      createGeneratedEdgeId(
+        sourceKey,
+        targetKey,
+        this.nextGeneratedEdgeSequence
+      )
+    const edgeKey = normalizeGraphId(edgeId)
+
+    if (this.state.edgeByKey.has(edgeKey)) {
+      throwGraphError({
+        code: generatedId ? 'GENERATED_EDGE_ID_COLLISION' : 'DUPLICATE_EDGE_ID',
+        message: generatedId
+          ? `Generated edge id ${JSON.stringify(edgeId)} collides with an existing edge id.`
+          : `Edge id ${JSON.stringify(edgeId)} already exists after normalization.`,
+        itemType: 'edge',
+        itemId: edgeId,
+        field: 'id'
+      })
+    }
+
+    const nextEdge = createGraphEdge(edge, this.state.edges.length, {
+      id: edgeId,
+      generatedId,
+      generatedSequence: this.nextGeneratedEdgeSequence
+    })
+
+    this.state = createGraphStoreSnapshotFromRecords(this.state.nodes, [
+      ...this.state.edges,
+      nextEdge
+    ])
+
+    if (generatedId) {
+      this.nextGeneratedEdgeSequence += 1
+    }
+
+    return this.commit()
+  }
+
+  removeNode(id: GraphId): GraphMutationResult {
+    const node = this.getRequiredNode(id)
+    const nextNodes = this.state.nodes.filter((item) => item.key !== node.key)
+    const nextEdges = this.state.edges.filter(
+      (edge) => edge.sourceKey !== node.key && edge.targetKey !== node.key
+    )
+
+    this.state = createGraphStoreSnapshotFromRecords(nextNodes, nextEdges)
+
+    return this.commit()
+  }
+
+  removeEdge(id: GraphId): GraphMutationResult {
+    const edge = this.getRequiredEdge(id)
+
+    this.state = createGraphStoreSnapshotFromRecords(
+      this.state.nodes,
+      this.state.edges.filter((item) => item.key !== edge.key)
+    )
+
+    return this.commit()
+  }
+
+  updateNodeData(id: GraphId, data: NodeData): GraphMutationResult {
+    const node = this.getRequiredNode(id)
+    const nextNode: GraphNode<NodeData> = Object.freeze({ ...node, data })
+
+    return this.replaceNode(nextNode)
+  }
+
+  updateEdgeData(id: GraphId, data: EdgeData): GraphMutationResult {
+    const edge = this.getRequiredEdge(id)
+    const nextEdge: GraphEdge<EdgeData> = Object.freeze({ ...edge, data })
+
+    return this.replaceEdge(nextEdge)
+  }
+
+  updateNodeAttributes(
+    id: GraphId,
+    attributes: GraphAttributes,
+    mode: AttributeUpdateMode = 'merge'
+  ): GraphMutationResult {
+    const node = this.getRequiredNode(id)
+    validateAttributes(attributes, 'node')
+    validateAttributeUpdateMode(mode, 'node')
+
+    const nextAttributes =
+      mode === 'merge' ? { ...node.attributes, ...attributes } : attributes
+    const nextNode: GraphNode<NodeData> = Object.freeze({
+      ...node,
+      attributes: Object.freeze({ ...nextAttributes })
+    })
+
+    return this.replaceNode(nextNode)
+  }
+
+  updateEdgeAttributes(
+    id: GraphId,
+    attributes: GraphAttributes,
+    mode: AttributeUpdateMode = 'merge'
+  ): GraphMutationResult {
+    const edge = this.getRequiredEdge(id)
+    validateAttributes(attributes, 'edge')
+    validateAttributeUpdateMode(mode, 'edge')
+
+    const nextAttributes =
+      mode === 'merge' ? { ...edge.attributes, ...attributes } : attributes
+    const nextEdge: GraphEdge<EdgeData> = Object.freeze({
+      ...edge,
+      attributes: Object.freeze({ ...nextAttributes })
+    })
+
+    return this.replaceEdge(nextEdge)
+  }
+
+  updateNodePosition(id: GraphId, position: Point | null): GraphMutationResult {
+    const node = this.getRequiredNode(id)
+    validatePoint(position, node.id, { allowNull: true })
+
+    const nextPosition =
+      position === null ? null : Object.freeze({ x: position.x, y: position.y })
+    const nextNode: GraphNode<NodeData> = Object.freeze({
+      ...node,
+      position: nextPosition,
+      needsLayout: nextPosition === null
+    })
+
+    return this.replaceNode(nextNode)
   }
 
   getNode(id: GraphId): GraphNode<NodeData> | undefined {
@@ -227,6 +538,78 @@ export class GraphStore<
         .map((key) => this.state.edgeByKey.get(key))
         .filter((edge): edge is GraphEdge<EdgeData> => edge !== undefined)
     )
+  }
+
+  private getRequiredNode(id: GraphId): GraphNode<NodeData> {
+    if (!isValidGraphId(id)) {
+      throwGraphError({
+        code: 'UNKNOWN_NODE_ID',
+        message: `Node id ${JSON.stringify(id)} does not exist.`,
+        itemType: 'node',
+        itemId: isValidGraphId(id) ? id : undefined
+      })
+    }
+
+    const node = this.state.nodeByKey.get(normalizeGraphId(id))
+
+    if (!node) {
+      throwGraphError({
+        code: 'UNKNOWN_NODE_ID',
+        message: `Node id ${JSON.stringify(id)} does not exist.`,
+        itemType: 'node',
+        itemId: id
+      })
+    }
+
+    return node
+  }
+
+  private getRequiredEdge(id: GraphId): GraphEdge<EdgeData> {
+    if (!isValidGraphId(id)) {
+      throwGraphError({
+        code: 'UNKNOWN_EDGE_ID',
+        message: `Edge id ${JSON.stringify(id)} does not exist.`,
+        itemType: 'edge',
+        itemId: isValidGraphId(id) ? id : undefined
+      })
+    }
+
+    const edge = this.state.edgeByKey.get(normalizeGraphId(id))
+
+    if (!edge) {
+      throwGraphError({
+        code: 'UNKNOWN_EDGE_ID',
+        message: `Edge id ${JSON.stringify(id)} does not exist.`,
+        itemType: 'edge',
+        itemId: id
+      })
+    }
+
+    return edge
+  }
+
+  private replaceNode(node: GraphNode<NodeData>): GraphMutationResult {
+    this.state = createGraphStoreSnapshotFromRecords(
+      this.state.nodes.map((item) => (item.key === node.key ? node : item)),
+      this.state.edges
+    )
+
+    return this.commit()
+  }
+
+  private replaceEdge(edge: GraphEdge<EdgeData>): GraphMutationResult {
+    this.state = createGraphStoreSnapshotFromRecords(
+      this.state.nodes,
+      this.state.edges.map((item) => (item.key === edge.key ? edge : item))
+    )
+
+    return this.commit()
+  }
+
+  private commit(): GraphMutationResult {
+    this.version += 1
+
+    return { ok: true, version: this.version }
   }
 }
 

@@ -2,7 +2,7 @@
 
 Package name: `@graphora/core`
 
-Responsibility: graph data model types, raw graph validation, normalization, read selectors, snapshots, and the future mutation/event foundation.
+Responsibility: graph data model types, raw graph validation, normalization, read selectors, snapshots, mutations, and the future event foundation.
 
 ## Creating A Store
 
@@ -46,6 +46,26 @@ The current implementation supports:
 
 Selector arrays are deterministic and read-only from the consumer perspective. Unknown IDs return `undefined` or empty arrays instead of throwing.
 
+## Mutations
+
+The store supports strict graph mutations:
+
+- `loadGraph(graph)`
+- `clear()`
+- `addNode(node)`
+- `addEdge(edge)`
+- `removeNode(id)`
+- `removeEdge(id)`
+- `updateNodeData(id, data)`
+- `updateEdgeData(id, data)`
+- `updateNodeAttributes(id, attributes, mode?)`
+- `updateEdgeAttributes(id, attributes, mode?)`
+- `updateNodePosition(id, position)`
+
+Successful mutations return `{ ok: true, version }` and increment the graph version exactly once. Invalid mutations throw `GraphError`; selectors stay forgiving.
+
+Removing a node also removes every connected edge by default, including incoming edges, outgoing edges, self-loops, and parallel edges. Remaining nodes and edges are reindexed in deterministic order, adjacency indices are rebuilt, and bounds are recomputed.
+
 ## Current Boundary
 
-This package currently implements raw graph normalization and read access. Mutation APIs, event subscriptions, renderer behavior, layouts, interactions, ports, handles, grouping, filtering, and GraphML are deferred to later tasks.
+This package currently implements raw graph normalization, read access, and scoped graph mutations. Event subscriptions, renderer behavior, layouts, interactions, ports, handles, grouping, filtering, and GraphML are deferred to later tasks.

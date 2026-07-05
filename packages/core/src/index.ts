@@ -15,12 +15,14 @@ export { createGraphStore, GraphStore } from './graph-store.js'
 export { validateRawGraph } from './validate.js'
 export type { GraphErrorCode, GraphIssue } from './errors.js'
 export type {
+  AttributeUpdateMode,
   EdgesBetweenOptions,
   GraphAttributeValue,
   GraphAttributes,
   GraphBounds,
   GraphEdge,
   GraphId,
+  GraphMutationResult,
   GraphNode,
   GraphSelectors,
   GraphSnapshot,
