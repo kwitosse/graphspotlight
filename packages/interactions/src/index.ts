@@ -83,6 +83,34 @@ export interface FitNodeInput {
   readonly radius?: number
 }
 
+export type GraphClickEvent<NodeData = unknown, EdgeData = unknown> =
+  NodeClickEvent<NodeData> | EdgeClickEvent<EdgeData> | CanvasClickEvent
+
+export interface ClickEventBase {
+  readonly screenPoint: ScreenPoint
+  readonly worldPoint: Point
+  readonly viewport: ViewportState
+}
+
+export interface NodeClickEvent<NodeData = unknown> extends ClickEventBase {
+  readonly type: 'node:clicked'
+  readonly nodeId: GraphId
+  readonly node: Extract<PickResult<NodeData>, { type: 'node' }>['node']
+}
+
+export interface EdgeClickEvent<EdgeData = unknown> extends ClickEventBase {
+  readonly type: 'edge:clicked'
+  readonly edgeId: GraphId
+  readonly edge: Extract<
+    PickResult<unknown, EdgeData>,
+    { type: 'edge' }
+  >['edge']
+}
+
+export interface CanvasClickEvent extends ClickEventBase {
+  readonly type: 'canvas:clicked'
+}
+
 export const DEFAULT_PAN_STATE: PanState = freezePanState({
   pointerId: null,
   startScreenPoint: null,
@@ -212,6 +240,79 @@ export function fitViewportToNode(
     },
     options
   )
+}
+
+export function focusViewportOnNode(
+  viewport: ViewportState,
+  input: FitNodeInput,
+  options?: FitBoundsOptions
+): ViewportControlUpdate {
+  return fitViewportToNode(viewport, input, options)
+}
+
+export function focusViewportOnNodes(
+  viewport: ViewportState,
+  nodes: readonly FitNodeInput[],
+  options?: FitBoundsOptions
+): ViewportControlUpdate {
+  return fitViewportToBounds(viewport, boundsForNodes(nodes), options)
+}
+
+export function isClickWithinDragThreshold(
+  startPoint: ScreenPoint,
+  endPoint: ScreenPoint,
+  threshold = 4
+): boolean {
+  validatePoint(startPoint, 'Click start point')
+  validatePoint(endPoint, 'Click end point')
+  validateFiniteNumber(threshold, 'Click drag threshold')
+
+  if (threshold < 0) {
+    throw new Error('Click drag threshold must be greater than or equal to 0.')
+  }
+
+  return (
+    Math.hypot(endPoint.x - startPoint.x, endPoint.y - startPoint.y) <=
+    threshold
+  )
+}
+
+export function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(
+  pick: PickResult<NodeData, EdgeData> | null | undefined,
+  viewport: ViewportState
+): GraphClickEvent<NodeData, EdgeData> | null {
+  if (pick === null || pick === undefined || pick.type === 'miss') {
+    return null
+  }
+
+  if (pick.type === 'node') {
+    return Object.freeze({
+      type: 'node:clicked',
+      nodeId: pick.nodeId,
+      node: pick.node,
+      screenPoint: pick.screenPoint,
+      worldPoint: pick.worldPoint,
+      viewport
+    })
+  }
+
+  if (pick.type === 'edge') {
+    return Object.freeze({
+      type: 'edge:clicked',
+      edgeId: pick.edgeId,
+      edge: pick.edge,
+      screenPoint: pick.screenPoint,
+      worldPoint: pick.worldPoint,
+      viewport
+    })
+  }
+
+  return Object.freeze({
+    type: 'canvas:clicked',
+    screenPoint: pick.screenPoint,
+    worldPoint: pick.worldPoint,
+    viewport
+  })
 }
 
 export interface SelectionState {
@@ -716,6 +817,42 @@ function viewportControlUpdate(
     previousViewport,
     changed: !areViewportsEqual(previousViewport, viewport)
   })
+}
+
+function boundsForNodes(nodes: readonly FitNodeInput[]): GraphBounds | null {
+  if (nodes.length === 0) {
+    return null
+  }
+
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+
+  for (const node of nodes) {
+    validatePoint(node.position, 'Fit node position')
+
+    const radius = node.radius ?? 0
+    validateFiniteNumber(radius, 'Fit node radius')
+
+    if (radius < 0) {
+      throw new Error('Fit node radius must be greater than or equal to 0.')
+    }
+
+    minX = Math.min(minX, node.position.x - radius)
+    minY = Math.min(minY, node.position.y - radius)
+    maxX = Math.max(maxX, node.position.x + radius)
+    maxY = Math.max(maxY, node.position.y + radius)
+  }
+
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY
+  }
 }
 
 function areNullableViewportsEqual(

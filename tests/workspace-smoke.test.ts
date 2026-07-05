@@ -9,6 +9,7 @@ import {
 import {
   createSelectionState,
   createHoverState,
+  clickEventFromPick,
   DEFAULT_NODE_DRAG_STATE,
   DEFAULT_PAN_STATE,
   interactionsPackageDependencies,
@@ -51,6 +52,7 @@ describe('workspace package smoke test', () => {
     })
     expect(DEFAULT_NODE_DRAG_STATE.draggingNodeId).toBeNull()
     expect(DEFAULT_PAN_STATE.currentViewport).toBeNull()
+    expect(clickEventFromPick(null, { width: 1 } as never)).toBeNull()
     expect(reactPackageName).toBe('@graphora/react')
     expect(createCircularLayout().name).toBe('circular')
     expect(createForceLayout().name).toBe('force')

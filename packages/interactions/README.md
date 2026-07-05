@@ -131,3 +131,31 @@ the visible graph follows the pointer according to the established viewport
 world point under the cursor while clamping to the viewport zoom range.
 
 Use `fitViewportToBounds` and `fitViewportToNode` for graph and item fitting.
+
+## Click And Focus Helpers
+
+Click helpers convert renderer pick results into framework-agnostic payloads for
+node, edge, and canvas clicks. They also keep click-vs-drag threshold logic out
+of DOM-specific code.
+
+```ts
+import {
+  clickEventFromPick,
+  focusViewportOnNode,
+  isClickWithinDragThreshold
+} from '@graphora/interactions'
+
+if (isClickWithinDragThreshold(pointerDownPoint, pointerUpPoint)) {
+  const event = clickEventFromPick(renderer.pick(pointerUpPoint), viewport)
+}
+
+const focused = focusViewportOnNode(viewport, {
+  position: { x: 20, y: -10 },
+  radius: 16
+})
+```
+
+`clickEventFromPick` returns `node:clicked`, `edge:clicked`, or
+`canvas:clicked` payloads with screen point, world point, and viewport context.
+Miss or null picks return `null`. DOM listener wiring and React callbacks are
+left to later layers.
