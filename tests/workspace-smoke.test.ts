@@ -7,6 +7,7 @@ import {
   enginePackageName
 } from '@graphora/engine'
 import {
+  createHoverState,
   interactionsPackageDependencies,
   interactionsPackageName
 } from '@graphora/interactions'
@@ -37,6 +38,10 @@ describe('workspace package smoke test', () => {
     expect(rendererPackageName).toBe('@graphora/renderer')
     expect(layoutsPackageName).toBe('@graphora/layouts')
     expect(interactionsPackageName).toBe('@graphora/interactions')
+    expect(createHoverState()).toEqual({
+      hoveredNodeId: null,
+      hoveredEdgeId: null
+    })
     expect(reactPackageName).toBe('@graphora/react')
     expect(createCircularLayout().name).toBe('circular')
     expect(createForceLayout().name).toBe('force')

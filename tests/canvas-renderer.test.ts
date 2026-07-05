@@ -213,7 +213,7 @@ describe('CanvasGraphRenderer', () => {
     ).not.toHaveLength(0)
   })
 
-  it('supports a minimal canvas pick result until real hit testing lands', () => {
+  it('picks visible nodes through viewport coordinate conversion', () => {
     const context = new FakeCanvasContext()
     const canvas = new FakeCanvas(context)
     const container = new FakeContainer(canvas)
@@ -224,9 +224,81 @@ describe('CanvasGraphRenderer', () => {
     renderer.render(snapshot)
 
     expect(renderer.pick({ x: 150, y: 100 })).toMatchObject({
-      type: 'canvas',
+      type: 'node',
       screenPoint: { x: 150, y: 100 },
-      worldPoint: { x: 0, y: 0 }
+      worldPoint: { x: 0, y: 0 },
+      distance: 0,
+      nodeId: 'a',
+      node: { id: 'a' }
+    })
+    expect(renderer.pick({ x: 170, y: 100 }, snapshot)).toMatchObject({
+      type: 'node',
+      worldPoint: { x: 10, y: 0 },
+      distance: 10,
+      nodeId: 'a'
+    })
+  })
+
+  it('returns a canvas pick when no visible node is hit', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const snapshot = createSnapshot()
+
+    expect(renderer.pick({ x: 20, y: 20 }, snapshot)).toMatchObject({
+      type: 'canvas',
+      screenPoint: { x: 20, y: 20 },
+      worldPoint: { x: -65, y: -40 }
+    })
+    expect(renderer.pick({ x: 1, y: 2 })).toMatchObject({
+      type: 'canvas',
+      screenPoint: { x: 1, y: 2 },
+      worldPoint: { x: 1, y: 2 }
+    })
+  })
+
+  it('ignores hidden nodes and picks the nearest overlapping node', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const snapshot = {
+      ...createSnapshot(),
+      nodes: [
+        {
+          ...createSnapshot().nodes[0],
+          id: 'hidden',
+          key: 'hidden',
+          style: {
+            ...DEFAULT_RENDER_THEME.node,
+            visible: false
+          }
+        },
+        {
+          ...createSnapshot().nodes[0],
+          id: 'near',
+          key: 'near',
+          position: { x: 2, y: 0 }
+        },
+        {
+          ...createSnapshot().nodes[0],
+          id: 'far',
+          key: 'far',
+          position: { x: -4, y: 0 }
+        }
+      ]
+    }
+
+    expect(renderer.pick({ x: 154, y: 100 }, snapshot)).toMatchObject({
+      type: 'node',
+      nodeId: 'near',
+      distance: 0
+    })
+    expect(
+      renderer.pick(
+        { x: 150, y: 100 },
+        {
+          ...snapshot,
+          nodes: [snapshot.nodes[0]]
+        }
+      )
+    ).toMatchObject({
+      type: 'canvas'
     })
   })
 

@@ -40,8 +40,9 @@ canvas backing size during `resize`.
 
 Current limits:
 
-- `pick(point, snapshot?)` returns a typed `canvas` result only. Real node and
-  edge hit testing belongs to `TASK-050`.
+- `pick(point, snapshot?)` returns real node results for visible nodes and a
+  typed `canvas` result when no node is hit. Edge distance picking is reserved
+  for a later edge interaction slice.
 - resize scheduling, `ResizeObserver`, and animation-frame invalidation belong
   to `TASK-033`.
 - styling is limited to already-resolved snapshot fields. Broad style and theme

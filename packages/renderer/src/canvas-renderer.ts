@@ -138,6 +138,21 @@ export class CanvasGraphRenderer<
         ? { x: point.x, y: point.y }
         : screenToWorld(snapshot.viewport, point)
 
+    if (snapshot !== undefined) {
+      const node = findPickedNode(snapshot.nodes, worldPoint)
+
+      if (node !== null) {
+        return {
+          type: 'node',
+          screenPoint: point,
+          worldPoint,
+          distance: node.distance,
+          nodeId: node.node.id,
+          node: node.node
+        }
+      }
+    }
+
     return {
       type: 'canvas',
       screenPoint: point,
@@ -330,6 +345,39 @@ function validateSize(size: ViewportSize): void {
     throw new Error(
       'CanvasGraphRenderer size must have positive finite width and height.'
     )
+  }
+}
+
+function findPickedNode<NodeData>(
+  nodes: readonly RenderNode<NodeData>[],
+  worldPoint: ScreenPoint
+): { readonly node: RenderNode<NodeData>; readonly distance: number } | null {
+  let pickedNode: RenderNode<NodeData> | null = null
+  let pickedDistance = Number.POSITIVE_INFINITY
+
+  for (const node of nodes) {
+    if (!node.style.visible || node.style.opacity <= 0 || node.radius <= 0) {
+      continue
+    }
+
+    const distance = Math.hypot(
+      worldPoint.x - node.position.x,
+      worldPoint.y - node.position.y
+    )
+
+    if (distance <= node.radius && distance <= pickedDistance) {
+      pickedNode = node
+      pickedDistance = distance
+    }
+  }
+
+  if (pickedNode === null) {
+    return null
+  }
+
+  return {
+    node: pickedNode,
+    distance: pickedDistance
   }
 }
 
