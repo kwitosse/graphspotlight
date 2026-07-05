@@ -4,7 +4,7 @@ This folder is reserved for the implementation of Graphora, the new graph visual
 
 ## Current State
 
-No implementation code has been created yet. Start with specs in `../product/specs/` before adding packages or source files.
+Implementation has begun. Check `../product/backlog/agent-task-board.md`, `../product/task-plans/`, and package READMEs before adding or changing source files.
 
 ## Architecture Direction
 
@@ -12,11 +12,12 @@ No implementation code has been created yet. Start with specs in `../product/spe
 - Keep React as a thin adapter over the engine.
 - Keep data, rendering, layout, and interaction modules separate.
 - Prefer explicit interfaces over one large option bag.
-- Preserve framework independence in `packages/core`, `packages/renderer`, `packages/layouts`, and `packages/interactions`.
+- Preserve framework independence in `packages/core`, `packages/engine`, `packages/renderer`, `packages/layouts`, and `packages/interactions`.
 
 ## Package Responsibilities
 
 - `packages/core/`: graph model, normalized store, mutations, events, selectors, serialization.
+- `packages/engine/`: framework-agnostic orchestration, graph store ownership, lifecycle, event forwarding, renderer/layout/interactions coordination.
 - `packages/renderer/`: renderer interface, viewport, camera, draw passes, labels, styles, picking.
 - `packages/layouts/`: layout interface, force layout, circular layout, future async layouts.
 - `packages/interactions/`: pointer input, pan/zoom, hover, click, drag, selection.

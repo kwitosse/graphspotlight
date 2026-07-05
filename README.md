@@ -51,6 +51,7 @@ The public package scope is `@graphora/*`.
 ## Planned Package Areas
 
 - `packages/core/`: graph data model, normalization, mutation, events, selectors, serialization primitives.
+- `packages/engine/`: framework-agnostic orchestration, graph store ownership, lifecycle, event forwarding, and subsystem coordination.
 - `packages/renderer/`: viewport, camera, drawing, labels, style resolution, hit testing, and renderer abstractions.
 - `packages/layouts/`: layout interfaces and built-in layout implementations.
 - `packages/interactions/`: pan, zoom, hover, selection, drag, keyboard, and future editing behaviors.
