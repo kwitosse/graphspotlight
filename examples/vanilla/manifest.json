@@ -1,0 +1,43 @@
+{
+  "examples": [
+    {
+      "id": "vanilla-basic",
+      "title": "Basic Vanilla Graph",
+      "section": "vanilla",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vanilla/basic"
+    },
+    {
+      "id": "vanilla-force-layout",
+      "title": "Force Layout",
+      "section": "vanilla",
+      "features": ["force-layout", "fit-to-view", "styled-edges"],
+      "path": "examples/vanilla/force-layout"
+    },
+    {
+      "id": "vanilla-interaction",
+      "title": "Interaction",
+      "section": "vanilla",
+      "features": [
+        "hover",
+        "click-selection",
+        "node-dragging",
+        "interaction-state"
+      ],
+      "path": "examples/vanilla/interaction"
+    },
+    {
+      "id": "vanilla-custom-styles",
+      "title": "Custom Styles",
+      "section": "vanilla",
+      "features": ["theme", "style-attributes", "labels"],
+      "path": "examples/vanilla/custom-styles"
+    }
+  ]
+}

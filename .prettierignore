@@ -1,3 +1,4 @@
-node_modules
-packages/*/dist
+dist/
+packages/*/dist/
+node_modules/
 pnpm-lock.yaml

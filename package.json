@@ -7,6 +7,11 @@
   "scripts": {
     "build": "tsc -b",
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
+    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:force-layout && pnpm examples:build:interaction && pnpm examples:build:custom-styles",
+    "examples:build:basic": "vite build examples/vanilla/basic --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/basic --emptyOutDir",
+    "examples:build:custom-styles": "vite build examples/vanilla/custom-styles --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/custom-styles --emptyOutDir",
+    "examples:build:force-layout": "vite build examples/vanilla/force-layout --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/force-layout --emptyOutDir",
+    "examples:build:interaction": "vite build examples/vanilla/interaction --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/interaction --emptyOutDir",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint .",
@@ -21,6 +26,7 @@
     "rimraf": "^6.0.1",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.20.0",
+    "vite": "^5.4.21",
     "vitest": "^2.1.0"
   }
 }
