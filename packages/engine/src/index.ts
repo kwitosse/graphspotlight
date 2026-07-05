@@ -19,18 +19,28 @@ import {
   type LayoutResult
 } from '@graphora/layouts'
 import {
-  DEFAULT_INTERACTION_RENDER_STATE,
-  DEFAULT_RENDER_THEME,
   createViewport,
   fitBounds,
+  mergeInteractionRenderState,
   rendererPackageName,
+  resolveEdgeStyle,
+  resolveInteractionStyles,
+  resolveLabelStyle,
+  resolveNodeStyle,
+  resolveRenderTheme,
   setViewport as updateViewport,
   type FitBoundsOptions,
   type GraphRenderer,
+  type InteractionRenderState,
+  type InteractionRenderStateInput,
+  type InteractionStyleInput,
   type RenderEdge,
   type RenderLabel,
   type RenderNode,
   type RenderSnapshot,
+  type RenderThemeInput,
+  type ResolvedInteractionStyleSet,
+  type ResolvedTheme,
   type ViewportSize,
   type ViewportPartial,
   type ViewportState,
@@ -97,6 +107,9 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   renderer?: GraphRenderer<NodeData, EdgeData>
   layout?: GraphEngineLayout<NodeData, EdgeData>
   viewport?: ViewportState
+  theme?: RenderThemeInput
+  interaction?: InteractionRenderStateInput
+  interactionStyles?: InteractionStyleInput
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
 }
@@ -111,7 +124,10 @@ export class GraphEngine<
   private readonly layout?: GraphEngineLayout<NodeData, EdgeData>
   private readonly renderScheduler: GraphEngineRenderScheduler
   private readonly resizeObserverFactory: GraphEngineResizeObserverFactory | null
+  private readonly theme: ResolvedTheme
+  private readonly interactionStyles: ResolvedInteractionStyleSet
   private viewport: ViewportState
+  private interaction: InteractionRenderState
   private readonly cleanups = new Set<Unsubscribe>()
   private pendingRender: GraphEngineRenderHandle | null = null
   private resizeObserver: GraphEngineResizeObserver | null = null
@@ -124,6 +140,9 @@ export class GraphEngine<
     this.renderer = options.renderer
     this.layout = options.layout
     this.viewport = options.viewport ?? createViewport()
+    this.theme = resolveRenderTheme(options.theme)
+    this.interaction = mergeInteractionRenderState(options.interaction)
+    this.interactionStyles = resolveInteractionStyles(options.interactionStyles)
     this.renderScheduler = options.renderScheduler ?? defaultRenderScheduler
     this.resizeObserverFactory =
       options.resizeObserverFactory === undefined
@@ -203,6 +222,12 @@ export class GraphEngine<
     return this.viewport
   }
 
+  getInteractionState(): InteractionRenderState {
+    this.assertActive()
+
+    return this.interaction
+  }
+
   setViewport(viewport: ViewportPartial): ViewportState {
     this.assertActive()
 
@@ -219,6 +244,17 @@ export class GraphEngine<
     this.scheduleRenderIfMounted()
 
     return this.viewport
+  }
+
+  setInteractionState(
+    interaction: InteractionRenderStateInput
+  ): InteractionRenderState {
+    this.assertActive()
+
+    this.interaction = mergeInteractionRenderState(interaction)
+    this.scheduleRenderIfMounted()
+
+    return this.interaction
   }
 
   resize(size: ViewportSize): ViewportState {
@@ -397,6 +433,13 @@ export class GraphEngine<
     const nodePositions = new Map<string, WorldPoint>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
       const position = node.position ?? { x: 0, y: 0 }
+      const style = resolveNodeStyle({
+        id: node.id,
+        theme: this.theme,
+        attributes: node.attributes,
+        interaction: this.interaction,
+        interactionStyles: this.interactionStyles
+      })
 
       nodePositions.set(node.key, position)
 
@@ -404,41 +447,57 @@ export class GraphEngine<
         id: node.id,
         key: node.key,
         position,
-        radius: DEFAULT_RENDER_THEME.node.radius,
+        radius: style.radius,
         size: {
-          width: DEFAULT_RENDER_THEME.node.radius * 2,
-          height: DEFAULT_RENDER_THEME.node.radius * 2
+          width: style.radius * 2,
+          height: style.radius * 2
         },
         label: node.label,
         data: node.data,
         attributes: node.attributes,
         needsLayout: node.needsLayout,
-        style: DEFAULT_RENDER_THEME.node
+        style
       }
     })
-    const edges = snapshot.edges.map((edge): RenderEdge<EdgeData> => ({
-      id: edge.id,
-      key: edge.key,
-      sourceId: edge.source,
-      targetId: edge.target,
-      sourceKey: edge.sourceKey,
-      targetKey: edge.targetKey,
-      sourcePoint: nodePositions.get(edge.sourceKey) ?? { x: 0, y: 0 },
-      targetPoint: nodePositions.get(edge.targetKey) ?? { x: 0, y: 0 },
-      label: edge.label,
-      data: edge.data,
-      attributes: edge.attributes,
-      directed: edge.directed,
-      style: DEFAULT_RENDER_THEME.edge
-    }))
+    const edges = snapshot.edges.map((edge): RenderEdge<EdgeData> => {
+      const style = resolveEdgeStyle({
+        id: edge.id,
+        theme: this.theme,
+        attributes: edge.attributes,
+        interaction: this.interaction,
+        interactionStyles: this.interactionStyles
+      })
+
+      return {
+        id: edge.id,
+        key: edge.key,
+        sourceId: edge.source,
+        targetId: edge.target,
+        sourceKey: edge.sourceKey,
+        targetKey: edge.targetKey,
+        sourcePoint: nodePositions.get(edge.sourceKey) ?? { x: 0, y: 0 },
+        targetPoint: nodePositions.get(edge.targetKey) ?? { x: 0, y: 0 },
+        label: edge.label,
+        data: edge.data,
+        attributes: edge.attributes,
+        directed: edge.directed,
+        style
+      }
+    })
 
     return {
       viewport: this.viewport,
       nodes,
       edges,
-      labels: createRenderLabels(nodes, edges),
-      theme: DEFAULT_RENDER_THEME,
-      interaction: DEFAULT_INTERACTION_RENDER_STATE,
+      labels: createRenderLabels(
+        nodes,
+        edges,
+        this.theme,
+        this.interaction,
+        this.interactionStyles
+      ),
+      theme: this.theme,
+      interaction: this.interaction,
       version: snapshot.version
     }
   }
@@ -597,12 +656,28 @@ export function createGraphEngine<NodeData = unknown, EdgeData = unknown>(
 
 function createRenderLabels<NodeData, EdgeData>(
   nodes: readonly RenderNode<NodeData>[],
-  edges: readonly RenderEdge<EdgeData>[]
+  edges: readonly RenderEdge<EdgeData>[],
+  theme: ResolvedTheme,
+  interaction: InteractionRenderState,
+  interactionStyles: ResolvedInteractionStyleSet
 ): readonly RenderLabel[] {
   const labels: RenderLabel[] = []
 
   for (const node of nodes) {
-    if (node.label === undefined) {
+    if (node.label === undefined || !node.style.visible) {
+      continue
+    }
+
+    const style = resolveLabelStyle({
+      ownerType: 'node',
+      ownerId: node.id,
+      theme,
+      attributes: node.attributes,
+      interaction,
+      interactionStyles
+    })
+
+    if (!style.visible) {
       continue
     }
 
@@ -613,12 +688,25 @@ function createRenderLabels<NodeData, EdgeData>(
       ownerKey: node.key,
       text: node.label,
       position: node.position,
-      style: DEFAULT_RENDER_THEME.label
+      style
     })
   }
 
   for (const edge of edges) {
-    if (edge.label === undefined) {
+    if (edge.label === undefined || !edge.style.visible) {
+      continue
+    }
+
+    const style = resolveLabelStyle({
+      ownerType: 'edge',
+      ownerId: edge.id,
+      theme,
+      attributes: edge.attributes,
+      interaction,
+      interactionStyles
+    })
+
+    if (!style.visible) {
       continue
     }
 
@@ -632,7 +720,7 @@ function createRenderLabels<NodeData, EdgeData>(
         x: (edge.sourcePoint.x + edge.targetPoint.x) / 2,
         y: (edge.sourcePoint.y + edge.targetPoint.y) / 2
       },
-      style: DEFAULT_RENDER_THEME.label
+      style
     })
   }
 

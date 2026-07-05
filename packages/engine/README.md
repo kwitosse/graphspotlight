@@ -35,6 +35,31 @@ Renderer integrations use the public `GraphRenderer` contract from
 alias, not a separate renderer API. The engine adapts core graph snapshots into
 renderer-ready `RenderSnapshot` values before calling `renderer.render`.
 
+Theme and interaction style inputs are also passed through `createGraphEngine`
+and resolved while the engine creates render snapshots:
+
+```ts
+const engine = createGraphEngine({
+  graph,
+  renderer,
+  theme: {
+    backgroundColor: '#f8fafc',
+    node: { fill: '#94a3b8', radius: 18 },
+    edge: { stroke: '#475569' },
+    label: { visible: true }
+  },
+  interactionStyles: {
+    hover: { node: { fill: '#38bdf8' } },
+    selection: { node: { stroke: '#7c3aed', strokeWidth: 3 } }
+  }
+})
+```
+
+The engine keeps style resolution in `@graphora/renderer`; it only supplies the
+graph snapshot items, theme input, explicit item attributes, and current
+interaction state. `setInteractionState(input)` updates hover, selection,
+focus, or drag render state and schedules a redraw when the engine is mounted.
+
 Layout integrations use the public `GraphLayout` contract from
 `@graphora/layouts`. `GraphEngineLayout` remains as a compatibility type alias,
 not a separate engine-owned layout API. Layout execution is explicit:

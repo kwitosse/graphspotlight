@@ -46,9 +46,73 @@ Current limits:
 - resize scheduling, `ResizeObserver`, and animation-frame invalidation belong
   to `TASK-033`.
 - styling is limited to already-resolved snapshot fields. Broad style and theme
-  resolution belongs to `TASK-070`.
+  resolution is intentionally small for V0.1.
 - curved edges, label placement polish, and richer arrow behavior belong to
   `TASK-071`.
+
+## Styling And Themes
+
+`@graphora/renderer` owns the V0.1 style and theme model. The public helpers are
+pure and framework-agnostic:
+
+- `resolveRenderTheme(theme?)`
+- `resolveNodeStyle(input)`
+- `resolveEdgeStyle(input)`
+- `resolveLabelStyle(input)`
+- `resolveInteractionStyles(input?)`
+- `mergeInteractionRenderState(input?)`
+
+The style priority order is:
+
+1. built-in default theme tokens
+2. user-provided theme overrides
+3. explicit item style overrides
+4. interaction overlays
+
+Interaction overlays apply in this order: hover, focus, selection, active drag.
+Later overlays win for the same property only, so a selected hovered node can
+keep its selected stroke while still using a hover fill.
+
+Graph data can opt into item-level style overrides through the project-owned
+attribute key:
+
+```ts
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+
+const graph = {
+  nodes: [
+    {
+      id: 'service-api',
+      label: 'API',
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          fill: '#16a34a',
+          radius: 24,
+          label: { visible: true, fontSize: 14 }
+        }
+      }
+    }
+  ],
+  edges: [
+    {
+      source: 'service-api',
+      target: 'database',
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          stroke: '#475569',
+          strokeWidth: 3,
+          arrow: { end: true, size: 10 }
+        }
+      }
+    }
+  ]
+}
+```
+
+This is deliberately not a selector engine. V0.1 supports node fill, stroke,
+stroke width, radius, opacity, visibility; edge stroke, stroke width, opacity,
+visibility, curved flag, arrow end settings; and label fill, font family, font
+size, font weight, and visibility.
 
 ## Renderer Contract
 

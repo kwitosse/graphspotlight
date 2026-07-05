@@ -217,6 +217,148 @@ describe('GraphEngine', () => {
     })
   })
 
+  it('resolves theme, style attributes, and interaction overlays in render snapshots', () => {
+    const renderSnapshots: RenderSnapshot[] = []
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn((snapshot) => renderSnapshots.push(snapshot)),
+      pick: vi.fn((): PickResult | null => null)
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          {
+            id: 'a',
+            label: 'Alpha',
+            position: { x: 0, y: 0 },
+            attributes: {
+              'graphora:style': {
+                fill: '#16a34a',
+                radius: 24,
+                label: { visible: false }
+              }
+            }
+          },
+          { id: 'b', position: { x: 40, y: 0 } }
+        ],
+        edges: [
+          {
+            id: 'ab',
+            source: 'a',
+            target: 'b',
+            label: 'connects',
+            attributes: {
+              'graphora:style': {
+                strokeWidth: 4,
+                arrow: { end: false }
+              }
+            }
+          }
+        ]
+      },
+      renderer,
+      theme: {
+        backgroundColor: '#f8fafc',
+        node: { fill: '#94a3b8', stroke: '#334155', radius: 18 },
+        edge: { stroke: '#475569' }
+      },
+      interaction: {
+        hoveredNodeId: 'a',
+        selectedNodeIds: ['a'],
+        selectedEdgeIds: ['ab']
+      },
+      interactionStyles: {
+        hover: { node: { fill: '#38bdf8', stroke: '#0ea5e9' } },
+        selection: {
+          node: { stroke: '#7c3aed', strokeWidth: 3 },
+          edge: { stroke: '#7c3aed' }
+        }
+      }
+    })
+
+    engine.render()
+
+    expect(renderSnapshots[0]).toMatchObject({
+      theme: { backgroundColor: '#f8fafc' },
+      interaction: {
+        hoveredNodeId: 'a',
+        selectedNodeIds: ['a'],
+        selectedEdgeIds: ['ab']
+      },
+      nodes: [
+        {
+          id: 'a',
+          radius: 24,
+          size: { width: 48, height: 48 },
+          style: {
+            fill: '#38bdf8',
+            stroke: '#7c3aed',
+            strokeWidth: 3,
+            radius: 24
+          }
+        },
+        {
+          id: 'b',
+          radius: 18,
+          style: { fill: '#94a3b8', stroke: '#334155' }
+        }
+      ],
+      edges: [
+        {
+          id: 'ab',
+          style: {
+            stroke: '#7c3aed',
+            strokeWidth: 3,
+            arrow: { end: false }
+          }
+        }
+      ],
+      labels: [{ ownerType: 'edge', ownerId: 'ab', text: 'connects' }]
+    })
+    expect(renderSnapshots[0].labels).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ ownerId: 'a' })])
+    )
+  })
+
+  it('updates interaction state and schedules a redraw when mounted', () => {
+    const scheduler = manualRenderScheduler()
+    const renderSnapshots: RenderSnapshot[] = []
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn((snapshot) => renderSnapshots.push(snapshot)),
+      pick: vi.fn((): PickResult | null => null)
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a', position: { x: 0, y: 0 } }] },
+      renderer,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null,
+      interactionStyles: {
+        hover: { node: { fill: '#38bdf8' } }
+      }
+    })
+
+    engine.mount(testContainer({ width: 100, height: 100 }))
+    scheduler.flush()
+
+    expect(engine.setInteractionState({ hoveredNodeId: 'a' })).toMatchObject({
+      hoveredNodeId: 'a',
+      selectedNodeIds: []
+    })
+    expect(scheduler.pendingCount()).toBe(1)
+
+    scheduler.flush()
+
+    expect(renderSnapshots.at(-1)?.nodes[0]).toMatchObject({
+      id: 'a',
+      style: { fill: '#38bdf8' }
+    })
+  })
+
   it('runs the configured public layout and applies positions through core mutations', async () => {
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),

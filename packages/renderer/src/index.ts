@@ -14,6 +14,15 @@ export {
   DEFAULT_RENDER_THEME
 } from './contract.js'
 export { CanvasGraphRenderer } from './canvas-renderer.js'
+export {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  mergeInteractionRenderState,
+  resolveEdgeStyle,
+  resolveInteractionStyles,
+  resolveLabelStyle,
+  resolveNodeStyle,
+  resolveRenderTheme
+} from './styles.js'
 
 export type { CanvasGraphRendererOptions } from './canvas-renderer.js'
 
@@ -38,6 +47,20 @@ export type {
   ResolvedNodeStyle,
   ResolvedTheme
 } from './contract.js'
+
+export type {
+  EdgeStyleInput,
+  InteractionItemStyleInput,
+  InteractionRenderStateInput,
+  InteractionStyleInput,
+  LabelStyleInput,
+  NodeStyleInput,
+  RenderThemeInput,
+  ResolveEdgeStyleInput,
+  ResolveLabelStyleInput,
+  ResolveNodeStyleInput,
+  ResolvedInteractionStyleSet
+} from './styles.js'
 
 export {
   DEFAULT_VIEWPORT_PADDING,

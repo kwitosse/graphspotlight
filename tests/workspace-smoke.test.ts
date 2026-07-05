@@ -24,8 +24,10 @@ import {
 import { reactPackageDependencies, reactPackageName } from '@graphora/react'
 import {
   CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE,
   rendererPackageDependencies,
-  rendererPackageName
+  rendererPackageName,
+  resolveRenderTheme
 } from '@graphora/renderer'
 
 describe('workspace package smoke test', () => {
@@ -40,6 +42,8 @@ describe('workspace package smoke test', () => {
     })
     expect(CanvasGraphRenderer).toBeTypeOf('function')
     expect(rendererPackageName).toBe('@graphora/renderer')
+    expect(GRAPHORA_STYLE_ATTRIBUTE).toBe('graphora:style')
+    expect(resolveRenderTheme().node.visible).toBe(true)
     expect(layoutsPackageName).toBe('@graphora/layouts')
     expect(interactionsPackageName).toBe('@graphora/interactions')
     expect(createHoverState()).toEqual({

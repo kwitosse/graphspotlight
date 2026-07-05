@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  mergeInteractionRenderState,
+  resolveEdgeStyle,
+  resolveInteractionStyles,
+  resolveLabelStyle,
+  resolveNodeStyle,
+  resolveRenderTheme
+} from '@graphora/renderer'
+
+describe('renderer style resolution', () => {
+  it('creates immutable theme tokens from defaults and partial overrides', () => {
+    const theme = resolveRenderTheme({
+      backgroundColor: '#f8fafc',
+      node: { fill: '#111827', radius: 24 },
+      edge: { arrow: { size: 12 } },
+      label: { visible: false }
+    })
+
+    expect(theme).toMatchObject({
+      backgroundColor: '#f8fafc',
+      node: {
+        fill: '#111827',
+        stroke: '#1e3a8a',
+        radius: 24
+      },
+      edge: {
+        stroke: '#64748b',
+        arrow: { end: true, size: 12 }
+      },
+      label: { visible: false, fontSize: 12 }
+    })
+    expect(Object.isFrozen(theme)).toBe(true)
+    expect(Object.isFrozen(theme.node)).toBe(true)
+    expect(Object.isFrozen(theme.edge.arrow)).toBe(true)
+  })
+
+  it('uses explicit graphora style attributes for node and label overrides', () => {
+    const theme = resolveRenderTheme({
+      node: { fill: '#94a3b8', radius: 18 },
+      label: { visible: false }
+    })
+    const nodeStyle = resolveNodeStyle({
+      id: 'a',
+      theme,
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          fill: '#16a34a',
+          radius: 28,
+          label: {
+            visible: true,
+            fontSize: 16
+          }
+        }
+      }
+    })
+    const labelStyle = resolveLabelStyle({
+      ownerType: 'node',
+      ownerId: 'a',
+      theme,
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          label: {
+            visible: true,
+            fontSize: 16
+          }
+        }
+      }
+    })
+
+    expect(nodeStyle).toMatchObject({
+      fill: '#16a34a',
+      radius: 28,
+      stroke: '#1e3a8a'
+    })
+    expect(labelStyle).toMatchObject({
+      visible: true,
+      fontSize: 16
+    })
+  })
+
+  it('resolves edge style attributes without replacing nested arrow defaults', () => {
+    const style = resolveEdgeStyle({
+      id: 'ab',
+      theme: resolveRenderTheme({
+        edge: { stroke: '#475569', arrow: { size: 14 } }
+      }),
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          strokeWidth: 4,
+          curved: true,
+          arrow: { end: false }
+        }
+      }
+    })
+
+    expect(style).toEqual({
+      stroke: '#475569',
+      strokeWidth: 4,
+      opacity: 1,
+      visible: true,
+      curved: true,
+      arrow: {
+        end: false,
+        size: 14
+      }
+    })
+  })
+
+  it('applies hover, focus, selection, and drag overlays in priority order', () => {
+    const interaction = mergeInteractionRenderState({
+      hoveredNodeId: 'a',
+      focusedNodeId: 'a',
+      selectedNodeIds: ['a']
+    })
+    const interactionStyles = resolveInteractionStyles({
+      hover: { node: { fill: '#38bdf8', stroke: '#0ea5e9' } },
+      focus: { node: { stroke: '#f59e0b' } },
+      selection: { node: { stroke: '#7c3aed' } },
+      drag: { node: { opacity: 0.5 } }
+    })
+
+    const style = resolveNodeStyle({
+      id: 'a',
+      interaction,
+      interactionStyles
+    })
+
+    expect(style).toMatchObject({
+      fill: '#38bdf8',
+      stroke: '#7c3aed',
+      opacity: 1
+    })
+
+    expect(
+      resolveNodeStyle({
+        id: 'a',
+        interaction: mergeInteractionRenderState({
+          hoveredNodeId: 'a',
+          focusedNodeId: 'a',
+          selectedNodeIds: ['a'],
+          draggingNodeId: 'a'
+        }),
+        interactionStyles
+      })
+    ).toMatchObject({
+      fill: '#38bdf8',
+      stroke: '#ea580c',
+      opacity: 0.5
+    })
+  })
+
+  it('applies edge selection and label overlays from the same interaction state', () => {
+    const interaction = mergeInteractionRenderState({
+      hoveredEdgeId: 'ab',
+      selectedEdgeIds: ['ab']
+    })
+    const interactionStyles = resolveInteractionStyles({
+      hover: {
+        edge: { stroke: '#22c55e' },
+        label: { fill: '#166534' }
+      },
+      selection: {
+        edge: { stroke: '#7c3aed', strokeWidth: 4 },
+        label: { fontWeight: '700' }
+      }
+    })
+
+    expect(
+      resolveEdgeStyle({ id: 'ab', interaction, interactionStyles })
+    ).toMatchObject({
+      stroke: '#7c3aed',
+      strokeWidth: 4
+    })
+    expect(
+      resolveLabelStyle({
+        ownerType: 'edge',
+        ownerId: 'ab',
+        interaction,
+        interactionStyles
+      })
+    ).toMatchObject({
+      fill: '#166534',
+      fontWeight: '700'
+    })
+  })
+})
