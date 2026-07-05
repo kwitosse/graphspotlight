@@ -9,6 +9,7 @@ import {
 import {
   createSelectionState,
   createHoverState,
+  DEFAULT_NODE_DRAG_STATE,
   interactionsPackageDependencies,
   interactionsPackageName
 } from '@graphora/interactions'
@@ -47,6 +48,7 @@ describe('workspace package smoke test', () => {
       selectedNodeIds: [],
       selectedEdgeIds: []
     })
+    expect(DEFAULT_NODE_DRAG_STATE.draggingNodeId).toBeNull()
     expect(reactPackageName).toBe('@graphora/react')
     expect(createCircularLayout().name).toBe('circular')
     expect(createForceLayout().name).toBe('force')

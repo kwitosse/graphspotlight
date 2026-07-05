@@ -56,3 +56,42 @@ in deterministic insertion order, and frozen.
 Use `selectionToInteractionRenderState(selection)` when a renderer snapshot
 needs the selected node and edge arrays. Visual selected styling is still owned
 by later styling work.
+
+## Node Dragging
+
+Node dragging is represented as a pure drag session. It tracks one active node,
+an optional pointer ID, start/current screen points, and the current node
+position in world coordinates.
+
+```ts
+import {
+  applyNodeDragPosition,
+  startNodeDrag,
+  updateNodeDrag
+} from '@graphora/interactions'
+
+let drag = startNodeDrag({
+  nodeId: 'a',
+  pointerId: 1,
+  screenPoint: { x: 100, y: 100 },
+  nodePosition: { x: 0, y: 0 },
+  viewport
+}).state
+
+drag = updateNodeDrag(drag, {
+  pointerId: 1,
+  screenPoint: { x: 120, y: 100 },
+  viewport
+}).state
+
+applyNodeDragPosition(store, drag)
+```
+
+Screen-space movement is divided by the viewport zoom, so a 20px pointer move
+at zoom `2` moves the node by 10 world units. Applying a drag uses
+`GraphStore.updateNodePosition`, preserving core position-update and
+`graph:changed` events.
+
+This package does not yet attach DOM pointer listeners or call
+`setPointerCapture`; integrations can use the stored pointer ID as the
+framework-agnostic capture token until pointer lifecycle work lands.
