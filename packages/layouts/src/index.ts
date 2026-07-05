@@ -20,6 +20,19 @@ export type {
   CircularLayoutOptions
 } from './circular.js'
 
+export {
+  DEFAULT_FORCE_LAYOUT_CENTER_STRENGTH,
+  DEFAULT_FORCE_LAYOUT_CHARGE_STRENGTH,
+  DEFAULT_FORCE_LAYOUT_COLLISION_RADIUS,
+  DEFAULT_FORCE_LAYOUT_ITERATIONS,
+  DEFAULT_FORCE_LAYOUT_LINK_DISTANCE,
+  DEFAULT_FORCE_LAYOUT_SEED,
+  ForceLayout,
+  createForceLayout
+} from './force.js'
+
+export type { ForceLayoutOptions } from './force.js'
+
 export type {
   GraphLayout,
   LayoutInput,
