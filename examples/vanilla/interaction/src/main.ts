@@ -3,6 +3,7 @@ import {
   applyNodeDragPosition,
   clearSelection,
   clickEventFromPick,
+  contextMenuEventFromPick,
   createHoverState,
   createSelectionState,
   DEFAULT_NODE_DRAG_STATE,
@@ -14,6 +15,7 @@ import {
   toggleSelection,
   updateHoverFromPick,
   updateNodeDrag,
+  type GraphContextMenuEvent,
   type HoverState,
   type NodeDragState,
   type SelectionState
@@ -90,6 +92,7 @@ async function main(): Promise<void> {
   })
 
   engine.mount(container)
+  const contextMenu = createContextMenu()
   await engine.runLayout({ fitToView: { padding: 56 } })
   exposeInteractionTestPoint(engine)
 
@@ -121,6 +124,12 @@ async function main(): Promise<void> {
   })
 
   container.addEventListener('pointerdown', (event) => {
+    hideContextMenu()
+
+    if (event.button !== 0) {
+      return
+    }
+
     const point = screenPointFromEvent(event)
     const pick = renderer.pick(point)
 
@@ -139,7 +148,29 @@ async function main(): Promise<void> {
     syncInteraction()
   })
 
+  container.addEventListener('contextmenu', (event) => {
+    event.preventDefault()
+
+    const point = screenPointFromEvent(event)
+    const menu = contextMenuEventFromPick(
+      renderer.pick(point),
+      engine.getViewport(),
+      { trigger: 'pointer' }
+    )
+
+    if (menu === null) {
+      hideContextMenu()
+      return
+    }
+
+    showContextMenu(menu)
+  })
+
   container.addEventListener('pointerup', (event) => {
+    if (event.button !== 0) {
+      return
+    }
+
     const point = screenPointFromEvent(event)
     const startPoint = drag.startScreenPoint
     const wasClick =
@@ -176,7 +207,84 @@ async function main(): Promise<void> {
     })
   }
 
-  function screenPointFromEvent(event: PointerEvent): ScreenPoint {
+  function createContextMenu(): HTMLDivElement {
+    const element = document.createElement('div')
+
+    element.className = 'context-menu'
+    element.hidden = true
+    element.setAttribute('role', 'menu')
+    element.addEventListener('pointerdown', stopGraphEvent)
+    element.addEventListener('pointerup', stopGraphEvent)
+    element.addEventListener('click', stopGraphEvent)
+    element.addEventListener('contextmenu', stopGraphEvent)
+    container.append(element)
+
+    return element
+  }
+
+  function stopGraphEvent(event: Event): void {
+    event.stopPropagation()
+  }
+
+  function showContextMenu(menu: GraphContextMenuEvent): void {
+    contextMenu.replaceChildren(
+      menuLabel(menu),
+      menuAction('Focus', menu),
+      menuAction('Inspect', menu)
+    )
+    contextMenu.hidden = false
+    contextMenu.style.left = `${menu.screenPoint.x}px`
+    contextMenu.style.top = `${menu.screenPoint.y}px`
+    status.textContent = contextMenuStatus(menu)
+  }
+
+  function hideContextMenu(): void {
+    contextMenu.hidden = true
+  }
+
+  function menuLabel(menu: GraphContextMenuEvent): HTMLDivElement {
+    const label = document.createElement('div')
+
+    label.className = 'context-menu__label'
+    label.textContent = contextMenuStatus(menu)
+
+    return label
+  }
+
+  function menuAction(
+    label: string,
+    menu: GraphContextMenuEvent
+  ): HTMLButtonElement {
+    const button = document.createElement('button')
+
+    button.type = 'button'
+    button.setAttribute('role', 'menuitem')
+    button.textContent = label
+    button.addEventListener('click', () => {
+      status.textContent = `${label} ${contextMenuTarget(menu)}`
+      hideContextMenu()
+    })
+
+    return button
+  }
+
+  function contextMenuStatus(menu: GraphContextMenuEvent): string {
+    return `Menu for ${contextMenuTarget(menu)}`
+  }
+
+  function contextMenuTarget(menu: GraphContextMenuEvent): string {
+    if (menu.type === 'node:context-menu') {
+      return `node ${String(menu.nodeId)}`
+    }
+
+    if (menu.type === 'edge:context-menu') {
+      return `edge ${String(menu.edgeId)}`
+    }
+
+    return 'canvas'
+  }
+
+  function screenPointFromEvent(event: MouseEvent | PointerEvent): ScreenPoint {
     const bounds = container.getBoundingClientRect()
 
     return {

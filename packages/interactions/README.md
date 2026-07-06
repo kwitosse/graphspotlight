@@ -199,3 +199,40 @@ const focused = focusViewportOnNode(viewport, {
 `canvas:clicked` payloads with screen point, world point, and viewport context.
 Miss or null picks return `null`. DOM listener wiring and React callbacks are
 left to later layers.
+
+## Context Menu Helpers
+
+Context-menu helpers reuse renderer pick results so vanilla, React, and other
+integrations can render menus without duplicating graph hit testing. The
+interactions package only creates the intent payload; the app owns the menu DOM,
+commands, focus management, and whether to suppress the browser's default
+context menu.
+
+```ts
+import { contextMenuEventFromPick } from '@graphora/interactions'
+
+container.addEventListener('contextmenu', (event) => {
+  event.preventDefault()
+
+  const point = screenPointFromEvent(event)
+  const menu = contextMenuEventFromPick(
+    renderer.pick(point),
+    engine.getViewport(),
+    { trigger: 'pointer' }
+  )
+
+  if (menu?.type === 'node:context-menu') {
+    showNodeMenu(menu.nodeId, menu.screenPoint)
+  }
+})
+```
+
+`contextMenuEventFromPick` returns `node:context-menu`,
+`edge:context-menu`, or `canvas:context-menu` payloads with screen point, world
+point, viewport context, and a trigger of `pointer`, `keyboard`, or
+`programmatic`. Miss or null picks return `null`.
+
+Keyboard integrations should provide the screen point where the menu should
+open, such as the focused item center or the viewport center, then pass
+`{ trigger: 'keyboard' }`. Keep `preventDefault()` in the integration layer so
+apps can choose where native browser context menus remain available.

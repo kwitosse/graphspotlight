@@ -109,6 +109,39 @@ test.describe('vanilla browser examples', () => {
     await expect(page.locator('#status')).toHaveText('Node position updated')
     expect(runtimeErrors).toEqual([])
   })
+
+  test('interaction example renders an app-owned node context menu', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+
+    await page.goto('/vanilla/interaction/')
+
+    const canvas = await expectNonBlankGraphCanvas(page)
+    const graph = page.locator('#graph')
+    await expect(graph).toHaveAttribute('data-ready', 'true')
+
+    const point = await readExamplePoint(graph, 'plan')
+    const canvasBox = await canvas.boundingBox()
+
+    expect(canvasBox).not.toBeNull()
+
+    if (canvasBox === null) {
+      throw new Error('Canvas bounding box disappeared before context menu.')
+    }
+
+    await page.mouse.click(canvasBox.x + point.x, canvasBox.y + point.y, {
+      button: 'right'
+    })
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expect(page.locator('#status')).toHaveText('Menu for node plan')
+
+    await page.getByRole('menuitem', { name: 'Inspect' }).click()
+
+    await expect(page.locator('#status')).toHaveText('Inspect node plan')
+    await expect(page.getByRole('menu')).toBeHidden()
+    expect(runtimeErrors).toEqual([])
+  })
 })
 
 function watchRuntimeErrors(page: Page): string[] {

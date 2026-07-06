@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   clickEventFromPick,
+  contextMenuEventFromPick,
   focusViewportOnNode,
   focusViewportOnNodes,
   isClickWithinDragThreshold
 } from '@graphora/interactions'
-import type { NodePickResult } from '@graphora/renderer'
+import type { EdgePickResult, NodePickResult } from '@graphora/renderer'
 import { createViewport } from '@graphora/renderer'
 
 describe('click events and focus helpers', () => {
@@ -56,6 +57,58 @@ describe('click events and focus helpers', () => {
     expect(() =>
       isClickWithinDragThreshold({ x: 0, y: 0 }, { x: 1, y: 1 }, -1)
     ).toThrow('Click drag threshold must be greater than or equal to 0.')
+  })
+
+  it('creates context-menu payloads from pick results without owning menu UI', () => {
+    const viewport = createViewport({ width: 300, height: 200 })
+    const nodePick = {
+      type: 'node',
+      nodeId: 'a',
+      node: { id: 'a' },
+      screenPoint: { x: 150, y: 100 },
+      worldPoint: { x: 0, y: 0 }
+    } as NodePickResult
+    const edgePick = {
+      type: 'edge',
+      edgeId: 'ab',
+      edge: { id: 'ab' },
+      screenPoint: { x: 160, y: 110 },
+      worldPoint: { x: 10, y: 10 }
+    } as EdgePickResult
+
+    expect(contextMenuEventFromPick(nodePick, viewport)).toMatchObject({
+      type: 'node:context-menu',
+      nodeId: 'a',
+      screenPoint: { x: 150, y: 100 },
+      worldPoint: { x: 0, y: 0 },
+      viewport,
+      trigger: 'pointer'
+    })
+    expect(
+      contextMenuEventFromPick(edgePick, viewport, { trigger: 'keyboard' })
+    ).toMatchObject({
+      type: 'edge:context-menu',
+      edgeId: 'ab',
+      trigger: 'keyboard'
+    })
+    expect(
+      contextMenuEventFromPick(
+        {
+          type: 'canvas',
+          screenPoint: { x: 1, y: 2 },
+          worldPoint: { x: -10, y: -20 }
+        },
+        viewport,
+        { trigger: 'programmatic' }
+      )
+    ).toMatchObject({
+      type: 'canvas:context-menu',
+      trigger: 'programmatic'
+    })
+    expect(contextMenuEventFromPick({ type: 'miss' } as never, viewport)).toBe(
+      null
+    )
+    expect(contextMenuEventFromPick(null, viewport)).toBeNull()
   })
 
   it('focuses one node or a set of nodes through viewport fit helpers', () => {

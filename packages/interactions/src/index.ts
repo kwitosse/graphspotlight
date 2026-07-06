@@ -87,10 +87,25 @@ export interface FitNodeInput {
 export type GraphClickEvent<NodeData = unknown, EdgeData = unknown> =
   NodeClickEvent<NodeData> | EdgeClickEvent<EdgeData> | CanvasClickEvent
 
+export type GraphContextMenuEvent<NodeData = unknown, EdgeData = unknown> =
+  | NodeContextMenuEvent<NodeData>
+  | EdgeContextMenuEvent<EdgeData>
+  | CanvasContextMenuEvent
+
+export type ContextMenuTrigger = 'pointer' | 'keyboard' | 'programmatic'
+
 export interface ClickEventBase {
   readonly screenPoint: ScreenPoint
   readonly worldPoint: Point
   readonly viewport: ViewportState
+}
+
+export interface ContextMenuOptions {
+  readonly trigger?: ContextMenuTrigger
+}
+
+export interface ContextMenuEventBase extends ClickEventBase {
+  readonly trigger: ContextMenuTrigger
 }
 
 export interface NodeClickEvent<NodeData = unknown> extends ClickEventBase {
@@ -110,6 +125,29 @@ export interface EdgeClickEvent<EdgeData = unknown> extends ClickEventBase {
 
 export interface CanvasClickEvent extends ClickEventBase {
   readonly type: 'canvas:clicked'
+}
+
+export interface NodeContextMenuEvent<
+  NodeData = unknown
+> extends ContextMenuEventBase {
+  readonly type: 'node:context-menu'
+  readonly nodeId: GraphId
+  readonly node: Extract<PickResult<NodeData>, { type: 'node' }>['node']
+}
+
+export interface EdgeContextMenuEvent<
+  EdgeData = unknown
+> extends ContextMenuEventBase {
+  readonly type: 'edge:context-menu'
+  readonly edgeId: GraphId
+  readonly edge: Extract<
+    PickResult<unknown, EdgeData>,
+    { type: 'edge' }
+  >['edge']
+}
+
+export interface CanvasContextMenuEvent extends ContextMenuEventBase {
+  readonly type: 'canvas:context-menu'
 }
 
 export type LassoPointerId = string | number
@@ -363,6 +401,53 @@ export function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(
     screenPoint: pick.screenPoint,
     worldPoint: pick.worldPoint,
     viewport
+  })
+}
+
+export function contextMenuEventFromPick<
+  NodeData = unknown,
+  EdgeData = unknown
+>(
+  pick: PickResult<NodeData, EdgeData> | null | undefined,
+  viewport: ViewportState,
+  options: ContextMenuOptions = {}
+): GraphContextMenuEvent<NodeData, EdgeData> | null {
+  if (pick === null || pick === undefined || pick.type === 'miss') {
+    return null
+  }
+
+  const trigger = options.trigger ?? 'pointer'
+
+  if (pick.type === 'node') {
+    return Object.freeze({
+      type: 'node:context-menu',
+      nodeId: pick.nodeId,
+      node: pick.node,
+      screenPoint: pick.screenPoint,
+      worldPoint: pick.worldPoint,
+      viewport,
+      trigger
+    })
+  }
+
+  if (pick.type === 'edge') {
+    return Object.freeze({
+      type: 'edge:context-menu',
+      edgeId: pick.edgeId,
+      edge: pick.edge,
+      screenPoint: pick.screenPoint,
+      worldPoint: pick.worldPoint,
+      viewport,
+      trigger
+    })
+  }
+
+  return Object.freeze({
+    type: 'canvas:context-menu',
+    screenPoint: pick.screenPoint,
+    worldPoint: pick.worldPoint,
+    viewport,
+    trigger
   })
 }
 

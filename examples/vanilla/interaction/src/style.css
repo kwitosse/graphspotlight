@@ -44,10 +44,52 @@ h1 {
 
 #graph {
   min-height: 560px;
+  position: relative;
   touch-action: none;
   cursor: grab;
 }
 
 #graph:active {
   cursor: grabbing;
+}
+
+.context-menu {
+  position: absolute;
+  z-index: 2;
+  min-width: 144px;
+  padding: 6px;
+  border: 1px solid #c8d2df;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 14px 32px rgb(23 32 51 / 16%);
+  transform: translate(8px, 8px);
+}
+
+.context-menu[hidden] {
+  display: none;
+}
+
+.context-menu__label {
+  padding: 6px 8px;
+  color: #526070;
+  font-size: 12px;
+}
+
+.context-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 4px;
+  color: #172033;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+
+.context-menu button:hover,
+.context-menu button:focus-visible {
+  outline: 0;
+  background: #e8f1fb;
 }
