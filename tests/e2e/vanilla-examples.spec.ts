@@ -1,0 +1,232 @@
+import { readFileSync } from 'node:fs'
+
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+interface ExampleManifest {
+  readonly examples: readonly ExampleManifestEntry[]
+}
+
+interface ExampleManifestEntry {
+  readonly id: string
+  readonly title: string
+  readonly section: string
+  readonly path: string
+}
+
+interface CanvasSummary {
+  readonly width: number
+  readonly height: number
+  readonly clientWidth: number
+  readonly clientHeight: number
+  readonly differentSamples: number
+}
+
+interface TestPoint {
+  readonly x: number
+  readonly y: number
+}
+
+const manifest = JSON.parse(
+  readFileSync(
+    new URL('../../examples/vanilla/manifest.json', import.meta.url),
+    {
+      encoding: 'utf8'
+    }
+  )
+) as ExampleManifest
+
+const examples = manifest.examples.map((example) => ({
+  ...example,
+  url: `/${example.path.replace(/^examples\//, '')}/`
+}))
+
+test.describe('vanilla browser examples', () => {
+  for (const example of examples) {
+    test(`${example.id} loads and renders a nonblank graph`, async ({
+      page
+    }) => {
+      const runtimeErrors = watchRuntimeErrors(page)
+
+      await page.goto(example.url)
+
+      await expect(page).toHaveTitle(/Graphora/)
+      await expect(page.getByRole('heading').first()).toBeVisible()
+      await expect(page.locator('#graph')).toBeVisible()
+      await expectNonBlankGraphCanvas(page)
+      expect(runtimeErrors).toEqual([])
+    })
+  }
+
+  test('manifest entries are covered by browser smoke tests', () => {
+    expect(examples.map((example) => example.id)).toEqual([
+      'vanilla-basic',
+      'vanilla-force-layout',
+      'vanilla-interaction',
+      'vanilla-custom-styles'
+    ])
+  })
+
+  test('interaction example supports selecting and dragging a node', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+
+    await page.goto('/vanilla/interaction/')
+
+    const canvas = await expectNonBlankGraphCanvas(page)
+    const graph = page.locator('#graph')
+    await expect(graph).toHaveAttribute('data-ready', 'true')
+
+    const startPoint = await readExamplePoint(graph, 'plan')
+    const canvasBox = await canvas.boundingBox()
+
+    expect(canvasBox).not.toBeNull()
+
+    if (canvasBox === null) {
+      throw new Error('Canvas bounding box disappeared before interaction.')
+    }
+
+    await page.mouse.click(
+      canvasBox.x + startPoint.x,
+      canvasBox.y + startPoint.y
+    )
+    await expect(page.locator('#status')).toHaveText('Selected plan')
+
+    await page.mouse.move(
+      canvasBox.x + startPoint.x,
+      canvasBox.y + startPoint.y
+    )
+    await page.mouse.down()
+    await page.mouse.move(
+      canvasBox.x + startPoint.x + 44,
+      canvasBox.y + startPoint.y + 28,
+      {
+        steps: 4
+      }
+    )
+    await page.mouse.up()
+
+    await expect(page.locator('#status')).toHaveText('Node position updated')
+    expect(runtimeErrors).toEqual([])
+  })
+})
+
+function watchRuntimeErrors(page: Page): string[] {
+  const errors: string[] = []
+
+  page.on('pageerror', (error) => {
+    errors.push(error.message)
+  })
+
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text())
+    }
+  })
+
+  return errors
+}
+
+async function expectNonBlankGraphCanvas(page: Page): Promise<Locator> {
+  const canvas = page.locator(
+    '#graph canvas[data-graphora-renderer="canvas-2d"]'
+  )
+  await expect(canvas).toBeVisible()
+
+  await expect
+    .poll(async () => canvas.evaluate(readCanvasSummary), {
+      message: 'expected the Graphora canvas to contain drawing pixels'
+    })
+    .toMatchObject({
+      width: expect.any(Number),
+      height: expect.any(Number),
+      clientWidth: expect.any(Number),
+      clientHeight: expect.any(Number),
+      differentSamples: expect.any(Number)
+    })
+
+  const summary = await canvas.evaluate(readCanvasSummary)
+
+  expect(summary.width).toBeGreaterThan(0)
+  expect(summary.height).toBeGreaterThan(0)
+  expect(summary.clientWidth).toBeGreaterThan(0)
+  expect(summary.clientHeight).toBeGreaterThan(0)
+  expect(summary.differentSamples).toBeGreaterThan(20)
+
+  return canvas
+}
+
+function readCanvasSummary(canvas: HTMLCanvasElement): CanvasSummary {
+  const context = canvas.getContext('2d')
+
+  if (context === null || canvas.width === 0 || canvas.height === 0) {
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      clientWidth: canvas.clientWidth,
+      clientHeight: canvas.clientHeight,
+      differentSamples: 0
+    }
+  }
+
+  const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+  const background = {
+    red: data[0] ?? 0,
+    green: data[1] ?? 0,
+    blue: data[2] ?? 0,
+    alpha: data[3] ?? 0
+  }
+  const step = Math.max(
+    4,
+    Math.floor(Math.min(canvas.width, canvas.height) / 80)
+  )
+  let differentSamples = 0
+
+  for (let y = 0; y < canvas.height; y += step) {
+    for (let x = 0; x < canvas.width; x += step) {
+      const index = (y * canvas.width + x) * 4
+      const red = data[index] ?? 0
+      const green = data[index + 1] ?? 0
+      const blue = data[index + 2] ?? 0
+      const alpha = data[index + 3] ?? 0
+
+      if (
+        Math.abs(red - background.red) > 8 ||
+        Math.abs(green - background.green) > 8 ||
+        Math.abs(blue - background.blue) > 8 ||
+        Math.abs(alpha - background.alpha) > 8
+      ) {
+        differentSamples += 1
+      }
+    }
+  }
+
+  return {
+    width: canvas.width,
+    height: canvas.height,
+    clientWidth: canvas.clientWidth,
+    clientHeight: canvas.clientHeight,
+    differentSamples
+  }
+}
+
+async function readExamplePoint(
+  graph: Locator,
+  nodeId: string
+): Promise<TestPoint> {
+  return graph.evaluate((element, requestedNodeId) => {
+    const key = requestedNodeId
+      .replace(/[^a-zA-Z0-9]+(.)/g, (_match, character: string) =>
+        character.toUpperCase()
+      )
+      .replace(/^[A-Z]/, (character) => character.toLowerCase())
+    const x = Number(element.dataset[`${key}X`])
+    const y = Number(element.dataset[`${key}Y`])
+
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new Error(`Missing test point for node ${requestedNodeId}.`)
+    }
+
+    return { x, y }
+  }, nodeId)
+}
