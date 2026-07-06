@@ -1,0 +1,222 @@
+import * as React from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, create, type ReactTestRenderer } from 'react-test-renderer'
+
+import {
+  Graph,
+  type GraphProps,
+  type GraphRef,
+  type GraphNodeClickEvent
+} from '@graphora/react'
+import type {
+  GraphRenderer,
+  PickResult,
+  RenderSnapshot
+} from '@graphora/renderer'
+
+interface TestNodeData {
+  readonly label: string
+}
+
+interface MountedGraph {
+  readonly renderer: GraphRenderer<TestNodeData>
+  readonly rendererFactory: () => GraphRenderer<TestNodeData>
+  readonly container: HTMLDivElement
+  readonly ready: () => GraphRef<TestNodeData>
+  readonly root: ReactTestRenderer
+}
+
+describe('Graph React wrapper', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('mounts and destroys a GraphEngine through a renderer factory', async () => {
+    const mounted = await mountGraph()
+
+    expect(mounted.renderer.mount).toHaveBeenCalledWith(mounted.container)
+    expect(mounted.renderer.resize).toHaveBeenCalledWith({
+      width: 640,
+      height: 480
+    })
+    expect(mounted.ready().getEngine()?.snapshot().nodes).toHaveLength(1)
+
+    await act(async () => {
+      mounted.root.unmount()
+    })
+
+    expect(mounted.renderer.unmount).toHaveBeenCalledTimes(1)
+    expect(mounted.renderer.destroy).toHaveBeenCalledTimes(1)
+    expect(mounted.ready().getEngine()).toBeNull()
+  })
+
+  it('reloads graph data when the graph prop changes', async () => {
+    const mounted = await mountGraph()
+
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: {
+            nodes: [{ id: 'next', data: { label: 'Next' } }]
+          },
+          rendererFactory: mounted.rendererFactory
+        })
+      )
+    })
+
+    expect(mounted.ready().getEngine()?.snapshot().nodes).toMatchObject([
+      { id: 'next' }
+    ])
+  })
+
+  it('maps pointer clicks to node callbacks and uncontrolled selection', async () => {
+    const onNodeClick = vi.fn<void, [GraphNodeClickEvent<TestNodeData>]>()
+    const onSelectionChange = vi.fn()
+    const mounted = await mountGraph({ onNodeClick, onSelectionChange })
+    const point = { x: 24, y: 32 }
+
+    vi.mocked(mounted.renderer.pick).mockReturnValue(nodePick(point))
+
+    await act(async () => {
+      const div = mounted.root.root.findByType('div')
+
+      div.props.onPointerDown(pointerEvent(mounted.container, point))
+      div.props.onPointerUp(pointerEvent(mounted.container, point))
+    })
+
+    expect(onNodeClick).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nodeId: 'a',
+        data: { label: 'Alpha' },
+        screenPoint: point
+      })
+    )
+    expect(onSelectionChange).toHaveBeenCalledWith({
+      selectedNodeIds: ['a'],
+      selectedEdgeIds: []
+    })
+    expect(mounted.ready().getSelection()).toEqual({
+      selectedNodeIds: ['a'],
+      selectedEdgeIds: []
+    })
+  })
+})
+
+async function mountGraph(
+  props: Partial<GraphProps<TestNodeData>> = {}
+): Promise<MountedGraph> {
+  const renderer = mockRenderer<TestNodeData>()
+  const rendererFactory = () => renderer
+  const container = testContainer()
+  let graphRef: GraphRef<TestNodeData> | null = null
+  let root: ReactTestRenderer | null = null
+
+  await act(async () => {
+    root = create(
+      React.createElement(Graph<TestNodeData>, {
+        graph: {
+          nodes: [
+            { id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }
+          ]
+        },
+        rendererFactory,
+        onReady: (api) => {
+          graphRef = api
+        },
+        ...props
+      }),
+      {
+        createNodeMock: () => container
+      }
+    )
+  })
+
+  if (root === null || graphRef === null) {
+    throw new Error('Graph wrapper did not mount.')
+  }
+
+  return {
+    renderer,
+    rendererFactory,
+    container,
+    ready: () => graphRef as GraphRef<TestNodeData>,
+    root
+  }
+}
+
+function mockRenderer<NodeData>(): GraphRenderer<NodeData> {
+  return {
+    mount: vi.fn(),
+    unmount: vi.fn(),
+    resize: vi.fn(),
+    render: vi.fn((snapshot: RenderSnapshot<NodeData>) => {
+      void snapshot
+    }),
+    pick: vi.fn((): PickResult<NodeData> => ({
+      type: 'canvas',
+      screenPoint: { x: 0, y: 0 },
+      worldPoint: { x: 0, y: 0 }
+    })),
+    destroy: vi.fn()
+  }
+}
+
+function testContainer(): HTMLDivElement {
+  return {
+    clientWidth: 640,
+    clientHeight: 480,
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 0,
+      width: 640,
+      height: 480
+    }),
+    setPointerCapture: vi.fn(),
+    releasePointerCapture: vi.fn()
+  } as unknown as HTMLDivElement
+}
+
+function pointerEvent(
+  currentTarget: HTMLDivElement,
+  point: { readonly x: number; readonly y: number }
+): React.PointerEvent<HTMLDivElement> {
+  return {
+    clientX: point.x,
+    clientY: point.y,
+    pointerId: 1,
+    currentTarget,
+    nativeEvent: {} as PointerEvent,
+    preventDefault: vi.fn()
+  } as unknown as React.PointerEvent<HTMLDivElement>
+}
+
+function nodePick(point: {
+  readonly x: number
+  readonly y: number
+}): PickResult<TestNodeData> {
+  return {
+    type: 'node',
+    nodeId: 'a',
+    screenPoint: point,
+    worldPoint: { x: 0, y: 0 },
+    distance: 0,
+    node: {
+      id: 'a',
+      key: 'node:a',
+      position: { x: 0, y: 0 },
+      radius: 12,
+      size: { width: 24, height: 24 },
+      data: { label: 'Alpha' },
+      attributes: {},
+      needsLayout: false,
+      style: {
+        visible: true,
+        fill: '#000000',
+        stroke: '#000000',
+        strokeWidth: 0,
+        radius: 12,
+        opacity: 1
+      }
+    }
+  }
+}
