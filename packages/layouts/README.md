@@ -17,7 +17,8 @@ import {
   applyNoOverlap,
   createCircularLayout,
   createForceLayout,
-  createGridLayout
+  createGridLayout,
+  createWorkerLayout
 } from '@graphora/layouts'
 
 const store = createGraphStore({
@@ -41,6 +42,22 @@ const forceResult = forceLayout.run(store.snapshot())
 const gridLayout = createGridLayout({ columns: 2, cellWidth: 140 })
 const gridResult = gridLayout.run(store.snapshot())
 const readableGridResult = applyNoOverlap(gridResult, { minimumDistance: 56 })
+
+const workerLayout = createWorkerLayout({
+  name: 'remote-layout',
+  transport: {
+    async run(request) {
+      console.log(request.runId, request.layoutName)
+      return forceLayout.run(request.snapshot)
+    },
+    cancel(runId) {
+      console.log('cancel layout run', runId)
+    },
+    dispose() {
+      console.log('release worker resources')
+    }
+  }
+})
 ```
 
 The default circular layout uses center `{ x: 0, y: 0 }`, radius `100`, start
@@ -77,3 +94,10 @@ surface is intentionally small:
 It can run after circular, force, grid, or future layouts. It separates node
 positions by a minimum distance and returns a new frozen result without mutating
 the input result or graph data.
+
+`createWorkerLayout` adapts async or worker-backed layout execution behind the
+same `GraphLayout` contract. The adapter accepts a small transport object with
+`run`, optional `cancel`, and optional `dispose` methods. Graphora does not
+expose browser `Worker` handles from the layout or engine APIs; applications or
+future optional packages can own bundler-specific Worker construction behind
+the transport boundary.

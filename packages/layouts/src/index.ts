@@ -50,6 +50,14 @@ export {
 
 export type { NoOverlapOptions } from './no-overlap.js'
 
+export { WorkerLayout, createWorkerLayout } from './worker.js'
+
+export type {
+  WorkerLayoutOptions,
+  WorkerLayoutRequest,
+  WorkerLayoutTransport
+} from './worker.js'
+
 export type {
   GraphLayout,
   LayoutInput,

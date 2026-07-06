@@ -18,6 +18,7 @@ import {
 import {
   createCircularLayout,
   createForceLayout,
+  createWorkerLayout,
   layoutsPackageDependencies,
   layoutsPackageName
 } from '@graphora/layouts'
@@ -65,6 +66,15 @@ describe('workspace package smoke test', () => {
     expect(Graph).toBeDefined()
     expect(createCircularLayout().name).toBe('circular')
     expect(createForceLayout().name).toBe('force')
+    expect(
+      createWorkerLayout({
+        transport: {
+          async run() {
+            return { positions: [], bounds: null }
+          }
+        }
+      }).name
+    ).toBe('worker')
   })
 
   it('links internal package dependencies through package imports', () => {
