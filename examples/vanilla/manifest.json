@@ -4,6 +4,7 @@
       "id": "vanilla-basic",
       "title": "Basic Vanilla Graph",
       "section": "vanilla",
+      "description": "Mounts the engine with object graph input, the Canvas renderer, circular layout, fit-to-view, and labels.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -11,33 +12,48 @@
         "fit-to-view",
         "labels"
       ],
-      "path": "examples/vanilla/basic"
+      "path": "examples/vanilla/basic",
+      "sourcePath": "examples/vanilla/basic/src/main.ts",
+      "previewPath": "../vanilla/basic/index.html",
+      "buildScript": "examples:build:basic"
     },
     {
       "id": "vanilla-force-layout",
       "title": "Force Layout",
       "section": "vanilla",
+      "description": "Runs the force layout against a styled relationship graph and fits the resulting graph into view.",
       "features": ["force-layout", "fit-to-view", "styled-edges"],
-      "path": "examples/vanilla/force-layout"
+      "path": "examples/vanilla/force-layout",
+      "sourcePath": "examples/vanilla/force-layout/src/main.ts",
+      "previewPath": "../vanilla/force-layout/index.html",
+      "buildScript": "examples:build:force-layout"
     },
     {
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
+      "description": "Exercises hover, click selection, node dragging, and interaction render state without React.",
       "features": [
         "hover",
         "click-selection",
         "node-dragging",
         "interaction-state"
       ],
-      "path": "examples/vanilla/interaction"
+      "path": "examples/vanilla/interaction",
+      "sourcePath": "examples/vanilla/interaction/src/main.ts",
+      "previewPath": "../vanilla/interaction/index.html",
+      "buildScript": "examples:build:interaction"
     },
     {
       "id": "vanilla-custom-styles",
       "title": "Custom Styles",
       "section": "vanilla",
+      "description": "Shows data-driven node and edge styles, theme overrides, labels, and interaction styling.",
       "features": ["theme", "style-attributes", "labels"],
-      "path": "examples/vanilla/custom-styles"
+      "path": "examples/vanilla/custom-styles",
+      "sourcePath": "examples/vanilla/custom-styles/src/main.ts",
+      "previewPath": "../vanilla/custom-styles/index.html",
+      "buildScript": "examples:build:custom-styles"
     }
   ]
 }

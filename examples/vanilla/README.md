@@ -8,6 +8,16 @@ Run from `graph-library/`:
 pnpm examples:build
 ```
 
+Browse the examples through the lightweight gallery:
+
+```bash
+pnpm examples:build:gallery
+```
+
+The gallery reads `examples/manifest.json`. Keep the vanilla entries in
+`examples/vanilla/manifest.json` aligned with the top-level manifest so future
+docs and browser QA can find the same examples.
+
 ## Examples
 
 | Example       | Features                                                                  | Path                             |
