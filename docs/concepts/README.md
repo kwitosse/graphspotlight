@@ -1,3 +1,4 @@
 # Concepts Docs
 
-Future home for design explanations and user-facing guides.
+- `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
+  current limits.

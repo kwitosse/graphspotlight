@@ -27,8 +27,8 @@ before using the preview links so paths under `dist/examples/` exist.
 - `examples/manifest.json` is the cross-section manifest for humans, scripts,
   gallery rendering, and future docs/browser QA.
 - `examples/vanilla/manifest.json` remains the local vanilla section manifest.
-- Keep IDs, titles, sections, feature tags, and paths aligned between the two
-  manifests until React and performance sections are added.
+- React entries live only in the top-level manifest until a larger React
+  example set needs its own section manifest.
 
 Storybook remains deferred until the React component surface or visual
 component fixtures justify it.

@@ -1,3 +1,19 @@
 # React Examples
 
-Future runnable examples for the React binding.
+Runnable examples for the React wrapper.
+
+Run from `graph-library/`:
+
+```bash
+pnpm examples:build:react-basic
+pnpm examples:build:react-callbacks
+```
+
+## Examples
+
+| Example   | Features                                                                   | Path                       |
+| --------- | -------------------------------------------------------------------------- | -------------------------- |
+| Basic     | `<Graph />`, circular layout, fit-to-view, labels, theme overrides         | `examples/react/basic`     |
+| Callbacks | node click callbacks, controlled selection, `GraphRef.fitToView`, UI state | `examples/react/callbacks` |
+
+React examples import only public `@graphora/*` package entrypoints.

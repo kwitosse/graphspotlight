@@ -71,6 +71,49 @@
         "canvas": true,
         "interaction": false
       }
+    },
+    {
+      "id": "react-basic",
+      "title": "React Basic Graph",
+      "section": "react",
+      "description": "Mounts the React wrapper with object graph input, the Canvas renderer, circular layout, fit-to-view, labels, and theme overrides.",
+      "features": [
+        "react-wrapper",
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/react/basic",
+      "sourcePath": "examples/react/basic/src/main.tsx",
+      "previewPath": "../react/basic/index.html",
+      "buildScript": "examples:build:react-basic",
+      "qa": {
+        "canvas": false,
+        "interaction": false
+      }
+    },
+    {
+      "id": "react-callbacks",
+      "title": "React Callbacks And Selection",
+      "section": "react",
+      "description": "Shows node click callbacks, controlled selection, canvas clearing, onReady, and GraphRef fit-to-view usage.",
+      "features": [
+        "react-wrapper",
+        "callbacks",
+        "controlled-selection",
+        "graph-ref",
+        "fit-to-view"
+      ],
+      "path": "examples/react/callbacks",
+      "sourcePath": "examples/react/callbacks/src/main.tsx",
+      "previewPath": "../react/callbacks/index.html",
+      "buildScript": "examples:build:react-callbacks",
+      "qa": {
+        "canvas": false,
+        "interaction": false
+      }
     }
   ]
 }
