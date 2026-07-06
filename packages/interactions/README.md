@@ -236,3 +236,36 @@ Keyboard integrations should provide the screen point where the menu should
 open, such as the focused item center or the viewport center, then pass
 `{ trigger: 'keyboard' }`. Keep `preventDefault()` in the integration layer so
 apps can choose where native browser context menus remain available.
+
+## Tooltip Helpers
+
+Tooltip helpers reuse renderer pick results to create framework-agnostic
+tooltip intent payloads. The package does not render tooltip DOM, manage async
+content, or own hover/focus/click listener timing; integrations decide those
+details.
+
+```ts
+import { tooltipEventFromPick } from '@graphora/interactions'
+
+container.addEventListener('pointermove', (event) => {
+  const point = screenPointFromEvent(event)
+  const tooltip = tooltipEventFromPick(
+    renderer.pick(point),
+    engine.getViewport(),
+    { trigger: 'hover', showDelayMs: 120, hideDelayMs: 80 }
+  )
+
+  if (tooltip?.type === 'node:tooltip') {
+    showTooltip(tooltip.nodeId, tooltip.screenPoint)
+  }
+})
+```
+
+`tooltipEventFromPick` returns `node:tooltip`, `edge:tooltip`, or
+`canvas:tooltip` payloads with screen point, world point, viewport context,
+trigger, and optional show/hide delay metadata. Miss or null picks return
+`null`.
+
+Supported triggers are `hover`, `focus`, `click`, and `programmatic`. Async
+content remains application-owned: keep pending requests, loading states, and
+DOM or framework rendering outside `@graphora/interactions`.

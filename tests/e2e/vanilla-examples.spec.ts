@@ -143,6 +143,34 @@ test.describe('vanilla browser examples', () => {
     await expect(page.getByRole('menu')).toBeHidden()
     expect(runtimeErrors).toEqual([])
   })
+
+  test('interaction example renders an app-owned node tooltip', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+
+    await page.goto('/vanilla/interaction/')
+
+    const canvas = await expectNonBlankGraphCanvas(page)
+    const graph = page.locator('#graph')
+    await expect(graph).toHaveAttribute('data-ready', 'true')
+
+    const point = await readExamplePoint(graph, 'plan')
+    const canvasBox = await canvas.boundingBox()
+
+    expect(canvasBox).not.toBeNull()
+
+    if (canvasBox === null) {
+      throw new Error('Canvas bounding box disappeared before tooltip.')
+    }
+
+    await page.mouse.move(canvasBox.x + point.x, canvasBox.y + point.y)
+    await expect(page.getByRole('tooltip')).toHaveText('Tooltip for node plan')
+
+    await page.mouse.move(canvasBox.x + point.x + 220, canvasBox.y + point.y)
+    await expect(page.getByRole('tooltip')).toBeHidden()
+    expect(runtimeErrors).toEqual([])
+  })
 })
 
 function watchRuntimeErrors(page: Page): string[] {

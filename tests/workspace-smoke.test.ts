@@ -13,7 +13,8 @@ import {
   DEFAULT_NODE_DRAG_STATE,
   DEFAULT_PAN_STATE,
   interactionsPackageDependencies,
-  interactionsPackageName
+  interactionsPackageName,
+  tooltipEventFromPick
 } from '@graphora/interactions'
 import {
   createCircularLayout,
@@ -62,6 +63,7 @@ describe('workspace package smoke test', () => {
     expect(DEFAULT_NODE_DRAG_STATE.draggingNodeId).toBeNull()
     expect(DEFAULT_PAN_STATE.currentViewport).toBeNull()
     expect(clickEventFromPick(null, { width: 1 } as never)).toBeNull()
+    expect(tooltipEventFromPick(null, { width: 1 } as never)).toBeNull()
     expect(reactPackageName).toBe('@graphora/react')
     expect(Graph).toBeDefined()
     expect(createCircularLayout().name).toBe('circular')

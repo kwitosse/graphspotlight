@@ -12,10 +12,12 @@ import {
   isClickWithinDragThreshold,
   selectionToInteractionRenderState,
   startNodeDrag,
+  tooltipEventFromPick,
   toggleSelection,
   updateHoverFromPick,
   updateNodeDrag,
   type GraphContextMenuEvent,
+  type GraphTooltipEvent,
   type HoverState,
   type NodeDragState,
   type SelectionState
@@ -93,6 +95,7 @@ async function main(): Promise<void> {
 
   engine.mount(container)
   const contextMenu = createContextMenu()
+  const tooltip = createTooltip()
   await engine.runLayout({ fitToView: { padding: 56 } })
   exposeInteractionTestPoint(engine)
 
@@ -100,6 +103,7 @@ async function main(): Promise<void> {
     const point = screenPointFromEvent(event)
 
     if (drag.draggingNodeId !== null) {
+      hideTooltip()
       drag = updateNodeDrag(drag, {
         pointerId: event.pointerId,
         screenPoint: point,
@@ -110,8 +114,16 @@ async function main(): Promise<void> {
       return
     }
 
-    const update = updateHoverFromPick(hover, renderer.pick(point))
+    const pick = renderer.pick(point)
+    const update = updateHoverFromPick(hover, pick)
     hover = update.state
+    showTooltip(
+      tooltipEventFromPick(pick, engine.getViewport(), {
+        trigger: 'hover',
+        showDelayMs: 120,
+        hideDelayMs: 80
+      })
+    )
 
     if (update.changed) {
       syncInteraction()
@@ -120,11 +132,13 @@ async function main(): Promise<void> {
 
   container.addEventListener('pointerleave', () => {
     hover = createHoverState()
+    hideTooltip()
     syncInteraction()
   })
 
   container.addEventListener('pointerdown', (event) => {
     hideContextMenu()
+    hideTooltip()
 
     if (event.button !== 0) {
       return
@@ -222,6 +236,17 @@ async function main(): Promise<void> {
     return element
   }
 
+  function createTooltip(): HTMLDivElement {
+    const element = document.createElement('div')
+
+    element.className = 'graph-tooltip'
+    element.hidden = true
+    element.setAttribute('role', 'tooltip')
+    container.append(element)
+
+    return element
+  }
+
   function stopGraphEvent(event: Event): void {
     event.stopPropagation()
   }
@@ -240,6 +265,34 @@ async function main(): Promise<void> {
 
   function hideContextMenu(): void {
     contextMenu.hidden = true
+  }
+
+  function showTooltip(nextTooltip: GraphTooltipEvent | null): void {
+    if (nextTooltip === null || nextTooltip.type === 'canvas:tooltip') {
+      hideTooltip()
+      return
+    }
+
+    tooltip.hidden = false
+    tooltip.textContent = tooltipLabel(nextTooltip)
+    tooltip.style.left = `${nextTooltip.screenPoint.x}px`
+    tooltip.style.top = `${nextTooltip.screenPoint.y}px`
+  }
+
+  function hideTooltip(): void {
+    tooltip.hidden = true
+  }
+
+  function tooltipLabel(nextTooltip: GraphTooltipEvent): string {
+    if (nextTooltip.type === 'node:tooltip') {
+      return `Tooltip for node ${String(nextTooltip.nodeId)}`
+    }
+
+    if (nextTooltip.type === 'edge:tooltip') {
+      return `Tooltip for edge ${String(nextTooltip.edgeId)}`
+    }
+
+    return 'Tooltip for canvas'
   }
 
   function menuLabel(menu: GraphContextMenuEvent): HTMLDivElement {

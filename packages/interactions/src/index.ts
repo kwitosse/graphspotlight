@@ -92,7 +92,11 @@ export type GraphContextMenuEvent<NodeData = unknown, EdgeData = unknown> =
   | EdgeContextMenuEvent<EdgeData>
   | CanvasContextMenuEvent
 
+export type GraphTooltipEvent<NodeData = unknown, EdgeData = unknown> =
+  NodeTooltipEvent<NodeData> | EdgeTooltipEvent<EdgeData> | CanvasTooltipEvent
+
 export type ContextMenuTrigger = 'pointer' | 'keyboard' | 'programmatic'
+export type TooltipTrigger = 'hover' | 'focus' | 'click' | 'programmatic'
 
 export interface ClickEventBase {
   readonly screenPoint: ScreenPoint
@@ -106,6 +110,18 @@ export interface ContextMenuOptions {
 
 export interface ContextMenuEventBase extends ClickEventBase {
   readonly trigger: ContextMenuTrigger
+}
+
+export interface TooltipOptions {
+  readonly trigger?: TooltipTrigger
+  readonly showDelayMs?: number
+  readonly hideDelayMs?: number
+}
+
+export interface TooltipEventBase extends ClickEventBase {
+  readonly trigger: TooltipTrigger
+  readonly showDelayMs: number
+  readonly hideDelayMs: number
 }
 
 export interface NodeClickEvent<NodeData = unknown> extends ClickEventBase {
@@ -148,6 +164,25 @@ export interface EdgeContextMenuEvent<
 
 export interface CanvasContextMenuEvent extends ContextMenuEventBase {
   readonly type: 'canvas:context-menu'
+}
+
+export interface NodeTooltipEvent<NodeData = unknown> extends TooltipEventBase {
+  readonly type: 'node:tooltip'
+  readonly nodeId: GraphId
+  readonly node: Extract<PickResult<NodeData>, { type: 'node' }>['node']
+}
+
+export interface EdgeTooltipEvent<EdgeData = unknown> extends TooltipEventBase {
+  readonly type: 'edge:tooltip'
+  readonly edgeId: GraphId
+  readonly edge: Extract<
+    PickResult<unknown, EdgeData>,
+    { type: 'edge' }
+  >['edge']
+}
+
+export interface CanvasTooltipEvent extends TooltipEventBase {
+  readonly type: 'canvas:tooltip'
 }
 
 export type LassoPointerId = string | number
@@ -448,6 +483,57 @@ export function contextMenuEventFromPick<
     worldPoint: pick.worldPoint,
     viewport,
     trigger
+  })
+}
+
+export function tooltipEventFromPick<NodeData = unknown, EdgeData = unknown>(
+  pick: PickResult<NodeData, EdgeData> | null | undefined,
+  viewport: ViewportState,
+  options: TooltipOptions = {}
+): GraphTooltipEvent<NodeData, EdgeData> | null {
+  if (pick === null || pick === undefined || pick.type === 'miss') {
+    return null
+  }
+
+  const trigger = options.trigger ?? 'hover'
+  const showDelayMs = resolveTooltipDelay(
+    options.showDelayMs,
+    'Tooltip show delay'
+  )
+  const hideDelayMs = resolveTooltipDelay(
+    options.hideDelayMs,
+    'Tooltip hide delay'
+  )
+  const base = {
+    screenPoint: pick.screenPoint,
+    worldPoint: pick.worldPoint,
+    viewport,
+    trigger,
+    showDelayMs,
+    hideDelayMs
+  }
+
+  if (pick.type === 'node') {
+    return Object.freeze({
+      ...base,
+      type: 'node:tooltip',
+      nodeId: pick.nodeId,
+      node: pick.node
+    })
+  }
+
+  if (pick.type === 'edge') {
+    return Object.freeze({
+      ...base,
+      type: 'edge:tooltip',
+      edgeId: pick.edgeId,
+      edge: pick.edge
+    })
+  }
+
+  return Object.freeze({
+    ...base,
+    type: 'canvas:tooltip'
   })
 }
 
@@ -1547,6 +1633,17 @@ function validateFiniteNumber(value: number, label: string): void {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new Error(`${label} must be a finite number.`)
   }
+}
+
+function resolveTooltipDelay(value: number | undefined, label: string): number {
+  const delay = value ?? 0
+  validateFiniteNumber(delay, label)
+
+  if (delay < 0) {
+    throw new Error(`${label} must be greater than or equal to 0.`)
+  }
+
+  return delay
 }
 
 function validateViewportZoom(viewport: ViewportState): void {
