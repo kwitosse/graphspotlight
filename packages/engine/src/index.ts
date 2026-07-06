@@ -132,6 +132,7 @@ export class GraphEngine<
   private pendingRender: GraphEngineRenderHandle | null = null
   private resizeObserver: GraphEngineResizeObserver | null = null
   private renderSuppressionDepth = 0
+  private layoutRunSequence = 0
   private mounted = false
   private destroyed = false
 
@@ -324,7 +325,21 @@ export class GraphEngine<
       return null
     }
 
-    const result = await this.layout.run(this.snapshot())
+    const runId = (this.layoutRunSequence += 1)
+    const snapshot = this.snapshot()
+    const snapshotVersion = snapshot.version
+    const result = await this.layout.run(snapshot)
+
+    this.assertActive()
+
+    if (runId !== this.layoutRunSequence) {
+      throw new Error('Layout run was superseded by a newer layout run.')
+    }
+
+    if (this.snapshot().version !== snapshotVersion) {
+      throw new Error('Layout run was superseded by a graph change.')
+    }
+
     const application = this.applyLayoutResult(result, options)
 
     return Object.freeze({

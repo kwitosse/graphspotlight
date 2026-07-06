@@ -86,6 +86,12 @@ when callers run a layout themselves. It validates that every result node still
 exists by public id and internal key before mutating the store, so stale or
 unknown layout results fail clearly instead of partially applying.
 
+Async layouts use the same contract. The engine rejects a pending layout result
+before applying it when a newer `runLayout()` call has superseded it or when the
+graph version changed while it was running. Future worker-backed layouts should
+present themselves as normal async layouts and rely on this engine-level guard
+in addition to any transport-level cancellation.
+
 Viewport state can be read or updated without reaching into the renderer:
 
 ```ts

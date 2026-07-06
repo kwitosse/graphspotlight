@@ -112,6 +112,21 @@ function layoutResult(
   }
 }
 
+function deferred<T>(): {
+  readonly promise: Promise<T>
+  resolve(value: T): void
+} {
+  let resolvePromise: (value: T) => void = () => {}
+  const promise = new Promise<T>((resolve) => {
+    resolvePromise = resolve
+  })
+
+  return {
+    promise,
+    resolve: resolvePromise
+  }
+}
+
 describe('GraphEngine', () => {
   it('constructs with raw graph input and exposes snapshots', () => {
     const engine = createGraphEngine({
@@ -458,6 +473,109 @@ describe('GraphEngine', () => {
       center: { x: 0, y: 0 },
       zoom: 3
     })
+  })
+
+  it('rejects superseded async layout runs before applying stale positions', async () => {
+    const runs: Array<{
+      readonly snapshot: GraphSnapshot
+      readonly result: ReturnType<typeof deferred<LayoutResult>>
+    }> = []
+    const layout: GraphEngineLayout = {
+      name: 'superseded-test',
+      run(snapshot: GraphSnapshot): Promise<LayoutResult> {
+        const result = deferred<LayoutResult>()
+        runs.push({ snapshot, result })
+
+        return result.promise
+      }
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      layout
+    })
+
+    const firstRun = engine.runLayout()
+    const secondRun = engine.runLayout()
+
+    runs[1].result.resolve(
+      layoutResult(
+        runs[1].snapshot.nodes.map((node, index) => ({
+          id: node.id,
+          key: node.key,
+          position: { x: index * 20, y: index * 10 }
+        })),
+        { minX: 0, minY: 0, maxX: 20, maxY: 10, width: 20, height: 10 }
+      )
+    )
+
+    await expect(secondRun).resolves.toMatchObject({
+      layoutName: 'superseded-test',
+      appliedNodeCount: 2
+    })
+
+    runs[0].result.resolve(
+      layoutResult(
+        runs[0].snapshot.nodes.map((node, index) => ({
+          id: node.id,
+          key: node.key,
+          position: { x: -100 - index, y: -200 - index }
+        })),
+        {
+          minX: -101,
+          minY: -201,
+          maxX: -100,
+          maxY: -200,
+          width: 1,
+          height: 1
+        }
+      )
+    )
+
+    await expect(firstRun).rejects.toThrow(
+      'Layout run was superseded by a newer layout run.'
+    )
+    expect(engine.snapshot().nodes.map((node) => node.position)).toEqual([
+      { x: 0, y: 0 },
+      { x: 20, y: 10 }
+    ])
+  })
+
+  it('rejects async layout results when graph state changed during the run', async () => {
+    const pending = deferred<LayoutResult>()
+    let runSnapshot: GraphSnapshot | null = null
+    const layout: GraphEngineLayout = {
+      name: 'graph-change-test',
+      run(snapshot: GraphSnapshot): Promise<LayoutResult> {
+        runSnapshot = snapshot
+
+        return pending.promise
+      }
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      layout
+    })
+
+    const run = engine.runLayout()
+    engine.loadGraph({ nodes: [{ id: 'replacement' }] })
+
+    pending.resolve(
+      layoutResult(
+        runSnapshot?.nodes.map((node, index) => ({
+          id: node.id,
+          key: node.key,
+          position: { x: index * 100, y: index * 100 }
+        })) ?? [],
+        { minX: 0, minY: 0, maxX: 100, maxY: 100, width: 100, height: 100 }
+      )
+    )
+
+    await expect(run).rejects.toThrow(
+      'Layout run was superseded by a graph change.'
+    )
+    expect(engine.snapshot().nodes).toMatchObject([
+      { id: 'replacement', position: null }
+    ])
   })
 
   it('fits empty, single-node, and multi-node layout results through viewport utilities', () => {
