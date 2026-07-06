@@ -24,6 +24,7 @@ docs and browser QA can find the same examples.
 | ------------- | ------------------------------------------------------------------------- | -------------------------------- |
 | Basic         | object graph input, Canvas renderer, circular layout, fit-to-view, labels | `examples/vanilla/basic`         |
 | Force Layout  | force layout, styled relationship graph, fit-to-view                      | `examples/vanilla/force-layout`  |
+| Grid Layout   | deterministic grid layout, no-overlap pass, fit-to-view                   | `examples/vanilla/grid-layout`   |
 | Interaction   | hover, click selection, node dragging, interaction render state           | `examples/vanilla/interaction`   |
 | Custom Styles | data-driven node/edge styles, theme overrides, labels                     | `examples/vanilla/custom-styles` |
 

@@ -61,6 +61,7 @@ test.describe('vanilla browser examples', () => {
     expect(examples.map((example) => example.id)).toEqual([
       'vanilla-basic',
       'vanilla-force-layout',
+      'vanilla-grid-layout',
       'vanilla-interaction',
       'vanilla-custom-styles'
     ])

@@ -13,7 +13,12 @@ depend on renderer, interaction, or React packages.
 
 ```ts
 import { createGraphStore } from '@graphora/core'
-import { createCircularLayout, createForceLayout } from '@graphora/layouts'
+import {
+  applyNoOverlap,
+  createCircularLayout,
+  createForceLayout,
+  createGridLayout
+} from '@graphora/layouts'
 
 const store = createGraphStore({
   nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
@@ -32,6 +37,10 @@ const forceLayout = createForceLayout({
   center: { x: 0, y: 0 }
 })
 const forceResult = forceLayout.run(store.snapshot())
+
+const gridLayout = createGridLayout({ columns: 2, cellWidth: 140 })
+const gridResult = gridLayout.run(store.snapshot())
+const readableGridResult = applyNoOverlap(gridResult, { minimumDistance: 56 })
 ```
 
 The default circular layout uses center `{ x: 0, y: 0 }`, radius `100`, start
@@ -54,3 +63,17 @@ link forces. The V0.1 option surface is intentionally small:
 
 Layout results are intended to be applied by engine/store integration in later
 work. This package only computes positions.
+
+The grid layout places nodes in deterministic snapshot order. By default it
+chooses enough columns to make a compact grid from the node count. The option
+surface is intentionally small:
+
+- `columns`: optional fixed column count
+- `cellWidth`: horizontal spacing, default `120`
+- `cellHeight`: vertical spacing, default `96`
+- `center`: target center, default `{ x: 0, y: 0 }`
+
+`applyNoOverlap` is a renderer-agnostic post-layout pass over `LayoutResult`.
+It can run after circular, force, grid, or future layouts. It separates node
+positions by a minimum distance and returns a new frozen result without mutating
+the input result or graph data.

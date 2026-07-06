@@ -33,6 +33,23 @@ export {
 
 export type { ForceLayoutOptions } from './force.js'
 
+export {
+  DEFAULT_GRID_LAYOUT_CELL_HEIGHT,
+  DEFAULT_GRID_LAYOUT_CELL_WIDTH,
+  GridLayout,
+  createGridLayout
+} from './grid.js'
+
+export type { GridLayoutOptions } from './grid.js'
+
+export {
+  DEFAULT_NO_OVERLAP_ITERATIONS,
+  DEFAULT_NO_OVERLAP_MINIMUM_DISTANCE,
+  applyNoOverlap
+} from './no-overlap.js'
+
+export type { NoOverlapOptions } from './no-overlap.js'
+
 export type {
   GraphLayout,
   LayoutInput,

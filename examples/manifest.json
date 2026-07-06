@@ -38,6 +38,21 @@
       }
     },
     {
+      "id": "vanilla-grid-layout",
+      "title": "Grid Layout",
+      "section": "vanilla",
+      "description": "Runs the deterministic grid layout and a no-overlap post pass before fitting the graph into view.",
+      "features": ["grid-layout", "no-overlap", "fit-to-view"],
+      "path": "examples/vanilla/grid-layout",
+      "sourcePath": "examples/vanilla/grid-layout/src/main.ts",
+      "previewPath": "../vanilla/grid-layout/index.html",
+      "buildScript": "examples:build:grid-layout",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      }
+    },
+    {
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
