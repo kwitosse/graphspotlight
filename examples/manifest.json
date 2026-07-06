@@ -114,6 +114,28 @@
         "canvas": false,
         "interaction": false
       }
+    },
+    {
+      "id": "performance-medium-graph",
+      "title": "Performance Medium Graph",
+      "section": "performance",
+      "description": "Renders a deterministic medium graph with force layout, fit-to-view, hover, and click selection as a smoke check for obvious regressions.",
+      "features": [
+        "performance-smoke",
+        "force-layout",
+        "canvas-renderer",
+        "fit-to-view",
+        "hover",
+        "selection"
+      ],
+      "path": "examples/performance/medium-graph",
+      "sourcePath": "examples/performance/medium-graph/src/main.ts",
+      "previewPath": "../performance/medium-graph/index.html",
+      "buildScript": "examples:build:performance-medium",
+      "qa": {
+        "canvas": false,
+        "interaction": false
+      }
     }
   ]
 }
