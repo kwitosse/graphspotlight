@@ -132,6 +132,46 @@ world point under the cursor while clamping to the viewport zoom range.
 
 Use `fitViewportToBounds` and `fitViewportToNode` for graph and item fitting.
 
+## Lasso Selection
+
+Lasso selection uses the same pure-state style as pan, zoom, hover, drag, and
+click helpers. It tracks one active pointer, rectangle or polygon geometry in
+screen space, and the matching world-space bounds/points used for node hit
+testing.
+
+```ts
+import {
+  applyLassoSelection,
+  nodeIdsInLasso,
+  startLasso,
+  updateLasso
+} from '@graphora/interactions'
+
+let lasso = startLasso({
+  pointerId: 1,
+  screenPoint: { x: 120, y: 80 },
+  viewport
+}).state
+
+lasso = updateLasso(lasso, {
+  pointerId: 1,
+  screenPoint: { x: 220, y: 160 },
+  viewport
+}).state
+
+const selectedNodeIds = nodeIdsInLasso(lasso, renderNodes)
+selection = applyLassoSelection(selection, selectedNodeIds).state
+```
+
+Integrations can draw active feedback from `screenBounds` for rectangle mode or
+`screenPoints` for polygon mode. The helpers intentionally avoid DOM listeners
+and renderer overlay ownership, so lasso can compose with app-specific pointer
+capture and canvas/SVG/HTML feedback layers.
+
+Lasso applies only to nodes for now and preserves selected edge IDs. Edge
+selection behavior is explicitly deferred until edge hit-testing and selection
+semantics are expanded.
+
 ## Click And Focus Helpers
 
 Click helpers convert renderer pick results into framework-agnostic payloads for
