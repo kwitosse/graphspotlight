@@ -48,6 +48,36 @@ pnpm format
 
 The public package scope is `@graphora/*`.
 
+## Quickstart
+
+```ts
+import { createGraphEngine } from '@graphora/engine'
+import { createCircularLayout } from '@graphora/layouts'
+import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+
+const engine = createGraphEngine({
+  graph: {
+    nodes: [
+      { id: 'a', label: 'Alpha' },
+      { id: 'b', label: 'Beta' }
+    ],
+    edges: [{ source: 'a', target: 'b' }]
+  },
+  renderer: new CanvasGraphRenderer(),
+  layout: createCircularLayout(),
+  viewport: createViewport({ width: 640, height: 360 })
+})
+
+engine.mount(document.querySelector('#graph')!)
+await engine.runLayout({ fitToView: true })
+```
+
+Run the full local release check:
+
+```bash
+pnpm release:check
+```
+
 ## Docs
 
 - `docs/concepts/`: engine-first concepts for graph data, lifecycle,
