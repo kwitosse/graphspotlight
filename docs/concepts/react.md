@@ -40,6 +40,7 @@ uncontrolled selection. `ref` exposes engine-backed helpers such as
 
 - React examples are Vite apps, not a docs site.
 - Custom React node renderers are deferred.
-- Context menus and lasso selection are separate tasks.
+- Context-menu and lasso helpers exist in `@graphora/interactions`, but React
+  callback/overlay adapters for them are deferred.
 - Browser QA currently covers vanilla examples; React browser QA can be added
   after the examples stabilize.

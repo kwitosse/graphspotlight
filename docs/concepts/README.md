@@ -1,4 +1,20 @@
 # Concepts Docs
 
+Start here when learning how the current Graphora packages fit together.
+
+- `graph-data.md`: raw graph shape, normalization rules, selectors, mutations,
+  and events.
+- `engine-lifecycle.md`: engine-first runtime flow, mounting, rendering,
+  resizing, layout execution, and teardown.
+- `rendering-and-layouts.md`: Canvas renderer responsibilities, viewport model,
+  picking, and layout contracts.
+- `interactions.md`: hover, selection, drag, pan/zoom, click, lasso, and
+  context-menu helper boundaries.
+- `styling.md`: theme defaults, explicit item style overrides, interaction
+  overlays, and current styling limits.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
   current limits.
+
+The engine-first path is the canonical model. The React package is a thin
+adapter over the same engine, renderer, layouts, and interactions described in
+these docs.

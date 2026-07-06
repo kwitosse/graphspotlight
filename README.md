@@ -48,6 +48,13 @@ pnpm format
 
 The public package scope is `@graphora/*`.
 
+## Docs
+
+- `docs/concepts/`: engine-first concepts for graph data, lifecycle,
+  rendering/layouts, interactions, styling, and React.
+- `docs/api/`: manually maintained V0.1 API overview by package.
+- `docs/examples/`: runnable vanilla, React, and performance example guide.
+
 ## Planned Package Areas
 
 - `packages/core/`: graph data model, normalization, mutation, events, selectors, serialization primitives.
