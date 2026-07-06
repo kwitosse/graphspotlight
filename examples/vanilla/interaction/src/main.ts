@@ -23,6 +23,7 @@ import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
+  worldToScreen,
   type ScreenPoint
 } from '@graphora/renderer'
 
@@ -90,6 +91,7 @@ async function main(): Promise<void> {
 
   engine.mount(container)
   await engine.runLayout({ fitToView: { padding: 56 } })
+  exposeInteractionTestPoint(engine)
 
   container.addEventListener('pointermove', (event) => {
     const point = screenPointFromEvent(event)
@@ -181,5 +183,24 @@ async function main(): Promise<void> {
       x: event.clientX - bounds.left,
       y: event.clientY - bounds.top
     }
+  }
+
+  function exposeInteractionTestPoint(
+    currentEngine: ReturnType<typeof createGraphEngine>
+  ): void {
+    const planNode = currentEngine
+      .snapshot()
+      .nodes.find((node) => node.id === 'plan')
+
+    if (planNode?.position !== null && planNode?.position !== undefined) {
+      const point = worldToScreen(
+        currentEngine.getViewport(),
+        planNode.position
+      )
+      container.dataset.planX = point.x.toFixed(2)
+      container.dataset.planY = point.y.toFixed(2)
+    }
+
+    container.dataset.ready = 'true'
   }
 }
