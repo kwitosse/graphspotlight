@@ -21,7 +21,11 @@ import {
   layoutsPackageDependencies,
   layoutsPackageName
 } from '@graphora/layouts'
-import { reactPackageDependencies, reactPackageName } from '@graphora/react'
+import {
+  Graph,
+  reactPackageDependencies,
+  reactPackageName
+} from '@graphora/react'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -58,6 +62,7 @@ describe('workspace package smoke test', () => {
     expect(DEFAULT_PAN_STATE.currentViewport).toBeNull()
     expect(clickEventFromPick(null, { width: 1 } as never)).toBeNull()
     expect(reactPackageName).toBe('@graphora/react')
+    expect(Graph).toBeDefined()
     expect(createCircularLayout().name).toBe('circular')
     expect(createForceLayout().name).toBe('force')
   })

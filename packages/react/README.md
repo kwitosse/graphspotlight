@@ -4,11 +4,11 @@ Package name: `@graphora/react`
 
 Planned responsibility: a thin React binding over the graph engine, focused on lifecycle, props, refs, and ergonomic event callbacks.
 
-## Planned V0.1 API
+## V0.1 API
 
 The first public component is `<Graph />`.
 
-It should:
+It:
 
 - create a `CanvasGraphRenderer` by default
 - create and mount a `GraphEngine`
@@ -23,6 +23,31 @@ It should:
 - destroy the engine during unmount, including React Strict Mode cleanup paths
 
 The detailed contract lives in `product/specs/react-api-design.md`.
+
+Minimal usage:
+
+```tsx
+import { Graph } from '@graphora/react'
+import { createCircularLayout } from '@graphora/layouts'
+
+export function BasicGraph() {
+  return (
+    <Graph
+      graph={{
+        nodes: [
+          { id: 'a', label: 'Alpha' },
+          { id: 'b', label: 'Beta' }
+        ],
+        edges: [{ source: 'a', target: 'b', directed: true }]
+      }}
+      layout={createCircularLayout()}
+      fitToViewOnLayout
+    />
+  )
+}
+```
+
+Real React examples and callback docs are tracked separately in `TASK-062`.
 
 ## Boundary Guardrails
 
