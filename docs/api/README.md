@@ -38,6 +38,10 @@ pnpm docs:api:check
   `reference/modules/_graphora_interactions.html`.
 - `@graphora/react`: thin `<Graph />` React adapter and imperative ref helpers.
   Generated reference: `reference/modules/_graphora_react.html`.
+- `@graphora/adapter-graphology`: optional structural Graphology adapter that
+  converts Graphology-like graph instances into Graphora `RawGraph` input
+  without adding Graphology to core dependencies. Generated reference:
+  `reference/modules/_graphora_adapter_graphology.html`.
 
 ## Core API Groups
 
@@ -101,6 +105,12 @@ pnpm docs:api:check
 for React-managed mounting, prop updates, callbacks, selection, and ref access.
 Use the engine, renderer, layouts, and interactions docs to understand the
 underlying behavior.
+
+## Adapter API Groups
+
+- Graphology: `graphologyToRawGraph`, `fromGraphology`, structural
+  `GraphologyLike` input, and mapping options for labels, positions, data, and
+  attributes.
 
 ## Examples
 

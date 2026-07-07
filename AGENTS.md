@@ -22,6 +22,8 @@ Implementation has begun. Check `../product/backlog/agent-task-board.md`, `../pr
 - `packages/layouts/`: layout interface, force layout, circular layout, future async layouts.
 - `packages/interactions/`: pointer input, pan/zoom, hover, click, drag, selection.
 - `packages/react/`: component wrapper, lifecycle, refs, controlled/uncontrolled ergonomics.
+- `packages/adapter-graphology/`: optional structural bridge from
+  Graphology-like graph instances to Graphora raw graph input.
 
 ## Implementation Rule
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import {
+  graphologyAdapterPackageDependencies,
+  graphologyAdapterPackageName,
+  graphologyToRawGraph
+} from '@graphora/adapter-graphology'
 import { corePackageInfo, corePackageName } from '@graphora/core'
 import {
   GRAPHORA_CLUSTER_ATTRIBUTE,
@@ -97,7 +102,19 @@ describe('workspace package smoke test', () => {
     expect(clickEventFromPick(null, { width: 1 } as never)).toBeNull()
     expect(tooltipEventFromPick(null, { width: 1 } as never)).toBeNull()
     expect(reactPackageName).toBe('@graphora/react')
+    expect(graphologyAdapterPackageName).toBe('@graphora/adapter-graphology')
     expect(Graph).toBeDefined()
+    expect(
+      graphologyToRawGraph({
+        forEachNode(callback) {
+          callback('node-a', {})
+        },
+        forEachEdge() {}
+      })
+    ).toEqual({
+      nodes: [{ id: 'node-a', attributes: {}, data: {} }],
+      edges: []
+    })
     expect(createCircularLayout().name).toBe('circular')
     expect(createForceLayout().name).toBe('force')
     expect(
@@ -130,5 +147,6 @@ describe('workspace package smoke test', () => {
       layoutsPackageName,
       interactionsPackageName
     ])
+    expect(graphologyAdapterPackageDependencies).toEqual([corePackageName])
   })
 })

@@ -11,7 +11,10 @@
       "@graphora/renderer": ["packages/renderer/src/index.ts"],
       "@graphora/layouts": ["packages/layouts/src/index.ts"],
       "@graphora/interactions": ["packages/interactions/src/index.ts"],
-      "@graphora/react": ["packages/react/src/index.ts"]
+      "@graphora/react": ["packages/react/src/index.ts"],
+      "@graphora/adapter-graphology": [
+        "packages/adapter-graphology/src/index.ts"
+      ]
     },
     "strict": true,
     "declaration": true,

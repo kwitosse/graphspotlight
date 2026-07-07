@@ -28,6 +28,10 @@ export default defineConfig({
       '@graphora/react': new URL(
         './packages/react/src/index.ts',
         import.meta.url
+      ).pathname,
+      '@graphora/adapter-graphology': new URL(
+        './packages/adapter-graphology/src/index.ts',
+        import.meta.url
       ).pathname
     }
   }

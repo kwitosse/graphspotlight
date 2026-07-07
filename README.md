@@ -100,6 +100,8 @@ Contributor and maintainer guidance lives at the repository root:
 - `packages/layouts/`: layout interfaces and built-in layout implementations.
 - `packages/interactions/`: pan, zoom, hover, selection, drag, keyboard, and future editing behaviors.
 - `packages/react/`: thin React binding over the engine.
+- `packages/adapter-graphology/`: optional structural adapter from
+  Graphology-like graph instances to Graphora raw graph input.
 
 ## Planned Supporting Areas
 

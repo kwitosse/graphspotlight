@@ -7,7 +7,8 @@
     "packages/renderer",
     "packages/layouts",
     "packages/interactions",
-    "packages/react"
+    "packages/react",
+    "packages/adapter-graphology"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",
