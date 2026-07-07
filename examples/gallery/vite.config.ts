@@ -1,0 +1,21 @@
+import { fileURLToPath, URL } from 'node:url'
+
+import { defineConfig } from 'vite'
+
+function packageEntry(packagePath: string): string {
+  return fileURLToPath(
+    new URL(`../../packages/${packagePath}/dist/index.js`, import.meta.url)
+  )
+}
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@graphora/core': packageEntry('core'),
+      '@graphora/engine': packageEntry('engine'),
+      '@graphora/interactions': packageEntry('interactions'),
+      '@graphora/layouts': packageEntry('layouts'),
+      '@graphora/renderer': packageEntry('renderer')
+    }
+  }
+})

@@ -1,0 +1,159 @@
+import { expect, test, type Page } from '@playwright/test'
+
+interface CanvasSummary {
+  readonly width: number
+  readonly height: number
+  readonly clientWidth: number
+  readonly clientHeight: number
+  readonly differentSamples: number
+}
+
+test.describe('Graphora landing page', () => {
+  test('loads the landing page and renders a nonblank hero graph', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+
+    await page.goto('/gallery/')
+
+    await expect(page).toHaveTitle(/Graphora/)
+    await expect(
+      page.getByRole('heading', {
+        name: 'A graph engine your interface can grow around.'
+      })
+    ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Start building' })
+    ).toBeVisible()
+    await expect(page.locator('#hero-graph')).toHaveAttribute(
+      'data-ready',
+      'true'
+    )
+    await expectNonBlankHeroCanvas(page)
+    await expect(page.locator('#docs-list')).toContainText(
+      'docs/concepts/engine-lifecycle.md'
+    )
+    await expect(
+      page.locator('[data-example-id="vanilla-basic"]')
+    ).toContainText('Basic Vanilla Graph')
+    expect(runtimeErrors).toEqual([])
+  })
+
+  test('keeps primary landing content visible on mobile', async ({ page }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/gallery/')
+
+    await expect(
+      page.getByRole('link', { name: 'Graphora home' })
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Quickstart' })).toBeVisible()
+    await expect(page.locator('#hero-graph')).toBeVisible()
+    await expect(page.locator('#quickstart')).toContainText(
+      'pnpm add @graphora/core'
+    )
+    await expect(page.locator('#examples-list')).toContainText(
+      'React Basic Graph'
+    )
+    expect(runtimeErrors).toEqual([])
+  })
+})
+
+function watchRuntimeErrors(page: Page): string[] {
+  const errors: string[] = []
+
+  page.on('pageerror', (error) => {
+    errors.push(error.message)
+  })
+
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text())
+    }
+  })
+
+  return errors
+}
+
+async function expectNonBlankHeroCanvas(page: Page): Promise<void> {
+  const canvas = page.locator(
+    '#hero-graph canvas[data-graphora-renderer="canvas-2d"]'
+  )
+  await expect(canvas).toBeVisible()
+
+  await expect
+    .poll(async () => canvas.evaluate(readCanvasSummary), {
+      message:
+        'expected the Graphora landing hero canvas to contain drawing pixels'
+    })
+    .toMatchObject({
+      width: expect.any(Number),
+      height: expect.any(Number),
+      clientWidth: expect.any(Number),
+      clientHeight: expect.any(Number),
+      differentSamples: expect.any(Number)
+    })
+
+  const summary = await canvas.evaluate(readCanvasSummary)
+
+  expect(summary.width).toBeGreaterThan(0)
+  expect(summary.height).toBeGreaterThan(0)
+  expect(summary.clientWidth).toBeGreaterThan(0)
+  expect(summary.clientHeight).toBeGreaterThan(0)
+  expect(summary.differentSamples).toBeGreaterThan(20)
+}
+
+function readCanvasSummary(canvas: HTMLCanvasElement): CanvasSummary {
+  const context = canvas.getContext('2d')
+
+  if (context === null || canvas.width === 0 || canvas.height === 0) {
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      clientWidth: canvas.clientWidth,
+      clientHeight: canvas.clientHeight,
+      differentSamples: 0
+    }
+  }
+
+  const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+  const background = {
+    red: data[0] ?? 0,
+    green: data[1] ?? 0,
+    blue: data[2] ?? 0,
+    alpha: data[3] ?? 0
+  }
+  const step = Math.max(
+    4,
+    Math.floor(Math.min(canvas.width, canvas.height) / 80)
+  )
+  let differentSamples = 0
+
+  for (let y = 0; y < canvas.height; y += step) {
+    for (let x = 0; x < canvas.width; x += step) {
+      const index = (y * canvas.width + x) * 4
+      const red = data[index] ?? 0
+      const green = data[index + 1] ?? 0
+      const blue = data[index + 2] ?? 0
+      const alpha = data[index + 3] ?? 0
+
+      if (
+        Math.abs(red - background.red) > 8 ||
+        Math.abs(green - background.green) > 8 ||
+        Math.abs(blue - background.blue) > 8 ||
+        Math.abs(alpha - background.alpha) > 8
+      ) {
+        differentSamples += 1
+      }
+    }
+  }
+
+  return {
+    width: canvas.width,
+    height: canvas.height,
+    clientWidth: canvas.clientWidth,
+    clientHeight: canvas.clientHeight,
+    differentSamples
+  }
+}
