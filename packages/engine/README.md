@@ -159,3 +159,35 @@ internal cluster edges are hidden. Synthetic nodes and grouped edges carry
 `GRAPHORA_CLUSTER_ATTRIBUTE` metadata with the source node or edge IDs they
 represent. Expand/collapse state, community-detection algorithms, nested
 folding, and a full transform pipeline remain separate future work.
+
+## Expand And Collapse Helper
+
+`createCollapseState()` and `createCollapsedGraph(snapshot, options)` provide
+the first framework-agnostic group visibility helper.
+
+```ts
+import {
+  createCollapsedGraph,
+  createCollapseState,
+  toggleCollapsedGroup
+} from '@graphora/engine'
+
+let collapseState = createCollapseState({
+  collapsedGroupIds: ['backend']
+})
+
+const visibleGraph = createCollapsedGraph(store.snapshot(), {
+  state: collapseState,
+  getGroupId: (node) => node.data?.area
+})
+
+collapseState = toggleCollapsedGroup(collapseState, 'backend')
+```
+
+Collapsed groups become synthetic visible nodes, internal source edges are
+hidden, and crossing edges are grouped when they resolve to the same visible
+endpoints. Synthetic collapsed nodes and grouped edges carry
+`GRAPHORA_COLLAPSE_ATTRIBUTE` metadata with represented source IDs. The helper
+does not mutate the source store and does not implement nested folding,
+drilldown graph views, parent-relative editor geometry, or selection expansion
+policies.

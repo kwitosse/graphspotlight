@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { corePackageInfo, corePackageName } from '@graphora/core'
 import {
   GRAPHORA_CLUSTER_ATTRIBUTE,
+  GRAPHORA_COLLAPSE_ATTRIBUTE,
+  createCollapsedGraph,
   createClusteredGraph,
+  createCollapseState,
   enginePackageDependencies,
   enginePackageInfo,
   enginePackageName
@@ -49,6 +52,7 @@ describe('workspace package smoke test', () => {
       area: 'engine'
     })
     expect(GRAPHORA_CLUSTER_ATTRIBUTE).toBe('graphora:cluster')
+    expect(GRAPHORA_COLLAPSE_ATTRIBUTE).toBe('graphora:collapse')
     expect(
       createClusteredGraph(
         {
@@ -58,6 +62,20 @@ describe('workspace package smoke test', () => {
           bounds: null
         },
         { getClusterId: () => null }
+      )
+    ).toEqual({ nodes: [], edges: [] })
+    expect(
+      createCollapsedGraph(
+        {
+          version: 1,
+          nodes: [],
+          edges: [],
+          bounds: null
+        },
+        {
+          getGroupId: () => null,
+          state: createCollapseState()
+        }
       )
     ).toEqual({ nodes: [], edges: [] })
     expect(CanvasGraphRenderer).toBeTypeOf('function')

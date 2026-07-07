@@ -61,6 +61,22 @@ export const enginePackageDependencies = [
 ] as const
 
 export {
+  GRAPHORA_COLLAPSE_ATTRIBUTE,
+  collapseGroup,
+  createCollapseState,
+  createCollapsedGraph,
+  expandGroup,
+  isGroupCollapsed,
+  toggleCollapsedGroup
+} from './collapse.js'
+export type {
+  CollapseEdgeGroup,
+  CollapseGroup,
+  CollapseState,
+  CollapseStateInput,
+  CollapsedGraphOptions
+} from './collapse.js'
+export {
   GRAPHORA_CLUSTER_ATTRIBUTE,
   createClusteredGraph
 } from './clustering.js'

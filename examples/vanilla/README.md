@@ -20,13 +20,14 @@ docs and browser QA can find the same examples.
 
 ## Examples
 
-| Example       | Features                                                                  | Path                             |
-| ------------- | ------------------------------------------------------------------------- | -------------------------------- |
-| Basic         | object graph input, Canvas renderer, circular layout, fit-to-view, labels | `examples/vanilla/basic`         |
-| Force Layout  | force layout, styled relationship graph, fit-to-view                      | `examples/vanilla/force-layout`  |
-| Grid Layout   | deterministic grid layout, no-overlap pass, fit-to-view                   | `examples/vanilla/grid-layout`   |
-| Interaction   | hover, click selection, node dragging, interaction render state           | `examples/vanilla/interaction`   |
-| Custom Styles | data-driven node/edge styles, theme overrides, labels                     | `examples/vanilla/custom-styles` |
-| Clustering    | deterministic clustered visible graph with synthetic nodes and edges      | `examples/vanilla/clustering`    |
+| Example         | Features                                                                  | Path                               |
+| --------------- | ------------------------------------------------------------------------- | ---------------------------------- |
+| Basic           | object graph input, Canvas renderer, circular layout, fit-to-view, labels | `examples/vanilla/basic`           |
+| Force Layout    | force layout, styled relationship graph, fit-to-view                      | `examples/vanilla/force-layout`    |
+| Grid Layout     | deterministic grid layout, no-overlap pass, fit-to-view                   | `examples/vanilla/grid-layout`     |
+| Interaction     | hover, click selection, node dragging, interaction render state           | `examples/vanilla/interaction`     |
+| Custom Styles   | data-driven node/edge styles, theme overrides, labels                     | `examples/vanilla/custom-styles`   |
+| Clustering      | deterministic clustered visible graph with synthetic nodes and edges      | `examples/vanilla/clustering`      |
+| Expand Collapse | app-owned group visibility state with collapsed synthetic nodes           | `examples/vanilla/expand-collapse` |
 
 Each example imports only public `@graphora/*` package entrypoints.

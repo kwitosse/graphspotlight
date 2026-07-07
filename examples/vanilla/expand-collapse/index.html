@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Vanilla Expand Collapse</title>
+  </head>
+  <body>
+    <main>
+      <header class="toolbar">
+        <h1>Expand Collapse</h1>
+        <div class="actions" aria-label="Group controls">
+          <button type="button" data-group="backend">Backend</button>
+          <button type="button" data-group="frontend">Frontend</button>
+        </div>
+        <span id="status">Ready</span>
+      </header>
+      <div id="graph" aria-label="Expandable graph example"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

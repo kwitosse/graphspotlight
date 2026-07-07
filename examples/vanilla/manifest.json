@@ -82,6 +82,23 @@
       "sourcePath": "examples/vanilla/clustering/src/main.ts",
       "previewPath": "../vanilla/clustering/index.html",
       "buildScript": "examples:build:clustering"
+    },
+    {
+      "id": "vanilla-expand-collapse",
+      "title": "Expand Collapse",
+      "section": "vanilla",
+      "description": "Uses app-owned group visibility state to toggle collapsed synthetic nodes while preserving the source graph.",
+      "features": [
+        "expand-collapse",
+        "derived-graph",
+        "visibility-state",
+        "synthetic-nodes",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/expand-collapse",
+      "sourcePath": "examples/vanilla/expand-collapse/src/main.ts",
+      "previewPath": "../vanilla/expand-collapse/index.html",
+      "buildScript": "examples:build:expand-collapse"
     }
   ]
 }

@@ -64,7 +64,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-grid-layout',
       'vanilla-interaction',
       'vanilla-custom-styles',
-      'vanilla-clustering'
+      'vanilla-clustering',
+      'vanilla-expand-collapse'
     ])
   })
 
