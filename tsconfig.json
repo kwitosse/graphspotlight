@@ -7,6 +7,7 @@
     { "path": "./packages/layouts" },
     { "path": "./packages/interactions" },
     { "path": "./packages/react" },
-    { "path": "./packages/adapter-graphology" }
+    { "path": "./packages/adapter-graphology" },
+    { "path": "./packages/analytics" }
   ]
 }

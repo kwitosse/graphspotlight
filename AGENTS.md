@@ -24,6 +24,8 @@ Implementation has begun. Check `../product/backlog/agent-task-board.md`, `../pr
 - `packages/react/`: component wrapper, lifecycle, refs, controlled/uncontrolled ergonomics.
 - `packages/adapter-graphology/`: optional structural bridge from
   Graphology-like graph instances to Graphora raw graph input.
+- `packages/analytics/`: optional pure graph analysis helpers over public core
+  snapshots for visual workflows.
 
 ## Implementation Rule
 

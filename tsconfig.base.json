@@ -14,7 +14,8 @@
       "@graphora/react": ["packages/react/src/index.ts"],
       "@graphora/adapter-graphology": [
         "packages/adapter-graphology/src/index.ts"
-      ]
+      ],
+      "@graphora/analytics": ["packages/analytics/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

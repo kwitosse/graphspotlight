@@ -66,6 +66,12 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/analytics:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/core: {}
 
   packages/engine:

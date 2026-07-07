@@ -42,6 +42,10 @@ pnpm docs:api:check
   converts Graphology-like graph instances into Graphora `RawGraph` input
   without adding Graphology to core dependencies. Generated reference:
   `reference/modules/_graphora_adapter_graphology.html`.
+- `@graphora/analytics`: optional pure graph analysis helpers over public core
+  snapshots, including degree metrics, weakly connected components,
+  breadth-first traversal, and unweighted shortest path. Generated reference:
+  `reference/modules/_graphora_analytics.html`.
 
 ## Core API Groups
 
@@ -111,6 +115,12 @@ underlying behavior.
 - Graphology: `graphologyToRawGraph`, `fromGraphology`, structural
   `GraphologyLike` input, and mapping options for labels, positions, data, and
   attributes.
+
+## Analytics API Groups
+
+- Snapshot algorithms: `createGraphAnalysisIndex`, `createDegreeMetrics`,
+  `createWeaklyConnectedComponents`, `breadthFirstTraversal`, and
+  `shortestPath`.
 
 ## Examples
 

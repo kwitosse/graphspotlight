@@ -8,7 +8,8 @@
     "packages/layouts",
     "packages/interactions",
     "packages/react",
-    "packages/adapter-graphology"
+    "packages/adapter-graphology",
+    "packages/analytics"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",

@@ -32,6 +32,10 @@ export default defineConfig({
       '@graphora/adapter-graphology': new URL(
         './packages/adapter-graphology/src/index.ts',
         import.meta.url
+      ).pathname,
+      '@graphora/analytics': new URL(
+        './packages/analytics/src/index.ts',
+        import.meta.url
       ).pathname
     }
   }
