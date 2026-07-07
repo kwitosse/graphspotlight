@@ -17,7 +17,8 @@ export {
 
 export type {
   CircularLayoutDirection,
-  CircularLayoutOptions
+  CircularLayoutOptions,
+  ResolvedCircularLayoutOptions
 } from './circular.js'
 
 export {
@@ -31,7 +32,7 @@ export {
   createForceLayout
 } from './force.js'
 
-export type { ForceLayoutOptions } from './force.js'
+export type { ForceLayoutOptions, ResolvedForceLayoutOptions } from './force.js'
 
 export {
   DEFAULT_GRID_LAYOUT_CELL_HEIGHT,
@@ -40,7 +41,7 @@ export {
   createGridLayout
 } from './grid.js'
 
-export type { GridLayoutOptions } from './grid.js'
+export type { GridLayoutOptions, ResolvedGridLayoutOptions } from './grid.js'
 
 export {
   DEFAULT_NO_OVERLAP_ITERATIONS,

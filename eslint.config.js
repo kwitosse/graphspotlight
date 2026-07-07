@@ -5,6 +5,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      'docs/api/reference/**',
       'packages/*/dist/**',
       'node_modules/**',
       'playwright-report/**',

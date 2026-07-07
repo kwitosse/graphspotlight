@@ -25,7 +25,7 @@ export interface GridLayoutOptions {
   readonly center?: Point
 }
 
-interface NormalizedGridLayoutOptions {
+export interface ResolvedGridLayoutOptions {
   readonly columns: number | null
   readonly cellWidth: number
   readonly cellHeight: number
@@ -38,7 +38,7 @@ export class GridLayout<
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'grid'
 
-  readonly options: NormalizedGridLayoutOptions
+  readonly options: ResolvedGridLayoutOptions
 
   constructor(options: GridLayoutOptions = {}) {
     this.options = normalizeGridLayoutOptions(options)
@@ -101,7 +101,7 @@ export function createGridLayout<NodeData = unknown, EdgeData = unknown>(
 
 function normalizeGridLayoutOptions(
   options: GridLayoutOptions
-): NormalizedGridLayoutOptions {
+): ResolvedGridLayoutOptions {
   const columns = options.columns ?? null
   const cellWidth = options.cellWidth ?? DEFAULT_GRID_LAYOUT_CELL_WIDTH
   const cellHeight = options.cellHeight ?? DEFAULT_GRID_LAYOUT_CELL_HEIGHT

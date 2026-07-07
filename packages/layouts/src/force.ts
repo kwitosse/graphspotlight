@@ -39,7 +39,7 @@ export interface ForceLayoutOptions {
   readonly seed?: number
 }
 
-interface NormalizedForceLayoutOptions {
+export interface ResolvedForceLayoutOptions {
   readonly iterations: number
   readonly center: Point
   readonly linkDistance: number
@@ -65,7 +65,7 @@ export class ForceLayout<
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'force'
 
-  readonly options: NormalizedForceLayoutOptions
+  readonly options: ResolvedForceLayoutOptions
 
   constructor(options: ForceLayoutOptions = {}) {
     this.options = normalizeForceLayoutOptions(options)
@@ -193,7 +193,7 @@ export function createForceLayout<NodeData = unknown, EdgeData = unknown>(
 
 function normalizeForceLayoutOptions(
   options: ForceLayoutOptions
-): NormalizedForceLayoutOptions {
+): ResolvedForceLayoutOptions {
   const iterations = options.iterations ?? DEFAULT_FORCE_LAYOUT_ITERATIONS
   const center = options.center ?? { x: 0, y: 0 }
   const linkDistance =
@@ -252,7 +252,7 @@ function normalizeForceLayoutOptions(
 function fallbackPosition(
   index: number,
   nodeCount: number,
-  options: NormalizedForceLayoutOptions
+  options: ResolvedForceLayoutOptions
 ): Point {
   const radius = options.linkDistance * Math.max(1, nodeCount / (Math.PI * 2))
   const angleOffset = createSeededRandom(options.seed)() * Math.PI * 2

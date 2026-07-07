@@ -19,7 +19,7 @@ export interface CircularLayoutOptions {
   readonly preserveExistingPositions?: boolean
 }
 
-interface NormalizedCircularLayoutOptions {
+export interface ResolvedCircularLayoutOptions {
   readonly radius: number
   readonly center: Point
   readonly startAngle: number
@@ -33,7 +33,7 @@ export class CircularLayout<
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'circular'
 
-  readonly options: NormalizedCircularLayoutOptions
+  readonly options: ResolvedCircularLayoutOptions
 
   constructor(options: CircularLayoutOptions = {}) {
     this.options = normalizeCircularLayoutOptions(options)
@@ -99,7 +99,7 @@ export function createCircularLayout<NodeData = unknown, EdgeData = unknown>(
 
 function normalizeCircularLayoutOptions(
   options: CircularLayoutOptions
-): NormalizedCircularLayoutOptions {
+): ResolvedCircularLayoutOptions {
   const radius = options.radius ?? DEFAULT_CIRCULAR_LAYOUT_RADIUS
   const center = options.center ?? { x: 0, y: 0 }
   const startAngle = options.startAngle ?? 0

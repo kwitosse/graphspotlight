@@ -65,6 +65,10 @@ angle `0`, and counterclockwise ordering. Multi-node graphs are positioned in
 snapshot order. Empty graphs return no positions and `bounds: null`; a
 single-node graph is placed at the configured center.
 
+Layout instances expose normalized `options` for inspection. The corresponding
+resolved option types are exported as `ResolvedCircularLayoutOptions`,
+`ResolvedForceLayoutOptions`, and `ResolvedGridLayoutOptions`.
+
 The force layout runs a bounded `d3-force` simulation behind the same public
 `LayoutResult` contract. It uses existing node positions as initial positions
 when available, deterministic fallback positions otherwise, and graph edges as

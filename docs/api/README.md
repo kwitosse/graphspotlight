@@ -1,24 +1,43 @@
 # API Docs
 
-This is the manually maintained V0.1 API overview. It is not a generated
-reference. For exact type signatures, use the package entrypoints under
-`packages/*/src/index.ts` and the package READMEs.
+This is the manually maintained V0.1 API overview. For exact generated
+signatures, use `reference/index.html`. The generated reference is produced
+from the public package entrypoints only.
+
+Regenerate from `graph-library/`:
+
+```bash
+pnpm docs:api
+```
+
+Check that committed generated docs are current:
+
+```bash
+pnpm docs:api:check
+```
 
 ## Package Entrypoints
 
 - `@graphora/core`: graph data types, `GraphStore`, `createGraphStore`, errors,
-  selectors, mutations, snapshots, and graph events.
+  selectors, mutations, snapshots, and graph events. Generated reference:
+  `reference/modules/_graphora_core.html`.
 - `@graphora/engine`: `createGraphEngine`, engine lifecycle, renderer/layout
   orchestration, viewport access, render invalidation, and interaction render
-  state updates.
+  state updates. Generated reference:
+  `reference/modules/_graphora_engine.html`.
 - `@graphora/renderer`: `GraphRenderer` contract, `CanvasGraphRenderer`,
-  viewport helpers, render snapshot types, style/theme helpers, and
-  `GRAPHORA_STYLE_ATTRIBUTE`.
-- `@graphora/layouts`: layout contracts, `createCircularLayout`, and
-  `createForceLayout`.
+  viewport helpers, render snapshot types, style/theme helpers, image export,
+  and `GRAPHORA_STYLE_ATTRIBUTE`. Generated reference:
+  `reference/modules/_graphora_renderer.html`.
+- `@graphora/layouts`: layout contracts, `createCircularLayout`,
+  `createForceLayout`, `createGridLayout`, no-overlap helpers, and worker
+  layout adapter. Generated reference:
+  `reference/modules/_graphora_layouts.html`.
 - `@graphora/interactions`: hover, selection, drag, pan/zoom, click, focus,
-  lasso, and context-menu helpers.
+  lasso, context-menu, and tooltip helpers. Generated reference:
+  `reference/modules/_graphora_interactions.html`.
 - `@graphora/react`: thin `<Graph />` React adapter and imperative ref helpers.
+  Generated reference: `reference/modules/_graphora_react.html`.
 
 ## Core API Groups
 
@@ -54,7 +73,9 @@ reference. For exact type signatures, use the package entrypoints under
 ## Layout API Groups
 
 - Contract: layouts consume core snapshots and return layout results.
-- Built-ins: `createCircularLayout`, `createForceLayout`
+- Built-ins: `createCircularLayout`, `createForceLayout`, `createGridLayout`,
+  and `applyNoOverlap`
+- Async adapter: `createWorkerLayout`
 - Engine bridge: call through `engine.runLayout()` when the layout should be
   applied to graph positions.
 
@@ -72,6 +93,7 @@ reference. For exact type signatures, use the package entrypoints under
 - Lasso: `startLasso`, `updateLasso`, `endLasso`, `cancelLasso`,
   `nodeIdsInLasso`, `applyLassoSelection`
 - Context menus: `contextMenuEventFromPick`
+- Tooltips: `tooltipEventFromPick`
 
 ## React API Groups
 
@@ -86,6 +108,9 @@ underlying behavior.
 - `examples/vanilla/force-layout/`
 - `examples/vanilla/interaction/`
 - `examples/vanilla/custom-styles/`
+- `examples/vanilla/clustering/`
+- `examples/vanilla/expand-collapse/`
+- `examples/vanilla/image-export/`
 - `examples/react/basic/`
 - `examples/react/callbacks/`
 - `examples/performance/medium-graph/`

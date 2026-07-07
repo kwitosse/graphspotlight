@@ -1,4 +1,5 @@
 dist/
+docs/api/reference/
 packages/*/dist/
 node_modules/
 pnpm-lock.yaml

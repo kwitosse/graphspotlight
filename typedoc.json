@@ -1,0 +1,27 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Graphora API",
+  "entryPoints": [
+    "packages/core",
+    "packages/engine",
+    "packages/renderer",
+    "packages/layouts",
+    "packages/interactions",
+    "packages/react"
+  ],
+  "entryPointStrategy": "packages",
+  "out": "docs/api/reference",
+  "readme": "none",
+  "tsconfig": "tsconfig.json",
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "excludeInternal": true,
+  "includeVersion": false,
+  "disableSources": true,
+  "packageOptions": {
+    "disableSources": true
+  },
+  "githubPages": false,
+  "hideGenerator": true,
+  "cleanOutputDir": true
+}
