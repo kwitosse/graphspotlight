@@ -63,7 +63,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-force-layout',
       'vanilla-grid-layout',
       'vanilla-interaction',
-      'vanilla-custom-styles'
+      'vanilla-custom-styles',
+      'vanilla-clustering'
     ])
   })
 

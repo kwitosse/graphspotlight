@@ -65,6 +65,23 @@
       "sourcePath": "examples/vanilla/custom-styles/src/main.ts",
       "previewPath": "../vanilla/custom-styles/index.html",
       "buildScript": "examples:build:custom-styles"
+    },
+    {
+      "id": "vanilla-clustering",
+      "title": "Clustering",
+      "section": "vanilla",
+      "description": "Derives a clustered visible graph with synthetic cluster nodes, grouped edges, and source membership metadata.",
+      "features": [
+        "clustering",
+        "derived-graph",
+        "synthetic-nodes",
+        "grouped-edges",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/clustering",
+      "sourcePath": "examples/vanilla/clustering/src/main.ts",
+      "previewPath": "../vanilla/clustering/index.html",
+      "buildScript": "examples:build:clustering"
     }
   ]
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { corePackageInfo, corePackageName } from '@graphora/core'
 import {
+  GRAPHORA_CLUSTER_ATTRIBUTE,
+  createClusteredGraph,
   enginePackageDependencies,
   enginePackageInfo,
   enginePackageName
@@ -46,6 +48,18 @@ describe('workspace package smoke test', () => {
       name: '@graphora/engine',
       area: 'engine'
     })
+    expect(GRAPHORA_CLUSTER_ATTRIBUTE).toBe('graphora:cluster')
+    expect(
+      createClusteredGraph(
+        {
+          version: 1,
+          nodes: [],
+          edges: [],
+          bounds: null
+        },
+        { getClusterId: () => null }
+      )
+    ).toEqual({ nodes: [], edges: [] })
     expect(CanvasGraphRenderer).toBeTypeOf('function')
     expect(rendererPackageName).toBe('@graphora/renderer')
     expect(GRAPHORA_STYLE_ATTRIBUTE).toBe('graphora:style')

@@ -130,3 +130,32 @@ public engine, renderer, layout, and interaction APIs.
 
 Dedicated renderer, layout, interaction, viewport, and React work should extend
 their own packages rather than expanding this package into an application SDK.
+
+## Clustering Helper
+
+`createClusteredGraph(snapshot, options)` derives a clustered visible graph from
+an existing source snapshot without mutating the source `GraphStore`.
+
+```ts
+import { createGraphStore } from '@graphora/core'
+import { createClusteredGraph } from '@graphora/engine'
+
+const store = createGraphStore({
+  nodes: [
+    { id: 'api', data: { domain: 'ingest' } },
+    { id: 'queue', data: { domain: 'ingest' } }
+  ],
+  edges: [{ id: 'api-queue', source: 'api', target: 'queue' }]
+})
+
+const clusteredGraph = createClusteredGraph(store.snapshot(), {
+  getClusterId: (node) => node.data?.domain
+})
+```
+
+The returned value is normal `RawGraph` input: synthetic cluster nodes replace
+eligible source nodes, edges between the same visible endpoints are grouped, and
+internal cluster edges are hidden. Synthetic nodes and grouped edges carry
+`GRAPHORA_CLUSTER_ATTRIBUTE` metadata with the source node or edge IDs they
+represent. Expand/collapse state, community-detection algorithms, nested
+folding, and a full transform pipeline remain separate future work.

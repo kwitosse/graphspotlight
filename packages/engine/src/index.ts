@@ -60,6 +60,16 @@ export const enginePackageDependencies = [
   layoutsPackageName
 ] as const
 
+export {
+  GRAPHORA_CLUSTER_ATTRIBUTE,
+  createClusteredGraph
+} from './clustering.js'
+export type {
+  ClusterEdgeGroup,
+  ClusteredGraphOptions,
+  ClusterGroup
+} from './clustering.js'
+
 export type GraphEngineRenderer<
   NodeData = unknown,
   EdgeData = unknown

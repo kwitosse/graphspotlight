@@ -1,0 +1,102 @@
+import { createGraphStore } from '@graphora/core'
+import { createClusteredGraph, createGraphEngine } from '@graphora/engine'
+import { createCircularLayout } from '@graphora/layouts'
+import {
+  CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport
+} from '@graphora/renderer'
+
+import './style.css'
+
+interface ServiceNodeData {
+  readonly domain: 'ingest' | 'model' | 'ops' | 'external'
+}
+
+const container = document.querySelector<HTMLDivElement>('#graph')
+const status = document.querySelector<HTMLSpanElement>('#status')
+
+if (container === null || status === null) {
+  throw new Error('Missing clustering example elements.')
+}
+
+void main()
+
+async function main(): Promise<void> {
+  const source = createGraphStore<ServiceNodeData>({
+    nodes: [
+      { id: 'api', label: 'API', data: { domain: 'ingest' } },
+      { id: 'queue', label: 'Queue', data: { domain: 'ingest' } },
+      { id: 'features', label: 'Features', data: { domain: 'model' } },
+      { id: 'ranker', label: 'Ranker', data: { domain: 'model' } },
+      { id: 'worker', label: 'Worker', data: { domain: 'ops' } },
+      { id: 'monitor', label: 'Monitor', data: { domain: 'ops' } },
+      { id: 'partner', label: 'Partner', data: { domain: 'external' } }
+    ],
+    edges: [
+      { id: 'api-queue', source: 'api', target: 'queue' },
+      { id: 'queue-features', source: 'queue', target: 'features' },
+      { id: 'api-features', source: 'api', target: 'features' },
+      { id: 'features-ranker', source: 'features', target: 'ranker' },
+      { id: 'ranker-worker', source: 'ranker', target: 'worker' },
+      { id: 'worker-monitor', source: 'worker', target: 'monitor' },
+      { id: 'partner-api', source: 'partner', target: 'api' }
+    ]
+  })
+  const clusteredGraph = createClusteredGraph(source.snapshot(), {
+    getClusterId: (node) =>
+      node.data?.domain === 'external' ? null : node.data?.domain,
+    clusterNodeLabel: (cluster) => `${String(cluster.id)} services`,
+    clusterNodeAttributes: (cluster) => ({
+      [GRAPHORA_STYLE_ATTRIBUTE]: {
+        fill: clusterFill(String(cluster.id)),
+        radius: 26 + cluster.nodes.length * 4,
+        stroke: '#1f2937',
+        strokeWidth: 2,
+        label: { fontWeight: '700' }
+      }
+    }),
+    clusterEdgeLabel: (group) =>
+      group.edges.length > 1 ? `${group.edges.length} links` : undefined,
+    clusterEdgeAttributes: (group) => ({
+      [GRAPHORA_STYLE_ATTRIBUTE]: {
+        stroke: group.edges.length > 1 ? '#334155' : '#64748b',
+        strokeWidth: 1 + group.edges.length,
+        curved: group.edges.length > 1
+      }
+    })
+  })
+  const renderer = new CanvasGraphRenderer()
+  const engine = createGraphEngine({
+    graph: clusteredGraph,
+    renderer,
+    layout: createCircularLayout({ radius: 150, startAngle: -Math.PI / 2 }),
+    viewport: createViewport({
+      width: container.clientWidth,
+      height: container.clientHeight
+    }),
+    theme: {
+      backgroundColor: '#f8fafc',
+      node: { fill: '#94a3b8', stroke: '#0f172a', radius: 22 },
+      edge: { stroke: '#64748b', strokeWidth: 2, arrow: { end: true } },
+      label: { fill: '#111827', fontSize: 13 }
+    }
+  })
+
+  engine.mount(container)
+  await engine.runLayout({ fitToView: { padding: 64 } })
+  status.textContent = `${source.snapshot().nodes.length} source nodes -> ${clusteredGraph.nodes.length} visible nodes`
+}
+
+function clusterFill(clusterId: string): string {
+  switch (clusterId) {
+    case 'ingest':
+      return '#14b8a6'
+    case 'model':
+      return '#8b5cf6'
+    case 'ops':
+      return '#f59e0b'
+    default:
+      return '#64748b'
+  }
+}

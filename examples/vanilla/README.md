@@ -27,5 +27,6 @@ docs and browser QA can find the same examples.
 | Grid Layout   | deterministic grid layout, no-overlap pass, fit-to-view                   | `examples/vanilla/grid-layout`   |
 | Interaction   | hover, click selection, node dragging, interaction render state           | `examples/vanilla/interaction`   |
 | Custom Styles | data-driven node/edge styles, theme overrides, labels                     | `examples/vanilla/custom-styles` |
+| Clustering    | deterministic clustered visible graph with synthetic nodes and edges      | `examples/vanilla/clustering`    |
 
 Each example imports only public `@graphora/*` package entrypoints.
