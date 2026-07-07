@@ -78,6 +78,13 @@ Run the full local release check:
 pnpm release:check
 ```
 
+Contributor and maintainer guidance lives at the repository root:
+
+- `../CONTRIBUTING.md`
+- `../SECURITY.md`
+- `../GOVERNANCE.md`
+- `../product/development/maintainer-runbook.md`
+
 ## Docs
 
 - `docs/concepts/`: engine-first concepts for graph data, lifecycle,
