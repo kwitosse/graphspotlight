@@ -30,3 +30,14 @@ layout, and interaction APIs used by vanilla examples.
 
 - `examples/performance/medium-graph/`: deterministic medium graph fixture used
   as a smoke check for obvious rendering and layout regressions.
+
+## Catalog Direction
+
+`examples/manifest.json` is the catalog source of truth. Future docs-site work
+should render example sections, source links, preview links, build scripts, API
+reference links, browser QA flags, and screenshot links from schema-backed
+manifest metadata.
+
+Storybook or another component showcase is deferred until Graphora has enough
+React visual variants or reusable UI components to benefit from isolated
+component review. Runnable vanilla and React examples remain first-class.

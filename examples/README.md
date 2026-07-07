@@ -61,4 +61,6 @@ When adding an example, include at least one tag from the product area it proves
 so gallery filters and future docs can map examples back to backlog categories.
 
 Storybook remains deferred until the React component surface or visual
-component fixtures justify it.
+component fixtures justify it. ADR `0031` keeps this Vite gallery and
+`examples/manifest.json` as the source of truth for future docs-site catalog
+rendering, source links, preview links, build scripts, and browser QA flags.
