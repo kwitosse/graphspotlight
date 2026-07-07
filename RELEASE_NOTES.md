@@ -24,6 +24,8 @@ React adapter.
 - Runnable vanilla, React, performance, and gallery examples.
 - Browser QA for vanilla examples, including canvas nonblank checks and
   interaction workflows.
+- Generated API reference from public package entrypoints.
+- Hosted CI release gate that mirrors the local release check.
 
 ## Validation
 
@@ -33,21 +35,23 @@ Use the local release check from `graph-library/`:
 pnpm release:check
 ```
 
-The check runs build, unit tests, typecheck, lint, format, examples build, and
-Playwright browser QA.
+The check runs build, unit tests, typecheck, lint, format, generated API docs
+verification, examples build, and Playwright browser QA.
 
 ## Current Limits
 
 - Package metadata is not publication-ready until maintainers choose license,
-  author, repository, versioning, and publish settings.
+  author, repository, versioning, publish settings, and provenance policy.
 - Edge hit testing is intentionally limited.
 - React bindings are thin and do not yet expose every interaction helper as a
   first-class React overlay/callback API.
-- No generated API reference or docs site exists yet.
-- Advanced graph features such as minimap, tooltips, clustering, derived views,
-  level-of-detail, worker layouts, and custom layers remain future work.
+- No docs site exists yet.
+- Advanced graph features such as minimap runtime, edge bundling runtime,
+  Graphology adapters, analytics packages, and app SDK presets remain future
+  work.
 
 ## Release Decision Needed
 
 Before publishing to a package registry, maintainers must choose and add a
-license file and fill package metadata.
+license file, verify npm scope ownership, choose package metadata, choose
+versioning, and approve provenance/publish access policy.
