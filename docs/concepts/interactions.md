@@ -17,6 +17,7 @@ Current helpers include:
 - focus viewport helpers
 - lasso state and node hit testing
 - context-menu intent payload helpers
+- tooltip intent payload helpers
 
 These helpers return immutable state or payload objects. Most update helpers
 return `{ state, previousState, changed }`, allowing integrations to skip redraw
@@ -33,7 +34,7 @@ Vanilla integrations usually follow this pattern:
 5. Let the engine schedule renderer redraws.
 
 The vanilla interaction example covers hover, click selection, dragging,
-context menus, and app-owned status/menu UI.
+context menus, tooltips, and app-owned status/menu UI.
 
 ## Selection And Drag
 
@@ -58,6 +59,16 @@ browser event.
 Keyboard-triggered menus should provide the screen point where the menu should
 open, such as the focused item center or viewport center, and pass
 `{ trigger: 'keyboard' }`.
+
+## Tooltips
+
+`tooltipEventFromPick` creates node, edge, or canvas tooltip intent payloads
+with screen point, world point, viewport, trigger, and delay metadata. Apps own
+the tooltip DOM, async content, focus behavior, and dismissal.
+
+Tooltip content should not be the only way to access critical graph
+information. See `accessibility-and-input.md` for the current accessibility and
+input-mode quality bar.
 
 ## Current Boundary
 
