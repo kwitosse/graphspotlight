@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 type ExampleManifest = {
+  schemaVersion?: number
   examples: ExampleMetadata[]
 }
 
@@ -18,7 +19,44 @@ type ExampleMetadata = {
   sourcePath?: string
   previewPath?: string
   buildScript?: string
+  qa?: {
+    canvas: boolean
+    interaction: boolean
+  }
 }
+
+const allowedSections = new Set(['vanilla', 'react', 'performance'])
+const allowedFeatures = new Set([
+  'callbacks',
+  'canvas-renderer',
+  'circular-layout',
+  'click-selection',
+  'clustering',
+  'controlled-selection',
+  'derived-graph',
+  'expand-collapse',
+  'fit-to-view',
+  'force-layout',
+  'graph-input',
+  'graph-ref',
+  'grid-layout',
+  'grouped-edges',
+  'hover',
+  'image-export',
+  'interaction-state',
+  'labels',
+  'no-overlap',
+  'node-dragging',
+  'performance-smoke',
+  'react-wrapper',
+  'selection',
+  'style-attributes',
+  'styled-edges',
+  'synthetic-nodes',
+  'theme',
+  'viewport-export',
+  'visibility-state'
+])
 
 const testDirectory = dirname(fileURLToPath(import.meta.url))
 const workspaceRoot = resolve(testDirectory, '..')
@@ -34,6 +72,21 @@ describe('examples manifest', () => {
   const vanillaManifest = readJson<ExampleManifest>(
     resolve(workspaceRoot, 'examples/vanilla/manifest.json')
   )
+  const manifestSchema = readJson<Record<string, unknown>>(
+    resolve(workspaceRoot, 'examples/manifest.schema.json')
+  )
+
+  it('declares the supported manifest schema version', () => {
+    expect(manifest.schemaVersion).toBe(1)
+    expect(manifestSchema).toMatchObject({
+      title: 'Graphora Examples Manifest',
+      properties: {
+        schemaVersion: {
+          const: 1
+        }
+      }
+    })
+  })
 
   it('describes every current vanilla example from the top-level manifest', () => {
     const topLevelVanillaIds = manifest.examples
@@ -48,12 +101,22 @@ describe('examples manifest', () => {
     for (const example of manifest.examples) {
       expect(example.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
       expect(example.title.length).toBeGreaterThan(0)
-      expect(example.section.length).toBeGreaterThan(0)
+      expect(allowedSections.has(example.section)).toBe(true)
       expect(example.description?.length ?? 0).toBeGreaterThan(0)
       expect(example.features.length).toBeGreaterThan(0)
+      expect(new Set(example.features).size).toBe(example.features.length)
       expect(example.previewPath?.length ?? 0).toBeGreaterThan(0)
       expect(example.buildScript?.startsWith('examples:build:')).toBe(true)
+      expect(example.qa).toMatchObject({
+        canvas: expect.any(Boolean),
+        interaction: expect.any(Boolean)
+      })
       expect(existsSync(resolve(workspaceRoot, example.path))).toBe(true)
+
+      for (const feature of example.features) {
+        expect(feature).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        expect(allowedFeatures.has(feature)).toBe(true)
+      }
 
       if (example.sourcePath) {
         expect(existsSync(resolve(workspaceRoot, example.sourcePath))).toBe(

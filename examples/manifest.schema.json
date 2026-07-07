@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://graphora.dev/schemas/examples-manifest.schema.json",
+  "title": "Graphora Examples Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "examples"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "examples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/example"
+      }
+    }
+  },
+  "$defs": {
+    "example": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "section",
+        "description",
+        "features",
+        "path",
+        "sourcePath",
+        "previewPath",
+        "buildScript",
+        "qa"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "section": {
+          "type": "string",
+          "enum": ["vanilla", "react", "performance"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^examples/"
+        },
+        "sourcePath": {
+          "type": "string",
+          "pattern": "^examples/"
+        },
+        "previewPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "buildScript": {
+          "type": "string",
+          "pattern": "^examples:build:"
+        },
+        "qa": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["canvas", "interaction"],
+          "properties": {
+            "canvas": {
+              "type": "boolean"
+            },
+            "interaction": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

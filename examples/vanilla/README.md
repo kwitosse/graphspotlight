@@ -29,5 +29,6 @@ docs and browser QA can find the same examples.
 | Custom Styles   | data-driven node/edge styles, theme overrides, labels                     | `examples/vanilla/custom-styles`   |
 | Clustering      | deterministic clustered visible graph with synthetic nodes and edges      | `examples/vanilla/clustering`      |
 | Expand Collapse | app-owned group visibility state with collapsed synthetic nodes           | `examples/vanilla/expand-collapse` |
+| Image Export    | Canvas viewport export with output dimensions and background metadata     | `examples/vanilla/image-export`    |
 
 Each example imports only public `@graphora/*` package entrypoints.

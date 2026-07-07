@@ -26,9 +26,39 @@ before using the preview links so paths under `dist/examples/` exist.
 
 - `examples/manifest.json` is the cross-section manifest for humans, scripts,
   gallery rendering, and future docs/browser QA.
+- `examples/manifest.schema.json` describes the stable top-level manifest
+  shape for simple validation and future tooling.
 - `examples/vanilla/manifest.json` remains the local vanilla section manifest.
 - React entries live only in the top-level manifest until a larger React
   example set needs its own section manifest.
+
+Each top-level manifest entry has:
+
+- `id`, `title`, `section`, and `description` for browsing
+- `features` for capability search
+- `path`, `sourcePath`, `previewPath`, and `buildScript` for scripts and docs
+- `qa.canvas` and `qa.interaction` flags for browser smoke-test planning
+
+## Capability Tags
+
+Use short kebab-case tags. Prefer reusing existing tags before adding a new
+one.
+
+Current tag groups:
+
+- Data and derived views: `graph-input`, `derived-graph`, `clustering`,
+  `expand-collapse`, `synthetic-nodes`, `grouped-edges`, `visibility-state`
+- Rendering and styling: `canvas-renderer`, `labels`, `styled-edges`,
+  `theme`, `style-attributes`, `image-export`, `viewport-export`
+- Layout and viewport: `circular-layout`, `force-layout`, `grid-layout`,
+  `no-overlap`, `fit-to-view`
+- Interaction: `hover`, `click-selection`, `node-dragging`,
+  `interaction-state`, `callbacks`, `controlled-selection`, `graph-ref`,
+  `selection`
+- Frameworks and scale: `react-wrapper`, `performance-smoke`
+
+When adding an example, include at least one tag from the product area it proves
+so gallery filters and future docs can map examples back to backlog categories.
 
 Storybook remains deferred until the React component surface or visual
 component fixtures justify it.
