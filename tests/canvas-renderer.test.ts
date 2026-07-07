@@ -5,6 +5,8 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createViewport,
+  exportGraphImage,
+  type GraphRenderer,
   type RenderSnapshot
 } from '@graphora/renderer'
 
@@ -98,6 +100,10 @@ class FakeCanvas {
   width = 0
   height = 0
   readonly attributes = new Map<string, string>()
+  readonly dataUrlRequests: Array<{
+    readonly type: string
+    readonly quality?: number
+  }> = []
 
   constructor(private readonly context: FakeCanvasContext | null) {}
 
@@ -107,6 +113,12 @@ class FakeCanvas {
 
   setAttribute(name: string, value: string): void {
     this.attributes.set(name, value)
+  }
+
+  toDataURL(type = 'image/png', quality?: number): string {
+    this.dataUrlRequests.push({ type, quality })
+
+    return `data:${type};base64,ZmFrZQ==`
   }
 }
 
@@ -211,6 +223,76 @@ describe('CanvasGraphRenderer', () => {
     expect(
       context.commands.filter((command) => command.type === 'fill')
     ).not.toHaveLength(0)
+  })
+
+  it('exports the rendered viewport image with explicit dimensions and background metadata', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    const snapshot = createSnapshot()
+
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.resize({ width: 300, height: 200 })
+    renderer.render(snapshot)
+
+    const image = renderer.exportImage({ type: 'image/jpeg', quality: 0.8 })
+
+    expect(canvas.dataUrlRequests).toEqual([
+      { type: 'image/jpeg', quality: 0.8 }
+    ])
+    expect(image).toMatchObject({
+      dataUrl: 'data:image/jpeg;base64,ZmFrZQ==',
+      type: 'image/jpeg',
+      width: 600,
+      height: 400,
+      displayWidth: 300,
+      displayHeight: 200,
+      pixelRatio: 2,
+      backgroundColor: snapshot.theme.backgroundColor
+    })
+  })
+
+  it('reports image export setup and option failures clearly', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+
+    expect(() => renderer.exportImage()).toThrow(
+      'CanvasGraphRenderer must be mounted before exporting an image.'
+    )
+
+    renderer.mount(container as unknown as HTMLElement)
+
+    expect(() => renderer.exportImage()).toThrow(
+      'CanvasGraphRenderer must render a snapshot before exporting an image.'
+    )
+
+    renderer.render(createSnapshot())
+
+    expect(() =>
+      renderer.exportImage({ type: 'application/pdf' as never })
+    ).toThrow(
+      'CanvasGraphRenderer export type must be image/png, image/jpeg, or image/webp.'
+    )
+    expect(() => renderer.exportImage({ quality: 1.5 })).toThrow(
+      'CanvasGraphRenderer export quality must be a finite number from 0 to 1.'
+    )
+  })
+
+  it('fails through the generic export helper when a renderer cannot export images', () => {
+    const renderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn()
+    } satisfies GraphRenderer
+
+    expect(() => exportGraphImage(renderer)).toThrow(
+      'Graph image export is not supported by this renderer.'
+    )
   })
 
   it('draws curved edges and offsets arrowheads from target nodes', () => {

@@ -99,6 +99,22 @@
       "sourcePath": "examples/vanilla/expand-collapse/src/main.ts",
       "previewPath": "../vanilla/expand-collapse/index.html",
       "buildScript": "examples:build:expand-collapse"
+    },
+    {
+      "id": "vanilla-image-export",
+      "title": "Image Export",
+      "section": "vanilla",
+      "description": "Exports the current Canvas viewport to a PNG data URL with output dimensions and background metadata.",
+      "features": [
+        "image-export",
+        "canvas-renderer",
+        "viewport-export",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/image-export",
+      "sourcePath": "examples/vanilla/image-export/src/main.ts",
+      "previewPath": "../vanilla/image-export/index.html",
+      "buildScript": "examples:build:image-export"
     }
   ]
 }

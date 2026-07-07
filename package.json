@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc -b",
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
-    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:gallery",
+    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:gallery",
     "examples:build:basic": "vite build examples/vanilla/basic --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/basic --emptyOutDir --base ./",
     "examples:build:clustering": "vite build examples/vanilla/clustering --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/clustering --emptyOutDir --base ./",
     "examples:build:expand-collapse": "vite build examples/vanilla/expand-collapse --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/expand-collapse --emptyOutDir --base ./",
@@ -15,6 +15,7 @@
     "examples:build:force-layout": "vite build examples/vanilla/force-layout --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/force-layout --emptyOutDir --base ./",
     "examples:build:gallery": "vite build examples/gallery --config examples/gallery/vite.config.ts --outDir ../../dist/examples/gallery --emptyOutDir --base ./",
     "examples:build:grid-layout": "vite build examples/vanilla/grid-layout --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/grid-layout --emptyOutDir --base ./",
+    "examples:build:image-export": "vite build examples/vanilla/image-export --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/image-export --emptyOutDir --base ./",
     "examples:build:interaction": "vite build examples/vanilla/interaction --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/interaction --emptyOutDir --base ./",
     "examples:build:performance-medium": "vite build examples/performance/medium-graph --config examples/performance/vite.config.ts --outDir ../../../dist/examples/performance/medium-graph --emptyOutDir --base ./",
     "examples:build:react-basic": "vite build examples/react/basic --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/basic --emptyOutDir --base ./",

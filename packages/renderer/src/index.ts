@@ -11,7 +11,8 @@ export const rendererPackageDependencies = [corePackageName] as const
 
 export {
   DEFAULT_INTERACTION_RENDER_STATE,
-  DEFAULT_RENDER_THEME
+  DEFAULT_RENDER_THEME,
+  exportGraphImage
 } from './contract.js'
 export { CanvasGraphRenderer } from './canvas-renderer.js'
 export {
@@ -29,6 +30,9 @@ export type { CanvasGraphRendererOptions } from './canvas-renderer.js'
 export type {
   CanvasPickResult,
   EdgePickResult,
+  GraphImageExport,
+  GraphImageExportOptions,
+  GraphImageExportType,
   GraphRenderer,
   InteractionRenderState,
   MissPickResult,

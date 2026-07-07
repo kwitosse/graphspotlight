@@ -1,4 +1,7 @@
 import type {
+  GraphImageExport,
+  GraphImageExportOptions,
+  GraphImageExportType,
   GraphRenderer,
   PickResult,
   RenderEdge,
@@ -126,6 +129,40 @@ export class CanvasGraphRenderer<
     }
 
     context.restore()
+  }
+
+  exportImage(options: GraphImageExportOptions = {}): GraphImageExport {
+    this.assertActive()
+
+    if (this.canvas === null) {
+      throw new Error(
+        'CanvasGraphRenderer must be mounted before exporting an image.'
+      )
+    }
+
+    if (this.lastSnapshot === null) {
+      throw new Error(
+        'CanvasGraphRenderer must render a snapshot before exporting an image.'
+      )
+    }
+
+    const type = validateExportType(options.type ?? 'image/png')
+    const quality = validateExportQuality(options.quality)
+    const dataUrl =
+      quality === undefined
+        ? this.canvas.toDataURL(type)
+        : this.canvas.toDataURL(type, quality)
+
+    return {
+      dataUrl,
+      type: detectExportType(dataUrl, type),
+      width: this.canvas.width,
+      height: this.canvas.height,
+      displayWidth: this.size.width,
+      displayHeight: this.size.height,
+      pixelRatio: this.effectivePixelRatio(),
+      backgroundColor: this.lastSnapshot.theme.backgroundColor
+    }
   }
 
   pick(
@@ -327,6 +364,12 @@ export interface CanvasGraphRendererOptions {
   readonly pixelRatio?: () => number
 }
 
+const SUPPORTED_EXPORT_TYPES = new Set<GraphImageExportType>([
+  'image/png',
+  'image/jpeg',
+  'image/webp'
+])
+
 function createCanvas(container: HTMLElement): HTMLCanvasElement {
   const document = container.ownerDocument ?? globalThis.document
 
@@ -356,6 +399,56 @@ function validateSize(size: ViewportSize): void {
       'CanvasGraphRenderer size must have positive finite width and height.'
     )
   }
+}
+
+function validateExportType(type: GraphImageExportType): GraphImageExportType {
+  if (!SUPPORTED_EXPORT_TYPES.has(type)) {
+    throw new Error(
+      'CanvasGraphRenderer export type must be image/png, image/jpeg, or image/webp.'
+    )
+  }
+
+  return type
+}
+
+function validateExportQuality(
+  quality: number | undefined
+): number | undefined {
+  if (quality === undefined) {
+    return undefined
+  }
+
+  if (
+    typeof quality !== 'number' ||
+    !Number.isFinite(quality) ||
+    quality < 0 ||
+    quality > 1
+  ) {
+    throw new Error(
+      'CanvasGraphRenderer export quality must be a finite number from 0 to 1.'
+    )
+  }
+
+  return quality
+}
+
+function detectExportType(
+  dataUrl: string,
+  fallback: GraphImageExportType
+): GraphImageExportType {
+  if (dataUrl.startsWith('data:image/png')) {
+    return 'image/png'
+  }
+
+  if (dataUrl.startsWith('data:image/jpeg')) {
+    return 'image/jpeg'
+  }
+
+  if (dataUrl.startsWith('data:image/webp')) {
+    return 'image/webp'
+  }
+
+  return fallback
 }
 
 function findPickedNode<NodeData>(

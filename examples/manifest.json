@@ -130,6 +130,26 @@
       }
     },
     {
+      "id": "vanilla-image-export",
+      "title": "Image Export",
+      "section": "vanilla",
+      "description": "Exports the current Canvas viewport to a PNG data URL with output dimensions and background metadata.",
+      "features": [
+        "image-export",
+        "canvas-renderer",
+        "viewport-export",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/image-export",
+      "sourcePath": "examples/vanilla/image-export/src/main.ts",
+      "previewPath": "../vanilla/image-export/index.html",
+      "buildScript": "examples:build:image-export",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      }
+    },
+    {
       "id": "react-basic",
       "title": "React Basic Graph",
       "section": "react",

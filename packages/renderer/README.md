@@ -38,6 +38,22 @@ basic directed arrowheads, nodes, and resolved labels in a stable order. It
 uses `worldToScreen` for placement and stores a device-pixel-ratio-adjusted
 canvas backing size during `resize`.
 
+Image export is available from the Canvas renderer after it has rendered at
+least one snapshot:
+
+```ts
+const image = renderer.exportImage({ type: 'image/png' })
+
+console.log(image.width, image.height, image.backgroundColor)
+```
+
+This exports the current viewport from the Canvas backing store. `width` and
+`height` are backing-pixel dimensions, `displayWidth` and `displayHeight` are
+CSS-pixel dimensions, and `pixelRatio` records the ratio used for the backing
+store. The background is the rendered snapshot theme background. Full-graph
+export is intentionally deferred until Graphora has a graph-fitting capture
+pipeline that can render offscreen without disturbing the live viewport.
+
 V0.1 edge, arrow, and label behavior:
 
 - straight edges render as one Canvas line segment
@@ -56,6 +72,11 @@ Current limits:
 - `pick(point, snapshot?)` returns real node results for visible nodes and a
   typed `canvas` result when no node is hit. Edge distance picking is reserved
   for a later edge interaction slice.
+- `exportImage(options?)` is Canvas-only and exports the current viewport. It
+  fails if called before mount or before the first render. Supported requested
+  types are `image/png`, `image/jpeg`, and `image/webp`; browsers may fall back
+  to PNG for unsupported encoders, and the returned `type` reports the detected
+  data URL type.
 - resize scheduling, `ResizeObserver`, and animation-frame invalidation belong
   to `TASK-033`.
 - styling is limited to already-resolved snapshot fields. Broad style and theme

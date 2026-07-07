@@ -65,8 +65,30 @@ test.describe('vanilla browser examples', () => {
       'vanilla-interaction',
       'vanilla-custom-styles',
       'vanilla-clustering',
-      'vanilla-expand-collapse'
+      'vanilla-expand-collapse',
+      'vanilla-image-export'
     ])
+  })
+
+  test('image export example exports the current canvas viewport as a PNG data URL', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+
+    await page.goto('/vanilla/image-export/')
+
+    await expectNonBlankGraphCanvas(page)
+    await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
+
+    await page.getByRole('button', { name: 'Export PNG' }).click()
+
+    const status = page.locator('#export-status')
+    await expect(status).toContainText('image/png')
+    await expect(status).toContainText('#f7fbff')
+    await expect
+      .poll(() => status.evaluate((element) => element.dataset.imageUrl ?? ''))
+      .toMatch(/^data:image\/png;base64,/)
+    expect(runtimeErrors).toEqual([])
   })
 
   test('interaction example supports selecting and dragging a node', async ({

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Image Export Example</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <div>
+          <h1>Image Export</h1>
+          <span>Canvas viewport export with explicit output metadata</span>
+        </div>
+        <button id="export-image" type="button">Export PNG</button>
+      </div>
+      <div id="graph" aria-label="Exportable Graphora graph"></div>
+      <output id="export-status" aria-live="polite">Ready to export</output>
+    </main>
+  </body>
+</html>

@@ -13,10 +13,29 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   destroy?(): void
   resize(size: ViewportSize): void
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void
+  exportImage?(options?: GraphImageExportOptions): GraphImageExport
   pick(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
   ): PickResult<NodeData, EdgeData> | null
+}
+
+export type GraphImageExportType = 'image/png' | 'image/jpeg' | 'image/webp'
+
+export interface GraphImageExportOptions {
+  readonly type?: GraphImageExportType
+  readonly quality?: number
+}
+
+export interface GraphImageExport {
+  readonly dataUrl: string
+  readonly type: GraphImageExportType
+  readonly width: number
+  readonly height: number
+  readonly displayWidth: number
+  readonly displayHeight: number
+  readonly pixelRatio: number
+  readonly backgroundColor: string
 }
 
 export interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
@@ -153,6 +172,17 @@ export interface CanvasPickResult extends PickResultBase {
 
 export interface MissPickResult extends PickResultBase {
   readonly type: 'miss'
+}
+
+export function exportGraphImage(
+  renderer: Pick<GraphRenderer, 'exportImage'>,
+  options?: GraphImageExportOptions
+): GraphImageExport {
+  if (typeof renderer.exportImage !== 'function') {
+    throw new Error('Graph image export is not supported by this renderer.')
+  }
+
+  return renderer.exportImage(options)
 }
 
 export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
