@@ -1,6 +1,35 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('documentation adoption journey', () => {
+  test('explorer guide leads to an inspectable dependency', async ({
+    page
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto('/docs/guides/dependency-explorer.html')
+    await page.locator('.vp-doc a[href*="/react/explorer"]').first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Dependency explorer' })
+    ).toBeVisible()
+    await page.getByLabel('Find a component', { exact: true }).fill('orders')
+    await page
+      .locator('.component-list')
+      .getByRole('button', { name: /^Orders/ })
+      .click()
+    await page
+      .getByRole('button', {
+        name: 'Inspect connection to Payments',
+        exact: true
+      })
+      .click()
+    await expect(page.getByLabel('Selection details')).toContainText(
+      'Authorize a payment'
+    )
+    await expect(page.locator('canvas')).toBeVisible()
+    await page.screenshot({
+      path: testInfo.outputPath('dependency-explorer.png')
+    })
+  })
+
   test('opens rendered guides from the landing page and reaches a live example', async ({
     page
   }, testInfo) => {
