@@ -23,7 +23,7 @@ test.describe('Graphora landing page', () => {
       })
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Start building' })
+      page.getByRole('link', { name: 'Explore the demo' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toHaveAttribute(
       'data-ready',
@@ -51,7 +51,7 @@ test.describe('Graphora landing page', () => {
     await expect(page.getByRole('link', { name: 'Quickstart' })).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
     await expect(page.locator('#quickstart')).toContainText(
-      'pnpm add @graphora/core'
+      'repository access required'
     )
     await expect(page.locator('#examples-list')).toContainText(
       'React Basic Graph'

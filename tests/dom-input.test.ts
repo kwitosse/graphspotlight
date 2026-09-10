@@ -1,0 +1,100 @@
+import { describe, it, expect, vi } from 'vitest'
+import { attachGraphInput } from '@graphora/interactions'
+import {
+  createViewport,
+  DEFAULT_INTERACTION_RENDER_STATE,
+  type PickResult
+} from '@graphora/renderer'
+
+class Surface extends EventTarget {
+  style = { touchAction: 'pan-y' }
+  clientHeight = 300
+  capture: number | null = null
+  getBoundingClientRect() {
+    return { left: 0, top: 0 }
+  }
+  setPointerCapture(id: number) {
+    this.capture = id
+  }
+  hasPointerCapture(id: number) {
+    return this.capture === id
+  }
+  releasePointerCapture() {
+    this.capture = null
+  }
+}
+function setup() {
+  const surface = new Surface()
+  let viewport = createViewport({ width: 400, height: 300 })
+  let interaction = DEFAULT_INTERACTION_RENDER_STATE
+  const onClick = vi.fn()
+  const dispose = attachGraphInput(
+    surface as unknown as HTMLElement,
+    {
+      getViewport: () => viewport,
+      setViewport: (next) => {
+        viewport = next
+      },
+      getInteractionState: () => interaction,
+      setInteractionState: (next) => {
+        interaction = next
+      },
+      store: { updateNodePosition: vi.fn() }
+    },
+    {
+      pick: (): PickResult => ({
+        type: 'canvas',
+        screenPoint: { x: 0, y: 0 },
+        worldPoint: { x: 0, y: 0 }
+      })
+    },
+    { onClick }
+  )
+  const send = (type: string, props: Record<string, unknown> = {}) => {
+    const event = Object.assign(new Event(type, { cancelable: true }), {
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 100,
+      deltaY: 100,
+      deltaMode: 0,
+      ...props
+    })
+    surface.dispatchEvent(event)
+    return event
+  }
+  return { surface, send, dispose, onClick, viewport: () => viewport }
+}
+
+describe('DOM graph input lifecycle', () => {
+  it('pans without clicking, rejects secondary pointers and cancels capture', () => {
+    const input = setup()
+    input.send('pointerdown', { button: 2 })
+    expect(input.surface.capture).toBeNull()
+    input.send('pointerdown')
+    input.send('pointermove', { pointerId: 2, clientX: 180 })
+    expect(input.viewport().center.x).toBe(0)
+    input.send('pointermove', { clientX: 150 })
+    expect(input.viewport().center.x).toBe(-50)
+    input.send('pointercancel')
+    expect(input.surface.capture).toBeNull()
+    input.send('pointerup')
+    expect(input.onClick).not.toHaveBeenCalled()
+    input.dispose()
+  })
+
+  it('zooms with wheel ownership and removes every listener on disposal', () => {
+    const input = setup()
+    expect(input.send('wheel').defaultPrevented).toBe(true)
+    const zoom = input.viewport().zoom
+    expect(zoom).toBeLessThan(1)
+    input.dispose()
+    expect(input.surface.style.touchAction).toBe('pan-y')
+    expect(input.send('wheel').defaultPrevented).toBe(false)
+    input.send('pointerdown')
+    input.send('pointerup')
+    expect(input.viewport().zoom).toBe(zoom)
+    expect(input.onClick).not.toHaveBeenCalled()
+  })
+})

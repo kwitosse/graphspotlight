@@ -6,6 +6,11 @@ This folder is reserved for the implementation of Graphora, the new graph visual
 
 Implementation has begun. Check `../product/backlog/agent-task-board.md`, `../product/task-plans/`, and package READMEs before adding or changing source files.
 
+The demo is deployed on the existing VPS through GitHub Actions, Docker and
+Traefik. Before deployment work, read [the runbook](deploy/README.md) and
+[deployment status and lessons](../product/development/deployment-status-and-lessons.md).
+Use `pnpm site:build` for the complete artifact; do not publish only the gallery.
+
 For interaction work, also read `../research/final-reports/interaction-lessons-vis-network-yfiles.md` before changing picking, hover, click, pan/zoom, dragging, selection, context menu, tooltip, or keyboard behavior.
 
 ## Architecture Direction

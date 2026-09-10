@@ -1,26 +1,10 @@
 import { createGraphEngine } from '@graphora/engine'
 import {
-  applyNodeDragPosition,
-  clearSelection,
-  clickEventFromPick,
+  attachGraphInput,
   contextMenuEventFromPick,
-  createHoverState,
-  createSelectionState,
-  DEFAULT_NODE_DRAG_STATE,
-  dragToInteractionRenderState,
-  endNodeDrag,
-  isClickWithinDragThreshold,
-  selectionToInteractionRenderState,
-  startNodeDrag,
   tooltipEventFromPick,
-  toggleSelection,
-  updateHoverFromPick,
-  updateNodeDrag,
   type GraphContextMenuEvent,
-  type GraphTooltipEvent,
-  type HoverState,
-  type NodeDragState,
-  type SelectionState
+  type GraphTooltipEvent
 } from '@graphora/interactions'
 import { createCircularLayout } from '@graphora/layouts'
 import {
@@ -43,10 +27,6 @@ if (container === null || status === null) {
 void main()
 
 async function main(): Promise<void> {
-  let hover: HoverState = createHoverState()
-  let selection: SelectionState = createSelectionState()
-  let drag: NodeDragState = DEFAULT_NODE_DRAG_STATE
-
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({
     graph: {
@@ -99,67 +79,43 @@ async function main(): Promise<void> {
   await engine.runLayout({ fitToView: { padding: 56 } })
   exposeInteractionTestPoint(engine)
 
+  const disposeInput = attachGraphInput(container, engine, renderer, {
+    onClick(pick) {
+      status.textContent =
+        pick?.type === 'node'
+          ? `Selected ${String(pick.nodeId)}`
+          : pick?.type === 'edge'
+            ? `Selected edge ${String(pick.edgeId)}`
+            : 'Selection cleared'
+    },
+    onDragEnd() {
+      status.textContent = 'Node position updated'
+    }
+  })
+  window.addEventListener(
+    'pagehide',
+    () => {
+      disposeInput()
+      engine.destroy()
+    },
+    { once: true }
+  )
   container.addEventListener('pointermove', (event) => {
-    const point = screenPointFromEvent(event)
-
-    if (drag.draggingNodeId !== null) {
+    if (event.buttons) {
       hideTooltip()
-      drag = updateNodeDrag(drag, {
-        pointerId: event.pointerId,
-        screenPoint: point,
-        viewport: engine.getViewport()
-      }).state
-      applyNodeDragPosition(engine.store, drag)
-      syncInteraction()
       return
     }
-
-    const pick = renderer.pick(point)
-    const update = updateHoverFromPick(hover, pick)
-    hover = update.state
     showTooltip(
-      tooltipEventFromPick(pick, engine.getViewport(), {
-        trigger: 'hover',
-        showDelayMs: 120,
-        hideDelayMs: 80
-      })
+      tooltipEventFromPick(
+        renderer.pick(screenPointFromEvent(event)),
+        engine.getViewport()
+      )
     )
-
-    if (update.changed) {
-      syncInteraction()
-    }
   })
-
-  container.addEventListener('pointerleave', () => {
-    hover = createHoverState()
+  container.addEventListener('pointerleave', hideTooltip)
+  container.addEventListener('pointerdown', () => {
     hideTooltip()
-    syncInteraction()
-  })
-
-  container.addEventListener('pointerdown', (event) => {
     hideContextMenu()
-    hideTooltip()
-
-    if (event.button !== 0) {
-      return
-    }
-
-    const point = screenPointFromEvent(event)
-    const pick = renderer.pick(point)
-
-    if (pick?.type !== 'node') {
-      return
-    }
-
-    drag = startNodeDrag({
-      nodeId: pick.nodeId,
-      pointerId: event.pointerId,
-      screenPoint: point,
-      nodePosition: pick.node.position,
-      viewport: engine.getViewport()
-    }).state
-    container.setPointerCapture(event.pointerId)
-    syncInteraction()
   })
 
   container.addEventListener('contextmenu', (event) => {
@@ -179,47 +135,6 @@ async function main(): Promise<void> {
 
     showContextMenu(menu)
   })
-
-  container.addEventListener('pointerup', (event) => {
-    if (event.button !== 0) {
-      return
-    }
-
-    const point = screenPointFromEvent(event)
-    const startPoint = drag.startScreenPoint
-    const wasClick =
-      startPoint === null || isClickWithinDragThreshold(startPoint, point)
-    const pick = renderer.pick(point)
-    const click = clickEventFromPick(pick, engine.getViewport())
-
-    drag = endNodeDrag(drag, { pointerId: event.pointerId }).state
-
-    if (wasClick && click?.type === 'node:clicked') {
-      selection = toggleSelection(selection, {
-        type: 'node',
-        nodeId: click.nodeId
-      }).state
-      status.textContent = `Selected ${String(click.nodeId)}`
-    } else if (wasClick && click?.type === 'canvas:clicked') {
-      selection = clearSelection(selection).state
-      status.textContent = 'Selection cleared'
-    } else if (!wasClick) {
-      status.textContent = 'Node position updated'
-    }
-
-    syncInteraction()
-  })
-
-  function syncInteraction(): void {
-    engine.setInteractionState({
-      ...dragToInteractionRenderState(
-        drag,
-        selectionToInteractionRenderState(selection)
-      ),
-      hoveredNodeId: hover.hoveredNodeId,
-      hoveredEdgeId: hover.hoveredEdgeId
-    })
-  }
 
   function createContextMenu(): HTMLDivElement {
     const element = document.createElement('div')

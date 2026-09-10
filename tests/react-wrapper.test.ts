@@ -171,6 +171,8 @@ function testContainer(): HTMLDivElement {
       width: 640,
       height: 480
     }),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
     setPointerCapture: vi.fn(),
     releasePointerCapture: vi.fn()
   } as unknown as HTMLDivElement
@@ -184,6 +186,8 @@ function pointerEvent(
     clientX: point.x,
     clientY: point.y,
     pointerId: 1,
+    button: 0,
+    isPrimary: true,
     currentTarget,
     nativeEvent: {} as PointerEvent,
     preventDefault: vi.fn()
