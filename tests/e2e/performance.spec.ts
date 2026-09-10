@@ -7,7 +7,7 @@ test('performance example runs force layout in a real browser Worker', async ({
   const workerUrls: string[] = []
   page.on('worker', (worker) => workerUrls.push(worker.url()))
   await page.goto(
-    '/performance/medium-graph/?nodes=180&density=1.8&iterations=20'
+    '/performance/medium-graph/?nodes=180&density=1.8&shape=dense-hubs&seed=17&iterations=20'
   )
   const graph = page.locator('#graph')
 
@@ -18,8 +18,12 @@ test('performance example runs force layout in a real browser Worker', async ({
       nodeCount: 180,
       edgeCount: 324,
       density: 1.8,
+      shape: 'dense-hubs',
+      fixtureSeed: 17,
+      hubCount: 2,
+      maximumDegree: expect.any(Number),
       iterations: 20,
-      seed: 82
+      layoutSeed: 82
     },
     layoutMode: 'worker',
     measurements: {
@@ -32,13 +36,28 @@ test('performance example runs force layout in a real browser Worker', async ({
   expect(workerUrls).toHaveLength(1)
   expect(workerUrls[0]).toContain('force-worker')
 
-  await page.getByRole('button', { name: 'Select benchmark node' }).click()
+  await page.getByRole('button', { name: 'Run interaction workload' }).click()
   await expect(graph).toHaveAttribute('data-interaction-ready', 'true')
-  expect(
-    await page.evaluate(
-      () => window.__GRAPHORA_PERFORMANCE__?.measurements.interactionMs
-    )
-  ).toEqual(expect.any(Number))
+  const workloadEvidence = await page.evaluate(
+    () => window.__GRAPHORA_PERFORMANCE__
+  )
+  expect(workloadEvidence?.workload).toMatchObject({
+    pickingIterations: 5,
+    highlightedNodeCount: expect.any(Number),
+    highlightedEdgeCount: expect.any(Number)
+  })
+  for (const metric of [
+    'panRenderBoundaryMs',
+    'zoomRenderBoundaryMs',
+    'nodeHitPickingMs',
+    'fullSceneMissPickingMs',
+    'highlightDerivationMs',
+    'highlightRenderBoundaryMs'
+  ] as const) {
+    const value = workloadEvidence?.measurements[metric]
+    expect(value).toEqual(expect.any(Number))
+    expect(value).toBeGreaterThanOrEqual(0)
+  }
   expect(errors).toEqual([])
 })
 

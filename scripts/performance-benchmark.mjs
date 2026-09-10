@@ -36,20 +36,28 @@ try {
   const browser = await chromium.launch({ headless: true })
   try {
     const browserVersion = browser.version()
-    const scenarios = options.nodes.flatMap((nodeCount) =>
-      options.densities.map((density) => ({ nodeCount, density }))
+    const scenarios = options.shapes.flatMap((shape) =>
+      options.nodes.flatMap((nodeCount) =>
+        options.densities.map((density) => ({ shape, nodeCount, density }))
+      )
     )
     const environment = {
-      command: 'pnpm perf:manual',
+      command: formatCommand(process.argv.slice(2)),
       node: process.version,
       browser: `Chromium ${browserVersion}`,
       os: `${os.platform()} ${os.release()}`,
       architecture: os.arch(),
       cpu: os.cpus()[0]?.model ?? 'unknown',
+      viewport: { width: 1280, height: 800 },
+      headless: true,
       runs: options.runs,
       sourceRevision: execFileSync('git', ['rev-parse', 'HEAD'], {
         encoding: 'utf8'
-      }).trim()
+      }).trim(),
+      sourceDirty:
+        execFileSync('git', ['status', '--porcelain'], {
+          encoding: 'utf8'
+        }).trim().length > 0
     }
 
     for (const scenario of scenarios) {
@@ -66,6 +74,8 @@ try {
         const url = new URL('/performance/medium-graph/', baseUrl)
         url.searchParams.set('nodes', String(scenario.nodeCount))
         url.searchParams.set('density', String(scenario.density))
+        url.searchParams.set('shape', scenario.shape)
+        url.searchParams.set('seed', String(options.seed))
         url.searchParams.set('layout', options.layout)
         await page.goto(url.toString(), {
           waitUntil: 'domcontentloaded',
@@ -75,7 +85,7 @@ try {
           .locator('#graph[data-ready="true"]')
           .waitFor({ timeout: 120_000 })
         await page
-          .getByRole('button', { name: 'Select benchmark node' })
+          .getByRole('button', { name: 'Run interaction workload' })
           .click()
         await page.locator('#graph[data-interaction-ready="true"]').waitFor()
         const evidence = await page.evaluate(
@@ -94,6 +104,7 @@ try {
           environment,
           fixture: samples[0].fixture,
           layoutMode: options.layout === 'main' ? 'main-thread' : 'worker',
+          workload: samples[0].workload,
           statistics: summarizeSamples(
             samples.map((sample) => sample.measurements)
           )
@@ -122,6 +133,12 @@ function parseArguments(args) {
     runs: values.has('--runs')
       ? positiveInteger(values.get('--runs'), '--runs')
       : 3,
+    shapes: values.has('--shape')
+      ? [fixtureShape(values.get('--shape'))]
+      : ['clustered', 'dense-hubs'],
+    seed: values.has('--seed')
+      ? nonnegativeInteger(values.get('--seed'), '--seed')
+      : 20260910,
     layout: values.get('--layout') === 'main' ? 'main' : 'worker'
   }
 }
@@ -138,6 +155,23 @@ function positiveNumber(value, name) {
   if (!Number.isFinite(parsed) || parsed <= 0)
     throw new Error(`${name} must be positive.`)
   return parsed
+}
+
+function nonnegativeInteger(value, name) {
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed < 0)
+    throw new Error(`${name} must be a nonnegative integer.`)
+  return parsed
+}
+
+function fixtureShape(value) {
+  if (value !== 'clustered' && value !== 'dense-hubs')
+    throw new Error('--shape must be clustered or dense-hubs.')
+  return value
+}
+
+function formatCommand(args) {
+  return ['pnpm perf:manual', ...args].join(' ')
 }
 
 function summarizeSamples(samples) {
