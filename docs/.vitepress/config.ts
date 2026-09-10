@@ -31,8 +31,7 @@ export default defineConfig({
       { text: 'Getting started', link: '/getting-started/' },
       { text: 'Guides', link: '/guides/layouts.html' },
       { text: 'Examples', link: '/examples/' },
-      { text: 'API', link: '/api/reference/index.html' },
-      { text: 'Product demo', link: '/../gallery/' }
+      { text: 'API', link: '/api/reference/index.html' }
     ],
     sidebar: [
       {

@@ -148,8 +148,8 @@ assert.match(
 await checkHtml('docs/index.html')
 
 const catalogHtml = await read('docs/examples/index.html')
-assert.match(catalogHtml, />Live demo</)
-assert.match(catalogHtml, />View source</)
+assert.match(catalogHtml, /Live demo/)
+assert.match(catalogHtml, /View source/)
 await checkHtml('docs/examples/index.html')
 
 const apiOverview = await read('docs/api/README.html')

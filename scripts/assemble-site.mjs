@@ -36,6 +36,7 @@ for (const example of manifest.examples) {
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
+  await writeSourceViewer(destination)
 }
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeFile(
@@ -69,4 +70,26 @@ async function copyLegacyMarkdown(directory, relative = '') {
       await cp(source, destination)
     }
   }
+}
+
+async function writeSourceViewer(sourcePath) {
+  const source = await readFile(sourcePath, 'utf8')
+  const escaped = source
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+  const title = path.basename(sourcePath)
+  await writeFile(
+    `${sourcePath}.html`,
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      `<title>${title} — Graphora source</title>` +
+      '<style>body{margin:0;background:#f4f4f1;color:#0c0c09}' +
+      'pre{box-sizing:border-box;min-width:max-content;margin:0;padding:24px;' +
+      'font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}' +
+      '</style></head><body>' +
+      `<pre><code>${escaped}</code></pre></body></html>\n`
+  )
 }

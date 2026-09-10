@@ -74,6 +74,30 @@
   border-radius: 8px !important;
 }
 
+.product-demo-link {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  border: 1px solid var(--vp-c-text-1);
+  border-radius: 7px;
+  margin-left: 12px;
+  padding: 0 12px;
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.product-demo-link:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.product-demo-link-mobile {
+  display: none;
+  margin: 16px 24px;
+}
+
 .vp-doc :is(h1, h2, h3) {
   letter-spacing: -0.025em;
 }
@@ -197,5 +221,13 @@
 
   .example-catalog {
     gap: 40px;
+  }
+
+  .product-demo-link:not(.product-demo-link-mobile) {
+    display: none;
+  }
+
+  .product-demo-link-mobile {
+    display: inline-flex;
   }
 }
