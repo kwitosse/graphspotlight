@@ -3,6 +3,7 @@ import {
   createCollapseState,
   createCollapsedGraph,
   createGraphEngine,
+  createGraphPositionMemory,
   toggleCollapsedGroup,
   type CollapseState
 } from '@graphora/engine'
@@ -48,6 +49,7 @@ const source = createGraphStore<ProductNodeData>({
 let collapseState: CollapseState = createCollapseState({
   collapsedGroupIds: ['backend']
 })
+const positionMemory = createGraphPositionMemory()
 
 void main()
 
@@ -81,8 +83,9 @@ async function main(): Promise<void> {
       }
 
       collapseState = toggleCollapsedGroup(collapseState, groupId)
-      engine.loadGraph(visibleGraph())
-      void layoutAndReport(engine)
+      positionMemory.capture(engine.snapshot())
+      engine.loadGraph(positionMemory.prepare(visibleGraph()))
+      report(engine)
     })
   }
 }
@@ -119,7 +122,16 @@ async function layoutAndReport(
   engine: ReturnType<typeof createGraphEngine<ProductNodeData>>
 ): Promise<void> {
   await engine.runLayout({ fitToView: { padding: 64 } })
+  positionMemory.capture(engine.snapshot())
+  report(engine)
+}
 
+function report(
+  engine: ReturnType<typeof createGraphEngine<ProductNodeData>>
+): void {
   const visible = engine.snapshot()
-  status.textContent = `${source.snapshot().nodes.length} source nodes -> ${visible.nodes.length} visible nodes`
+  status.textContent = `${source.snapshot().nodes.length} source nodes -> ${visible.nodes.length} visible nodes · positions preserved`
+  container.dataset.positions = JSON.stringify(
+    Object.fromEntries(visible.nodes.map((node) => [node.key, node.position]))
+  )
 }

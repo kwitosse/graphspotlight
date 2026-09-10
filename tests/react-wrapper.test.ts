@@ -13,6 +13,7 @@ import type {
   PickResult,
   RenderSnapshot
 } from '@graphora/renderer'
+import type { GraphLayout } from '@graphora/layouts'
 
 interface TestNodeData {
   readonly label: string
@@ -67,6 +68,146 @@ describe('Graph React wrapper', () => {
     expect(mounted.ready().getEngine()?.snapshot().nodes).toMatchObject([
       { id: 'next' }
     ])
+  })
+
+  it('preserves dragged positions, hidden nodes, and viewport across graph updates', async () => {
+    const graph = {
+      nodes: [
+        { id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } },
+        { id: 'b', data: { label: 'Beta' }, position: { x: 40, y: 20 } }
+      ],
+      edges: [{ source: 'a', target: 'b' }]
+    }
+    const mounted = await mountGraph({ graph, graphUpdatePolicy: 'preserve' })
+    const api = mounted.ready()
+
+    vi.mocked(mounted.renderer.pick).mockReturnValue(nodePick({ x: 0, y: 0 }))
+    await act(async () => {
+      const div = mounted.root.root.findByType('div')
+      div.props.onPointerDown(pointerEvent(mounted.container, { x: 0, y: 0 }))
+      div.props.onPointerMove(pointerEvent(mounted.container, { x: 75, y: 90 }))
+      div.props.onPointerUp(pointerEvent(mounted.container, { x: 75, y: 90 }))
+    })
+    api.setViewport({ center: { x: 125, y: -40 }, zoom: 1.75 })
+
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: { nodes: [{ id: 'a', data: { label: 'Alpha' } }] },
+          graphUpdatePolicy: 'preserve',
+          rendererFactory: mounted.rendererFactory
+        })
+      )
+    })
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: {
+            nodes: [
+              { id: 'a', data: { label: 'Alpha' } },
+              { id: 'b', data: { label: 'Beta' } }
+            ],
+            edges: [{ source: 'a', target: 'b' }]
+          },
+          graphUpdatePolicy: 'preserve',
+          rendererFactory: mounted.rendererFactory
+        })
+      )
+    })
+
+    expect(api.getEngine()!.snapshot().nodes).toMatchObject([
+      { id: 'a', position: { x: 75, y: 90 } },
+      { id: 'b', position: { x: 40, y: 20 } }
+    ])
+    expect(api.getViewport()).toMatchObject({
+      center: { x: 125, y: -40 },
+      zoom: 1.75
+    })
+  })
+
+  it('keeps a controlled viewport authoritative during runtime recreation', async () => {
+    const viewport = { center: { x: 20, y: 30 }, zoom: 1.4 }
+    const graph = {
+      nodes: [{ id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }]
+    }
+    const mounted = await mountGraph({
+      graph,
+      graphUpdatePolicy: 'preserve',
+      viewport
+    })
+    mounted.ready().setViewport({ center: { x: 900, y: 800 }, zoom: 3 })
+
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          graphUpdatePolicy: 'preserve',
+          viewport,
+          theme: { backgroundColor: '#f8fafc' },
+          rendererFactory: mounted.rendererFactory
+        })
+      )
+    })
+
+    expect(mounted.ready().getViewport()).toMatchObject(viewport)
+  })
+
+  it('keeps controlled positions authoritative and explicit relayout available', async () => {
+    const layout: GraphLayout<TestNodeData> = {
+      run: vi.fn(async (input) => ({
+        positions: input.nodes.map((node) => ({
+          id: node.id,
+          key: node.key,
+          position: { x: 200 + node.index, y: 300 }
+        })),
+        bounds: {
+          minX: 200,
+          minY: 300,
+          maxX: 200,
+          maxY: 300,
+          width: 0,
+          height: 0
+        }
+      }))
+    }
+    const mounted = await mountGraph({
+      graphUpdatePolicy: 'preserve',
+      layout
+    })
+    expect(layout.run).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: {
+            nodes: [
+              {
+                id: 'a',
+                data: { label: 'Alpha' },
+                position: { x: 9, y: 8 }
+              }
+            ]
+          },
+          graphUpdatePolicy: 'preserve',
+          layout,
+          rendererFactory: mounted.rendererFactory
+        })
+      )
+    })
+
+    expect(layout.run).toHaveBeenCalledTimes(1)
+    expect(mounted.ready().getEngine()!.snapshot().nodes[0].position).toEqual({
+      x: 9,
+      y: 8
+    })
+    await act(async () => {
+      await mounted.ready().runLayout()
+    })
+    expect(layout.run).toHaveBeenCalledTimes(2)
+    expect(mounted.ready().getEngine()!.snapshot().nodes[0].position).toEqual({
+      x: 200,
+      y: 300
+    })
   })
 
   it('maps pointer clicks to node callbacks and uncontrolled selection', async () => {

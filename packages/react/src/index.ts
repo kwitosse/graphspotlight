@@ -10,10 +10,12 @@ import {
 } from '@graphora/core'
 import {
   createGraphEngine,
+  createGraphPositionMemory,
   enginePackageName,
   type GraphEngine,
   type GraphEngineLayoutOptions,
-  type GraphEngineLayoutRun
+  type GraphEngineLayoutRun,
+  type GraphPositionMemory
 } from '@graphora/engine'
 import {
   applyNodeDragPosition,
@@ -95,6 +97,7 @@ export interface GraphInteractionOptions {
 export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
 export type GraphHoverTarget = HoverTarget
+export type GraphUpdatePolicy = 'relayout' | 'preserve'
 
 export interface GraphNodeClickEvent<
   NodeData = unknown
@@ -130,6 +133,7 @@ export interface GraphPointerEventBase {
 
 export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly graph: RawGraph<NodeData, EdgeData>
+  readonly graphUpdatePolicy?: GraphUpdatePolicy
   readonly layout?: GraphLayout<NodeData, EdgeData>
   readonly layoutOptions?: GraphEngineLayoutOptions
   readonly fitToViewOnLayout?: boolean | FitBoundsOptions
@@ -167,6 +171,7 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
+  clearPositionMemory(): void
   render(): void
   getSelection(): GraphSelectionState
   setSelection(selection: GraphSelectionInput): GraphSelectionState
@@ -181,6 +186,7 @@ export type GraphComponent = <NodeData = unknown, EdgeData = unknown>(
 interface Runtime<NodeData, EdgeData> {
   readonly engine: GraphEngine<NodeData, EdgeData>
   readonly renderer: GraphRenderer<NodeData, EdgeData>
+  readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
   drag: NodeDragState
@@ -215,6 +221,15 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const runtimeRef = React.useRef<Runtime<NodeData, EdgeData> | null>(null)
   const latestPropsRef = React.useRef(props)
   const lastGraphRef = React.useRef<RawGraph<NodeData, EdgeData> | null>(null)
+  const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
+  const preservedViewportRef = React.useRef<ViewportState | null>(null)
+  const previousLayoutRef = React.useRef<
+    GraphLayout<NodeData, EdgeData> | undefined
+  >(undefined)
+
+  if (positionMemoryRef.current === null) {
+    positionMemoryRef.current = createGraphPositionMemory()
+  }
 
   latestPropsRef.current = props
 
@@ -243,11 +258,21 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       props.selection ?? props.defaultSelection
     )
     const renderer = props.rendererFactory?.() ?? new CanvasGraphRenderer()
+    const positionMemory = positionMemoryRef.current!
+    const preserveUpdates = props.graphUpdatePolicy === 'preserve'
+    const initialGraph = preserveUpdates
+      ? positionMemory.prepare(props.graph)
+      : props.graph
     const engine = createGraphEngine({
-      graph: props.graph,
+      graph: initialGraph,
       renderer,
       layout: props.layout,
-      viewport: createViewport(props.defaultViewport ?? props.viewport),
+      viewport:
+        props.viewport !== undefined
+          ? createViewport(props.viewport)
+          : preserveUpdates && preservedViewportRef.current !== null
+            ? preservedViewportRef.current
+            : createViewport(props.defaultViewport),
       theme: props.theme,
       interaction: highlightToInteractionRenderState(
         createHighlightState(props.highlight),
@@ -258,6 +283,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const runtime: Runtime<NodeData, EdgeData> = {
       engine,
       renderer,
+      positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
       drag: defaultNodeDragState(),
@@ -278,12 +304,20 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       latestPropsRef.current.onReady?.(
         createGraphRef(runtimeRef, latestPropsRef)
       )
-      void runLayoutForProps(runtime, latestPropsRef.current)
+      const layoutChanged = previousLayoutRef.current !== props.layout
+      previousLayoutRef.current = props.layout
+      if (!preserveUpdates || layoutChanged) {
+        void runLayoutForProps(runtime, latestPropsRef.current)
+      }
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
 
     return () => {
+      if (latestPropsRef.current.graphUpdatePolicy === 'preserve') {
+        positionMemory.capture(runtime.engine.snapshot())
+        preservedViewportRef.current = runtime.engine.getViewport()
+      }
       graphCleanup()
       runtime.engine.destroy()
       runtimeRef.current = null
@@ -306,8 +340,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     lastGraphRef.current = props.graph
 
     try {
-      runtime.engine.loadGraph(props.graph)
-      void runLayoutForProps(runtime, latestPropsRef.current)
+      if (props.graphUpdatePolicy === 'preserve') {
+        runtime.positionMemory.capture(runtime.engine.snapshot())
+        runtime.engine.loadGraph(runtime.positionMemory.prepare(props.graph))
+      } else {
+        runtime.engine.loadGraph(props.graph)
+        void runLayoutForProps(runtime, latestPropsRef.current)
+      }
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
@@ -630,9 +669,15 @@ function createGraphRef<NodeData, EdgeData>(
       return viewport
     },
     runLayout(options) {
-      return (
-        runtimeRef.current?.engine.runLayout(options) ?? Promise.resolve(null)
-      )
+      const runtime = runtimeRef.current
+      if (runtime === null) return Promise.resolve(null)
+      return runtime.engine.runLayout(options).then((result) => {
+        runtime.positionMemory.capture(runtime.engine.snapshot())
+        return result
+      })
+    },
+    clearPositionMemory() {
+      runtimeRef.current?.positionMemory.clear()
     },
     render() {
       runtimeRef.current?.engine.render()
@@ -683,6 +728,7 @@ async function runLayoutForProps<NodeData, EdgeData>(
 
   try {
     await runtime.engine.runLayout(layoutOptionsForProps(props))
+    runtime.positionMemory.capture(runtime.engine.snapshot())
   } catch (error) {
     handleError(error, props)
   }

@@ -91,6 +91,35 @@ test.describe('vanilla browser examples', () => {
     expect(runtimeErrors).toEqual([])
   })
 
+  test('expand collapse restores members without moving surrounding nodes', async ({
+    page
+  }) => {
+    await page.goto('/vanilla/expand-collapse/')
+    const graph = page.locator('#graph')
+    const positions = () =>
+      graph.evaluate(
+        (element) =>
+          JSON.parse(element.dataset.positions ?? '{}') as Record<
+            string,
+            { x: number; y: number }
+          >
+      )
+    const collapsed = await positions()
+
+    await page.getByRole('button', { name: 'Backend', exact: true }).click()
+    const expanded = await positions()
+    expect(expanded.app).toEqual(collapsed.app)
+    expect(expanded.panel).toEqual(collapsed.panel)
+    expect(expanded.docs).toEqual(collapsed.docs)
+
+    await page.getByRole('button', { name: 'Backend', exact: true }).click()
+    await page.getByRole('button', { name: 'Backend', exact: true }).click()
+    const restored = await positions()
+    expect(restored.gateway).toEqual(expanded.gateway)
+    expect(restored.jobs).toEqual(expanded.jobs)
+    expect(restored.cache).toEqual(expanded.cache)
+  })
+
   test('interaction example supports selecting and dragging a node', async ({
     page
   }) => {

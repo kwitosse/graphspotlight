@@ -76,6 +76,11 @@ export type {
   CollapseStateInput,
   CollapsedGraphOptions
 } from './collapse.js'
+export { createGraphPositionMemory } from './position-memory.js'
+export type {
+  GraphPositionMemory,
+  GraphPositionMemoryOptions
+} from './position-memory.js'
 export {
   GRAPHORA_CLUSTER_ATTRIBUTE,
   createClusteredGraph

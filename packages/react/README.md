@@ -51,6 +51,21 @@ export function BasicGraph() {
 
 Real React examples and callback docs are tracked separately in `TASK-062`.
 
+For filtered or otherwise derived graph props, opt into spatial-memory updates:
+
+```tsx
+<Graph graph={visibleGraph} layout={layout} graphUpdatePolicy="preserve" />
+```
+
+With `preserve`, graph prop changes retain positions by normalized node ID and
+leave the viewport unchanged. Incoming finite `node.position` values remain
+authoritative. Newly seen nodes receive deterministic positions near known
+neighbors. The cache lives only for the mounted component instance and survives
+renderer recreation; call `ref.current?.clearPositionMemory()` to clear it.
+Changing the `layout` prop or calling `runLayout()` remains an explicit relayout,
+and controlled `viewport` props remain authoritative. Omitting the policy keeps
+the existing `relayout` behavior for graph prop changes.
+
 ## Boundary Guardrails
 
 React must stay an adapter over the engine. Do not implement graph

@@ -131,6 +131,27 @@ public engine, renderer, layout, and interaction APIs.
 Dedicated renderer, layout, interaction, viewport, and React work should extend
 their own packages rather than expanding this package into an application SDK.
 
+## Stable Visible Graph Updates
+
+`createGraphPositionMemory()` preserves finite coordinates across filtering and
+expand/collapse visibility changes without mutating source graph input. Capture
+the current runtime snapshot before loading a newly derived graph, then prepare
+that graph before passing it to the engine:
+
+```ts
+const positions = createGraphPositionMemory()
+
+positions.capture(engine.snapshot())
+engine.loadGraph(positions.prepare(nextVisibleGraph))
+```
+
+Incoming finite `node.position` values are authoritative.
+Otherwise the helper restores the last position for the normalized node ID.
+Never-seen nodes are placed deterministically near visible neighbors, near the
+last collapsed group that represented them, or in a stable fallback spiral.
+Hidden positions remain in this helper instance until `clear()`; they are not
+persisted globally.
+
 ## Clustering Helper
 
 `createClusteredGraph(snapshot, options)` derives a clustered visible graph from

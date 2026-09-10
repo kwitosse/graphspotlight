@@ -170,6 +170,48 @@ test('mobile controls and keyboard component selection remain usable', async ({
   ).toHaveValue('')
 })
 
+test('dragged nodes and camera survive filtering until an explicit reset', async ({
+  page
+}) => {
+  await openExplorer(page)
+  const canvas = page.locator('canvas')
+  const beforeGrid = await canvas.evaluate((element: HTMLCanvasElement) =>
+    element.toDataURL()
+  )
+  await page.getByLabel('Layout', { exact: true }).selectOption('grid')
+  await expect
+    .poll(() =>
+      canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+    )
+    .not.toBe(beforeGrid)
+  await page.getByRole('button', { name: 'Fit graph', exact: true }).click()
+  const box = (await canvas.boundingBox())!
+  const zoomText = await page.getByLabel('Zoom level').textContent()
+  const zoom = Number(zoomText!.replace('%', '')) / 100
+  const start = {
+    x: box.x + box.width / 2 - 232.5 * zoom,
+    y: box.y + box.height / 2 - 120 * zoom
+  }
+  const moved = { x: start.x + 70, y: start.y + 45 }
+
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(moved.x, moved.y, { steps: 4 })
+  await page.mouse.up()
+  await page.getByRole('checkbox', { name: 'Client', exact: true }).uncheck()
+  await expect(page.getByLabel('Zoom level')).toHaveText(zoomText!)
+  await page.getByRole('checkbox', { name: 'Client', exact: true }).check()
+  await expect(page.getByLabel('Zoom level')).toHaveText(zoomText!)
+
+  await page.mouse.click(moved.x, moved.y)
+  await expect(
+    page.getByRole('heading', { name: 'Storefront', exact: true })
+  ).toBeVisible()
+
+  await page.getByRole('button', { name: 'Reset view', exact: true }).click()
+  await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('force')
+})
+
 test('traces paths, reports filtered and missing paths, and highlights neighborhoods', async ({
   page
 }, testInfo) => {

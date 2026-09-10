@@ -129,14 +129,6 @@ function App(): React.ReactElement {
       )
     }
   }, [graph, highlightResult])
-  React.useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      api.current?.fitToView(fitOptions)
-      setZoom(api.current?.getViewport()?.zoom ?? 1)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [graph, layout])
-
   const inspectNode = (id: string | number, focus = false) => {
     setSelected({ kind: 'node', id: String(id) })
     if (focus) {
@@ -149,6 +141,7 @@ function App(): React.ReactElement {
   }
   const fit = () => api.current?.fitToView(fitOptions)
   const reset = () => {
+    api.current?.clearPositionMemory()
     setQuery('')
     setTypes(kinds)
     setSelected(null)
@@ -156,7 +149,16 @@ function App(): React.ReactElement {
     setPathEndpoints(initialPath)
     setHighlightResult(emptyExplorerHighlight())
     setError('')
-    fit()
+    requestAnimationFrame(() => {
+      void api.current
+        ?.runLayout({ fitToView: fitOptions })
+        .then(() => setZoom(api.current?.getViewport()?.zoom ?? 1))
+        .catch((cause: unknown) =>
+          setError(
+            cause instanceof Error ? cause.message : 'Unable to reset graph'
+          )
+        )
+    })
   }
   const changeZoom = (factor: number) => {
     const viewport = api.current?.getViewport()
@@ -366,6 +368,7 @@ function App(): React.ReactElement {
             <Graph<ComponentData, ConnectionData>
               ref={api}
               graph={graph}
+              graphUpdatePolicy="preserve"
               layout={layout}
               rendererFactory={rendererFactory}
               theme={theme}
