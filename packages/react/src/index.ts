@@ -21,11 +21,13 @@ import {
   clearHover,
   clearSelection,
   createHoverState,
+  createHighlightState,
   createSelectionState,
   dragToInteractionRenderState,
   endNodeDrag,
   endPan,
   hoverTargetFromPick,
+  highlightToInteractionRenderState,
   interactionsPackageName,
   isClickWithinDragThreshold,
   selectionToInteractionRenderState,
@@ -37,6 +39,7 @@ import {
   zoomViewportByWheel,
   type HoverState,
   type HoverTarget,
+  type HighlightStateInput,
   type NodeDragState,
   type PanState,
   type SelectionState,
@@ -132,6 +135,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly fitToViewOnLayout?: boolean | FitBoundsOptions
   readonly theme?: RenderThemeInput
   readonly interactionStyles?: InteractionStyleInput
+  readonly highlight?: HighlightStateInput
   readonly viewport?: ViewportPartial
   readonly defaultViewport?: ViewportPartial
   readonly selection?: GraphSelectionInput
@@ -245,7 +249,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       layout: props.layout,
       viewport: createViewport(props.defaultViewport ?? props.viewport),
       theme: props.theme,
-      interaction: selectionToInteractionRenderState(initialSelection),
+      interaction: highlightToInteractionRenderState(
+        createHighlightState(props.highlight),
+        selectionToInteractionRenderState(initialSelection)
+      ),
       interactionStyles: props.interactionStyles
     })
     const runtime: Runtime<NodeData, EdgeData> = {
@@ -330,6 +337,19 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     setRuntimeSelection(runtime, props.selection, latestPropsRef.current, false)
   }, [props.selection])
+
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+
+    if (runtime === null) return
+
+    runtime.engine.setInteractionState(
+      highlightToInteractionRenderState(
+        createHighlightState(props.highlight),
+        runtime.engine.getInteractionState()
+      )
+    )
+  }, [props.highlight])
 
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {

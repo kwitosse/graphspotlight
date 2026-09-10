@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { createGraphStore } from '@graphora/core'
 import {
   createCircularLayout,
   createForceLayout,
@@ -17,6 +18,11 @@ import {
   type ConnectionData
 } from './data'
 import './style.css'
+import {
+  createDirectedPathHighlight,
+  createDirectNeighborhoodHighlight,
+  emptyExplorerHighlight
+} from './highlighting'
 
 const theme = {
   backgroundColor: '#f4f4f1',
@@ -40,6 +46,7 @@ const rendererFactory = () =>
     labels: { mode: 'automatic', minZoom: 0.65, edgeMinZoom: 1.35 }
   })
 type Selected = { kind: 'node' | 'edge'; id: string } | null
+const initialPath = { source: 'storefront', target: 'postgres' }
 
 function App(): React.ReactElement {
   const api = React.useRef<GraphRef<ComponentData, ConnectionData> | null>(null)
@@ -49,6 +56,10 @@ function App(): React.ReactElement {
   const [selected, setSelected] = React.useState<Selected>(null)
   const [error, setError] = React.useState('')
   const [zoom, setZoom] = React.useState(1)
+  const [pathEndpoints, setPathEndpoints] = React.useState(initialPath)
+  const [highlightResult, setHighlightResult] = React.useState(
+    emptyExplorerHighlight()
+  )
   const layout = React.useMemo(
     () =>
       layoutName === 'circular'
@@ -108,6 +119,17 @@ function App(): React.ReactElement {
     if (selected && !selectedNode && !selectedEdge) setSelected(null)
   }, [selected, selectedNode, selectedEdge])
   React.useEffect(() => {
+    if (highlightResult.status === 'idle') return
+    const visibleIds = new Set(graph.nodes.map((node) => node.id))
+    if (highlightResult.nodeIds.some((id) => !visibleIds.has(id))) {
+      setHighlightResult(
+        emptyExplorerHighlight(
+          'The highlight was cleared because its components are filtered.'
+        )
+      )
+    }
+  }, [graph, highlightResult])
+  React.useEffect(() => {
     const frame = requestAnimationFrame(() => {
       api.current?.fitToView(fitOptions)
       setZoom(api.current?.getViewport()?.zoom ?? 1)
@@ -131,6 +153,8 @@ function App(): React.ReactElement {
     setTypes(kinds)
     setSelected(null)
     setLayoutName('force')
+    setPathEndpoints(initialPath)
+    setHighlightResult(emptyExplorerHighlight())
     setError('')
     fit()
   }
@@ -155,6 +179,25 @@ function App(): React.ReactElement {
           edge.source === selectedNode.id || edge.target === selectedNode.id
       )
     : []
+  const tracePath = () =>
+    setHighlightResult(
+      createDirectedPathHighlight(
+        createGraphStore(sourceGraph).snapshot(),
+        createGraphStore(graph).snapshot(),
+        pathEndpoints.source,
+        pathEndpoints.target
+      )
+    )
+  const highlightNeighborhood = () => {
+    if (selectedNode) {
+      setHighlightResult(
+        createDirectNeighborhoodHighlight(
+          createGraphStore(graph).snapshot(),
+          selectedNode.id
+        )
+      )
+    }
+  }
 
   return (
     <main className="explorer">
@@ -241,6 +284,52 @@ function App(): React.ReactElement {
                 <option value="grid">Grid</option>
               </select>
             </label>
+            <details className="path-tools">
+              <summary>Trace a path</summary>
+              <div className="path-tools-popover">
+                <label>
+                  From
+                  <select
+                    aria-label="Path source"
+                    value={pathEndpoints.source}
+                    onChange={(event) =>
+                      setPathEndpoints({
+                        ...pathEndpoints,
+                        source: event.target.value
+                      })
+                    }
+                  >
+                    {sourceGraph.nodes.map((node) => (
+                      <option key={node.id} value={String(node.id)}>
+                        {node.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  To
+                  <select
+                    aria-label="Path target"
+                    value={pathEndpoints.target}
+                    onChange={(event) =>
+                      setPathEndpoints({
+                        ...pathEndpoints,
+                        target: event.target.value
+                      })
+                    }
+                  >
+                    {sourceGraph.nodes.map((node) => (
+                      <option key={node.id} value={String(node.id)}>
+                        {node.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="primary" onClick={tracePath}>
+                  Show directed path
+                </button>
+              </div>
+            </details>
             <div className="view-controls">
               <button onClick={() => changeZoom(1.2)} aria-label="Zoom in">
                 +
@@ -281,6 +370,7 @@ function App(): React.ReactElement {
               rendererFactory={rendererFactory}
               theme={theme}
               interactionStyles={interactionStyles}
+              highlight={highlightResult.highlight}
               fitToViewOnLayout={fitOptions}
               className="graph-surface"
               ariaLabel="Commerce dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view."
@@ -318,6 +408,24 @@ function App(): React.ReactElement {
               Drag background to pan · Scroll to zoom · Click to inspect
             </span>
           </footer>
+          <div className="highlight-result" aria-live="polite">
+            <span>{highlightResult.message}</span>
+            {highlightResult.nodeIds.length > 0 && (
+              <ol aria-label="Highlighted component order">
+                {highlightResult.nodeIds.map((id) => (
+                  <li key={id}>{label(id)}</li>
+                ))}
+              </ol>
+            )}
+            {highlightResult.status !== 'idle' && (
+              <button
+                className="text-button"
+                onClick={() => setHighlightResult(emptyExplorerHighlight())}
+              >
+                Clear highlight
+              </button>
+            )}
+          </div>
           {error && (
             <p role="alert">
               {error} <button onClick={reset}>Reset view</button>
@@ -357,6 +465,9 @@ function App(): React.ReactElement {
               </dl>
               <button onClick={() => inspectNode(selectedNode.id, true)}>
                 Center component
+              </button>
+              <button onClick={highlightNeighborhood}>
+                Highlight direct relations
               </button>
               <h3>Direct connections</h3>
               <ul className="connection-list">

@@ -67,4 +67,13 @@ describe('analytics helpers', () => {
     ).toEqual(['d', 'c', 'b', 'a'])
     expect(shortestPath(graph.snapshot(), 'a', 'missing')).toBeNull()
   })
+
+  it('resolves mixed raw endpoint representations through canonical keys', () => {
+    const mixed = createGraphStore({
+      nodes: [{ id: 1 }, { id: 2 }],
+      edges: [{ id: 'edge', source: '1', target: '2', directed: true }]
+    }).snapshot()
+
+    expect(shortestPath(mixed, '1', 2)).toEqual([1, 2])
+  })
 })

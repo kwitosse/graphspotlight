@@ -41,6 +41,9 @@ export function createGraphAnalysisIndex<
   graph: GraphSnapshot<NodeData, EdgeData>
 ): GraphAnalysisIndex<NodeData, EdgeData> {
   const nodeById = new Map<GraphId, GraphNode<NodeData>>()
+  const nodeByKey = new Map(
+    graph.nodes.map((node) => [node.key, node] as const)
+  )
   const outgoing = new Map<GraphId, GraphId[]>()
   const incoming = new Map<GraphId, GraphId[]>()
   const incident = new Map<GraphId, GraphId[]>()
@@ -54,21 +57,23 @@ export function createGraphAnalysisIndex<
   }
 
   for (const edge of graph.edges) {
-    if (!nodeById.has(edge.source) || !nodeById.has(edge.target)) {
+    const source = nodeByKey.get(edge.sourceKey)
+    const target = nodeByKey.get(edge.targetKey)
+    if (!source || !target) {
       continue
     }
 
-    outgoing.get(edge.source)?.push(edge.target)
-    incoming.get(edge.target)?.push(edge.source)
-    incident.get(edge.source)?.push(edge.target)
+    outgoing.get(source.id)?.push(target.id)
+    incoming.get(target.id)?.push(source.id)
+    incident.get(source.id)?.push(target.id)
 
-    if (edge.source !== edge.target) {
-      incident.get(edge.target)?.push(edge.source)
+    if (source.key !== target.key) {
+      incident.get(target.id)?.push(source.id)
     }
 
     if (!edge.directed) {
-      outgoing.get(edge.target)?.push(edge.source)
-      incoming.get(edge.source)?.push(edge.target)
+      outgoing.get(target.id)?.push(source.id)
+      incoming.get(source.id)?.push(target.id)
     }
   }
 
@@ -87,14 +92,19 @@ export function createDegreeMetrics<NodeData = unknown, EdgeData = unknown>(
   graph: GraphSnapshot<NodeData, EdgeData>
 ): readonly DegreeMetrics[] {
   const metrics = new Map<GraphId, { inDegree: number; outDegree: number }>()
+  const nodeByKey = new Map(
+    graph.nodes.map((node) => [node.key, node] as const)
+  )
 
   for (const node of graph.nodes) {
     metrics.set(node.id, { inDegree: 0, outDegree: 0 })
   }
 
   for (const edge of graph.edges) {
-    const sourceMetrics = metrics.get(edge.source)
-    const targetMetrics = metrics.get(edge.target)
+    const sourceNode = nodeByKey.get(edge.sourceKey)
+    const targetNode = nodeByKey.get(edge.targetKey)
+    const sourceMetrics = sourceNode ? metrics.get(sourceNode.id) : undefined
+    const targetMetrics = targetNode ? metrics.get(targetNode.id) : undefined
 
     if (!sourceMetrics || !targetMetrics) {
       continue
@@ -147,14 +157,15 @@ export function breadthFirstTraversal<NodeData = unknown, EdgeData = unknown>(
   options: TraversalOptions = {}
 ): readonly GraphId[] {
   const index = createGraphAnalysisIndex(graph)
+  const startNode = index.nodes.find((node) => node.key === String(startNodeId))
 
-  if (!index.nodeById.has(startNodeId)) {
+  if (!startNode) {
     return []
   }
 
   return breadthFirstSearch(
     index,
-    startNodeId,
+    startNode.id,
     options.direction ?? 'out',
     new Set()
   )
@@ -167,18 +178,24 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
   options: TraversalOptions = {}
 ): readonly GraphId[] | null {
   const index = createGraphAnalysisIndex(graph)
+  const sourceNode = index.nodes.find(
+    (node) => node.key === String(sourceNodeId)
+  )
+  const targetNode = index.nodes.find(
+    (node) => node.key === String(targetNodeId)
+  )
 
-  if (!index.nodeById.has(sourceNodeId) || !index.nodeById.has(targetNodeId)) {
+  if (!sourceNode || !targetNode) {
     return null
   }
 
-  if (sourceNodeId === targetNodeId) {
-    return [sourceNodeId]
+  if (sourceNode.key === targetNode.key) {
+    return [sourceNode.id]
   }
 
   const direction = options.direction ?? 'out'
-  const queue: GraphId[] = [sourceNodeId]
-  const visited = new Set<GraphId>([sourceNodeId])
+  const queue: GraphId[] = [sourceNode.id]
+  const visited = new Set<GraphId>([sourceNode.id])
   const previous = new Map<GraphId, GraphId>()
 
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
@@ -196,8 +213,8 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
       visited.add(neighborId)
       previous.set(neighborId, currentId)
 
-      if (neighborId === targetNodeId) {
-        return buildPath(previous, sourceNodeId, targetNodeId)
+      if (String(neighborId) === targetNode.key) {
+        return buildPath(previous, sourceNode.id, targetNode.id)
       }
 
       queue.push(neighborId)

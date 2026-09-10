@@ -3,6 +3,7 @@ import {
   type GraphBounds,
   type GraphId,
   type GraphMutationResult,
+  type GraphSnapshot,
   type GraphStore,
   type PackageInfo,
   type Point
@@ -32,6 +33,121 @@ export const interactionsPackageDependencies = [
   corePackageName,
   rendererPackageName
 ] as const
+
+export type HighlightSource =
+  'hover' | 'focus' | 'selection' | 'programmatic' | null
+
+export interface HighlightState {
+  readonly highlightedNodeIds: readonly GraphId[]
+  readonly highlightedEdgeIds: readonly GraphId[]
+  readonly source: HighlightSource
+}
+
+export interface HighlightStateInput {
+  readonly highlightedNodeIds?: readonly GraphId[]
+  readonly highlightedEdgeIds?: readonly GraphId[]
+  readonly source?: HighlightSource
+}
+
+export type NeighborhoodHighlightMode =
+  'direct' | 'inbound' | 'outbound' | 'all'
+
+export interface NeighborhoodHighlightInput {
+  readonly nodeId: GraphId
+  readonly mode?: NeighborhoodHighlightMode
+  readonly source?: HighlightSource
+}
+
+export function createHighlightState(
+  input: HighlightStateInput = {}
+): HighlightState {
+  return freezeHighlightState({
+    highlightedNodeIds: uniqueHighlightIds(input.highlightedNodeIds),
+    highlightedEdgeIds: uniqueHighlightIds(input.highlightedEdgeIds),
+    source: input.source ?? null
+  })
+}
+
+export function replaceHighlight(
+  state: HighlightState,
+  input: HighlightStateInput
+): HighlightState {
+  void state
+  return createHighlightState(input)
+}
+
+export function clearHighlight(state?: HighlightState): HighlightState {
+  void state
+  return createHighlightState()
+}
+
+export function highlightExplicitTargets(
+  input: HighlightStateInput
+): HighlightState {
+  return createHighlightState(input)
+}
+
+export function highlightNeighborhood<NodeData = unknown, EdgeData = unknown>(
+  graph: GraphSnapshot<NodeData, EdgeData>,
+  input: NeighborhoodHighlightInput
+): HighlightState {
+  const node = graph.nodes.find(
+    (candidate) => candidate.key === String(input.nodeId)
+  )
+  if (!node) {
+    return createHighlightState({ source: input.source ?? 'programmatic' })
+  }
+
+  const mode = input.mode ?? 'direct'
+  const nodeIds: GraphId[] = [node.id]
+  const edgeIds: GraphId[] = []
+
+  for (const edge of graph.edges) {
+    const outbound = edge.sourceKey === node.key
+    const inbound = edge.targetKey === node.key
+    const include =
+      mode === 'direct' || mode === 'all'
+        ? outbound || inbound
+        : mode === 'outbound'
+          ? outbound || (!edge.directed && inbound)
+          : inbound || (!edge.directed && outbound)
+
+    if (!include) continue
+    edgeIds.push(edge.id)
+    const neighborKey = outbound ? edge.targetKey : edge.sourceKey
+    const neighbor = graph.nodes.find(
+      (candidate) => candidate.key === neighborKey
+    )
+    if (neighbor) nodeIds.push(neighbor.id)
+  }
+
+  return createHighlightState({
+    highlightedNodeIds: nodeIds,
+    highlightedEdgeIds: edgeIds,
+    source: input.source ?? 'programmatic'
+  })
+}
+
+export function highlightToInteractionRenderState(
+  highlight: HighlightState,
+  interaction: InteractionRenderState = DEFAULT_INTERACTION_RENDER_STATE
+): InteractionRenderState {
+  return {
+    ...interaction,
+    highlightedNodeIds: highlight.highlightedNodeIds,
+    highlightedEdgeIds: highlight.highlightedEdgeIds
+  }
+}
+
+function uniqueHighlightIds(
+  ids: readonly GraphId[] | undefined
+): readonly GraphId[] {
+  return Object.freeze([...new Set(ids ?? [])])
+}
+
+function freezeHighlightState(state: HighlightState): HighlightState {
+  return Object.freeze(state)
+}
 
 export type PanPointerId = string | number
 

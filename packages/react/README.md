@@ -15,6 +15,8 @@ It:
 - load raw graph input through engine APIs
 - pass layouts, theme input, and interaction styles through public engine and
   renderer contracts
+- apply a controlled `highlight` prop through a dedicated interaction update
+  without remounting the engine or replacing hover and selection state
 - wire React DOM events into public interaction helpers
 - expose callback props for graph events, viewport changes, selection, hover,
   clicks, and node drag

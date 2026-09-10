@@ -42,6 +42,8 @@ export interface InteractionItemStyleInput {
 }
 
 export interface InteractionStyleInput {
+  readonly dimmed?: InteractionItemStyleInput
+  readonly highlight?: InteractionItemStyleInput
   readonly hover?: InteractionItemStyleInput
   readonly focus?: InteractionItemStyleInput
   readonly selection?: InteractionItemStyleInput
@@ -49,6 +51,8 @@ export interface InteractionStyleInput {
 }
 
 export interface ResolvedInteractionStyleSet {
+  readonly dimmed: InteractionItemStyleInput
+  readonly highlight: InteractionItemStyleInput
   readonly hover: InteractionItemStyleInput
   readonly focus: InteractionItemStyleInput
   readonly selection: InteractionItemStyleInput
@@ -62,6 +66,8 @@ export interface InteractionRenderStateInput {
   readonly selectedEdgeIds?: readonly GraphId[]
   readonly focusedNodeId?: GraphId | null
   readonly focusedEdgeId?: GraphId | null
+  readonly highlightedNodeIds?: readonly GraphId[]
+  readonly highlightedEdgeIds?: readonly GraphId[]
   readonly draggingNodeId?: GraphId | null
 }
 
@@ -94,6 +100,16 @@ export interface ResolveLabelStyleInput {
 }
 
 const DEFAULT_INTERACTION_STYLES: ResolvedInteractionStyleSet = deepFreeze({
+  dimmed: {
+    node: { opacity: 0.2 },
+    edge: { opacity: 0.12 },
+    label: { fill: '#8a8a82' }
+  },
+  highlight: {
+    node: { stroke: '#0f766e', strokeWidth: 4, opacity: 1 },
+    edge: { stroke: '#0f766e', strokeWidth: 4, opacity: 1 },
+    label: { fill: '#134e4a', fontWeight: '700' }
+  },
   hover: {
     node: { stroke: '#0284c7', strokeWidth: 2 },
     edge: { stroke: '#0284c7', strokeWidth: 2 }
@@ -127,6 +143,14 @@ export function resolveInteractionStyles(
   input?: InteractionStyleInput
 ): ResolvedInteractionStyleSet {
   return deepFreeze({
+    dimmed: mergeInteractionItemStyle(
+      DEFAULT_INTERACTION_STYLES.dimmed,
+      input?.dimmed
+    ),
+    highlight: mergeInteractionItemStyle(
+      DEFAULT_INTERACTION_STYLES.highlight,
+      input?.highlight
+    ),
     hover: mergeInteractionItemStyle(
       DEFAULT_INTERACTION_STYLES.hover,
       input?.hover
@@ -168,6 +192,8 @@ export function mergeInteractionRenderState(
       input?.focusedEdgeId === undefined
         ? DEFAULT_INTERACTION_RENDER_STATE.focusedEdgeId
         : input.focusedEdgeId,
+    highlightedNodeIds: Object.freeze([...(input?.highlightedNodeIds ?? [])]),
+    highlightedEdgeIds: Object.freeze([...(input?.highlightedEdgeIds ?? [])]),
     draggingNodeId:
       input?.draggingNodeId === undefined
         ? DEFAULT_INTERACTION_RENDER_STATE.draggingNodeId
@@ -218,12 +244,13 @@ export function resolveLabelStyle(
     labelStyleFromAttributes(input.attributes)
   )
   style = mergeLabelStyle(style, input.style)
+  const visible = style.visible
 
   for (const overlay of labelInteractionOverlays(input)) {
     style = mergeLabelStyle(style, overlay)
   }
 
-  return Object.freeze(style)
+  return Object.freeze(visible ? style : { ...style, visible: false })
 }
 
 function mergeInteractionItemStyle(
@@ -368,8 +395,20 @@ function nodeInteractionOverlays(
 ): readonly (NodeStyleInput | undefined)[] {
   const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
   const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
+  const hasHighlight = hasProgrammaticHighlight(interaction)
 
   return [
+    hasHighlight &&
+    !interaction.highlightedNodeIds.includes(input.id) &&
+    interaction.hoveredNodeId !== input.id &&
+    interaction.focusedNodeId !== input.id &&
+    !interaction.selectedNodeIds.includes(input.id) &&
+    interaction.draggingNodeId !== input.id
+      ? styles.dimmed.node
+      : undefined,
+    interaction.highlightedNodeIds.includes(input.id)
+      ? styles.highlight.node
+      : undefined,
     interaction.hoveredNodeId === input.id ? styles.hover.node : undefined,
     interaction.focusedNodeId === input.id ? styles.focus.node : undefined,
     interaction.selectedNodeIds.includes(input.id)
@@ -384,8 +423,19 @@ function edgeInteractionOverlays(
 ): readonly (EdgeStyleInput | undefined)[] {
   const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
   const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
+  const hasHighlight = hasProgrammaticHighlight(interaction)
 
   return [
+    hasHighlight &&
+    !interaction.highlightedEdgeIds.includes(input.id) &&
+    interaction.hoveredEdgeId !== input.id &&
+    interaction.focusedEdgeId !== input.id &&
+    !interaction.selectedEdgeIds.includes(input.id)
+      ? styles.dimmed.edge
+      : undefined,
+    interaction.highlightedEdgeIds.includes(input.id)
+      ? styles.highlight.edge
+      : undefined,
     interaction.hoveredEdgeId === input.id ? styles.hover.edge : undefined,
     interaction.focusedEdgeId === input.id ? styles.focus.edge : undefined,
     interaction.selectedEdgeIds.includes(input.id)
@@ -399,9 +449,21 @@ function labelInteractionOverlays(
 ): readonly (LabelStyleInput | undefined)[] {
   const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
   const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
+  const hasHighlight = hasProgrammaticHighlight(interaction)
 
   if (input.ownerType === 'node') {
     return [
+      hasHighlight &&
+      !interaction.highlightedNodeIds.includes(input.ownerId) &&
+      interaction.hoveredNodeId !== input.ownerId &&
+      interaction.focusedNodeId !== input.ownerId &&
+      !interaction.selectedNodeIds.includes(input.ownerId) &&
+      interaction.draggingNodeId !== input.ownerId
+        ? styles.dimmed.label
+        : undefined,
+      interaction.highlightedNodeIds.includes(input.ownerId)
+        ? styles.highlight.label
+        : undefined,
       interaction.hoveredNodeId === input.ownerId
         ? styles.hover.label
         : undefined,
@@ -418,6 +480,16 @@ function labelInteractionOverlays(
   }
 
   return [
+    hasHighlight &&
+    !interaction.highlightedEdgeIds.includes(input.ownerId) &&
+    interaction.hoveredEdgeId !== input.ownerId &&
+    interaction.focusedEdgeId !== input.ownerId &&
+    !interaction.selectedEdgeIds.includes(input.ownerId)
+      ? styles.dimmed.label
+      : undefined,
+    interaction.highlightedEdgeIds.includes(input.ownerId)
+      ? styles.highlight.label
+      : undefined,
     interaction.hoveredEdgeId === input.ownerId
       ? styles.hover.label
       : undefined,
@@ -428,6 +500,15 @@ function labelInteractionOverlays(
       ? styles.selection.label
       : undefined
   ]
+}
+
+function hasProgrammaticHighlight(
+  interaction: InteractionRenderState
+): boolean {
+  return (
+    interaction.highlightedNodeIds.length > 0 ||
+    interaction.highlightedEdgeIds.length > 0
+  )
 }
 
 function stringProp<T extends object, K extends keyof T>(

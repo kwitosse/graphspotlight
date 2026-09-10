@@ -15,6 +15,18 @@ Optional `onClick` and `onDragEnd` callbacks support app-owned status UI.
 See [interaction concepts](../../docs/concepts/interactions.md) and the vanilla
 interaction example. Keyboard controls, menus and tooltips remain app-owned.
 
+## Programmatic Highlight
+
+Highlight is immutable visual emphasis independent from hover, focus,
+selection, and drag. `createHighlightState`, `replaceHighlight`, and
+`clearHighlight` manage explicit node and edge IDs.
+
+`highlightNeighborhood(snapshot, { nodeId, mode })` derives a depth-one
+neighborhood from a public graph snapshot. `direct` and `all` include inbound
+and outbound relations; `inbound` and `outbound` respect directed edges.
+`highlightToInteractionRenderState` copies only highlight IDs into an existing
+renderer interaction state, preserving its other fields.
+
 ## Hover State
 
 The first interaction primitive is framework-agnostic hover state. It converts

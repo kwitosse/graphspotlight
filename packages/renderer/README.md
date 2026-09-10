@@ -125,9 +125,11 @@ The style priority order is:
 3. explicit item style overrides
 4. interaction overlays
 
-Interaction overlays apply in this order: hover, focus, selection, active drag.
-Later overlays win for the same property only, so a selected hovered node can
-keep its selected stroke while still using a hover fill.
+Interaction overlays apply in this order: dimmed context, programmatic
+highlight, hover, focus, selection, active drag. Later overlays win for the
+same property only, so highlighting can reduce unrelated context without
+overwriting pointer or selection feedback. A hidden label stays hidden when it
+is highlighted.
 
 Graph data can opt into item-level style overrides through the project-owned
 attribute key:

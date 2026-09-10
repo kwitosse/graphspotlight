@@ -186,4 +186,34 @@ describe('renderer style resolution', () => {
       fontWeight: '700'
     })
   })
+
+  it('dims context while preserving highlighted and selected emphasis', () => {
+    const interaction = mergeInteractionRenderState({
+      highlightedNodeIds: ['path'],
+      highlightedEdgeIds: ['path-edge'],
+      selectedNodeIds: ['selected']
+    })
+
+    expect(resolveNodeStyle({ id: 'context', interaction }).opacity).toBe(0.2)
+    expect(resolveEdgeStyle({ id: 'context-edge', interaction }).opacity).toBe(
+      0.12
+    )
+    expect(resolveNodeStyle({ id: 'path', interaction })).toMatchObject({
+      opacity: 1,
+      stroke: '#0f766e',
+      strokeWidth: 4
+    })
+    expect(resolveNodeStyle({ id: 'selected', interaction })).toMatchObject({
+      opacity: 1,
+      stroke: '#7c3aed'
+    })
+    expect(
+      resolveLabelStyle({
+        ownerType: 'node',
+        ownerId: 'path',
+        interaction,
+        style: { visible: false }
+      }).visible
+    ).toBe(false)
+  })
 })

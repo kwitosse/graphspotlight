@@ -179,6 +179,7 @@ ul {
   margin-top: 3px;
 }
 .toolbar {
+  position: relative;
   padding: 12px;
   display: flex;
   flex-wrap: wrap;
@@ -187,6 +188,42 @@ ul {
   gap: 12px;
   border-bottom: 1px solid #d8d7ce;
   font-size: 12px;
+}
+.path-tools {
+  position: relative;
+}
+.path-tools summary {
+  cursor: pointer;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 7px 11px;
+  border: 1px solid #c9c9c0;
+  border-radius: 6px;
+  background: white;
+}
+.path-tools-popover {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(360px, calc(100vw - 48px));
+  padding: 14px;
+  border: 1px solid #c9c9c0;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 10px 28px rgb(36 36 31 / 16%);
+}
+.path-tools-popover label {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  margin-bottom: 8px;
+}
+.path-tools-popover select {
+  width: 100%;
+}
+.path-tools-popover .primary {
+  margin: 4px 0 0 42px;
 }
 .toolbar label {
   display: flex;
@@ -222,6 +259,30 @@ ul {
   gap: 10px;
   color: #66665d;
   font-size: 11px;
+}
+.highlight-result {
+  min-height: 44px;
+  border-top: 1px solid #e9e9e1;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.highlight-result ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+.highlight-result li:not(:last-child)::after {
+  content: ' →';
+  color: #0f766e;
 }
 .graph-empty {
   position: absolute;
@@ -317,6 +378,10 @@ dd {
   .explorer-header {
     flex-wrap: wrap;
     gap: 14px;
+  }
+  .path-tools-popover {
+    left: auto;
+    right: 0;
   }
   .explorer-header > div {
     order: 3;

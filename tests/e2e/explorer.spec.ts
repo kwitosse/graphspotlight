@@ -169,3 +169,73 @@ test('mobile controls and keyboard component selection remain usable', async ({
     page.getByLabel('Find a component', { exact: true })
   ).toHaveValue('')
 })
+
+test('traces paths, reports filtered and missing paths, and highlights neighborhoods', async ({
+  page
+}, testInfo) => {
+  await openExplorer(page)
+  await page.getByText('Trace a path', { exact: true }).click()
+  await page.getByLabel('Path source').selectOption('storefront')
+  await page.getByLabel('Path target').selectOption('postgres')
+  await page.getByRole('button', { name: 'Show directed path' }).click()
+  await expect(page.locator('.highlight-result li')).toHaveText([
+    'Storefront',
+    'API Gateway',
+    'Identity',
+    'PostgreSQL'
+  ])
+  await page.getByText('Trace a path', { exact: true }).click()
+  await page.screenshot({
+    path: testInfo.outputPath('path-highlight-desktop.png'),
+    fullPage: true
+  })
+
+  await page.getByRole('checkbox', { name: 'Data store' }).uncheck()
+  await page.getByText('Trace a path', { exact: true }).click()
+  await page.getByRole('button', { name: 'Show directed path' }).click()
+  await expect(page.locator('.highlight-result')).toContainText(
+    'Show both endpoint component types'
+  )
+
+  await page.getByRole('checkbox', { name: 'Data store' }).check()
+  await page.getByLabel('Path source').selectOption('postgres')
+  await page.getByLabel('Path target').selectOption('storefront')
+  await page.getByRole('button', { name: 'Show directed path' }).click()
+  await expect(page.locator('.highlight-result')).toContainText(
+    'No directed path'
+  )
+
+  await page.getByText('Trace a path', { exact: true }).click()
+  await page.getByRole('button', { name: 'Explore Orders' }).click()
+  await page.getByRole('button', { name: 'Highlight direct relations' }).click()
+  await expect(page.locator('.highlight-result')).toContainText(
+    '5 direct relations highlighted.'
+  )
+})
+
+test('keeps path exploration and graph visible on mobile', async ({
+  page
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openExplorer(page)
+  await page.getByText('Trace a path', { exact: true }).click()
+  await page.getByLabel('Path target').selectOption('events')
+  await page.getByRole('button', { name: 'Show directed path' }).click()
+  await page.getByText('Trace a path', { exact: true }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('.highlight-result li')).toHaveText([
+    'Storefront',
+    'API Gateway',
+    'Orders',
+    'Event Bus'
+  ])
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true)
+  await page.screenshot({
+    path: testInfo.outputPath('path-highlight-mobile.png'),
+    fullPage: true
+  })
+})

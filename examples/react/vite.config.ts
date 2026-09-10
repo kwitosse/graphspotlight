@@ -11,6 +11,7 @@ function packageEntry(packagePath: string): string {
 export default defineConfig({
   resolve: {
     alias: {
+      '@graphora/analytics': packageEntry('analytics'),
       '@graphora/core': packageEntry('core'),
       '@graphora/engine': packageEntry('engine'),
       '@graphora/interactions': packageEntry('interactions'),

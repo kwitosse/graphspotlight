@@ -101,6 +101,8 @@ export interface InteractionRenderState {
   readonly selectedEdgeIds: readonly GraphId[]
   readonly focusedNodeId: GraphId | null
   readonly focusedEdgeId: GraphId | null
+  readonly highlightedNodeIds: readonly GraphId[]
+  readonly highlightedEdgeIds: readonly GraphId[]
   readonly draggingNodeId: GraphId | null
 }
 
@@ -223,5 +225,7 @@ export const DEFAULT_INTERACTION_RENDER_STATE: InteractionRenderState =
     selectedEdgeIds: Object.freeze([]),
     focusedNodeId: null,
     focusedEdgeId: null,
+    highlightedNodeIds: Object.freeze([]),
+    highlightedEdgeIds: Object.freeze([]),
     draggingNodeId: null
   })

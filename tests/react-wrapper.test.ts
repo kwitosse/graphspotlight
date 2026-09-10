@@ -100,6 +100,45 @@ describe('Graph React wrapper', () => {
       selectedEdgeIds: []
     })
   })
+
+  it('updates highlights without remounting or replacing pointer state', async () => {
+    const mounted = await mountGraph()
+    const point = { x: 24, y: 32 }
+    const engine = mounted.ready().getEngine()
+    vi.mocked(mounted.renderer.pick).mockReturnValue(nodePick(point))
+
+    await act(async () => {
+      const div = mounted.root.root.findByType('div')
+      div.props.onPointerMove(pointerEvent(mounted.container, point))
+      div.props.onPointerDown(pointerEvent(mounted.container, point))
+      div.props.onPointerUp(pointerEvent(mounted.container, point))
+    })
+
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: {
+            nodes: [
+              { id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }
+            ]
+          },
+          rendererFactory: mounted.rendererFactory,
+          highlight: {
+            highlightedNodeIds: ['a'],
+            source: 'programmatic'
+          }
+        })
+      )
+    })
+
+    expect(mounted.ready().getEngine()).toBe(engine)
+    expect(engine?.getInteractionState()).toMatchObject({
+      hoveredNodeId: 'a',
+      selectedNodeIds: ['a'],
+      highlightedNodeIds: ['a']
+    })
+    expect(mounted.renderer.mount).toHaveBeenCalledTimes(1)
+  })
 })
 
 async function mountGraph(
