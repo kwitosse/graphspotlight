@@ -72,6 +72,76 @@ describe('browser Worker force layout', () => {
     expect(worker.terminate).toHaveBeenCalledOnce()
   })
 
+  it('preserves geometry provenance and artifact schema across the Worker boundary', async () => {
+    const worker = new MockWorker()
+    const snapshot = createGraphStore({ nodes: [{ id: 'a' }] }).snapshot()
+    const layout = createBrowserWorkerForceLayout({
+      workerFactory: () => worker
+    })
+    const context = {
+      geometry: {
+        units: 'world' as const,
+        provenance: {
+          graphVersion: snapshot.version,
+          styleRevision: 'base-theme',
+          metricsRevision: 4
+        },
+        nodes: [
+          {
+            id: 'a',
+            key: snapshot.nodes[0].key,
+            size: { width: 48, height: 48 },
+            padding: { top: 4, right: 4, bottom: 4, left: 4 }
+          }
+        ],
+        labels: []
+      },
+      output: {
+        edgeRoutes: 'if-supported' as const,
+        labelPlacements: 'if-supported' as const
+      }
+    }
+    const pending = layout.run(snapshot, context)
+    const request = worker.postMessage.mock.calls[0]?.[0]
+
+    expect(structuredClone(request)).toEqual(request)
+    expect(request).toMatchObject({ context })
+    worker.respond({
+      type: 'result',
+      runId: 1,
+      result: {
+        positions: [
+          { id: 'a', key: snapshot.nodes[0].key, position: { x: 0, y: 0 } }
+        ],
+        bounds: {
+          minX: -28,
+          minY: -28,
+          maxX: 28,
+          maxY: 28,
+          width: 56,
+          height: 56
+        },
+        provenance: context.geometry.provenance,
+        edgeRoutes: { mode: 'replace', items: [] },
+        labelPlacements: { mode: 'clear' }
+      }
+    })
+
+    const result = await pending
+    expect(result).toMatchObject({
+      provenance: context.geometry.provenance,
+      edgeRoutes: { mode: 'replace', items: [] },
+      labelPlacements: { mode: 'clear' }
+    })
+    expect(Object.isFrozen(result.provenance)).toBe(true)
+    expect(Object.isFrozen(result.edgeRoutes)).toBe(true)
+    expect(
+      Object.isFrozen(
+        result.edgeRoutes?.mode === 'replace' && result.edgeRoutes.items
+      )
+    ).toBe(true)
+  })
+
   it('terminates superseded Workers and rejects their pending run', async () => {
     const workers = [new MockWorker(), new MockWorker()]
     const layout = createBrowserWorkerForceLayout({

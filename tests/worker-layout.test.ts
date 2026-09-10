@@ -52,6 +52,40 @@ describe('worker layout adapter', () => {
     })
   })
 
+  it('preserves structured-clone-safe geometry context in requests', async () => {
+    const snapshot = createGraphStore({ nodes: [{ id: 'a' }] }).snapshot()
+    const context = {
+      geometry: {
+        units: 'world' as const,
+        provenance: {
+          graphVersion: snapshot.version,
+          styleRevision: 'theme-1',
+          metricsRevision: 2
+        },
+        nodes: [
+          {
+            id: 'a',
+            key: snapshot.nodes[0].key,
+            size: { width: 80, height: 40 },
+            padding: { top: 2, right: 3, bottom: 4, left: 5 }
+          }
+        ],
+        labels: []
+      },
+      output: { edgeRoutes: 'if-supported' as const }
+    }
+    const transport: WorkerLayoutTransport = {
+      run: vi.fn(async () => singleNodeResult('a', snapshot.nodes[0].key))
+    }
+    const layout = createWorkerLayout({ transport })
+
+    await layout.run(snapshot, context)
+    const request = vi.mocked(transport.run).mock.calls[0][0]
+
+    expect(structuredClone(request)).toEqual(request)
+    expect(request.context).toEqual(context)
+  })
+
   it('cancels the previous run and rejects late superseded results', async () => {
     const store = createGraphStore({ nodes: [{ id: 'a' }] })
     const first = deferred<LayoutResult>()

@@ -12,14 +12,19 @@ export type LayoutInput<NodeData = unknown, EdgeData = unknown> =
 
 export interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
   readonly name: string
+  readonly capabilities?: LayoutCapabilities
   run(
-    snapshot: LayoutInput<NodeData, EdgeData>
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
   ): LayoutResult | Promise<LayoutResult>
 }
 
 export interface LayoutResult {
   readonly positions: readonly LayoutNodePosition[]
   readonly bounds: GraphBounds | null
+  readonly edgeRoutes?: LayoutArtifactUpdate<LayoutEdgeRoute>
+  readonly labelPlacements?: LayoutArtifactUpdate<LayoutLabelPlacement>
+  readonly provenance?: LayoutGeometryProvenance
 }
 
 export interface LayoutNodePosition {
@@ -27,3 +32,90 @@ export interface LayoutNodePosition {
   readonly key: InternalGraphId
   readonly position: Point
 }
+
+export type LayoutRevision = string | number
+export type LayoutArtifactRequest = 'ignore' | 'if-supported' | 'required'
+
+export interface LayoutViewIdentity {
+  readonly id: string
+  readonly version: number
+}
+
+export interface LayoutGeometryProvenance {
+  readonly graphVersion: number
+  readonly view?: LayoutViewIdentity
+  readonly styleRevision: LayoutRevision
+  readonly metricsRevision: LayoutRevision
+}
+
+export interface LayoutSize {
+  readonly width: number
+  readonly height: number
+}
+
+export interface LayoutPadding {
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly left: number
+}
+
+export interface LayoutNodeGeometry {
+  readonly id: GraphId
+  readonly key: InternalGraphId
+  readonly size: LayoutSize
+  readonly padding: LayoutPadding
+}
+
+export type LayoutLabelOwnerType = 'node' | 'edge'
+
+export interface LayoutLabelGeometry {
+  readonly id: string
+  readonly ownerType: LayoutLabelOwnerType
+  readonly ownerId: GraphId
+  readonly ownerKey: InternalGraphId
+  readonly size: LayoutSize
+  readonly padding: LayoutPadding
+}
+
+export interface LayoutGeometrySnapshot {
+  readonly units: 'world'
+  readonly provenance: LayoutGeometryProvenance
+  readonly nodes: readonly LayoutNodeGeometry[]
+  readonly labels: readonly LayoutLabelGeometry[]
+}
+
+export interface LayoutOutputRequest {
+  readonly edgeRoutes?: LayoutArtifactRequest
+  readonly labelPlacements?: LayoutArtifactRequest
+}
+
+export interface LayoutRunContext {
+  readonly geometry?: LayoutGeometrySnapshot
+  readonly output?: LayoutOutputRequest
+}
+
+export interface LayoutCapabilities {
+  readonly nodeGeometry?: 'ignored' | 'optional' | 'required'
+  readonly edgeRoutes?: boolean
+  readonly labelPlacements?: boolean
+}
+
+export interface LayoutEdgeRoute {
+  readonly id: GraphId
+  readonly key: InternalGraphId
+  readonly kind: 'polyline'
+  readonly points: readonly Point[]
+}
+
+export interface LayoutLabelPlacement {
+  readonly id: string
+  readonly ownerType: LayoutLabelOwnerType
+  readonly ownerId: GraphId
+  readonly ownerKey: InternalGraphId
+  readonly center: Point
+}
+
+export type LayoutArtifactUpdate<T> =
+  | { readonly mode: 'replace'; readonly items: readonly T[] }
+  | { readonly mode: 'clear' }

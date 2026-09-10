@@ -1,9 +1,16 @@
-import type { LayoutInput, LayoutResult, GraphLayout } from './types.js'
+import type {
+  GraphLayout,
+  LayoutCapabilities,
+  LayoutInput,
+  LayoutResult,
+  LayoutRunContext
+} from './types.js'
 
 export interface WorkerLayoutRequest<NodeData = unknown, EdgeData = unknown> {
   readonly runId: number
   readonly layoutName: string
   readonly snapshot: LayoutInput<NodeData, EdgeData>
+  readonly context?: LayoutRunContext
 }
 
 export interface WorkerLayoutTransport<NodeData = unknown, EdgeData = unknown> {
@@ -16,6 +23,7 @@ export interface WorkerLayoutOptions<NodeData = unknown, EdgeData = unknown> {
   readonly name?: string
   readonly transport: WorkerLayoutTransport<NodeData, EdgeData>
   readonly timeoutMs?: number
+  readonly capabilities?: LayoutCapabilities
 }
 
 export class WorkerLayout<
@@ -23,6 +31,7 @@ export class WorkerLayout<
   EdgeData = unknown
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name: string
+  readonly capabilities?: LayoutCapabilities
 
   private readonly transport: WorkerLayoutTransport<NodeData, EdgeData>
   private readonly timeoutMs?: number
@@ -33,9 +42,13 @@ export class WorkerLayout<
     this.name = validateWorkerLayoutName(options.name)
     this.transport = validateWorkerLayoutTransport(options.transport)
     this.timeoutMs = validateWorkerLayoutTimeout(options.timeoutMs)
+    this.capabilities = options.capabilities
   }
 
-  async run(snapshot: LayoutInput<NodeData, EdgeData>): Promise<LayoutResult> {
+  async run(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): Promise<LayoutResult> {
     const runId = this.nextRunId + 1
     this.nextRunId = runId
     this.cancel()
@@ -48,7 +61,8 @@ export class WorkerLayout<
         this.transport.run({
           runId,
           layoutName: this.name,
-          snapshot
+          snapshot,
+          ...(context === undefined ? {} : { context })
         }),
         new Promise<never>((_, reject) => {
           if (this.timeoutMs === undefined) {

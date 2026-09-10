@@ -79,6 +79,29 @@ const engine = createGraphEngine({
 await engine.runLayout({ fitToView: true })
 ```
 
+Size-aware layouts use explicit renderer-neutral geometry. The default producer
+derives each built-in Canvas node's fill-body box from the engine theme and node
+attributes; interaction emphasis is excluded and label measurement remains a
+separate follow-up. It does not infer persistent stroke or decoration extents,
+so callers that need that clearance must include it in `padding`. Install the
+frozen snapshot before running the layout:
+
+```ts
+const geometry = engine.createLayoutGeometry({
+  padding: 8,
+  styleRevision: 0,
+  metricsRevision: 0
+})
+
+engine.setLayoutGeometry(geometry)
+await engine.runLayout({ fitToView: true })
+```
+
+`getLayoutGeometry()` returns the active isolated snapshot. Graph changes clear
+it, while a successful layout position commit conditionally rebases it to the
+applied graph version. Reentrant observers that mutate the graph or install new
+measurements prevent the old snapshot from being restored.
+
 `runLayout()` calls the configured layout with the current graph snapshot,
 applies the returned positions through one atomic position update, and returns
 the applied result metadata. `applyLayoutResult(result)` is available
@@ -95,6 +118,11 @@ before applying it when a newer `runLayout()` call has superseded it or when the
 graph version changed while it was running. Future worker-backed layouts should
 present themselves as normal async layouts and rely on this engine-level guard
 in addition to any transport-level cancellation.
+
+The neutral result schema reserves edge-route and label-placement updates, but
+the engine does not apply or store those artifacts in this runtime slice.
+Required requests fail before computation, and a returned artifact rejects the
+whole result. GAP-L02 and GAP-L03 own those application stages.
 
 ## Lifecycle Subscriptions
 

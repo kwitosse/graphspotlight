@@ -76,6 +76,27 @@
       }
     },
     {
+      "id": "vanilla-layout-geometry",
+      "title": "Measured Layout Geometry",
+      "section": "vanilla",
+      "description": "Runs Dagre with the rendered base size of mixed-radius Canvas nodes and verifies their padded boxes stay separate.",
+      "features": [
+        "canvas-renderer",
+        "hierarchical-layout",
+        "measured-layout",
+        "fit-to-view",
+        "style-attributes"
+      ],
+      "path": "examples/vanilla/layout-geometry",
+      "sourcePath": "examples/vanilla/layout-geometry/src/main.ts",
+      "previewPath": "../vanilla/layout-geometry/index.html",
+      "buildScript": "examples:build:layout-geometry",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      }
+    },
+    {
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
