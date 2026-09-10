@@ -127,6 +127,18 @@ test('layout switching, real edge picking, wheel zoom and keyboard navigation', 
   await expect(
     page.getByRole('heading', { name: 'Follow a dependency' })
   ).toBeVisible()
+  const beforeHierarchical = await canvas.evaluate(
+    (element: HTMLCanvasElement) => element.toDataURL()
+  )
+  await page.getByLabel('Layout', { exact: true }).selectOption('hierarchical')
+  await expect(page.getByLabel('Layout', { exact: true })).toHaveValue(
+    'hierarchical'
+  )
+  await expect
+    .poll(() =>
+      canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+    )
+    .not.toBe(beforeHierarchical)
   await page.getByLabel('Layout', { exact: true }).selectOption('circular')
   await page.getByLabel('Layout', { exact: true }).selectOption('force')
   await expect(canvas).toBeVisible()

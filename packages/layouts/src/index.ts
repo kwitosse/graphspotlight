@@ -44,6 +44,21 @@ export {
 export type { GridLayoutOptions, ResolvedGridLayoutOptions } from './grid.js'
 
 export {
+  DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION,
+  DEFAULT_HIERARCHICAL_LAYOUT_EDGE_SPACING,
+  DEFAULT_HIERARCHICAL_LAYOUT_NODE_SPACING,
+  DEFAULT_HIERARCHICAL_LAYOUT_RANK_SPACING,
+  HierarchicalLayout,
+  createHierarchicalLayout
+} from './hierarchical.js'
+
+export type {
+  HierarchicalLayoutDirection,
+  HierarchicalLayoutOptions,
+  ResolvedHierarchicalLayoutOptions
+} from './hierarchical.js'
+
+export {
   DEFAULT_NO_OVERLAP_ITERATIONS,
   DEFAULT_NO_OVERLAP_MINIMUM_DISTANCE,
   applyNoOverlap

@@ -18,6 +18,7 @@ import {
   createCircularLayout,
   createForceLayout,
   createGridLayout,
+  createHierarchicalLayout,
   createWorkerLayout
 } from '@graphora/layouts'
 
@@ -42,6 +43,13 @@ const forceResult = forceLayout.run(store.snapshot())
 const gridLayout = createGridLayout({ columns: 2, cellWidth: 140 })
 const gridResult = gridLayout.run(store.snapshot())
 const readableGridResult = applyNoOverlap(gridResult, { minimumDistance: 56 })
+
+const dependencyLayout = createHierarchicalLayout({
+  direction: 'LR',
+  rankSpacing: 100,
+  nodeSpacing: 60
+})
+const dependencyResult = dependencyLayout.run(store.snapshot())
 
 const workerLayout = createWorkerLayout({
   name: 'remote-layout',
@@ -98,6 +106,23 @@ surface is intentionally small:
 It can run after circular, force, grid, or future layouts. It separates node
 positions by a minimum distance and returns a new frozen result without mutating
 the input result or graph data.
+
+The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
+dependency graphs and DAGs. It returns node positions only; edge routing,
+labels, ports, groups, and incremental layout remain separate concerns. The
+adapter also produces deterministic, finite positions for cyclic graphs,
+disconnected components, self-loops, and parallel edges, but cyclic edges
+cannot all follow the chosen rank direction.
+
+- `direction`: rank flow (`TB`, `BT`, `LR`, or `RL`), default `TB`
+- `rankSpacing`: distance between ranks, default `80`
+- `nodeSpacing`: distance between nodes within a rank, default `50`
+- `edgeSpacing`: separation used by Dagre between edge paths, default `20`
+- `center`: world-space center of the returned node positions, default
+  `{ x: 0, y: 0 }`
+
+The dependency is `@dagrejs/dagre` 3.1.x. It supports the workspace's ESM build
+and ships its own TypeScript declarations.
 
 `createWorkerLayout` adapts async or worker-backed layout execution behind the
 same `GraphLayout` contract. The adapter accepts a small transport object with

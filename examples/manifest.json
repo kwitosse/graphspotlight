@@ -228,7 +228,10 @@
         "selection",
         "node-dragging",
         "fit-to-view",
-        "hover"
+        "hover",
+        "hierarchical-layout",
+        "dag-layout",
+        "directed-graph"
       ],
       "path": "examples/react/explorer",
       "sourcePath": "examples/react/explorer/src/main.tsx",

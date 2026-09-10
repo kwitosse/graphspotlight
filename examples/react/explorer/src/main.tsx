@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import {
   createCircularLayout,
   createForceLayout,
-  createGridLayout
+  createGridLayout,
+  createHierarchicalLayout
 } from '@graphora/layouts'
 import { Graph, type GraphRef } from '@graphora/react'
 import { panBy, zoomAt } from '@graphora/renderer'
@@ -50,12 +51,18 @@ function App(): React.ReactElement {
         ? createCircularLayout({ radius: 220 })
         : layoutName === 'grid'
           ? createGridLayout({ columns: 4, cellWidth: 155, cellHeight: 120 })
-          : createForceLayout({
-              iterations: 180,
-              linkDistance: 125,
-              collisionRadius: 45,
-              seed: 7
-            }),
+          : layoutName === 'hierarchical'
+            ? createHierarchicalLayout({
+                direction: 'LR',
+                rankSpacing: 120,
+                nodeSpacing: 75
+              })
+            : createForceLayout({
+                iterations: 180,
+                linkDistance: 125,
+                collisionRadius: 45,
+                seed: 7
+              }),
     [layoutName]
   )
   const graph = React.useMemo(() => {
@@ -225,6 +232,7 @@ function App(): React.ReactElement {
                 onChange={(event) => setLayoutName(event.target.value)}
               >
                 <option value="force">Force</option>
+                <option value="hierarchical">Hierarchical</option>
                 <option value="circular">Circular</option>
                 <option value="grid">Grid</option>
               </select>

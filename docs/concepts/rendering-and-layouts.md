@@ -60,16 +60,34 @@ They do not mutate the store, mount DOM nodes, or depend on renderer or React
 packages.
 
 ```ts
-import { createCircularLayout, createForceLayout } from '@graphora/layouts'
+import {
+  createCircularLayout,
+  createForceLayout,
+  createHierarchicalLayout
+} from '@graphora/layouts'
 
 const circular = createCircularLayout({ radius: 160 })
 const force = createForceLayout({ iterations: 120, seed: 1 })
+const hierarchical = createHierarchicalLayout({
+  direction: 'LR',
+  rankSpacing: 100,
+  nodeSpacing: 60
+})
 ```
 
 The current built-in layouts are:
 
 - circular layout for deterministic snapshot-order placement
 - bounded force layout backed by `d3-force`
+- deterministic grid layout and an optional no-overlap pass
+- hierarchical/DAG layout backed by Dagre, with top-to-bottom,
+  bottom-to-top, left-to-right, and right-to-left rank flow
+
+Hierarchical layout is intended for dependency-style directed graphs. It
+computes node centers and leaves renderer edge routing unchanged. Cyclic graphs,
+disconnected components, self-loops, and parallel edges receive complete finite
+positions, although a cycle necessarily prevents every edge from following the
+selected rank direction.
 
 The engine applies layout results when callers use `runLayout()` or
 `applyLayoutResult()`.
@@ -79,3 +97,4 @@ The engine applies layout results when callers use `runLayout()` or
 - `examples/vanilla/basic/`
 - `examples/vanilla/force-layout/`
 - `examples/performance/medium-graph/`
+- `examples/react/explorer/` (select **Hierarchical** in the layout control)
