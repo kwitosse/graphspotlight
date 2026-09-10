@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Data Roundtrip Example</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <div>
+          <h1>Data Roundtrip</h1>
+          <span>Domain records → RawGraph → JSON → engine</span>
+        </div>
+        <button id="reload" type="button" disabled>Reload saved JSON</button>
+      </div>
+      <div class="workspace">
+        <label>
+          Saved graph JSON
+          <textarea id="saved-json" spellcheck="false"></textarea>
+        </label>
+        <div class="preview">
+          <p id="status" role="status">Preparing graph…</p>
+          <div id="graph" aria-label="Reloaded Graphora graph"></div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

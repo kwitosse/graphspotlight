@@ -2,8 +2,8 @@
 
 Start here when learning how the current Graphora packages fit together.
 
-- `graph-data.md`: raw graph shape, normalization rules, selectors, mutations,
-  and events.
+- `graph-data.md`: raw graph shape, JSON interchange, business-record mapping,
+  normalization rules, selectors, mutations, and events.
 - `engine-lifecycle.md`: engine-first runtime flow, mounting, rendering,
   resizing, layout execution, and teardown.
 - `rendering-and-layouts.md`: Canvas renderer responsibilities, viewport model,

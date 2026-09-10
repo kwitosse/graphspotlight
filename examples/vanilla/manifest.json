@@ -18,6 +18,23 @@
       "buildScript": "examples:build:basic"
     },
     {
+      "id": "vanilla-data-roundtrip",
+      "title": "Data Roundtrip",
+      "section": "vanilla",
+      "description": "Maps domain records into RawGraph, saves a normalized snapshot as JSON, and reloads it into a new engine.",
+      "features": [
+        "graph-input",
+        "business-data-builder",
+        "json-roundtrip",
+        "canvas-renderer",
+        "circular-layout"
+      ],
+      "path": "examples/vanilla/data-roundtrip",
+      "sourcePath": "examples/vanilla/data-roundtrip/src/main.ts",
+      "previewPath": "../vanilla/data-roundtrip/index.html",
+      "buildScript": "examples:build:data-roundtrip"
+    },
+    {
       "id": "vanilla-force-layout",
       "title": "Force Layout",
       "section": "vanilla",

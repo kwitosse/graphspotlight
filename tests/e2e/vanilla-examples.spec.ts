@@ -60,6 +60,7 @@ test.describe('vanilla browser examples', () => {
   test('manifest entries are covered by browser smoke tests', () => {
     expect(examples.map((example) => example.id)).toEqual([
       'vanilla-basic',
+      'vanilla-data-roundtrip',
       'vanilla-force-layout',
       'vanilla-grid-layout',
       'vanilla-interaction',
@@ -69,6 +70,62 @@ test.describe('vanilla browser examples', () => {
       'vanilla-image-export',
       'vanilla-node-shapes'
     ])
+  })
+
+  test('data roundtrip applies edits and preserves the last valid graph on errors', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+    await page.goto('/vanilla/data-roundtrip/')
+
+    const canvas = await expectNonBlankGraphCanvas(page)
+    const initialPixels = await canvas.evaluate((element) =>
+      element.toDataURL()
+    )
+    const graph = page.locator('#graph')
+    await expect(graph).toHaveAttribute('data-reload-count', '1')
+    await expect(page.locator('#status')).toHaveText(
+      'Reloaded 3 nodes and 2 edges from JSON.'
+    )
+
+    const savedJson = page.locator('#saved-json')
+    await expect(savedJson).toHaveValue(/__edge:gateway->catalog:0/)
+    const editedGraph = JSON.parse(await savedJson.inputValue()) as {
+      nodes: Array<Record<string, unknown>>
+      edges: Array<Record<string, unknown>>
+    }
+    editedGraph.nodes.push({
+      id: 'inventory',
+      label: 'Inventory',
+      attributes: { team: 'commerce' }
+    })
+    editedGraph.edges.push({
+      id: 'catalog-inventory',
+      source: 'catalog',
+      target: 'inventory',
+      label: 'HTTPS'
+    })
+    await savedJson.fill(JSON.stringify(editedGraph, null, 2))
+    await page.getByRole('button', { name: 'Reload saved JSON' }).click()
+    await expect(graph).toHaveAttribute('data-reload-count', '2')
+    await expect(page.locator('#status')).toHaveText(
+      'Reloaded 4 nodes and 3 edges from JSON.'
+    )
+    await expectNonBlankGraphCanvas(page)
+    const editedPixels = await canvas.evaluate((element) => element.toDataURL())
+    expect(editedPixels).not.toBe(initialPixels)
+
+    await savedJson.fill('{"nodes":')
+    await page.getByRole('button', { name: 'Reload saved JSON' }).click()
+    await expect(page.locator('#status')).toContainText(
+      'Graph JSON could not be parsed.'
+    )
+    await expect(graph).toHaveAttribute('data-reload-count', '2')
+    await expectNonBlankGraphCanvas(page)
+    expect(await canvas.evaluate((element) => element.toDataURL())).toBe(
+      editedPixels
+    )
+    expect(runtimeErrors).toEqual([])
   })
 
   test('image export example exports the current canvas viewport as a PNG data URL', async ({

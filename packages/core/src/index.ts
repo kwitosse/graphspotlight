@@ -14,7 +14,20 @@ export const corePackageInfo: PackageInfo = {
 export { GraphError } from './errors.js'
 export { createGraphStore, GraphStore } from './graph-store.js'
 export { validateRawGraph } from './validate.js'
+export {
+  parseRawGraphJson,
+  serializeRawGraph,
+  snapshotToRawGraph
+} from './data-interchange.js'
+export { createRawGraphFromRecords } from './record-builder.js'
 export type { GraphErrorCode, GraphIssue } from './errors.js'
+export type { SerializeRawGraphOptions } from './data-interchange.js'
+export type {
+  RawEdgeRecordMapper,
+  RawGraphRecordsInput,
+  RawNodeRecordMapper,
+  RecordAccessor
+} from './record-builder.js'
 export type {
   AttributeUpdateMode,
   EdgesBetweenOptions,

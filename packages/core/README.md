@@ -2,7 +2,9 @@
 
 Package name: `@graphora/core`
 
-Responsibility: graph data model types, raw graph validation, normalization, read selectors, snapshots, mutations, and graph events.
+Responsibility: graph data model types, raw graph validation, normalization,
+JSON interchange, business-record mapping, read selectors, snapshots,
+mutations, and graph events.
 
 ## Creating A Store
 
@@ -26,6 +28,73 @@ const store = createGraphStore({
 - Edges without IDs receive deterministic generated IDs using the reserved `__edge:` prefix.
 - Self-loops and parallel edges are valid.
 - Invalid graph loading throws `GraphError` with collected `GraphIssue` entries.
+
+Optional fields are validated too: labels must be strings, edge `directed`
+values must be booleans, positions must contain finite coordinates, and
+attributes must follow the recursive `GraphAttributeValue` shape without
+cycles, sparse arrays, accessors, or custom prototypes.
+
+## JSON Save And Reload
+
+Core exposes a small JSON boundary around `RawGraph`:
+
+```ts
+import {
+  createGraphStore,
+  parseRawGraphJson,
+  serializeRawGraph,
+  snapshotToRawGraph
+} from '@graphora/core'
+
+const saved = serializeRawGraph(snapshotToRawGraph(store.snapshot()), {
+  space: 2
+})
+const reloaded = parseRawGraphJson(saved)
+const nextStore = createGraphStore(reloaded)
+```
+
+`parseRawGraphJson` reports syntax and graph-shape failures as `GraphError`.
+`snapshotToRawGraph` preserves IDs, endpoints, labels, attributes, directed
+flags, finite positions, and opaque `data` references. It writes generated
+edge IDs as explicit raw IDs and omits node positions that are `null`.
+
+`serializeRawGraph` rejects opaque data that JSON would silently drop or
+coerce. This includes nested `undefined`, functions, symbols, bigints,
+non-finite numbers, cycles, sparse arrays, accessors, custom `toJSON` behavior,
+and class, Date, Map, Set, or array-subclass instances. Convert these values to
+plain JSON data before saving. Optional graph fields set to `undefined` are
+omitted. Pretty-print `space` accepts an integer from 0 through 10 or at most
+10 JSON whitespace characters.
+
+## Map Business Records
+
+`createRawGraphFromRecords` maps arrays or other iterables with explicit,
+stateless accessors:
+
+```ts
+import { createRawGraphFromRecords } from '@graphora/core'
+
+const graph = createRawGraphFromRecords({
+  nodes: services,
+  edges: dependencies,
+  node: {
+    id: (service) => service.key,
+    label: (service) => service.name,
+    data: (service) => service
+  },
+  edge: {
+    source: (dependency) => dependency.from,
+    target: (dependency) => dependency.to,
+    label: (dependency) => dependency.protocol,
+    data: (dependency) => dependency
+  }
+})
+```
+
+The mapper returns new raw node and edge containers, retains values returned by
+`data` accessors by reference, never mutates source records, and validates the
+completed `RawGraph`. When `edges` is supplied, `edge` mapping is required.
+Omit both to create a node-only graph.
 
 ## Read Selectors
 
@@ -111,4 +180,10 @@ Invalid mutations throw `GraphError` before state changes, version increments, o
 
 ## Current Boundary
 
-This package currently implements raw graph normalization, read access, scoped graph mutations, atomic multi-node position updates, snapshots, and graph event subscriptions. Renderer behavior, layouts, interactions, ports, handles, grouping, filtering, general batch mutations, runtime collections, undo/redo, async event queues, DOM `EventTarget` integration, and GraphML are deferred to later tasks.
+This package currently implements raw graph normalization, JSON interchange,
+record mapping, read access, scoped graph mutations, atomic multi-node position
+updates, snapshots, and graph event subscriptions. Renderer behavior, layouts,
+interactions, ports, handles, grouping, filtering, general batch mutations,
+runtime collections, undo/redo, schema migration, remote fetch helpers,
+non-JSON format parsers, async event queues, DOM `EventTarget` integration, and
+GraphML are deferred to later tasks.

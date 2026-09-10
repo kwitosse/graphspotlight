@@ -4,7 +4,15 @@ import {
   isValidGraphId,
   normalizeGraphId
 } from './ids.js'
-import type { GraphId, Point, RawEdge, RawGraph, RawNode } from './types.js'
+import { inspectPlainArray, inspectPlainObject } from './plain-values.js'
+import type {
+  GraphAttributeValue,
+  GraphId,
+  Point,
+  RawEdge,
+  RawGraph,
+  RawNode
+} from './types.js'
 
 function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -12,6 +20,85 @@ function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
 
 function describeId(id: GraphId): string {
   return JSON.stringify(id)
+}
+
+function isGraphAttributeValue(
+  value: unknown,
+  ancestors: Set<object>
+): value is GraphAttributeValue {
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return true
+  }
+
+  if (typeof value !== 'object' || ancestors.has(value)) return false
+  ancestors.add(value)
+
+  try {
+    if (Array.isArray(value)) {
+      const inspection = inspectPlainArray(value)
+      return (
+        inspection.ok &&
+        inspection.values.every((item) =>
+          isGraphAttributeValue(item, ancestors)
+        )
+      )
+    }
+
+    const inspection = inspectPlainObject(value)
+    return (
+      inspection.ok &&
+      inspection.values.every((entry) =>
+        isGraphAttributeValue(entry.value, ancestors)
+      )
+    )
+  } finally {
+    ancestors.delete(value)
+  }
+}
+
+function validateOptionalLabel(
+  label: unknown,
+  issues: GraphIssue[],
+  itemType: 'node' | 'edge',
+  itemId: GraphId | undefined,
+  index: number
+): void {
+  if (label === undefined || typeof label === 'string') return
+  issues.push({
+    code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
+    message: `${itemType === 'node' ? 'Node' : 'Edge'} at index ${index} must have a string label when label is provided.`,
+    itemType,
+    itemId,
+    field: 'label'
+  })
+}
+
+function validateOptionalAttributes(
+  attributes: unknown,
+  issues: GraphIssue[],
+  itemType: 'node' | 'edge',
+  itemId: GraphId | undefined,
+  index: number
+): void {
+  if (attributes === undefined) return
+  if (
+    isRecord(attributes) &&
+    isGraphAttributeValue(attributes, new Set<object>())
+  ) {
+    return
+  }
+  issues.push({
+    code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
+    message: `${itemType === 'node' ? 'Node' : 'Edge'} at index ${index} attributes must contain only string, number, boolean, null, array, or plain-object values without cycles.`,
+    itemType,
+    itemId,
+    field: 'attributes'
+  })
 }
 
 function validatePosition(
@@ -79,6 +166,8 @@ function validateNode(
   }
 
   validatePosition(rawNode.position, issues, itemId)
+  validateOptionalLabel(rawNode.label, issues, 'node', itemId, index)
+  validateOptionalAttributes(rawNode.attributes, issues, 'node', itemId, index)
 
   return true
 }
@@ -127,6 +216,18 @@ function validateEdge(
       field: 'target'
     })
   }
+
+  validateOptionalLabel(rawEdge.label, issues, 'edge', itemId, index)
+  if (rawEdge.directed !== undefined && typeof rawEdge.directed !== 'boolean') {
+    issues.push({
+      code: 'INVALID_EDGE',
+      message: `Edge at index ${index} must have a boolean directed value when directed is provided.`,
+      itemType: 'edge',
+      itemId,
+      field: 'directed'
+    })
+  }
+  validateOptionalAttributes(rawEdge.attributes, issues, 'edge', itemId, index)
 
   return true
 }

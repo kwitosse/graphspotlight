@@ -46,8 +46,9 @@ one.
 
 Current tag groups:
 
-- Data and derived views: `graph-input`, `derived-graph`, `clustering`,
-  `expand-collapse`, `synthetic-nodes`, `grouped-edges`, `visibility-state`
+- Data and derived views: `graph-input`, `business-data-builder`,
+  `json-roundtrip`, `derived-graph`, `clustering`, `expand-collapse`,
+  `synthetic-nodes`, `grouped-edges`, `visibility-state`
 - Rendering and styling: `canvas-renderer`, `labels`, `styled-edges`,
   `theme`, `style-attributes`, `image-export`, `viewport-export`
 - Layout and viewport: `circular-layout`, `force-layout`, `grid-layout`,
