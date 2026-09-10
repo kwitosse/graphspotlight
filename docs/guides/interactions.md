@@ -76,11 +76,11 @@ overlays.
 
 ## Provide a non-Canvas path
 
-The Canvas has one accessible image role and label; it does not expose each node
-and edge as semantic DOM. If users need to search, inspect, or operate on graph
-items without a pointer, add companion DOM such as a result list, details panel,
-status region, and explicit fit or selection buttons. The dependency explorer
-demonstrates this pattern.
+The React `Graph` surface has one accessible image role and label. The Canvas
+renderer itself does not expose each node and edge as semantic DOM. If users
+need to search, inspect, or operate on graph items without a pointer, add
+companion DOM such as a result list, details panel, status region, and explicit
+fit or selection buttons. The dependency explorer demonstrates this pattern.
 
 Shared keyboard helpers are available, but applications own DOM listeners,
 focus order, editable-field protection, and announcements. Current automated
