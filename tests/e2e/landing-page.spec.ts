@@ -51,7 +51,7 @@ test.describe('Graphora landing page', () => {
     await expect(page.getByRole('link', { name: 'Quickstart' })).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
     await expect(page.locator('#quickstart')).toContainText(
-      'pnpm add @graphora/core'
+      'repository access required'
     )
     await expect(page.locator('#examples-list')).toContainText(
       'React Basic Graph'
