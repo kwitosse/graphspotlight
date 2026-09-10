@@ -33,7 +33,8 @@ export default defineConfig({
         if (
           /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|performance)\/[^/]+)\//.test(
             href
-          )
+          ) ||
+          /\.jsonl(?:[?#].*)?$/.test(href)
         ) {
           token.attrSet('target', '_self')
           if (href.startsWith('/api/reference/')) {

@@ -24,7 +24,7 @@ await cp(
   path.join(output, 'docs/api/reference'),
   { recursive: true }
 )
-await copyLegacyMarkdown(docsSource)
+await copyDocumentationSources(docsSource)
 const manifest = JSON.parse(
   await readFile(path.join(root, 'examples/manifest.json'), 'utf8')
 )
@@ -50,7 +50,7 @@ await writeFile(
 
 process.stdout.write(`Assembled complete site in ${output}\n`)
 
-async function copyLegacyMarkdown(directory, relative = '') {
+async function copyDocumentationSources(directory, relative = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const entryRelative = path.join(relative, entry.name)
     if (
@@ -62,8 +62,11 @@ async function copyLegacyMarkdown(directory, relative = '') {
 
     const source = path.join(directory, entry.name)
     if (entry.isDirectory()) {
-      await copyLegacyMarkdown(source, entryRelative)
-    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      await copyDocumentationSources(source, entryRelative)
+    } else if (
+      entry.isFile() &&
+      /\.(?:md|json|jsonl|csv|txt)$/.test(entry.name)
+    ) {
       const destination = path.join(output, 'docs', entryRelative)
       await mkdir(path.dirname(destination), { recursive: true })
       await cp(source, destination)
