@@ -8,7 +8,7 @@
     "build": "tsc -b",
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
     "docs:api": "typedoc --options typedoc.json",
-    "docs:api:check": "pnpm docs:api && git diff --exit-code -- docs/api/reference docs/api/README.md typedoc.json package.json pnpm-lock.yaml",
+    "docs:api:check": "node scripts/check-api-docs.mjs",
     "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:gallery",
     "examples:build:basic": "vite build examples/vanilla/basic --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/basic --emptyOutDir --base ./",
     "examples:build:clustering": "vite build examples/vanilla/clustering --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/clustering --emptyOutDir --base ./",
@@ -29,7 +29,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "typecheck": "tsc -b --pretty false"
+    "typecheck": "tsc -b --pretty false",
+    "site:build": "pnpm examples:build && node scripts/assemble-site.mjs && pnpm site:check",
+    "site:check": "node scripts/check-site.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

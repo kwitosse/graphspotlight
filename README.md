@@ -6,6 +6,16 @@ The initial workspace mirrors the architecture direction from the research: engi
 
 ## Tooling
 
+Use Node.js 22.13 or newer with pnpm 11.7.0.
+
+## Live Demo
+
+The gallery and all examples are hosted at
+<https://graphora.194.164.194.141.sslip.io/>.
+See [VPS deployment](deploy/README.md) for build, automatic updates, and rollback.
+
+## Workspace Commands
+
 The workspace uses:
 
 - pnpm workspaces

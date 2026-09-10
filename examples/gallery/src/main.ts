@@ -225,7 +225,8 @@ function renderDocs(container: Element): void {
     const description = document.createElement('p')
     description.textContent = entry.description
 
-    const path = document.createElement('code')
+    const path = document.createElement('a')
+    path.href = `../${entry.path}`
     path.textContent = entry.path
 
     article.append(label, title, description, path)
@@ -313,7 +314,11 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
   links.className = 'example-links'
   links.append(
     createDefinition('Preview', example.previewPath, example.previewPath),
-    createDefinition('Source', null, example.sourcePath),
+    createDefinition(
+      'Source',
+      `../source/${example.sourcePath}`,
+      example.sourcePath
+    ),
     createDefinition('Build', null, `pnpm ${example.buildScript}`)
   )
 
