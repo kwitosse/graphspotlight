@@ -12,7 +12,8 @@
         "canvas-renderer",
         "circular-layout",
         "fit-to-view",
-        "labels"
+        "labels",
+        "lifecycle-events"
       ],
       "path": "examples/vanilla/basic",
       "sourcePath": "examples/vanilla/basic/src/main.ts",
