@@ -157,6 +157,57 @@ export interface GraphMutationResult {
   version: number
 }
 
+/** An ordered mutation that can be committed as part of an atomic batch. */
+export type GraphBatchOperation<NodeData = unknown, EdgeData = unknown> =
+  | { readonly type: 'add-node'; readonly node: RawNode<NodeData> }
+  | { readonly type: 'add-edge'; readonly edge: RawEdge<EdgeData> }
+  | { readonly type: 'remove-node'; readonly id: GraphId }
+  | { readonly type: 'remove-edge'; readonly id: GraphId }
+  | {
+      readonly type: 'update-node-data'
+      readonly id: GraphId
+      readonly data: NodeData
+    }
+  | {
+      readonly type: 'update-edge-data'
+      readonly id: GraphId
+      readonly data: EdgeData
+    }
+  | {
+      readonly type: 'update-node-attributes'
+      readonly id: GraphId
+      readonly attributes: GraphAttributes
+      readonly mode?: AttributeUpdateMode
+    }
+  | {
+      readonly type: 'update-edge-attributes'
+      readonly id: GraphId
+      readonly attributes: GraphAttributes
+      readonly mode?: AttributeUpdateMode
+    }
+  | {
+      readonly type: 'update-node-position'
+      readonly id: GraphId
+      readonly position: Point | null
+    }
+
+/** Options for correlating a batch with application work. */
+export interface GraphBatchOptions {
+  /**
+   * A nonempty correlation label. Labels are not required to be globally
+   * unique. The store derives one from the committed version when omitted.
+   */
+  readonly id?: string
+}
+
+/** The aggregate result of a successful batch or empty no-op. */
+export interface GraphBatchMutationResult extends GraphMutationResult {
+  readonly batchId: string
+  readonly operationCount: number
+  readonly affectedNodeIds: readonly GraphId[]
+  readonly affectedEdgeIds: readonly GraphId[]
+}
+
 export interface NodePositionUpdate {
   readonly id: GraphId
   readonly position: Point | null
@@ -173,6 +224,7 @@ export type GraphEvent<NodeData = unknown, EdgeData = unknown> =
   | EdgeUpdatedEvent<EdgeData>
   | NodePositionUpdatedEvent
   | NodePositionsUpdatedEvent
+  | GraphBatchAppliedEvent
   | GraphChangedEvent
 
 export interface GraphEventBase {
@@ -249,6 +301,26 @@ export interface NodePositionsUpdatedEvent extends GraphEventBase {
   readonly nodeKeys: readonly InternalGraphId[]
 }
 
+/** Mutation categories represented by a batch summary. */
+export type GraphBatchReason =
+  | 'node:add'
+  | 'node:remove'
+  | 'node:update'
+  | 'edge:add'
+  | 'edge:remove'
+  | 'edge:update'
+  | 'position:update'
+
+/** Aggregate event published after a nonempty batch commits. */
+export interface GraphBatchAppliedEvent extends GraphEventBase {
+  readonly type: 'graph:batch-applied'
+  readonly batchId: string
+  readonly operationCount: number
+  readonly affectedNodeIds: readonly GraphId[]
+  readonly affectedEdgeIds: readonly GraphId[]
+  readonly reasons: readonly GraphBatchReason[]
+}
+
 export type GraphChangedReason =
   | 'load'
   | 'clear'
@@ -259,6 +331,7 @@ export type GraphChangedReason =
   | 'edge:remove'
   | 'edge:update'
   | 'position:update'
+  | 'batch'
 
 export interface GraphChangedEvent extends GraphEventBase {
   readonly type: 'graph:changed'

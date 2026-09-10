@@ -147,6 +147,17 @@
         "canvas": true,
         "interaction": true
       }
+    },
+    {
+      "id": "vanilla-batch-mutations",
+      "title": "Atomic Batch Mutations",
+      "section": "vanilla",
+      "description": "Applies related node and edge changes in one commit and demonstrates rollback after a rejected operation.",
+      "features": ["batch-mutations", "canvas-renderer", "graph-input"],
+      "path": "examples/vanilla/batch-mutations",
+      "sourcePath": "examples/vanilla/batch-mutations/src/main.ts",
+      "previewPath": "../vanilla/batch-mutations/index.html",
+      "buildScript": "examples:build:batch-mutations"
     }
   ]
 }

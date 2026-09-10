@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Atomic Batch Example</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <div>
+          <h1>Atomic Batch Mutations</h1>
+          <p>One commit for related graph changes; rejected work rolls back.</p>
+        </div>
+        <div class="actions">
+          <button id="apply-success" type="button">
+            Apply successful batch
+          </button>
+          <button id="apply-failure" type="button">Try rejected batch</button>
+        </div>
+        <output id="status" aria-live="polite">Ready at version 1.</output>
+      </div>
+      <div id="graph" aria-label="Graphora atomic batch graph"></div>
+    </main>
+  </body>
+</html>

@@ -21,6 +21,10 @@ import type {
   GraphEventType,
   GraphAttributes,
   GraphBounds,
+  GraphBatchMutationResult,
+  GraphBatchOperation,
+  GraphBatchOptions,
+  GraphBatchReason,
   GraphEdge,
   GraphId,
   GraphMutationResult,
@@ -572,6 +576,425 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       ],
       'position:update'
     )
+  }
+
+  /**
+   * Apply ordered graph operations atomically with one snapshot rebuild and
+   * two bounded events. Empty input is a no-op.
+   */
+  applyBatch(
+    operations: readonly GraphBatchOperation<NodeData, EdgeData>[],
+    options: GraphBatchOptions = {}
+  ): GraphBatchMutationResult {
+    if (!Array.isArray(operations)) {
+      throwGraphError({
+        code: 'INVALID_GRAPH',
+        message: 'Batch operations must be an array.',
+        itemType: 'graph',
+        field: 'operations'
+      })
+    }
+    if (!isRecord(options)) {
+      throwGraphError({
+        code: 'INVALID_GRAPH',
+        message: 'Batch options must be an object.',
+        itemType: 'graph',
+        field: 'options'
+      })
+    }
+    if (
+      options.id !== undefined &&
+      (typeof options.id !== 'string' || options.id.length === 0)
+    ) {
+      throwGraphError({
+        code: 'INVALID_GRAPH',
+        message: 'Batch id must be a nonempty string when provided.',
+        itemType: 'graph',
+        field: 'id'
+      })
+    }
+
+    const queuedOperations = [...operations]
+    const operationCount = queuedOperations.length
+    const batchId =
+      options.id ?? `batch:${this.version + (operationCount > 0 ? 1 : 0)}`
+    if (operationCount === 0) {
+      return {
+        ok: true,
+        version: this.version,
+        batchId,
+        operationCount: 0,
+        affectedNodeIds: Object.freeze([]),
+        affectedEdgeIds: Object.freeze([])
+      }
+    }
+
+    const draftNodes = new Map(this.state.nodeByKey)
+    const draftEdges = new Map(this.state.edgeByKey)
+    const draftIncidentEdgeKeys = new Map(
+      [...this.state.incidentEdgeKeysByNodeKey].map(([key, edgeKeys]) => [
+        key,
+        new Set(edgeKeys)
+      ])
+    )
+    let generatedEdgeSequence = this.nextGeneratedEdgeSequence
+    const affectedNodeIds: GraphId[] = []
+    const affectedEdgeIds: GraphId[] = []
+    const affectedNodeKeys = new Set<InternalGraphId>()
+    const affectedEdgeKeys = new Set<InternalGraphId>()
+    const reasons: GraphBatchReason[] = []
+    const reasonSet = new Set<GraphBatchReason>()
+
+    const affectNode = (node: GraphNode<NodeData>): void => {
+      if (!affectedNodeKeys.has(node.key)) {
+        affectedNodeKeys.add(node.key)
+        affectedNodeIds.push(node.id)
+      }
+    }
+    const affectEdge = (edge: GraphEdge<EdgeData>): void => {
+      if (!affectedEdgeKeys.has(edge.key)) {
+        affectedEdgeKeys.add(edge.key)
+        affectedEdgeIds.push(edge.id)
+      }
+    }
+    const addReason = (reason: GraphBatchReason): void => {
+      if (!reasonSet.has(reason)) {
+        reasonSet.add(reason)
+        reasons.push(reason)
+      }
+    }
+    const attachDraftEdge = (edge: GraphEdge<EdgeData>): void => {
+      draftIncidentEdgeKeys.get(edge.sourceKey)?.add(edge.key)
+      draftIncidentEdgeKeys.get(edge.targetKey)?.add(edge.key)
+    }
+    const removeDraftEdge = (edge: GraphEdge<EdgeData>): void => {
+      draftEdges.delete(edge.key)
+      draftIncidentEdgeKeys.get(edge.sourceKey)?.delete(edge.key)
+      draftIncidentEdgeKeys.get(edge.targetKey)?.delete(edge.key)
+    }
+    const requiredNode = (id: GraphId): GraphNode<NodeData> => {
+      if (!isValidGraphId(id)) {
+        throwGraphError({
+          code: 'UNKNOWN_NODE_ID',
+          message: `Node id ${JSON.stringify(id)} does not exist.`,
+          itemType: 'node'
+        })
+      }
+      const node = draftNodes.get(normalizeGraphId(id))
+      if (node === undefined) {
+        throwGraphError({
+          code: 'UNKNOWN_NODE_ID',
+          message: `Node id ${JSON.stringify(id)} does not exist.`,
+          itemType: 'node',
+          itemId: id
+        })
+      }
+      return node
+    }
+    const requiredEdge = (id: GraphId): GraphEdge<EdgeData> => {
+      if (!isValidGraphId(id)) {
+        throwGraphError({
+          code: 'UNKNOWN_EDGE_ID',
+          message: `Edge id ${JSON.stringify(id)} does not exist.`,
+          itemType: 'edge'
+        })
+      }
+      const edge = draftEdges.get(normalizeGraphId(id))
+      if (edge === undefined) {
+        throwGraphError({
+          code: 'UNKNOWN_EDGE_ID',
+          message: `Edge id ${JSON.stringify(id)} does not exist.`,
+          itemType: 'edge',
+          itemId: id
+        })
+      }
+      return edge
+    }
+
+    for (const [operationIndex, operation] of queuedOperations.entries()) {
+      const candidate: unknown = operation
+      if (!isRecord(candidate) || typeof candidate.type !== 'string') {
+        throwGraphError({
+          code: 'INVALID_GRAPH',
+          message: `Batch operation at index ${operationIndex} must have a type.`,
+          itemType: 'graph',
+          field: 'type'
+        })
+      }
+
+      switch (operation.type) {
+        case 'add-node': {
+          const rawNode = operation.node
+          const rawNodeCandidate: unknown = rawNode
+          if (!isRecord(rawNodeCandidate)) {
+            throwGraphError({
+              code: 'INVALID_NODE',
+              message: 'Node must be an object.',
+              itemType: 'node'
+            })
+          }
+          if (!isValidGraphId(rawNode.id)) {
+            throwGraphError({
+              code: 'INVALID_NODE',
+              message: 'Node must have a string or finite number id.',
+              itemType: 'node',
+              field: 'id'
+            })
+          }
+          if (rawNode.position !== undefined)
+            validatePoint(rawNode.position, rawNode.id)
+          const key = normalizeGraphId(rawNode.id)
+          if (draftNodes.has(key)) {
+            throwGraphError({
+              code: 'DUPLICATE_NODE_ID',
+              message: `Node id ${JSON.stringify(rawNode.id)} already exists after normalization.`,
+              itemType: 'node',
+              itemId: rawNode.id,
+              field: 'id'
+            })
+          }
+          const node = createGraphNode<NodeData>(rawNode, draftNodes.size)
+          draftNodes.set(key, node)
+          draftIncidentEdgeKeys.set(key, new Set())
+          affectNode(node)
+          addReason('node:add')
+          break
+        }
+        case 'add-edge': {
+          const rawEdge = operation.edge
+          const rawEdgeCandidate: unknown = rawEdge
+          if (!isRecord(rawEdgeCandidate)) {
+            throwGraphError({
+              code: 'INVALID_EDGE',
+              message: 'Edge must be an object.',
+              itemType: 'edge'
+            })
+          }
+          const itemId = isValidGraphId(rawEdge.id) ? rawEdge.id : undefined
+          if (rawEdge.id !== undefined && !isValidGraphId(rawEdge.id)) {
+            throwGraphError({
+              code: 'INVALID_EDGE',
+              message:
+                'Edge id must be a string or finite number when provided.',
+              itemType: 'edge',
+              field: 'id'
+            })
+          }
+          if (!isValidGraphId(rawEdge.source)) {
+            throwGraphError({
+              code: 'INVALID_EDGE',
+              message: 'Edge source must be a string or finite number node id.',
+              itemType: 'edge',
+              itemId,
+              field: 'source'
+            })
+          }
+          if (!isValidGraphId(rawEdge.target)) {
+            throwGraphError({
+              code: 'INVALID_EDGE',
+              message: 'Edge target must be a string or finite number node id.',
+              itemType: 'edge',
+              itemId,
+              field: 'target'
+            })
+          }
+          const sourceKey = normalizeGraphId(rawEdge.source)
+          const targetKey = normalizeGraphId(rawEdge.target)
+          if (!draftNodes.has(sourceKey)) {
+            throwGraphError({
+              code: 'MISSING_EDGE_SOURCE',
+              message: `Edge source ${JSON.stringify(rawEdge.source)} does not reference an existing node.`,
+              itemType: 'edge',
+              itemId,
+              field: 'source'
+            })
+          }
+          if (!draftNodes.has(targetKey)) {
+            throwGraphError({
+              code: 'MISSING_EDGE_TARGET',
+              message: `Edge target ${JSON.stringify(rawEdge.target)} does not reference an existing node.`,
+              itemType: 'edge',
+              itemId,
+              field: 'target'
+            })
+          }
+          const generatedId = rawEdge.id === undefined
+          const edgeId =
+            rawEdge.id ??
+            createGeneratedEdgeId(sourceKey, targetKey, generatedEdgeSequence)
+          const edgeKey = normalizeGraphId(edgeId)
+          if (draftEdges.has(edgeKey)) {
+            throwGraphError({
+              code: generatedId
+                ? 'GENERATED_EDGE_ID_COLLISION'
+                : 'DUPLICATE_EDGE_ID',
+              message: generatedId
+                ? `Generated edge id ${JSON.stringify(edgeId)} collides with an existing edge id.`
+                : `Edge id ${JSON.stringify(edgeId)} already exists after normalization.`,
+              itemType: 'edge',
+              itemId: edgeId,
+              field: 'id'
+            })
+          }
+          const edge = createGraphEdge<EdgeData>(rawEdge, draftEdges.size, {
+            id: edgeId,
+            generatedId,
+            generatedSequence: generatedEdgeSequence
+          })
+          draftEdges.set(edgeKey, edge)
+          attachDraftEdge(edge)
+          if (generatedId) generatedEdgeSequence += 1
+          affectEdge(edge)
+          addReason('edge:add')
+          break
+        }
+        case 'remove-node': {
+          const node = requiredNode(operation.id)
+          draftNodes.delete(node.key)
+          affectNode(node)
+          addReason('node:remove')
+          const incidentEdgeKeys = [
+            ...(draftIncidentEdgeKeys.get(node.key) ?? [])
+          ]
+          draftIncidentEdgeKeys.delete(node.key)
+          for (const edgeKey of incidentEdgeKeys) {
+            const edge = draftEdges.get(edgeKey)
+            if (edge === undefined) continue
+            removeDraftEdge(edge)
+            affectEdge(edge)
+          }
+          if (incidentEdgeKeys.length > 0) addReason('edge:remove')
+          break
+        }
+        case 'remove-edge': {
+          const edge = requiredEdge(operation.id)
+          removeDraftEdge(edge)
+          affectEdge(edge)
+          addReason('edge:remove')
+          break
+        }
+        case 'update-node-data': {
+          const node = requiredNode(operation.id)
+          draftNodes.set(
+            node.key,
+            Object.freeze({ ...node, data: operation.data })
+          )
+          affectNode(node)
+          addReason('node:update')
+          break
+        }
+        case 'update-edge-data': {
+          const edge = requiredEdge(operation.id)
+          draftEdges.set(
+            edge.key,
+            Object.freeze({ ...edge, data: operation.data })
+          )
+          affectEdge(edge)
+          addReason('edge:update')
+          break
+        }
+        case 'update-node-attributes': {
+          const node = requiredNode(operation.id)
+          const mode = operation.mode ?? 'merge'
+          validateAttributes(operation.attributes, 'node')
+          validateAttributeUpdateMode(mode, 'node')
+          const attributes =
+            mode === 'merge'
+              ? { ...node.attributes, ...operation.attributes }
+              : operation.attributes
+          draftNodes.set(
+            node.key,
+            Object.freeze({
+              ...node,
+              attributes: Object.freeze({ ...attributes })
+            })
+          )
+          affectNode(node)
+          addReason('node:update')
+          break
+        }
+        case 'update-edge-attributes': {
+          const edge = requiredEdge(operation.id)
+          const mode = operation.mode ?? 'merge'
+          validateAttributes(operation.attributes, 'edge')
+          validateAttributeUpdateMode(mode, 'edge')
+          const attributes =
+            mode === 'merge'
+              ? { ...edge.attributes, ...operation.attributes }
+              : operation.attributes
+          draftEdges.set(
+            edge.key,
+            Object.freeze({
+              ...edge,
+              attributes: Object.freeze({ ...attributes })
+            })
+          )
+          affectEdge(edge)
+          addReason('edge:update')
+          break
+        }
+        case 'update-node-position': {
+          const node = requiredNode(operation.id)
+          validatePoint(operation.position, node.id, { allowNull: true })
+          const position =
+            operation.position === null
+              ? null
+              : Object.freeze({
+                  x: operation.position.x,
+                  y: operation.position.y
+                })
+          draftNodes.set(
+            node.key,
+            Object.freeze({
+              ...node,
+              position,
+              needsLayout: position === null
+            })
+          )
+          affectNode(node)
+          addReason('position:update')
+          break
+        }
+        default:
+          throwGraphError({
+            code: 'INVALID_GRAPH',
+            message: `Unknown batch operation type ${JSON.stringify(candidate.type)} at index ${operationIndex}.`,
+            itemType: 'graph',
+            field: 'type'
+          })
+      }
+    }
+
+    const frozenNodeIds = Object.freeze(affectedNodeIds)
+    const frozenEdgeIds = Object.freeze(affectedEdgeIds)
+    const frozenReasons = Object.freeze(reasons)
+    this.state = createGraphStoreSnapshotFromRecords(
+      [...draftNodes.values()],
+      [...draftEdges.values()]
+    )
+    this.nextGeneratedEdgeSequence = generatedEdgeSequence
+    const result = this.commit(
+      [
+        (version) => ({
+          type: 'graph:batch-applied',
+          version,
+          batchId,
+          operationCount,
+          affectedNodeIds: frozenNodeIds,
+          affectedEdgeIds: frozenEdgeIds,
+          reasons: frozenReasons
+        })
+      ],
+      'batch'
+    )
+
+    return {
+      ...result,
+      batchId,
+      operationCount,
+      affectedNodeIds: frozenNodeIds,
+      affectedEdgeIds: frozenEdgeIds
+    }
   }
 
   on<TType extends GraphEvent<NodeData, EdgeData>['type']>(

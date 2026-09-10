@@ -27,6 +27,7 @@ type ExampleMetadata = {
 
 const allowedSections = new Set(['vanilla', 'react', 'performance'])
 const allowedFeatures = new Set([
+  'batch-mutations',
   'callbacks',
   'canvas-renderer',
   'circular-layout',

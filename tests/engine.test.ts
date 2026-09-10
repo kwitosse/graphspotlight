@@ -184,6 +184,42 @@ describe('GraphEngine', () => {
     expect(eventTypes(events)).toEqual(['node:added', 'graph:changed'])
   })
 
+  it('invalidates one render for a batch without running layout', () => {
+    const scheduler = manualRenderScheduler()
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: vi.fn((): PickResult | null => null)
+    }
+    const layout: GraphEngineLayout = {
+      name: 'unused',
+      run: vi.fn()
+    }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }] },
+      renderer,
+      layout,
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 100, height: 100 }))
+    scheduler.flush()
+    vi.mocked(renderer.render).mockClear()
+
+    engine.store.applyBatch([
+      { type: 'add-node', node: { id: 'b' } },
+      { type: 'add-edge', edge: { id: 'ab', source: 'a', target: 'b' } },
+      { type: 'update-node-position', id: 'b', position: { x: 10, y: 5 } }
+    ])
+
+    expect(scheduler.pendingCount()).toBe(1)
+    expect(layout.run).not.toHaveBeenCalled()
+    scheduler.flush()
+    expect(renderer.render).toHaveBeenCalledTimes(1)
+  })
+
   it('mounts a renderer and renders the current snapshot', () => {
     const scheduler = manualRenderScheduler()
     const renderSnapshots: RenderSnapshot[] = []

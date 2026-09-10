@@ -142,6 +142,27 @@ existing one-node behavior and granular event.
 
 Removing a node also removes every connected edge by default, including incoming edges, outgoing edges, self-loops, and parallel edges. Remaining nodes and edges are reindexed in deterministic order, adjacency indices are rebuilt, and bounds are recomputed.
 
+### Atomic batches
+
+`applyBatch(operations, options?)` applies ordered node and edge mutations to a
+private draft, then publishes one rebuilt snapshot. A nonempty successful batch
+increments the version once and returns its operation count plus deterministic,
+first-seen affected node and edge IDs. A node added earlier in a batch can be an
+endpoint for an edge added later. Removing a node also records and removes its
+incident draft edges.
+
+The nine operations cover node/edge addition and removal, node/edge data and
+attribute updates, and node position updates. Attribute merge/replace and null
+positions use the same rules as the one-item methods. `options.id` is an
+optional nonempty correlation label. Without one, a successful batch uses
+`batch:<final-version>`; this label is deterministic, not globally unique.
+
+Empty batches return a summary at the current version and emit no events. If any
+operation fails, the store, version, generated-edge sequence, and event stream
+remain unchanged. Use one-item mutations when observers need granular events,
+`applyBatch` for related incremental changes, and `loadGraph` to replace the
+whole graph.
+
 ## Events
 
 `GraphStore` implements a small synchronous typed event target:
@@ -170,6 +191,8 @@ Supported event types:
 - `edge:removed`
 - `edge:updated`
 - `node:position-updated`
+- `node:positions-updated`
+- `graph:batch-applied`
 - `graph:changed`
 
 Every successful mutation emits its granular event or events first, then one aggregate `graph:changed` event with the same final graph version. `graph:changed.reason` is one of `load`, `clear`, `node:add`, `node:remove`, `node:update`, `edge:add`, `edge:remove`, `edge:update`, or `position:update`.
@@ -178,12 +201,18 @@ Every successful mutation emits its granular event or events first, then one agg
 
 Invalid mutations throw `GraphError` before state changes, version increments, or event emission. Unsubscribe functions are safe to call more than once, and events are dispatched synchronously without timers, promises, DOM `EventTarget`, or external emitter dependencies.
 
+A successful nonempty batch emits one `graph:batch-applied` summary followed by
+one `graph:changed` event with reason `batch`; it does not emit per-item events.
+Synchronous observer exceptions retain the existing event policy: the exception
+propagates after publication and may interrupt later listeners or the aggregate
+change event. Observer exceptions do not roll back committed graph state.
+
 ## Current Boundary
 
 This package currently implements raw graph normalization, JSON interchange,
-record mapping, read access, scoped graph mutations, atomic multi-node position
-updates, snapshots, and graph event subscriptions. Renderer behavior, layouts,
-interactions, ports, handles, grouping, filtering, general batch mutations,
+record mapping, read access, scoped graph mutations, general atomic batches,
+atomic multi-node position updates, snapshots, and graph event subscriptions.
+Renderer behavior, layouts, interactions, ports, handles, grouping, filtering,
 runtime collections, undo/redo, schema migration, remote fetch helpers,
 non-JSON format parsers, async event queues, DOM `EventTarget` integration, and
 GraphML are deferred to later tasks.
