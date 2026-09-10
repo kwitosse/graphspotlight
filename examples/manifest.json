@@ -214,6 +214,30 @@
         "canvas": false,
         "interaction": false
       }
+    },
+    {
+      "id": "react-explorer",
+      "title": "Dependency Explorer",
+      "section": "react",
+      "description": "Find components, filter a commerce system, inspect dependencies and switch layouts in one interactive workspace.",
+      "features": [
+        "react-wrapper",
+        "force-layout",
+        "circular-layout",
+        "grid-layout",
+        "selection",
+        "node-dragging",
+        "fit-to-view",
+        "hover"
+      ],
+      "path": "examples/react/explorer",
+      "sourcePath": "examples/react/explorer/src/main.tsx",
+      "previewPath": "../react/explorer/index.html",
+      "buildScript": "examples:build:explorer",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      }
     }
   ]
 }

@@ -4,6 +4,17 @@ Package name: `@graphora/interactions`
 
 Planned responsibility: pan, zoom, hover, click, drag, selection, keyboard handling, and future editing behaviors.
 
+## DOM Input Binding
+
+`attachGraphInput(container, engine, renderer)` adds primary-pointer hover,
+node/edge selection, node dragging, background panning and wheel zoom to a
+mounted vanilla graph. Call its returned disposer before destroying the engine.
+It uses a structural host interface and has no engine or React dependency.
+Optional `onClick` and `onDragEnd` callbacks support app-owned status UI.
+
+See [interaction concepts](../../docs/concepts/interactions.md) and the vanilla
+interaction example. Keyboard controls, menus and tooltips remain app-owned.
+
 ## Hover State
 
 The first interaction primitive is framework-agnostic hover state. It converts

@@ -1,8 +1,9 @@
 # Interactions
 
 The interactions package provides pure helpers for interpreting renderer pick
-results, viewport math, and app-owned pointer workflows. It does not attach DOM
-listeners, render UI overlays, or require React.
+results, viewport math, and app-owned pointer workflows. The optional
+`attachGraphInput` binding wires DOM input for vanilla applications. Neither
+the helpers nor the binding require React or render UI overlays.
 
 ## State Helpers
 
@@ -22,6 +23,27 @@ Current helpers include:
 These helpers return immutable state or payload objects. Most update helpers
 return `{ state, previousState, changed }`, allowing integrations to skip redraw
 work when nothing changed.
+
+## Vanilla DOM Binding
+
+```ts
+import { attachGraphInput } from '@graphora/interactions'
+
+const disposeInput = attachGraphInput(container, engine, renderer)
+// Before removing the graph:
+disposeInput()
+engine.destroy()
+```
+
+The binding owns primary-pointer hover, single selection, node dragging,
+background panning, and wheel zoom. Nodes and edges can be selected. Cancellation
+releases the gesture without a click; disposal removes listeners and restores
+`touch-action`. Mount the renderer on the same container. Add menus, tooltips,
+and keyboard controls in the application. The React wrapper provides equivalent
+pointer behavior through its own callback integration.
+
+See the dependency explorer for searchable DOM alternatives to canvas selection,
+neighbor details, filters, layout switching, and keyboard viewport controls.
 
 ## App-Owned Listener Flow
 

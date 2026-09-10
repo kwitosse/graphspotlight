@@ -44,9 +44,11 @@ coordinate and camera math.
 ## Picking
 
 `renderer.pick(point, snapshot?)` returns a typed node, edge, canvas, miss, or
-null result. The V0.1 Canvas renderer supports node picking and canvas results.
-Edge pick payload types exist, but broad edge hit-testing is intentionally
-limited until a later edge interaction slice.
+null result. The Canvas renderer picks nodes first, then visible straight and
+quadratic edges along their drawn, arrow-clipped paths. Edge tolerance is at
+least six CSS pixels, independent of zoom, or half the visible stroke width.
+Hidden, transparent, and zero-width edges are excluded. Edge pick distance uses
+world units. Self-loop geometry remains outside this implementation.
 
 Interactions such as hover, clicks, and context menus consume pick results
 instead of duplicating renderer hit testing.

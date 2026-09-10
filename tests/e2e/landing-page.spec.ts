@@ -23,7 +23,7 @@ test.describe('Graphora landing page', () => {
       })
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Start building' })
+      page.getByRole('link', { name: 'Explore the demo' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toHaveAttribute(
       'data-ready',

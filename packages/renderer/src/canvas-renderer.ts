@@ -188,6 +188,42 @@ export class CanvasGraphRenderer<
           node: node.node
         }
       }
+      let picked: RenderEdge<EdgeData> | null = null
+      let distance = Number.POSITIVE_INFINITY
+      for (const edge of snapshot.edges) {
+        if (
+          !edge.style.visible ||
+          edge.style.opacity <= 0 ||
+          edge.style.strokeWidth <= 0
+        )
+          continue
+        const geometry = edgeGeometry(snapshot, edge)
+        const next = edge.style.curved
+          ? curveDistance(
+              point,
+              geometry.source,
+              geometry.control,
+              geometry.target
+            )
+          : segmentDistance(point, geometry.source, geometry.target)
+        if (
+          next <= Math.max(6, edge.style.strokeWidth / 2) &&
+          next <= distance
+        ) {
+          picked = edge
+          distance = next
+        }
+      }
+      if (picked !== null) {
+        return {
+          type: 'edge',
+          edgeId: picked.id,
+          edge: picked,
+          screenPoint: point,
+          worldPoint,
+          distance: distance / snapshot.viewport.zoom
+        }
+      }
     }
 
     return {
@@ -206,18 +242,8 @@ export class CanvasGraphRenderer<
       return
     }
 
-    const source = worldToScreen(snapshot.viewport, edge.sourcePoint)
-    const target = worldToScreen(snapshot.viewport, edge.targetPoint)
-    const targetNode = findRenderNode(snapshot.nodes, edge.targetKey)
-    const arrowTip =
-      edge.directed && edge.style.arrow.end
-        ? offsetPointFromTarget(
-            edge.style.curved ? curveControlPoint(source, target) : source,
-            target,
-            targetNode === null ? 0 : targetNode.radius * snapshot.viewport.zoom
-          )
-        : target
-    const edgeEnd = edge.directed && edge.style.arrow.end ? arrowTip : target
+    const { source, target: edgeEnd, control } = edgeGeometry(snapshot, edge)
+    const arrowTip = edgeEnd
 
     context.save()
     context.globalAlpha = edge.style.opacity
@@ -228,7 +254,6 @@ export class CanvasGraphRenderer<
     context.moveTo(source.x, source.y)
 
     if (edge.style.curved) {
-      const control = curveControlPoint(source, target)
       context.quadraticCurveTo(control.x, control.y, edgeEnd.x, edgeEnd.y)
     } else {
       context.lineTo(edgeEnd.x, edgeEnd.y)
@@ -239,7 +264,7 @@ export class CanvasGraphRenderer<
     if (edge.directed && edge.style.arrow.end) {
       this.drawArrowhead(
         context,
-        edge.style.curved ? curveControlPoint(source, target) : source,
+        edge.style.curved ? control : source,
         arrowTip,
         edge.style.arrow.size,
         edge.style.stroke
@@ -559,4 +584,68 @@ function nodeLabelPoint<NodeData, EdgeData>(
       node.radius * snapshot.viewport.zoom +
       Math.max(4, label.style.fontSize * 0.25)
   }
+}
+
+// Share the exact geometry between drawing and picking, including arrow clipping.
+function edgeGeometry<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  edge: RenderEdge<EdgeData>
+) {
+  const source = worldToScreen(snapshot.viewport, edge.sourcePoint)
+  const target = worldToScreen(snapshot.viewport, edge.targetPoint)
+  const control = curveControlPoint(source, target)
+  const targetNode = findRenderNode(snapshot.nodes, edge.targetKey)
+  return {
+    source,
+    control,
+    target:
+      edge.directed && edge.style.arrow.end
+        ? offsetPointFromTarget(
+            edge.style.curved ? control : source,
+            target,
+            targetNode === null ? 0 : targetNode.radius * snapshot.viewport.zoom
+          )
+        : target
+  }
+}
+
+function segmentDistance(
+  point: ScreenPoint,
+  start: ScreenPoint,
+  end: ScreenPoint
+): number {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const lengthSquared = dx * dx + dy * dy
+  const t =
+    lengthSquared === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            1,
+            ((point.x - start.x) * dx + (point.y - start.y) * dy) /
+              lengthSquared
+          )
+        )
+  return Math.hypot(point.x - start.x - t * dx, point.y - start.y - t * dy)
+}
+
+function curveDistance(
+  point: ScreenPoint,
+  start: ScreenPoint,
+  control: ScreenPoint,
+  end: ScreenPoint,
+  depth = 0
+): number {
+  if (depth >= 12 || segmentDistance(control, start, end) <= 0.5) {
+    return segmentDistance(point, start, end)
+  }
+  const left = { x: (start.x + control.x) / 2, y: (start.y + control.y) / 2 }
+  const right = { x: (control.x + end.x) / 2, y: (control.y + end.y) / 2 }
+  const middle = { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 }
+  return Math.min(
+    curveDistance(point, start, left, middle, depth + 1),
+    curveDistance(point, middle, right, end, depth + 1)
+  )
 }

@@ -1,3 +1,4 @@
+import { attachGraphInput } from '@graphora/interactions'
 import { createGraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
 import {
@@ -162,6 +163,15 @@ async function mountHeroGraph(
   })
 
   engine.mount(container)
+  const disposeInput = attachGraphInput(container, engine, renderer)
+  window.addEventListener(
+    'pagehide',
+    () => {
+      disposeInput()
+      engine.destroy()
+    },
+    { once: true }
+  )
   await engine.runLayout({ fitToView: { padding: 48 } })
   container.dataset.ready = 'true'
   status.textContent = 'ready'

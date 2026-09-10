@@ -1657,3 +1657,6 @@ function validateViewportZoom(viewport: ViewportState): void {
     throw new Error('Drag viewport zoom must be a positive finite number.')
   }
 }
+
+export { attachGraphInput } from './dom.js'
+export type { GraphInputHost } from './dom.js'

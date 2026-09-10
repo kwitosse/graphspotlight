@@ -492,11 +492,133 @@ describe('CanvasGraphRenderer', () => {
         { x: 150, y: 100 },
         {
           ...snapshot,
-          nodes: [snapshot.nodes[0]]
+          nodes: [snapshot.nodes[0]],
+          edges: []
         }
       )
     ).toMatchObject({
       type: 'canvas'
+    })
+  })
+
+  it('picks straight edges in screen pixels across zoom and pan, with nodes first', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    for (const zoom of [0.5, 1, 3]) {
+      const snapshot = {
+        ...base,
+        nodes: [],
+        viewport: createViewport({
+          width: 400,
+          height: 300,
+          center: { x: 10, y: 20 },
+          zoom
+        }),
+        edges: [
+          {
+            ...base.edges[0],
+            sourcePoint: { x: -80, y: 20 },
+            targetPoint: { x: 100, y: 20 },
+            directed: false
+          }
+        ]
+      }
+      expect(renderer.pick({ x: 200, y: 155 }, snapshot)).toMatchObject({
+        type: 'edge',
+        edgeId: 'ab',
+        distance: 5 / zoom
+      })
+      expect(renderer.pick({ x: 200, y: 158 }, snapshot)).toMatchObject({
+        type: 'canvas'
+      })
+    }
+    expect(renderer.pick({ x: 150, y: 100 }, base)).toMatchObject({
+      type: 'node',
+      nodeId: 'a'
+    })
+  })
+
+  it('picks the actual curved path instead of its chord and respects visibility and draw order', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const edge = {
+      ...base.edges[0],
+      directed: false,
+      sourcePoint: { x: -60, y: 0 },
+      targetPoint: { x: 60, y: 0 },
+      style: { ...base.edges[0].style, curved: true }
+    }
+    const snapshot = { ...base, nodes: [], edges: [edge] }
+    // The control point is 40 CSS px below the chord; the curve midpoint is 20px below it.
+    expect(renderer.pick({ x: 150, y: 120 }, snapshot)).toMatchObject({
+      type: 'edge',
+      edgeId: 'ab'
+    })
+    expect(renderer.pick({ x: 150, y: 100 }, snapshot)).toMatchObject({
+      type: 'canvas'
+    })
+    expect(
+      renderer.pick(
+        { x: 150, y: 120 },
+        { ...snapshot, edges: [edge, { ...edge, id: 'top' }] }
+      )
+    ).toMatchObject({ edgeId: 'top' })
+    for (const style of [
+      { visible: false },
+      { opacity: 0 },
+      { strokeWidth: 0 }
+    ]) {
+      expect(
+        renderer.pick(
+          { x: 150, y: 120 },
+          {
+            ...snapshot,
+            edges: [{ ...edge, style: { ...edge.style, ...style } }]
+          }
+        )
+      ).toMatchObject({ type: 'canvas' })
+    }
+  })
+
+  it('uses arrow-clipped geometry and wide-stroke tolerance', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const snapshot = {
+      ...base,
+      nodes: [
+        {
+          ...base.nodes[0],
+          id: 'b',
+          key: 'b',
+          position: { x: 50, y: 0 },
+          style: { ...base.nodes[0].style, visible: false }
+        }
+      ],
+      edges: [
+        {
+          ...base.edges[0],
+          sourcePoint: { x: -50, y: 0 },
+          targetPoint: { x: 50, y: 0 }
+        }
+      ]
+    }
+    expect(renderer.pick({ x: 225, y: 100 }, snapshot)).toMatchObject({
+      type: 'edge'
+    })
+    expect(renderer.pick({ x: 245, y: 100 }, snapshot)).toMatchObject({
+      type: 'canvas'
+    })
+    const wide = {
+      ...snapshot,
+      edges: [
+        {
+          ...snapshot.edges[0],
+          style: { ...snapshot.edges[0].style, strokeWidth: 20 }
+        }
+      ]
+    }
+    expect(renderer.pick({ x: 150, y: 109 }, wide)).toMatchObject({
+      type: 'edge'
     })
   })
 

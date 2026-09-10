@@ -181,6 +181,7 @@ interface Runtime<NodeData, EdgeData> {
   hover: HoverState
   drag: NodeDragState
   pan: PanState
+  pointerId: number | null
   pointerDownPoint: ScreenPoint | null
 }
 
@@ -254,6 +255,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       hover: createHoverState(),
       drag: defaultNodeDragState(),
       pan: defaultPanState(),
+      pointerId: null,
       pointerDownPoint: null
     }
     const graphCleanup = engine.onAny((event) => {
@@ -336,7 +338,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         latestPropsRef.current.interactive
       )
 
-      if (runtime === null) {
+      if (
+        runtime === null ||
+        (runtime.pointerId !== null && runtime.pointerId !== event.pointerId)
+      ) {
         return
       }
 
@@ -368,13 +373,20 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         latestPropsRef.current.interactive
       )
 
-      if (runtime === null || !hasAnyPointerInteraction(options)) {
+      if (
+        runtime === null ||
+        !hasAnyPointerInteraction(options) ||
+        event.button !== 0 ||
+        !event.isPrimary ||
+        runtime.pointerId !== null
+      ) {
         return
       }
 
       const point = screenPointFromEvent(event)
       const pick = runtime.renderer.pick(point)
 
+      runtime.pointerId = event.pointerId
       runtime.pointerDownPoint = point
 
       if (pick?.type === 'node' && options.drag) {
@@ -421,7 +433,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         latestPropsRef.current.interactive
       )
 
-      if (runtime === null) {
+      if (runtime === null || runtime.pointerId !== event.pointerId) {
         return
       }
 
@@ -455,6 +467,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         runtime.pan = endPan(runtime.pan, { pointerId: event.pointerId }).state
       }
 
+      runtime.pointerId = null
       runtime.pointerDownPoint = null
       event.currentTarget.releasePointerCapture?.(event.pointerId)
 
@@ -483,31 +496,59 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     latestPropsRef.current.onHoverChange?.(null)
   }, [])
 
-  const handleWheel = React.useCallback(
-    (event: React.WheelEvent<HTMLDivElement>) => {
+  const handlePointerCancel = React.useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
       const runtime = runtimeRef.current
-      const options = resolveInteractionOptions(
-        latestPropsRef.current.interactive
-      )
-
-      if (runtime === null || !options.zoom) {
-        return
-      }
-
-      const update = zoomViewportByWheel(runtime.engine.getViewport(), {
-        screenPoint: screenPointFromEvent(event),
-        deltaY: event.deltaY
+      if (!runtime || runtime.pointerId !== event.pointerId) return
+      runtime.pointerId = null
+      runtime.pointerDownPoint = null
+      runtime.drag = defaultNodeDragState()
+      runtime.pan = defaultPanState()
+      runtime.engine.setInteractionState({
+        ...runtime.engine.getInteractionState(),
+        draggingNodeId: null
       })
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId))
+        event.currentTarget.releasePointerCapture(event.pointerId)
+    },
+    []
+  )
 
+  React.useEffect(() => {
+    const surface = containerRef.current
+    if (!surface) return
+    const wheel = (event: WheelEvent) => {
+      const runtime = runtimeRef.current
+      if (
+        !runtime ||
+        runtime.pointerId !== null ||
+        !resolveInteractionOptions(latestPropsRef.current.interactive).zoom
+      )
+        return
+      event.preventDefault()
+      const box = surface.getBoundingClientRect()
+      const deltaY =
+        event.deltaY *
+        (event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? surface.clientHeight
+            : 1)
+      const update = zoomViewportByWheel(runtime.engine.getViewport(), {
+        screenPoint: {
+          x: event.clientX - box.left,
+          y: event.clientY - box.top
+        },
+        deltaY
+      })
       if (update.changed) {
         const viewport = runtime.engine.setViewport(update.viewport)
         latestPropsRef.current.onViewportChange?.(viewport)
       }
-
-      event.preventDefault()
-    },
-    []
-  )
+    }
+    surface.addEventListener('wheel', wheel, { passive: false })
+    return () => surface.removeEventListener('wheel', wheel)
+  }, [])
 
   return React.createElement('div', {
     ref: containerRef,
@@ -515,12 +556,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     'aria-label': props.ariaLabel ?? 'Graph visualization',
     tabIndex: 0,
     className: props.className,
-    style: props.style,
+    style: { touchAction: 'none', ...props.style },
     onPointerMove: handlePointerMove,
     onPointerDown: handlePointerDown,
     onPointerUp: handlePointerUp,
     onPointerLeave: handlePointerLeave,
-    onWheel: handleWheel
+    onPointerCancel: handlePointerCancel,
+    onLostPointerCapture: handlePointerCancel
   })
 }
 
