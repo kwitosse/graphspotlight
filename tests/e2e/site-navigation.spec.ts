@@ -33,31 +33,36 @@ test.describe('deployed site navigation', () => {
       await expect(page).toHaveURL(
         new RegExp(example.previewPath.slice(2).replaceAll('.', '\\.'))
       )
-      const canvas = page.locator('canvas[data-graphora-renderer="canvas-2d"]')
-      await expect(canvas).toBeVisible()
-      await expect
-        .poll(async () =>
-          canvas.evaluate((element: HTMLCanvasElement) => {
-            const context = element.getContext('2d')
-            if (!context || !element.width || !element.height) return false
-            const pixels = context.getImageData(
-              0,
-              0,
-              element.width,
-              element.height
-            ).data
-            for (let index = 0; index < pixels.length; index += 4) {
-              if (
-                pixels[index] !== pixels[0] ||
-                pixels[index + 1] !== pixels[1] ||
-                pixels[index + 2] !== pixels[2]
-              )
-                return true
-            }
-            return false
-          })
-        )
-        .toBe(true)
+      const canvases = page.locator(
+        'canvas[data-graphora-renderer="canvas-2d"]'
+      )
+      await expect(canvases.first()).toBeVisible()
+      for (const canvas of await canvases.all()) {
+        await expect(canvas).toBeVisible()
+        await expect
+          .poll(async () =>
+            canvas.evaluate((element: HTMLCanvasElement) => {
+              const context = element.getContext('2d')
+              if (!context || !element.width || !element.height) return false
+              const pixels = context.getImageData(
+                0,
+                0,
+                element.width,
+                element.height
+              ).data
+              for (let index = 0; index < pixels.length; index += 4) {
+                if (
+                  pixels[index] !== pixels[0] ||
+                  pixels[index + 1] !== pixels[1] ||
+                  pixels[index + 2] !== pixels[2]
+                )
+                  return true
+              }
+              return false
+            })
+          )
+          .toBe(true)
+      }
       expect(errors).toEqual([])
     })
   }

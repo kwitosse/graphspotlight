@@ -10,9 +10,21 @@
     <main>
       <div class="toolbar">
         <h1>Custom Styles</h1>
-        <span>Theme overrides and graph style attributes</span>
+        <span>Light and dark presets; item colors stay explicit</span>
+        <button id="highlight" type="button" aria-pressed="false" disabled>
+          Highlight path
+        </button>
       </div>
-      <div id="graph" aria-label="Styled Graphora graph"></div>
+      <div class="comparisons">
+        <section>
+          <h2>Light</h2>
+          <div id="graph" aria-label="Styled Graphora graph"></div>
+        </section>
+        <section>
+          <h2>Dark</h2>
+          <div id="dark-graph" aria-label="Dark Graphora graph"></div>
+        </section>
+      </div>
     </main>
   </body>
 </html>

@@ -107,3 +107,5 @@ export type {
   ViewportZoomedEvent,
   WorldPoint
 } from './viewport.js'
+
+export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'

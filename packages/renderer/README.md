@@ -172,6 +172,58 @@ stroke width, radius, opacity, visibility; edge stroke, stroke width, opacity,
 visibility, curved flag, arrow end settings; and label fill, font family, font
 size, font weight, and visibility.
 
+## Reusable Light And Dark Presets
+
+Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
+`@graphora/renderer` and pass it directly as `createGraphEngine({ theme })`.
+Light is the canonical `DEFAULT_RENDER_THEME`; both presets and all nested
+objects are frozen. Resolution copies caller overrides into immutable tokens.
+
+```ts
+import { createGraphEngine } from '@graphora/engine'
+import { GRAPHORA_DARK_THEME } from '@graphora/renderer'
+
+const engine = createGraphEngine({
+  graph,
+  renderer,
+  theme: {
+    ...GRAPHORA_DARK_THEME,
+    node: { ...GRAPHORA_DARK_THEME.node, radius: 22 },
+    edge: {
+      ...GRAPHORA_DARK_THEME.edge,
+      arrow: { ...GRAPHORA_DARK_THEME.edge.arrow, size: 10 }
+    }
+  },
+  interactionStyles: {
+    highlight: {
+      node: { stroke: '#5eead4' },
+      edge: { stroke: '#5eead4' },
+      label: { fill: '#99f6e4' }
+    },
+    dimmed: { label: { fill: '#94a3b8' } }
+  }
+})
+```
+
+Spread each nested object you override to retain the remaining preset tokens.
+Passing only `node: { radius: 22 }` replaces that input object; omitted fields
+then fall back to built-in light defaults. Nested arrow overrides work the same
+way. No merge helper is needed for the existing small token surface.
+
+A node's explicit `GRAPHORA_STYLE_ATTRIBUTE` fill still wins over the preset
+fill. Interaction overlays remain higher priority and independent of presets:
+the example above supplies bright highlight labels for a dark background.
+Review application-specific hover, focus, selection and drag colors alongside
+any item colors you introduce. Presets do not automatically choose overlays or
+follow OS color preferences. The engine accepts theme configuration at creation;
+this slice adds no runtime theme setter.
+
+The custom-styles vanilla example compares both presets and toggles path
+highlighting. Themes remain renderer configuration, with no new package or
+React provider. A future `@graphora/themes` package needs multiple renderer
+consumers, larger collections, palette dependencies or external reuse demand;
+see ADR `0020` in the product workspace.
+
 ## Renderer Contract
 
 `@graphora/renderer` now exposes the public `GraphRenderer` contract. The
