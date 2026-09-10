@@ -4,9 +4,10 @@ import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
 export interface PerformanceNodeData {
   readonly cluster: number
   readonly index: number
+  readonly isHub: boolean
 }
 export interface PerformanceEdgeData {
-  readonly kind: 'ring' | 'local' | 'bridge'
+  readonly kind: 'ring' | 'local' | 'bridge' | 'hub'
 }
 export type PerformanceGraph = RawGraph<
   PerformanceNodeData,
@@ -18,7 +19,12 @@ export interface PerformanceFixtureOptions {
   readonly edgeCount: number
   readonly clusterCount?: number
   readonly labelEvery?: number
+  readonly shape?: PerformanceFixtureShape
+  readonly seed?: number
+  readonly hubCount?: number
 }
+
+export type PerformanceFixtureShape = 'clustered' | 'dense-hubs'
 
 const CLUSTER_COLORS = [
   '#0f766e',
@@ -29,6 +35,7 @@ const CLUSTER_COLORS = [
   '#4d7c0f'
 ] as const
 const EDGE_OFFSETS = [1, 17, 43, 101, 211, 401] as const
+export const DEFAULT_PERFORMANCE_FIXTURE_SEED = 20260910
 
 export function createPerformanceSmokeGraph(): PerformanceGraph {
   return createPerformanceGraph({ nodeCount: 180, edgeCount: 290 })
@@ -39,6 +46,12 @@ export function createPerformanceGraph(
 ): PerformanceGraph {
   const { nodeCount, edgeCount } = options
   const clusterCount = options.clusterCount ?? CLUSTER_COLORS.length
+  const shape = options.shape ?? 'clustered'
+  const seed = options.seed ?? DEFAULT_PERFORMANCE_FIXTURE_SEED
+  const hubCount =
+    shape === 'dense-hubs'
+      ? (options.hubCount ?? defaultHubCount(nodeCount))
+      : 0
   const labelEvery =
     options.labelEvery ?? Math.max(5, Math.ceil(nodeCount / 40))
 
@@ -57,18 +70,32 @@ export function createPerformanceGraph(
       'Performance fixture edgeCount exceeds the supported deterministic density.'
     )
   }
+  if (!Number.isInteger(seed) || seed < 0) {
+    throw new RangeError(
+      'Performance fixture seed must be a nonnegative integer.'
+    )
+  }
+  if (!Number.isInteger(hubCount) || hubCount < 0 || hubCount >= nodeCount) {
+    throw new RangeError(
+      'Performance fixture hubCount must be a nonnegative integer smaller than nodeCount.'
+    )
+  }
+
+  const nodeOrder = seededPermutation(nodeCount, seed)
+  const hubIndexes = new Set(nodeOrder.slice(0, hubCount))
 
   const nodes = Array.from({ length: nodeCount }, (_value, index) => {
     const cluster = index % clusterCount
+    const isHub = hubIndexes.has(index)
     return {
       id: nodeId(index),
       label: index % labelEvery === 0 ? `Node ${index}` : '',
-      data: { cluster, index },
+      data: { cluster, index, isHub },
       attributes: {
         [GRAPHORA_STYLE_ATTRIBUTE]: {
           fill: CLUSTER_COLORS[cluster % CLUSTER_COLORS.length],
           stroke: '#ffffff',
-          radius: index % 29 === 0 ? 7 : 4,
+          radius: isHub ? 9 : index % 29 === 0 ? 7 : 4,
           opacity: 0.9
         }
       }
@@ -76,6 +103,21 @@ export function createPerformanceGraph(
   })
   const edges: PerformanceGraph['edges'] = []
 
+  if (shape === 'dense-hubs') {
+    addDenseHubEdges(edges, nodeCount, edgeCount, nodeOrder, hubCount)
+  } else {
+    addClusteredEdges(edges, nodeCount, edgeCount, clusterCount)
+  }
+
+  return { nodes, edges }
+}
+
+function addClusteredEdges(
+  edges: PerformanceGraph['edges'],
+  nodeCount: number,
+  edgeCount: number,
+  clusterCount: number
+): void {
   for (const offset of EDGE_OFFSETS) {
     for (
       let source = 0;
@@ -89,24 +131,117 @@ export function createPerformanceGraph(
           : source % clusterCount === target % clusterCount
             ? 'local'
             : 'bridge'
-      edges.push({
-        id: `edge-${String(edges.length).padStart(6, '0')}`,
-        source: nodeId(source),
-        target: nodeId(target),
-        data: { kind },
-        attributes: {
-          [GRAPHORA_STYLE_ATTRIBUTE]: {
-            stroke: kind === 'bridge' ? '#64748b' : '#94a3b8',
-            strokeWidth: kind === 'ring' ? 0.8 : 0.6,
-            opacity: kind === 'bridge' ? 0.34 : 0.5,
-            arrow: { end: false }
-          }
-        }
-      })
+      addEdge(edges, source, target, kind)
+    }
+  }
+}
+
+function addDenseHubEdges(
+  edges: PerformanceGraph['edges'],
+  nodeCount: number,
+  edgeCount: number,
+  nodeOrder: readonly number[],
+  hubCount: number
+): void {
+  const seen = new Set<string>()
+  for (
+    let source = 0;
+    source < nodeCount && edges.length < edgeCount;
+    source++
+  ) {
+    const target = (source + 1) % nodeCount
+    seen.add(`${source}>${target}`)
+    addEdge(edges, source, target, 'ring')
+  }
+
+  const hubs = nodeOrder.slice(0, hubCount)
+  for (const target of nodeOrder) {
+    for (const hub of hubs) {
+      if (edges.length >= edgeCount) return
+      addUniqueEdge(edges, seen, hub, target, 'hub')
+    }
+  }
+  for (const source of nodeOrder) {
+    for (const hub of hubs) {
+      if (edges.length >= edgeCount) return
+      addUniqueEdge(edges, seen, source, hub, 'hub')
+    }
+  }
+  for (const offset of EDGE_OFFSETS.slice(1)) {
+    for (
+      let orderIndex = 0;
+      orderIndex < nodeOrder.length && edges.length < edgeCount;
+      orderIndex++
+    ) {
+      const source = nodeOrder[orderIndex]
+      const target = nodeOrder[(orderIndex + offset) % nodeCount]
+      addUniqueEdge(edges, seen, source, target, 'local')
     }
   }
 
-  return { nodes, edges }
+  if (edges.length !== edgeCount)
+    throw new RangeError('Dense-hub fixture could not produce the edge count.')
+}
+
+function addUniqueEdge(
+  edges: PerformanceGraph['edges'],
+  seen: Set<string>,
+  source: number,
+  target: number,
+  kind: PerformanceEdgeData['kind']
+): void {
+  if (source === target) return
+  const key = `${source}>${target}`
+  if (seen.has(key)) return
+  seen.add(key)
+  addEdge(edges, source, target, kind)
+}
+
+function addEdge(
+  edges: PerformanceGraph['edges'],
+  source: number,
+  target: number,
+  kind: PerformanceEdgeData['kind']
+): void {
+  edges.push({
+    id: `edge-${String(edges.length).padStart(6, '0')}`,
+    source: nodeId(source),
+    target: nodeId(target),
+    data: { kind },
+    attributes: {
+      [GRAPHORA_STYLE_ATTRIBUTE]: {
+        stroke:
+          kind === 'hub'
+            ? '#475569'
+            : kind === 'bridge'
+              ? '#64748b'
+              : '#94a3b8',
+        strokeWidth: kind === 'ring' ? 0.8 : 0.6,
+        opacity: kind === 'hub' ? 0.3 : kind === 'bridge' ? 0.34 : 0.5,
+        arrow: { end: false }
+      }
+    }
+  })
+}
+
+function defaultHubCount(nodeCount: number): number {
+  return Math.min(
+    nodeCount - 1,
+    Math.max(2, Math.min(12, Math.ceil(nodeCount / 500)))
+  )
+}
+
+function seededPermutation(count: number, seed: number): number[] {
+  const values = Array.from({ length: count }, (_value, index) => index)
+  let state = seed >>> 0
+  for (let index = values.length - 1; index > 0; index--) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    const swapIndex = state % (index + 1)
+    const current = values[index]
+    values[index] = values[swapIndex]
+    values[swapIndex] = current
+  }
+  return values
 }
 
 function nodeId(index: number): string {

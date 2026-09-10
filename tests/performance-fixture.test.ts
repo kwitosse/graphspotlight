@@ -21,4 +21,47 @@ describe('performance fixture', () => {
       expect(new Set(first.edges.map((edge) => edge.id)).size).toBe(edgeCount)
     }
   )
+
+  it('creates deterministic dense hubs with exact counts and concentrated degree', () => {
+    const first = createPerformanceGraph({
+      nodeCount: 1000,
+      edgeCount: 3000,
+      shape: 'dense-hubs',
+      seed: 20260910
+    })
+    const second = createPerformanceGraph({
+      nodeCount: 1000,
+      edgeCount: 3000,
+      shape: 'dense-hubs',
+      seed: 20260910
+    })
+    const degrees = new Map(first.nodes.map((node) => [node.id, 0] as const))
+    for (const edge of first.edges) {
+      degrees.set(edge.source, (degrees.get(edge.source) ?? 0) + 1)
+      degrees.set(edge.target, (degrees.get(edge.target) ?? 0) + 1)
+    }
+
+    expect(first).toEqual(second)
+    expect(first.nodes).toHaveLength(1000)
+    expect(first.edges).toHaveLength(3000)
+    expect(first.nodes.filter((node) => node.data?.isHub)).toHaveLength(2)
+    expect(Math.max(...degrees.values())).toBeGreaterThan(900)
+    expect(
+      new Set(first.edges.map((edge) => `${edge.source}>${edge.target}`)).size
+    ).toBe(first.edges.length)
+  })
+
+  it('uses the fixture seed to select dense hubs', () => {
+    const hubIds = (seed: number) =>
+      createPerformanceGraph({
+        nodeCount: 100,
+        edgeCount: 180,
+        shape: 'dense-hubs',
+        seed
+      })
+        .nodes.filter((node) => node.data?.isHub)
+        .map((node) => node.id)
+
+    expect(hubIds(1)).not.toEqual(hubIds(2))
+  })
 })

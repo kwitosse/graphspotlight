@@ -5,9 +5,22 @@ import {
   type GraphLayout,
   type LayoutResult
 } from '@graphora/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import {
+  highlightNeighborhood,
+  highlightToInteractionRenderState
+} from '@graphora/interactions'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  worldToScreen
+} from '@graphora/renderer'
 
-import { createPerformanceGraph } from './fixture'
+import {
+  createPerformanceGraph,
+  DEFAULT_PERFORMANCE_FIXTURE_SEED,
+  type PerformanceFixtureShape,
+  type PerformanceGraph
+} from './fixture'
 import './style.css'
 
 interface PerformanceMeasurements {
@@ -17,7 +30,12 @@ interface PerformanceMeasurements {
   resultApplicationMs: number
   firstRenderMs: number
   readyMs: number
-  interactionMs?: number
+  panRenderBoundaryMs?: number
+  zoomRenderBoundaryMs?: number
+  nodeHitPickingMs?: number
+  fullSceneMissPickingMs?: number
+  highlightDerivationMs?: number
+  highlightRenderBoundaryMs?: number
 }
 
 interface PerformanceEvidence {
@@ -25,10 +43,19 @@ interface PerformanceEvidence {
     nodeCount: number
     edgeCount: number
     density: number
+    shape: PerformanceFixtureShape
+    fixtureSeed: number
+    hubCount: number
+    maximumDegree: number
     iterations: number
-    seed: number
+    layoutSeed: number
   }
   layoutMode: 'worker' | 'main-thread'
+  workload?: {
+    pickingIterations: number
+    highlightedNodeCount: number
+    highlightedEdgeCount: number
+  }
   measurements: PerformanceMeasurements
 }
 
@@ -68,6 +95,12 @@ async function main(): Promise<void> {
   const nodeCount = readPositiveInteger(query, 'nodes', 180)
   const density = readPositiveNumber(query, 'density', 290 / 180)
   const edgeCount = Math.round(nodeCount * density)
+  const shape = readFixtureShape(query)
+  const fixtureSeed = readNonnegativeInteger(
+    query,
+    'seed',
+    DEFAULT_PERFORMANCE_FIXTURE_SEED
+  )
   const iterations = readNonnegativeInteger(
     query,
     'iterations',
@@ -75,7 +108,12 @@ async function main(): Promise<void> {
   )
   const layoutMode = query.get('layout') === 'main' ? 'main-thread' : 'worker'
   const fixtureStartedAt = performance.now()
-  const graph = createPerformanceGraph({ nodeCount, edgeCount })
+  const graph = createPerformanceGraph({
+    nodeCount,
+    edgeCount,
+    shape,
+    seed: fixtureSeed
+  })
   const fixtureGenerationMs = performance.now() - fixtureStartedAt
   const renderer = new CanvasGraphRenderer()
   const engineStartedAt = performance.now()
@@ -141,7 +179,7 @@ async function main(): Promise<void> {
   engine.applyLayoutResult(result, { fitToView: { padding: 72 } })
   const resultApplicationMs = performance.now() - applyStartedAt
   const firstRenderStartedAt = performance.now()
-  await waitForPaintAndNonblankCanvas(container)
+  await waitForNonblankCanvas(container)
   const firstRenderMs = performance.now() - firstRenderStartedAt
 
   const evidence: PerformanceEvidence = {
@@ -149,8 +187,12 @@ async function main(): Promise<void> {
       nodeCount: graph.nodes.length,
       edgeCount: graph.edges.length,
       density,
+      shape,
+      fixtureSeed,
+      hubCount: graph.nodes.filter((node) => node.data?.isHub).length,
+      maximumDegree: maximumDegree(graph),
       iterations,
-      seed: layoutOptions.seed
+      layoutSeed: layoutOptions.seed
     },
     layoutMode,
     measurements: {
@@ -165,7 +207,7 @@ async function main(): Promise<void> {
   window.__GRAPHORA_PERFORMANCE__ = evidence
   container.dataset.ready = 'true'
   updateStatus(
-    `Ready: ${graph.nodes.length} nodes, ${graph.edges.length} edges, ${layoutMode} force layout.`
+    `Ready: ${graph.nodes.length} nodes, ${graph.edges.length} edges, ${shape}, ${layoutMode} force layout.`
   )
 
   fitButton.addEventListener('click', () => {
@@ -173,24 +215,135 @@ async function main(): Promise<void> {
     updateStatus('Refit complete.')
   })
   selectButton.addEventListener('click', async () => {
-    const interactionStartedAt = performance.now()
-    engine.setInteractionState({
-      selectedNodeIds: [graph.nodes[0].id],
-      selectedEdgeIds: []
-    })
-    await afterTwoAnimationFrames()
-    evidence.measurements.interactionMs =
-      performance.now() - interactionStartedAt
-    container.dataset.interactionReady = 'true'
-    updateStatus(`Selected ${String(graph.nodes[0].id)}.`)
+    selectButton.disabled = true
+    try {
+      evidence.workload = await runInteractionWorkload(
+        graph,
+        engine,
+        renderer,
+        evidence.measurements
+      )
+      container.dataset.interactionReady = 'true'
+      updateStatus('Pan, zoom, picking and highlight workload complete.')
+    } finally {
+      selectButton.disabled = false
+    }
   })
+}
+
+async function runInteractionWorkload(
+  graph: PerformanceGraph,
+  engine: ReturnType<typeof createGraphEngine>,
+  renderer: CanvasGraphRenderer,
+  measurements: PerformanceMeasurements
+): Promise<NonNullable<PerformanceEvidence['workload']>> {
+  const fittedViewport = engine.getViewport()
+  const targetNodeId = mostConnectedNodeId(graph)
+  const targetNode = engine
+    .snapshot()
+    .nodes.find((node) => node.id === targetNodeId)
+  if (targetNode?.position === null || targetNode?.position === undefined)
+    throw new Error('Picking workload target did not have a layout position.')
+
+  measurements.panRenderBoundaryMs = await measureRenderBoundary(() => {
+    engine.setViewport({
+      center: {
+        x: fittedViewport.center.x + 24 / fittedViewport.zoom,
+        y: fittedViewport.center.y - 16 / fittedViewport.zoom
+      },
+      zoom: fittedViewport.zoom
+    })
+  })
+
+  engine.setViewport(fittedViewport)
+  await afterTwoAnimationFrames()
+  measurements.zoomRenderBoundaryMs = await measureRenderBoundary(() => {
+    engine.setViewport({
+      center: fittedViewport.center,
+      zoom: fittedViewport.zoom * 1.12
+    })
+  })
+
+  engine.setViewport(fittedViewport)
+  await afterTwoAnimationFrames()
+  const pickingIterations = 5
+  const hitPoint = worldToScreen(fittedViewport, targetNode.position)
+  const hitStartedAt = performance.now()
+  for (let index = 0; index < pickingIterations; index++) {
+    const picked = renderer.pick(hitPoint)
+    if (picked?.type !== 'node' || picked.nodeId !== targetNodeId)
+      throw new Error('Node-hit picking workload returned an unexpected item.')
+  }
+  measurements.nodeHitPickingMs = performance.now() - hitStartedAt
+
+  const missStartedAt = performance.now()
+  for (let index = 0; index < pickingIterations; index++) {
+    const picked = renderer.pick({ x: 4, y: 4 })
+    if (picked?.type !== 'canvas')
+      throw new Error('Full-scene picking workload did not return canvas.')
+  }
+  measurements.fullSceneMissPickingMs = performance.now() - missStartedAt
+
+  const highlightStartedAt = performance.now()
+  const highlight = highlightNeighborhood(engine.snapshot(), {
+    nodeId: targetNodeId,
+    mode: 'direct'
+  })
+  measurements.highlightDerivationMs = performance.now() - highlightStartedAt
+  if (
+    highlight.highlightedNodeIds.length < 2 ||
+    highlight.highlightedEdgeIds.length < 1
+  )
+    throw new Error('Neighborhood highlight workload returned no neighbors.')
+
+  measurements.highlightRenderBoundaryMs = await measureRenderBoundary(() => {
+    engine.setInteractionState(
+      highlightToInteractionRenderState(highlight, engine.getInteractionState())
+    )
+  })
+
+  return {
+    pickingIterations,
+    highlightedNodeCount: highlight.highlightedNodeIds.length,
+    highlightedEdgeCount: highlight.highlightedEdgeIds.length
+  }
+}
+
+async function measureRenderBoundary(update: () => void): Promise<number> {
+  const startedAt = performance.now()
+  update()
+  await afterTwoAnimationFrames()
+  return performance.now() - startedAt
+}
+
+function mostConnectedNodeId(graph: PerformanceGraph): string | number {
+  const degrees = new Map<string | number, number>(
+    graph.nodes.map((node) => [node.id, 0])
+  )
+  for (const edge of graph.edges) {
+    degrees.set(edge.source, (degrees.get(edge.source) ?? 0) + 1)
+    degrees.set(edge.target, (degrees.get(edge.target) ?? 0) + 1)
+  }
+  let target = graph.nodes[0].id
+  for (const node of graph.nodes)
+    if ((degrees.get(node.id) ?? 0) > (degrees.get(target) ?? 0))
+      target = node.id
+  return target
+}
+
+function maximumDegree(graph: PerformanceGraph): number {
+  const target = mostConnectedNodeId(graph)
+  let degree = 0
+  for (const edge of graph.edges)
+    if (edge.source === target || edge.target === target) degree++
+  return degree
 }
 
 function updateStatus(message: string): void {
   status.textContent = message
 }
 
-async function waitForPaintAndNonblankCanvas(host: HTMLElement): Promise<void> {
+async function waitForNonblankCanvas(host: HTMLElement): Promise<void> {
   await afterTwoAnimationFrames()
   const canvas = host.querySelector<HTMLCanvasElement>('canvas')
   const context = canvas?.getContext('2d')
@@ -252,5 +405,12 @@ function readPositiveNumber(
   const value = Number(query.get(key) ?? fallback)
   if (!Number.isFinite(value) || value <= 0)
     throw new RangeError(`${key} must be positive.`)
+  return value
+}
+
+function readFixtureShape(query: URLSearchParams): PerformanceFixtureShape {
+  const value = query.get('shape') ?? 'clustered'
+  if (value !== 'clustered' && value !== 'dense-hubs')
+    throw new RangeError('shape must be clustered or dense-hubs.')
   return value
 }
