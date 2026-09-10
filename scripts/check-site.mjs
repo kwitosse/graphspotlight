@@ -1,23 +1,43 @@
 import assert from 'node:assert/strict'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 
 // The same checks run against the exact local artifact and the public HTTPS site.
-const output = fileURLToPath(new URL('../dist/site/', import.meta.url))
+const root = fileURLToPath(new URL('../', import.meta.url))
+const output = path.join(root, 'dist/site')
 const remote = process.argv[2]
 const base = new URL(remote ?? 'https://artifact.invalid/')
 if (!base.pathname.endsWith('/')) base.pathname += '/'
-const checked = new Set()
+
+const checkedResources = new Set()
+const checkedHtml = new Set()
+
+function toUrl(relative) {
+  return relative instanceof URL ? relative : new URL(relative, base)
+}
+
+function canonicalUrl(relative) {
+  const url = toUrl(relative)
+  url.hash = ''
+  if (url.pathname.endsWith('/')) url.pathname += 'index.html'
+  return url
+}
+
+function assertInsideSite(url, label) {
+  assert.equal(
+    url.origin,
+    base.origin,
+    `External resource passed to read: ${label}`
+  )
+  assert.ok(url.pathname.startsWith(base.pathname), `Escaping site: ${label}`)
+}
 
 async function read(relative) {
-  const url = new URL(relative, base)
-  assert.equal(url.origin, base.origin)
-  assert.ok(
-    url.pathname.startsWith(base.pathname),
-    `Escaping site: ${relative}`
-  )
+  const url = canonicalUrl(relative)
+  assertInsideSite(url, String(relative))
+
   if (remote) {
     const response = await globalThis.fetch(url, {
       signal: globalThis.AbortSignal.timeout(15000)
@@ -25,44 +45,176 @@ async function read(relative) {
     assert.equal(response.status, 200, `HTTP failure: ${url}`)
     return response.text()
   }
-  const filename = path.join(output, url.pathname.slice(base.pathname.length))
-  assert.ok((await stat(filename)).isFile(), `Missing file: ${relative}`)
+
+  const relativePath = decodeURIComponent(
+    url.pathname.slice(base.pathname.length)
+  )
+  const filename = path.resolve(output, relativePath)
+  const pathFromOutput = path.relative(output, filename)
+  assert.ok(
+    pathFromOutput !== '..' && !pathFromOutput.startsWith(`..${path.sep}`),
+    `Escaping artifact: ${relative}`
+  )
+  assert.ok((await stat(filename)).isFile(), `Missing file: ${relativePath}`)
   return readFile(filename, 'utf8')
 }
 
+async function checkResource(relative) {
+  const url = canonicalUrl(relative)
+  if (checkedResources.has(url.href)) return
+  checkedResources.add(url.href)
+  await read(url)
+}
+
 async function checkHtml(relative) {
-  const html = await read(relative)
-  assert.match(html, /<!doctype html>/i)
-  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    const target = match[1]
-    if (target.startsWith('#') || /^(https?:|data:|mailto:)/.test(target))
+  const url = canonicalUrl(relative)
+  if (checkedHtml.has(url.href)) return
+  checkedHtml.add(url.href)
+
+  const html = await read(url)
+  assert.match(html, /<!doctype html>/i, `Not HTML: ${url.pathname}`)
+  for (const match of html.matchAll(/(?:src|href)=(?:"([^"]+)"|'([^']+)')/g)) {
+    const target = match[1] ?? match[2]
+    if (
+      target === '' ||
+      target.startsWith('#') ||
+      /^(?:data:|mailto:|tel:|javascript:|blob:)/.test(target)
+    ) {
       continue
-    const url = new URL(target, new URL(relative, base))
-    url.hash = ''
-    if (url.pathname.endsWith('/')) url.pathname += 'index.html'
-    if (!checked.has(url.href)) {
-      checked.add(url.href)
-      await read(url.href)
+    }
+
+    const targetUrl = canonicalUrl(
+      new URL(target.replaceAll('&amp;', '&'), url)
+    )
+    if (targetUrl.origin !== base.origin) continue
+    assertInsideSite(targetUrl, target)
+
+    if (targetUrl.pathname.endsWith('.html')) {
+      await checkHtml(targetUrl)
+    } else {
+      await checkResource(targetUrl)
     }
   }
 }
 
+async function listFiles(directory, relative = '') {
+  const files = []
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const entryRelative = path.join(relative, entry.name)
+    if (entry.isDirectory()) {
+      files.push(
+        ...(await listFiles(path.join(directory, entry.name), entryRelative))
+      )
+    } else if (entry.isFile()) {
+      files.push(entryRelative)
+    }
+  }
+  return files
+}
+
+async function sourceMarkdownFiles(directory, relative = '') {
+  const files = []
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const entryRelative = path.join(relative, entry.name)
+    if (
+      entryRelative === '.vitepress' ||
+      entryRelative === path.join('api', 'reference')
+    ) {
+      continue
+    }
+    if (entry.isDirectory()) {
+      files.push(
+        ...(await sourceMarkdownFiles(
+          path.join(directory, entry.name),
+          entryRelative
+        ))
+      )
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      files.push(entryRelative)
+    }
+  }
+  return files
+}
+
 await checkHtml('index.html')
 await checkHtml('gallery/index.html')
+const docsHome = await read('docs/index.html')
+assert.match(docsHome, /href="\/docs\/assets\//, 'Docs assets must use /docs/.')
+assert.match(
+  docsHome,
+  /id="local-search"/,
+  'Local documentation search is missing.'
+)
+await checkHtml('docs/index.html')
+
+const catalogHtml = await read('docs/examples/index.html')
+assert.match(catalogHtml, />Live demo</)
+assert.match(catalogHtml, />View source</)
+await checkHtml('docs/examples/index.html')
+
+const apiOverview = await read('docs/api/README.html')
+assert.match(
+  apiOverview,
+  /title="Copy Code"/,
+  'Code copy controls are missing.'
+)
+await checkHtml('docs/api/reference/index.html')
+
 const manifest = JSON.parse(await read('manifest.json'))
 for (const example of manifest.examples) {
-  await checkHtml(new URL(example.previewPath, new URL('gallery/', base)).href)
-  await read(`source/${example.sourcePath}`)
+  await checkHtml(new URL(example.previewPath, new URL('gallery/', base)))
+  await checkResource(`source/${example.sourcePath}`)
 }
-for (const name of [
-  'graph-data',
-  'engine-lifecycle',
-  'rendering-and-layouts',
-  'react'
+
+for (const name of await sourceMarkdownFiles(path.join(root, 'docs'))) {
+  const source = await readFile(path.join(root, 'docs', name), 'utf8')
+  assert.equal(
+    await read(`docs/${name}`),
+    source,
+    `Legacy Markdown drift: ${name}`
+  )
+}
+
+for (const route of [
+  'docs/getting-started/index.html',
+  'docs/getting-started/vanilla.html',
+  'docs/getting-started/react.html',
+  'docs/guides/layouts.html',
+  'docs/guides/styling.html',
+  'docs/guides/interactions.html',
+  'docs/guides/dependency-explorer.html',
+  'docs/troubleshooting.html',
+  'docs/project-status.html',
+  'docs/contributing.html',
+  'docs/releases.html'
 ]) {
-  await read(`docs/concepts/${name}.md`)
+  await checkHtml(route)
 }
-await checkHtml('docs/api/reference/index.html')
+
+if (!remote) {
+  const files = await listFiles(output)
+  assert.ok(
+    files.length <= 10_000,
+    `Artifact has ${files.length} files; limit is 10000.`
+  )
+  assert.ok(
+    files.every((name) =>
+      name.split(path.sep).every((component) => !component.startsWith('.'))
+    ),
+    'Artifact contains a hidden path component.'
+  )
+
+  let totalBytes = 0
+  for (const name of files) {
+    totalBytes += (await stat(path.join(output, name))).size
+    if (name.endsWith('.html')) await checkHtml(name)
+  }
+  assert.ok(
+    totalBytes <= 100 * 1024 * 1024,
+    `Artifact is ${totalBytes} bytes; limit is 100 MiB.`
+  )
+}
+
 const revision = (await read('revision.txt')).trim()
 assert.match(revision, /^(local|[a-f0-9]{40})$/)
 if (process.env.GRAPHORA_REVISION) {
@@ -73,5 +225,5 @@ if (process.env.GRAPHORA_REVISION) {
   )
 }
 process.stdout.write(
-  `Site verified: root, gallery, ${manifest.examples.length} previews, assets, sources, docs; revision ${revision}\n`
+  `Site verified: landing, docs, local search, API, ${manifest.examples.length} previews, assets, sources and legacy Markdown; revision ${revision}\n`
 )
