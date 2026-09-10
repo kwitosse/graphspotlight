@@ -157,6 +157,11 @@ export interface GraphMutationResult {
   version: number
 }
 
+export interface NodePositionUpdate {
+  readonly id: GraphId
+  readonly position: Point | null
+}
+
 export type GraphEvent<NodeData = unknown, EdgeData = unknown> =
   | GraphLoadedEvent
   | GraphClearedEvent
@@ -167,6 +172,7 @@ export type GraphEvent<NodeData = unknown, EdgeData = unknown> =
   | EdgeRemovedEvent
   | EdgeUpdatedEvent<EdgeData>
   | NodePositionUpdatedEvent
+  | NodePositionsUpdatedEvent
   | GraphChangedEvent
 
 export interface GraphEventBase {
@@ -234,6 +240,13 @@ export interface NodePositionUpdatedEvent extends GraphEventBase {
   readonly nodeId: GraphId
   readonly nodeKey: InternalGraphId
   readonly position: Point | null
+}
+
+export interface NodePositionsUpdatedEvent extends GraphEventBase {
+  readonly type: 'node:positions-updated'
+  readonly updateCount: number
+  readonly nodeIds: readonly GraphId[]
+  readonly nodeKeys: readonly InternalGraphId[]
 }
 
 export type GraphChangedReason =

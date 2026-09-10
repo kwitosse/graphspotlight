@@ -401,7 +401,7 @@ describe('GraphEngine', () => {
     const positionedSnapshot = engine.snapshot()
 
     expect(positionedSnapshot).toMatchObject({
-      version: 3,
+      version: 2,
       nodes: [
         { id: 'a', needsLayout: false },
         { id: 'b', needsLayout: false }
@@ -412,16 +412,14 @@ describe('GraphEngine', () => {
     expect(positionedSnapshot.nodes[1].position?.x).toBeCloseTo(-50)
     expect(positionedSnapshot.nodes[1].position?.y).toBeCloseTo(0)
     expect(eventTypes(events)).toEqual([
-      'node:position-updated',
-      'graph:changed',
-      'node:position-updated',
+      'node:positions-updated',
       'graph:changed'
     ])
     expect(
       events
         .filter((event) => event.type === 'graph:changed')
         .map((event) => event.reason)
-    ).toEqual(['position:update', 'position:update'])
+    ).toEqual(['position:update'])
     expect(renderer.render).not.toHaveBeenCalled()
   })
 
@@ -701,7 +699,7 @@ describe('GraphEngine', () => {
 
     expect(renderer.render).toHaveBeenCalledTimes(2)
     expect(renderSnapshots.at(-1)).toMatchObject({
-      version: 3,
+      version: 2,
       viewport: { center: { x: 0, y: 0 }, zoom: 3 },
       nodes: [
         { id: 'a', position: { x: -100, y: 0 }, needsLayout: false },

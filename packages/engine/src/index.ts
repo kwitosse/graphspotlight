@@ -319,15 +319,12 @@ export class GraphEngine<
   ): GraphEngineLayoutApplication {
     this.assertActive()
     validateLayoutResultForStore(result, this.store)
+    const nextViewport = fitViewportAfterLayout(this.viewport, result, options)
 
     this.renderSuppressionDepth += 1
-
     try {
-      for (const nodePosition of result.positions) {
-        this.store.updateNodePosition(nodePosition.id, nodePosition.position)
-      }
-
-      this.viewport = fitViewportAfterLayout(this.viewport, result, options)
+      this.store.updateNodePositions(result.positions)
+      this.viewport = nextViewport
     } finally {
       this.renderSuppressionDepth -= 1
     }

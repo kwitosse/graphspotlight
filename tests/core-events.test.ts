@@ -106,6 +106,44 @@ describe('graph events', () => {
     })
   })
 
+  it('emits one bounded summary for atomic position updates', () => {
+    const store = createGraphStore({ nodes: [{ id: 'a' }, { id: 'b' }] })
+    const events: GraphEvent[] = []
+
+    store.onAny((event) => events.push(event))
+    store.updateNodePositions([
+      { id: 'b', position: { x: 2, y: 3 } },
+      { id: 'a', position: null }
+    ])
+
+    expect(events).toEqual([
+      {
+        type: 'node:positions-updated',
+        version: 2,
+        updateCount: 2,
+        nodeIds: ['b', 'a'],
+        nodeKeys: ['b', 'a']
+      },
+      { type: 'graph:changed', version: 2, reason: 'position:update' }
+    ])
+  })
+
+  it('emits nothing for empty or failed atomic position updates', () => {
+    const store = createGraphStore({ nodes: [{ id: 'a' }, { id: 'b' }] })
+    const events: GraphEvent[] = []
+
+    store.onAny((event) => events.push(event))
+    expect(store.updateNodePositions([])).toEqual({ ok: true, version: 1 })
+    expect(() =>
+      store.updateNodePositions([
+        { id: 'a', position: { x: 1, y: 2 } },
+        { id: 'b', position: { x: Infinity, y: 3 } }
+      ])
+    ).toThrow(GraphError)
+    expect(events).toEqual([])
+    expect(store.getVersion()).toBe(1)
+  })
+
   it('emits clear events with final version', () => {
     const store = createGraphStore({
       nodes: [{ id: 'a' }, { id: 'b' }],

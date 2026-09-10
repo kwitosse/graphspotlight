@@ -30,6 +30,7 @@ import type {
   GraphStoreSnapshot,
   InternalGraphId,
   NeighborDirection,
+  NodePositionUpdate,
   Point,
   RawEdge,
   RawGraph,
@@ -488,6 +489,85 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           nodeId: nextNode.id,
           nodeKey: nextNode.key,
           position: nextNode.position
+        })
+      ],
+      'position:update'
+    )
+  }
+
+  updateNodePositions(
+    updates: readonly NodePositionUpdate[]
+  ): GraphMutationResult {
+    if (updates.length === 0) {
+      return { ok: true, version: this.version }
+    }
+
+    const updatesByKey = new Map<InternalGraphId, Point | null>()
+    const nodeIds: GraphId[] = []
+    const nodeKeys: InternalGraphId[] = []
+
+    for (const update of updates) {
+      if (!isRecord(update)) {
+        throwGraphError({
+          code: 'INVALID_POSITION',
+          message: 'Node position update must be an object.',
+          itemType: 'node',
+          field: 'position'
+        })
+      }
+
+      const node = this.getRequiredNode(update.id)
+      validatePoint(update.position, node.id, { allowNull: true })
+
+      if (updatesByKey.has(node.key)) {
+        throwGraphError({
+          code: 'DUPLICATE_NODE_ID',
+          message: `Node id ${JSON.stringify(update.id)} occurs more than once in a position update.`,
+          itemType: 'node',
+          itemId: update.id,
+          field: 'id'
+        })
+      }
+
+      updatesByKey.set(
+        node.key,
+        update.position === null
+          ? null
+          : Object.freeze({ x: update.position.x, y: update.position.y })
+      )
+      nodeIds.push(node.id)
+      nodeKeys.push(node.key)
+    }
+
+    const nextNodes = this.state.nodes.map((node) => {
+      if (!updatesByKey.has(node.key)) {
+        return node
+      }
+
+      const position = updatesByKey.get(node.key) ?? null
+      return Object.freeze({
+        ...node,
+        position,
+        needsLayout: position === null
+      })
+    })
+
+    this.state = createGraphStoreSnapshotFromRecords(
+      nextNodes,
+      this.state.edges
+    )
+
+    const frozenNodeIds = Object.freeze(nodeIds)
+    const frozenNodeKeys = Object.freeze(nodeKeys)
+
+    return this.commit(
+      [
+        (version) => ({
+          type: 'node:positions-updated',
+          version,
+          updateCount: updates.length,
+          nodeIds: frozenNodeIds,
+          nodeKeys: frozenNodeKeys
         })
       ],
       'position:update'

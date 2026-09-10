@@ -385,6 +385,68 @@ describe('graph mutations', () => {
     expect(store.snapshot()).toEqual(beforeSnapshot)
   })
 
+  it('updates many node positions atomically with one version increment', () => {
+    const store = createGraphStore({
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+    })
+
+    expect(
+      store.updateNodePositions([
+        { id: 'c', position: { x: 8, y: -2 } },
+        { id: 'a', position: { x: -4, y: 3 } }
+      ])
+    ).toEqual({ ok: true, version: 2 })
+    expect(store.getNodes()).toMatchObject([
+      { id: 'a', position: { x: -4, y: 3 }, needsLayout: false },
+      { id: 'b', position: null, needsLayout: true },
+      { id: 'c', position: { x: 8, y: -2 }, needsLayout: false }
+    ])
+    expect(store.getBounds()).toEqual({
+      minX: -4,
+      minY: -2,
+      maxX: 8,
+      maxY: 3,
+      width: 12,
+      height: 5
+    })
+  })
+
+  it('rolls back all bulk positions when the final update is invalid', () => {
+    const store = createGraphStore({
+      nodes: [
+        { id: 'a', position: { x: 1, y: 1 } },
+        { id: 'b', position: { x: 2, y: 2 } }
+      ]
+    })
+    const before = store.snapshot()
+
+    expectGraphError(
+      () =>
+        store.updateNodePositions([
+          { id: 'a', position: { x: 10, y: 10 } },
+          { id: 'b', position: { x: Number.NaN, y: 20 } }
+        ]),
+      ['INVALID_POSITION']
+    )
+    expect(store.getVersion()).toBe(1)
+    expect(store.snapshot()).toEqual(before)
+  })
+
+  it('rejects duplicate normalized IDs in bulk position updates', () => {
+    const store = createGraphStore({ nodes: [{ id: 1 }] })
+
+    expectGraphError(
+      () =>
+        store.updateNodePositions([
+          { id: 1, position: { x: 1, y: 1 } },
+          { id: 1, position: { x: 2, y: 2 } }
+        ]),
+      ['DUPLICATE_NODE_ID']
+    )
+    expect(store.getVersion()).toBe(1)
+    expect(store.getNode(1)?.position).toBeNull()
+  })
+
   it('keeps selector arrays and records frozen after mutations', () => {
     const store = createGraphStore({
       nodes: [{ id: 'a' }]

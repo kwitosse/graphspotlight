@@ -5,15 +5,20 @@ export interface PerformanceNodeData {
   readonly cluster: number
   readonly index: number
 }
-
 export interface PerformanceEdgeData {
-  readonly kind: 'ring' | 'skip' | 'bridge'
+  readonly kind: 'ring' | 'local' | 'bridge'
 }
-
 export type PerformanceGraph = RawGraph<
   PerformanceNodeData,
   PerformanceEdgeData
 >
+
+export interface PerformanceFixtureOptions {
+  readonly nodeCount: number
+  readonly edgeCount: number
+  readonly clusterCount?: number
+  readonly labelEvery?: number
+}
 
 const CLUSTER_COLORS = [
   '#0f766e',
@@ -23,78 +28,87 @@ const CLUSTER_COLORS = [
   '#be123c',
   '#4d7c0f'
 ] as const
+const EDGE_OFFSETS = [1, 17, 43, 101, 211, 401] as const
 
 export function createPerformanceSmokeGraph(): PerformanceGraph {
-  const clusterCount = CLUSTER_COLORS.length
-  const nodesPerCluster = 30
-  const nodes = Array.from(
-    { length: clusterCount * nodesPerCluster },
-    (_value, index) => {
-      const cluster = Math.floor(index / nodesPerCluster)
-      const localIndex = index % nodesPerCluster
+  return createPerformanceGraph({ nodeCount: 180, edgeCount: 290 })
+}
 
-      return {
-        id: nodeId(index),
-        label: localIndex % 5 === 0 ? `C${cluster + 1}-${localIndex}` : '',
-        data: { cluster, index },
-        attributes: {
-          [GRAPHORA_STYLE_ATTRIBUTE]: {
-            fill: CLUSTER_COLORS[cluster],
-            radius: localIndex % 10 === 0 ? 7 : 5,
-            opacity: 0.9
-          }
+export function createPerformanceGraph(
+  options: PerformanceFixtureOptions
+): PerformanceGraph {
+  const { nodeCount, edgeCount } = options
+  const clusterCount = options.clusterCount ?? CLUSTER_COLORS.length
+  const labelEvery =
+    options.labelEvery ?? Math.max(5, Math.ceil(nodeCount / 40))
+
+  if (!Number.isInteger(nodeCount) || nodeCount < 2) {
+    throw new RangeError(
+      'Performance fixture nodeCount must be an integer of at least 2.'
+    )
+  }
+  if (!Number.isInteger(edgeCount) || edgeCount < nodeCount) {
+    throw new RangeError(
+      'Performance fixture edgeCount must be an integer at least as large as nodeCount.'
+    )
+  }
+  if (edgeCount > nodeCount * EDGE_OFFSETS.length) {
+    throw new RangeError(
+      'Performance fixture edgeCount exceeds the supported deterministic density.'
+    )
+  }
+
+  const nodes = Array.from({ length: nodeCount }, (_value, index) => {
+    const cluster = index % clusterCount
+    return {
+      id: nodeId(index),
+      label: index % labelEvery === 0 ? `Node ${index}` : '',
+      data: { cluster, index },
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          fill: CLUSTER_COLORS[cluster % CLUSTER_COLORS.length],
+          stroke: '#ffffff',
+          radius: index % 29 === 0 ? 7 : 4,
+          opacity: 0.9
         }
       }
     }
-  )
+  })
+  const edges: PerformanceGraph['edges'] = []
 
-  const edges: PerformanceGraph['edges'][number][] = []
-
-  for (let cluster = 0; cluster < clusterCount; cluster += 1) {
-    const clusterStart = cluster * nodesPerCluster
-
-    for (let localIndex = 0; localIndex < nodesPerCluster; localIndex += 1) {
-      const source = clusterStart + localIndex
-      const next = clusterStart + ((localIndex + 1) % nodesPerCluster)
-      const skip = clusterStart + ((localIndex + 7) % nodesPerCluster)
-
-      edges.push(createEdge(source, next, 'ring'))
-
-      if (localIndex % 2 === 0) {
-        edges.push(createEdge(source, skip, 'skip'))
-      }
+  for (const offset of EDGE_OFFSETS) {
+    for (
+      let source = 0;
+      source < nodeCount && edges.length < edgeCount;
+      source += 1
+    ) {
+      const target = (source + offset) % nodeCount
+      const kind: PerformanceEdgeData['kind'] =
+        offset === 1
+          ? 'ring'
+          : source % clusterCount === target % clusterCount
+            ? 'local'
+            : 'bridge'
+      edges.push({
+        id: `edge-${String(edges.length).padStart(6, '0')}`,
+        source: nodeId(source),
+        target: nodeId(target),
+        data: { kind },
+        attributes: {
+          [GRAPHORA_STYLE_ATTRIBUTE]: {
+            stroke: kind === 'bridge' ? '#64748b' : '#94a3b8',
+            strokeWidth: kind === 'ring' ? 0.8 : 0.6,
+            opacity: kind === 'bridge' ? 0.34 : 0.5,
+            arrow: { end: false }
+          }
+        }
+      })
     }
-  }
-
-  for (let index = 0; index < nodes.length; index += 9) {
-    const target = (index + nodesPerCluster + 11) % nodes.length
-    edges.push(createEdge(index, target, 'bridge'))
   }
 
   return { nodes, edges }
 }
 
-function createEdge(
-  sourceIndex: number,
-  targetIndex: number,
-  kind: PerformanceEdgeData['kind']
-): PerformanceGraph['edges'][number] {
-  return {
-    id: `${kind}-${sourceIndex}-${targetIndex}`,
-    source: nodeId(sourceIndex),
-    target: nodeId(targetIndex),
-    data: { kind },
-    attributes: {
-      [GRAPHORA_STYLE_ATTRIBUTE]: {
-        stroke: kind === 'bridge' ? '#334155' : '#94a3b8',
-        strokeWidth: kind === 'bridge' ? 1.2 : 0.8,
-        opacity: kind === 'skip' ? 0.42 : 0.64,
-        arrow: { end: false }
-      }
-    }
-  }
-}
-
 function nodeId(index: number): string {
-  return `node-${index.toString().padStart(3, '0')}`
+  return `node-${String(index).padStart(5, '0')}`
 }

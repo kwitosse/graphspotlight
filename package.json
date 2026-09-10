@@ -25,6 +25,8 @@
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint .",
+    "perf:manual": "pnpm build && pnpm examples:build:performance-medium && node scripts/performance-benchmark.mjs",
+    "perf:smoke": "pnpm perf:manual -- --nodes 1000 --density 1.8 --runs 1",
     "release:check": "pnpm build && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm examples:build && pnpm test:e2e",
     "test": "vitest run",
     "test:e2e": "playwright test",

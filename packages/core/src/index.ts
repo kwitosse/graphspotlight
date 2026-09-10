@@ -44,6 +44,8 @@ export type {
   NeighborDirection,
   NodeAddedEvent,
   NodePositionUpdatedEvent,
+  NodePositionsUpdatedEvent,
+  NodePositionUpdate,
   NodeRemovedEvent,
   NodeUpdatedEvent,
   Point,

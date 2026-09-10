@@ -35,6 +35,19 @@ export {
 export type { ForceLayoutOptions, ResolvedForceLayoutOptions } from './force.js'
 
 export {
+  BrowserWorkerForceLayoutTransport,
+  createBrowserWorkerForceLayout
+} from './browser-worker.js'
+
+export type {
+  BrowserForceLayoutRequest,
+  BrowserForceLayoutResponse,
+  BrowserWorkerFactory,
+  BrowserWorkerForceLayoutOptions,
+  BrowserWorkerLike
+} from './browser-worker.js'
+
+export {
   DEFAULT_GRID_LAYOUT_CELL_HEIGHT,
   DEFAULT_GRID_LAYOUT_CELL_WIDTH,
   GridLayout,

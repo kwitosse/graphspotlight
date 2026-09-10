@@ -61,6 +61,11 @@ button:hover {
   background: #e8eef5;
 }
 
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
 #graph {
   min-height: 620px;
 }

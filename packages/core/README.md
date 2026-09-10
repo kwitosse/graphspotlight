@@ -64,6 +64,13 @@ The store supports strict graph mutations:
 
 Successful mutations return `{ ok: true, version }` and increment the graph version exactly once. Invalid mutations throw `GraphError`; selectors stay forgiving.
 
+`updateNodePositions(updates)` is a narrow atomic operation for layout result
+application. It validates all IDs and finite points before mutation, rejects
+duplicate IDs, rebuilds state once, increments the version once, then emits one
+`node:positions-updated` summary and one `graph:changed` event with reason
+`position:update`. Empty input is a no-op. `updateNodePosition` keeps its
+existing one-node behavior and granular event.
+
 Removing a node also removes every connected edge by default, including incoming edges, outgoing edges, self-loops, and parallel edges. Remaining nodes and edges are reindexed in deterministic order, adjacency indices are rebuilt, and bounds are recomputed.
 
 ## Events
@@ -104,4 +111,4 @@ Invalid mutations throw `GraphError` before state changes, version increments, o
 
 ## Current Boundary
 
-This package currently implements raw graph normalization, read access, scoped graph mutations, snapshots, and graph event subscriptions. Renderer behavior, layouts, interactions, ports, handles, grouping, filtering, batch mutations, undo/redo, async event queues, DOM `EventTarget` integration, and GraphML are deferred to later tasks.
+This package currently implements raw graph normalization, read access, scoped graph mutations, atomic multi-node position updates, snapshots, and graph event subscriptions. Renderer behavior, layouts, interactions, ports, handles, grouping, filtering, general batch mutations, runtime collections, undo/redo, async event queues, DOM `EventTarget` integration, and GraphML are deferred to later tasks.

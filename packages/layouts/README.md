@@ -130,3 +130,12 @@ same `GraphLayout` contract. The adapter accepts a small transport object with
 expose browser `Worker` handles from the layout or engine APIs; applications or
 future optional packages can own bundler-specific Worker construction behind
 the transport boundary.
+
+`createBrowserWorkerForceLayout` supplies Graphora's runnable browser module
+Worker and force-layout entrypoint. It resolves the Worker from
+`new URL('./force-worker.js', import.meta.url)`, which the performance example
+verifies through the repository's Vite build. The adapter terminates its active
+Worker after success, error, cancellation, or timeout; starting a newer run
+terminates obsolete CPU work. Call `layout.dispose()` when the application no
+longer owns it. `GraphEngine.destroy()` does not dispose layouts because one
+layout instance may be shared across multiple engine lifecycles.
