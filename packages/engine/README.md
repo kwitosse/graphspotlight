@@ -80,17 +80,57 @@ await engine.runLayout({ fitToView: true })
 ```
 
 `runLayout()` calls the configured layout with the current graph snapshot,
-applies the returned positions through `GraphStore.updateNodePosition`, and
-returns the applied result metadata. `applyLayoutResult(result)` is available
+applies the returned positions through one atomic position update, and returns
+the applied result metadata. `applyLayoutResult(result)` is available
 when callers run a layout themselves. It validates that every result node still
 exists by public id and internal key before mutating the store, so stale or
 unknown layout results fail clearly instead of partially applying.
+
+The returned `appliedVersion` identifies the graph version assigned to that
+atomic position publication. `layout:completed` follows the core position and
+graph events for that version.
 
 Async layouts use the same contract. The engine rejects a pending layout result
 before applying it when a newer `runLayout()` call has superseded it or when the
 graph version changed while it was running. Future worker-backed layouts should
 present themselves as normal async layouts and rely on this engine-level guard
 in addition to any transport-level cancellation.
+
+## Lifecycle Subscriptions
+
+Engine work has its own typed event stream, separate from core graph mutation
+events. Subscribe to one event type or to the complete lifecycle union:
+
+```ts
+const stopWatchingLayouts = engine.onLifecycle(
+  'layout:completed',
+  ({ runId, appliedVersion, appliedNodeCount }) => {
+    console.log({ runId, appliedVersion, appliedNodeCount })
+  }
+)
+
+const stopWatchingEverything = engine.onAnyLifecycle((event) => {
+  console.log(event.type)
+})
+```
+
+Render work emits `render:scheduled`, `render:before`, `render:after`, and
+`render:error`. Scheduled frames carry their first reason; execution events
+carry every coalesced reason and the graph snapshot version used for the draw.
+Layout runs emit `layout:started` and exactly one of `layout:completed`,
+`layout:stale`, `layout:cancelled`, or `layout:error`. `engine:destroyed` is the
+last lifecycle event and clears the subscriptions.
+
+Starting a newer layout cancels the engine-facing promise for older work, graph
+changes mark pending work stale, and destroy cancels it. A layout adapter owns
+its underlying computation: an opaque promise can continue after cancellation,
+but its late result or rejection is consumed and cannot update the engine. The
+built-in browser Worker layout can also terminate its private worker transport.
+
+Observer exceptions do not interrupt engine bookkeeping. Provide
+`lifecycleObserverErrorHandler` to report them through application telemetry;
+otherwise the engine uses the platform error reporter or an asynchronous throw.
+The optional handler's own errors use the same default reporting path.
 
 Viewport state can be read or updated without reaching into the renderer:
 

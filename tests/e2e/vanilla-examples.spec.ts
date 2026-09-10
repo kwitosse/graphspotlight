@@ -129,6 +129,19 @@ test.describe('vanilla browser examples', () => {
     expect(runtimeErrors).toEqual([])
   })
 
+  test('basic example exposes render and layout lifecycle progress', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+
+    await page.goto('/vanilla/basic/')
+
+    await expect(page.getByLabel('Engine lifecycle')).toHaveText(
+      /^render:scheduled → layout:started → layout:completed → render:before → render:after/
+    )
+    expect(runtimeErrors).toEqual([])
+  })
+
   test('image export example exports the current canvas viewport as a PNG data URL', async ({
     page
   }) => {

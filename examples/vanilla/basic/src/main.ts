@@ -9,9 +9,10 @@ import {
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
+const lifecycleOutput = document.querySelector<HTMLOutputElement>('#lifecycle')
 
-if (container === null) {
-  throw new Error('Missing graph container.')
+if (container === null || lifecycleOutput === null) {
+  throw new Error('Missing graph container or lifecycle output.')
 }
 
 void main()
@@ -72,6 +73,12 @@ async function main(): Promise<void> {
       edge: { stroke: '#64748b', strokeWidth: 2 },
       label: { fontSize: 13 }
     }
+  })
+
+  const lifecycleEvents: string[] = []
+  engine.onAnyLifecycle((event) => {
+    lifecycleEvents.push(event.type)
+    lifecycleOutput.value = lifecycleEvents.join(' → ')
   })
 
   engine.mount(container)

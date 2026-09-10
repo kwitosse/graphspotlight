@@ -51,6 +51,7 @@ const allowedFeatures = new Set([
   'image-export',
   'interaction-state',
   'labels',
+  'lifecycle-events',
   'no-overlap',
   'node-dragging',
   'performance-smoke',
