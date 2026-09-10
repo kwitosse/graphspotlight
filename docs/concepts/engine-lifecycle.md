@@ -66,8 +66,8 @@ caller or scheduler.
 ## Layout Execution
 
 `runLayout()` calls the configured layout with the current core graph snapshot,
-applies returned positions through `GraphStore.updateNodePosition`, and can fit
-the viewport to the resulting bounds.
+applies returned positions atomically through the store's bulk position update,
+and can fit the viewport to the resulting bounds.
 
 Use `applyLayoutResult(result)` when the app runs a layout itself. The engine
 validates public IDs and internal keys before mutating positions, so stale or
