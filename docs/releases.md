@@ -53,4 +53,3 @@ There is no stable API compatibility promise for version `0.0.0`. Pin work to a
 known repository revision, record that revision in bug reports, and read the
 current [project status](./project-status.html),
 [API reference](./api/reference/index.html), and example source together.
-

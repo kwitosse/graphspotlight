@@ -1,6 +1,22 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('documentation adoption journey', () => {
+  test('copies a runnable setup command from the guide', async ({
+    page,
+    context
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.goto('/docs/getting-started/vanilla.html')
+    const block = page.locator('.vp-doc div.language-bash').first()
+    const code = await block.locator('code').innerText()
+    await block.hover()
+    await block.locator('button.copy').click()
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(code)
+    expect(code).toContain('pnpm')
+  })
+
   test('explorer guide leads to an inspectable dependency', async ({
     page
   }, testInfo) => {

@@ -1,66 +1,74 @@
 # Contributing
 
-Graphora is in private, pre-public development. Contributors currently need
-repository access and the project's existing maintainer coordination channel.
-There is no public issue intake, support SLA, accepted license, or promise that
-a contribution will ship in a public release.
+A useful contribution can be a clearer guide, a small reproducible bug fix, or
+an example that explains a common graph task. Graphora is currently a development
+preview; working on the source requires repository access. See
+[project status](./project-status.html) for the public-release plans.
 
-## Set up the workspace
+## Run the project
 
-Use Node.js 22.13 or newer and pnpm 11.7.0. From the repository checkout:
+Use Node.js **22.13+** and pnpm **11.7.0**. From a repository checkout:
 
 ```bash
 cd graph-library
 pnpm install --frozen-lockfile
-pnpm build
-pnpm test
-pnpm typecheck
+pnpm site:build
+pnpm exec vite dist/site --host 127.0.0.1
 ```
 
-For a focused change, run the nearest tests while iterating. Before requesting
-review, run the complete gate:
+Open the printed URL to explore the complete site. Use `pnpm docs:dev` for
+shorter documentation editing cycles.
+
+## Choose a focused task
+
+Start with a page that confused you, an example that behaves unexpectedly, or
+a problem you can reproduce with a small graph. Existing collaborators can use
+the repository's **Issues** tab and the bug report, documentation feedback, or
+feature request templates.
+
+For a bigger feature, explain the user's task and the current limitation first.
+Maintainers can help narrow the scope. You do not need to read the research
+archive or design a new API to report a problem.
+
+## Make and verify a change
+
+Use a branch or isolated worktree. Keep source changes under `graph-library/`
+and public documentation under `graph-library/docs/`. Follow the repository's
+`AGENTS.md` when using an agent, and check the relevant spec before changing
+broad library behavior.
+
+During development, run the checks relevant to your change. Before requesting
+merge, run the full gate:
 
 ```bash
 pnpm release:check
 ```
 
-It builds packages, runs unit tests and type checks, checks lint and formatting,
-checks generated API docs, builds examples, and runs Playwright browser tests.
+It checks the packages, types, formatting, generated API reference and browser
+journeys. For a visible site change, inspect the result at desktop and mobile
+sizes. For a bug fix, add a regression test that would catch the failure.
 
-## Choose and scope work
+Generated API pages come from the public package entrypoints and documentation
+comments. Update those sources, then run `pnpm docs:api`; do not hand-edit the
+reference HTML.
 
-Read the repository `AGENTS.md`, then `graph-library/AGENTS.md`. Check
-`product/backlog/agent-task-board.md`, the backlog, task plans, specs, and
-architecture decisions before changing behavior. Keep implementation in
-`graph-library/`; use `product/` for planning and `research/` as evidence.
+## Request review
 
-A focused contribution should include:
+Explain what problem the change solves, how the result behaves, and what you
+checked. Link the issue and include a screenshot for a visible change. Mention
+any checks you could not run. Small PRs are easier to review and integrate while
+other people work on the library.
 
-- the behavior or documentation change;
-- tests that prove material runtime behavior where appropriate;
-- a runnable example for a major user-facing feature;
-- updated public docs when the API or behavior changes;
-- the exact validation commands and results;
-- a spec or decision link when the change affects product or architecture.
+The root `CONTRIBUTING.md` contains the full repository workflow. Maintainers
+own scope, merges and releases; review timing is currently best-effort.
 
-Do not hand-edit generated API reference pages. Change public package entrypoints
-or documentation comments, run `pnpm docs:api`, and verify with
-`pnpm docs:api:check`.
+## Report a problem
 
-## Report bugs and security issues
+Include the example or page URL, exact reproduction steps, expected and actual
+behavior, checkout revision, browser and operating system. Use synthetic graph
+data and remove private information.
 
-No public bug or support route is documented yet. Contributors with repository
-access should use the established private maintainer channel. Include a minimal
-reproduction, expected and actual behavior, browser and operating system, exact
-revision, and relevant console output.
-
-Do not disclose a suspected vulnerability, leaked credential, or private
-maintainer information in a public issue. Use the private maintainer channel
-until maintainers enable and document private vulnerability reporting. There is
-currently no security response SLA or bounty program.
-
-Maintainers own merges, release timing, public API direction, license and legal
-metadata, npm ownership, publishing policy, and hosted automation permissions.
-See [project status](./project-status.html) and [releases](./releases.html) for
-the current adoption boundary.
-
+Repository collaborators can file ordinary bugs in **Issues**. A public support
+route will be documented when the project opens. For suspected vulnerabilities
+or exposed credentials, follow the repository's `SECURITY.md` and use the private
+maintainer channel rather than an ordinary issue.

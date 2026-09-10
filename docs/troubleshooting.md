@@ -96,11 +96,10 @@ or physical-touch certification. See
 
 ## Get help or report a problem
 
-There is no documented public bug tracker, support channel, or response-time
-commitment yet. Developers with repository access should use the existing
-private maintainer coordination channel and include the revision, browser,
-smallest reproduction, and console output. Maintainers still need to publish a
-support path and package `bugs` URL.
+Developers with repository access can use the **Issues** tab and the bug-report
+or documentation-feedback template. Include the revision, browser, smallest
+reproduction, and relevant console output. See [contributing](./contributing.html).
+A public support route will be documented when the repository opens.
 
 Do not post suspected vulnerabilities or credentials in a public issue. The
 current security policy directs reporters to the private maintainer channel
@@ -108,4 +107,3 @@ until private vulnerability reporting is configured.
 
 Use the [API reference](./api/reference/index.html) to check exact signatures,
 or compare behavior with the [live examples](./examples/).
-

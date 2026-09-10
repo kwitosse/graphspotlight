@@ -149,10 +149,7 @@ const sourceGraph = {
 
 function FilterableGraph(): React.ReactElement {
   const [showDatabase, setShowDatabase] = React.useState(true)
-  const layout = React.useMemo(
-    () => createCircularLayout({ radius: 120 }),
-    []
-  )
+  const layout = React.useMemo(() => createCircularLayout({ radius: 120 }), [])
   const graph = React.useMemo(() => {
     const nodes = showDatabase
       ? sourceGraph.nodes

@@ -10,11 +10,11 @@ or open the focused [force layout](../../vanilla/force-layout/index.html) and
 
 ## Choose a built-in layout
 
-| Layout | Use it for | Current boundary |
-| --- | --- | --- |
-| Circular | Small networks where stable, even placement matters | Snapshot order controls node order |
-| Force | Relationship networks where topology should influence distance | Synchronous on the main thread unless you choose the Worker adapter |
-| Grid | Catalogs and predictable comparison views | Does not optimize edge crossings |
+| Layout       | Use it for                                                     | Current boundary                                                     |
+| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Circular     | Small networks where stable, even placement matters            | Snapshot order controls node order                                   |
+| Force        | Relationship networks where topology should influence distance | Synchronous on the main thread unless you choose the Worker adapter  |
+| Grid         | Catalogs and predictable comparison views                      | Does not optimize edge crossings                                     |
 | Hierarchical | Directed dependencies and top-to-bottom or left-to-right flows | Returns node positions only; it does not route edges or place labels |
 
 Create a layout with explicit options, then give it to the engine:
