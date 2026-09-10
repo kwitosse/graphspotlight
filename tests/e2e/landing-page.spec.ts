@@ -54,11 +54,16 @@ test.describe('Graphora landing page', () => {
     await expect(page.locator('#examples-list')).toContainText(
       'React Basic Graph'
     )
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth
-      )
-    ).toBe(true)
+    for (const width of [320, 390, 720]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth
+          )
+        )
+        .toBe(true)
+    }
     expect(runtimeErrors).toEqual([])
   })
 
