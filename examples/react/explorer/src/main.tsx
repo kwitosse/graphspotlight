@@ -7,7 +7,7 @@ import {
   createHierarchicalLayout
 } from '@graphora/layouts'
 import { Graph, type GraphRef } from '@graphora/react'
-import { panBy, zoomAt } from '@graphora/renderer'
+import { CanvasGraphRenderer, panBy, zoomAt } from '@graphora/renderer'
 import {
   sourceGraph,
   kinds,
@@ -35,6 +35,10 @@ const interactionStyles = {
   }
 }
 const fitOptions = { padding: 65 }
+const rendererFactory = () =>
+  new CanvasGraphRenderer<ComponentData, ConnectionData>({
+    labels: { mode: 'automatic', minZoom: 0.65, edgeMinZoom: 1.35 }
+  })
 type Selected = { kind: 'node' | 'edge'; id: string } | null
 
 function App(): React.ReactElement {
@@ -274,6 +278,7 @@ function App(): React.ReactElement {
               ref={api}
               graph={graph}
               layout={layout}
+              rendererFactory={rendererFactory}
               theme={theme}
               interactionStyles={interactionStyles}
               fitToViewOnLayout={fitOptions}

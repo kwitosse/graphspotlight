@@ -45,7 +45,7 @@ test('find a service, inspect a dependency, navigate to its neighbor and reset',
     page.getByLabel('Find a component', { exact: true })
   ).toHaveValue('')
   await expect(page.locator('.canvas-footer')).toContainText(
-    '12 components · 16 connections'
+    '12 components · 19 connections'
   )
   await expect(
     page.getByRole('heading', { name: 'Follow a dependency' })
@@ -63,14 +63,14 @@ test('filters remove endpoints, clear hidden selection and recover from an empty
     page.getByRole('heading', { name: 'Follow a dependency' })
   ).toBeVisible()
   await expect(page.locator('.canvas-footer')).toContainText(
-    '5 components · 0 connections'
+    '5 components · 1 connections'
   )
   for (const name of ['Client', 'Data store', 'Messaging'])
     await page.getByRole('checkbox', { name, exact: true }).uncheck()
   await expect(page.getByText('All component types are hidden.')).toBeVisible()
   await page.getByRole('button', { name: 'Show all components' }).click()
   await expect(page.locator('.canvas-footer')).toContainText(
-    '12 components · 16 connections'
+    '12 components · 19 connections'
   )
   await page
     .getByLabel('Find a component', { exact: true })

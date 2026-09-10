@@ -14,7 +14,14 @@ export {
   DEFAULT_RENDER_THEME,
   exportGraphImage
 } from './contract.js'
-export { CanvasGraphRenderer } from './canvas-renderer.js'
+export {
+  CanvasGraphRenderer,
+  resolveVisibleLabelIds
+} from './canvas-renderer.js'
+export {
+  resolveEdgeGeometries,
+  type EdgePathGeometry
+} from './edge-geometry.js'
 export {
   GRAPHORA_STYLE_ATTRIBUTE,
   mergeInteractionRenderState,
@@ -25,7 +32,10 @@ export {
   resolveRenderTheme
 } from './styles.js'
 
-export type { CanvasGraphRendererOptions } from './canvas-renderer.js'
+export type {
+  AutomaticLabelOptions,
+  CanvasGraphRendererOptions
+} from './canvas-renderer.js'
 
 export type {
   CanvasPickResult,

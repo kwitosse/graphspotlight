@@ -120,7 +120,10 @@ const connections: [string, string, string, string][] = [
   ['identity', 'postgres', 'Look up customer accounts', 'SQL'],
   ['catalog', 'redis', 'Read cached products', 'RESP'],
   ['catalog', 'search', 'Search the product index', 'HTTP'],
-  ['inventory', 'postgres', 'Read and update stock', 'SQL']
+  ['inventory', 'postgres', 'Read and update stock', 'SQL'],
+  ['gateway', 'identity', 'Refresh delegated identity', 'OIDC'],
+  ['identity', 'gateway', 'Publish authentication status', 'EVENT'],
+  ['events', 'events', 'Retry undelivered events', 'AMQP']
 ]
 export const sourceGraph: RawGraph<ComponentData, ConnectionData> = {
   nodes: components.map(([id, label, kind, description, owner]) => ({
@@ -132,10 +135,11 @@ export const sourceGraph: RawGraph<ComponentData, ConnectionData> = {
     }
   })),
   edges: connections.map(([source, target, purpose, protocol], index) => ({
-    id: `${source}-${target}`,
+    id: `${source}-${target}-${String(index)}`,
     source,
     target,
     directed: true,
+    label: protocol,
     data: { purpose, protocol },
     attributes: {
       [GRAPHORA_STYLE_ATTRIBUTE]: { curved: index === 7 || index === 12 }

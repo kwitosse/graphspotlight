@@ -54,24 +54,47 @@ store. The background is the rendered snapshot theme background. Full-graph
 export is intentionally deferred until Graphora has a graph-fitting capture
 pipeline that can render offscreen without disturbing the live viewport.
 
-V0.1 edge, arrow, and label behavior:
+Edge, arrow, and label behavior:
 
 - straight edges render as one Canvas line segment
-- curved edges use one simple quadratic curve when `edge.style.curved` is true
+- curved edges use a quadratic curve when `edge.style.curved` is true
+- parallel and reciprocal edges receive separate, stable quadratic routes
+- self-edges render as loops; additional loops expand away from the node
 - directed edges draw an end arrowhead only when `edge.style.arrow.end` is true
 - arrowhead tips are offset from the target node radius when the target node is
   present in the render snapshot
 - node labels are placed below the resolved node radius with a small font-scaled
   gap
-- edge labels are supported at the resolved label position, which the engine
-  currently provides as the midpoint between edge endpoints
+- edge labels follow the midpoint of the actual line, curve, or loop route
 - hidden or empty labels are skipped
+- a background-color halo keeps text legible where routes pass underneath it
+
+Drawing, labels, arrow direction, and picking share the same derived route.
+Derivation never modifies graph records or the renderer snapshot.
+
+Labels retain the compatible draw-all default. Applications can opt into
+zoom-aware collision suppression:
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  labels: {
+    mode: 'automatic',
+    minZoom: 0.65,
+    edgeMinZoom: 1,
+    collisionPadding: 3,
+    showEdgeLabels: true
+  }
+})
+```
+
+Automatic mode keeps dragging, selected, focused, hovered, and highlighted
+labels ahead of ordinary labels. Explicit `label.visible: false` always wins.
+Set `showEdgeLabels: false` to suppress edge labels at every zoom.
 
 Current limits:
 
-- `pick(point, snapshot?)` returns real node results for visible nodes and a
-  typed `canvas` result when no node is hit. Edge distance picking is reserved
-  for a later edge interaction slice.
+- `pick(point, snapshot?)` tests visible nodes first, then the rendered edge
+  routes, and returns a typed canvas result when neither is hit.
 - `exportImage(options?)` is Canvas-only and exports the current viewport. It
   fails if called before mount or before the first render. Supported requested
   types are `image/png`, `image/jpeg`, and `image/webp`; browsers may fall back
@@ -81,8 +104,7 @@ Current limits:
   to `TASK-033`.
 - styling is limited to already-resolved snapshot fields. Broad style and theme
   resolution is intentionally small for V0.1.
-- edge label placement follows the engine-provided midpoint for V0.1; label
-  collision, rotation, wrapping, halos, and level-of-detail are deferred.
+- label rotation, wrapping, halos, and arbitrary manual placement are deferred.
 
 ## Styling And Themes
 

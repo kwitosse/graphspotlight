@@ -15,6 +15,10 @@ import {
   type ScreenPoint,
   type ViewportSize
 } from './viewport.js'
+import {
+  resolveEdgeGeometries,
+  type EdgePathGeometry
+} from './edge-geometry.js'
 
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
@@ -27,11 +31,13 @@ export class CanvasGraphRenderer<
   private context: CanvasRenderingContext2D | null = null
   private size: ViewportSize = DEFAULT_SIZE
   private readonly pixelRatio: () => number
+  private readonly labelOptions: ResolvedAutomaticLabelOptions
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private destroyed = false
 
   constructor(options: CanvasGraphRendererOptions = {}) {
     this.pixelRatio = options.pixelRatio ?? defaultPixelRatio
+    this.labelOptions = resolveLabelOptions(options.labels)
   }
 
   mount(container: HTMLElement): void {
@@ -116,16 +122,25 @@ export class CanvasGraphRenderer<
     context.fillStyle = snapshot.theme.backgroundColor
     context.fillRect(0, 0, width, height)
 
+    const geometries = resolveEdgeGeometries(snapshot)
     for (const edge of snapshot.edges) {
-      this.drawEdge(context, snapshot, edge)
+      this.drawEdge(context, edge, geometries.get(edge.key))
     }
 
     for (const node of snapshot.nodes) {
       this.drawNode(context, snapshot, node)
     }
 
-    for (const label of snapshot.labels) {
-      this.drawLabel(context, snapshot, label)
+    for (const label of visibleLabels(
+      snapshot,
+      geometries,
+      this.labelOptions,
+      (text, candidate) => {
+        context.font = `${candidate.style.fontWeight} ${candidate.style.fontSize}px ${candidate.style.fontFamily}`
+        return context.measureText(text).width
+      }
+    )) {
+      this.drawLabel(context, label, snapshot.theme.backgroundColor)
     }
 
     context.restore()
@@ -190,6 +205,7 @@ export class CanvasGraphRenderer<
       }
       let picked: RenderEdge<EdgeData> | null = null
       let distance = Number.POSITIVE_INFINITY
+      const geometries = resolveEdgeGeometries(snapshot)
       for (const edge of snapshot.edges) {
         if (
           !edge.style.visible ||
@@ -197,15 +213,9 @@ export class CanvasGraphRenderer<
           edge.style.strokeWidth <= 0
         )
           continue
-        const geometry = edgeGeometry(snapshot, edge)
-        const next = edge.style.curved
-          ? curveDistance(
-              point,
-              geometry.source,
-              geometry.control,
-              geometry.target
-            )
-          : segmentDistance(point, geometry.source, geometry.target)
+        const geometry = geometries.get(edge.key)
+        if (geometry === undefined) continue
+        const next = geometryDistance(point, geometry)
         if (
           next <= Math.max(6, edge.style.strokeWidth / 2) &&
           next <= distance
@@ -235,15 +245,16 @@ export class CanvasGraphRenderer<
 
   private drawEdge(
     context: CanvasRenderingContext2D,
-    snapshot: RenderSnapshot<NodeData, EdgeData>,
-    edge: RenderEdge<EdgeData>
+    edge: RenderEdge<EdgeData>,
+    geometry: EdgePathGeometry | undefined
   ): void {
-    if (!edge.style.visible || edge.style.opacity <= 0) {
+    if (
+      !edge.style.visible ||
+      edge.style.opacity <= 0 ||
+      geometry === undefined
+    ) {
       return
     }
-
-    const { source, target: edgeEnd, control } = edgeGeometry(snapshot, edge)
-    const arrowTip = edgeEnd
 
     context.save()
     context.globalAlpha = edge.style.opacity
@@ -251,12 +262,27 @@ export class CanvasGraphRenderer<
     context.lineWidth = edge.style.strokeWidth
     context.lineCap = 'round'
     context.beginPath()
-    context.moveTo(source.x, source.y)
-
-    if (edge.style.curved) {
-      context.quadraticCurveTo(control.x, control.y, edgeEnd.x, edgeEnd.y)
+    if (geometry.kind === 'loop') {
+      context.arc(
+        geometry.center.x,
+        geometry.center.y,
+        geometry.radius,
+        geometry.startAngle,
+        geometry.endAngle,
+        geometry.counterclockwise
+      )
     } else {
-      context.lineTo(edgeEnd.x, edgeEnd.y)
+      context.moveTo(geometry.source.x, geometry.source.y)
+      if (geometry.kind === 'quadratic') {
+        context.quadraticCurveTo(
+          geometry.control.x,
+          geometry.control.y,
+          geometry.target.x,
+          geometry.target.y
+        )
+      } else {
+        context.lineTo(geometry.target.x, geometry.target.y)
+      }
     }
 
     context.stroke()
@@ -264,8 +290,8 @@ export class CanvasGraphRenderer<
     if (edge.directed && edge.style.arrow.end) {
       this.drawArrowhead(
         context,
-        edge.style.curved ? control : source,
-        arrowTip,
+        geometry.arrowFrom,
+        geometry.target,
         edge.style.arrow.size,
         edge.style.stroke
       )
@@ -304,25 +330,23 @@ export class CanvasGraphRenderer<
 
   private drawLabel(
     context: CanvasRenderingContext2D,
-    snapshot: RenderSnapshot<NodeData, EdgeData>,
-    label: RenderLabel
+    label: PositionedLabel,
+    backgroundColor: string
   ): void {
     if (!label.style.visible || label.text.length === 0) {
       return
     }
-
-    const point = worldToScreen(snapshot.viewport, label.position)
-    const labelPoint =
-      label.ownerType === 'node'
-        ? nodeLabelPoint(snapshot, label, point)
-        : point
 
     context.save()
     context.fillStyle = label.style.fill
     context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
     context.textAlign = 'center'
     context.textBaseline = label.ownerType === 'node' ? 'top' : 'middle'
-    context.fillText(label.text, labelPoint.x, labelPoint.y)
+    context.strokeStyle = backgroundColor
+    context.lineWidth = 3
+    context.lineJoin = 'round'
+    context.strokeText(label.text, label.screenPoint.x, label.screenPoint.y)
+    context.fillText(label.text, label.screenPoint.x, label.screenPoint.y)
     context.restore()
   }
 
@@ -387,6 +411,23 @@ export class CanvasGraphRenderer<
 
 export interface CanvasGraphRendererOptions {
   readonly pixelRatio?: () => number
+  readonly labels?: AutomaticLabelOptions
+}
+
+export interface AutomaticLabelOptions {
+  readonly mode?: 'all' | 'automatic'
+  readonly minZoom?: number
+  readonly edgeMinZoom?: number
+  readonly collisionPadding?: number
+  readonly showEdgeLabels?: boolean
+}
+
+interface ResolvedAutomaticLabelOptions {
+  readonly mode: 'all' | 'automatic'
+  readonly minZoom: number
+  readonly edgeMinZoom: number
+  readonly collisionPadding: number
+  readonly showEdgeLabels: boolean
 }
 
 const SUPPORTED_EXPORT_TYPES = new Set<GraphImageExportType>([
@@ -509,103 +550,222 @@ function findPickedNode<NodeData>(
   }
 }
 
-function findRenderNode<NodeData>(
-  nodes: readonly RenderNode<NodeData>[],
-  key: string
-): RenderNode<NodeData> | null {
-  return nodes.find((node) => node.key === key) ?? null
+interface PositionedLabel extends RenderLabel {
+  readonly screenPoint: ScreenPoint
 }
 
-function curveControlPoint(
-  source: ScreenPoint,
-  target: ScreenPoint
-): ScreenPoint {
-  const midpoint = {
-    x: (source.x + target.x) / 2,
-    y: (source.y + target.y) / 2
-  }
-  const dx = target.x - source.x
-  const dy = target.y - source.y
-  const length = Math.hypot(dx, dy)
-
-  if (length === 0) {
-    return midpoint
-  }
-
-  const offset = Math.min(40, length / 4)
-
-  return {
-    x: midpoint.x - (dy / length) * offset,
-    y: midpoint.y + (dx / length) * offset
-  }
+interface LabelBounds {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
 }
 
-function offsetPointFromTarget(
-  source: ScreenPoint,
-  target: ScreenPoint,
-  offset: number
-): ScreenPoint {
-  if (offset <= 0) {
-    return target
-  }
-
-  const dx = target.x - source.x
-  const dy = target.y - source.y
-  const length = Math.hypot(dx, dy)
-
-  if (length === 0) {
-    return target
-  }
-
-  return {
-    x: target.x - (dx / length) * offset,
-    y: target.y - (dy / length) * offset
-  }
-}
-
-function nodeLabelPoint<NodeData, EdgeData>(
+export function resolveVisibleLabelIds<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
-  label: RenderLabel,
-  point: ScreenPoint
-): ScreenPoint {
-  const node = findRenderNode(snapshot.nodes, label.ownerKey)
+  options: AutomaticLabelOptions = {}
+): readonly (string | number)[] {
+  return visibleLabels(
+    snapshot,
+    resolveEdgeGeometries(snapshot),
+    resolveLabelOptions(options)
+  ).map((label) => label.id)
+}
 
-  if (node === null) {
-    return {
-      x: point.x,
-      y: point.y + label.style.fontSize
-    }
+function visibleLabels<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  geometries: ReadonlyMap<string, EdgePathGeometry>,
+  options: ResolvedAutomaticLabelOptions,
+  measureText: LabelTextMeasurer = estimateTextWidth
+): readonly PositionedLabel[] {
+  const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
+  const candidates = snapshot.labels
+    .filter((label) => label.style.visible && label.text.length > 0)
+    .filter((label) => options.showEdgeLabels || label.ownerType !== 'edge')
+    .map((label) => ({
+      ...label,
+      screenPoint:
+        label.ownerType === 'edge'
+          ? (geometries.get(label.ownerKey)?.label ??
+            worldToScreen(snapshot.viewport, label.position))
+          : nodeLabelPoint(
+              nodes.get(label.ownerKey),
+              snapshot.viewport.zoom,
+              worldToScreen(snapshot.viewport, label.position),
+              label.style.fontSize
+            ),
+      priority: labelPriority(label, snapshot.interaction)
+    }))
+
+  if (options.mode === 'all') return candidates
+
+  const accepted: Array<PositionedLabel & { priority: number }> = []
+  const occupied: LabelBounds[] = []
+  candidates.sort((a, b) => b.priority - a.priority)
+  for (const label of candidates) {
+    const emphasized = label.priority > 0
+    const threshold =
+      label.ownerType === 'edge' ? options.edgeMinZoom : options.minZoom
+    if (!emphasized && snapshot.viewport.zoom < threshold) continue
+    const bounds = labelBounds(
+      label,
+      options.collisionPadding,
+      measureText(label.text, label)
+    )
+    if (!emphasized && occupied.some((other) => overlaps(bounds, other)))
+      continue
+    accepted.push(label)
+    occupied.push(bounds)
   }
+  return accepted
+}
 
+function labelPriority(
+  label: RenderLabel,
+  interaction: RenderSnapshot['interaction']
+): number {
+  const selected =
+    label.ownerType === 'node'
+      ? interaction.selectedNodeIds
+      : interaction.selectedEdgeIds
+  const highlighted = interaction as typeof interaction & {
+    readonly highlightedNodeIds?: readonly (string | number)[]
+    readonly highlightedEdgeIds?: readonly (string | number)[]
+  }
+  if (
+    label.ownerType === 'node' &&
+    interaction.draggingNodeId === label.ownerId
+  )
+    return 5
+  if (selected.includes(label.ownerId)) return 4
+  if (
+    (label.ownerType === 'node'
+      ? interaction.focusedNodeId
+      : interaction.focusedEdgeId) === label.ownerId
+  )
+    return 3
+  if (
+    (label.ownerType === 'node'
+      ? interaction.hoveredNodeId
+      : interaction.hoveredEdgeId) === label.ownerId
+  )
+    return 2
+  const highlightedIds =
+    label.ownerType === 'node'
+      ? highlighted.highlightedNodeIds
+      : highlighted.highlightedEdgeIds
+  if (highlightedIds?.includes(label.ownerId) === true) return 1
+  return 0
+}
+
+function nodeLabelPoint(
+  node: RenderNode | undefined,
+  zoom: number,
+  point: ScreenPoint,
+  fontSize: number
+): ScreenPoint {
   return {
     x: point.x,
-    y:
-      point.y +
-      node.radius * snapshot.viewport.zoom +
-      Math.max(4, label.style.fontSize * 0.25)
+    y: point.y + (node?.radius ?? 0) * zoom + Math.max(4, fontSize * 0.25)
   }
 }
 
-// Share the exact geometry between drawing and picking, including arrow clipping.
-function edgeGeometry<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>,
-  edge: RenderEdge<EdgeData>
-) {
-  const source = worldToScreen(snapshot.viewport, edge.sourcePoint)
-  const target = worldToScreen(snapshot.viewport, edge.targetPoint)
-  const control = curveControlPoint(source, target)
-  const targetNode = findRenderNode(snapshot.nodes, edge.targetKey)
+type LabelTextMeasurer = (text: string, label: RenderLabel) => number
+
+function labelBounds(
+  label: PositionedLabel,
+  padding: number,
+  measuredWidth: number
+): LabelBounds {
+  const width = Math.max(label.style.fontSize, measuredWidth)
+  const top =
+    label.ownerType === 'node'
+      ? label.screenPoint.y
+      : label.screenPoint.y - label.style.fontSize / 2
   return {
-    source,
-    control,
-    target:
-      edge.directed && edge.style.arrow.end
-        ? offsetPointFromTarget(
-            edge.style.curved ? control : source,
-            target,
-            targetNode === null ? 0 : targetNode.radius * snapshot.viewport.zoom
-          )
-        : target
+    left: label.screenPoint.x - width / 2 - padding,
+    right: label.screenPoint.x + width / 2 + padding,
+    top: top - padding,
+    bottom: top + label.style.fontSize + padding
+  }
+}
+
+function estimateTextWidth(text: string, label: RenderLabel): number {
+  const units = Array.from(text).reduce(
+    (total, character) =>
+      total + ((character.codePointAt(0) ?? 0) <= 0xff ? 0.65 : 1),
+    0
+  )
+  return units * label.style.fontSize
+}
+
+function overlaps(a: LabelBounds, b: LabelBounds): boolean {
+  return (
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+  )
+}
+
+function resolveLabelOptions(
+  options: AutomaticLabelOptions | undefined
+): ResolvedAutomaticLabelOptions {
+  return {
+    mode: options?.mode ?? 'all',
+    minZoom: finiteNonNegative(options?.minZoom, 0.65),
+    edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
+    collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
+    showEdgeLabels: options?.showEdgeLabels ?? true
+  }
+}
+
+function finiteNonNegative(
+  value: number | undefined,
+  fallback: number
+): number {
+  return value === undefined || !Number.isFinite(value) || value < 0
+    ? fallback
+    : value
+}
+
+function geometryDistance(
+  point: ScreenPoint,
+  geometry: EdgePathGeometry
+): number {
+  if (geometry.kind === 'line')
+    return segmentDistance(point, geometry.source, geometry.target)
+  if (geometry.kind === 'quadratic')
+    return curveDistance(
+      point,
+      geometry.source,
+      geometry.control,
+      geometry.target
+    )
+  let distance = Number.POSITIVE_INFINITY
+  let previous = circlePoint(
+    geometry.center,
+    geometry.radius,
+    geometry.startAngle
+  )
+  const sweepEnd = geometry.counterclockwise
+    ? geometry.endAngle - Math.PI * 2
+    : geometry.endAngle
+  for (let index = 1; index <= 32; index += 1) {
+    const angle =
+      geometry.startAngle + ((sweepEnd - geometry.startAngle) * index) / 32
+    const current = circlePoint(geometry.center, geometry.radius, angle)
+    distance = Math.min(distance, segmentDistance(point, previous, current))
+    previous = current
+  }
+  return distance
+}
+
+function circlePoint(
+  center: ScreenPoint,
+  radius: number,
+  angle: number
+): ScreenPoint {
+  return {
+    x: center.x + Math.cos(angle) * radius,
+    y: center.y + Math.sin(angle) * radius
   }
 }
 

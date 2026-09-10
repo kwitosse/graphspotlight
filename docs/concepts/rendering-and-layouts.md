@@ -17,6 +17,22 @@ const renderer = new CanvasGraphRenderer()
 const viewport = createViewport({ width: 640, height: 360 })
 ```
 
+Canvas routes parallel and reciprocal edges separately and renders self-edges
+as loops. The same derived route drives drawing, arrowheads, edge labels, and
+picking, while source graph records stay unchanged.
+
+For denser views, opt into automatic label display:
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  labels: { mode: 'automatic', minZoom: 0.65, edgeMinZoom: 1 }
+})
+```
+
+This suppresses low-zoom and colliding labels in screen space. Interaction
+labels receive priority, while labels explicitly hidden by resolved styles
+remain hidden. The default mode is `all` for compatibility.
+
 The current Canvas renderer draws:
 
 - background
@@ -48,7 +64,7 @@ null result. The Canvas renderer picks nodes first, then visible straight and
 quadratic edges along their drawn, arrow-clipped paths. Edge tolerance is at
 least six CSS pixels, independent of zoom, or half the visible stroke width.
 Hidden, transparent, and zero-width edges are excluded. Edge pick distance uses
-world units. Self-loop geometry remains outside this implementation.
+world units. Self-loops use the same visible loop for picking.
 
 Interactions such as hover, clicks, and context menus consume pick results
 instead of duplicating renderer hit testing.

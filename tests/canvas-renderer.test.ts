@@ -6,6 +6,8 @@ import {
   DEFAULT_RENDER_THEME,
   createViewport,
   exportGraphImage,
+  resolveEdgeGeometries,
+  resolveVisibleLabelIds,
   type GraphRenderer,
   type RenderSnapshot
 } from '@graphora/renderer'
@@ -32,6 +34,7 @@ class FakeCanvasContext {
   font = ''
   globalAlpha = 1
   lineCap = 'butt'
+  lineJoin = 'miter'
   lineWidth = 1
   strokeStyle = ''
   textAlign = 'start'
@@ -77,7 +80,17 @@ class FakeCanvasContext {
     this.commands.push({ type: 'stroke' })
   }
 
-  arc(x: number, y: number, radius: number): void {
+  arc(
+    x: number,
+    y: number,
+    radius: number,
+    _startAngle?: number,
+    _endAngle?: number,
+    _counterclockwise?: boolean
+  ): void {
+    void _startAngle
+    void _endAngle
+    void _counterclockwise
     this.commands.push({ type: 'arc', x, y, radius })
   }
 
@@ -91,6 +104,16 @@ class FakeCanvasContext {
 
   fillText(text: string, x: number, y: number): void {
     this.commands.push({ type: 'fillText', text, x, y })
+  }
+
+  strokeText(_text: string, _x: number, _y: number): void {
+    void _text
+    void _x
+    void _y
+  }
+
+  measureText(text: string): TextMetrics {
+    return { width: Array.from(text).length * 10 } as TextMetrics
   }
 }
 
@@ -559,8 +582,11 @@ describe('CanvasGraphRenderer', () => {
     })
     expect(
       renderer.pick(
-        { x: 150, y: 120 },
-        { ...snapshot, edges: [edge, { ...edge, id: 'top' }] }
+        { x: 150, y: 110 },
+        {
+          ...snapshot,
+          edges: [edge, { ...edge, id: 'top', key: 'top' }]
+        }
       )
     ).toMatchObject({ edgeId: 'top' })
     for (const style of [
@@ -630,6 +656,208 @@ describe('CanvasGraphRenderer', () => {
     expect(() => renderer.mount(container as unknown as HTMLElement)).toThrow(
       'CanvasGraphRenderer requires a 2D canvas context.'
     )
+  })
+
+  it('routes parallel, reciprocal, and self-loop edges without changing edge data', () => {
+    const base = createSnapshot()
+    const makeEdge = (
+      id: string,
+      sourceKey: string,
+      targetKey: string,
+      sourcePoint: { x: number; y: number },
+      targetPoint: { x: number; y: number }
+    ) => ({
+      ...base.edges[0],
+      id,
+      key: id,
+      sourceId: sourceKey,
+      targetId: targetKey,
+      sourceKey,
+      targetKey,
+      sourcePoint,
+      targetPoint
+    })
+    const edges = [
+      makeEdge('out-1', 'a', 'b', { x: -40, y: 0 }, { x: 40, y: 0 }),
+      makeEdge('out-2', 'a', 'b', { x: -40, y: 0 }, { x: 40, y: 0 }),
+      makeEdge('return', 'b', 'a', { x: 40, y: 0 }, { x: -40, y: 0 }),
+      makeEdge('loop', 'a', 'a', { x: -40, y: 0 }, { x: -40, y: 0 })
+    ]
+    const snapshot = {
+      ...base,
+      nodes: [
+        { ...base.nodes[0], position: { x: -40, y: 0 } },
+        { ...base.nodes[0], id: 'b', key: 'b', position: { x: 40, y: 0 } }
+      ],
+      edges
+    }
+    const before = JSON.stringify(edges)
+    const routes = resolveEdgeGeometries(snapshot)
+
+    expect(
+      new Set(
+        ['out-1', 'out-2', 'return'].map((id) => {
+          const route = routes.get(id)
+          return route?.kind === 'quadratic' ? route.control.y : undefined
+        })
+      ).size
+    ).toBe(3)
+    const loop = routes.get('loop')
+    expect(loop).toMatchObject({ kind: 'loop' })
+    if (loop?.kind !== 'loop') throw new Error('Expected loop geometry')
+    const nodeCenter = { x: 70, y: 100 }
+    expect(
+      Math.hypot(loop.target.x - nodeCenter.x, loop.target.y - nodeCenter.y)
+    ).toBeCloseTo(20)
+    expect(JSON.stringify(edges)).toBe(before)
+    expect(new CanvasGraphRenderer().pick(loop.label, snapshot)).toMatchObject({
+      type: 'edge',
+      edgeId: 'loop'
+    })
+  })
+
+  it('keeps multiple self-loop arcs connected at far zoom', () => {
+    const base = createSnapshot()
+    const loops = Array.from({ length: 10 }, (_, index) => ({
+      ...base.edges[0],
+      id: `loop-${String(index)}`,
+      key: `loop-${String(index)}`,
+      sourceId: 'a',
+      targetId: 'a',
+      sourceKey: 'a',
+      targetKey: 'a',
+      sourcePoint: { x: 0, y: 0 },
+      targetPoint: { x: 0, y: 0 }
+    }))
+    const snapshot = {
+      ...base,
+      viewport: { ...base.viewport, zoom: 0.05 },
+      edges: loops
+    }
+    const routes = resolveEdgeGeometries(snapshot)
+
+    for (const loop of loops) {
+      const route = routes.get(loop.key)
+      expect(route?.kind).toBe('loop')
+      if (route?.kind !== 'loop') continue
+      expect(
+        Math.PI * 2 - Math.abs(route.endAngle - route.startAngle)
+      ).toBeGreaterThan(3)
+      expect(
+        Math.hypot(route.target.x - 150, route.target.y - 100)
+      ).toBeCloseTo(0.5)
+    }
+  })
+
+  it('suppresses low-zoom and colliding labels while retaining interaction priority', () => {
+    const base = createSnapshot()
+    const overlapping = {
+      ...base.labels[0],
+      id: 'node:b:label',
+      ownerId: 'b',
+      ownerKey: 'b',
+      text: 'Beta'
+    }
+    const snapshot = {
+      ...base,
+      viewport: { ...base.viewport, zoom: 0.5 },
+      labels: [base.labels[0], overlapping, base.labels[1]],
+      interaction: {
+        ...base.interaction,
+        selectedNodeIds: ['b']
+      }
+    }
+
+    expect(resolveVisibleLabelIds(snapshot, { mode: 'automatic' })).toEqual([
+      'node:b:label'
+    ])
+    expect(
+      resolveVisibleLabelIds(
+        {
+          ...snapshot,
+          labels: [
+            {
+              ...overlapping,
+              style: { ...overlapping.style, visible: false }
+            }
+          ]
+        },
+        { mode: 'automatic' }
+      )
+    ).toEqual([])
+    expect(resolveVisibleLabelIds(snapshot, { mode: 'all' })).toHaveLength(3)
+  })
+
+  it('uses conservative wide-character bounds in the pure collision policy', () => {
+    const base = createSnapshot()
+    const snapshot = {
+      ...base,
+      nodes: [
+        ...base.nodes,
+        {
+          ...base.nodes[0],
+          id: 'wide-2',
+          key: 'wide-2',
+          position: { x: 22, y: 0 }
+        }
+      ],
+      labels: [
+        { ...base.labels[0], text: '漢漢漢漢' },
+        {
+          ...base.labels[0],
+          id: 'wide-2',
+          ownerId: 'wide-2',
+          ownerKey: 'wide-2',
+          text: '漢漢漢漢',
+          position: { x: 22, y: 0 }
+        }
+      ]
+    }
+    expect(
+      resolveVisibleLabelIds(snapshot, {
+        mode: 'automatic',
+        minZoom: 0,
+        collisionPadding: 0
+      })
+    ).toEqual(['node:a:label'])
+  })
+
+  it('uses Canvas text metrics when suppressing colliding rendered labels', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const renderer = new CanvasGraphRenderer({
+      pixelRatio: () => 1,
+      labels: { mode: 'automatic', minZoom: 0, collisionPadding: 0 }
+    })
+    const base = createSnapshot()
+    const snapshot = {
+      ...base,
+      nodes: [
+        ...base.nodes,
+        {
+          ...base.nodes[0],
+          id: 'second',
+          key: 'second',
+          position: { x: 18, y: 0 }
+        }
+      ],
+      labels: [
+        { ...base.labels[0], text: 'AAAA' },
+        {
+          ...base.labels[0],
+          id: 'second',
+          ownerId: 'second',
+          ownerKey: 'second',
+          text: 'BBBB',
+          position: { x: 18, y: 0 }
+        }
+      ]
+    }
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    renderer.render(snapshot)
+    expect(
+      context.commands.filter((command) => command.type === 'fillText')
+    ).toEqual([{ type: 'fillText', text: 'AAAA', x: 150, y: 124 }])
   })
 })
 
