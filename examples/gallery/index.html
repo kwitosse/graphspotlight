@@ -5,115 +5,138 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Graphora is an engine-first JavaScript graph visualization library for interactive network graphs in web applications."
+      content="Explore service dependencies and connected data with Graphora, an interactive JavaScript graph visualization library in private preview."
     />
-    <title>Graphora - Engine-first graph visualization</title>
+    <meta name="theme-color" content="#f4f4f1" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Graphora — Explore every connection" />
+    <meta
+      property="og:description"
+      content="Map service dependencies, investigate connected data, and build interactive graph experiences for the web."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Graphora — Explore every connection" />
+    <meta
+      name="twitter:description"
+      content="Map service dependencies, investigate connected data, and build interactive graph experiences for the web."
+    />
+    <title>Graphora — Explore every connection</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main class="site-shell">
+    <main id="top" class="site-shell">
       <header class="site-nav" aria-label="Graphora site navigation">
         <a class="brand" href="#top" aria-label="Graphora home">
           <span class="brand-mark" aria-hidden="true"></span>
           <span>Graphora</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
-          <a href="#quickstart">Quickstart</a>
-          <a href="#docs">Docs</a>
-          <a href="../docs/api/reference/index.html">API</a>
+          <a href="../docs/">Docs</a>
           <a href="#examples">Examples</a>
+          <a href="../docs/api/reference/index.html">API</a>
+          <a href="../docs/project-status.html">Project status</a>
         </nav>
       </header>
 
-      <section id="top" class="hero" aria-labelledby="hero-title">
+      <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">Open-source graph visualization</p>
-          <h1 id="hero-title">
-            A graph engine your interface can grow around.
-          </h1>
+          <p class="eyebrow">
+            JavaScript graph visualization · private preview
+          </p>
+          <h1 id="hero-title">Map your system. Follow every dependency.</h1>
           <p class="hero-lede">
-            Graphora gives web teams a framework-agnostic runtime for rendering,
-            laying out, and exploring relationship data, with a React adapter
-            that stays thin.
+            Graphora turns relationship data into an interactive canvas. Find
+            services, trace what they depend on, and understand downstream
+            impact without losing the wider system.
           </p>
           <div class="hero-actions" aria-label="Primary actions">
             <a class="button button-primary" href="../react/explorer/index.html"
-              >Explore the demo</a
+              >Open the dependency explorer</a
             >
-            <a class="button button-secondary" href="#examples"
-              >Browse examples</a
+            <a class="button button-secondary" href="../docs/getting-started/"
+              >Get started</a
             >
           </div>
+          <p class="preview-note">
+            Hosted demos are available now. Packages are not yet published and
+            repository access is currently limited.
+          </p>
         </div>
 
-        <aside class="hero-visual" aria-label="Graphora runtime preview">
+        <aside
+          class="hero-visual"
+          aria-label="Interactive service dependency map"
+        >
           <div class="visual-header">
-            <span>runtime map</span>
-            <span id="runtime-status">mounting</span>
+            <span>commerce service map</span>
+            <span id="runtime-status">loading graph</span>
           </div>
           <div id="hero-graph" class="hero-graph" data-ready="false"></div>
-          <dl class="runtime-pipeline" aria-label="Runtime pipeline">
+          <dl class="runtime-pipeline" aria-label="Ways to explore the graph">
             <div>
-              <dt>Core</dt>
-              <dd>normalize</dd>
+              <dt>Find</dt>
+              <dd>a service</dd>
             </div>
             <div>
-              <dt>Engine</dt>
-              <dd>coordinate</dd>
+              <dt>Trace</dt>
+              <dd>dependencies</dd>
             </div>
             <div>
-              <dt>Renderer</dt>
-              <dd>draw</dd>
+              <dt>Reframe</dt>
+              <dd>with layouts</dd>
             </div>
           </dl>
         </aside>
       </section>
 
-      <section class="proof-grid" aria-label="Graphora foundation">
+      <section class="proof-grid" aria-label="Graphora preview at a glance">
         <article>
           <span id="example-count">0</span>
-          <p>runnable examples across vanilla, React, and performance paths</p>
+          <p>runnable examples you can explore in the browser</p>
         </article>
         <article>
-          <span id="feature-count">0</span>
-          <p>
-            feature tags covering layout, interaction, styling, and rendering
-          </p>
+          <span class="proof-label">Vanilla + React</span>
+          <p>start with the approach that fits your application</p>
         </article>
         <article>
-          <span>6</span>
-          <p>package boundaries keep the engine independent from frameworks</p>
+          <span class="proof-label">Private preview</span>
+          <p>the API is evolving while package publication is prepared</p>
         </article>
       </section>
 
       <section class="section-grid" aria-labelledby="why-title">
         <div class="section-heading">
-          <p class="eyebrow">Why Graphora</p>
+          <p class="eyebrow">Explore connected systems</p>
           <h2 id="why-title">
-            For product teams that need graphs inside real apps.
+            See what changes when relationships become visible.
           </h2>
         </div>
         <div class="feature-columns">
           <article>
-            <h3>Engine first</h3>
+            <h3>Investigate impact</h3>
             <p>
-              Runtime, viewport, layout, renderer, and interactions are
-              coordinated outside React so the core stays portable.
+              Search for a service, select it, and follow direct or downstream
+              dependencies in a focused view.
             </p>
+            <a href="../docs/guides/dependency-explorer.html"
+              >Dependency explorer guide</a
+            >
           </article>
           <article>
-            <h3>Useful quickly</h3>
+            <h3>Change perspective</h3>
             <p>
-              Start with object graph input, Canvas rendering, layouts, labels,
-              selection, dragging, pan, zoom, and theme defaults.
+              Move between force, circular, grid, and hierarchical layouts to
+              expose different structures in the same graph.
             </p>
+            <a href="../docs/guides/layouts.html">Layout guide</a>
           </article>
           <article>
-            <h3>Designed to extend</h3>
+            <h3>Build familiar interactions</h3>
             <p>
-              Modular packages let teams replace layouts, tune rendering, and
-              layer app-owned behavior without rewriting the graph model.
+              Give people direct control with selection, dragging, pan, zoom,
+              hover states, and fit-to-view behavior.
             </p>
+            <a href="../docs/guides/interactions.html">Interaction guide</a>
           </article>
         </div>
       </section>
@@ -124,48 +147,46 @@
         aria-labelledby="quickstart-title"
       >
         <div class="section-heading">
-          <p class="eyebrow">Quickstart</p>
-          <h2 id="quickstart-title">Try the demo. No installation required.</h2>
+          <p class="eyebrow">Get started</p>
+          <h2 id="quickstart-title">Choose the path that matches your app.</h2>
         </div>
-        <div class="code-panel" aria-label="Graphora quickstart command">
-          <p>
-            Explore the examples directly in your browser. The @graphora
-            packages are not published on npm yet.
-          </p>
-          <p>
-            <a href="../react/explorer/index.html"
-              >Open the dependency explorer</a
+        <div class="start-paths">
+          <article class="start-card">
+            <p class="doc-label">Vanilla JavaScript</p>
+            <h3>Own the engine lifecycle</h3>
+            <p>
+              Create a graph, mount the Canvas renderer, run a layout, and wire
+              browser interactions without a framework.
+            </p>
+            <a href="../docs/getting-started/vanilla.html"
+              >Vanilla quickstart</a
             >
-          </p>
-          <h3>Local development — repository access required</h3>
-          <p>
-            The repository is currently private. With access, use Node.js 22.13+
-            and pnpm 11.7.0:
-          </p>
-          <pre><code>git clone https://github.com/kwitosse/graph-tool-research.git
-cd graph-tool-research/graph-library
-corepack pnpm install --frozen-lockfile
-corepack pnpm examples:build
-corepack pnpm exec vite dist/examples --host 127.0.0.1</code></pre>
-          <p>Open the local URL printed by Vite, then visit /gallery/.</p>
-          <pre><code>const engine = createGraphEngine({
-  graph,
-  renderer: new CanvasGraphRenderer(),
-  layout: createCircularLayout(),
-  viewport: createViewport({ width, height })
-})
-
-engine.mount(container)
-await engine.runLayout({ fitToView: { padding: 56 } })</code></pre>
+          </article>
+          <article class="start-card">
+            <p class="doc-label">React</p>
+            <h3>Add a graph to a component</h3>
+            <p>
+              Render graph data through the React binding and connect callbacks,
+              selection, layouts, and an imperative ref.
+            </p>
+            <a href="../docs/getting-started/react.html">React quickstart</a>
+          </article>
+          <aside class="availability-note">
+            <strong>Current availability</strong>
+            <p>
+              Graphora is an unpublished private preview. The guides document
+              source-checkout setup for people with repository access; npm
+              installation is not available yet.
+            </p>
+            <a href="../docs/project-status.html">Read the project status</a>
+          </aside>
         </div>
       </section>
 
       <section id="docs" class="docs-section" aria-labelledby="docs-title">
         <div class="section-heading">
-          <p class="eyebrow">Docs and how-tos</p>
-          <h2 id="docs-title">
-            Read the system by the same boundaries you build with.
-          </h2>
+          <p class="eyebrow">Guides</p>
+          <h2 id="docs-title">Go from a question to a working graph.</h2>
         </div>
         <div id="docs-list" class="docs-list"></div>
       </section>
@@ -178,21 +199,69 @@ await engine.runLayout({ fitToView: { padding: 56 } })</code></pre>
         <div class="section-heading examples-heading">
           <div>
             <p class="eyebrow">Examples</p>
-            <h2 id="examples-title">
-              Runnable proof, grouped by adoption path.
-            </h2>
+            <h2 id="examples-title">Start with the task in front of you.</h2>
           </div>
           <p>
-            These examples are generated from the manifest so the public page
-            stays aligned with the validation surface.
+            Every example below comes from the same manifest used to build the
+            runnable demos. Search by a task, feature, framework, or title.
           </p>
         </div>
+
+        <div class="featured-examples" aria-labelledby="featured-title">
+          <h3 id="featured-title">Recommended starting points</h3>
+          <div id="featured-list" class="featured-grid"></div>
+        </div>
+
+        <div class="catalog-tools" role="search" aria-label="Filter examples">
+          <label for="example-search">Search examples</label>
+          <input
+            id="example-search"
+            type="search"
+            placeholder="Try “layout”, “selection”, or “React”"
+            autocomplete="off"
+          />
+          <div
+            id="example-filters"
+            class="example-filters"
+            aria-label="Filter examples by platform"
+          ></div>
+          <p
+            id="examples-result-count"
+            class="result-count"
+            aria-live="polite"
+          ></p>
+        </div>
+        <p class="catalog-note">
+          Source links open the exact files included with this hosted preview.
+          Cloning the full repository still requires private access.
+        </p>
+
         <div
           id="examples-list"
           class="examples-list"
           aria-label="Graphora examples"
         ></div>
       </section>
+
+      <footer class="site-footer">
+        <div>
+          <a class="brand" href="#top" aria-label="Back to top">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span>Graphora</span>
+          </a>
+          <p>
+            Interactive graph visualization for investigating connected data.
+            Currently an unpublished private preview.
+          </p>
+        </div>
+        <nav aria-label="Project links">
+          <a href="../docs/">Documentation</a>
+          <a href="../docs/examples/">Examples</a>
+          <a href="../docs/project-status.html">Project status</a>
+          <a href="../docs/contributing.html">Contributing</a>
+          <a href="../docs/releases.html">Releases</a>
+        </nav>
+      </footer>
     </main>
   </body>
 </html>

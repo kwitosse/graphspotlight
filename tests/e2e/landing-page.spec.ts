@@ -19,20 +19,18 @@ test.describe('Graphora landing page', () => {
     await expect(page).toHaveTitle(/Graphora/)
     await expect(
       page.getByRole('heading', {
-        name: 'A graph engine your interface can grow around.'
+        name: 'Map your system. Follow every dependency.'
       })
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Explore the demo' })
+      page.getByRole('link', { name: 'Open the dependency explorer' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toHaveAttribute(
       'data-ready',
       'true'
     )
     await expectNonBlankHeroCanvas(page)
-    await expect(page.locator('#docs-list')).toContainText(
-      'docs/concepts/engine-lifecycle.md'
-    )
+    await expect(page.locator('#docs-list')).toContainText('Choose a layout')
     await expect(
       page.locator('[data-example-id="vanilla-basic"]')
     ).toContainText('Basic Vanilla Graph')
@@ -48,15 +46,47 @@ test.describe('Graphora landing page', () => {
     await expect(
       page.getByRole('link', { name: 'Graphora home' })
     ).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Quickstart' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Get started' })).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
     await expect(page.locator('#quickstart')).toContainText(
-      'repository access required'
+      'unpublished private preview'
     )
     await expect(page.locator('#examples-list')).toContainText(
       'React Basic Graph'
     )
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true)
     expect(runtimeErrors).toEqual([])
+  })
+
+  test('filters the manifest-driven example catalog', async ({ page }) => {
+    await page.goto('/gallery/')
+
+    const search = page.getByRole('searchbox', { name: 'Search examples' })
+    await search.fill('image export')
+
+    await expect(page.locator('#examples-result-count')).toHaveText('1 example')
+    await expect(
+      page.locator('[data-example-id="vanilla-image-export"]')
+    ).toBeVisible()
+    await expect(page.locator('[data-example-id="vanilla-basic"]')).toHaveCount(
+      0
+    )
+
+    await search.fill('')
+    await page.getByRole('button', { name: 'React', exact: true }).click()
+    await expect(page.locator('#examples-result-count')).toHaveText(
+      '3 examples'
+    )
+    await expect(
+      page.locator('[data-example-id="react-explorer"]')
+    ).toBeVisible()
+    await expect(
+      page.locator('[data-example-id="vanilla-interaction"]')
+    ).toHaveCount(0)
   })
 })
 
