@@ -1,3 +1,4 @@
+import { nodeBoundary, nodeContains, nodeExtent } from './node-shapes.js'
 import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
 import { worldToScreen, type ScreenPoint } from './viewport.js'
 
@@ -67,23 +68,32 @@ function edgePath<NodeData, EdgeData>(
   const source = worldToScreen(snapshot.viewport, edge.sourcePoint)
   const rawTarget = worldToScreen(snapshot.viewport, edge.targetPoint)
   const targetNode = nodes.get(edge.targetKey)
-  const targetRadius =
-    targetNode?.radius === undefined
-      ? 0
-      : targetNode.radius * snapshot.viewport.zoom
+  const sourceNode = nodes.get(edge.sourceKey)
+  const zoom = snapshot.viewport.zoom
 
   if (edge.sourceKey === edge.targetKey) {
     const node = nodes.get(edge.sourceKey)
-    const nodeRadius = (node?.radius ?? 12) * snapshot.viewport.zoom
-    const radius = Math.max(18, nodeRadius * 1.15) + index * 10
+    const extent = node === undefined ? { x: 12, y: 12 } : nodeExtent(node)
+    const nodeRadius = extent.y * zoom
+    const radius =
+      Math.max(18, Math.max(extent.x, extent.y) * zoom * 1.15) + index * 10
     const center = { x: source.x, y: source.y - radius - nodeRadius * 0.55 }
-    const distance = source.y - center.y
-    const along =
-      (radius * radius - nodeRadius * nodeRadius + distance * distance) /
-      (2 * distance)
-    const across = Math.sqrt(Math.max(0, radius * radius - along * along))
-    const startAngle = Math.atan2(along, across)
-    const endAngle = Math.atan2(along, -across)
+    let low = 0,
+      high = Math.PI / 2
+    for (let i = 0; i < 40; i += 1) {
+      const angle = (low + high) / 2
+      const point = circlePoint(center, radius, angle)
+      const inside =
+        node !== undefined &&
+        nodeContains(node, {
+          x: (point.x - source.x) / zoom,
+          y: (point.y - source.y) / zoom
+        })
+      if (inside) high = angle
+      else low = angle
+    }
+    const startAngle = (low + high) / 2
+    const endAngle = Math.PI - startAngle
     const target = circlePoint(center, radius, endAngle)
     const arrowFrom = circlePoint(center, radius, endAngle + 0.12)
     return {
@@ -99,15 +109,17 @@ function edgePath<NodeData, EdgeData>(
     }
   }
 
-  const shouldCurve = edge.style.curved || count > 1
+  const shouldCurve =
+    edge.style.shape === 'curve' || edge.style.curved || count > 1
   if (!shouldCurve) {
-    const target = clipTarget(source, rawTarget, targetRadius, edge)
+    const target = nodeBoundary(targetNode, rawTarget, source, zoom)
+    const start = nodeBoundary(sourceNode, source, rawTarget, zoom)
     return {
       kind: 'line',
-      source,
+      source: start,
       target,
       arrowFrom: source,
-      label: midpoint(source, target)
+      label: midpoint(start, target)
     }
   }
 
@@ -122,33 +134,16 @@ function edgePath<NodeData, EdgeData>(
     canonicalTarget,
     signedSlot
   )
-  const target = clipTarget(control, rawTarget, targetRadius, edge)
+  const target = nodeBoundary(targetNode, rawTarget, control, zoom)
+  const start = nodeBoundary(sourceNode, source, control, zoom)
   return {
     kind: 'quadratic',
-    source,
+    source: start,
     control,
     target,
     arrowFrom: control,
-    label: quadraticPoint(source, control, target, 0.5)
+    label: quadraticPoint(start, control, target, 0.5)
   }
-}
-
-function clipTarget(
-  source: ScreenPoint,
-  target: ScreenPoint,
-  radius: number,
-  edge: RenderEdge
-): ScreenPoint {
-  if (!edge.directed || !edge.style.arrow.end || radius <= 0) return target
-  const dx = target.x - source.x
-  const dy = target.y - source.y
-  const length = Math.hypot(dx, dy)
-  return length === 0
-    ? target
-    : {
-        x: target.x - (dx / length) * radius,
-        y: target.y - (dy / length) * radius
-      }
 }
 
 function curveControlPoint(

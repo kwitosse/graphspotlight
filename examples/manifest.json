@@ -151,6 +151,21 @@
       }
     },
     {
+      "id": "vanilla-node-shapes",
+      "title": "Node Shapes",
+      "section": "vanilla",
+      "description": "Four built-in node shapes with straight, curved, reciprocal and loop edges and exact fill picking.",
+      "features": ["canvas-renderer", "style-attributes", "styled-edges"],
+      "path": "examples/vanilla/node-shapes",
+      "sourcePath": "examples/vanilla/node-shapes/src/main.ts",
+      "previewPath": "../vanilla/node-shapes/index.html",
+      "buildScript": "examples:build:node-shapes",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      }
+    },
+    {
       "id": "react-basic",
       "title": "React Basic Graph",
       "section": "react",

@@ -66,7 +66,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-custom-styles',
       'vanilla-clustering',
       'vanilla-expand-collapse',
-      'vanilla-image-export'
+      'vanilla-image-export',
+      'vanilla-node-shapes'
     ])
   })
 

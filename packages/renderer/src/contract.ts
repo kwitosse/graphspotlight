@@ -113,7 +113,12 @@ export interface ResolvedTheme {
   readonly label: ResolvedLabelStyle
 }
 
+export type BuiltInNodeShape = 'circle' | 'square' | 'diamond' | 'rounded-rect'
+export type BuiltInEdgeShape = 'line' | 'curve'
+
 export interface ResolvedNodeStyle {
+  /** Omitted by legacy snapshots: circle. */
+  readonly shape?: BuiltInNodeShape
   readonly fill: string
   readonly stroke: string
   readonly strokeWidth: number
@@ -123,6 +128,8 @@ export interface ResolvedNodeStyle {
 }
 
 export interface ResolvedEdgeStyle {
+  /** Resolved alias for curved; legacy snapshots may omit it. */
+  readonly shape?: BuiltInEdgeShape
   readonly stroke: string
   readonly strokeWidth: number
   readonly opacity: number
@@ -190,6 +197,7 @@ export function exportGraphImage(
 export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
   backgroundColor: '#ffffff',
   node: Object.freeze({
+    shape: 'circle',
     fill: '#2563eb',
     stroke: '#1e3a8a',
     strokeWidth: 1,
@@ -198,6 +206,7 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
     visible: true
   }),
   edge: Object.freeze({
+    shape: 'line',
     stroke: '#64748b',
     strokeWidth: 1.5,
     opacity: 1,

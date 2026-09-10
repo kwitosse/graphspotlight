@@ -233,11 +233,11 @@ describe('CanvasGraphRenderer', () => {
       expect.arrayContaining([
         { type: 'clearRect', width: 300, height: 200 },
         { type: 'fillRect', width: 300, height: 200 },
-        { type: 'moveTo', x: 130, y: 100 },
+        { type: 'moveTo', x: 150, y: 100 },
         { type: 'lineTo', x: 170, y: 100 },
         { type: 'arc', x: 150, y: 100, radius: 20 },
         { type: 'fillText', text: 'Alpha', x: 150, y: 124 },
-        { type: 'fillText', text: 'connects', x: 150, y: 100 }
+        { type: 'fillText', text: 'connects', x: 160, y: 100 }
       ])
     )
     expect(
@@ -363,11 +363,17 @@ describe('CanvasGraphRenderer', () => {
     )
     const arrowTip = context.commands.find(
       (command): command is Extract<CanvasCommand, { type: 'moveTo' }> =>
-        command.type === 'moveTo' && command.x !== 110
+        command.type === 'moveTo' && command.x === curve?.x
     )
 
     expect(context.commands).toEqual(
-      expect.arrayContaining([{ type: 'moveTo', x: 110, y: 100 }])
+      expect.arrayContaining([
+        {
+          type: 'moveTo',
+          x: 110 + (40 / Math.hypot(40, 20)) * 20,
+          y: 100 + (20 / Math.hypot(40, 20)) * 20
+        }
+      ])
     )
     expect(curve?.x).toBeLessThan(190)
     expect(curve?.x).toBeGreaterThan(160)

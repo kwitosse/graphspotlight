@@ -38,6 +38,8 @@ export type {
 } from './canvas-renderer.js'
 
 export type {
+  BuiltInNodeShape,
+  BuiltInEdgeShape,
   CanvasPickResult,
   EdgePickResult,
   GraphImageExport,
@@ -108,4 +110,10 @@ export type {
   WorldPoint
 } from './viewport.js'
 
+export {
+  BUILT_IN_NODE_SHAPES,
+  BUILT_IN_EDGE_SHAPES,
+  isBuiltInNodeShape,
+  isBuiltInEdgeShape
+} from './node-shapes.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'

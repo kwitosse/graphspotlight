@@ -296,3 +296,27 @@ world units, so visible world content follows the drag direction.
 `fitBounds(null)` returns the current viewport normalized through the same
 validation and clamping path. Zero-size bounds center on the point and use the
 clamped maximum zoom.
+
+## Built-in node shapes
+
+Set `theme.node.shape` or `attributes['graphora:style'].shape` to `circle`
+(default), `square`, `diamond`, or `rounded-rect`. Radius defines the half-size
+of the first three; rounded rectangles use the snapshot's size (the engine
+currently resolves this to diameter × diameter). Fill, stroke, opacity, labels
+and interaction emphasis continue to compose normally; interaction overlays
+cannot switch shapes.
+
+`theme.edge.shape` and edge style attributes accept `line` and `curve`.
+The existing `curved` flag remains supported; when both occur in one input,
+`shape` wins. Parallel/reciprocal routes and self-loops still route automatically.
+
+Use `isBuiltInNodeShape(value)` and `isBuiltInEdgeShape(value)` to validate
+untyped inputs. Unknown values resolve to circle/line. The immutable
+`BUILT_IN_NODE_SHAPES` and `BUILT_IN_EDGE_SHAPES` arrays support application
+controls; arbitrary Canvas callbacks are intentionally outside this registry.
+
+Drawing, fill picking and endpoint clipping share geometry. Stroke outside the
+fill is excluded from picking and clipping. Labels and layout bounds retain
+the current radius-based policy; independent engine dimensions, image nodes,
+icons and custom visual callbacks are future work. See the vanilla node-shapes
+example for all forms with directed, reciprocal and self-loop edges.

@@ -9,7 +9,7 @@
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
     "docs:api": "typedoc --options typedoc.json",
     "docs:api:check": "node scripts/check-api-docs.mjs",
-    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:explorer && pnpm examples:build:gallery",
+    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:explorer && pnpm examples:build:node-shapes && pnpm examples:build:gallery",
     "examples:build:basic": "vite build examples/vanilla/basic --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/basic --emptyOutDir --base ./",
     "examples:build:clustering": "vite build examples/vanilla/clustering --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/clustering --emptyOutDir --base ./",
     "examples:build:expand-collapse": "vite build examples/vanilla/expand-collapse --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/expand-collapse --emptyOutDir --base ./",
@@ -34,7 +34,8 @@
     "typecheck": "tsc -b --pretty false && tsc -p examples/react/explorer/tsconfig.json && tsc -p examples/shared/tsconfig.json",
     "site:build": "pnpm examples:build && node scripts/assemble-site.mjs && pnpm site:check",
     "site:check": "node scripts/check-site.mjs",
-    "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./"
+    "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./",
+    "examples:build:node-shapes": "vite build examples/vanilla/node-shapes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/node-shapes --emptyOutDir --base ./"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

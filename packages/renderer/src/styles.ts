@@ -16,6 +16,8 @@ import {
   type ResolvedTheme
 } from './contract.js'
 
+import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
+
 export const GRAPHORA_STYLE_ATTRIBUTE = 'graphora:style'
 
 export type NodeStyleInput = Partial<ResolvedNodeStyle>
@@ -211,8 +213,9 @@ export function resolveNodeStyle(
   )
   style = mergeNodeStyle(style, input.style)
 
+  const shape = style.shape
   for (const overlay of nodeInteractionOverlays(input)) {
-    style = mergeNodeStyle(style, overlay)
+    style = { ...mergeNodeStyle(style, overlay), shape }
   }
 
   return Object.freeze(style)
@@ -228,8 +231,10 @@ export function resolveEdgeStyle(
   )
   style = mergeEdgeStyle(style, input.style)
 
+  const shape = style.shape
+  const curved = style.curved
   for (const overlay of edgeInteractionOverlays(input)) {
-    style = mergeEdgeStyle(style, overlay)
+    style = { ...mergeEdgeStyle(style, overlay), shape, curved }
   }
 
   return Object.freeze(style)
@@ -303,6 +308,13 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
 ): TBase & NodeStyleInput {
   return {
     ...base,
+    ...(input?.shape === undefined
+      ? {}
+      : {
+          shape: isBuiltInNodeShape(input.shape)
+            ? input.shape
+            : ('circle' as const)
+        }),
     ...stringProp(input, 'fill'),
     ...stringProp(input, 'stroke'),
     ...numberProp(input, 'strokeWidth'),
@@ -322,7 +334,7 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
     ...numberProp(input, 'strokeWidth'),
     ...numberProp(input, 'opacity'),
     ...booleanProp(input, 'visible'),
-    ...booleanProp(input, 'curved'),
+    ...edgeShapeProps(input),
     arrow: {
       ...base.arrow,
       ...booleanProp(input?.arrow, 'end'),
@@ -566,4 +578,14 @@ function deepFreeze<T>(value: T): T {
   }
 
   return Object.freeze(value)
+}
+
+function edgeShapeProps(input?: EdgeStyleInput): EdgeStyleInput {
+  if (input?.shape !== undefined) {
+    const shape = isBuiltInEdgeShape(input.shape) ? input.shape : 'line'
+    return { shape, curved: shape === 'curve' }
+  }
+  return typeof input?.curved === 'boolean'
+    ? { curved: input.curved, shape: input.curved ? 'curve' : 'line' }
+    : {}
 }

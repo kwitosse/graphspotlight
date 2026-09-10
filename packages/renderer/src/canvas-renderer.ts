@@ -1,3 +1,4 @@
+import { nodeContains, traceNodeShape } from './node-shapes.js'
 import type {
   GraphImageExport,
   GraphImageExportOptions,
@@ -310,7 +311,6 @@ export class CanvasGraphRenderer<
     }
 
     const center = worldToScreen(snapshot.viewport, node.position)
-    const radius = Math.max(0, node.radius * snapshot.viewport.zoom)
 
     context.save()
     context.globalAlpha = node.style.opacity
@@ -318,7 +318,7 @@ export class CanvasGraphRenderer<
     context.strokeStyle = node.style.stroke
     context.lineWidth = node.style.strokeWidth
     context.beginPath()
-    context.arc(center.x, center.y, radius, 0, Math.PI * 2)
+    traceNodeShape(context, node, center, snapshot.viewport.zoom)
     context.fill()
 
     if (node.style.strokeWidth > 0) {
@@ -525,7 +525,7 @@ function findPickedNode<NodeData>(
   let pickedDistance = Number.POSITIVE_INFINITY
 
   for (const node of nodes) {
-    if (!node.style.visible || node.style.opacity <= 0 || node.radius <= 0) {
+    if (!node.style.visible || node.style.opacity <= 0) {
       continue
     }
 
@@ -534,7 +534,13 @@ function findPickedNode<NodeData>(
       worldPoint.y - node.position.y
     )
 
-    if (distance <= node.radius && distance <= pickedDistance) {
+    if (
+      nodeContains(node, {
+        x: worldPoint.x - node.position.x,
+        y: worldPoint.y - node.position.y
+      }) &&
+      distance <= pickedDistance
+    ) {
       pickedNode = node
       pickedDistance = distance
     }

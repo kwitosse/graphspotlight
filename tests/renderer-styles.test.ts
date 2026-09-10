@@ -97,6 +97,7 @@ describe('renderer style resolution', () => {
     })
 
     expect(style).toEqual({
+      shape: 'curve',
       stroke: '#475569',
       strokeWidth: 4,
       opacity: 1,
