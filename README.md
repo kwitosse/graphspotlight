@@ -18,7 +18,7 @@ Use Node.js **22.13+** and pnpm **11.7.0**. From this directory:
 ```bash
 corepack pnpm install --frozen-lockfile
 corepack pnpm site:build
-corepack pnpm exec vite dist/site --host 127.0.0.1
+corepack pnpm exec vite preview --outDir dist/site --host 127.0.0.1
 ```
 
 Open the printed URL for the landing page, docs and all examples. For a first

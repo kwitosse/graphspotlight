@@ -13,7 +13,7 @@ Use Node.js **22.13+** and pnpm **11.7.0**. From a repository checkout:
 cd graph-library
 pnpm install --frozen-lockfile
 pnpm site:build
-pnpm exec vite dist/site --host 127.0.0.1
+pnpm exec vite preview --outDir dist/site --host 127.0.0.1
 ```
 
 Open the printed URL to explore the complete site. Use `pnpm docs:dev` for

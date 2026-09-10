@@ -4,7 +4,7 @@ export default defineConfig({
   lang: 'en-US',
   title: 'Graphora',
   description:
-    'An engine-first TypeScript library for interactive graph visualization.',
+    'Build interactive network graphs with JavaScript and React. Explore practical guides, examples, and API documentation.',
   base: '/docs/',
   cleanUrls: false,
   outDir: '../dist/docs',
@@ -22,7 +22,27 @@ export default defineConfig({
     ['meta', { name: 'color-scheme', content: 'light dark' }]
   ],
   markdown: {
-    lineNumbers: true
+    lineNumbers: true,
+    config(md) {
+      const renderLink = md.renderer.rules.link_open!
+      md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
+        const token = tokens[index]
+        const href = token.attrGet('href') ?? ''
+        // These pages/files belong to sibling applications, not VitePress.
+        // An explicit target preserves file extensions and uses native navigation.
+        if (
+          /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|performance)\/[^/]+)\//.test(
+            href
+          )
+        ) {
+          token.attrSet('target', '_self')
+          if (href.startsWith('/api/reference/')) {
+            token.attrSet('href', `/docs${href}`)
+          }
+        }
+        return renderLink(tokens, index, options, env, renderer)
+      }
+    }
   },
   themeConfig: {
     siteTitle: 'Graphora',
@@ -31,7 +51,7 @@ export default defineConfig({
       { text: 'Getting started', link: '/getting-started/' },
       { text: 'Guides', link: '/guides/layouts.html' },
       { text: 'Examples', link: '/examples/' },
-      { text: 'API', link: '/api/reference/index.html' }
+      { text: 'API', link: '/api/reference/index.html', target: '_self' }
     ],
     sidebar: [
       {
@@ -86,7 +106,8 @@ export default defineConfig({
           { text: 'Troubleshooting', link: '/troubleshooting.html' },
           {
             text: 'Generated API',
-            link: '/api/reference/index.html'
+            link: '/api/reference/index.html',
+            target: '_self'
           }
         ]
       },

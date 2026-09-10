@@ -25,7 +25,7 @@ export default defineConfig({
     : {
         command: [
           'pnpm site:build',
-          `pnpm exec vite dist/site --host 127.0.0.1 --port ${String(port)} --strictPort`
+          `pnpm exec vite preview --outDir dist/site --host 127.0.0.1 --port ${String(port)} --strictPort`
         ].join(' && '),
         url: `http://127.0.0.1:${port}/docs/`,
         reuseExistingServer: false,

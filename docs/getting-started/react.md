@@ -135,6 +135,8 @@ import { createRoot } from 'react-dom/client'
 import { createCircularLayout } from '@graphora/layouts'
 import { Graph } from '@graphora/react'
 
+import './style.css'
+
 const sourceGraph = {
   nodes: [
     { id: 'gateway', label: 'Gateway' },
@@ -169,7 +171,13 @@ function FilterableGraph(): React.ReactElement {
       <button onClick={() => setShowDatabase((visible) => !visible)}>
         Toggle database
       </button>
-      <Graph graph={graph} layout={layout} graphUpdatePolicy="preserve" />
+      <Graph
+        graph={graph}
+        layout={layout}
+        graphUpdatePolicy="preserve"
+        className="graph-surface"
+        ariaLabel="Filterable service dependencies"
+      />
     </>
   )
 }

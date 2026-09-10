@@ -50,10 +50,18 @@ const sections = [
             <a
               class="example-action example-action-primary"
               :href="example.demoHref"
+              :aria-label="`Live demo: ${example.title}`"
+              target="_self"
             >
               Live demo
             </a>
-            <a class="example-action" :href="example.sourceHref">View source</a>
+            <a
+              class="example-action"
+              :href="example.sourceHref"
+              :aria-label="`View source: ${example.title}`"
+              target="_self"
+              >View source</a
+            >
           </div>
         </article>
       </div>

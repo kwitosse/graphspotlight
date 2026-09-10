@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: Graphora
-  text: Make connected systems easier to understand.
-  tagline: Build fast, interactive network views for dependencies, relationships, and complex data with practical layouts, styling, and exploration controls.
+  text: Build your first graph.
+  tagline: Start with JavaScript or React, bring your own data, and learn to add layouts, styling, and interactive exploration.
   actions:
     - theme: brand
       text: Get started

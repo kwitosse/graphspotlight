@@ -57,8 +57,7 @@ test.describe('documentation adoption journey', () => {
       'true'
     )
     await page.screenshot({
-      path: testInfo.outputPath('landing-desktop.png'),
-      fullPage: true
+      path: testInfo.outputPath('landing-desktop.png')
     })
     await page.locator('a[href*="docs/getting-started/"]').first().click()
     await expect(page).toHaveURL(/\/docs\/getting-started\/(?:index.html)?$/)
@@ -86,7 +85,7 @@ test.describe('documentation adoption journey', () => {
       .getByRole('button', { name: /search/i })
       .first()
       .click()
-    const search = page.getByRole('textbox')
+    const search = page.getByRole('searchbox')
     await expect(search).toBeVisible()
     await search.fill('troubleshooting')
     const result = page.locator('.VPLocalSearchBox a[href*="troubleshooting"]')
@@ -128,7 +127,16 @@ test.describe('documentation adoption journey', () => {
     await expect(menu).toBeVisible()
     await menu.click()
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
-    await menu.click()
-    await page.screenshot({ path: testInfo.outputPath('docs-mobile.png') })
+    await page
+      .locator('#VPSidebarNav')
+      .getByRole('link', { name: 'Troubleshooting', exact: true })
+      .click()
+    await expect(page.locator('.vp-doc h1')).toHaveText('Troubleshooting')
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('.VPBackdrop')).toBeHidden()
+    await page.screenshot({
+      path: testInfo.outputPath('docs-mobile.png'),
+      animations: 'disabled'
+    })
   })
 })

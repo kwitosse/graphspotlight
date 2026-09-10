@@ -321,6 +321,7 @@ function renderFeaturedExamples(container: Element): void {
     const link = document.createElement('a')
     link.href = example.previewPath
     link.textContent = 'Open example'
+    link.setAttribute('aria-label', `Open example: ${example.title}`)
 
     article.append(task, title, description, link)
     container.append(article)
@@ -486,6 +487,10 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     createAction('View source', `../source/${example.sourcePath}`),
     createAction('Read guide', guidePathFor(example))
   )
+
+  for (const link of links.querySelectorAll('a')) {
+    link.setAttribute('aria-label', `${link.textContent}: ${example.title}`)
+  }
 
   row.append(content, links)
   return row

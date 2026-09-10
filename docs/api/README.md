@@ -1,7 +1,7 @@
 # API Docs
 
 This is the manually maintained V0.1 API overview. For exact generated
-signatures, use `reference/index.html`. The generated reference is produced
+signatures, use [API reference](./reference/index.html). The generated reference is produced
 from the public package entrypoints only.
 
 Regenerate from `graph-library/`:
@@ -20,32 +20,32 @@ pnpm docs:api:check
 
 - `@graphora/core`: graph data types, `GraphStore`, `createGraphStore`, errors,
   selectors, mutations, snapshots, and graph events. Generated reference:
-  `reference/modules/_graphora_core.html`.
+  [API reference](./reference/modules/_graphora_core.html).
 - `@graphora/engine`: `createGraphEngine`, engine lifecycle, renderer/layout
   orchestration, viewport access, render invalidation, and interaction render
   state updates. Generated reference:
-  `reference/modules/_graphora_engine.html`.
+  [API reference](./reference/modules/_graphora_engine.html).
 - `@graphora/renderer`: `GraphRenderer` contract, `CanvasGraphRenderer`,
   viewport helpers, render snapshot types, style/theme helpers, image export,
   and `GRAPHORA_STYLE_ATTRIBUTE`. Generated reference:
-  `reference/modules/_graphora_renderer.html`.
+  [API reference](./reference/modules/_graphora_renderer.html).
 - `@graphora/layouts`: layout contracts, `createCircularLayout`,
   `createForceLayout`, `createGridLayout`, no-overlap helpers, and worker
   layout adapter. Generated reference:
-  `reference/modules/_graphora_layouts.html`.
+  [API reference](./reference/modules/_graphora_layouts.html).
 - `@graphora/interactions`: hover, selection, drag, pan/zoom, click, focus,
   lasso, context-menu, and tooltip helpers. Generated reference:
-  `reference/modules/_graphora_interactions.html`.
+  [API reference](./reference/modules/_graphora_interactions.html).
 - `@graphora/react`: thin `<Graph />` React adapter and imperative ref helpers.
-  Generated reference: `reference/modules/_graphora_react.html`.
+  Generated reference: [API reference](./reference/modules/_graphora_react.html).
 - `@graphora/adapter-graphology`: optional structural Graphology adapter that
   converts Graphology-like graph instances into Graphora `RawGraph` input
   without adding Graphology to core dependencies. Generated reference:
-  `reference/modules/_graphora_adapter_graphology.html`.
+  [API reference](./reference/modules/_graphora_adapter-graphology.html).
 - `@graphora/analytics`: optional pure graph analysis helpers over public core
   snapshots, including degree metrics, weakly connected components,
   breadth-first traversal, and unweighted shortest path. Generated reference:
-  `reference/modules/_graphora_analytics.html`.
+  [API reference](./reference/modules/_graphora_analytics.html).
 
 ## Core API Groups
 

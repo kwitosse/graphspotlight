@@ -6,8 +6,9 @@ aside: false
 
 # Examples
 
-Every entry below comes from `examples/manifest.json`, the same catalog used by
-the example builds and browser checks. Open a live demo to try the behavior, or
-open its source file to see the complete setup.
+Open a live demo to try a behavior, then inspect its main source file. Some
+examples import styles and helper modules; the full project currently requires
+repository access. The [getting-started guides](../getting-started/) explain how
+to run and modify examples in a source checkout.
 
 <ExampleCatalog />

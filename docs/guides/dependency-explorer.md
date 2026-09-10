@@ -11,7 +11,7 @@ work together.
 
 1. Search for `Storefront` and select it from the component list.
 2. Inspect its direct connections in the details panel.
-3. Open **Trace a path**, keep Storefront as the source, choose Postgres as the
+3. Open **Trace a path**, keep Storefront as the source, choose PostgreSQL as the
    target, and select **Show directed path**.
 4. Use the result text as the exact path description; the same nodes and edges
    are emphasized on the Canvas.

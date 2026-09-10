@@ -23,7 +23,7 @@ test.describe('complete site navigation', () => {
       await page.goto('/gallery/')
       await page
         .locator(`[data-example-id="${example.id}"]`)
-        .getByRole('link', { name: 'Open example', exact: true })
+        .getByRole('link', { name: /^Open example:/ })
         .click()
       await expect(page).toHaveURL(
         new RegExp(example.previewPath.slice(2).replaceAll('.', '\\.'))
