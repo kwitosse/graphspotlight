@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "noEmit": true
+  },
+  "include": [
+    "keyboard-demo.ts",
+    "../react/callbacks/src/main.tsx",
+    "../vanilla/interaction/src/main.ts"
+  ]
+}

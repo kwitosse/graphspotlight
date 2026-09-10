@@ -292,3 +292,40 @@ trigger, and optional show/hide delay metadata. Miss or null picks return
 Supported triggers are `hover`, `focus`, `click`, and `programmatic`. Async
 content remains application-owned: keep pending requests, loading states, and
 DOM or framework rendering outside `@graphora/interactions`.
+
+## Optional keyboard and item focus
+
+`createFocusState`, `moveFocus`, `reconcileFocus`, `clearFocus` and
+`focusToInteractionRenderState` manage one node/edge target independently of
+selection, hover, highlight and DOM focus. `moveFocus` wraps in the supplied
+visible order; `reconcileFocus` clears removed/filtered targets. IDs compare by
+`String(id)` within separate node/edge namespaces. Always reconcile after changing
+visible data, even when the next key has not arrived yet.
+
+```ts
+let focus = createFocusState()
+focus = moveFocus(focus, [{ type: 'node', nodeId: 'a' }])
+engine.setInteractionState(
+  focusToInteractionRenderState(focus, engine.getInteractionState())
+)
+const shortcut = matchKeyboardShortcut(
+  { key: 'ArrowRight', editable: false },
+  DEFAULT_GRAPH_SHORTCUTS
+)
+// Application executes shortcut?.command and decides whether to preventDefault.
+```
+
+Import these helpers from `@graphora/interactions`. The matcher accepts normalized
+input, never a required DOM event. It rejects editable, composing and already
+handled events, and requires exact key/modifier matches. Apps inspect composed
+paths/ancestors for form controls, contenteditable regions and custom editors;
+pass the result as `editable`. Matching is disabled by `enabled: false` or an
+empty binding list. Only `allowEditable: true` overrides editability suppression.
+Defaults are optional; Tab is unbound and shortcuts never install global listeners.
+
+The vanilla interaction and React callbacks examples share app-owned wiring in
+`examples/shared/keyboard-demo.ts`: node/edge navigation, candidate-ID filtering,
+selection toggling, fit focused/selected items, and independent focus clearing.
+They remap node-navigation defaults to item-navigation commands. Edge fitting uses
+positioned endpoints. Canvas remains a visual surface; applications own semantic
+companion UI and screen-reader validation.

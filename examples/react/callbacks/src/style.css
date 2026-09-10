@@ -104,3 +104,16 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+.keyboard-panel {
+  grid-column: 1 / -1;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #d7dde2;
+}
+.keyboard-panel p {
+  margin: 8px 0;
+}
+[tabindex='0']:focus-visible {
+  outline: 3px solid #1d4ed8;
+}

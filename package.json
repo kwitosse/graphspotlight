@@ -31,7 +31,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "typecheck": "tsc -b --pretty false && tsc -p examples/react/explorer/tsconfig.json",
+    "typecheck": "tsc -b --pretty false && tsc -p examples/react/explorer/tsconfig.json && tsc -p examples/shared/tsconfig.json",
     "site:build": "pnpm examples:build && node scripts/assemble-site.mjs && pnpm site:check",
     "site:check": "node scripts/check-site.mjs",
     "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./"

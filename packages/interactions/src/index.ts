@@ -1776,3 +1776,20 @@ function validateViewportZoom(viewport: ViewportState): void {
 
 export { attachGraphInput } from './dom.js'
 export type { GraphInputHost } from './dom.js'
+
+export {
+  createFocusState,
+  clearFocus,
+  reconcileFocus,
+  moveFocus,
+  focusToInteractionRenderState,
+  matchKeyboardShortcut,
+  DEFAULT_GRAPH_SHORTCUTS
+} from './keyboard.js'
+export type {
+  FocusTarget,
+  GraphKeyboardCommand,
+  KeyboardInput,
+  KeyboardShortcut,
+  KeyboardMatchOptions
+} from './keyboard.js'

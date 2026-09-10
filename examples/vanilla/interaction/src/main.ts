@@ -15,6 +15,7 @@ import {
   type ScreenPoint
 } from '@graphora/renderer'
 
+import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
@@ -24,9 +25,12 @@ if (container === null || status === null) {
   throw new Error('Missing interaction example elements.')
 }
 
-void main()
+void main(container, status)
 
-async function main(): Promise<void> {
+async function main(
+  container: HTMLDivElement,
+  status: HTMLSpanElement
+): Promise<void> {
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({
     graph: {
@@ -68,12 +72,17 @@ async function main(): Promise<void> {
     },
     interactionStyles: {
       hover: { node: { fill: '#38bdf8' } },
-      selection: { node: { stroke: '#7c3aed', strokeWidth: 4 } },
+      selection: { node: { fill: '#c4b5fd' }, edge: { strokeWidth: 6 } },
+      focus: {
+        node: { stroke: '#0f172a', strokeWidth: 4 },
+        edge: { stroke: '#0f172a' }
+      },
       drag: { node: { opacity: 0.72, stroke: '#ea580c', strokeWidth: 4 } }
     }
   })
 
   engine.mount(container)
+  const disposeKeyboard = attachKeyboardDemo(container, engine)
   const contextMenu = createContextMenu()
   const tooltip = createTooltip()
   await engine.runLayout({ fitToView: { padding: 56 } })
@@ -95,6 +104,7 @@ async function main(): Promise<void> {
   window.addEventListener(
     'pagehide',
     () => {
+      disposeKeyboard()
       disposeInput()
       engine.destroy()
     },

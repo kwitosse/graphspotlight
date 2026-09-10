@@ -88,3 +88,16 @@ Before adding a new interaction feature, check:
 - Is the DOM or framework UI app-owned when semantics matter?
 - Can applications disable or customize keyboard behavior?
 - Are Canvas limitations described honestly?
+
+Shared focus and keyboard helpers now live in `@graphora/interactions`. The
+vanilla interaction and React callbacks examples demonstrate opt-in shortcuts,
+node/edge focus and editable-target protection using the same example adapter.
+Graph-container DOM focus and the current graph item remain separate. Arrows
+change item focus, Space changes selection, Enter fits focus, `f` fits selection,
+Escape clears selection, Shift+Escape clears focus, and Tab leaves the surface.
+The navigation filter limits candidate IDs; it does not hide graph data.
+
+These workflows have Chromium coverage. A live status output describes focus,
+but there is no general semantic node/edge tree or screen-reader certification.
+Applications remain responsible for custom editors, shadow-DOM event policy,
+companion views and appropriate keyboard ordering.

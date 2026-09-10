@@ -97,3 +97,18 @@ input-mode quality bar.
 The package intentionally stops before global shortcuts, action registries,
 plugin lifecycles, undo/redo, command palettes, and framework-specific event
 props. React can adapt these helpers later without changing the core model.
+
+## Keyboard focus
+
+`@graphora/interactions` provides pure `FocusTarget` helpers and configurable
+shortcut matching. Focus is one immutable node/edge/null value, separate from
+selection and highlights. `moveFocus` wraps over application-supplied visible
+items; `reconcileFocus` clears an item removed by data updates or filtering.
+`focusToInteractionRenderState` preserves all other interaction fields.
+
+Applications own DOM listeners, editable-target classification, command execution,
+and default prevention. See the interactions package README and the shared
+keyboard adapter used by vanilla interaction and React callbacks. Optional
+bindings never capture Tab or install global listeners. A navigation filter is
+shown for keyboard candidates; general screen-reader companion UI remains future
+work.
