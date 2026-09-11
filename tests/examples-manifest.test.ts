@@ -30,6 +30,7 @@ const allowedFeatures = new Set([
   'batch-mutations',
   'bounded-traversal',
   'csv-import',
+  'style-rules',
   'runtime-collections',
   'callbacks',
   'canvas-renderer',

@@ -331,3 +331,18 @@ policies.
 `installGraphExtension` installs explicit behavior/plugin objects with scoped
 activation, disable and disposal. See [scoped extensions](../../docs/concepts/extensions.md)
 for ownership, cleanup, failure handling and the runnable counter example.
+
+## Data-driven style rules
+
+`styleRules` in engine options and `setStyleRules` accept ordered typed node/edge
+rules with stable IDs, optional pure predicates and constant or synchronous
+`appearance` callbacks. `getStyleRules` returns frozen configuration;
+`refreshStyles` handles captured application state. Rules do not mutate core
+attributes; item attributes and interaction overlays retain priority.
+
+Evaluation is cached per visible snapshot/configuration and reused for camera,
+picking and interaction changes. Replacement preflights atomically; later data
+errors surface as `GraphStyleEvaluationError` through the render lifecycle and
+prevent stale picking/measurements. Layout base sizes use the same rules;
+paint-only updates retain geometry, while geometry-sensitive updates invalidate
+measurements/artifacts. See the [styling guide](../../docs/guides/styling.md).

@@ -7,7 +7,11 @@ import {
   type LayoutRevision,
   type LayoutViewIdentity
 } from '@graphora/layouts'
-import { resolveNodeStyle, type ResolvedTheme } from '@graphora/renderer'
+import {
+  resolveNodeStyle,
+  type NodeStyleInput,
+  type ResolvedTheme
+} from '@graphora/renderer'
 
 const ZERO_PADDING: LayoutPadding = Object.freeze({
   top: 0,
@@ -28,7 +32,8 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
   snapshot: GraphSnapshot<NodeData, EdgeData>,
   theme: ResolvedTheme,
   options: CreateLayoutGeometryOptions = {},
-  view?: LayoutViewIdentity
+  view?: LayoutViewIdentity,
+  getBaseStyle?: (key: InternalGraphId) => NodeStyleInput | undefined
 ): LayoutGeometrySnapshot {
   const padding = normalizePadding(options.padding)
   return freezeLayoutGeometrySnapshot({
@@ -45,6 +50,7 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
       const style = resolveNodeStyle({
         id: node.id,
         theme,
+        baseStyle: getBaseStyle?.(node.key),
         attributes: node.attributes
       })
       const diameter = Math.max(0, style.radius) * 2

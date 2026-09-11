@@ -25,6 +25,26 @@
           <div id="dark-graph" aria-label="Dark Graphora graph"></div>
         </section>
       </div>
+      <section class="rules-panel">
+        <h2>Style from service data</h2>
+        <p>
+          Switch colors or size services by their load. Selection stays visible
+          as the rules change.
+        </p>
+        <div class="rule-controls">
+          <label
+            >Color palette
+            <select id="rule-palette">
+              <option value="standard">Standard</option>
+              <option value="alternate">Alternate</option>
+            </select></label
+          >
+          <label><input type="checkbox" id="rule-size" /> Size by load</label>
+          <button id="rule-load" type="button">Change API load</button>
+        </div>
+        <output id="rule-status" aria-live="polite"></output>
+        <div id="rule-graph" aria-label="Services styled by data"></div>
+      </section>
     </main>
   </body>
 </html>

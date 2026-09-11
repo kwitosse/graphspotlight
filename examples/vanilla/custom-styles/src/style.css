@@ -19,7 +19,7 @@ body {
 main {
   min-height: 100vh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto auto;
 }
 
 .toolbar {
@@ -71,4 +71,36 @@ button[aria-pressed='true'] {
   .comparisons {
     grid-template-columns: 1fr;
   }
+}
+
+.rules-panel {
+  padding: 24px;
+  background: #ffffff;
+  min-width: 0;
+}
+.rules-panel h2 {
+  padding: 0;
+}
+.rules-panel p {
+  color: #475569;
+  line-height: 1.5;
+}
+.rule-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+}
+.rule-controls select {
+  font: inherit;
+  padding: 8px;
+  max-width: 100%;
+}
+#rule-status {
+  display: block;
+}
+#rule-graph {
+  height: 300px;
+  width: 100%;
 }

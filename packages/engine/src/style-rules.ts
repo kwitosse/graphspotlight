@@ -1,0 +1,396 @@
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  GraphSnapshot
+} from '@graphora/core'
+import {
+  isBuiltInEdgeShape,
+  isBuiltInNodeShape,
+  resolveEdgeStyle,
+  resolveLabelStyle,
+  resolveNodeStyle,
+  type EdgeStyleInput,
+  type LabelStyleInput,
+  type NodeStyleInput,
+  type ResolvedTheme
+} from '@graphora/renderer'
+
+export interface NodeAppearance {
+  readonly node?: NodeStyleInput
+  readonly label?: LabelStyleInput
+}
+export interface EdgeAppearance {
+  readonly edge?: EdgeStyleInput
+  readonly label?: LabelStyleInput
+}
+export interface GraphStyleRule<Record, Appearance> {
+  readonly id: string
+  readonly when?: (record: Record) => boolean
+  readonly appearance:
+    Appearance | ((record: Record) => Appearance | null | undefined)
+}
+export type NodeStyleRule<Data = unknown> = GraphStyleRule<
+  GraphNode<Data>,
+  NodeAppearance
+>
+export type EdgeStyleRule<Data = unknown> = GraphStyleRule<
+  GraphEdge<Data>,
+  EdgeAppearance
+>
+export interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
+  readonly nodes?: readonly NodeStyleRule<NodeData>[]
+  readonly edges?: readonly EdgeStyleRule<EdgeData>[]
+}
+export type ResolvedGraphStyleRules<
+  NodeData = unknown,
+  EdgeData = unknown
+> = Readonly<Required<GraphStyleRules<NodeData, EdgeData>>>
+
+/** Identifies a failed synchronous rule evaluation, without publishing partial styles. */
+export class GraphStyleEvaluationError extends Error {
+  readonly ruleId?: string
+  readonly itemType?: 'node' | 'edge'
+  readonly itemId?: GraphId
+  constructor(
+    message: string,
+    context: {
+      ruleId?: string
+      itemType?: 'node' | 'edge'
+      itemId?: GraphId
+    } = {},
+    cause?: unknown
+  ) {
+    super(message, { cause })
+    this.name = 'GraphStyleEvaluationError'
+    this.ruleId = context.ruleId
+    this.itemType = context.itemType
+    this.itemId = context.itemId
+  }
+}
+export interface EvaluatedStyles {
+  readonly nodes: ReadonlyMap<string, NodeAppearance>
+  readonly edges: ReadonlyMap<string, EdgeAppearance>
+}
+export const EMPTY_EVALUATED_STYLES: EvaluatedStyles = {
+  nodes: new Map(),
+  edges: new Map()
+}
+
+function object(value: unknown, label: string): Record<string, unknown> {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    ![Object.prototype, null].includes(Object.getPrototypeOf(value))
+  )
+    throw new TypeError(`${label} must be a plain synchronous object.`)
+  return value as Record<string, unknown>
+}
+const fields = {
+  node: [
+    'shape',
+    'fill',
+    'stroke',
+    'strokeWidth',
+    'radius',
+    'opacity',
+    'visible'
+  ],
+  edge: [
+    'shape',
+    'stroke',
+    'strokeWidth',
+    'opacity',
+    'visible',
+    'curved',
+    'arrow'
+  ],
+  label: ['fill', 'fontFamily', 'fontSize', 'fontWeight', 'visible'],
+  arrow: ['end', 'size']
+} as const
+function tokens(
+  input: unknown,
+  kind: keyof typeof fields
+): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(
+    object(input, `${kind} appearance`)
+  )) {
+    if (!(fields[kind] as readonly string[]).includes(key))
+      throw new TypeError(`Unknown ${kind} token: ${key}.`)
+    if (value === undefined) continue
+    if (key === 'arrow') {
+      result.arrow = tokens(value, 'arrow')
+      continue
+    }
+    const valid =
+      key === 'shape'
+        ? kind === 'node'
+          ? isBuiltInNodeShape(value)
+          : isBuiltInEdgeShape(value)
+        : ['visible', 'curved', 'end'].includes(key)
+          ? typeof value === 'boolean'
+          : ['radius', 'strokeWidth', 'fontSize', 'size', 'opacity'].includes(
+                key
+              )
+            ? typeof value === 'number' &&
+              Number.isFinite(value) &&
+              value >= 0 &&
+              (key !== 'opacity' || value <= 1)
+            : typeof value === 'string' && value.trim().length > 0
+    if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
+    result[key] = value
+  }
+  if (kind === 'edge') {
+    if (result.shape !== undefined) result.curved = result.shape === 'curve'
+    else if (result.curved !== undefined)
+      result.shape = result.curved ? 'curve' : 'line'
+  }
+  return Object.freeze(result)
+}
+function appearance(input: unknown, kind: 'node'): NodeAppearance
+function appearance(input: unknown, kind: 'edge'): EdgeAppearance
+function appearance(
+  input: unknown,
+  kind: 'node' | 'edge'
+): NodeAppearance | EdgeAppearance {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(object(input, 'Rule appearance'))) {
+    if (key !== kind && key !== 'label')
+      throw new TypeError(`Unknown ${kind} appearance group: ${key}.`)
+    if (value !== undefined) result[key] = tokens(value, key)
+  }
+  return Object.freeze(result)
+}
+function normalizeRules<Record, Appearance>(
+  input: unknown,
+  normalize: (value: unknown) => Appearance
+): readonly GraphStyleRule<Record, Appearance>[] {
+  if (!Array.isArray(input)) throw new TypeError('Style rules must be arrays.')
+  const ids = new Set<string>()
+  return Object.freeze(
+    input.map((value) => {
+      const rule = object(value, 'Style rule')
+      if (typeof rule.id !== 'string' || !rule.id.trim() || ids.has(rule.id))
+        throw new TypeError(
+          'Rule IDs must be nonblank and unique within their item kind.'
+        )
+      if (
+        Object.keys(rule).some(
+          (key) => !['id', 'when', 'appearance'].includes(key)
+        )
+      )
+        throw new TypeError(`Unknown configuration in rule ${rule.id}.`)
+      if (rule.when !== undefined && typeof rule.when !== 'function')
+        throw new TypeError(`Rule ${rule.id} predicate must be a function.`)
+      ids.add(rule.id)
+      return Object.freeze({
+        id: rule.id,
+        ...(rule.when === undefined
+          ? {}
+          : { when: rule.when as (record: Record) => boolean }),
+        appearance:
+          typeof rule.appearance === 'function'
+            ? (rule.appearance as (record: Record) => Appearance)
+            : normalize(rule.appearance)
+      })
+    })
+  )
+}
+export function normalizeStyleRules<N, E>(
+  input: GraphStyleRules<N, E>
+): ResolvedGraphStyleRules<N, E> {
+  const config = object(input, 'Style configuration')
+  if (Object.keys(config).some((key) => key !== 'nodes' && key !== 'edges'))
+    throw new TypeError('Unknown style configuration key.')
+  return Object.freeze({
+    nodes: normalizeRules<GraphNode<N>, NodeAppearance>(
+      config.nodes === undefined ? [] : config.nodes,
+      (value) => appearance(value, 'node')
+    ),
+    edges: normalizeRules<GraphEdge<E>, EdgeAppearance>(
+      config.edges === undefined ? [] : config.edges,
+      (value) => appearance(value, 'edge')
+    )
+  })
+}
+function mergeAppearance<A extends NodeAppearance | EdgeAppearance>(
+  previous: A | undefined,
+  next: A
+): A {
+  const a = previous as (NodeAppearance & EdgeAppearance) | undefined
+  const b = next as NodeAppearance & EdgeAppearance
+  return Object.freeze({
+    ...(a?.node === undefined && b.node === undefined
+      ? {}
+      : { node: Object.freeze({ ...a?.node, ...b.node }) }),
+    ...(a?.edge === undefined && b.edge === undefined
+      ? {}
+      : {
+          edge: Object.freeze({
+            ...a?.edge,
+            ...b.edge,
+            ...(a?.edge?.arrow === undefined && b.edge?.arrow === undefined
+              ? {}
+              : {
+                  arrow: Object.freeze({ ...a?.edge?.arrow, ...b.edge?.arrow })
+                })
+          })
+        }),
+    ...(a?.label === undefined && b.label === undefined
+      ? {}
+      : { label: Object.freeze({ ...a?.label, ...b.label }) })
+  }) as A
+}
+function evaluate<
+  Record extends { id: GraphId; key: string },
+  A extends NodeAppearance | EdgeAppearance
+>(
+  records: readonly Record[],
+  rules: readonly GraphStyleRule<Record, A>[],
+  kind: 'node' | 'edge',
+  normalize: (value: unknown) => A,
+  checkCurrent: () => void
+): ReadonlyMap<string, A> {
+  const result = new Map<string, A>()
+  if (rules.length === 0) return result
+  for (const record of records) {
+    for (const rule of rules) {
+      try {
+        if (rule.when) {
+          const matches = rule.when(record)
+          checkCurrent()
+          if (typeof matches !== 'boolean')
+            throw new TypeError(
+              'Predicate must return a boolean synchronously.'
+            )
+          if (!matches) continue
+        }
+        const candidate =
+          typeof rule.appearance === 'function'
+            ? (rule.appearance as (item: Record) => A | null | undefined)(
+                record
+              )
+            : rule.appearance
+        checkCurrent()
+        if (candidate == null) continue
+        const value =
+          typeof rule.appearance === 'function'
+            ? normalize(candidate)
+            : candidate
+        result.set(record.key, mergeAppearance(result.get(record.key), value))
+      } catch (cause) {
+        throw new GraphStyleEvaluationError(
+          `Style rule ${JSON.stringify(rule.id)} failed for ${kind} ${JSON.stringify(record.id)}.`,
+          { ruleId: rule.id, itemType: kind, itemId: record.id },
+          cause
+        )
+      }
+    }
+  }
+  return result
+}
+export function evaluateStyleRules<N, E>(
+  snapshot: GraphSnapshot<N, E>,
+  rules: ResolvedGraphStyleRules<N, E>,
+  checkCurrent: () => void
+): EvaluatedStyles {
+  return {
+    nodes: evaluate(
+      snapshot.nodes,
+      rules.nodes,
+      'node',
+      (value) => appearance(value, 'node'),
+      checkCurrent
+    ),
+    edges: evaluate(
+      snapshot.edges,
+      rules.edges,
+      'edge',
+      (value) => appearance(value, 'edge'),
+      checkCurrent
+    )
+  }
+}
+function equalFields<T>(a: T, b: T, fields: readonly (keyof T)[]): boolean {
+  return fields.every((field) => a[field] === b[field])
+}
+/** Compare stable geometry-sensitive tokens; transient interaction overlays are absent. */
+export function equalStyleGeometry<N, E>(
+  snapshot: GraphSnapshot<N, E>,
+  theme: ResolvedTheme,
+  a: EvaluatedStyles,
+  b: EvaluatedStyles
+): boolean {
+  for (const node of snapshot.nodes) {
+    const input = { id: node.id, theme, attributes: node.attributes }
+    if (
+      !equalFields(
+        resolveNodeStyle({ ...input, baseStyle: a.nodes.get(node.key)?.node }),
+        resolveNodeStyle({ ...input, baseStyle: b.nodes.get(node.key)?.node }),
+        ['radius', 'shape', 'strokeWidth', 'visible']
+      )
+    )
+      return false
+    if (
+      node.label !== undefined &&
+      !equalFields(
+        resolveLabelStyle({
+          ...input,
+          ownerId: node.id,
+          ownerType: 'node',
+          baseStyle: a.nodes.get(node.key)?.label
+        }),
+        resolveLabelStyle({
+          ...input,
+          ownerId: node.id,
+          ownerType: 'node',
+          baseStyle: b.nodes.get(node.key)?.label
+        }),
+        ['fontFamily', 'fontSize', 'fontWeight', 'visible']
+      )
+    )
+      return false
+  }
+  for (const edge of snapshot.edges) {
+    const input = { id: edge.id, theme, attributes: edge.attributes }
+    const left = resolveEdgeStyle({
+      ...input,
+      baseStyle: a.edges.get(edge.key)?.edge
+    })
+    const right = resolveEdgeStyle({
+      ...input,
+      baseStyle: b.edges.get(edge.key)?.edge
+    })
+    if (
+      !equalFields(left, right, [
+        'shape',
+        'curved',
+        'strokeWidth',
+        'visible'
+      ]) ||
+      !equalFields(left.arrow, right.arrow, ['end', 'size'])
+    )
+      return false
+    if (
+      edge.label !== undefined &&
+      !equalFields(
+        resolveLabelStyle({
+          ...input,
+          ownerId: edge.id,
+          ownerType: 'edge',
+          baseStyle: a.edges.get(edge.key)?.label
+        }),
+        resolveLabelStyle({
+          ...input,
+          ownerId: edge.id,
+          ownerType: 'edge',
+          baseStyle: b.edges.get(edge.key)?.label
+        }),
+        ['fontFamily', 'fontSize', 'fontWeight', 'visible']
+      )
+    )
+      return false
+  }
+  return true
+}

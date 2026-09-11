@@ -1,4 +1,24 @@
 import {
+  EMPTY_EVALUATED_STYLES,
+  GraphStyleEvaluationError,
+  equalStyleGeometry,
+  evaluateStyleRules,
+  normalizeStyleRules,
+  type EvaluatedStyles,
+  type GraphStyleRules,
+  type ResolvedGraphStyleRules
+} from './style-rules.js'
+export { GraphStyleEvaluationError } from './style-rules.js'
+export type {
+  NodeAppearance,
+  EdgeAppearance,
+  GraphStyleRule,
+  NodeStyleRule,
+  EdgeStyleRule,
+  GraphStyleRules,
+  ResolvedGraphStyleRules
+} from './style-rules.js'
+import {
   EMPTY_LAYOUT_ARTIFACTS,
   applyArtifactUpdates,
   validateLayoutArtifacts,
@@ -224,6 +244,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   viewport?: ViewportState
   displayDetail?: DisplayDetailOptions
   theme?: RenderThemeInput
+  styleRules?: GraphStyleRules<NodeData, EdgeData>
   interaction?: InteractionRenderStateInput
   interactionStyles?: InteractionStyleInput
   renderScheduler?: GraphEngineRenderScheduler
@@ -273,6 +294,14 @@ export class GraphEngine<
   private readonly resizeObserverFactory: GraphEngineResizeObserverFactory | null
   private readonly lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
   private readonly theme: ResolvedTheme
+  private styleRules: ResolvedGraphStyleRules<NodeData, EdgeData>
+  private styleEvaluation: {
+    view: GraphViewSnapshot<NodeData, EdgeData>
+    rules: ResolvedGraphStyleRules<NodeData, EdgeData>
+    result: EvaluatedStyles | GraphStyleEvaluationError
+  } | null = null
+  private evaluatingStyles = false
+  private styleGeometryRevision = 0
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
@@ -314,6 +343,9 @@ export class GraphEngine<
     this.layout = options.layout
     this.viewport = options.viewport ?? createViewport()
     this.theme = resolveRenderTheme(options.theme)
+    this.styleRules = normalizeStyleRules(
+      options.styleRules === undefined ? {} : options.styleRules
+    )
     this.interaction = mergeInteractionRenderState(options.interaction)
     this.interactionStyles = resolveInteractionStyles(options.interactionStyles)
     this.renderScheduler = options.renderScheduler ?? defaultRenderScheduler
@@ -450,6 +482,8 @@ export class GraphEngine<
       errors.push(error)
     }
     this.viewRuntime.destroy()
+    this.styleEvaluation = null
+    this.styleRules = normalizeStyleRules({})
     this.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
     this.layoutGeometry = null
     this.renderSnapshotCache = null
@@ -554,27 +588,77 @@ export class GraphEngine<
     }
 
     const snapshot = this.viewSnapshot()
-    const picked = this.renderer.pick(
-      point,
-      this.createRenderSnapshot(snapshot)
-    )
-    return addPickProvenance(picked, snapshot)
+    try {
+      const picked = this.renderer.pick(
+        point,
+        this.createRenderSnapshot(snapshot)
+      )
+      return addPickProvenance(picked, snapshot)
+    } catch (error) {
+      if (error instanceof GraphStyleEvaluationError && !this.evaluatingStyles)
+        return null
+      throw error
+    }
   }
 
-  /** Build explicit base node measurements from theme and node attributes. */
+  getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {
+    this.assertActive()
+    return this.styleRules
+  }
+
+  /** Preflight a complete ordered rule configuration before publishing it. */
+  setStyleRules(rules: GraphStyleRules<NodeData, EdgeData>): void {
+    this.assertActive()
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError(
+        'Style evaluation cannot replace or refresh rules reentrantly.'
+      )
+    const config = normalizeStyleRules(rules)
+    const snapshot = this.viewSnapshot()
+    const previous =
+      this.styleEvaluation?.view === snapshot &&
+      !(this.styleEvaluation.result instanceof GraphStyleEvaluationError)
+        ? this.styleEvaluation.result
+        : this.styleRules.nodes.length === 0 &&
+            this.styleRules.edges.length === 0
+          ? EMPTY_EVALUATED_STYLES
+          : null
+    const result = this.evaluateStyles(snapshot, config)
+    const sameGeometry =
+      previous !== null &&
+      equalStyleGeometry(snapshot, this.theme, previous, result)
+    this.styleRules = config
+    this.styleEvaluation = { view: snapshot, rules: config, result }
+    this.renderSnapshotCache = null
+    if (!sameGeometry) {
+      this.styleGeometryRevision += 1
+      this.invalidateLayoutGeometry()
+      this.invalidateActiveLayoutsForGeometryChange()
+    }
+    this.scheduleRenderIfMounted('manual')
+  }
+
+  /** Reevaluate pure rules after application-owned captured state changes. */
+  refreshStyles(): void {
+    this.setStyleRules(this.styleRules)
+  }
+
+  /** Build stable base measurements from theme, rules and item attributes. */
   createLayoutGeometry(
     options: CreateLayoutGeometryOptions = {}
   ): LayoutGeometrySnapshot {
     this.assertActive()
     const snapshot = this.viewSnapshot()
-    if (snapshot.view === undefined) {
-      return createBaseLayoutGeometry(this.snapshot(), this.theme, options)
-    }
+    const styles = this.getEvaluatedStyles(snapshot)
     return createBaseLayoutGeometry(
-      snapshot,
+      snapshot.view === undefined ? this.snapshot() : snapshot,
       this.theme,
-      options,
-      snapshot.view
+      {
+        ...options,
+        styleRevision: options.styleRevision ?? this.styleGeometryRevision
+      },
+      snapshot.view,
+      (key) => styles.nodes.get(key)?.node
     )
   }
 
@@ -1447,9 +1531,78 @@ export class GraphEngine<
     observer?.disconnect()
   }
 
+  private evaluateStyles(
+    snapshot: GraphViewSnapshot<NodeData, EdgeData>,
+    rules: ResolvedGraphStyleRules<NodeData, EdgeData>
+  ): EvaluatedStyles {
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError('Style evaluation is reentrant.')
+    this.evaluatingStyles = true
+    const checkCurrent = (): void => {
+      if (
+        this.destroyed ||
+        this.store.getVersion() !== snapshot.sourceVersion ||
+        this.viewSnapshot() !== snapshot
+      )
+        throw new GraphStyleEvaluationError(
+          'Graph, view or lifecycle changed during style evaluation; callbacks must be pure.'
+        )
+    }
+    try {
+      const result = evaluateStyleRules(snapshot, rules, checkCurrent)
+      checkCurrent()
+      return result
+    } finally {
+      this.evaluatingStyles = false
+    }
+  }
+
+  private getEvaluatedStyles(
+    snapshot: GraphViewSnapshot<NodeData, EdgeData>
+  ): EvaluatedStyles {
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError(
+        'Style evaluation cannot read resolved styles reentrantly.'
+      )
+    if (
+      this.styleEvaluation?.view === snapshot &&
+      this.styleEvaluation.rules === this.styleRules
+    ) {
+      if (this.styleEvaluation.result instanceof GraphStyleEvaluationError)
+        throw this.styleEvaluation.result
+      return this.styleEvaluation.result
+    }
+    try {
+      const result = this.evaluateStyles(snapshot, this.styleRules)
+      this.styleEvaluation = { view: snapshot, rules: this.styleRules, result }
+      return result
+    } catch (cause) {
+      const error =
+        cause instanceof GraphStyleEvaluationError
+          ? cause
+          : new GraphStyleEvaluationError('Style evaluation failed.', {}, cause)
+      if (!this.destroyed) {
+        // An impure callback may already have advanced the source/view. Cache
+        // against that resulting view to stop its scheduled render retry from
+        // invoking the same callback and creating a mutation/render feedback loop.
+        const current = this.viewRuntime.getState()
+        this.styleEvaluation = {
+          view: current.status === 'current' ? current.snapshot : snapshot,
+          rules: this.styleRules,
+          result: error
+        }
+      }
+      throw error
+    }
+  }
+
   private createRenderSnapshot(
     snapshot = this.viewSnapshot()
   ): RenderSnapshot<NodeData, EdgeData> {
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError(
+        'Style evaluation cannot read resolved styles reentrantly.'
+      )
     this.displayDecision = resolveDisplayDetail(
       this.displayDetail,
       {
@@ -1477,12 +1630,14 @@ export class GraphEngine<
       return this.renderSnapshotCache.snapshot
     }
     const interaction = projectInteraction(this.interaction, snapshot)
+    const styles = this.getEvaluatedStyles(snapshot)
     const nodePositions = new Map<string, WorldPoint>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
       const position = node.position ?? Object.freeze({ x: 0, y: 0 })
       const style = resolveNodeStyle({
         id: node.id,
         theme: this.theme,
+        baseStyle: styles.nodes.get(node.key)?.node,
         attributes: node.attributes,
         interaction,
         interactionStyles: this.interactionStyles
@@ -1519,6 +1674,7 @@ export class GraphEngine<
       const style = resolveEdgeStyle({
         id: edge.id,
         theme: this.theme,
+        baseStyle: styles.edges.get(edge.key)?.edge,
         attributes: edge.attributes,
         interaction,
         interactionStyles: this.interactionStyles
@@ -1554,7 +1710,8 @@ export class GraphEngine<
         edges,
         this.theme,
         interaction,
-        this.interactionStyles
+        this.interactionStyles,
+        styles
       ).map((label) => {
         const layoutCenter = placements.get(String(label.id))
         return layoutCenter === undefined ? label : { ...label, layoutCenter }
@@ -1984,7 +2141,8 @@ function createRenderLabels<NodeData, EdgeData>(
   edges: readonly RenderEdge<EdgeData>[],
   theme: ResolvedTheme,
   interaction: InteractionRenderState,
-  interactionStyles: ResolvedInteractionStyleSet
+  interactionStyles: ResolvedInteractionStyleSet,
+  styles: EvaluatedStyles
 ): readonly RenderLabel[] {
   const labels: RenderLabel[] = []
 
@@ -1997,6 +2155,7 @@ function createRenderLabels<NodeData, EdgeData>(
       ownerType: 'node',
       ownerId: node.id,
       theme,
+      baseStyle: styles.nodes.get(node.key)?.label,
       attributes: node.attributes,
       interaction,
       interactionStyles
@@ -2026,6 +2185,7 @@ function createRenderLabels<NodeData, EdgeData>(
       ownerType: 'edge',
       ownerId: edge.id,
       theme,
+      baseStyle: styles.edges.get(edge.key)?.label,
       attributes: edge.attributes,
       interaction,
       interactionStyles

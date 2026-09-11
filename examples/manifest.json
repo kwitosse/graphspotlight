@@ -127,15 +127,15 @@
       "id": "vanilla-custom-styles",
       "title": "Custom Styles",
       "section": "vanilla",
-      "description": "Shows data-driven node and edge styles, theme overrides, labels, and interaction styling.",
-      "features": ["theme", "style-attributes", "labels"],
+      "description": "Light/dark themes, item overrides and cached data-driven rules with retained selection and load-driven node sizes.",
+      "features": ["theme", "style-attributes", "labels", "style-rules"],
       "path": "examples/vanilla/custom-styles",
       "sourcePath": "examples/vanilla/custom-styles/src/main.ts",
       "previewPath": "../vanilla/custom-styles/index.html",
       "buildScript": "examples:build:custom-styles",
       "qa": {
         "canvas": true,
-        "interaction": false
+        "interaction": true
       },
       "guidePath": "/docs/guides/styling.html"
     },

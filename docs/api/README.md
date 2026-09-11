@@ -68,6 +68,8 @@ pnpm docs:api:check
 - Lifecycle: `mount`, `unmount`, `destroy`, `resize`
 - Rendering: `render`, `invalidateRender`, scheduled redraw behavior
 - Layout: `runLayout`, `applyLayoutResult`
+- Data-driven rules: `getStyleRules`, `setStyleRules`, `refreshStyles`; ordered
+  node/edge appearance and label callbacks, cached by visible snapshot.
 - Viewport: `getViewport`, `setViewport`
 - Interaction rendering: `setInteractionState`
 - Visible views: `snapshot`, `viewSnapshot`, `getViewState`, `setViewFilters`,

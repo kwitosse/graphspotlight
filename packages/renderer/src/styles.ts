@@ -77,6 +77,8 @@ export interface ResolveNodeStyleInput {
   readonly id: GraphId
   readonly theme?: ResolvedTheme
   readonly attributes?: Readonly<GraphAttributes>
+  /** Rule-derived base appearance, below item attributes and explicit style. */
+  readonly baseStyle?: NodeStyleInput
   readonly style?: NodeStyleInput
   readonly interaction?: InteractionRenderState
   readonly interactionStyles?: ResolvedInteractionStyleSet
@@ -86,6 +88,8 @@ export interface ResolveEdgeStyleInput {
   readonly id: GraphId
   readonly theme?: ResolvedTheme
   readonly attributes?: Readonly<GraphAttributes>
+  /** Rule-derived base appearance, below item attributes and explicit style. */
+  readonly baseStyle?: EdgeStyleInput
   readonly style?: EdgeStyleInput
   readonly interaction?: InteractionRenderState
   readonly interactionStyles?: ResolvedInteractionStyleSet
@@ -96,6 +100,8 @@ export interface ResolveLabelStyleInput {
   readonly ownerId: GraphId
   readonly theme?: ResolvedTheme
   readonly attributes?: Readonly<GraphAttributes>
+  /** Rule-derived base appearance, below item attributes and explicit style. */
+  readonly baseStyle?: LabelStyleInput
   readonly style?: LabelStyleInput
   readonly interaction?: InteractionRenderState
   readonly interactionStyles?: ResolvedInteractionStyleSet
@@ -220,7 +226,7 @@ export function resolveNodeStyle(
 ): ResolvedNodeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
   let style = mergeNodeStyle(
-    theme.node,
+    mergeNodeStyle(theme.node, input.baseStyle),
     nodeStyleFromAttributes(input.attributes)
   )
   style = mergeNodeStyle(style, input.style)
@@ -238,7 +244,7 @@ export function resolveEdgeStyle(
 ): ResolvedEdgeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
   let style = mergeEdgeStyle(
-    theme.edge,
+    mergeEdgeStyle(theme.edge, input.baseStyle),
     edgeStyleFromAttributes(input.attributes)
   )
   style = mergeEdgeStyle(style, input.style)
@@ -258,7 +264,7 @@ export function resolveLabelStyle(
 ): ResolvedLabelStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
   let style = mergeLabelStyle(
-    theme.label,
+    mergeLabelStyle(theme.label, input.baseStyle),
     labelStyleFromAttributes(input.attributes)
   )
   style = mergeLabelStyle(style, input.style)
