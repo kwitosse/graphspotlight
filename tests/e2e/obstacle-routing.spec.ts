@@ -155,3 +155,79 @@ test('measured label reports match visible text and refresh after zoom and block
   expect(moved.overlap).toBe(false)
   expect(errors).toEqual([])
 })
+
+test('display detail changes Canvas and export while retaining exact picks and selection', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/obstacle-routing/')
+  await expect(page.locator('#status')).toHaveAttribute('data-ready', 'true')
+  const image = () =>
+    page
+      .locator('canvas')
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const placed = () =>
+    page.evaluate(
+      () =>
+        window.__GRAPHORA_ROUTING__!.labels.filter(
+          (label) => label.status === 'placed'
+        ).length
+    )
+  await expect.poll(placed).toBeGreaterThan(4)
+  const baseline = await image()
+  await page.selectOption('#detail', 'structure-only')
+  await expect.poll(placed).toBe(0)
+  const reduced = await image()
+  expect(reduced).not.toBe(baseline)
+  let state = await point(page)
+  await page.mouse.click(state.click.x, state.click.y)
+  await expect(page.locator('#selection')).toHaveText('Selected edge ab')
+  await expectRoutePaint(page)
+  await page.mouse.move(0, 0)
+  await page.selectOption('#detail', 'minimal')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window
+          .__GRAPHORA_ROUTING__!.labels.filter(
+            (label) => label.status === 'placed'
+          )
+          .map((label) => label.ownerId)
+      )
+    )
+    .toEqual(['ab'])
+  state = await point(page)
+  const box = (await page.locator('#graph').boundingBox())!
+  await page.mouse.click(box.x + state.blocker.x, box.y + state.blocker.y)
+  await expect(page.locator('#selection')).toHaveText('Selected node blocker')
+  await page.mouse.move(0, 0)
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window
+          .__GRAPHORA_ROUTING__!.labels.filter(
+            (label) => label.status === 'placed'
+          )
+          .map((label) => label.ownerId)
+      )
+    )
+    .toEqual(['blocker'])
+  await page.selectOption('#detail', 'off')
+  await expect.poll(placed).toBeGreaterThan(4)
+  await page.selectOption('#detail', 'auto')
+  await page.locator('#zoom').fill('0.3')
+  await page.locator('#zoom').dispatchEvent('input')
+  await expect.poll(placed).toBeLessThan(3)
+  await page.locator('#zoom').fill('1.2')
+  await page.locator('#zoom').dispatchEvent('input')
+  await expect.poll(placed).toBeGreaterThan(4)
+  await page.selectOption('#detail', 'structure-only')
+  await expect.poll(placed).toBe(0)
+  await page.click('#export')
+  expect(await page.locator('#download').getAttribute('href')).toBe(
+    await image()
+  )
+  await expect(page.locator('#selection')).toHaveText('Selected node blocker')
+  expect(errors).toEqual([])
+})

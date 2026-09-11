@@ -9,6 +9,7 @@ import {
   exportGraphImage,
   resolveEdgeGeometries,
   resolveVisibleLabelIds,
+  resolveDisplayDetail,
   type GraphRenderer,
   type RenderSnapshot
 } from '@graphora/renderer'
@@ -1146,6 +1147,90 @@ it('clears placement reports and restores Canvas state when text measurement fai
   expect(() => renderer.render(createSnapshot())).toThrow('metrics unavailable')
   expect(renderer.getLabelPlacements()).toBeNull()
   expect(context.commands.at(-1)).toEqual({ type: 'restore' })
+})
+
+it.each(['automatic', 'placement'] as const)(
+  'applies LOD before %s measurement and preserves picking',
+  (mode) => {
+    const context = new FakeCanvasContext()
+    const measure = vi.spyOn(context, 'measureText')
+    const renderer = new CanvasGraphRenderer({
+      pixelRatio: () => 1,
+      labels: { mode, minZoom: 0, maxPlacementMs: 1000 }
+    })
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = createSnapshot()
+    const detail = resolveDisplayDetail(
+      { mode: 'structure-only', hideArrows: true },
+      { zoom: 2, visibleNodeCount: 1, visibleEdgeCount: 1 }
+    )
+    renderer.render({ ...base, displayDetail: detail })
+    expect(measure).not.toHaveBeenCalled()
+    expect(
+      context.commands.filter((command) => command.type === 'fillText')
+    ).toHaveLength(0)
+    expect(
+      context.commands.filter((command) => command.type === 'closePath')
+    ).toHaveLength(0)
+    expect(renderer.pick({ x: 150, y: 100 })?.type).toBe('node')
+    expect(base.edges[0].directed).toBe(true)
+    renderer.render(base)
+    expect(measure).toHaveBeenCalled()
+    expect(
+      context.commands.some((command) => command.type === 'fillText')
+    ).toBe(true)
+    renderer.destroy()
+  }
+)
+
+it('minimal retains direct interaction labels but does not exempt neighborhood highlights', () => {
+  const base = createSnapshot()
+  const displayDetail = resolveDisplayDetail(
+    { mode: 'minimal' },
+    { zoom: 2, visibleNodeCount: 1, visibleEdgeCount: 1 }
+  )
+  expect(
+    resolveVisibleLabelIds(
+      {
+        ...base,
+        displayDetail,
+        interaction: {
+          ...base.interaction,
+          highlightedNodeIds: ['a'],
+          highlightedEdgeIds: ['ab']
+        }
+      },
+      { mode: 'all' }
+    )
+  ).toEqual([])
+  for (const state of [
+    { selectedNodeIds: ['a'] },
+    { focusedNodeId: 'a' },
+    { hoveredNodeId: 'a' },
+    { draggingNodeId: 'a' }
+  ])
+    expect(
+      resolveVisibleLabelIds(
+        {
+          ...base,
+          displayDetail,
+          interaction: { ...base.interaction, ...state }
+        },
+        { mode: 'all' }
+      )
+    ).toEqual(['node:a:label'])
+  expect(
+    resolveVisibleLabelIds(
+      {
+        ...base,
+        displayDetail,
+        interaction: { ...base.interaction, selectedEdgeIds: ['ab'] }
+      },
+      { mode: 'all' }
+    )
+  ).toEqual(['edge:ab:label'])
 })
 
 function createSnapshot(): RenderSnapshot {

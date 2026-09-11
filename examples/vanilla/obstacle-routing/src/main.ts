@@ -5,6 +5,7 @@ import {
   CanvasGraphRenderer,
   createViewport,
   worldToScreen,
+  type DisplayDetailMode,
   type ScreenPoint
 } from '@graphora/renderer'
 import './style.css'
@@ -124,6 +125,19 @@ const disposeInput = attachGraphInput(container, engine, renderer, {
           ? `Selected node ${String(pick.nodeId)}`
           : 'Selection cleared'
   }
+})
+document.querySelector('#detail')!.addEventListener('change', (event) => {
+  engine.setDisplayDetail({
+    mode: (event.target as HTMLSelectElement).value as DisplayDetailMode
+  })
+})
+document.querySelector('#zoom')!.addEventListener('input', (event) => {
+  engine.setViewport({ zoom: Number((event.target as HTMLInputElement).value) })
+})
+document.querySelector('#export')!.addEventListener('click', () => {
+  const link = document.querySelector<HTMLAnchorElement>('#download')!
+  link.href = renderer.exportImage().dataUrl
+  link.hidden = false
 })
 document.querySelector('#move')!.addEventListener('click', () => {
   const points =

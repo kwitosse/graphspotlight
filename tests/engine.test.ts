@@ -1016,3 +1016,49 @@ describe('GraphEngine', () => {
     )
   })
 })
+
+it('updates display detail atomically, uses view counts and retains camera world arrays', () => {
+  const scheduling = manualRenderScheduler()
+  const render = vi.fn()
+  const engine = createGraphEngine({
+    graph: { nodes: [{ id: 'a' }, { id: 'b' }], edges: [] },
+    renderer: {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render,
+      pick: () => null
+    },
+    renderScheduler: scheduling.scheduler,
+    displayDetail: { mode: 'auto', nodeCountThreshold: 2 }
+  })
+  engine.mount(testContainer({ width: 400, height: 300 }))
+  scheduling.flush()
+  expect(render.mock.lastCall![0].displayDetail.nodeLabels).toBe('important')
+  engine.setViewFilters([
+    { id: 'one', kind: 'node-filter', predicate: (node) => node.id === 'a' }
+  ])
+  scheduling.flush()
+  const visible = render.mock.lastCall![0] as RenderSnapshot
+  expect(visible.nodes).toHaveLength(1)
+  expect(engine.snapshot().nodes).toHaveLength(2)
+  expect(visible.displayDetail?.nodeLabels).toBe('all')
+  engine.setViewport({ zoom: 0.4 })
+  scheduling.flush()
+  expect(render.mock.lastCall![0].nodes).toBe(visible.nodes)
+  expect(render.mock.lastCall![0].displayDetail.nodeLabels).toBe('important')
+  engine.setViewport({ zoom: 0.55 })
+  scheduling.flush()
+  expect(render.mock.lastCall![0].displayDetail.nodeLabels).toBe('important')
+  const before = engine.getDisplayDetail()
+  expect(() => engine.setDisplayDetail({ nodeCountThreshold: NaN })).toThrow()
+  expect(engine.getDisplayDetail()).toBe(before)
+  expect(scheduling.pendingCount()).toBe(0)
+  engine.setDisplayDetail({ mode: 'off' })
+  expect(scheduling.pendingCount()).toBe(1)
+  scheduling.flush()
+  expect(render.mock.lastCall![0].displayDetail.nodeLabels).toBe('all')
+  expect(Object.isFrozen(render.mock.lastCall![0].displayDetail)).toBe(true)
+  engine.destroy()
+  expect(() => engine.setDisplayDetail({})).toThrow()
+})

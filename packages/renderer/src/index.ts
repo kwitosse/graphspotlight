@@ -129,3 +129,14 @@ export type {
   RenderLabelPlacement,
   LabelPlacementReport
 } from './label-placement.js'
+
+export {
+  normalizeDisplayDetailOptions,
+  resolveDisplayDetail
+} from './display-detail.js'
+export type {
+  DisplayDetailMode,
+  DisplayDetailOptions,
+  DisplayDetailContext,
+  DisplayDetailDecision
+} from './display-detail.js'

@@ -9,9 +9,8 @@ export interface PerformanceNodeData {
 export interface PerformanceEdgeData {
   readonly kind: 'ring' | 'local' | 'bridge' | 'hub'
 }
-export type PerformanceGraph = RawGraph<
-  PerformanceNodeData,
-  PerformanceEdgeData
+export type PerformanceGraph = Required<
+  RawGraph<PerformanceNodeData, PerformanceEdgeData>
 >
 
 export interface PerformanceFixtureOptions {

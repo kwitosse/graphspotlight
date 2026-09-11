@@ -1,3 +1,4 @@
+import { displayDetailAllowsLabel } from './display-detail.js'
 import {
   labelPriority,
   placeLabelsWithGeometry,
@@ -153,7 +154,12 @@ export class CanvasGraphRenderer<
           scene === null ||
           inViewport(scene.edgeBounds[index], width, height)
         ) {
-          this.drawEdge(context, edge, geometries.get(edge.key))
+          this.drawEdge(
+            context,
+            edge,
+            geometries.get(edge.key),
+            snapshot.displayDetail?.arrows ?? true
+          )
         }
       })
 
@@ -346,7 +352,8 @@ export class CanvasGraphRenderer<
   private drawEdge(
     context: CanvasRenderingContext2D,
     edge: RenderEdge<EdgeData>,
-    geometry: EdgePathGeometry | undefined
+    geometry: EdgePathGeometry | undefined,
+    arrows: boolean
   ): void {
     if (
       !edge.style.visible ||
@@ -390,7 +397,7 @@ export class CanvasGraphRenderer<
 
     context.stroke()
 
-    if (edge.directed && edge.style.arrow.end) {
+    if (arrows && edge.directed && edge.style.arrow.end) {
       this.drawArrowhead(
         context,
         geometry.arrowFrom,
@@ -706,6 +713,7 @@ function visibleLabels<NodeData, EdgeData>(
 ): readonly PositionedLabel[] {
   const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
   const candidates = snapshot.labels
+    .filter((label) => displayDetailAllowsLabel(snapshot, label))
     .filter((label) => label.style.visible && label.text.length > 0)
     .filter((label) => options.showEdgeLabels || label.ownerType !== 'edge')
     .map((label) => ({

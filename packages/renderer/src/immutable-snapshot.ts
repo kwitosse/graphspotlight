@@ -11,6 +11,9 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
   if (prepared.has(snapshot)) return snapshot
   const result: RenderSnapshot<NodeData, EdgeData> = Object.freeze({
     ...snapshot,
+    ...(snapshot.displayDetail
+      ? { displayDetail: Object.freeze({ ...snapshot.displayDetail }) }
+      : {}),
     viewport: Object.freeze({
       ...snapshot.viewport,
       center: point(snapshot.viewport.center)

@@ -1,3 +1,4 @@
+import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphAttributes, GraphId, InternalGraphId } from '@graphora/core'
 
 import type {
@@ -40,6 +41,7 @@ export interface GraphImageExport {
 
 export interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
   readonly viewport: ViewportState
+  readonly displayDetail?: DisplayDetailDecision
   readonly nodes: readonly RenderNode<NodeData>[]
   readonly edges: readonly RenderEdge<EdgeData>[]
   readonly labels: readonly RenderLabel[]

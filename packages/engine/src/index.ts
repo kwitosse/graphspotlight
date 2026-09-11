@@ -31,6 +31,10 @@ import {
 } from '@graphora/layouts'
 import {
   createViewport,
+  normalizeDisplayDetailOptions,
+  resolveDisplayDetail,
+  type DisplayDetailOptions,
+  type DisplayDetailDecision,
   freezeRenderSnapshot,
   fitBounds,
   mergeInteractionRenderState,
@@ -218,6 +222,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   renderer?: GraphRenderer<NodeData, EdgeData>
   layout?: GraphEngineLayout<NodeData, EdgeData>
   viewport?: ViewportState
+  displayDetail?: DisplayDetailOptions
   theme?: RenderThemeInput
   interaction?: InteractionRenderStateInput
   interactionStyles?: InteractionStyleInput
@@ -272,6 +277,8 @@ export class GraphEngine<
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
+  private displayDetail: Readonly<Required<DisplayDetailOptions>>
+  private displayDecision?: DisplayDetailDecision
   private viewport: ViewportState
   private interaction: InteractionRenderState
   private readonly cleanups = new Set<Unsubscribe>()
@@ -301,6 +308,7 @@ export class GraphEngine<
   private destroyed = false
 
   constructor(options: GraphEngineOptions<NodeData, EdgeData> = {}) {
+    this.displayDetail = normalizeDisplayDetailOptions(options.displayDetail)
     this.store = options.store ?? createGraphStore(options.graph)
     this.renderer = options.renderer
     this.layout = options.layout
@@ -586,6 +594,20 @@ export class GraphEngine<
     this.assertActive()
 
     return this.interaction
+  }
+
+  getDisplayDetail(): Readonly<Required<DisplayDetailOptions>> {
+    this.assertActive()
+    return this.displayDetail
+  }
+
+  setDisplayDetail(options: DisplayDetailOptions): void {
+    this.assertActive()
+    const config = normalizeDisplayDetailOptions(options)
+    this.displayDetail = config
+    this.displayDecision = undefined
+    this.renderSnapshotCache = null
+    this.scheduleRenderIfMounted('manual')
   }
 
   setViewport(viewport: ViewportPartial): ViewportState {
@@ -1408,6 +1430,15 @@ export class GraphEngine<
   private createRenderSnapshot(
     snapshot = this.viewSnapshot()
   ): RenderSnapshot<NodeData, EdgeData> {
+    this.displayDecision = resolveDisplayDetail(
+      this.displayDetail,
+      {
+        zoom: this.viewport.zoom,
+        visibleNodeCount: snapshot.nodes.length,
+        visibleEdgeCount: snapshot.edges.length
+      },
+      this.displayDecision
+    )
     if (
       this.renderSnapshotCache?.view === snapshot &&
       this.renderSnapshotCache.interaction === this.interaction
@@ -1418,7 +1449,8 @@ export class GraphEngine<
           viewport: this.viewport,
           snapshot: freezeRenderSnapshot({
             ...this.renderSnapshotCache.snapshot,
-            viewport: this.viewport
+            viewport: this.viewport,
+            displayDetail: this.displayDecision
           })
         }
       }
@@ -1493,6 +1525,7 @@ export class GraphEngine<
     })
 
     const renderSnapshot = freezeRenderSnapshot<NodeData, EdgeData>({
+      displayDetail: this.displayDecision,
       viewport: this.viewport,
       nodes,
       edges,

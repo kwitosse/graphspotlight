@@ -13,7 +13,10 @@ import {
 import {
   CanvasGraphRenderer,
   createViewport,
+  fitBounds,
   worldToScreen,
+  resolveVisibleLabelIds,
+  type DisplayDetailMode,
   type RenderSnapshot
 } from '@graphora/renderer'
 
@@ -54,6 +57,9 @@ interface PerformanceEvidence {
     iterations: number
     layoutSeed: number
   }
+  displayDetail: DisplayDetailMode
+  labeled: boolean
+  labelWorkload: { sourceLabels: number; drawnLabels: number }
   layoutMode: 'worker' | 'main-thread'
   workload?: {
     pickingIterations: number
@@ -70,12 +76,12 @@ declare global {
 }
 
 const startedAt = performance.now()
-const container = document.querySelector<HTMLDivElement>('#graph')
-const status = document.querySelector<HTMLSpanElement>('#status')
-const fitButton = document.querySelector<HTMLButtonElement>('#fit')
+const container = document.querySelector<HTMLDivElement>('#graph')!
+const status = document.querySelector<HTMLSpanElement>('#status')!
+const fitButton = document.querySelector<HTMLButtonElement>('#fit')!
 const selectButton = document.querySelector<HTMLButtonElement>(
   '#select-benchmark-node'
-)
+)!
 
 if (
   container === null ||
@@ -88,6 +94,8 @@ if (
 
 async function main(): Promise<void> {
   const query = new URLSearchParams(location.search)
+  const displayDetail = (query.get('detail') ?? 'off') as DisplayDetailMode
+  const labeled = query.get('labels') === 'all'
   const nodeCount = readPositiveInteger(query, 'nodes', 180)
   const density = readPositiveNumber(query, 'density', 290 / 180)
   const edgeCount = Math.round(nodeCount * density)
@@ -108,14 +116,20 @@ async function main(): Promise<void> {
     nodeCount,
     edgeCount,
     shape,
-    seed: fixtureSeed
+    seed: fixtureSeed,
+    ...(labeled ? { labelEvery: 1 } : {})
   })
+  if (labeled)
+    graph.edges.forEach((edge, index) => {
+      edge.label = `Edge ${index}`
+    })
   const fixtureGenerationMs = performance.now() - fixtureStartedAt
   const renderer = new MeasuredCanvasGraphRenderer()
   const engineStartedAt = performance.now()
   const engine = createGraphEngine({
     graph,
     renderer,
+    displayDetail: { mode: displayDetail },
     viewport: createViewport({
       width: container.clientWidth,
       height: container.clientHeight
@@ -179,6 +193,9 @@ async function main(): Promise<void> {
   const firstRenderMs = performance.now() - firstRenderStartedAt
 
   const evidence: PerformanceEvidence = {
+    displayDetail,
+    labeled,
+    labelWorkload: renderer.labelWorkload,
     fixture: {
       nodeCount: graph.nodes.length,
       edgeCount: graph.edges.length,
@@ -207,7 +224,9 @@ async function main(): Promise<void> {
   )
 
   fitButton.addEventListener('click', () => {
-    engine.fitToView({ padding: 72 })
+    engine.setViewport(
+      fitBounds(engine.getViewport(), result.bounds, { padding: 72 })
+    )
     updateStatus('Refit complete.')
   })
   selectButton.addEventListener('click', async () => {
@@ -310,6 +329,16 @@ async function runInteractionWorkload(
 }
 
 class MeasuredCanvasGraphRenderer extends CanvasGraphRenderer {
+  private workloadSnapshot?: RenderSnapshot
+  get labelWorkload(): { sourceLabels: number; drawnLabels: number } {
+    const snapshot = this.workloadSnapshot
+    return snapshot
+      ? {
+          sourceLabels: snapshot.labels.length,
+          drawnLabels: resolveVisibleLabelIds(snapshot, { mode: 'all' }).length
+        }
+      : { sourceLabels: 0, drawnLabels: 0 }
+  }
   private measuring = false
   private measuredRenderMs = 0
 
@@ -324,6 +353,7 @@ class MeasuredCanvasGraphRenderer extends CanvasGraphRenderer {
   }
 
   override render(snapshot: RenderSnapshot): void {
+    this.workloadSnapshot = snapshot
     if (!this.measuring) {
       super.render(snapshot)
       return
@@ -419,7 +449,7 @@ async function waitForNonblankCanvas(host: HTMLElement): Promise<void> {
   await afterTwoAnimationFrames()
   const canvas = host.querySelector<HTMLCanvasElement>('canvas')
   const context = canvas?.getContext('2d')
-  if (canvas === null || context === null || canvas === undefined)
+  if (canvas === null || context == null || canvas === undefined)
     throw new Error('Canvas renderer did not mount.')
 
   for (let attempt = 0; attempt < 120; attempt += 1) {

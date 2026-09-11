@@ -358,3 +358,8 @@ clear it. `placeRenderLabels(snapshot, measure, options)` exposes the same polic
 with an application metrics provider. See
 [automatic label placement](../../docs/concepts/automatic-label-placement.md)
 for defaults, fonts, candidate limits and explicit layout centers.
+
+## Display detail
+
+Use [display detail](../../docs/concepts/display-detail.md) for explicit runtime
+modes, zoom/count hysteresis and direct renderer policy decisions.

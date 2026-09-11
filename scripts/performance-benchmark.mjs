@@ -77,6 +77,8 @@ try {
         url.searchParams.set('shape', scenario.shape)
         url.searchParams.set('seed', String(options.seed))
         url.searchParams.set('layout', options.layout)
+        url.searchParams.set('detail', options.detail)
+        url.searchParams.set('labels', options.labels)
         await page.goto(url.toString(), {
           waitUntil: 'domcontentloaded',
           timeout: 120_000
@@ -105,6 +107,9 @@ try {
           fixture: samples[0].fixture,
           layoutMode: options.layout === 'main' ? 'main-thread' : 'worker',
           workload: samples[0].workload,
+          displayDetail: samples[0].displayDetail,
+          labeled: samples[0].labeled,
+          labelWorkload: samples[0].labelWorkload,
           statistics: summarizeSamples(
             samples.map((sample) => sample.measurements)
           )
@@ -139,6 +144,8 @@ function parseArguments(args) {
     seed: values.has('--seed')
       ? nonnegativeInteger(values.get('--seed'), '--seed')
       : 20260910,
+    detail: values.get('--detail') ?? 'off',
+    labels: values.get('--labels') ?? 'sparse',
     layout: values.get('--layout') === 'main' ? 'main' : 'worker'
   }
 }

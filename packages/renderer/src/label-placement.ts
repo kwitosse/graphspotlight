@@ -1,3 +1,4 @@
+import { displayDetailAllowsLabel } from './display-detail.js'
 import type { GraphId } from '@graphora/core'
 import type { RenderLabel, RenderSize, RenderSnapshot } from './contract.js'
 import {
@@ -181,6 +182,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         })
       )
     if (
+      !displayDetailAllowsLabel(snapshot, label) ||
       !label.style.visible ||
       !label.text ||
       !owner?.style.visible ||
