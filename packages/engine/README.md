@@ -325,3 +325,9 @@ endpoints. Synthetic collapsed nodes and grouped edges carry
 does not mutate the source store and does not implement nested folding,
 drilldown graph views, parent-relative editor geometry, or selection expansion
 policies.
+
+## Resource-owning extensions
+
+`installGraphExtension` installs explicit behavior/plugin objects with scoped
+activation, disable and disposal. See [scoped extensions](../../docs/concepts/extensions.md)
+for ownership, cleanup, failure handling and the runnable counter example.

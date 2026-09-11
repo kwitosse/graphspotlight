@@ -2031,3 +2031,10 @@ function createRenderLabels<NodeData, EdgeData>(
 
   return labels
 }
+
+export { installGraphExtension } from './extensions.js'
+export type {
+  GraphExtension,
+  GraphExtensionContext,
+  GraphExtensionHandle
+} from './extensions.js'

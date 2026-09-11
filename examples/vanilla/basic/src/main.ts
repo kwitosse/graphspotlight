@@ -1,4 +1,4 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine, installGraphExtension } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
 import {
   CanvasGraphRenderer,
@@ -80,6 +80,39 @@ async function main(): Promise<void> {
     lifecycleEvents.push(event.type)
     lifecycleOutput.value = lifecycleEvents.join(' → ')
   })
+
+  const counter = document.querySelector<HTMLOutputElement>('#extension-count')!
+  const toggle = document.querySelector<HTMLButtonElement>('#toggle-extension')!
+  const redraw = document.querySelector<HTMLButtonElement>('#render-graph')!
+  let count = 0
+  const extension = installGraphExtension(engine, {
+    id: 'render-counter',
+    category: 'plugin',
+    activate(context) {
+      context.onCleanup(
+        context.engine.onLifecycle('render:after', () => {
+          counter.value = String(++count)
+        })
+      )
+    },
+    dispose() {
+      counter.dataset.disposed = 'true'
+      toggle.disabled = true
+      redraw.disabled = true
+    }
+  })
+  toggle.addEventListener('click', () => {
+    if (extension.enabled) extension.disable()
+    else extension.enable()
+    toggle.textContent = extension.enabled
+      ? 'Disable counter'
+      : 'Enable counter'
+  })
+  redraw.addEventListener('click', () => engine.render())
+  document
+    .querySelector('#destroy-engine')!
+    .addEventListener('click', () => engine.destroy())
+  window.addEventListener('pagehide', () => engine.destroy(), { once: true })
 
   engine.mount(container)
   await engine.runLayout({ fitToView: { padding: 56 } })

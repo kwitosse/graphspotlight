@@ -464,3 +464,28 @@ async function readExamplePoint(
     return { x, y }
   }, nodeId)
 }
+
+test('extension toggles do not accumulate subscriptions and engine destroy disposes it', async ({
+  page
+}) => {
+  const runtimeErrors = watchRuntimeErrors(page)
+  await page.goto('/vanilla/basic/')
+  const counter = page.getByLabel('Extension render count')
+  await expect
+    .poll(async () => Number(await counter.textContent()))
+    .toBeGreaterThan(0)
+  for (let index = 0; index < 5; index++) {
+    await page.click('#toggle-extension')
+    const before = Number(await counter.textContent())
+    await page.click('#render-graph')
+    expect(Number(await counter.textContent())).toBe(before)
+    await page.click('#toggle-extension')
+    await page.click('#render-graph')
+    expect(Number(await counter.textContent())).toBe(before + 1)
+  }
+  await page.click('#destroy-engine')
+  await expect(counter).toHaveAttribute('data-disposed', 'true')
+  await expect(page.locator('#graph canvas')).toHaveCount(0)
+  await expect(page.locator('#toggle-extension')).toBeDisabled()
+  expect(runtimeErrors).toEqual([])
+})
