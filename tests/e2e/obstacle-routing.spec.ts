@@ -1,0 +1,86 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function point(page: Page) {
+  const state = await page.evaluate(() => window.__GRAPHORA_ROUTING__!)
+  const box = (await page.locator('#graph').boundingBox())!
+  return {
+    ...state,
+    click: { x: box.x + state.point.x, y: box.y + state.point.y }
+  }
+}
+async function expectRoutePaint(page: Page) {
+  const painted = await page.evaluate(() => {
+    const point = window.__GRAPHORA_ROUTING__!.point
+    const canvas = document.querySelector<HTMLCanvasElement>('#graph canvas')!
+    const ratio = canvas.width / canvas.clientWidth
+    const pixels = canvas
+      .getContext('2d')!
+      .getImageData(
+        Math.round(point.x * ratio) - 3,
+        Math.round(point.y * ratio) - 3,
+        7,
+        7
+      ).data
+    for (let index = 0; index < pixels.length; index += 4) {
+      // Base/hover blue and selected purple are the renderer's public styles.
+      if (
+        (pixels[index] < 70 &&
+          pixels[index + 1] > 60 &&
+          pixels[index + 1] < 140 &&
+          pixels[index + 2] > 180) ||
+        (pixels[index] > 80 &&
+          pixels[index] < 150 &&
+          pixels[index + 1] > 30 &&
+          pixels[index + 1] < 90 &&
+          pixels[index + 2] > 200)
+      )
+        return true
+    }
+    return false
+  })
+  expect(painted).toBe(true)
+}
+
+test('obstacle routes draw and pick consistently after blocker movement and drag', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/obstacle-routing/')
+  const status = page.locator('#status')
+  await expect(status).toHaveAttribute('data-ready', 'true')
+  await expectRoutePaint(page)
+  const before = await point(page)
+  await page.mouse.click(before.click.x, before.click.y)
+  await expect(page.locator('#selection')).toHaveText('Selected edge ab')
+  await page.getByRole('button', { name: 'Move blocker onto route' }).click()
+  await expect
+    .poll(async () => (await point(page)).sourceVersion)
+    .toBeGreaterThan(before.sourceVersion)
+  await expect(status).toHaveAttribute('data-ready', 'true')
+  const moved = await point(page)
+  expect(moved.statuses.find((edge) => edge.key === 'cd')?.status).toBe(
+    'reused'
+  )
+  expect(moved.statuses.find((edge) => edge.key === 'ab')?.status).toBe(
+    'routed'
+  )
+  await expectRoutePaint(page)
+  await page.mouse.click(moved.click.x, moved.click.y)
+  await expect(page.locator('#selection')).toHaveText('Selected edge ab')
+  const bounds = (await page.locator('#graph').boundingBox())!
+  await page.mouse.move(bounds.x + moved.blocker.x, bounds.y + moved.blocker.y)
+  await page.mouse.down()
+  await page.mouse.move(
+    bounds.x + moved.blocker.x + 45,
+    bounds.y + moved.blocker.y + 60,
+    { steps: 5 }
+  )
+  await page.mouse.up()
+  await expect(status).toHaveAttribute('data-ready', 'true')
+  await expect
+    .poll(async () => (await point(page)).sourceVersion)
+    .toBeGreaterThan(moved.sourceVersion)
+  await expectRoutePaint(page)
+  expect(errors).toEqual([])
+})

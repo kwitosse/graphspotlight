@@ -402,6 +402,28 @@
         "interaction": true
       },
       "guidePath": "/docs/getting-started/react.html"
+    },
+    {
+      "id": "vanilla-obstacle-routing",
+      "title": "Obstacle-aware Routing",
+      "section": "vanilla",
+      "description": "Measured obstacle detours, parallel lanes, loops and selective rerouting after dragging.",
+      "features": [
+        "canvas-renderer",
+        "obstacle-routing",
+        "measured-layout",
+        "node-dragging",
+        "selection"
+      ],
+      "path": "examples/vanilla/obstacle-routing",
+      "sourcePath": "examples/vanilla/obstacle-routing/src/main.ts",
+      "previewPath": "../vanilla/obstacle-routing/index.html",
+      "buildScript": "examples:build:obstacle-routing",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/layouts.html"
     }
   ]
 }

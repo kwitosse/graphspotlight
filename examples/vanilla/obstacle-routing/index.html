@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Obstacle Routing</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Obstacle-aware connections</h1>
+        <p>
+          Drag a node, or move the blocker onto a route. Valid unrelated routes
+          are retained.
+        </p>
+        <button id="move">Move blocker onto route</button
+        ><button id="reset">Reset positions</button
+        ><button id="cancel">Cancel routing</button
+        ><output id="status" role="status">Routing…</output>
+      </header>
+      <div id="graph" aria-label="Graph with obstacle-aware connections"></div>
+      <p id="selection" role="status">
+        Select a connection to inspect its exact edge ID.
+      </p>
+    </main>
+  </body>
+</html>

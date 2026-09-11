@@ -210,3 +210,13 @@ layout instance may be shared across multiple engine lifecycles.
 Worker requests preserve the optional `LayoutRunContext`, and browser responses
 validate and freeze geometry provenance plus the reserved route/label result
 schema. All boundary values must remain structured-clone-safe plain data.
+
+## Obstacle-aware orthogonal routing
+
+`createObstacleRouter(options)` / `ObstacleRouter` implements a cancellable,
+measured, route-only layout stage. Set complete geometry and explicitly request
+edge route output when running it through the engine. `getDiagnostics()` reports
+per-edge success/reuse/fallback and bounded work. `cancel()` aborts active work;
+`dispose()` also releases cached paths. Direct `run` contexts accept an optional
+AbortSignal. See [the concept and example](../../docs/concepts/obstacle-routing.md)
+for defaults, selective rerouting after drag, parallel lanes, loops and limits.

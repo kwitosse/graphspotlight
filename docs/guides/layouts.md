@@ -119,3 +119,11 @@ that may be shared.
 
 See the [layouts API](../api/reference/modules/_graphora_layouts.html),
 especially `GraphLayout`, the built-in option types, and `applyNoOverlap`.
+
+## Route around measured obstacles
+
+After placing nodes, use [obstacle-aware routing](../concepts/obstacle-routing.md)
+to produce orthogonal connections without moving the graph. The
+[routing example](../../vanilla/obstacle-routing/index.html) demonstrates detours,
+parallel lanes, loops and reuse of valid paths after dragging. Inspect per-edge
+diagnostics: impossible or budget-limited routes retain the renderer fallback.

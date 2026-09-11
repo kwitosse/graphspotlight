@@ -212,6 +212,23 @@
       "sourcePath": "examples/vanilla/first-graph/src/main.ts",
       "previewPath": "../vanilla/first-graph/index.html",
       "buildScript": "examples:build:vanilla-first-graph"
+    },
+    {
+      "id": "vanilla-obstacle-routing",
+      "title": "Obstacle-aware Routing",
+      "section": "vanilla",
+      "description": "Measured obstacle detours, parallel lanes, loops and selective rerouting after dragging.",
+      "features": [
+        "canvas-renderer",
+        "obstacle-routing",
+        "measured-layout",
+        "node-dragging",
+        "selection"
+      ],
+      "path": "examples/vanilla/obstacle-routing",
+      "sourcePath": "examples/vanilla/obstacle-routing/src/main.ts",
+      "previewPath": "../vanilla/obstacle-routing/index.html",
+      "buildScript": "examples:build:obstacle-routing"
     }
   ]
 }

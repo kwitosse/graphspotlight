@@ -1,0 +1,39 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #172033;
+  background: #f8fafc;
+  font:
+    16px system-ui,
+    sans-serif;
+}
+header,
+#selection {
+  padding: 12px 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+header p {
+  margin: 8px 0;
+}
+button {
+  margin: 4px;
+  padding: 8px 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  cursor: pointer;
+}
+output {
+  display: block;
+  margin-top: 8px;
+}
+#graph {
+  height: 560px;
+  touch-action: none;
+}

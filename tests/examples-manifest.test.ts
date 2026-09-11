@@ -57,6 +57,7 @@ const allowedFeatures = new Set([
   'measured-layout',
   'measured-no-overlap',
   'no-overlap',
+  'obstacle-routing',
   'node-dragging',
   'performance-smoke',
   'react-wrapper',

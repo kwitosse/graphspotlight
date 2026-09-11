@@ -131,3 +131,11 @@ export type {
   ComponentPackingResult,
   PackedComponent
 } from './component-packing.js'
+
+export { ObstacleRouter, createObstacleRouter } from './obstacle-router.js'
+export type {
+  ObstacleRouterOptions,
+  ObstacleRoutingContext,
+  ObstacleEdgeDiagnostic,
+  ObstacleRoutingDiagnostics
+} from './obstacle-router.js'
