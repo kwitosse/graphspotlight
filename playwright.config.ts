@@ -24,7 +24,9 @@ export default defineConfig({
     ? undefined
     : {
         command: [
-          'pnpm site:build',
+          ...(process.env.GRAPHORA_SKIP_BUILD === '1'
+            ? []
+            : ['pnpm site:build']),
           `pnpm exec vite preview --outDir dist/site --host 127.0.0.1 --port ${String(port)} --strictPort`
         ].join(' && '),
         url: `http://127.0.0.1:${port}/docs/`,

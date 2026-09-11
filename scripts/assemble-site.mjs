@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
@@ -8,7 +9,12 @@ const output = path.join(root, 'dist/site')
 const docsSource = path.join(root, 'docs')
 const docsBuild = path.join(root, 'dist/docs')
 const examplesBuild = path.join(root, 'dist/examples')
-const revision = process.env.GRAPHORA_REVISION ?? 'local'
+const revision =
+  process.env.GRAPHORA_REVISION ??
+  execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: root,
+    encoding: 'utf8'
+  }).trim()
 
 if (!/^(local|[a-f0-9]{40})$/.test(revision)) {
   throw new Error('GRAPHORA_REVISION must be local or a full Git commit SHA.')

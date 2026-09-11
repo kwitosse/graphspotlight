@@ -43,6 +43,10 @@ application using these packages.
 | `pnpm test:e2e`      | Run browser checks against the complete site    |
 | `pnpm release:check` | Run the full local release gate                 |
 
+The full release gate also requires Python **3.10+**, Bash and a Unix environment
+(Linux, macOS or WSL) for the deployment receiver tests and archive rehearsal.
+Install Chromium first with `pnpm exec playwright install --with-deps chromium`.
+
 See [deployment](deploy/README.md) for hosting and rollback. Running a build or
 release check does not publish npm packages.
 
