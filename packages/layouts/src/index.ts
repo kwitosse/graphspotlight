@@ -72,12 +72,22 @@ export type {
 } from './hierarchical.js'
 
 export {
+  DEFAULT_MEASURED_NO_OVERLAP_ITERATIONS,
+  DEFAULT_MEASURED_NO_OVERLAP_PAIR_CHECKS_PER_NODE,
   DEFAULT_NO_OVERLAP_ITERATIONS,
   DEFAULT_NO_OVERLAP_MINIMUM_DISTANCE,
+  MINIMUM_MEASURED_NO_OVERLAP_PAIR_CHECKS,
+  applyMeasuredNoOverlap,
   applyNoOverlap
 } from './no-overlap.js'
 
-export type { NoOverlapOptions } from './no-overlap.js'
+export type {
+  MeasuredNoOverlapDiagnostics,
+  MeasuredNoOverlapOptions,
+  MeasuredNoOverlapResult,
+  MeasuredNoOverlapStatus,
+  NoOverlapOptions
+} from './no-overlap.js'
 
 export { WorkerLayout, createWorkerLayout } from './worker.js'
 

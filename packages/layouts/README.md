@@ -14,6 +14,7 @@ depend on renderer, interaction, or React packages.
 ```ts
 import { createGraphStore } from '@graphora/core'
 import {
+  applyMeasuredNoOverlap,
   applyNoOverlap,
   createCircularLayout,
   createForceLayout,
@@ -70,6 +71,11 @@ const measuredDependencyResult = dependencyLayout.run(store.snapshot(), {
   geometry
 })
 
+const separated = applyMeasuredNoOverlap(store.snapshot(), gridResult, geometry)
+if (separated.diagnostics.status !== 'separated') {
+  console.warn(separated.diagnostics)
+}
+
 const workerLayout = createWorkerLayout({
   name: 'remote-layout',
   transport: {
@@ -125,6 +131,25 @@ surface is intentionally small:
 It can run after circular, force, grid, or future layouts. It separates node
 positions by a minimum distance and returns a new frozen result without mutating
 the input result or graph data.
+
+`applyMeasuredNoOverlap(snapshot, candidate, geometry, options)` is the
+rectangle-aware follow-up. It requires one candidate position per active node,
+preserves candidate order, treats missing optional measurements as zero-area
+points, and separates positive-area padded body rectangles. Touching boundaries
+are accepted. Candidate and computed bounds must remain finite and consistent;
+geometry view provenance must match an optional structural snapshot view. The
+returned `result` has complete padded bounds and geometry provenance;
+`diagnostics` reports `separated`, `residual-overlap`, or
+`work-limit` plus iterations, pair checks, moves, and the exact residual count
+when verification completed. The default sweep is bounded by 128 iterations and
+the larger of 4,096 or 128 pair checks per node. Dense candidates can still be
+quadratic inside that explicit total budget. Candidate route or label updates
+are rejected because the pass would make them stale.
+
+Run `pnpm measured-no-overlap:diagnostic -- --nodes 2000` to record elapsed
+time and deterministic work counts. The timing is diagnostic only and is not a
+CI threshold. Component packing, fixed-node constraints, route updates, and
+label placement remain separate follow-ups.
 
 The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
 dependency graphs and DAGs. It returns node positions only; edge routing,

@@ -2,6 +2,7 @@ import type { GraphBounds, Point } from '@graphora/core'
 
 import type {
   LayoutGeometryProvenance,
+  LayoutNodeGeometry,
   LayoutNodePosition,
   LayoutResult
 } from './types.js'
@@ -22,6 +23,49 @@ export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
     minY = Math.min(minY, point.y)
     maxX = Math.max(maxX, point.x)
     maxY = Math.max(maxY, point.y)
+  }
+
+  return Object.freeze({
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY
+  })
+}
+
+export function boundsFromGeometryBoxes(
+  nodes: readonly {
+    readonly position: Point
+    readonly size: LayoutNodeGeometry['size']
+    readonly padding: LayoutNodeGeometry['padding']
+  }[]
+): GraphBounds | null {
+  if (nodes.length === 0) return null
+
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+
+  for (const node of nodes) {
+    minX = Math.min(
+      minX,
+      node.position.x - node.size.width / 2 - node.padding.left
+    )
+    minY = Math.min(
+      minY,
+      node.position.y - node.size.height / 2 - node.padding.top
+    )
+    maxX = Math.max(
+      maxX,
+      node.position.x + node.size.width / 2 + node.padding.right
+    )
+    maxY = Math.max(
+      maxY,
+      node.position.y + node.size.height / 2 + node.padding.bottom
+    )
   }
 
   return Object.freeze({

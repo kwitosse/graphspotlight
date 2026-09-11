@@ -10,6 +10,7 @@ import type {
   LayoutResult
 } from './types.js'
 import {
+  boundsFromGeometryBoxes,
   boundsFromPoints,
   freezeLayoutResult,
   validateFiniteNumber,
@@ -209,51 +210,6 @@ function resolveNodeGeometry<NodeData, EdgeData>(
     resolved.set(node.key, node)
   }
   return resolved
-}
-
-function boundsFromGeometryBoxes(
-  nodes: readonly {
-    readonly position: Point
-    readonly size: { readonly width: number; readonly height: number }
-    readonly padding: {
-      readonly top: number
-      readonly right: number
-      readonly bottom: number
-      readonly left: number
-    }
-  }[]
-): LayoutResult['bounds'] {
-  if (nodes.length === 0) return null
-  let minX = Number.POSITIVE_INFINITY
-  let minY = Number.POSITIVE_INFINITY
-  let maxX = Number.NEGATIVE_INFINITY
-  let maxY = Number.NEGATIVE_INFINITY
-  for (const node of nodes) {
-    minX = Math.min(
-      minX,
-      node.position.x - node.size.width / 2 - node.padding.left
-    )
-    minY = Math.min(
-      minY,
-      node.position.y - node.size.height / 2 - node.padding.top
-    )
-    maxX = Math.max(
-      maxX,
-      node.position.x + node.size.width / 2 + node.padding.right
-    )
-    maxY = Math.max(
-      maxY,
-      node.position.y + node.size.height / 2 + node.padding.bottom
-    )
-  }
-  return Object.freeze({
-    minX,
-    minY,
-    maxX,
-    maxY,
-    width: maxX - minX,
-    height: maxY - minY
-  })
 }
 
 export function createHierarchicalLayout<

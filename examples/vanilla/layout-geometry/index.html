@@ -12,7 +12,11 @@
           <p class="eyebrow">Size-aware Dagre</p>
           <h1>Measured service topology</h1>
         </div>
-        <output id="layout-status" aria-live="polite">Running layout…</output>
+        <div class="controls">
+          <button id="crowd-nodes" type="button">Crowd nodes</button>
+          <button id="separate-nodes" type="button">Separate rectangles</button>
+          <output id="layout-status" aria-live="polite">Running layout…</output>
+        </div>
       </header>
       <div id="graph" aria-label="Mixed-size service dependency graph"></div>
     </main>

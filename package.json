@@ -33,6 +33,7 @@
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint .",
+    "measured-no-overlap:diagnostic": "pnpm build && node scripts/measured-no-overlap-diagnostic.mjs",
     "perf:manual": "pnpm build && pnpm examples:build:performance-medium && node scripts/performance-benchmark.mjs",
     "perf:smoke": "pnpm perf:manual -- --nodes 1000 --density 1.8 --runs 1",
     "release:check": "pnpm build && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm examples:build && pnpm test:e2e",

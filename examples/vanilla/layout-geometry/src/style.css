@@ -44,6 +44,27 @@ h1 {
   font-size: 13px;
 }
 
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+button {
+  padding: 8px 12px;
+  border: 1px solid #a7b3a8;
+  border-radius: 7px;
+  color: #172033;
+  background: #fff;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  border-color: #0f766e;
+  outline: none;
+}
+
 #graph {
   min-height: 520px;
 }
@@ -53,5 +74,10 @@ h1 {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .controls {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 }

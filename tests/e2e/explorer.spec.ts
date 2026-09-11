@@ -198,10 +198,32 @@ test('dragged nodes and camera survive filtering until an explicit reset', async
   await page.mouse.down()
   await page.mouse.move(moved.x, moved.y, { steps: 4 })
   await page.mouse.up()
+  const storefrontBodyIsAtMovedPoint = () =>
+    canvas.evaluate((element: HTMLCanvasElement, point) => {
+      const bounds = element.getBoundingClientRect()
+      const pixel = element
+        .getContext('2d')!
+        .getImageData(
+          Math.round((point.x - bounds.left) * (element.width / bounds.width)),
+          Math.round((point.y - bounds.top) * (element.height / bounds.height)),
+          1,
+          1
+        ).data
+      return pixel[0] === 12 && pixel[1] === 12 && pixel[2] === 9
+    }, moved)
+
   await page.getByRole('checkbox', { name: 'Client', exact: true }).uncheck()
   await expect(page.getByLabel('Zoom level')).toHaveText(zoomText!)
+  await expect(page.locator('.canvas-footer')).toContainText(
+    '11 components · 18 connections'
+  )
+  await expect.poll(storefrontBodyIsAtMovedPoint).toBe(false)
   await page.getByRole('checkbox', { name: 'Client', exact: true }).check()
   await expect(page.getByLabel('Zoom level')).toHaveText(zoomText!)
+  await expect(page.locator('.canvas-footer')).toContainText(
+    '12 components · 19 connections'
+  )
+  await expect.poll(storefrontBodyIsAtMovedPoint).toBe(true)
 
   await page.mouse.click(moved.x, moved.y)
   await expect(

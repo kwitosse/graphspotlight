@@ -54,6 +54,7 @@ const allowedFeatures = new Set([
   'labels',
   'lifecycle-events',
   'measured-layout',
+  'measured-no-overlap',
   'no-overlap',
   'node-dragging',
   'performance-smoke',

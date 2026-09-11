@@ -61,11 +61,12 @@
       "id": "vanilla-layout-geometry",
       "title": "Measured Layout Geometry",
       "section": "vanilla",
-      "description": "Runs Dagre with the rendered base size of mixed-radius Canvas nodes and verifies their padded boxes stay separate.",
+      "description": "Runs Dagre with mixed-radius Canvas nodes, then demonstrates user-triggered measured rectangle separation.",
       "features": [
         "canvas-renderer",
         "hierarchical-layout",
         "measured-layout",
+        "measured-no-overlap",
         "fit-to-view",
         "style-attributes"
       ],

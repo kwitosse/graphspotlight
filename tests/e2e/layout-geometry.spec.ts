@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test'
 
+interface FillBounds {
+  readonly minX: number
+  readonly minY: number
+  readonly maxX: number
+  readonly maxY: number
+  readonly count: number
+}
+
 test('measured Dagre boxes stay separate in the Canvas example', async ({
   page
 }) => {
@@ -20,47 +28,7 @@ test('measured Dagre boxes stay separate in the Canvas example', async ({
     'data-ready',
     'true'
   )
-  const fills = await canvas.evaluate((element) => {
-    const canvas = element as HTMLCanvasElement
-    const context = canvas.getContext('2d')!
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
-    const targets = {
-      gateway: [15, 118, 110],
-      identity: [37, 99, 235],
-      payments: [124, 58, 237],
-      audit: [217, 119, 6]
-    } as const
-    const result: Record<
-      string,
-      { minX: number; minY: number; maxX: number; maxY: number; count: number }
-    > = {}
-    for (const [name, color] of Object.entries(targets)) {
-      let minX = canvas.width
-      let minY = canvas.height
-      let maxX = -1
-      let maxY = -1
-      let count = 0
-      for (let y = 0; y < canvas.height; y += 1) {
-        for (let x = 0; x < canvas.width; x += 1) {
-          const offset = (y * canvas.width + x) * 4
-          if (
-            Math.abs(pixels[offset] - color[0]) <= 2 &&
-            Math.abs(pixels[offset + 1] - color[1]) <= 2 &&
-            Math.abs(pixels[offset + 2] - color[2]) <= 2 &&
-            pixels[offset + 3] > 240
-          ) {
-            minX = Math.min(minX, x)
-            minY = Math.min(minY, y)
-            maxX = Math.max(maxX, x)
-            maxY = Math.max(maxY, y)
-            count += 1
-          }
-        }
-      }
-      result[name] = { minX, minY, maxX, maxY, count }
-    }
-    return result
-  })
+  const fills = await canvas.evaluate(readFillBounds)
 
   for (const bounds of Object.values(fills)) {
     expect(bounds.count).toBeGreaterThan(100)
@@ -81,5 +49,92 @@ test('measured Dagre boxes stay separate in the Canvas example', async ({
       expect(separated).toBe(true)
     }
   }
+
+  const initialPixels = await canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL()
+  )
+  await page.getByRole('button', { name: 'Crowd nodes' }).click()
+  await expect(page.locator('#layout-status')).toHaveAttribute(
+    'data-state',
+    'crowded'
+  )
+  await expect(page.locator('#layout-status')).toHaveText(
+    'Measured boxes: 4 · overlaps: 6'
+  )
+  await expect
+    .poll(() =>
+      canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
+    )
+    .not.toBe(initialPixels)
+  const crowdedPixels = await canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL()
+  )
+
+  await page.getByRole('button', { name: 'Separate rectangles' }).click()
+  await expect(page.locator('#layout-status')).toHaveAttribute(
+    'data-state',
+    'separated'
+  )
+  await expect(page.locator('#layout-status')).toHaveText(
+    'Measured boxes: 4 · overlaps: 0'
+  )
+  await expect
+    .poll(() =>
+      canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
+    )
+    .not.toBe(crowdedPixels)
+
+  const separatedFills = await canvas.evaluate(readFillBounds)
+  for (const bounds of Object.values(separatedFills)) {
+    expect(bounds.count).toBeGreaterThan(100)
+  }
+  const separatedBoxes = Object.values(separatedFills)
+  for (let first = 0; first < separatedBoxes.length; first += 1) {
+    for (let second = first + 1; second < separatedBoxes.length; second += 1) {
+      const a = separatedBoxes[first]
+      const b = separatedBoxes[second]
+      expect(
+        a.maxX < b.minX || b.maxX < a.minX || a.maxY < b.minY || b.maxY < a.minY
+      ).toBe(true)
+    }
+  }
   expect(errors).toEqual([])
 })
+
+function readFillBounds(canvas: HTMLCanvasElement): Record<string, FillBounds> {
+  const context = canvas.getContext('2d')!
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+  const targets = {
+    gateway: [15, 118, 110],
+    identity: [37, 99, 235],
+    payments: [124, 58, 237],
+    audit: [217, 119, 6]
+  } as const
+  const result: Record<string, FillBounds> = {}
+  for (const [name, color] of Object.entries(targets)) {
+    let minX = canvas.width
+    let minY = canvas.height
+    let maxX = -1
+    let maxY = -1
+    let count = 0
+    for (let y = 0; y < canvas.height; y += 1) {
+      for (let x = 0; x < canvas.width; x += 1) {
+        const offset = (y * canvas.width + x) * 4
+        if (
+          Math.abs(pixels[offset] - color[0]) <= 2 &&
+          Math.abs(pixels[offset + 1] - color[1]) <= 2 &&
+          Math.abs(pixels[offset + 2] - color[2]) <= 2 &&
+          pixels[offset + 3] > 240
+        ) {
+          minX = Math.min(minX, x)
+          minY = Math.min(minY, y)
+          maxX = Math.max(maxX, x)
+          maxY = Math.max(maxY, y)
+          count += 1
+        }
+      }
+    }
+    result[name] = { minX, minY, maxX, maxY, count }
+  }
+  return result
+}
