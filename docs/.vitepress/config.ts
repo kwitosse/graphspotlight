@@ -73,6 +73,7 @@ export default defineConfig({
           { text: 'Choose a layout', link: '/guides/layouts.html' },
           { text: 'Style nodes and edges', link: '/guides/styling.html' },
           { text: 'Add interactions', link: '/guides/interactions.html' },
+          { text: 'Explore dependencies', link: '/guides/analytics.html' },
           {
             text: 'Dependency explorer',
             link: '/guides/dependency-explorer.html'

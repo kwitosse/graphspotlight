@@ -1,0 +1,163 @@
+import {
+  getTraversalPath,
+  traverseNeighborhood,
+  type NeighborhoodTraversalOptions,
+  type TraversalLimitReason
+} from '@graphora/analytics'
+import { type GraphBatchOperation } from '@graphora/core'
+import { createGraphEngine } from '@graphora/engine'
+import {
+  CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport,
+  fitBounds
+} from '@graphora/renderer'
+import './style.css'
+
+function required<T extends Element>(selector: string): T {
+  const element = document.querySelector<T>(selector)
+  if (element === null)
+    throw new Error(`Missing traversal element: ${selector}`)
+  return element
+}
+const container = required<HTMLDivElement>('#graph')
+const form = required<HTMLFormElement>('#controls')
+const root = required<HTMLSelectElement>('#root')
+const direction = required<HTMLSelectElement>('#direction')
+const depth = required<HTMLInputElement>('#depth')
+const budget = required<HTMLInputElement>('#budget')
+const status = required<HTMLOutputElement>('#status')
+const rows = required<HTMLTableSectionElement>('#visits')
+
+const engine = createGraphEngine({
+  graph: {
+    nodes: [
+      { id: 'client', label: 'Client', position: { x: -290, y: 0 } },
+      { id: 'api', label: 'API', position: { x: -150, y: 0 } },
+      { id: 'worker', label: 'Worker', position: { x: -10, y: -70 } },
+      { id: 'cache', label: 'Cache', position: { x: -10, y: 90 } },
+      { id: 'db', label: 'Database', position: { x: 130, y: -70 } },
+      { id: 'archive', label: 'Archive', position: { x: 270, y: -70 } },
+      { id: 'isolated', label: 'Isolated', position: { x: 270, y: 100 } }
+    ],
+    edges: [
+      { id: 'api-worker', source: 'api', target: 'worker' },
+      { id: 'api-cache', source: 'api', target: 'cache' },
+      { id: 'worker-db', source: 'worker', target: 'db' },
+      { id: 'db-archive', source: 'db', target: 'archive' },
+      { id: 'cache-api', source: 'cache', target: 'api' },
+      { id: 'client-api', source: 'client', target: 'api' },
+      { id: 'cache-db', source: 'cache', target: 'db', directed: false },
+      { id: 'retry', source: 'api', target: 'worker' }
+    ]
+  },
+  renderer: new CanvasGraphRenderer(),
+  viewport: createViewport({
+    width: container.clientWidth,
+    height: container.clientHeight
+  }),
+  theme: {
+    backgroundColor: '#f8fafc',
+    node: { radius: 19, stroke: '#ffffff', strokeWidth: 2 },
+    edge: { strokeWidth: 1 },
+    label: { fontSize: 12 }
+  }
+})
+engine.mount(container)
+
+const reasons: Record<TraversalLimitReason, string> = {
+  depth: 'maximum hop distance reached',
+  nodes: 'maximum service count reached',
+  edges: 'inspection budget reached; further reachability was not checked'
+}
+
+function explore(): void {
+  const source = engine.store.snapshot()
+  const result = traverseNeighborhood(source, root.value, {
+    direction: direction.value as NeighborhoodTraversalOptions['direction'],
+    maxDepth: depth.valueAsNumber,
+    maxNodes: budget.valueAsNumber
+  })
+  const reached = new Set(result.visits.map((visit) => String(visit.nodeId)))
+  const treeEdges = new Set(
+    result.visits.flatMap((visit) =>
+      visit.parentEdgeId === null ? [] : [String(visit.parentEdgeId)]
+    )
+  )
+  const operations: GraphBatchOperation[] = [
+    ...source.nodes.map((node): GraphBatchOperation => ({
+      type: 'update-node-attributes',
+      id: node.id,
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          fill:
+            node.id === result.rootId
+              ? '#2563eb'
+              : reached.has(node.key)
+                ? '#d97706'
+                : '#cbd5e1'
+        }
+      }
+    })),
+    ...source.edges.map((edge): GraphBatchOperation => ({
+      type: 'update-edge-attributes',
+      id: edge.id,
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          stroke: treeEdges.has(edge.key) ? '#2563eb' : '#cbd5e1',
+          strokeWidth: treeEdges.has(edge.key) ? 3 : 1
+        }
+      }
+    }))
+  ]
+  engine.store.applyBatch(operations)
+  status.value = `${result.visits.length} ${result.visits.length === 1 ? 'service' : 'services'} reached. ${result.truncated ? `Limited result: ${result.limitReasons.map((reason) => reasons[reason]).join('; ')}.` : 'Complete reachable neighborhood.'}`
+  rows.replaceChildren(
+    ...result.visits.map((visit) => {
+      const row = document.createElement('tr')
+      row.dataset.nodeId = String(visit.nodeId)
+      const node = document.createElement('td')
+      node.textContent =
+        source.nodes.find((item) => item.id === visit.nodeId)?.label ??
+        String(visit.nodeId)
+      const distance = document.createElement('td')
+      distance.textContent = String(visit.depth)
+      const route = document.createElement('td')
+      const path = getTraversalPath(result, visit.nodeId)!
+      route.textContent = path.nodeIds.join(' → ')
+      const edges = document.createElement('small')
+      edges.textContent = path.edgeIds.length
+        ? `via ${path.edgeIds.join(', ')}`
+        : 'Starting service'
+      route.append(edges)
+      row.append(node, distance, route)
+      return row
+    })
+  )
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault()
+  explore()
+})
+const resize = (): void => {
+  engine.resize({
+    width: container.clientWidth,
+    height: container.clientHeight
+  })
+  engine.setViewport(
+    fitBounds(engine.getViewport(), engine.store.getBounds(), { padding: 52 })
+  )
+}
+const observer = new ResizeObserver(resize)
+observer.observe(container)
+resize()
+explore()
+window.addEventListener(
+  'pagehide',
+  () => {
+    observer.disconnect()
+    engine.destroy()
+  },
+  { once: true }
+)

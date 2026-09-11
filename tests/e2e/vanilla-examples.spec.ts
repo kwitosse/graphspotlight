@@ -73,7 +73,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-node-shapes',
       'vanilla-batch-mutations',
       'vanilla-first-graph',
-      'vanilla-obstacle-routing'
+      'vanilla-obstacle-routing',
+      'vanilla-bounded-traversal'
     ])
   })
 

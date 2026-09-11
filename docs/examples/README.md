@@ -5,6 +5,9 @@ Runnable examples live under `graph-library/examples/` and use public
 
 ## Vanilla Examples
 
+- `examples/vanilla/bounded-traversal/`: bounded dependency/dependent exploration,
+  exact traversal paths, partial-result explanations and Canvas highlights.
+
 - `examples/vanilla/basic/`: engine-first Canvas renderer setup with positioned
   nodes and edges.
 - `examples/vanilla/force-layout/`: force layout execution and viewport fit.

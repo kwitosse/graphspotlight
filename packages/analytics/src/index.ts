@@ -290,3 +290,12 @@ function buildPath(
 
   return path.reverse()
 }
+
+export { traverseNeighborhood, getTraversalPath } from './neighborhood.js'
+export type {
+  NeighborhoodTraversalOptions,
+  NeighborhoodTraversalResult,
+  NeighborhoodVisit,
+  TraversalLimitReason,
+  TraversalPath
+} from './neighborhood.js'

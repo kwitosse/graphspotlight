@@ -13,7 +13,7 @@
     "docs:build": "vitepress build docs",
     "docs:dev": "vitepress dev docs",
     "docs:preview": "vitepress preview docs",
-    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:data-roundtrip && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:obstacle-routing && pnpm examples:build:layout-geometry && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:composable-filters && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:batch-mutations && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:explorer && pnpm examples:build:node-shapes && pnpm examples:build:gallery && pnpm examples:build:vanilla-first-graph && pnpm examples:build:react-first-graph",
+    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:data-roundtrip && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:obstacle-routing && pnpm examples:build:layout-geometry && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:composable-filters && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:batch-mutations && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:explorer && pnpm examples:build:node-shapes && pnpm examples:build:gallery && pnpm examples:build:vanilla-first-graph && pnpm examples:build:react-first-graph && pnpm examples:build:bounded-traversal",
     "examples:build:basic": "vite build examples/vanilla/basic --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/basic --emptyOutDir --base ./",
     "examples:build:batch-mutations": "vite build examples/vanilla/batch-mutations --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/batch-mutations --emptyOutDir --base ./",
     "examples:build:data-roundtrip": "vite build examples/vanilla/data-roundtrip --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/data-roundtrip --emptyOutDir --base ./",
@@ -44,14 +44,15 @@
     "test:deploy": "python3 -m unittest discover -s deploy -p 'test_*.py'",
     "site:archive": "python3 deploy/package_site.py",
     "test:e2e:headed": "playwright test --headed",
-    "typecheck": "tsc -b --pretty false && tsc -p examples/react/explorer/tsconfig.json && tsc -p examples/shared/tsconfig.json && tsc -p examples/vanilla/first-graph/tsconfig.json && tsc -p examples/react/first-graph/tsconfig.json && tsc -p examples/vanilla/obstacle-routing/tsconfig.json",
+    "typecheck": "tsc -b --pretty false && tsc -p examples/react/explorer/tsconfig.json && tsc -p examples/shared/tsconfig.json && tsc -p examples/vanilla/first-graph/tsconfig.json && tsc -p examples/react/first-graph/tsconfig.json && tsc -p examples/vanilla/obstacle-routing/tsconfig.json && tsc -p examples/vanilla/bounded-traversal/tsconfig.json",
     "site:build": "pnpm examples:build && pnpm docs:build && node scripts/assemble-site.mjs && pnpm site:check",
     "site:check": "node scripts/check-site.mjs",
     "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./",
     "examples:build:node-shapes": "vite build examples/vanilla/node-shapes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/node-shapes --emptyOutDir --base ./",
     "examples:build:vanilla-first-graph": "vite build examples/vanilla/first-graph --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/first-graph --emptyOutDir --base ./",
     "examples:build:react-first-graph": "vite build examples/react/first-graph --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/first-graph --emptyOutDir --base ./",
-    "examples:build:obstacle-routing": "vite build examples/vanilla/obstacle-routing --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/obstacle-routing --emptyOutDir --base ./"
+    "examples:build:obstacle-routing": "vite build examples/vanilla/obstacle-routing --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/obstacle-routing --emptyOutDir --base ./",
+    "examples:build:bounded-traversal": "vite build examples/vanilla/bounded-traversal --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/bounded-traversal --emptyOutDir --base ./"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

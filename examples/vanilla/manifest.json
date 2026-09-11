@@ -229,6 +229,22 @@
       "sourcePath": "examples/vanilla/obstacle-routing/src/main.ts",
       "previewPath": "../vanilla/obstacle-routing/index.html",
       "buildScript": "examples:build:obstacle-routing"
+    },
+    {
+      "id": "vanilla-bounded-traversal",
+      "title": "Bounded Dependency Exploration",
+      "section": "vanilla",
+      "description": "Explore incoming or outgoing dependencies with hop and result limits, exact traversal paths and visible partial-result explanations.",
+      "features": [
+        "bounded-traversal",
+        "canvas-renderer",
+        "directed-graph",
+        "style-attributes"
+      ],
+      "path": "examples/vanilla/bounded-traversal",
+      "sourcePath": "examples/vanilla/bounded-traversal/src/main.ts",
+      "previewPath": "../vanilla/bounded-traversal/index.html",
+      "buildScript": "examples:build:bounded-traversal"
     }
   ]
 }
