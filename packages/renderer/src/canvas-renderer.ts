@@ -1,3 +1,9 @@
+import {
+  labelPriority,
+  placeLabelsWithGeometry,
+  type LabelPlacementOptions,
+  type LabelPlacementReport
+} from './label-placement.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import {
   createSpatialScene,
@@ -44,6 +50,7 @@ export class CanvasGraphRenderer<
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly scene: SpatialScene
   } | null = null
+  private labelPlacements: LabelPlacementReport | null = null
   private destroyed = false
 
   constructor(options: CanvasGraphRendererOptions = {}) {
@@ -89,6 +96,7 @@ export class CanvasGraphRenderer<
     this.context = null
     this.lastSnapshot = null
     this.cachedScene = null
+    this.labelPlacements = null
   }
 
   destroy(): void {
@@ -105,6 +113,7 @@ export class CanvasGraphRenderer<
     this.assertActive()
     validateSize(size)
 
+    this.labelPlacements = null
     this.size = { width: size.width, height: size.height }
     this.applyCanvasSize()
   }
@@ -112,6 +121,7 @@ export class CanvasGraphRenderer<
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
     this.assertActive()
     this.lastSnapshot = snapshot
+    this.labelPlacements = null
 
     if (this.context === null || this.canvas === null) {
       return
@@ -122,48 +132,96 @@ export class CanvasGraphRenderer<
     const height = snapshot.viewport.height
 
     context.save()
-    context.setTransform(
-      this.effectivePixelRatio(),
-      0,
-      0,
-      this.effectivePixelRatio(),
-      0,
-      0
-    )
-    context.clearRect(0, 0, width, height)
-    context.globalAlpha = 1
-    context.fillStyle = snapshot.theme.backgroundColor
-    context.fillRect(0, 0, width, height)
+    try {
+      context.setTransform(
+        this.effectivePixelRatio(),
+        0,
+        0,
+        this.effectivePixelRatio(),
+        0,
+        0
+      )
+      context.clearRect(0, 0, width, height)
+      context.globalAlpha = 1
+      context.fillStyle = snapshot.theme.backgroundColor
+      context.fillRect(0, 0, width, height)
 
-    const scene = this.spatialScene(snapshot)
-    const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
-    snapshot.edges.forEach((edge, index) => {
-      if (
-        scene === null ||
-        inViewport(scene.edgeBounds[index], width, height)
-      ) {
-        this.drawEdge(context, edge, geometries.get(edge.key))
+      const scene = this.spatialScene(snapshot)
+      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+      snapshot.edges.forEach((edge, index) => {
+        if (
+          scene === null ||
+          inViewport(scene.edgeBounds[index], width, height)
+        ) {
+          this.drawEdge(context, edge, geometries.get(edge.key))
+        }
+      })
+
+      snapshot.nodes.forEach((node, index) => {
+        if (
+          scene === null ||
+          inViewport(scene.nodeBounds[index], width, height)
+        )
+          this.drawNode(context, snapshot, node)
+      })
+
+      let labels: readonly PositionedLabel[]
+      this.labelPlacements = null
+      if (this.labelOptions.mode === 'placement') {
+        const report = placeLabelsWithGeometry(
+          snapshot,
+          geometries,
+          (label) => {
+            context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+            context.textAlign = 'center'
+            context.textBaseline = 'middle'
+            const metrics = context.measureText(label.text)
+            const halfWidth = Math.max(
+              metrics.width / 2,
+              Math.abs(metrics.actualBoundingBoxLeft ?? 0),
+              Math.abs(metrics.actualBoundingBoxRight ?? 0)
+            )
+            const halfHeight = Math.max(
+              label.style.fontSize / 2,
+              Math.abs(metrics.actualBoundingBoxAscent ?? 0),
+              Math.abs(metrics.actualBoundingBoxDescent ?? 0)
+            )
+            return { width: halfWidth * 2 + 3, height: halfHeight * 2 + 3 }
+          },
+          this.labelOptions
+        )
+        this.labelPlacements = report
+        const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
+        labels = report.placements
+          .filter((item) => item.status === 'placed')
+          .map((item) => ({
+            ...byId.get(item.id)!,
+            screenPoint: item.screenCenter!,
+            layoutCenter: item.worldCenter!
+          }))
+      } else {
+        labels = visibleLabels(
+          snapshot,
+          geometries,
+          this.labelOptions,
+          (text, candidate) => {
+            context.font = `${candidate.style.fontWeight} ${candidate.style.fontSize}px ${candidate.style.fontFamily}`
+            return context.measureText(text).width
+          }
+        )
       }
-    })
-
-    snapshot.nodes.forEach((node, index) => {
-      if (scene === null || inViewport(scene.nodeBounds[index], width, height))
-        this.drawNode(context, snapshot, node)
-    })
-
-    for (const label of visibleLabels(
-      snapshot,
-      geometries,
-      this.labelOptions,
-      (text, candidate) => {
-        context.font = `${candidate.style.fontWeight} ${candidate.style.fontSize}px ${candidate.style.fontFamily}`
-        return context.measureText(text).width
-      }
-    )) {
-      this.drawLabel(context, label, snapshot.theme.backgroundColor)
+      for (const label of labels)
+        this.drawLabel(context, label, snapshot.theme.backgroundColor)
+    } catch (error) {
+      this.labelPlacements = null
+      throw error
+    } finally {
+      context.restore()
     }
+  }
 
-    context.restore()
+  getLabelPlacements(): LabelPlacementReport | null {
+    return this.labelPlacements
   }
 
   exportImage(options: GraphImageExportOptions = {}): GraphImageExport {
@@ -461,16 +519,16 @@ export interface CanvasGraphRendererOptions {
   readonly labels?: AutomaticLabelOptions
 }
 
-export interface AutomaticLabelOptions {
-  readonly mode?: 'all' | 'automatic'
+export interface AutomaticLabelOptions extends LabelPlacementOptions {
+  readonly mode?: 'all' | 'automatic' | 'placement'
   readonly minZoom?: number
   readonly edgeMinZoom?: number
   readonly collisionPadding?: number
   readonly showEdgeLabels?: boolean
 }
 
-interface ResolvedAutomaticLabelOptions {
-  readonly mode: 'all' | 'automatic'
+interface ResolvedAutomaticLabelOptions extends LabelPlacementOptions {
+  readonly mode: 'all' | 'automatic' | 'placement'
   readonly minZoom: number
   readonly edgeMinZoom: number
   readonly collisionPadding: number
@@ -618,6 +676,21 @@ export function resolveVisibleLabelIds<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   options: AutomaticLabelOptions = {}
 ): readonly (string | number)[] {
+  if (options.mode === 'placement')
+    return placeLabelsWithGeometry(
+      snapshot,
+      resolveEdgeGeometries(snapshot),
+      (label) => ({
+        width:
+          Math.max(label.style.fontSize, estimateTextWidth(label.text, label)) +
+          3,
+        height: label.style.fontSize * 2 + 3
+      }),
+      options
+    )
+      .placements.filter((item) => item.status === 'placed')
+      .map((item) => item.id)
+
   return visibleLabels(
     snapshot,
     resolveEdgeGeometries(snapshot),
@@ -675,44 +748,6 @@ function visibleLabels<NodeData, EdgeData>(
   return accepted
 }
 
-function labelPriority(
-  label: RenderLabel,
-  interaction: RenderSnapshot['interaction']
-): number {
-  const selected =
-    label.ownerType === 'node'
-      ? interaction.selectedNodeIds
-      : interaction.selectedEdgeIds
-  const highlighted = interaction as typeof interaction & {
-    readonly highlightedNodeIds?: readonly (string | number)[]
-    readonly highlightedEdgeIds?: readonly (string | number)[]
-  }
-  if (
-    label.ownerType === 'node' &&
-    interaction.draggingNodeId === label.ownerId
-  )
-    return 5
-  if (selected.includes(label.ownerId)) return 4
-  if (
-    (label.ownerType === 'node'
-      ? interaction.focusedNodeId
-      : interaction.focusedEdgeId) === label.ownerId
-  )
-    return 3
-  if (
-    (label.ownerType === 'node'
-      ? interaction.hoveredNodeId
-      : interaction.hoveredEdgeId) === label.ownerId
-  )
-    return 2
-  const highlightedIds =
-    label.ownerType === 'node'
-      ? highlighted.highlightedNodeIds
-      : highlighted.highlightedEdgeIds
-  if (highlightedIds?.includes(label.ownerId) === true) return 1
-  return 0
-}
-
 function nodeLabelPoint(
   node: RenderNode | undefined,
   zoom: number,
@@ -764,6 +799,7 @@ function resolveLabelOptions(
   options: AutomaticLabelOptions | undefined
 ): ResolvedAutomaticLabelOptions {
   return {
+    ...options,
     mode: options?.mode ?? 'all',
     minZoom: finiteNonNegative(options?.minZoom, 0.65),
     edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),

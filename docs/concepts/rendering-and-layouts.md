@@ -122,3 +122,7 @@ label centers, including stage invalidation and renderer support.
 - `examples/vanilla/force-layout/`
 - `examples/performance/medium-graph/`
 - `examples/react/explorer/` (select **Hierarchical** in the layout control)
+
+For labels that need alternative positions, use the opt-in
+[measured placement policy](automatic-label-placement.md). It checks actual
+rendered paths and text bounds and reports suppressed conflicts or budget limits.

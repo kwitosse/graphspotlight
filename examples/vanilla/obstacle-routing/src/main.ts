@@ -27,15 +27,23 @@ const initial = [
   { id: 'd', label: 'Queue', position: { x: 300, y: 220 } }
 ]
 const router = createObstacleRouter()
-const renderer = new CanvasGraphRenderer()
+const renderer = new CanvasGraphRenderer({
+  labels: { mode: 'placement', maxPlacementMs: 50 }
+})
 const engine = createGraphEngine({
   graph: {
     nodes: initial,
     edges: [
-      { id: 'ab', source: 'a', target: 'b', directed: true },
-      { id: 'ab2', source: 'a', target: 'b', directed: true },
-      { id: 'aa', source: 'a', target: 'a', directed: true },
-      { id: 'cd', source: 'c', target: 'd', directed: true }
+      { id: 'ab', source: 'a', target: 'b', directed: true, label: 'calls' },
+      { id: 'ab2', source: 'a', target: 'b', directed: true, label: 'writes' },
+      { id: 'aa', source: 'a', target: 'a', directed: true, label: 'retries' },
+      {
+        id: 'cd',
+        source: 'c',
+        target: 'd',
+        directed: true,
+        label: 'dispatches'
+      }
     ]
   },
   layout: router,
@@ -94,11 +102,15 @@ function expose() {
       engine.snapshot().nodes.find((node) => node.id === 'blocker')!.position!
     ),
     sourceVersion: engine.snapshot().version,
-    statuses: router
-      .getDiagnostics()!
-      .edges.map((edge) => ({ key: edge.key, status: edge.status }))
+    zoom: engine.getViewport().zoom,
+    labels: renderer.getLabelPlacements()?.placements ?? [],
+    statuses: (router.getDiagnostics()?.edges ?? []).map((edge) => ({
+      key: edge.key,
+      status: edge.status
+    }))
   }
 }
+engine.onLifecycle('render:after', expose)
 engine.mount(container)
 const disposeInput = attachGraphInput(container, engine, renderer, {
   onDragEnd: () => {
@@ -150,6 +162,9 @@ window.addEventListener(
   },
   { once: true }
 )
+void document.fonts.ready.then(() => {
+  if (!destroyed) engine.render()
+})
 void route()
 
 declare global {
@@ -158,6 +173,8 @@ declare global {
       point: ScreenPoint
       blocker: ScreenPoint
       sourceVersion: number
+      zoom: number
+      labels: readonly import('@graphora/renderer').RenderLabelPlacement[]
       statuses: readonly { key: string; status: string }[]
     }
   }

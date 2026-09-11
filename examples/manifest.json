@@ -407,13 +407,14 @@
       "id": "vanilla-obstacle-routing",
       "title": "Obstacle-aware Routing",
       "section": "vanilla",
-      "description": "Measured obstacle detours, parallel lanes, loops and selective rerouting after dragging.",
+      "description": "Measured obstacle detours, parallel lanes, loops, selective rerouting and alternative label placement.",
       "features": [
         "canvas-renderer",
         "obstacle-routing",
         "measured-layout",
         "node-dragging",
-        "selection"
+        "selection",
+        "label-placement"
       ],
       "path": "examples/vanilla/obstacle-routing",
       "sourcePath": "examples/vanilla/obstacle-routing/src/main.ts",

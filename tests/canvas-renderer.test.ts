@@ -1087,6 +1087,67 @@ describe('immutable spatial scenes', () => {
   })
 })
 
+it('measures and draws placement-mode labels at reported centers and releases the report', () => {
+  const context = new FakeCanvasContext()
+  context.measureText = () =>
+    ({
+      width: 100,
+      actualBoundingBoxLeft: 60,
+      actualBoundingBoxRight: 60,
+      actualBoundingBoxAscent: 10,
+      actualBoundingBoxDescent: 9
+    }) as TextMetrics
+  const renderer = new CanvasGraphRenderer({
+    pixelRatio: () => 1,
+    labels: { mode: 'placement', maxPlacementMs: 1000 }
+  })
+  renderer.mount(
+    new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+  )
+  const base = createSnapshot()
+  renderer.render({ ...base, edges: [], labels: [base.labels[0]] })
+  const placement = renderer.getLabelPlacements()!.placements[0]
+  expect(placement.status).toBe('placed')
+  expect(
+    placement.bounds!.right - placement.bounds!.left
+  ).toBeGreaterThanOrEqual(123)
+  expect(context.commands).toContainEqual({
+    type: 'fillText',
+    text: 'Alpha',
+    x: placement.screenCenter!.x,
+    y: placement.screenCenter!.y
+  })
+  renderer.render({
+    ...base,
+    viewport: { ...base.viewport, zoom: 1 },
+    edges: [],
+    labels: [base.labels[0]]
+  })
+  expect(renderer.getLabelPlacements()!.placements[0].worldCenter).not.toEqual(
+    placement.worldCenter
+  )
+  renderer.unmount()
+  expect(renderer.getLabelPlacements()).toBeNull()
+})
+
+it('clears placement reports and restores Canvas state when text measurement fails', () => {
+  const context = new FakeCanvasContext()
+  const renderer = new CanvasGraphRenderer({
+    labels: { mode: 'placement', maxPlacementMs: 1000 }
+  })
+  renderer.mount(
+    new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+  )
+  renderer.render(createSnapshot())
+  expect(renderer.getLabelPlacements()).not.toBeNull()
+  context.measureText = () => {
+    throw new Error('metrics unavailable')
+  }
+  expect(() => renderer.render(createSnapshot())).toThrow('metrics unavailable')
+  expect(renderer.getLabelPlacements()).toBeNull()
+  expect(context.commands.at(-1)).toEqual({ type: 'restore' })
+})
+
 function createSnapshot(): RenderSnapshot {
   const viewport = createViewport({
     width: 300,

@@ -84,3 +84,74 @@ test('obstacle routes draw and pick consistently after blocker movement and drag
   await expectRoutePaint(page)
   expect(errors).toEqual([])
 })
+
+test('measured label reports match visible text and refresh after zoom and blocker movement', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/obstacle-routing/')
+  await expect(page.locator('#status')).toHaveAttribute('data-ready', 'true')
+  const inspect = () =>
+    page.evaluate(() => {
+      const state = window.__GRAPHORA_ROUTING__!
+      const canvas = document.querySelector<HTMLCanvasElement>('#graph canvas')!
+      const context = canvas.getContext('2d')!
+      const ratio = canvas.width / canvas.clientWidth
+      const labels = state.labels.filter((label) => label.status === 'placed')
+      const hasText = labels.map((label) => {
+        const box = label.bounds!
+        const pixels = context.getImageData(
+          Math.floor(box.left * ratio),
+          Math.floor(box.top * ratio),
+          Math.max(1, Math.ceil((box.right - box.left) * ratio)),
+          Math.max(1, Math.ceil((box.bottom - box.top) * ratio))
+        ).data
+        for (let index = 0; index < pixels.length; index += 4)
+          if (
+            pixels[index] < 100 &&
+            pixels[index + 1] < 100 &&
+            pixels[index + 2] < 100
+          )
+            return true
+        return false
+      })
+      const overlap = labels.some((a, index) =>
+        labels
+          .slice(index + 1)
+          .some(
+            (b) =>
+              a.bounds!.left < b.bounds!.right &&
+              a.bounds!.right > b.bounds!.left &&
+              a.bounds!.top < b.bounds!.bottom &&
+              a.bounds!.bottom > b.bounds!.top
+          )
+      )
+      return { zoom: state.zoom, labels, hasText, overlap }
+    })
+  const before = await inspect()
+  expect(before.labels.length).toBeGreaterThanOrEqual(5)
+  expect(before.hasText.every(Boolean)).toBe(true)
+  expect(before.overlap).toBe(false)
+  const bounds = (await page.locator('#graph').boundingBox())!
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2
+  )
+  await page.mouse.wheel(0, -160)
+  await expect
+    .poll(async () => (await inspect()).zoom)
+    .toBeGreaterThan(before.zoom)
+  const zoomed = await inspect()
+  expect(zoomed.labels.length).toBeGreaterThanOrEqual(3)
+  expect(zoomed.labels).not.toEqual(before.labels)
+  expect(zoomed.hasText.every(Boolean)).toBe(true)
+  expect(zoomed.overlap).toBe(false)
+  await page.getByRole('button', { name: 'Move blocker onto route' }).click()
+  await expect(page.locator('#status')).toHaveAttribute('data-ready', 'true')
+  const moved = await inspect()
+  expect(moved.labels.length).toBeGreaterThanOrEqual(3)
+  expect(moved.labels).not.toEqual(zoomed.labels)
+  expect(moved.overlap).toBe(false)
+  expect(errors).toEqual([])
+})

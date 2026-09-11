@@ -54,6 +54,7 @@ const allowedFeatures = new Set([
   'image-export',
   'interaction-state',
   'labels',
+  'label-placement',
   'lifecycle-events',
   'measured-layout',
   'measured-no-overlap',

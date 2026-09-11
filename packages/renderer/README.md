@@ -347,3 +347,14 @@ visible labels whose owners are offscreen. Camera, graph, style, interaction or
 view changes produce a new engine snapshot and replace the cache. Unmount and
 destroy release the retained snapshot and scene; implicit picking after unmount
 returns the canvas until a new snapshot is rendered.
+
+## Measured alternative label positions
+
+`labels: { mode: 'placement' }` measures actual Canvas text bounds and searches
+positions around visible nodes and edge paths. Priorities, deterministic check
+limits and a time cutoff produce explicit placement/suppression diagnostics.
+`getLabelPlacements()` exposes the latest immutable report; resize/unmount/destroy
+clear it. `placeRenderLabels(snapshot, measure, options)` exposes the same policy
+with an application metrics provider. See
+[automatic label placement](../../docs/concepts/automatic-label-placement.md)
+for defaults, fonts, candidate limits and explicit layout centers.

@@ -120,3 +120,12 @@ export {
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
+
+export { placeRenderLabels } from './label-placement.js'
+export type {
+  LabelPlacementOptions,
+  LabelRectangle,
+  LabelBoundsMeasurer,
+  RenderLabelPlacement,
+  LabelPlacementReport
+} from './label-placement.js'
