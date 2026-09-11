@@ -77,6 +77,8 @@ export interface RenderEdge<EdgeData = unknown> {
   readonly targetKey: InternalGraphId
   readonly sourcePoint: WorldPoint
   readonly targetPoint: WorldPoint
+  /** Optional world-space center-anchored polyline from a layout stage. */
+  readonly route?: readonly WorldPoint[]
   readonly label?: string
   readonly data?: EdgeData
   readonly attributes: Readonly<GraphAttributes>
@@ -90,6 +92,8 @@ export interface RenderLabel {
   readonly ownerId: GraphId
   readonly ownerKey: InternalGraphId
   readonly text: string
+  /** Explicit measured world-space label center; visibility policy still applies. */
+  readonly layoutCenter?: WorldPoint
   readonly position: WorldPoint
   readonly style: ResolvedLabelStyle
 }

@@ -1,4 +1,11 @@
 import {
+  EMPTY_LAYOUT_ARTIFACTS,
+  applyArtifactUpdates,
+  validateLayoutArtifacts,
+  type GraphLayoutArtifacts
+} from './layout-artifacts.js'
+export type { GraphLayoutArtifacts } from './layout-artifacts.js'
+import {
   corePackageName,
   createGraphStore,
   type GraphEvent,
@@ -281,6 +288,7 @@ export class GraphEngine<
   private renderSuppressionDepth = 0
   private rendering = false
   private layoutRunSequence = 0
+  private layoutArtifacts: GraphLayoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   private layoutGeometry: LayoutGeometrySnapshot | null = null
   private layoutGeometryGeneration = 0
   private expectedLayoutPositionVersion: number | null = null
@@ -413,6 +421,8 @@ export class GraphEngine<
       errors.push(error)
     }
     this.viewRuntime.destroy()
+    this.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
+    this.layoutGeometry = null
     this.renderSnapshotCache = null
 
     if (this.publishingLayoutRun !== null) {
@@ -550,7 +560,14 @@ export class GraphEngine<
         ? null
         : validateGeometryForSnapshot(geometry, snapshot, viewSnapshot.view)
     this.layoutGeometryGeneration += 1
+    this.clearLayoutArtifacts()
     this.invalidateActiveLayoutsForGeometryChange()
+    this.scheduleRenderIfMounted('layout')
+  }
+
+  getLayoutArtifacts(): GraphLayoutArtifacts {
+    this.assertActive()
+    return this.layoutArtifacts
   }
 
   getLayoutGeometry(): LayoutGeometrySnapshot | null {
@@ -635,7 +652,11 @@ export class GraphEngine<
     const geometryBefore = this.layoutGeometry
     const geometryGeneration = this.layoutGeometryGeneration
     validateLayoutResultForView(result, snapshotBefore)
-    validateUnsupportedLayoutArtifacts(result)
+    const artifactUpdates = validateLayoutArtifacts(
+      result,
+      snapshotBefore,
+      geometryBefore
+    )
     validateResultProvenance(result, geometryBefore)
     validateGeometryAwareBounds(result, snapshotBefore)
     const nextViewport = fitViewportAfterLayout(this.viewport, result, options)
@@ -643,34 +664,41 @@ export class GraphEngine<
     let appliedVersion = snapshotBefore.version
     this.renderSuppressionDepth += 1
     this.viewport = nextViewport
+    if (result.positions.length > 0) this.clearLayoutArtifacts()
     try {
       this.expectedLayoutPositionVersion =
         result.positions.length === 0 ? null : snapshotBefore.version + 1
       appliedVersion = this.store.updateNodePositions(result.positions).version
+
+      if (
+        geometryBefore !== null &&
+        !this.destroyed &&
+        this.snapshot().version === appliedVersion &&
+        this.layoutGeometryGeneration === geometryGeneration &&
+        this.layoutGeometry === geometryBefore &&
+        isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
+      ) {
+        this.layoutGeometry =
+          result.positions.length > 0
+            ? rebaseLayoutGeometry(geometryBefore, appliedVersion)
+            : geometryBefore
+        this.layoutArtifacts = applyArtifactUpdates(
+          this.layoutArtifacts,
+          artifactUpdates,
+          this.layoutGeometry.provenance
+        )
+        this.renderSnapshotCache = null
+      } else if (
+        geometryBefore !== null &&
+        this.layoutGeometry === geometryBefore &&
+        !isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
+      ) {
+        this.invalidateLayoutGeometry()
+      }
     } finally {
       this.expectedLayoutPositionVersion = null
       this.renderSuppressionDepth -= 1
-      if (this.renderSuppressionDepth === 0) {
-        this.flushDeferredRenderReasons()
-      }
-    }
-
-    if (
-      geometryBefore !== null &&
-      result.positions.length > 0 &&
-      !this.destroyed &&
-      this.snapshot().version === appliedVersion &&
-      this.layoutGeometryGeneration === geometryGeneration &&
-      this.layoutGeometry === geometryBefore &&
-      isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
-    ) {
-      this.layoutGeometry = rebaseLayoutGeometry(geometryBefore, appliedVersion)
-    } else if (
-      geometryBefore !== null &&
-      this.layoutGeometry === geometryBefore &&
-      !isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
-    ) {
-      this.invalidateLayoutGeometry()
+      if (this.renderSuppressionDepth === 0) this.flushDeferredRenderReasons()
     }
 
     this.scheduleRenderIfMounted('layout')
@@ -699,12 +727,28 @@ export class GraphEngine<
     const runId = (this.layoutRunSequence += 1)
     const snapshot = this.viewSnapshot()
     const snapshotVersion = snapshot.sourceVersion
-    const output = normalizeLayoutOutputRequest(options.output)
+    const output = { ...normalizeLayoutOutputRequest(options.output) }
     const capabilities = this.layout.capabilities
     validateArtifactRequestSupport(this.layout.name, capabilities, output)
     const nodeGeometryCapability = capabilities?.nodeGeometry ?? 'ignored'
+    const wantsArtifacts =
+      (output.edgeRoutes !== 'ignore' && capabilities?.edgeRoutes === true) ||
+      (output.labelPlacements !== 'ignore' &&
+        capabilities?.labelPlacements === true)
     const geometry =
-      nodeGeometryCapability === 'ignored' ? undefined : this.layoutGeometry
+      nodeGeometryCapability === 'ignored' && !wantsArtifacts
+        ? undefined
+        : this.layoutGeometry
+    for (const field of ['edgeRoutes', 'labelPlacements'] as const) {
+      if (
+        output[field] !== 'ignore' &&
+        (geometry === undefined || geometry === null)
+      ) {
+        if (output[field] === 'required')
+          throw new Error('Required layout artifacts need installed geometry.')
+        output[field] = 'ignore'
+      }
+    }
     if (
       nodeGeometryCapability === 'required' &&
       (geometry === undefined ||
@@ -717,7 +761,7 @@ export class GraphEngine<
     }
     const context: LayoutRunContext = Object.freeze({
       ...(geometry === undefined || geometry === null ? {} : { geometry }),
-      output
+      output: Object.freeze(output)
     })
     const geometryGeneration = this.layoutGeometryGeneration
     const run = this.createActiveLayoutRun(
@@ -791,6 +835,8 @@ export class GraphEngine<
         this.staleLayoutRun(run, this.snapshot().version, 'view-changed')
         return run.cancellation
       }
+
+      validateRequestedArtifactUpdates(result, capabilities, output)
 
       // This is the commit boundary. Core position events occur inside the
       // publication below and describe an already-applied atomic update.
@@ -1185,7 +1231,13 @@ export class GraphEngine<
     }
   }
 
+  private clearLayoutArtifacts(): void {
+    this.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
+    this.renderSnapshotCache = null
+  }
+
   private invalidateLayoutGeometry(): void {
+    this.clearLayoutArtifacts()
     if (this.layoutGeometry === null) return
     this.layoutGeometry = null
     this.layoutGeometryGeneration += 1
@@ -1392,6 +1444,15 @@ export class GraphEngine<
         style
       }
     })
+    const routes = new Map(
+      this.layoutArtifacts.edgeRoutes?.map((route) => [route.key, route])
+    )
+    const placements = new Map(
+      this.layoutArtifacts.labelPlacements?.map((label) => [
+        label.id,
+        label.center
+      ])
+    )
     const edges = snapshot.edges.map((edge): RenderEdge<EdgeData> => {
       const style = resolveEdgeStyle({
         id: edge.id,
@@ -1414,6 +1475,9 @@ export class GraphEngine<
         data: edge.data,
         attributes: edge.attributes,
         directed: edge.directed,
+        ...(routes.has(edge.key)
+          ? { route: routes.get(edge.key)!.points }
+          : {}),
         style
       }
     })
@@ -1428,7 +1492,10 @@ export class GraphEngine<
         this.theme,
         interaction,
         this.interactionStyles
-      ),
+      ).map((label) => {
+        const layoutCenter = placements.get(String(label.id))
+        return layoutCenter === undefined ? label : { ...label, layoutCenter }
+      }),
       theme: this.theme,
       interaction,
       version: snapshot.sourceVersion,
@@ -1593,9 +1660,6 @@ function validateArtifactRequestSupport(
         `Layout ${JSON.stringify(layoutName)} does not support required edge routes.`
       )
     }
-    throw new Error(
-      'Layout edge-route application is not implemented; use "ignore" or "if-supported" until GAP-L02.'
-    )
   }
   if (output.labelPlacements === 'required') {
     if (capabilities?.labelPlacements !== true) {
@@ -1603,22 +1667,23 @@ function validateArtifactRequestSupport(
         `Layout ${JSON.stringify(layoutName)} does not support required label placements.`
       )
     }
-    throw new Error(
-      'Layout label-placement application is not implemented; use "ignore" or "if-supported" until GAP-L03.'
-    )
   }
 }
 
-function validateUnsupportedLayoutArtifacts(result: LayoutResult): void {
-  if (result.edgeRoutes !== undefined) {
-    throw new Error(
-      'Layout edge-route application is not implemented; the result was not applied.'
-    )
-  }
-  if (result.labelPlacements !== undefined) {
-    throw new Error(
-      'Layout label-placement application is not implemented; the result was not applied.'
-    )
+function validateRequestedArtifactUpdates(
+  result: LayoutResult,
+  capabilities: LayoutCapabilities | undefined,
+  output: Readonly<Required<LayoutOutputRequest>>
+): void {
+  for (const field of ['edgeRoutes', 'labelPlacements'] as const) {
+    const supported =
+      capabilities?.[field] === true && output[field] !== 'ignore'
+    if (result[field] !== undefined && !supported) {
+      throw new Error(`Layout returned ignored or unsupported ${field}.`)
+    }
+    if (supported && result[field] === undefined) {
+      throw new Error(`Layout omitted requested ${field}.`)
+    }
   }
 }
 
@@ -1767,7 +1832,7 @@ function validateLayoutResultForView<NodeData, EdgeData>(
 
     const node = nodesByKey.get(nodePosition.key)
 
-    if (!node || node.key !== nodePosition.key) {
+    if (!node || node.key !== nodePosition.key || node.id !== nodePosition.id) {
       throw new Error(
         `Layout result references unknown node ${JSON.stringify(nodePosition.id)}.`
       )

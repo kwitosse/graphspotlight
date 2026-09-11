@@ -322,3 +322,12 @@ fill is excluded from picking and clipping. Labels and layout bounds retain
 the current radius-based policy; independent engine dimensions, image nodes,
 icons and custom visual callbacks are future work. See the vanilla node-shapes
 example for all forms with directed, reciprocal and self-loop edges.
+
+## Explicit layout geometry
+
+Optional `RenderEdge.route` supplies a world-space center-anchored polyline. Canvas
+clips endpoint legs and shares its resolved segments across draw, pick, arrows,
+fallback labels and bitmap export. `RenderLabel.layoutCenter` overrides automatic
+anchor selection with centered screen-sized text; visibility and collision policy
+still apply. Edges without usable routes keep the existing line/curve/loop fallback.
+See [layout artifacts](../../docs/concepts/layout-artifacts.md).

@@ -113,6 +113,9 @@ selected rank direction.
 The engine applies layout results when callers use `runLayout()` or
 `applyLayoutResult()`.
 
+See [layout artifact stages](layout-artifacts.md) for custom polylines and measured
+label centers, including stage invalidation and renderer support.
+
 ## Examples
 
 - `examples/vanilla/basic/`

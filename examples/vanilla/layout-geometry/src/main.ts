@@ -9,7 +9,9 @@ import {
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
+  createViewport,
+  fitBounds,
+  worldToScreen
 } from '@graphora/renderer'
 import './style.css'
 
@@ -23,6 +25,9 @@ const overlapComponentsButton = document.querySelector<HTMLButtonElement>(
 )!
 const packComponentsButton =
   document.querySelector<HTMLButtonElement>('#pack-components')!
+const routeButton = document.querySelector<HTMLButtonElement>('#route-view')!
+const moveGatewayButton =
+  document.querySelector<HTMLButtonElement>('#move-gateway')!
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph: {
@@ -107,6 +112,7 @@ void engine
     crowdButton.disabled = false
     separateButton.disabled = false
     overlapComponentsButton.disabled = false
+    routeButton.disabled = false
   })
   .catch((error: unknown) => {
     status.textContent = error instanceof Error ? error.message : String(error)
@@ -115,6 +121,8 @@ void engine
 
 crowdButton.addEventListener('click', () => {
   const snapshot = engine.snapshot()
+  if (engine.getLayoutGeometry() === null)
+    engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 10 }))
   const positions = snapshot.nodes.map((node) => ({
     id: node.id,
     key: node.key,
@@ -139,7 +147,9 @@ crowdButton.addEventListener('click', () => {
 
 separateButton.addEventListener('click', () => {
   const snapshot = engine.snapshot()
-  const currentGeometry = engine.getLayoutGeometry()!
+  const currentGeometry =
+    engine.getLayoutGeometry() ?? engine.createLayoutGeometry({ padding: 10 })
+  engine.setLayoutGeometry(currentGeometry)
   const candidate: LayoutResult = {
     positions: snapshot.nodes.map((node) => ({
       id: node.id,
@@ -224,6 +234,8 @@ overlapComponentsButton.addEventListener('click', () => {
 
 packComponentsButton.addEventListener('click', () => {
   const snapshot = engine.viewSnapshot()
+  if (engine.getLayoutGeometry() === null)
+    engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 10 }))
   const packed = applyComponentPacking(
     snapshot,
     {
@@ -240,4 +252,105 @@ packComponentsButton.addEventListener('click', () => {
   engine.applyLayoutResult(packed.result, { fitToView: { padding: 72 } })
   status.textContent = `Packed components: ${packed.diagnostics.componentCount}`
   status.dataset.state = packed.diagnostics.status
+})
+
+routeButton.addEventListener('click', () => {
+  const snapshot = engine.viewSnapshot()
+  const positions = new Map(
+    snapshot.nodes.map((node) => [node.key, node.position!])
+  )
+  const top = Math.min(...snapshot.nodes.map((node) => node.position!.y)) - 130
+  const edgeRoutes = snapshot.edges.map((edge, index) => {
+    const source = positions.get(edge.sourceKey)!
+    const target = positions.get(edge.targetKey)!
+    const y = top - index * 40
+    return {
+      id: edge.id,
+      key: edge.key,
+      kind: 'polyline' as const,
+      points: [source, { x: source.x, y }, { x: target.x, y }, target]
+    }
+  })
+  const geometry = engine.createLayoutGeometry({ padding: 10 })
+  engine.setLayoutGeometry({
+    ...geometry,
+    labels: [
+      {
+        id: 'node:gateway:label',
+        ownerType: 'node',
+        ownerId: 'gateway',
+        ownerKey: 'gateway',
+        size: { width: 80, height: 12 },
+        padding: { left: 0, right: 0, top: 0, bottom: 0 }
+      }
+    ]
+  })
+  engine.applyLayoutResult({
+    positions: [],
+    bounds: snapshot.bounds,
+    provenance: engine.getLayoutGeometry()!.provenance,
+    edgeRoutes: { mode: 'replace', items: edgeRoutes },
+    labelPlacements: {
+      mode: 'replace',
+      items: [
+        {
+          id: 'node:gateway:label',
+          ownerType: 'node',
+          ownerId: 'gateway',
+          ownerKey: 'gateway',
+          center: { x: positions.get('gateway')!.x, y: top - 175 }
+        }
+      ]
+    }
+  })
+  const bounds = snapshot.bounds!
+  const minY = top - 200
+  engine.setViewport(
+    fitBounds(
+      engine.getViewport(),
+      {
+        ...bounds,
+        minY,
+        height: bounds.maxY - minY
+      },
+      { padding: 72 }
+    )
+  )
+  status.textContent = `Routes: ${edgeRoutes.length} · placed labels: 1`
+  status.dataset.state = 'artifacts-ready'
+  moveGatewayButton.disabled = false
+  const route = edgeRoutes[0]
+  if (route !== undefined) {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const screen = worldToScreen(engine.getViewport(), {
+          x: (route.points[1].x + route.points[2].x) / 2,
+          y: route.points[1].y
+        })
+        status.dataset.routeX = String(screen.x)
+        status.dataset.routeY = String(screen.y)
+        status.dataset.routeId = String(route.id)
+      })
+    )
+  }
+})
+
+moveGatewayButton.addEventListener('click', () => {
+  const node = engine.snapshot().nodes.find((item) => item.key === 'gateway')!
+  engine.store.updateNodePosition(node.id, {
+    x: node.position!.x + 25,
+    y: node.position!.y
+  })
+  status.textContent = 'Node moved · route and label stages cleared'
+  status.dataset.state = 'artifacts-cleared'
+})
+
+container.addEventListener('pointerdown', (event) => {
+  const rect = container.getBoundingClientRect()
+  const picked = engine.pick({
+    x: event.clientX - rect.left,
+    y: event.clientY - rect.top
+  })
+  status.dataset.pickedEdge =
+    picked?.type === 'edge' ? String(picked.edgeId) : ''
 })

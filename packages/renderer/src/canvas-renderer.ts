@@ -274,7 +274,10 @@ export class CanvasGraphRenderer<
       )
     } else {
       context.moveTo(geometry.source.x, geometry.source.y)
-      if (geometry.kind === 'quadratic') {
+      if (geometry.kind === 'polyline') {
+        for (const point of geometry.points.slice(1))
+          context.lineTo(point.x, point.y)
+      } else if (geometry.kind === 'quadratic') {
         context.quadraticCurveTo(
           geometry.control.x,
           geometry.control.y,
@@ -341,7 +344,10 @@ export class CanvasGraphRenderer<
     context.fillStyle = label.style.fill
     context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
     context.textAlign = 'center'
-    context.textBaseline = label.ownerType === 'node' ? 'top' : 'middle'
+    context.textBaseline =
+      label.ownerType === 'node' && label.layoutCenter === undefined
+        ? 'top'
+        : 'middle'
     context.strokeStyle = backgroundColor
     context.lineWidth = 3
     context.lineJoin = 'round'
@@ -591,15 +597,17 @@ function visibleLabels<NodeData, EdgeData>(
     .map((label) => ({
       ...label,
       screenPoint:
-        label.ownerType === 'edge'
-          ? (geometries.get(label.ownerKey)?.label ??
-            worldToScreen(snapshot.viewport, label.position))
-          : nodeLabelPoint(
-              nodes.get(label.ownerKey),
-              snapshot.viewport.zoom,
-              worldToScreen(snapshot.viewport, label.position),
-              label.style.fontSize
-            ),
+        label.layoutCenter !== undefined
+          ? worldToScreen(snapshot.viewport, label.layoutCenter)
+          : label.ownerType === 'edge'
+            ? (geometries.get(label.ownerKey)?.label ??
+              worldToScreen(snapshot.viewport, label.position))
+            : nodeLabelPoint(
+                nodes.get(label.ownerKey),
+                snapshot.viewport.zoom,
+                worldToScreen(snapshot.viewport, label.position),
+                label.style.fontSize
+              ),
       priority: labelPriority(label, snapshot.interaction)
     }))
 
@@ -685,7 +693,7 @@ function labelBounds(
 ): LabelBounds {
   const width = Math.max(label.style.fontSize, measuredWidth)
   const top =
-    label.ownerType === 'node'
+    label.ownerType === 'node' && label.layoutCenter === undefined
       ? label.screenPoint.y
       : label.screenPoint.y - label.style.fontSize / 2
   return {
@@ -736,6 +744,16 @@ function geometryDistance(
   point: ScreenPoint,
   geometry: EdgePathGeometry
 ): number {
+  if (geometry.kind === 'polyline') {
+    let distance = Number.POSITIVE_INFINITY
+    for (let i = 1; i < geometry.points.length; i += 1) {
+      distance = Math.min(
+        distance,
+        segmentDistance(point, geometry.points[i - 1], geometry.points[i])
+      )
+    }
+    return distance
+  }
   if (geometry.kind === 'line')
     return segmentDistance(point, geometry.source, geometry.target)
   if (geometry.kind === 'quadratic')

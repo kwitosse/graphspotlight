@@ -4,6 +4,14 @@ import { worldToScreen, type ScreenPoint } from './viewport.js'
 
 export type EdgePathGeometry =
   | {
+      readonly kind: 'polyline'
+      readonly points: readonly ScreenPoint[]
+      readonly source: ScreenPoint
+      readonly target: ScreenPoint
+      readonly arrowFrom: ScreenPoint
+      readonly label: ScreenPoint
+    }
+  | {
       readonly kind: 'line'
       readonly source: ScreenPoint
       readonly target: ScreenPoint
@@ -70,6 +78,17 @@ function edgePath<NodeData, EdgeData>(
   const targetNode = nodes.get(edge.targetKey)
   const sourceNode = nodes.get(edge.sourceKey)
   const zoom = snapshot.viewport.zoom
+  if (edge.route !== undefined) {
+    const routed = polylinePath(
+      edge.route.map((point) => worldToScreen(snapshot.viewport, point)),
+      sourceNode,
+      targetNode,
+      source,
+      rawTarget,
+      zoom
+    )
+    if (routed !== null) return routed
+  }
 
   if (edge.sourceKey === edge.targetKey) {
     const node = nodes.get(edge.sourceKey)
@@ -193,4 +212,82 @@ function circlePoint(
 
 function compareKeys(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
+}
+
+function polylinePath<NodeData>(
+  raw: readonly ScreenPoint[],
+  sourceNode: RenderNode<NodeData> | undefined,
+  targetNode: RenderNode<NodeData> | undefined,
+  sourceCenter: ScreenPoint,
+  targetCenter: ScreenPoint,
+  zoom: number
+): EdgePathGeometry | null {
+  const points = raw.filter(
+    (point, index) =>
+      index === 0 ||
+      point.x !== raw[index - 1].x ||
+      point.y !== raw[index - 1].y
+  )
+  if (points.length < 2) return null
+  const inside = (
+    node: RenderNode<NodeData> | undefined,
+    center: ScreenPoint,
+    point: ScreenPoint
+  ) =>
+    node !== undefined &&
+    nodeContains(node, {
+      x: (point.x - center.x) / zoom,
+      y: (point.y - center.y) / zoom
+    })
+  let first = 1
+  let last = points.length - 2
+  while (
+    first < points.length - 1 &&
+    inside(sourceNode, sourceCenter, points[first])
+  )
+    first += 1
+  while (last > 0 && inside(targetNode, targetCenter, points[last])) last -= 1
+  if (first > last + 1) return null
+  const source = nodeBoundary(sourceNode, sourceCenter, points[first], zoom)
+  const target = nodeBoundary(targetNode, targetCenter, points[last], zoom)
+  const clipped = [source, ...points.slice(first, last + 1), target]
+  let length = 0
+  const lengths: number[] = []
+  for (let i = 1; i < clipped.length; i += 1) {
+    const segment = Math.hypot(
+      clipped[i].x - clipped[i - 1].x,
+      clipped[i].y - clipped[i - 1].y
+    )
+    lengths.push(segment)
+    length += segment
+  }
+  if (!Number.isFinite(length) || length === 0) return null
+  let remaining = length / 2
+  let label = source
+  for (let i = 0; i < lengths.length; i += 1) {
+    if (remaining <= lengths[i] && lengths[i] > 0) {
+      const ratio = remaining / lengths[i]
+      label = {
+        x: clipped[i].x + (clipped[i + 1].x - clipped[i].x) * ratio,
+        y: clipped[i].y + (clipped[i + 1].y - clipped[i].y) * ratio
+      }
+      break
+    }
+    remaining -= lengths[i]
+  }
+  let arrowIndex = clipped.length - 2
+  while (
+    arrowIndex > 0 &&
+    clipped[arrowIndex].x === target.x &&
+    clipped[arrowIndex].y === target.y
+  )
+    arrowIndex -= 1
+  return {
+    kind: 'polyline',
+    source,
+    target,
+    points: clipped,
+    arrowFrom: clipped[arrowIndex],
+    label
+  }
 }

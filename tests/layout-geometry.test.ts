@@ -241,7 +241,7 @@ describe('layout geometry runtime', () => {
         bounds: before.bounds,
         edgeRoutes: { mode: 'clear' }
       })
-    ).toThrow('edge-route application is not implemented')
+    ).toThrow('Layout artifacts require current geometry provenance.')
     expect(engine.snapshot()).toEqual(before)
   })
 })

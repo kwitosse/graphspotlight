@@ -172,3 +172,61 @@ test('packing separates rendered component bounds', async ({ page }) => {
     .toBe(true)
   expect(errors).toEqual([])
 })
+
+test('Canvas renders accepted route stages, picks their path and invalidates after movement', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/layout-geometry/')
+  const status = page.locator('#layout-status')
+  const canvas = page.locator('#graph canvas')
+  await expect(status).toHaveAttribute('data-ready', 'true')
+  await page
+    .getByRole('button', { name: 'Apply routed view', exact: true })
+    .click()
+  await expect(status).toHaveAttribute('data-state', 'artifacts-ready')
+  await expect(status).toHaveAttribute('data-route-x', /.+/)
+  const x = Number(await status.getAttribute('data-route-x'))
+  const y = Number(await status.getAttribute('data-route-y'))
+  // Inspect actual pixel color along the routed segment, then send a real click.
+  await expect
+    .poll(() =>
+      canvas.evaluate(
+        (element, point) => {
+          const canvas = element as HTMLCanvasElement
+          const rect = canvas.getBoundingClientRect()
+          const pixel = canvas
+            .getContext('2d')!
+            .getImageData(
+              Math.round((point.x * canvas.width) / rect.width),
+              Math.round((point.y * canvas.height) / rect.height),
+              1,
+              1
+            ).data
+          return pixel[0] < 245 || pixel[1] < 245 || pixel[2] < 245
+        },
+        { x, y }
+      )
+    )
+    .toBe(true)
+  const box = (await canvas.boundingBox())!
+  await page.mouse.click(box.x + x, box.y + y)
+  await expect(status).toHaveAttribute(
+    'data-picked-edge',
+    (await status.getAttribute('data-route-id'))!
+  )
+  const routedPixels = await canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL()
+  )
+  await page.getByRole('button', { name: 'Move gateway', exact: true }).click()
+  await expect(status).toHaveAttribute('data-state', 'artifacts-cleared')
+  await expect
+    .poll(() =>
+      canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
+    )
+    .not.toBe(routedPixels)
+  await page.mouse.click(box.x + x, box.y + y)
+  await expect(status).toHaveAttribute('data-picked-edge', '')
+  expect(errors).toEqual([])
+})

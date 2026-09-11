@@ -119,10 +119,21 @@ graph version changed while it was running. Future worker-backed layouts should
 present themselves as normal async layouts and rely on this engine-level guard
 in addition to any transport-level cancellation.
 
-The neutral result schema reserves edge-route and label-placement updates, but
-the engine does not apply or store those artifacts in this runtime slice.
-Required requests fail before computation, and a returned artifact rejects the
-whole result. GAP-L02 and GAP-L03 own those application stages.
+Layout results can explicitly replace or clear edge routes and measured label
+placements. Install matching geometry first. Manual `applyLayoutResult` validates
+all fields atomically; `runLayout({ output })` additionally enforces requested
+outputs and declared capabilities. Defaults are `ignore`; required unsupported
+outputs fail before calculation. Inspect frozen stage state with
+`getLayoutArtifacts()`: null means absent, an empty array means current empty output.
+
+Position patches invalidate previous routes/labels; route updates invalidate old
+labels; label-only stages preserve routes. Same-result replacements are rebased
+after the exact successful position commit. Reentrant source/view/geometry changes
+cannot revive stale artifacts. New geometry, drag, filtering and data mutations
+clear stage state; camera/selection changes preserve it. Canvas uses accepted
+world-space polylines and label centers for drawing, picking and bitmap export.
+This is the application boundary; obstacle-routing and label-placement algorithms
+remain separate features. See `docs/concepts/layout-artifacts.md`.
 
 ## Lifecycle Subscriptions
 

@@ -867,6 +867,73 @@ describe('CanvasGraphRenderer', () => {
   })
 })
 
+describe('layout route rendering', () => {
+  it('uses clipped polyline segments for drawing, picking, labels and export', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    const base = createSnapshot()
+    const snapshot: RenderSnapshot = {
+      ...base,
+      nodes: [
+        base.nodes[0],
+        { ...base.nodes[0], id: 'b', key: 'b', position: { x: 100, y: 0 } }
+      ],
+      edges: [
+        {
+          ...base.edges[0],
+          sourcePoint: { x: 0, y: 0 },
+          targetPoint: { x: 100, y: 0 },
+          route: [
+            { x: 0, y: 0 },
+            { x: 0, y: 0 },
+            { x: 0, y: 2 },
+            { x: 0, y: 50 },
+            { x: 100, y: 50 },
+            { x: 100, y: 0 }
+          ]
+        }
+      ],
+      labels: base.labels.map((label) => ({
+        ...label,
+        layoutCenter: { x: 70, y: 40 }
+      }))
+    }
+    renderer.render(snapshot)
+    expect(context.commands).toEqual(
+      expect.arrayContaining([
+        { type: 'moveTo', x: 150, y: 120 },
+        { type: 'lineTo', x: 150, y: 200 },
+        { type: 'lineTo', x: 350, y: 200 },
+        { type: 'lineTo', x: 350, y: 120 },
+        { type: 'fillText', text: 'Alpha', x: 290, y: 180 }
+      ])
+    )
+    expect(renderer.pick({ x: 250, y: 200 }, snapshot)).toMatchObject({
+      type: 'edge',
+      edgeId: 'ab'
+    })
+    expect(renderer.pick({ x: 250, y: 100 }, snapshot)?.type).not.toBe('edge')
+    const geometry = resolveEdgeGeometries(snapshot).get('ab')!
+    expect(geometry).toMatchObject({
+      kind: 'polyline',
+      arrowFrom: { x: 350, y: 200 },
+      label: { x: 250, y: 200 }
+    })
+    expect(renderer.exportImage().dataUrl).toContain('data:image/png')
+    expect(context.textBaseline).toBe('middle')
+    // Collision policy still applies at accepted layout centers.
+    expect(
+      resolveVisibleLabelIds(snapshot, {
+        mode: 'automatic',
+        minZoom: 0,
+        edgeMinZoom: 0
+      })
+    ).toHaveLength(1)
+  })
+})
+
 function createSnapshot(): RenderSnapshot {
   const viewport = createViewport({
     width: 300,
