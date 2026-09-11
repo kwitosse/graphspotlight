@@ -31,6 +31,7 @@ import {
 } from '@graphora/layouts'
 import {
   createViewport,
+  freezeRenderSnapshot,
   fitBounds,
   mergeInteractionRenderState,
   rendererPackageName,
@@ -1409,15 +1410,24 @@ export class GraphEngine<
   ): RenderSnapshot<NodeData, EdgeData> {
     if (
       this.renderSnapshotCache?.view === snapshot &&
-      this.renderSnapshotCache.viewport === this.viewport &&
       this.renderSnapshotCache.interaction === this.interaction
     ) {
+      if (this.renderSnapshotCache.viewport !== this.viewport) {
+        this.renderSnapshotCache = {
+          ...this.renderSnapshotCache,
+          viewport: this.viewport,
+          snapshot: freezeRenderSnapshot({
+            ...this.renderSnapshotCache.snapshot,
+            viewport: this.viewport
+          })
+        }
+      }
       return this.renderSnapshotCache.snapshot
     }
     const interaction = projectInteraction(this.interaction, snapshot)
     const nodePositions = new Map<string, WorldPoint>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
-      const position = node.position ?? { x: 0, y: 0 }
+      const position = node.position ?? Object.freeze({ x: 0, y: 0 })
       const style = resolveNodeStyle({
         id: node.id,
         theme: this.theme,
@@ -1428,21 +1438,21 @@ export class GraphEngine<
 
       nodePositions.set(node.key, position)
 
-      return {
+      return Object.freeze({
         id: node.id,
         key: node.key,
         position,
         radius: style.radius,
-        size: {
+        size: Object.freeze({
           width: style.radius * 2,
           height: style.radius * 2
-        },
+        }),
         label: node.label,
         data: node.data,
         attributes: node.attributes,
         needsLayout: node.needsLayout,
         style
-      }
+      })
     })
     const routes = new Map(
       this.layoutArtifacts.edgeRoutes?.map((route) => [route.key, route])
@@ -1462,7 +1472,7 @@ export class GraphEngine<
         interactionStyles: this.interactionStyles
       })
 
-      return {
+      return Object.freeze({
         id: edge.id,
         key: edge.key,
         sourceId: edge.source,
@@ -1479,10 +1489,10 @@ export class GraphEngine<
           ? { route: routes.get(edge.key)!.points }
           : {}),
         style
-      }
+      })
     })
 
-    const renderSnapshot: RenderSnapshot<NodeData, EdgeData> = {
+    const renderSnapshot = freezeRenderSnapshot<NodeData, EdgeData>({
       viewport: this.viewport,
       nodes,
       edges,
@@ -1501,7 +1511,7 @@ export class GraphEngine<
       version: snapshot.sourceVersion,
       sourceVersion: snapshot.sourceVersion,
       ...(snapshot.view === undefined ? {} : { view: snapshot.view })
-    }
+    })
     this.renderSnapshotCache = {
       view: snapshot,
       viewport: this.viewport,

@@ -1,3 +1,4 @@
+import './lifecycle'
 import { createGraphEngine } from '@graphora/engine'
 import {
   createBrowserWorkerForceLayout,

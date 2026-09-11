@@ -5,6 +5,7 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createViewport,
+  freezeRenderSnapshot,
   exportGraphImage,
   resolveEdgeGeometries,
   resolveVisibleLabelIds,
@@ -931,6 +932,158 @@ describe('layout route rendering', () => {
         edgeMinZoom: 0
       })
     ).toHaveLength(1)
+  })
+})
+
+describe('immutable spatial scenes', () => {
+  it('matches uncached picking across paths, node shapes, overlap ties and viewports', () => {
+    const renderer = new CanvasGraphRenderer()
+    for (const zoom of [0.2, 1, 3]) {
+      const base = createSnapshot()
+      const mutable: RenderSnapshot = {
+        ...base,
+        viewport: createViewport({
+          width: 500,
+          height: 400,
+          zoom,
+          center: { x: 30, y: -20 }
+        }),
+        nodes: Array.from({ length: 12 }, (_, index) => ({
+          ...base.nodes[0],
+          id: `n${index}`,
+          key: `n${index}`,
+          position: {
+            x: (index % 4) * 50 - 100,
+            y: Math.floor(index / 4) * 60 - 60
+          },
+          style: {
+            ...base.nodes[0].style,
+            shape: (['circle', 'square', 'diamond', 'rounded-rect'] as const)[
+              index % 4
+            ],
+            visible: index !== 5,
+            opacity: index === 7 ? 0 : 1
+          }
+        })),
+        edges: [],
+        labels: []
+      }
+      const edges = mutable.nodes.map((node, index) => {
+        const target = mutable.nodes[(index + 3) % mutable.nodes.length]
+        return {
+          ...base.edges[0],
+          id: `e${index}`,
+          key: `e${index}`,
+          sourceId: node.id,
+          sourceKey: node.key,
+          targetId: target.id,
+          targetKey: target.key,
+          sourcePoint: node.position,
+          targetPoint: target.position,
+          style: {
+            ...base.edges[0].style,
+            curved: index % 2 === 0,
+            strokeWidth: index === 2 ? 20 : 2,
+            visible: index !== 6
+          },
+          ...(index === 3
+            ? { route: [node.position, { x: 0, y: -150 }, target.position] }
+            : {})
+        }
+      })
+      edges.push({
+        ...edges[0],
+        id: 'loop',
+        key: 'loop',
+        targetId: 'n0',
+        targetKey: 'n0',
+        targetPoint: mutable.nodes[0].position
+      })
+      const snapshot = { ...mutable, edges }
+      const frozen = freezeRenderSnapshot(snapshot)
+      const reference = new CanvasGraphRenderer()
+      const identity = (pick: ReturnType<typeof renderer.pick>) =>
+        pick?.type === 'node'
+          ? ['node', pick.nodeId]
+          : pick?.type === 'edge'
+            ? ['edge', pick.edgeId]
+            : [pick?.type]
+      for (let x = -200; x <= 700; x += 29)
+        for (let y = -200; y <= 600; y += 31) {
+          expect(identity(renderer.pick({ x, y }, frozen))).toEqual(
+            identity(reference.pick({ x, y }, snapshot))
+          )
+        }
+    }
+  })
+
+  it('isolates cached geometry and honors later mutable caller changes', () => {
+    const renderer = new CanvasGraphRenderer()
+    const original = createSnapshot()
+    const mutable = {
+      ...original,
+      nodes: [{ ...original.nodes[0], position: { x: 0, y: 0 } }]
+    }
+    const frozen = freezeRenderSnapshot(mutable)
+    expect(freezeRenderSnapshot(frozen)).toBe(frozen)
+    mutable.nodes[0].position.x = 100
+    expect(renderer.pick({ x: 150, y: 100 }, frozen)?.type).toBe('node')
+    expect(renderer.pick({ x: 150, y: 100 }, mutable)?.type).not.toBe('node')
+    mutable.nodes[0].position.x = 0
+    expect(renderer.pick({ x: 150, y: 100 }, mutable)?.type).toBe('node')
+    expect(Object.isFrozen(frozen.nodes[0].position)).toBe(true)
+    expect(Object.isFrozen(mutable.nodes[0].position)).toBe(false)
+  })
+
+  it('keeps a diamond whose mitered stroke reaches into the viewport', () => {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = createSnapshot()
+    renderer.render(
+      freezeRenderSnapshot({
+        ...base,
+        nodes: [
+          {
+            ...base.nodes[0],
+            position: { x: -91, y: 0 },
+            style: { ...base.nodes[0].style, shape: 'diamond', strokeWidth: 20 }
+          }
+        ],
+        edges: [],
+        labels: []
+      })
+    )
+    expect(context.commands).toContainEqual({ type: 'stroke' })
+    renderer.destroy()
+  })
+
+  it('culls offscreen shapes while keeping visible labels of offscreen owners and releases on unmount', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    const base = createSnapshot()
+    const snapshot = freezeRenderSnapshot({
+      ...base,
+      nodes: [{ ...base.nodes[0], position: { x: 10000, y: 10000 } }],
+      edges: [],
+      labels: [{ ...base.labels[0], layoutCenter: { x: 0, y: 0 } }]
+    })
+    renderer.render(snapshot)
+    expect(context.commands.some((command) => command.type === 'arc')).toBe(
+      false
+    )
+    expect(context.commands).toContainEqual({
+      type: 'fillText',
+      text: 'Alpha',
+      x: 150,
+      y: 100
+    })
+    renderer.unmount()
+    expect(renderer.pick({ x: 150, y: 100 })?.type).toBe('canvas')
   })
 })
 

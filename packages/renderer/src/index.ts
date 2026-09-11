@@ -118,3 +118,5 @@ export {
   isBuiltInEdgeShape
 } from './node-shapes.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
+
+export { freezeRenderSnapshot } from './immutable-snapshot.js'

@@ -331,3 +331,19 @@ fallback labels and bitmap export. `RenderLabel.layoutCenter` overrides automati
 anchor selection with centered screen-sized text; visibility and collision policy
 still apply. Edges without usable routes keep the existing line/curve/loop fallback.
 See [layout artifacts](../../docs/concepts/layout-artifacts.md).
+
+## Immutable scenes and spatial picking
+
+The engine prepares snapshots with `freezeRenderSnapshot`. Direct renderer users
+can call this helper to copy and freeze rendering geometry, styles and camera
+state while retaining opaque application data and attributes. Reuse the returned
+snapshot until rendering fields change; then prepare a new snapshot. Arbitrary
+mutable snapshots remain supported through the uncached reference path.
+
+Canvas retains one prepared scene, reuses edge geometry, lazily indexes picking
+candidates and skips offscreen primary shapes. Precise hit testing and original
+draw/tie order are preserved. Labels retain their full placement pass, including
+visible labels whose owners are offscreen. Camera, graph, style, interaction or
+view changes produce a new engine snapshot and replace the cache. Unmount and
+destroy release the retained snapshot and scene; implicit picking after unmount
+returns the canvas until a new snapshot is rendered.

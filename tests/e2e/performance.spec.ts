@@ -71,3 +71,18 @@ function watchErrors(page: Page): string[] {
   })
   return errors
 }
+
+test('Canvas lifecycle releases mounted DOM and cached scenes repeatedly', async ({
+  page
+}) => {
+  const errors = watchErrors(page)
+  await page.goto('/performance/medium-graph/?nodes=40&iterations=2')
+  await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
+  const before = await page.locator('canvas').count()
+  const result = await page.evaluate(() =>
+    window.__GRAPHORA_LIFECYCLE__!(5, 100)
+  )
+  expect(result).toMatchObject({ cycles: 5, mounts: 10, remainingHostNodes: 0 })
+  expect(await page.locator('canvas').count()).toBe(before)
+  expect(errors).toEqual([])
+})

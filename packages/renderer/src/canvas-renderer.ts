@@ -1,3 +1,9 @@
+import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
+import {
+  createSpatialScene,
+  inViewport,
+  type SpatialScene
+} from './spatial-scene.js'
 import { nodeContains, traceNodeShape } from './node-shapes.js'
 import type {
   GraphImageExport,
@@ -34,6 +40,10 @@ export class CanvasGraphRenderer<
   private readonly pixelRatio: () => number
   private readonly labelOptions: ResolvedAutomaticLabelOptions
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
+  private cachedScene: {
+    readonly snapshot: RenderSnapshot<NodeData, EdgeData>
+    readonly scene: SpatialScene
+  } | null = null
   private destroyed = false
 
   constructor(options: CanvasGraphRendererOptions = {}) {
@@ -77,6 +87,8 @@ export class CanvasGraphRenderer<
     this.container = null
     this.canvas = null
     this.context = null
+    this.lastSnapshot = null
+    this.cachedScene = null
   }
 
   destroy(): void {
@@ -123,14 +135,21 @@ export class CanvasGraphRenderer<
     context.fillStyle = snapshot.theme.backgroundColor
     context.fillRect(0, 0, width, height)
 
-    const geometries = resolveEdgeGeometries(snapshot)
-    for (const edge of snapshot.edges) {
-      this.drawEdge(context, edge, geometries.get(edge.key))
-    }
+    const scene = this.spatialScene(snapshot)
+    const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+    snapshot.edges.forEach((edge, index) => {
+      if (
+        scene === null ||
+        inViewport(scene.edgeBounds[index], width, height)
+      ) {
+        this.drawEdge(context, edge, geometries.get(edge.key))
+      }
+    })
 
-    for (const node of snapshot.nodes) {
-      this.drawNode(context, snapshot, node)
-    }
+    snapshot.nodes.forEach((node, index) => {
+      if (scene === null || inViewport(scene.nodeBounds[index], width, height))
+        this.drawNode(context, snapshot, node)
+    })
 
     for (const label of visibleLabels(
       snapshot,
@@ -192,7 +211,12 @@ export class CanvasGraphRenderer<
         : screenToWorld(snapshot.viewport, point)
 
     if (snapshot !== undefined) {
-      const node = findPickedNode(snapshot.nodes, worldPoint)
+      const scene = this.spatialScene(snapshot)
+      const nodeCandidates =
+        scene === null
+          ? snapshot.nodes
+          : scene.nodes.query(point).map((index) => snapshot.nodes[index])
+      const node = findPickedNode(nodeCandidates, worldPoint)
 
       if (node !== null) {
         return {
@@ -206,8 +230,12 @@ export class CanvasGraphRenderer<
       }
       let picked: RenderEdge<EdgeData> | null = null
       let distance = Number.POSITIVE_INFINITY
-      const geometries = resolveEdgeGeometries(snapshot)
-      for (const edge of snapshot.edges) {
+      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+      const edgeCandidates =
+        scene === null
+          ? snapshot.edges
+          : scene.edges.query(point).map((index) => snapshot.edges[index])
+      for (const edge of edgeCandidates) {
         if (
           !edge.style.visible ||
           edge.style.opacity <= 0 ||
@@ -242,6 +270,19 @@ export class CanvasGraphRenderer<
       screenPoint: point,
       worldPoint
     }
+  }
+
+  private spatialScene(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): SpatialScene | null {
+    if (!isPreparedRenderSnapshot(snapshot)) {
+      this.cachedScene = null
+      return null
+    }
+    if (this.cachedScene?.snapshot === snapshot) return this.cachedScene.scene
+    const scene = createSpatialScene(snapshot)
+    this.cachedScene = { snapshot, scene }
+    return scene
   }
 
   private drawEdge(

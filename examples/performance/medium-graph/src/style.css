@@ -76,3 +76,17 @@ button:hover {
     flex-direction: column;
   }
 }
+
+/* Keep lifecycle controls out of the measured viewport's layout. */
+#lifecycle {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+}
+
+#lifecycle-status {
+  position: fixed;
+  bottom: 52px;
+  right: 12px;
+  background: white;
+}

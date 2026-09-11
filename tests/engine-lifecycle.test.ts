@@ -644,3 +644,40 @@ describe('GraphEngine lifecycle events', () => {
     expect(layout.run).not.toHaveBeenCalled()
   })
 })
+
+it('reuses frozen world items for camera changes and refreshes changed graph/style/views', () => {
+  const scheduler = manualRenderScheduler()
+  const render = vi.fn()
+  const engine = createGraphEngine({
+    graph: { nodes: [{ id: 'a', position: { x: 0, y: 0 } }, { id: 'b' }] },
+    renderer: testRenderer(render),
+    renderScheduler: scheduler.scheduler,
+    resizeObserverFactory: null
+  })
+  engine.mount(testContainer())
+  scheduler.flush()
+  const initial = render.mock.calls.at(-1)![0]
+  engine.setViewport({ zoom: 2 })
+  scheduler.flush()
+  const zoomed = render.mock.calls.at(-1)![0]
+  expect(zoomed.viewport.zoom).toBe(2)
+  expect(zoomed.nodes).toBe(initial.nodes)
+  expect(Object.isFrozen(zoomed.nodes[0].position)).toBe(true)
+  engine.store.updateNodePosition('a', { x: 20, y: 30 })
+  engine.store.updateNodeAttributes('a', { 'graphora:style': { radius: 33 } })
+  scheduler.flush()
+  const moved = render.mock.calls.at(-1)![0]
+  expect(moved.nodes[0]).toMatchObject({
+    position: { x: 20, y: 30 },
+    radius: 33
+  })
+  expect(initial.nodes[0].position).toEqual({ x: 0, y: 0 })
+  engine.setViewFilters([
+    { id: 'hide', kind: 'node-filter', predicate: (node) => node.id !== 'a' }
+  ])
+  scheduler.flush()
+  expect(
+    render.mock.calls.at(-1)![0].nodes.map((node: { id: string }) => node.id)
+  ).toEqual(['b'])
+  engine.destroy()
+})

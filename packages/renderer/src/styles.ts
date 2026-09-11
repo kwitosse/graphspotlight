@@ -249,6 +249,7 @@ export function resolveEdgeStyle(
     style = { ...mergeEdgeStyle(style, overlay), shape, curved }
   }
 
+  Object.freeze(style.arrow)
   return Object.freeze(style)
 }
 

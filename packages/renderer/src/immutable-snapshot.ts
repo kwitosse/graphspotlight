@@ -1,0 +1,118 @@
+import type { RenderSnapshot, ResolvedEdgeStyle } from './contract.js'
+import type { WorldPoint } from './viewport.js'
+import { mergeInteractionRenderState } from './styles.js'
+
+const prepared = new WeakSet<object>()
+
+/** Copy/freeze resolved rendering fields without freezing application data or attributes. */
+export function freezeRenderSnapshot<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>
+): RenderSnapshot<NodeData, EdgeData> {
+  if (prepared.has(snapshot)) return snapshot
+  const result: RenderSnapshot<NodeData, EdgeData> = Object.freeze({
+    ...snapshot,
+    viewport: Object.freeze({
+      ...snapshot.viewport,
+      center: point(snapshot.viewport.center)
+    }),
+    nodes: prepared.has(snapshot.nodes)
+      ? snapshot.nodes
+      : Object.freeze(
+          snapshot.nodes.map((node) =>
+            Object.isFrozen(node) &&
+            Object.isFrozen(node.position) &&
+            Object.isFrozen(node.size) &&
+            Object.isFrozen(node.style)
+              ? node
+              : Object.freeze({
+                  ...node,
+                  position: point(node.position),
+                  size: Object.freeze({ ...node.size }),
+                  style: Object.isFrozen(node.style)
+                    ? node.style
+                    : Object.freeze({ ...node.style })
+                })
+          )
+        ),
+    edges: prepared.has(snapshot.edges)
+      ? snapshot.edges
+      : Object.freeze(
+          snapshot.edges.map((edge) =>
+            Object.isFrozen(edge) &&
+            Object.isFrozen(edge.sourcePoint) &&
+            Object.isFrozen(edge.targetPoint) &&
+            Object.isFrozen(edge.style) &&
+            Object.isFrozen(edge.style.arrow) &&
+            (edge.route === undefined ||
+              (Object.isFrozen(edge.route) &&
+                edge.route.every(Object.isFrozen)))
+              ? edge
+              : Object.freeze({
+                  ...edge,
+                  sourcePoint: point(edge.sourcePoint),
+                  targetPoint: point(edge.targetPoint),
+                  ...(edge.route === undefined
+                    ? {}
+                    : { route: Object.freeze(edge.route.map(point)) }),
+                  style: edgeStyle(edge.style)
+                })
+          )
+        ),
+    labels: prepared.has(snapshot.labels)
+      ? snapshot.labels
+      : Object.freeze(
+          snapshot.labels.map((label) =>
+            Object.freeze({
+              ...label,
+              position: point(label.position),
+              style: Object.isFrozen(label.style)
+                ? label.style
+                : Object.freeze({ ...label.style }),
+              ...(label.layoutCenter === undefined
+                ? {}
+                : { layoutCenter: point(label.layoutCenter) })
+            })
+          )
+        ),
+    theme: Object.freeze({
+      ...snapshot.theme,
+      node: Object.freeze({ ...snapshot.theme.node }),
+      edge: edgeStyle(snapshot.theme.edge),
+      label: Object.freeze({ ...snapshot.theme.label })
+    }),
+    interaction:
+      Object.isFrozen(snapshot.interaction) &&
+      [
+        snapshot.interaction.selectedNodeIds,
+        snapshot.interaction.selectedEdgeIds,
+        snapshot.interaction.highlightedNodeIds,
+        snapshot.interaction.highlightedEdgeIds
+      ].every(Object.isFrozen)
+        ? snapshot.interaction
+        : mergeInteractionRenderState(snapshot.interaction),
+    ...(snapshot.view === undefined
+      ? {}
+      : { view: Object.freeze({ ...snapshot.view }) })
+  })
+  prepared.add(result.nodes)
+  prepared.add(result.edges)
+  prepared.add(result.labels)
+  prepared.add(result)
+  return result
+}
+
+export function isPreparedRenderSnapshot(snapshot: object): boolean {
+  return prepared.has(snapshot)
+}
+
+function point(value: WorldPoint): WorldPoint {
+  return Object.isFrozen(value)
+    ? value
+    : Object.freeze({ x: value.x, y: value.y })
+}
+
+function edgeStyle(style: ResolvedEdgeStyle): ResolvedEdgeStyle {
+  return Object.isFrozen(style) && Object.isFrozen(style.arrow)
+    ? style
+    : Object.freeze({ ...style, arrow: Object.freeze({ ...style.arrow }) })
+}
