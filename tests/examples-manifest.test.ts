@@ -33,6 +33,7 @@ const allowedFeatures = new Set([
   'circular-layout',
   'click-selection',
   'clustering',
+  'composable-filters',
   'controlled-selection',
   'derived-graph',
   'directed-graph',
@@ -60,10 +61,12 @@ const allowedFeatures = new Set([
   'selection',
   'style-attributes',
   'styled-edges',
+  'source-provenance',
   'synthetic-nodes',
   'theme',
   'viewport-export',
-  'visibility-state'
+  'visibility-state',
+  'worker-layout'
 ])
 
 const testDirectory = dirname(fileURLToPath(import.meta.url))

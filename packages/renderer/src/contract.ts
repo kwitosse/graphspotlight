@@ -46,6 +46,13 @@ export interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
   readonly theme: ResolvedTheme
   readonly interaction: InteractionRenderState
   readonly version?: number
+  readonly sourceVersion?: number
+  readonly view?: RenderViewIdentity
+}
+
+export interface RenderViewIdentity {
+  readonly id: string
+  readonly version: number
 }
 
 export interface RenderNode<NodeData = unknown> {

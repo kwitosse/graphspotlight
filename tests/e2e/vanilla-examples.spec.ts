@@ -66,6 +66,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-layout-geometry',
       'vanilla-interaction',
       'vanilla-custom-styles',
+      'vanilla-composable-filters',
       'vanilla-clustering',
       'vanilla-expand-collapse',
       'vanilla-image-export',
@@ -140,6 +141,48 @@ test.describe('vanilla browser examples', () => {
     await expect(page.getByLabel('Engine lifecycle')).toHaveText(
       /^render:scheduled → layout:started → layout:completed → render:before → render:after/
     )
+    expect(runtimeErrors).toEqual([])
+  })
+
+  test('composable filters preserve source data and pick current provenance', async ({
+    page
+  }) => {
+    const runtimeErrors = watchRuntimeErrors(page)
+    await page.goto('/vanilla/composable-filters/')
+
+    const canvas = await expectNonBlankGraphCanvas(page)
+    const graph = page.locator('#graph')
+    await expect(graph).toHaveAttribute('data-worker-layout', 'complete')
+    await expect(graph).toHaveAttribute('data-source-count', '4')
+    await expect(graph).toHaveAttribute('data-visible-count', '3')
+    const sourceVersion = await graph.getAttribute('data-source-version')
+    const initialPixels = await canvas.evaluate((element) =>
+      element.toDataURL()
+    )
+
+    await page.getByRole('button', { name: 'Frontend only' }).click()
+
+    await expect(graph).toHaveAttribute('data-source-count', '4')
+    await expect(graph).toHaveAttribute('data-visible-count', '2')
+    await expect(graph).toHaveAttribute('data-visible-node-ids', 'web,docs')
+    await expect(graph).toHaveAttribute('data-source-version', sourceVersion!)
+    await expect
+      .poll(() => canvas.evaluate((element) => element.toDataURL()))
+      .not.toBe(initialPixels)
+
+    const point = await readExamplePoint(graph, 'web')
+    const canvasBox = await canvas.boundingBox()
+    expect(canvasBox).not.toBeNull()
+    if (canvasBox === null) {
+      throw new Error('Canvas bounding box disappeared before view picking.')
+    }
+    await page.mouse.click(canvasBox.x + point.x, canvasBox.y + point.y)
+
+    await expect(page.locator('#status')).toHaveText(
+      'Picked web from source web'
+    )
+    await expect(graph).toHaveAttribute('data-picked-node', 'web')
+    await expect(graph).toHaveAttribute('data-picked-source-keys', 'web')
     expect(runtimeErrors).toEqual([])
   })
 

@@ -12,6 +12,9 @@ Runnable examples live under `graph-library/examples/` and use public
   menu rendering, and app-owned interaction state.
 - `examples/vanilla/custom-styles/`: theme inputs and explicit item style
   overrides.
+- `examples/vanilla/composable-filters/`: ordered node/edge filters, browser
+  Worker layout over the visible snapshot, source preservation, and guarded
+  picking provenance.
 
 Run all examples:
 

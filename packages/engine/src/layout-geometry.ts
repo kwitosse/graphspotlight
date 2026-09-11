@@ -4,7 +4,8 @@ import {
   type LayoutGeometryProvenance,
   type LayoutGeometrySnapshot,
   type LayoutPadding,
-  type LayoutRevision
+  type LayoutRevision,
+  type LayoutViewIdentity
 } from '@graphora/layouts'
 import { resolveNodeStyle, type ResolvedTheme } from '@graphora/renderer'
 
@@ -26,13 +27,15 @@ export interface CreateLayoutGeometryOptions {
 export function createBaseLayoutGeometry<NodeData, EdgeData>(
   snapshot: GraphSnapshot<NodeData, EdgeData>,
   theme: ResolvedTheme,
-  options: CreateLayoutGeometryOptions = {}
+  options: CreateLayoutGeometryOptions = {},
+  view?: LayoutViewIdentity
 ): LayoutGeometrySnapshot {
   const padding = normalizePadding(options.padding)
   return freezeLayoutGeometrySnapshot({
     units: 'world',
     provenance: {
       graphVersion: snapshot.version,
+      ...(view === undefined ? {} : { view }),
       styleRevision: options.styleRevision ?? 0,
       metricsRevision: options.metricsRevision ?? 0
     },
@@ -59,7 +62,8 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
 
 export function validateGeometryForSnapshot<NodeData, EdgeData>(
   geometry: LayoutGeometrySnapshot,
-  snapshot: GraphSnapshot<NodeData, EdgeData>
+  snapshot: GraphSnapshot<NodeData, EdgeData>,
+  view?: LayoutViewIdentity
 ): LayoutGeometrySnapshot {
   const frozen = freezeLayoutGeometrySnapshot(geometry)
   if (frozen.provenance.graphVersion !== snapshot.version) {
@@ -67,9 +71,9 @@ export function validateGeometryForSnapshot<NodeData, EdgeData>(
       `Layout geometry graph version ${frozen.provenance.graphVersion} does not match current graph version ${snapshot.version}.`
     )
   }
-  if (frozen.provenance.view !== undefined) {
+  if (!layoutViewIdentityEquals(frozen.provenance.view, view)) {
     throw new Error(
-      'Layout geometry view provenance is unsupported until the engine view runtime is installed.'
+      'Layout geometry view provenance does not match the current graph view.'
     )
   }
 
@@ -131,6 +135,19 @@ export function layoutProvenanceEquals(
     left.metricsRevision === right.metricsRevision &&
     left.view?.id === right.view?.id &&
     left.view?.version === right.view?.version
+  )
+}
+
+function layoutViewIdentityEquals(
+  left: LayoutViewIdentity | undefined,
+  right: LayoutViewIdentity | undefined
+): boolean {
+  return (
+    left === right ||
+    (left !== undefined &&
+      right !== undefined &&
+      left.id === right.id &&
+      left.version === right.version)
   )
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createGraphStore } from '@graphora/core'
+import { createGraphEngine } from '@graphora/engine'
 import {
   BrowserWorkerForceLayoutTransport,
   createBrowserWorkerForceLayout,
@@ -70,6 +71,49 @@ describe('browser Worker force layout', () => {
 
     await expect(pending).resolves.toMatchObject({ positions: [{ id: 'a' }] })
     expect(worker.terminate).toHaveBeenCalledOnce()
+  })
+
+  it('structured-clones a filtered view snapshot for Worker transport', async () => {
+    const worker = new MockWorker()
+    worker.postMessage.mockImplementation((message) => structuredClone(message))
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [{ id: 'a' }, { id: 'b' }],
+        edges: [{ id: 'ab', source: 'a', target: 'b' }]
+      },
+      viewFilters: [
+        {
+          id: 'only-a',
+          kind: 'node-filter',
+          predicate: (node) => node.id === 'a'
+        }
+      ]
+    })
+    const snapshot = engine.viewSnapshot()
+    const layout = createBrowserWorkerForceLayout({
+      workerFactory: () => worker
+    })
+    const pending = layout.run(snapshot)
+    const clonedRequest = structuredClone(worker.postMessage.mock.calls[0]?.[0])
+
+    expect(clonedRequest.snapshot).toMatchObject({
+      sourceVersion: snapshot.sourceVersion,
+      view: snapshot.view,
+      nodes: [{ id: 'a' }],
+      edges: [],
+      viewAdjacency: {
+        outgoing: [{ nodeKey: 'a', edgeKeys: [] }]
+      },
+      provenance: {
+        nodes: [{ visibleKey: 'a', sourceNodeKeys: ['a'] }]
+      }
+    })
+    worker.respond({
+      type: 'result',
+      runId: 1,
+      result: { positions: [], bounds: null }
+    })
+    await expect(pending).resolves.toEqual({ positions: [], bounds: null })
   })
 
   it('preserves geometry provenance and artifact schema across the Worker boundary', async () => {

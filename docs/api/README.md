@@ -67,6 +67,9 @@ pnpm docs:api:check
 - Layout: `runLayout`, `applyLayoutResult`
 - Viewport: `getViewport`, `setViewport`
 - Interaction rendering: `setInteractionState`
+- Visible views: `snapshot`, `viewSnapshot`, `getViewState`, `setViewFilters`,
+  `updateViewFilter`, `setViewFilterEnabled`, `refreshView`, guarded `pick`
+- View lifecycle: `view:changed`, `view:error`, and `view` render reason
 
 ## Renderer API Groups
 
@@ -128,6 +131,7 @@ underlying behavior.
 - `examples/vanilla/force-layout/`
 - `examples/vanilla/interaction/`
 - `examples/vanilla/custom-styles/`
+- `examples/vanilla/composable-filters/`
 - `examples/vanilla/clustering/`
 - `examples/vanilla/expand-collapse/`
 - `examples/vanilla/image-export/`

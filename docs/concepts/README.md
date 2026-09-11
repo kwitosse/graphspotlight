@@ -4,6 +4,8 @@ Start here when learning how the current Graphora packages fit together.
 
 - `graph-data.md`: raw graph shape, JSON interchange, business-record mapping,
   normalization rules, selectors, mutations, and events.
+- `composable-views.md`: ordered node and edge filters, source/view identity,
+  provenance, failure recovery, and the current synthetic-item boundary.
 - `engine-lifecycle.md`: engine-first runtime flow, mounting, rendering,
   resizing, layout execution, and teardown.
 - `rendering-and-layouts.md`: Canvas renderer responsibilities, viewport model,

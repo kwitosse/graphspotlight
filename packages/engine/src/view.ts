@@ -1,0 +1,639 @@
+import type {
+  GraphBounds,
+  GraphEdge,
+  GraphNode,
+  GraphSnapshot,
+  InternalGraphId
+} from '@graphora/core'
+import type {
+  CanvasPickResult,
+  EdgePickResult,
+  MissPickResult,
+  NodePickResult
+} from '@graphora/renderer'
+
+export interface GraphViewIdentity {
+  readonly id: string
+  readonly version: number
+}
+
+export interface SourceViewNodeProvenance {
+  readonly kind: 'source'
+  readonly visibleKey: InternalGraphId
+  readonly sourceNodeKeys: readonly [InternalGraphId]
+  readonly sourceEdgeKeys: readonly []
+}
+
+export interface SourceViewEdgeProvenance {
+  readonly kind: 'source'
+  readonly visibleKey: InternalGraphId
+  readonly sourceNodeKeys: readonly []
+  readonly sourceEdgeKeys: readonly [InternalGraphId]
+}
+
+export interface GraphViewProvenance {
+  readonly nodes: readonly SourceViewNodeProvenance[]
+  readonly edges: readonly SourceViewEdgeProvenance[]
+}
+
+export interface GraphViewAdjacencyEntry {
+  readonly nodeKey: InternalGraphId
+  readonly edgeKeys: readonly InternalGraphId[]
+}
+
+export interface GraphViewAdjacency {
+  readonly outgoing: readonly GraphViewAdjacencyEntry[]
+  readonly incoming: readonly GraphViewAdjacencyEntry[]
+  readonly incident: readonly GraphViewAdjacencyEntry[]
+}
+
+export interface GraphViewSnapshot<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphSnapshot<NodeData, EdgeData> {
+  readonly sourceVersion: number
+  readonly view?: GraphViewIdentity
+  readonly viewAdjacency: GraphViewAdjacency
+  readonly provenance: GraphViewProvenance
+}
+
+export interface GraphViewFilterContext<
+  NodeData = unknown,
+  EdgeData = unknown
+> {
+  readonly sourceVersion: number
+  readonly nodes: readonly GraphNode<NodeData>[]
+  readonly edges: readonly GraphEdge<EdgeData>[]
+}
+
+export type GraphViewFilter<NodeData = unknown, EdgeData = unknown> =
+  | {
+      readonly id: string
+      readonly kind: 'node-filter'
+      readonly enabled?: boolean
+      readonly predicate: (
+        node: GraphNode<NodeData>,
+        context: GraphViewFilterContext<NodeData, EdgeData>
+      ) => boolean
+    }
+  | {
+      readonly id: string
+      readonly kind: 'edge-filter'
+      readonly enabled?: boolean
+      readonly predicate: (
+        edge: GraphEdge<EdgeData>,
+        context: GraphViewFilterContext<NodeData, EdgeData>
+      ) => boolean
+    }
+
+export type GraphViewPickResult<NodeData = unknown, EdgeData = unknown> =
+  | (NodePickResult<NodeData> & {
+      readonly provenance: SourceViewNodeProvenance
+    })
+  | (EdgePickResult<EdgeData> & {
+      readonly provenance: SourceViewEdgeProvenance
+    })
+  | CanvasPickResult
+  | MissPickResult
+
+export type GraphViewState<NodeData = unknown, EdgeData = unknown> =
+  | {
+      readonly status: 'current'
+      readonly snapshot: GraphViewSnapshot<NodeData, EdgeData>
+    }
+  | {
+      readonly status: 'stale'
+      readonly lastCommittedSnapshot: GraphViewSnapshot<NodeData, EdgeData>
+      readonly attemptedSourceVersion: number
+      readonly error: unknown
+    }
+
+export type GraphViewRefreshResult<NodeData = unknown, EdgeData = unknown> =
+  | {
+      readonly ok: true
+      readonly snapshot: GraphViewSnapshot<NodeData, EdgeData>
+    }
+  | {
+      readonly ok: false
+      readonly lastCommittedSnapshot: GraphViewSnapshot<NodeData, EdgeData>
+      readonly attemptedSourceVersion: number
+      readonly error: unknown
+    }
+
+export type GraphViewRefreshReason = 'source' | 'filters' | 'refresh'
+
+export class GraphViewUnavailableError extends Error {
+  constructor() {
+    super(
+      'The active graph view is stale. Call refreshView() after resolving the filter error.'
+    )
+    this.name = 'GraphViewUnavailableError'
+  }
+}
+
+interface EvaluationOptions<NodeData, EdgeData> {
+  readonly source: GraphSnapshot<NodeData, EdgeData>
+  readonly filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+  readonly configurationChanged: boolean
+  readonly markStaleOnFailure: boolean
+}
+
+export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
+  private readonly viewId: string
+  private filters: readonly GraphViewFilter<NodeData, EdgeData>[] =
+    Object.freeze([])
+  private currentSnapshot: GraphViewSnapshot<NodeData, EdgeData> | null
+  private state: GraphViewState<NodeData, EdgeData> | null
+  private viewVersion = 0
+  private evaluationGeneration = 0
+  private latestSourceVersion: number
+  private evaluating = false
+  private destroyed = false
+
+  constructor(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    options: {
+      readonly viewId?: string
+      readonly filters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+    } = {}
+  ) {
+    this.viewId = validateViewId(options.viewId ?? 'default')
+    this.latestSourceVersion = source.version
+    this.currentSnapshot = createViewSnapshot(
+      source,
+      source.nodes,
+      source.edges
+    )
+    this.state = Object.freeze({
+      status: 'current',
+      snapshot: this.currentSnapshot
+    })
+
+    if (options.filters !== undefined) {
+      const filters = validateFilters(options.filters)
+      const result = this.evaluate({
+        source,
+        filters,
+        configurationChanged: true,
+        markStaleOnFailure: false
+      })
+      if (!result.ok) {
+        throw result.error
+      }
+      this.filters = filters
+    }
+  }
+
+  snapshot(): GraphViewSnapshot<NodeData, EdgeData> {
+    this.assertActive()
+    const state = this.requireState()
+    if (state.status === 'stale') {
+      throw new GraphViewUnavailableError()
+    }
+    return state.snapshot
+  }
+
+  getState(): GraphViewState<NodeData, EdgeData> {
+    this.assertActive()
+    return this.requireState()
+  }
+
+  setFilters(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (this.evaluating) {
+      return this.rejectReentrant(source.version)
+    }
+    const candidate = validateFilters(filters)
+    const result = this.evaluate({
+      source,
+      filters: candidate,
+      configurationChanged: true,
+      markStaleOnFailure: false
+    })
+    if (result.ok) {
+      this.filters = candidate
+    }
+    return result
+  }
+
+  updateFilter(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    id: string,
+    replacement: GraphViewFilter<NodeData, EdgeData>
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (this.evaluating) {
+      return this.rejectReentrant(source.version)
+    }
+    const index = this.filters.findIndex((filter) => filter.id === id)
+    if (index < 0) {
+      throw new Error(`Unknown graph view filter ${JSON.stringify(id)}.`)
+    }
+    if (replacement.id !== id) {
+      throw new Error('A graph view filter update cannot change its id.')
+    }
+    const candidate = [...this.filters]
+    candidate[index] = replacement
+    return this.setFilters(source, candidate)
+  }
+
+  setFilterEnabled(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    id: string,
+    enabled: boolean
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (typeof enabled !== 'boolean') {
+      throw new Error('Graph view filter enabled state must be a boolean.')
+    }
+    const filter = this.filters.find((candidate) => candidate.id === id)
+    if (filter === undefined) {
+      throw new Error(`Unknown graph view filter ${JSON.stringify(id)}.`)
+    }
+    return this.updateFilter(source, id, { ...filter, enabled })
+  }
+
+  refresh(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    markStaleOnFailure = true
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (this.evaluating) {
+      return this.rejectReentrant(source.version)
+    }
+    return this.evaluate({
+      source,
+      filters: this.filters,
+      configurationChanged: false,
+      markStaleOnFailure
+    })
+  }
+
+  noteSourceChangeDuringEvaluation(sourceVersion: number): boolean {
+    this.latestSourceVersion = sourceVersion
+    if (!this.evaluating) {
+      return false
+    }
+    this.evaluationGeneration += 1
+    return true
+  }
+
+  destroy(): void {
+    if (this.destroyed) {
+      return
+    }
+    this.destroyed = true
+    this.evaluationGeneration += 1
+    this.filters = Object.freeze([])
+    if (!this.evaluating) {
+      this.releaseCachedState()
+    }
+  }
+
+  private evaluate(
+    options: EvaluationOptions<NodeData, EdgeData>
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    const generation = (this.evaluationGeneration += 1)
+    const sourceVersion = options.source.version
+    this.evaluating = true
+
+    try {
+      const enabledFilters = options.filters.filter(
+        (filter) => filter.enabled !== false
+      )
+      let nodes = options.source.nodes
+      let edges = options.source.edges
+
+      for (const filter of enabledFilters) {
+        const context = Object.freeze({ sourceVersion, nodes, edges })
+
+        if (filter.kind === 'node-filter') {
+          nodes = Object.freeze(
+            nodes.filter((node) =>
+              requireBoolean(filter.predicate(node, context), filter.id)
+            )
+          )
+          const visibleNodeKeys = new Set(nodes.map((node) => node.key))
+          edges = Object.freeze(
+            edges.filter(
+              (edge) =>
+                visibleNodeKeys.has(edge.sourceKey) &&
+                visibleNodeKeys.has(edge.targetKey)
+            )
+          )
+          continue
+        }
+
+        if (filter.kind === 'edge-filter') {
+          const edgeFilter = filter as Extract<
+            GraphViewFilter<NodeData, EdgeData>,
+            { readonly kind: 'edge-filter' }
+          >
+          edges = Object.freeze(
+            edges.filter((edge) =>
+              requireBoolean(edgeFilter.predicate(edge, context), edgeFilter.id)
+            )
+          )
+        }
+      }
+
+      if (
+        generation !== this.evaluationGeneration ||
+        sourceVersion !== this.latestSourceVersion
+      ) {
+        throw new Error(
+          'Graph view evaluation was superseded by reentrant view work.'
+        )
+      }
+
+      const membershipChanged = !hasSameMembership(
+        this.requireCurrentSnapshot(),
+        nodes,
+        edges
+      )
+      const hasView = enabledFilters.length > 0
+      let nextViewVersion = this.viewVersion
+      if (
+        hasView &&
+        (nextViewVersion === 0 ||
+          options.configurationChanged ||
+          membershipChanged)
+      ) {
+        nextViewVersion += 1
+      }
+      const identity = hasView
+        ? Object.freeze({ id: this.viewId, version: nextViewVersion })
+        : undefined
+      const snapshot = createViewSnapshot(
+        options.source,
+        nodes,
+        edges,
+        identity
+      )
+
+      this.viewVersion = nextViewVersion
+      this.currentSnapshot = snapshot
+      this.state = Object.freeze({ status: 'current', snapshot })
+
+      return Object.freeze({ ok: true, snapshot })
+    } catch (error) {
+      const sourceChanged = sourceVersion !== this.latestSourceVersion
+      const currentSnapshot = this.requireCurrentSnapshot()
+      const failed = Object.freeze({
+        ok: false as const,
+        lastCommittedSnapshot: currentSnapshot,
+        attemptedSourceVersion: this.latestSourceVersion,
+        error
+      })
+      if (options.markStaleOnFailure || sourceChanged) {
+        this.state = Object.freeze({
+          status: 'stale',
+          lastCommittedSnapshot: currentSnapshot,
+          attemptedSourceVersion: this.latestSourceVersion,
+          error
+        })
+      }
+      return failed
+    } finally {
+      this.evaluating = false
+      if (this.destroyed) {
+        this.releaseCachedState()
+      }
+    }
+  }
+
+  private rejectReentrant(
+    sourceVersion: number
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.evaluationGeneration += 1
+    return Object.freeze({
+      ok: false,
+      lastCommittedSnapshot: this.requireCurrentSnapshot(),
+      attemptedSourceVersion: sourceVersion,
+      error: new Error(
+        'Graph view evaluation cannot be re-entered from a filter predicate.'
+      )
+    })
+  }
+
+  private assertActive(): void {
+    if (this.destroyed) {
+      throw new Error('Graph view runtime has been destroyed.')
+    }
+  }
+
+  private requireCurrentSnapshot(): GraphViewSnapshot<NodeData, EdgeData> {
+    if (this.currentSnapshot === null) {
+      throw new Error('Graph view runtime has no current snapshot.')
+    }
+    return this.currentSnapshot
+  }
+
+  private requireState(): GraphViewState<NodeData, EdgeData> {
+    if (this.state === null) {
+      throw new Error('Graph view runtime has no current state.')
+    }
+    return this.state
+  }
+
+  private releaseCachedState(): void {
+    this.currentSnapshot = null
+    this.state = null
+  }
+}
+
+function validateViewId(id: string): string {
+  if (typeof id !== 'string' || id.trim().length === 0) {
+    throw new Error('Graph view id must be a nonempty string.')
+  }
+  return id
+}
+
+function validateFilters<NodeData, EdgeData>(
+  filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+): readonly GraphViewFilter<NodeData, EdgeData>[] {
+  if (!Array.isArray(filters)) {
+    throw new Error('Graph view filters must be an array.')
+  }
+  const ids = new Set<string>()
+  const copy = filters.map((filter) => {
+    if (typeof filter !== 'object' || filter === null) {
+      throw new Error('Graph view filters must be objects.')
+    }
+    if (typeof filter.id !== 'string' || filter.id.trim().length === 0) {
+      throw new Error('Graph view filter id must be a nonempty string.')
+    }
+    if (ids.has(filter.id)) {
+      throw new Error(
+        `Duplicate graph view filter id ${JSON.stringify(filter.id)}.`
+      )
+    }
+    ids.add(filter.id)
+    if (filter.kind !== 'node-filter' && filter.kind !== 'edge-filter') {
+      throw new Error(
+        `Unknown graph view filter kind ${JSON.stringify((filter as { kind?: unknown }).kind)}.`
+      )
+    }
+    if (typeof filter.predicate !== 'function') {
+      throw new Error(
+        `Graph view filter ${JSON.stringify(filter.id)} must provide a predicate.`
+      )
+    }
+    if (filter.enabled !== undefined && typeof filter.enabled !== 'boolean') {
+      throw new Error(
+        `Graph view filter ${JSON.stringify(filter.id)} has an invalid enabled state.`
+      )
+    }
+    return Object.freeze({ ...filter })
+  })
+  return Object.freeze(copy)
+}
+
+function requireBoolean(value: unknown, filterId: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new Error(
+      `Graph view filter ${JSON.stringify(filterId)} predicate must return a boolean.`
+    )
+  }
+  return value
+}
+
+function createViewSnapshot<NodeData, EdgeData>(
+  source: GraphSnapshot<NodeData, EdgeData>,
+  nodes: readonly GraphNode<NodeData>[],
+  edges: readonly GraphEdge<EdgeData>[],
+  identity?: GraphViewIdentity
+): GraphViewSnapshot<NodeData, EdgeData> {
+  const frozenNodes = nodes === source.nodes ? nodes : Object.freeze([...nodes])
+  const frozenEdges = edges === source.edges ? edges : Object.freeze([...edges])
+  const provenance = Object.freeze({
+    nodes: Object.freeze(
+      frozenNodes.map((node): SourceViewNodeProvenance =>
+        Object.freeze({
+          kind: 'source',
+          visibleKey: node.key,
+          sourceNodeKeys: Object.freeze([node.key]) as readonly [
+            InternalGraphId
+          ],
+          sourceEdgeKeys: Object.freeze([]) as readonly []
+        })
+      )
+    ),
+    edges: Object.freeze(
+      frozenEdges.map((edge): SourceViewEdgeProvenance =>
+        Object.freeze({
+          kind: 'source',
+          visibleKey: edge.key,
+          sourceNodeKeys: Object.freeze([]) as readonly [],
+          sourceEdgeKeys: Object.freeze([edge.key]) as readonly [
+            InternalGraphId
+          ]
+        })
+      )
+    )
+  })
+
+  return Object.freeze({
+    version: source.version,
+    sourceVersion: source.version,
+    ...(identity === undefined ? {} : { view: identity }),
+    nodes: frozenNodes,
+    edges: frozenEdges,
+    bounds: calculateBounds(frozenNodes),
+    viewAdjacency: createAdjacency(frozenNodes, frozenEdges),
+    provenance
+  })
+}
+
+function hasSameMembership<NodeData, EdgeData>(
+  previous: GraphViewSnapshot<NodeData, EdgeData>,
+  nodes: readonly GraphNode<NodeData>[],
+  edges: readonly GraphEdge<EdgeData>[]
+): boolean {
+  return sameKeys(previous.nodes, nodes) && sameKeys(previous.edges, edges)
+}
+
+function sameKeys(
+  previous: readonly { readonly key: InternalGraphId }[],
+  next: readonly { readonly key: InternalGraphId }[]
+): boolean {
+  return (
+    previous.length === next.length &&
+    previous.every((item, index) => item.key === next[index]?.key)
+  )
+}
+
+function calculateBounds(
+  nodes: readonly GraphNode<unknown>[]
+): GraphBounds | null {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  let hasPosition = false
+  for (const node of nodes) {
+    if (node.position === null) {
+      continue
+    }
+    hasPosition = true
+    minX = Math.min(minX, node.position.x)
+    minY = Math.min(minY, node.position.y)
+    maxX = Math.max(maxX, node.position.x)
+    maxY = Math.max(maxY, node.position.y)
+  }
+  if (!hasPosition) {
+    return null
+  }
+  return Object.freeze({
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY
+  })
+}
+
+function createAdjacency<NodeData, EdgeData>(
+  nodes: readonly GraphNode<NodeData>[],
+  edges: readonly GraphEdge<EdgeData>[]
+): GraphViewAdjacency {
+  const outgoing = new Map<InternalGraphId, InternalGraphId[]>()
+  const incoming = new Map<InternalGraphId, InternalGraphId[]>()
+  const incident = new Map<InternalGraphId, InternalGraphId[]>()
+  for (const node of nodes) {
+    outgoing.set(node.key, [])
+    incoming.set(node.key, [])
+    incident.set(node.key, [])
+  }
+  for (const edge of edges) {
+    outgoing.get(edge.sourceKey)?.push(edge.key)
+    incoming.get(edge.targetKey)?.push(edge.key)
+    incident.get(edge.sourceKey)?.push(edge.key)
+    if (edge.targetKey !== edge.sourceKey) {
+      incident.get(edge.targetKey)?.push(edge.key)
+    }
+  }
+  return Object.freeze({
+    outgoing: freezeAdjacencyEntries(outgoing),
+    incoming: freezeAdjacencyEntries(incoming),
+    incident: freezeAdjacencyEntries(incident)
+  })
+}
+
+function freezeAdjacencyEntries(
+  entries: ReadonlyMap<InternalGraphId, readonly InternalGraphId[]>
+): readonly GraphViewAdjacencyEntry[] {
+  return Object.freeze(
+    [...entries].map(([nodeKey, edgeKeys]) =>
+      Object.freeze({ nodeKey, edgeKeys: Object.freeze([...edgeKeys]) })
+    )
+  )
+}

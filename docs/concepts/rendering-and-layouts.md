@@ -69,6 +69,11 @@ world units. Self-loops use the same visible loop for picking.
 Interactions such as hover, clicks, and context menus consume pick results
 instead of duplicating renderer hit testing.
 
+When engine-owned filters are active, use `engine.pick(point)`. It supplies the
+current visible render snapshot, blocks stale-view picks, and decorates node or
+edge hits with matching source provenance. Calling a renderer's cached private
+snapshot directly cannot provide those view consistency guarantees.
+
 ## Layouts
 
 Layouts consume immutable core graph snapshots and return plain result objects.

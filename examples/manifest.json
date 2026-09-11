@@ -132,6 +132,27 @@
       }
     },
     {
+      "id": "vanilla-composable-filters",
+      "title": "Composable Filters",
+      "section": "vanilla",
+      "description": "Composes node and edge filters over an engine-owned visible view, lays it out in a browser Worker, and reports source provenance from picking.",
+      "features": [
+        "composable-filters",
+        "derived-graph",
+        "worker-layout",
+        "source-provenance",
+        "canvas-renderer"
+      ],
+      "path": "examples/vanilla/composable-filters",
+      "sourcePath": "examples/vanilla/composable-filters/src/main.ts",
+      "previewPath": "../vanilla/composable-filters/index.html",
+      "buildScript": "examples:build:composable-filters",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      }
+    },
+    {
       "id": "vanilla-clustering",
       "title": "Clustering",
       "section": "vanilla",

@@ -155,6 +155,40 @@ its underlying computation: an opaque promise can continue after cancellation,
 but its late result or rejection is consumed and cannot update the engine. The
 built-in browser Worker layout can also terminate its private worker transport.
 
+## Composable Visible Views
+
+The engine can own an ordered list of synchronous node and edge filters. The
+canonical source remains available from `snapshot()`, while `viewSnapshot()` is
+the current graph passed to rendering, layout, and guarded `engine.pick()`:
+
+```ts
+const engine = createGraphEngine({
+  graph,
+  renderer,
+  viewFilters: [
+    {
+      id: 'active',
+      kind: 'node-filter',
+      predicate: (node) => node.data?.active === true
+    }
+  ]
+})
+
+engine.setViewFilterEnabled('active', false)
+engine.setViewFilters(nextFilters)
+```
+
+Filtered snapshots expose `sourceVersion`, stable `{ id, version }` view
+identity, coherent clone-safe `viewAdjacency`, and frozen source provenance. Source
+mutations reevaluate installed filters automatically. If that refresh fails,
+`getViewState()` retains the last committed snapshot for diagnostics while
+current layout and picking stay blocked until `refreshView()` or a successful
+configuration replacement recovers the view.
+
+Filter predicates must be pure, synchronous, and return booleans. Grouping,
+collapse/expand, synthetic topology, and many-source provenance are outside the
+filter runtime and remain follow-up work.
+
 Observer exceptions do not interrupt engine bookkeeping. Provide
 `lifecycleObserverErrorHandler` to report them through application telemetry;
 otherwise the engine uses the platform error reporter or an asynchronous throw.

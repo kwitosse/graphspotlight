@@ -58,6 +58,7 @@ export type {
   RenderNode,
   RenderSize,
   RenderSnapshot,
+  RenderViewIdentity,
   ResolvedEdgeStyle,
   ResolvedLabelStyle,
   ResolvedNodeStyle,

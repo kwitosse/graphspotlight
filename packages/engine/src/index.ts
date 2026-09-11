@@ -38,6 +38,7 @@ import {
   type InteractionRenderState,
   type InteractionRenderStateInput,
   type InteractionStyleInput,
+  type PickResult,
   type RenderEdge,
   type RenderLabel,
   type RenderNode,
@@ -45,6 +46,7 @@ import {
   type RenderThemeInput,
   type ResolvedInteractionStyleSet,
   type ResolvedTheme,
+  type ScreenPoint,
   type ViewportSize,
   type ViewportPartial,
   type ViewportState,
@@ -66,6 +68,16 @@ import {
   validateGeometryForSnapshot,
   type CreateLayoutGeometryOptions
 } from './layout-geometry.js'
+import {
+  GraphViewRuntime,
+  type GraphViewFilter,
+  type GraphViewIdentity,
+  type GraphViewPickResult,
+  type GraphViewRefreshReason,
+  type GraphViewRefreshResult,
+  type GraphViewSnapshot,
+  type GraphViewState
+} from './view.js'
 
 export type {
   GraphEngineDestroyedEvent,
@@ -83,9 +95,27 @@ export type {
   GraphEngineRenderErrorEvent,
   GraphEngineRenderMode,
   GraphEngineRenderReason,
-  GraphEngineRenderScheduledEvent
+  GraphEngineRenderScheduledEvent,
+  GraphEngineViewChangedEvent,
+  GraphEngineViewErrorEvent
 } from './lifecycle.js'
 export type { CreateLayoutGeometryOptions } from './layout-geometry.js'
+export { GraphViewUnavailableError } from './view.js'
+export type {
+  GraphViewAdjacency,
+  GraphViewAdjacencyEntry,
+  GraphViewFilter,
+  GraphViewFilterContext,
+  GraphViewIdentity,
+  GraphViewPickResult,
+  GraphViewProvenance,
+  GraphViewRefreshReason,
+  GraphViewRefreshResult,
+  GraphViewSnapshot,
+  GraphViewState,
+  SourceViewEdgeProvenance,
+  SourceViewNodeProvenance
+} from './view.js'
 
 export const enginePackageName = '@graphora/engine'
 
@@ -186,6 +216,8 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
+  viewId?: string
+  viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
 }
 
 interface PendingRender {
@@ -197,6 +229,7 @@ interface ActiveLayoutRun {
   readonly runId: number
   readonly layoutName: string
   readonly snapshotVersion: number
+  readonly view?: GraphViewIdentity
   readonly geometryGeneration: number
   readonly cancellation: Promise<never>
   readonly rejectCancellation: (error: Error) => void
@@ -206,6 +239,13 @@ interface ActiveLayoutRun {
 interface QueuedLifecycleEvent {
   readonly event: GraphEngineLifecycleEvent
   readonly deliverAfterDestroy: boolean
+}
+
+interface RenderSnapshotCache<NodeData, EdgeData> {
+  readonly view: GraphViewSnapshot<NodeData, EdgeData>
+  readonly viewport: ViewportState
+  readonly interaction: InteractionRenderState
+  readonly snapshot: RenderSnapshot<NodeData, EdgeData>
 }
 
 export class GraphEngine<
@@ -221,6 +261,9 @@ export class GraphEngine<
   private readonly lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
   private readonly theme: ResolvedTheme
   private readonly interactionStyles: ResolvedInteractionStyleSet
+  private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
+  private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
+    null
   private viewport: ViewportState
   private interaction: InteractionRenderState
   private readonly cleanups = new Set<Unsubscribe>()
@@ -267,6 +310,11 @@ export class GraphEngine<
       this.store.loadGraph(options.graph)
     }
 
+    this.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
+      viewId: options.viewId,
+      filters: options.viewFilters
+    })
+
     this.trackCleanup(
       this.store.on('graph:changed', (event) => {
         if (this.destroyed) {
@@ -274,12 +322,22 @@ export class GraphEngine<
         }
 
         this.invalidateActiveLayoutsForGraphChange()
+        if (this.destroyed) {
+          return
+        }
         if (event.version !== this.expectedLayoutPositionVersion) {
           this.invalidateLayoutGeometry()
         }
-        if (this.renderSuppressionDepth === 0) {
-          this.scheduleRenderIfMounted('graph')
+        if (
+          this.viewRuntime.noteSourceChangeDuringEvaluation(
+            this.store.getVersion()
+          )
+        ) {
+          return
         }
+
+        const result = this.viewRuntime.refresh(this.store.snapshot())
+        this.finishViewRefresh('source', result)
       })
     )
   }
@@ -354,6 +412,8 @@ export class GraphEngine<
     } catch (error) {
       errors.push(error)
     }
+    this.viewRuntime.destroy()
+    this.renderSnapshotCache = null
 
     if (this.publishingLayoutRun !== null) {
       this.destroyLifecyclePending = true
@@ -374,21 +434,121 @@ export class GraphEngine<
     return this.store.snapshot()
   }
 
+  viewSnapshot(): GraphViewSnapshot<NodeData, EdgeData> {
+    this.assertActive()
+    return this.viewRuntime.snapshot()
+  }
+
+  getViewState(): GraphViewState<NodeData, EdgeData> {
+    this.assertActive()
+    return this.viewRuntime.getState()
+  }
+
+  setViewFilters(
+    filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previousView = currentViewIdentity(this.viewRuntime.getState())
+    const result = this.viewRuntime.setFilters(this.store.snapshot(), filters)
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('filters', result)
+    return result
+  }
+
+  updateViewFilter(
+    id: string,
+    replacement: GraphViewFilter<NodeData, EdgeData>
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previousView = currentViewIdentity(this.viewRuntime.getState())
+    const result = this.viewRuntime.updateFilter(
+      this.store.snapshot(),
+      id,
+      replacement
+    )
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('filters', result)
+    return result
+  }
+
+  setViewFilterEnabled(
+    id: string,
+    enabled: boolean
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previousView = currentViewIdentity(this.viewRuntime.getState())
+    const result = this.viewRuntime.setFilterEnabled(
+      this.store.snapshot(),
+      id,
+      enabled
+    )
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('filters', result)
+    return result
+  }
+
+  refreshView(): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previousView = currentViewIdentity(this.viewRuntime.getState())
+    const result = this.viewRuntime.refresh(this.store.snapshot())
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('refresh', result)
+    return result
+  }
+
+  pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null {
+    this.assertActive()
+    if (this.renderer === undefined || this.getViewState().status === 'stale') {
+      return null
+    }
+
+    const snapshot = this.viewSnapshot()
+    const picked = this.renderer.pick(
+      point,
+      this.createRenderSnapshot(snapshot)
+    )
+    return addPickProvenance(picked, snapshot)
+  }
+
   /** Build explicit base node measurements from theme and node attributes. */
   createLayoutGeometry(
     options: CreateLayoutGeometryOptions = {}
   ): LayoutGeometrySnapshot {
     this.assertActive()
-    return createBaseLayoutGeometry(this.snapshot(), this.theme, options)
+    const snapshot = this.viewSnapshot()
+    if (snapshot.view === undefined) {
+      return createBaseLayoutGeometry(this.snapshot(), this.theme, options)
+    }
+    return createBaseLayoutGeometry(
+      snapshot,
+      this.theme,
+      options,
+      snapshot.view
+    )
   }
 
   /** Install caller-owned layout measurements for the current graph version. */
   setLayoutGeometry(geometry: LayoutGeometrySnapshot | null): void {
     this.assertActive()
+    const viewSnapshot = this.viewSnapshot()
+    const snapshot =
+      viewSnapshot.view === undefined ? this.snapshot() : viewSnapshot
     this.layoutGeometry =
       geometry === null
         ? null
-        : validateGeometryForSnapshot(geometry, this.snapshot())
+        : validateGeometryForSnapshot(geometry, snapshot, viewSnapshot.view)
     this.layoutGeometryGeneration += 1
     this.invalidateActiveLayoutsForGeometryChange()
   }
@@ -450,6 +610,7 @@ export class GraphEngine<
 
   invalidateRender(): void {
     this.assertActive()
+    this.renderSnapshotCache = null
     this.scheduleRenderIfMounted('manual')
   }
 
@@ -460,6 +621,7 @@ export class GraphEngine<
       return
     }
 
+    this.renderSnapshotCache = null
     const pendingReasons = this.cancelPendingRender()
     this.renderNow('immediate', [...pendingReasons, 'manual'])
   }
@@ -469,10 +631,10 @@ export class GraphEngine<
     options: GraphEngineLayoutOptions = {}
   ): GraphEngineLayoutApplication {
     this.assertActive()
-    const snapshotBefore = this.snapshot()
+    const snapshotBefore = this.viewSnapshot()
     const geometryBefore = this.layoutGeometry
     const geometryGeneration = this.layoutGeometryGeneration
-    validateLayoutResultForStore(result, this.store)
+    validateLayoutResultForView(result, snapshotBefore)
     validateUnsupportedLayoutArtifacts(result)
     validateResultProvenance(result, geometryBefore)
     validateGeometryAwareBounds(result, snapshotBefore)
@@ -499,9 +661,16 @@ export class GraphEngine<
       !this.destroyed &&
       this.snapshot().version === appliedVersion &&
       this.layoutGeometryGeneration === geometryGeneration &&
-      this.layoutGeometry === geometryBefore
+      this.layoutGeometry === geometryBefore &&
+      isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
     ) {
       this.layoutGeometry = rebaseLayoutGeometry(geometryBefore, appliedVersion)
+    } else if (
+      geometryBefore !== null &&
+      this.layoutGeometry === geometryBefore &&
+      !isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
+    ) {
+      this.invalidateLayoutGeometry()
     }
 
     this.scheduleRenderIfMounted('layout')
@@ -528,8 +697,8 @@ export class GraphEngine<
     }
 
     const runId = (this.layoutRunSequence += 1)
-    const snapshot = this.snapshot()
-    const snapshotVersion = snapshot.version
+    const snapshot = this.viewSnapshot()
+    const snapshotVersion = snapshot.sourceVersion
     const output = normalizeLayoutOutputRequest(options.output)
     const capabilities = this.layout.capabilities
     validateArtifactRequestSupport(this.layout.name, capabilities, output)
@@ -555,7 +724,8 @@ export class GraphEngine<
       runId,
       this.layout.name,
       snapshotVersion,
-      geometryGeneration
+      geometryGeneration,
+      snapshot.view
     )
     this.activeLayoutRuns.set(runId, run)
     this.emitLifecycle({
@@ -611,6 +781,15 @@ export class GraphEngine<
             `Layout ${JSON.stringify(this.layout.name)} returned mismatched geometry provenance.`
           )
         }
+      }
+
+      const currentView = this.viewRuntime.getState()
+      if (
+        currentView.status === 'stale' ||
+        !sameViewIdentity(currentView.snapshot.view, run.view)
+      ) {
+        this.staleLayoutRun(run, this.snapshot().version, 'view-changed')
+        return run.cancellation
       }
 
       // This is the commit boundary. Core position events occur inside the
@@ -695,6 +874,45 @@ export class GraphEngine<
     this.assertActive()
 
     return this.trackCleanup(this.store.onAny(handler))
+  }
+
+  private finishViewRefresh(
+    reason: GraphViewRefreshReason,
+    result: GraphViewRefreshResult<NodeData, EdgeData>
+  ): void {
+    if (result.ok) {
+      if (reason !== 'source' || result.snapshot.view !== undefined) {
+        this.emitLifecycle({
+          type: 'view:changed',
+          reason,
+          sourceVersion: result.snapshot.sourceVersion,
+          ...(result.snapshot.view === undefined
+            ? {}
+            : { view: result.snapshot.view }),
+          nodeCount: result.snapshot.nodes.length,
+          edgeCount: result.snapshot.edges.length
+        })
+      }
+      this.scheduleRenderIfMounted(
+        result.snapshot.view === undefined ? 'graph' : 'view'
+      )
+      return
+    }
+
+    this.emitLifecycle({
+      type: 'view:error',
+      reason,
+      attemptedSourceVersion: result.attemptedSourceVersion,
+      lastCommittedSourceVersion: result.lastCommittedSnapshot.sourceVersion,
+      error: result.error
+    })
+    if (this.destroyed) {
+      return
+    }
+    if (this.viewRuntime.getState().status === 'stale') {
+      this.cancelPendingRender()
+      this.deferredRenderReasons.clear()
+    }
   }
 
   private trackCleanup(cleanup: Unsubscribe): Unsubscribe {
@@ -807,6 +1025,9 @@ export class GraphEngine<
     const mountedAtStart = this.mounted
     this.rendering = true
     try {
+      // Preserve the lifecycle boundary that verifies source snapshot access
+      // before deriving renderer state.
+      this.snapshot()
       const snapshot = this.createRenderSnapshot()
       this.emitLifecycle({
         type: 'render:before',
@@ -872,7 +1093,8 @@ export class GraphEngine<
     runId: number,
     layoutName: string,
     snapshotVersion: number,
-    geometryGeneration: number
+    geometryGeneration: number,
+    view?: GraphViewIdentity
   ): ActiveLayoutRun {
     let rejectCancellation: (error: Error) => void = () => {}
     const cancellation = new Promise<never>((_resolve, reject) => {
@@ -885,6 +1107,7 @@ export class GraphEngine<
       layoutName,
       snapshotVersion,
       geometryGeneration,
+      ...(view === undefined ? {} : { view }),
       cancellation,
       rejectCancellation,
       terminal: false
@@ -940,6 +1163,20 @@ export class GraphEngine<
     }
   }
 
+  private invalidateActiveLayoutsForViewChange(): void {
+    const state = this.viewRuntime.getState()
+    const currentView =
+      state.status === 'current' ? state.snapshot.view : undefined
+    for (const run of [...this.activeLayoutRuns.values()]) {
+      if (
+        state.status === 'stale' ||
+        !sameViewIdentity(run.view, currentView)
+      ) {
+        this.staleLayoutRun(run, this.snapshot().version, 'view-changed')
+      }
+    }
+  }
+
   private invalidateActiveLayoutsForGeometryChange(): void {
     for (const run of [...this.activeLayoutRuns.values()]) {
       if (run.geometryGeneration !== this.layoutGeometryGeneration) {
@@ -954,10 +1191,20 @@ export class GraphEngine<
     this.layoutGeometryGeneration += 1
   }
 
+  private invalidateGeometryForViewChange(
+    previous: GraphViewIdentity | undefined,
+    current: GraphViewIdentity | undefined
+  ): void {
+    if (!sameViewIdentity(previous, current)) {
+      this.invalidateLayoutGeometry()
+    }
+  }
+
   private staleLayoutRun(
     run: ActiveLayoutRun,
     currentVersion = this.snapshot().version,
-    reason: 'graph-changed' | 'geometry-changed' = 'graph-changed'
+    reason:
+      'graph-changed' | 'view-changed' | 'geometry-changed' = 'graph-changed'
   ): void {
     if (run.terminal) {
       return
@@ -977,7 +1224,9 @@ export class GraphEngine<
       new Error(
         reason === 'graph-changed'
           ? 'Layout run was superseded by a graph change.'
-          : 'Layout run was superseded by a layout geometry change.'
+          : reason === 'view-changed'
+            ? 'Layout run was superseded by a graph view change.'
+            : 'Layout run was superseded by a layout geometry change.'
       )
     )
   }
@@ -1103,8 +1352,17 @@ export class GraphEngine<
     observer?.disconnect()
   }
 
-  private createRenderSnapshot(): RenderSnapshot<NodeData, EdgeData> {
-    const snapshot = this.snapshot()
+  private createRenderSnapshot(
+    snapshot = this.viewSnapshot()
+  ): RenderSnapshot<NodeData, EdgeData> {
+    if (
+      this.renderSnapshotCache?.view === snapshot &&
+      this.renderSnapshotCache.viewport === this.viewport &&
+      this.renderSnapshotCache.interaction === this.interaction
+    ) {
+      return this.renderSnapshotCache.snapshot
+    }
+    const interaction = projectInteraction(this.interaction, snapshot)
     const nodePositions = new Map<string, WorldPoint>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
       const position = node.position ?? { x: 0, y: 0 }
@@ -1112,7 +1370,7 @@ export class GraphEngine<
         id: node.id,
         theme: this.theme,
         attributes: node.attributes,
-        interaction: this.interaction,
+        interaction,
         interactionStyles: this.interactionStyles
       })
 
@@ -1139,7 +1397,7 @@ export class GraphEngine<
         id: edge.id,
         theme: this.theme,
         attributes: edge.attributes,
-        interaction: this.interaction,
+        interaction,
         interactionStyles: this.interactionStyles
       })
 
@@ -1160,7 +1418,7 @@ export class GraphEngine<
       }
     })
 
-    return {
+    const renderSnapshot: RenderSnapshot<NodeData, EdgeData> = {
       viewport: this.viewport,
       nodes,
       edges,
@@ -1168,14 +1426,125 @@ export class GraphEngine<
         nodes,
         edges,
         this.theme,
-        this.interaction,
+        interaction,
         this.interactionStyles
       ),
       theme: this.theme,
-      interaction: this.interaction,
-      version: snapshot.version
+      interaction,
+      version: snapshot.sourceVersion,
+      sourceVersion: snapshot.sourceVersion,
+      ...(snapshot.view === undefined ? {} : { view: snapshot.view })
     }
+    this.renderSnapshotCache = {
+      view: snapshot,
+      viewport: this.viewport,
+      interaction: this.interaction,
+      snapshot: renderSnapshot
+    }
+    return renderSnapshot
   }
+}
+
+function projectInteraction<NodeData, EdgeData>(
+  interaction: InteractionRenderState,
+  snapshot: GraphViewSnapshot<NodeData, EdgeData>
+): InteractionRenderState {
+  if (snapshot.view === undefined) {
+    return interaction
+  }
+  const nodeIds = new Set(snapshot.nodes.map((node) => node.id))
+  const edgeIds = new Set(snapshot.edges.map((edge) => edge.id))
+  return Object.freeze({
+    hoveredNodeId:
+      interaction.hoveredNodeId !== null &&
+      nodeIds.has(interaction.hoveredNodeId)
+        ? interaction.hoveredNodeId
+        : null,
+    hoveredEdgeId:
+      interaction.hoveredEdgeId !== null &&
+      edgeIds.has(interaction.hoveredEdgeId)
+        ? interaction.hoveredEdgeId
+        : null,
+    selectedNodeIds: Object.freeze(
+      interaction.selectedNodeIds.filter((id) => nodeIds.has(id))
+    ),
+    selectedEdgeIds: Object.freeze(
+      interaction.selectedEdgeIds.filter((id) => edgeIds.has(id))
+    ),
+    focusedNodeId:
+      interaction.focusedNodeId !== null &&
+      nodeIds.has(interaction.focusedNodeId)
+        ? interaction.focusedNodeId
+        : null,
+    focusedEdgeId:
+      interaction.focusedEdgeId !== null &&
+      edgeIds.has(interaction.focusedEdgeId)
+        ? interaction.focusedEdgeId
+        : null,
+    highlightedNodeIds: Object.freeze(
+      interaction.highlightedNodeIds.filter((id) => nodeIds.has(id))
+    ),
+    highlightedEdgeIds: Object.freeze(
+      interaction.highlightedEdgeIds.filter((id) => edgeIds.has(id))
+    ),
+    draggingNodeId:
+      interaction.draggingNodeId !== null &&
+      nodeIds.has(interaction.draggingNodeId)
+        ? interaction.draggingNodeId
+        : null
+  })
+}
+
+function addPickProvenance<NodeData, EdgeData>(
+  picked: PickResult<NodeData, EdgeData> | null,
+  snapshot: GraphViewSnapshot<NodeData, EdgeData>
+): GraphViewPickResult<NodeData, EdgeData> | null {
+  if (picked?.type === 'node') {
+    const provenance = snapshot.provenance.nodes.find(
+      (item) => item.visibleKey === picked.node.key
+    )
+    if (provenance === undefined) return null
+    return Object.freeze({ ...picked, provenance })
+  }
+  if (picked?.type === 'edge') {
+    const provenance = snapshot.provenance.edges.find(
+      (item) => item.visibleKey === picked.edge.key
+    )
+    if (provenance === undefined) return null
+    return Object.freeze({ ...picked, provenance })
+  }
+  return picked
+}
+
+function sameViewIdentity(
+  first: GraphViewIdentity | undefined,
+  second: GraphViewIdentity | undefined
+): boolean {
+  return (
+    first === second ||
+    (first !== undefined &&
+      second !== undefined &&
+      first.id === second.id &&
+      first.version === second.version)
+  )
+}
+
+function currentViewIdentity<NodeData, EdgeData>(
+  state: GraphViewState<NodeData, EdgeData>
+): GraphViewIdentity | undefined {
+  return state.status === 'current'
+    ? state.snapshot.view
+    : state.lastCommittedSnapshot.view
+}
+
+function isCurrentViewIdentity<NodeData, EdgeData>(
+  state: GraphViewState<NodeData, EdgeData>,
+  expected: GraphViewIdentity | undefined
+): boolean {
+  return (
+    state.status === 'current' &&
+    sameViewIdentity(state.snapshot.view, expected)
+  )
 }
 
 function fitViewportAfterLayout(
@@ -1371,9 +1740,9 @@ function hasViewportSizeChanged(
   )
 }
 
-function validateLayoutResultForStore<NodeData, EdgeData>(
+function validateLayoutResultForView<NodeData, EdgeData>(
   result: LayoutResult,
-  store: GraphStore<NodeData, EdgeData>
+  snapshot: GraphViewSnapshot<NodeData, EdgeData>
 ): void {
   if (typeof result !== 'object' || result === null) {
     throw new TypeError('Layout result must be an object.')
@@ -1383,6 +1752,7 @@ function validateLayoutResultForStore<NodeData, EdgeData>(
   }
   validateLayoutBounds(result.bounds)
   const seenKeys = new Set<InternalGraphId>()
+  const nodesByKey = new Map(snapshot.nodes.map((node) => [node.key, node]))
 
   for (const nodePosition of result.positions) {
     validateLayoutNodePosition(nodePosition.position, nodePosition.id)
@@ -1395,7 +1765,7 @@ function validateLayoutResultForStore<NodeData, EdgeData>(
 
     seenKeys.add(nodePosition.key)
 
-    const node = store.getNode(nodePosition.id)
+    const node = nodesByKey.get(nodePosition.key)
 
     if (!node || node.key !== nodePosition.key) {
       throw new Error(

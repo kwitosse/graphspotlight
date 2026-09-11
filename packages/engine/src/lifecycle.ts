@@ -1,3 +1,5 @@
+import type { GraphViewIdentity, GraphViewRefreshReason } from './view.js'
+
 /** Why the engine requested a render. */
 export type GraphEngineRenderReason =
   | 'mount'
@@ -6,6 +8,7 @@ export type GraphEngineRenderReason =
   | 'resize'
   | 'interaction'
   | 'layout'
+  | 'view'
   | 'manual'
 
 export type GraphEngineRenderMode = 'scheduled' | 'immediate'
@@ -54,7 +57,7 @@ export interface GraphEngineLayoutCompletedEvent extends GraphEngineLayoutEventB
 export interface GraphEngineLayoutStaleEvent extends GraphEngineLayoutEventBase {
   readonly type: 'layout:stale'
   readonly currentVersion: number
-  readonly reason: 'graph-changed' | 'geometry-changed'
+  readonly reason: 'graph-changed' | 'view-changed' | 'geometry-changed'
 }
 
 export interface GraphEngineLayoutCancelledEvent extends GraphEngineLayoutEventBase {
@@ -72,6 +75,23 @@ export interface GraphEngineDestroyedEvent {
   readonly snapshotVersion: number
 }
 
+export interface GraphEngineViewChangedEvent {
+  readonly type: 'view:changed'
+  readonly reason: GraphViewRefreshReason
+  readonly sourceVersion: number
+  readonly view?: GraphViewIdentity
+  readonly nodeCount: number
+  readonly edgeCount: number
+}
+
+export interface GraphEngineViewErrorEvent {
+  readonly type: 'view:error'
+  readonly reason: GraphViewRefreshReason
+  readonly attemptedSourceVersion: number
+  readonly lastCommittedSourceVersion: number
+  readonly error: unknown
+}
+
 /** Engine work events, intentionally separate from core graph mutations. */
 export type GraphEngineLifecycleEvent =
   | GraphEngineRenderScheduledEvent
@@ -83,6 +103,8 @@ export type GraphEngineLifecycleEvent =
   | GraphEngineLayoutStaleEvent
   | GraphEngineLayoutCancelledEvent
   | GraphEngineLayoutErrorEvent
+  | GraphEngineViewChangedEvent
+  | GraphEngineViewErrorEvent
   | GraphEngineDestroyedEvent
 
 export type GraphEngineLifecycleEventType = GraphEngineLifecycleEvent['type']

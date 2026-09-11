@@ -249,7 +249,9 @@ Renderer lifecycle:
 - `labels`: resolved label items owned by nodes or edges
 - `theme`: default resolved theme values for V0.1
 - `interaction`: hover, selection, focus, and drag state for draw passes
-- `version`: optional source version for cache invalidation
+- `version`: compatible optional source version for cache invalidation
+- `sourceVersion`: explicit canonical source snapshot version
+- `view`: optional visible-view ID and membership version
 
 Renderers should not accept raw graph input directly. Raw graph parsing,
 normalization, mutation, and store snapshots remain outside the renderer
