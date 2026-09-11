@@ -52,6 +52,8 @@ test('performance example runs force layout in a real browser Worker', async ({
     'nodeHitPickingMs',
     'fullSceneMissPickingMs',
     'highlightDerivationMs',
+    'highlightScheduleAndSnapshotMs',
+    'highlightCanvasRenderMs',
     'highlightRenderBoundaryMs'
   ] as const) {
     const value = workloadEvidence?.measurements[metric]

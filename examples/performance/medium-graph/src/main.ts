@@ -12,7 +12,8 @@ import {
 import {
   CanvasGraphRenderer,
   createViewport,
-  worldToScreen
+  worldToScreen,
+  type RenderSnapshot
 } from '@graphora/renderer'
 
 import {
@@ -35,6 +36,8 @@ interface PerformanceMeasurements {
   nodeHitPickingMs?: number
   fullSceneMissPickingMs?: number
   highlightDerivationMs?: number
+  highlightScheduleAndSnapshotMs?: number
+  highlightCanvasRenderMs?: number
   highlightRenderBoundaryMs?: number
 }
 
@@ -82,14 +85,6 @@ if (
   throw new Error('Missing performance example elements.')
 }
 
-void main().catch((error: unknown) => {
-  container.dataset.error = 'true'
-  updateStatus(
-    error instanceof Error ? error.message : 'Performance example failed.'
-  )
-  throw error
-})
-
 async function main(): Promise<void> {
   const query = new URLSearchParams(location.search)
   const nodeCount = readPositiveInteger(query, 'nodes', 180)
@@ -115,7 +110,7 @@ async function main(): Promise<void> {
     seed: fixtureSeed
   })
   const fixtureGenerationMs = performance.now() - fixtureStartedAt
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new MeasuredCanvasGraphRenderer()
   const engineStartedAt = performance.now()
   const engine = createGraphEngine({
     graph,
@@ -234,7 +229,7 @@ async function main(): Promise<void> {
 async function runInteractionWorkload(
   graph: PerformanceGraph,
   engine: ReturnType<typeof createGraphEngine>,
-  renderer: CanvasGraphRenderer,
+  renderer: MeasuredCanvasGraphRenderer,
   measurements: PerformanceMeasurements
 ): Promise<NonNullable<PerformanceEvidence['workload']>> {
   const fittedViewport = engine.getViewport()
@@ -296,16 +291,84 @@ async function runInteractionWorkload(
   )
     throw new Error('Neighborhood highlight workload returned no neighbors.')
 
-  measurements.highlightRenderBoundaryMs = await measureRenderBoundary(() => {
+  const highlightRender = await measureHighlightRender(engine, renderer, () => {
     engine.setInteractionState(
       highlightToInteractionRenderState(highlight, engine.getInteractionState())
     )
   })
+  measurements.highlightScheduleAndSnapshotMs =
+    highlightRender.scheduleAndSnapshotMs
+  measurements.highlightCanvasRenderMs = highlightRender.canvasRenderMs
+  measurements.highlightRenderBoundaryMs = highlightRender.boundaryMs
 
   return {
     pickingIterations,
     highlightedNodeCount: highlight.highlightedNodeIds.length,
     highlightedEdgeCount: highlight.highlightedEdgeIds.length
+  }
+}
+
+class MeasuredCanvasGraphRenderer extends CanvasGraphRenderer {
+  private measuring = false
+  private measuredRenderMs = 0
+
+  beginRenderMeasurement(): void {
+    this.measuring = true
+    this.measuredRenderMs = 0
+  }
+
+  finishRenderMeasurement(): number {
+    this.measuring = false
+    return this.measuredRenderMs
+  }
+
+  override render(snapshot: RenderSnapshot): void {
+    if (!this.measuring) {
+      super.render(snapshot)
+      return
+    }
+
+    const startedAt = performance.now()
+    try {
+      super.render(snapshot)
+    } finally {
+      this.measuredRenderMs += performance.now() - startedAt
+    }
+  }
+}
+
+async function measureHighlightRender(
+  engine: ReturnType<typeof createGraphEngine>,
+  renderer: MeasuredCanvasGraphRenderer,
+  update: () => void
+): Promise<{
+  boundaryMs: number
+  scheduleAndSnapshotMs: number
+  canvasRenderMs: number
+}> {
+  const startedAt = performance.now()
+  let renderBeforeAt: number | undefined
+  const unsubscribe = engine.onLifecycle('render:before', () => {
+    renderBeforeAt ??= performance.now()
+  })
+  renderer.beginRenderMeasurement()
+  let canvasRenderMs = 0
+
+  try {
+    update()
+    await afterTwoAnimationFrames()
+  } finally {
+    unsubscribe()
+    canvasRenderMs = renderer.finishRenderMeasurement()
+  }
+
+  if (renderBeforeAt === undefined)
+    throw new Error('Highlight workload did not reach render:before.')
+
+  return {
+    boundaryMs: performance.now() - startedAt,
+    scheduleAndSnapshotMs: renderBeforeAt - startedAt,
+    canvasRenderMs
   }
 }
 
@@ -342,6 +405,14 @@ function maximumDegree(graph: PerformanceGraph): number {
 function updateStatus(message: string): void {
   status.textContent = message
 }
+
+void main().catch((error: unknown) => {
+  container.dataset.error = 'true'
+  updateStatus(
+    error instanceof Error ? error.message : 'Performance example failed.'
+  )
+  throw error
+})
 
 async function waitForNonblankCanvas(host: HTMLElement): Promise<void> {
   await afterTwoAnimationFrames()

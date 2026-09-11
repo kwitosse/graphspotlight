@@ -129,6 +129,18 @@ const DEFAULT_INTERACTION_STYLES: ResolvedInteractionStyleSet = deepFreeze({
   }
 })
 
+interface InteractionMembership {
+  readonly selectedNodeIds: ReadonlySet<GraphId>
+  readonly selectedEdgeIds: ReadonlySet<GraphId>
+  readonly highlightedNodeIds: ReadonlySet<GraphId>
+  readonly highlightedEdgeIds: ReadonlySet<GraphId>
+}
+
+const interactionMembershipCache = new WeakMap<
+  InteractionRenderState,
+  InteractionMembership
+>()
+
 export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
   return deepFreeze({
     backgroundColor:
@@ -408,24 +420,31 @@ function nodeInteractionOverlays(
   const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
   const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
   const hasHighlight = hasProgrammaticHighlight(interaction)
+  const membership = interactionMembership(interaction)
+  const highlighted = includesInteractionId(
+    interaction.highlightedNodeIds,
+    membership?.highlightedNodeIds,
+    input.id
+  )
+  const selected = includesInteractionId(
+    interaction.selectedNodeIds,
+    membership?.selectedNodeIds,
+    input.id
+  )
 
   return [
     hasHighlight &&
-    !interaction.highlightedNodeIds.includes(input.id) &&
+    !highlighted &&
     interaction.hoveredNodeId !== input.id &&
     interaction.focusedNodeId !== input.id &&
-    !interaction.selectedNodeIds.includes(input.id) &&
+    !selected &&
     interaction.draggingNodeId !== input.id
       ? styles.dimmed.node
       : undefined,
-    interaction.highlightedNodeIds.includes(input.id)
-      ? styles.highlight.node
-      : undefined,
+    highlighted ? styles.highlight.node : undefined,
     interaction.hoveredNodeId === input.id ? styles.hover.node : undefined,
     interaction.focusedNodeId === input.id ? styles.focus.node : undefined,
-    interaction.selectedNodeIds.includes(input.id)
-      ? styles.selection.node
-      : undefined,
+    selected ? styles.selection.node : undefined,
     interaction.draggingNodeId === input.id ? styles.drag.node : undefined
   ]
 }
@@ -436,23 +455,30 @@ function edgeInteractionOverlays(
   const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
   const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
   const hasHighlight = hasProgrammaticHighlight(interaction)
+  const membership = interactionMembership(interaction)
+  const highlighted = includesInteractionId(
+    interaction.highlightedEdgeIds,
+    membership?.highlightedEdgeIds,
+    input.id
+  )
+  const selected = includesInteractionId(
+    interaction.selectedEdgeIds,
+    membership?.selectedEdgeIds,
+    input.id
+  )
 
   return [
     hasHighlight &&
-    !interaction.highlightedEdgeIds.includes(input.id) &&
+    !highlighted &&
     interaction.hoveredEdgeId !== input.id &&
     interaction.focusedEdgeId !== input.id &&
-    !interaction.selectedEdgeIds.includes(input.id)
+    !selected
       ? styles.dimmed.edge
       : undefined,
-    interaction.highlightedEdgeIds.includes(input.id)
-      ? styles.highlight.edge
-      : undefined,
+    highlighted ? styles.highlight.edge : undefined,
     interaction.hoveredEdgeId === input.id ? styles.hover.edge : undefined,
     interaction.focusedEdgeId === input.id ? styles.focus.edge : undefined,
-    interaction.selectedEdgeIds.includes(input.id)
-      ? styles.selection.edge
-      : undefined
+    selected ? styles.selection.edge : undefined
   ]
 }
 
@@ -462,56 +488,150 @@ function labelInteractionOverlays(
   const interaction = input.interaction ?? DEFAULT_INTERACTION_RENDER_STATE
   const styles = input.interactionStyles ?? DEFAULT_INTERACTION_STYLES
   const hasHighlight = hasProgrammaticHighlight(interaction)
+  const membership = interactionMembership(interaction)
 
   if (input.ownerType === 'node') {
+    const highlighted = includesInteractionId(
+      interaction.highlightedNodeIds,
+      membership?.highlightedNodeIds,
+      input.ownerId
+    )
+    const selected = includesInteractionId(
+      interaction.selectedNodeIds,
+      membership?.selectedNodeIds,
+      input.ownerId
+    )
+
     return [
       hasHighlight &&
-      !interaction.highlightedNodeIds.includes(input.ownerId) &&
+      !highlighted &&
       interaction.hoveredNodeId !== input.ownerId &&
       interaction.focusedNodeId !== input.ownerId &&
-      !interaction.selectedNodeIds.includes(input.ownerId) &&
+      !selected &&
       interaction.draggingNodeId !== input.ownerId
         ? styles.dimmed.label
         : undefined,
-      interaction.highlightedNodeIds.includes(input.ownerId)
-        ? styles.highlight.label
-        : undefined,
+      highlighted ? styles.highlight.label : undefined,
       interaction.hoveredNodeId === input.ownerId
         ? styles.hover.label
         : undefined,
       interaction.focusedNodeId === input.ownerId
         ? styles.focus.label
         : undefined,
-      interaction.selectedNodeIds.includes(input.ownerId)
-        ? styles.selection.label
-        : undefined,
+      selected ? styles.selection.label : undefined,
       interaction.draggingNodeId === input.ownerId
         ? styles.drag.label
         : undefined
     ]
   }
 
+  const highlighted = includesInteractionId(
+    interaction.highlightedEdgeIds,
+    membership?.highlightedEdgeIds,
+    input.ownerId
+  )
+  const selected = includesInteractionId(
+    interaction.selectedEdgeIds,
+    membership?.selectedEdgeIds,
+    input.ownerId
+  )
+
   return [
     hasHighlight &&
-    !interaction.highlightedEdgeIds.includes(input.ownerId) &&
+    !highlighted &&
     interaction.hoveredEdgeId !== input.ownerId &&
     interaction.focusedEdgeId !== input.ownerId &&
-    !interaction.selectedEdgeIds.includes(input.ownerId)
+    !selected
       ? styles.dimmed.label
       : undefined,
-    interaction.highlightedEdgeIds.includes(input.ownerId)
-      ? styles.highlight.label
-      : undefined,
+    highlighted ? styles.highlight.label : undefined,
     interaction.hoveredEdgeId === input.ownerId
       ? styles.hover.label
       : undefined,
     interaction.focusedEdgeId === input.ownerId
       ? styles.focus.label
       : undefined,
-    interaction.selectedEdgeIds.includes(input.ownerId)
-      ? styles.selection.label
-      : undefined
+    selected ? styles.selection.label : undefined
   ]
+}
+
+function interactionMembership(
+  interaction: InteractionRenderState
+): InteractionMembership | undefined {
+  const cached = interactionMembershipCache.get(interaction)
+  if (cached !== undefined) return cached
+  if (!Object.isFrozen(interaction)) return undefined
+
+  const selectedNodeIds = frozenIdArrayProperty(interaction, 'selectedNodeIds')
+  const selectedEdgeIds = frozenIdArrayProperty(interaction, 'selectedEdgeIds')
+  const highlightedNodeIds = frozenIdArrayProperty(
+    interaction,
+    'highlightedNodeIds'
+  )
+  const highlightedEdgeIds = frozenIdArrayProperty(
+    interaction,
+    'highlightedEdgeIds'
+  )
+
+  if (
+    selectedNodeIds === undefined ||
+    selectedEdgeIds === undefined ||
+    highlightedNodeIds === undefined ||
+    highlightedEdgeIds === undefined
+  ) {
+    return undefined
+  }
+
+  const membership: InteractionMembership = {
+    selectedNodeIds: new Set(selectedNodeIds),
+    selectedEdgeIds: new Set(selectedEdgeIds),
+    highlightedNodeIds: new Set(highlightedNodeIds),
+    highlightedEdgeIds: new Set(highlightedEdgeIds)
+  }
+  interactionMembershipCache.set(interaction, membership)
+  return membership
+}
+
+function frozenIdArrayProperty(
+  interaction: InteractionRenderState,
+  key:
+    | 'selectedNodeIds'
+    | 'selectedEdgeIds'
+    | 'highlightedNodeIds'
+    | 'highlightedEdgeIds'
+): readonly GraphId[] | undefined {
+  const descriptor = Object.getOwnPropertyDescriptor(interaction, key)
+  if (descriptor === undefined || !('value' in descriptor)) return undefined
+
+  if (
+    !Array.isArray(descriptor.value) ||
+    Object.getPrototypeOf(descriptor.value) !== Array.prototype ||
+    !Object.isFrozen(descriptor.value)
+  ) {
+    return undefined
+  }
+
+  const itemDescriptors = Object.getOwnPropertyDescriptors(descriptor.value)
+  for (let index = 0; index < descriptor.value.length; index += 1) {
+    const itemDescriptor = itemDescriptors[String(index)]
+    if (
+      itemDescriptor === undefined ||
+      !itemDescriptor.enumerable ||
+      !('value' in itemDescriptor)
+    ) {
+      return undefined
+    }
+  }
+
+  return descriptor.value as readonly GraphId[]
+}
+
+function includesInteractionId(
+  ids: readonly GraphId[],
+  membership: ReadonlySet<GraphId> | undefined,
+  id: GraphId
+): boolean {
+  return membership?.has(id) ?? ids.includes(id)
 }
 
 function hasProgrammaticHighlight(

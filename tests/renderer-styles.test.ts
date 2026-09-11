@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  DEFAULT_INTERACTION_RENDER_STATE,
   GRAPHORA_STYLE_ATTRIBUTE,
   mergeInteractionRenderState,
   resolveEdgeStyle,
   resolveInteractionStyles,
   resolveLabelStyle,
   resolveNodeStyle,
-  resolveRenderTheme
+  resolveRenderTheme,
+  type InteractionRenderState
 } from '@graphora/renderer'
 
 describe('renderer style resolution', () => {
@@ -216,5 +218,91 @@ describe('renderer style resolution', () => {
         style: { visible: false }
       }).visible
     ).toBe(false)
+  })
+
+  it('isolates immutable membership when interaction state is replaced', () => {
+    const first = mergeInteractionRenderState({
+      highlightedNodeIds: ['first'],
+      highlightedEdgeIds: ['first-edge']
+    })
+    const second = mergeInteractionRenderState({
+      highlightedNodeIds: ['second'],
+      highlightedEdgeIds: ['second-edge']
+    })
+
+    expect(resolveNodeStyle({ id: 'first', interaction: first }).opacity).toBe(
+      1
+    )
+    expect(
+      resolveEdgeStyle({ id: 'first-edge', interaction: first }).opacity
+    ).toBe(1)
+    expect(resolveNodeStyle({ id: 'first', interaction: second }).opacity).toBe(
+      0.2
+    )
+    expect(
+      resolveNodeStyle({ id: 'second', interaction: second })
+    ).toMatchObject({
+      opacity: 1,
+      stroke: '#0f766e'
+    })
+  })
+
+  it('keeps mutable standalone interaction arrays live between resolutions', () => {
+    const highlightedNodeIds: (string | number)[] = ['first']
+    const interaction: InteractionRenderState = {
+      ...DEFAULT_INTERACTION_RENDER_STATE,
+      highlightedNodeIds
+    }
+
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(1)
+    highlightedNodeIds.splice(0, 1, 'second')
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: 'second', interaction }).opacity).toBe(1)
+  })
+
+  it('does not cache accessor-backed frozen interaction arrays', () => {
+    let highlightedNodeIds: readonly (string | number)[] = Object.freeze([
+      'first'
+    ])
+    const interaction = Object.freeze({
+      ...DEFAULT_INTERACTION_RENDER_STATE,
+      get highlightedNodeIds() {
+        return highlightedNodeIds
+      }
+    })
+
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(1)
+    highlightedNodeIds = Object.freeze(['second'])
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: 'second', interaction }).opacity).toBe(1)
+  })
+
+  it('does not cache frozen ID arrays with accessor-backed items', () => {
+    let highlightedNodeId = 'first'
+    const highlightedNodeIds: string[] = []
+    Object.defineProperty(highlightedNodeIds, 0, {
+      configurable: false,
+      enumerable: true,
+      get: () => highlightedNodeId
+    })
+    Object.freeze(highlightedNodeIds)
+    const interaction = Object.freeze({
+      ...DEFAULT_INTERACTION_RENDER_STATE,
+      highlightedNodeIds
+    })
+
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(1)
+    highlightedNodeId = 'second'
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: 'second', interaction }).opacity).toBe(1)
+  })
+
+  it('preserves number and string Graph ID equality in cached membership', () => {
+    const interaction = mergeInteractionRenderState({
+      highlightedNodeIds: [1]
+    })
+
+    expect(resolveNodeStyle({ id: 1, interaction }).opacity).toBe(1)
+    expect(resolveNodeStyle({ id: '1', interaction }).opacity).toBe(0.2)
   })
 })

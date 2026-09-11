@@ -91,9 +91,14 @@ export function highlightNeighborhood<NodeData = unknown, EdgeData = unknown>(
   graph: GraphSnapshot<NodeData, EdgeData>,
   input: NeighborhoodHighlightInput
 ): HighlightState {
-  const node = graph.nodes.find(
-    (candidate) => candidate.key === String(input.nodeId)
-  )
+  const nodesByKey = new Map<string, (typeof graph.nodes)[number]>()
+  for (const candidate of graph.nodes) {
+    if (!nodesByKey.has(candidate.key)) {
+      nodesByKey.set(candidate.key, candidate)
+    }
+  }
+
+  const node = nodesByKey.get(String(input.nodeId))
   if (!node) {
     return createHighlightState({ source: input.source ?? 'programmatic' })
   }
@@ -115,9 +120,7 @@ export function highlightNeighborhood<NodeData = unknown, EdgeData = unknown>(
     if (!include) continue
     edgeIds.push(edge.id)
     const neighborKey = outbound ? edge.targetKey : edge.sourceKey
-    const neighbor = graph.nodes.find(
-      (candidate) => candidate.key === neighborKey
-    )
+    const neighbor = nodesByKey.get(neighborKey)
     if (neighbor) nodeIds.push(neighbor.id)
   }
 

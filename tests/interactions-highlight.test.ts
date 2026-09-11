@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore, type GraphSnapshot } from '@graphora/core'
 import {
   clearHighlight,
   createHighlightState,
@@ -97,6 +97,77 @@ describe('highlight interactions', () => {
     expect(highlightNeighborhood(mixed, { nodeId: '1' })).toMatchObject({
       highlightedNodeIds: [1, 2],
       highlightedEdgeIds: ['edge']
+    })
+  })
+
+  it('preserves ordered neighborhood semantics for duplicate keys and dense edge cases', () => {
+    const base = createGraphStore({
+      nodes: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 'missing-shadow' }],
+      edges: [
+        { id: 'loop', source: 1, target: 1, directed: true },
+        { id: 'out', source: '1', target: 2, directed: true },
+        { id: 'parallel', source: 1, target: '2', directed: true },
+        { id: 'in', source: 3, target: 1, directed: true },
+        { id: 'undirected-in', source: 3, target: '1', directed: false },
+        { id: 'missing', source: 1, target: 'missing-shadow', directed: true }
+      ]
+    }).snapshot()
+    const duplicateFirst = {
+      ...base.nodes[0],
+      id: 'first-id',
+      key: '1'
+    }
+    const duplicateLater = {
+      ...base.nodes[0],
+      id: 'later-id',
+      key: '1'
+    }
+    const snapshot: GraphSnapshot = {
+      ...base,
+      nodes: [duplicateFirst, duplicateLater, base.nodes[1], base.nodes[2]],
+      edges: base.edges
+    }
+
+    expect(
+      highlightNeighborhood(snapshot, { nodeId: 1, mode: 'outbound' })
+    ).toMatchObject({
+      highlightedNodeIds: ['first-id', 2, 3],
+      highlightedEdgeIds: [
+        'loop',
+        'out',
+        'parallel',
+        'undirected-in',
+        'missing'
+      ]
+    })
+    expect(
+      highlightNeighborhood(snapshot, { nodeId: '1', mode: 'inbound' })
+    ).toMatchObject({
+      highlightedNodeIds: ['first-id', 3],
+      highlightedEdgeIds: ['loop', 'in', 'undirected-in']
+    })
+    expect(
+      highlightNeighborhood(snapshot, { nodeId: '1', mode: 'all' })
+    ).toMatchObject({
+      highlightedNodeIds: ['first-id', 2, 3],
+      highlightedEdgeIds: [
+        'loop',
+        'out',
+        'parallel',
+        'in',
+        'undirected-in',
+        'missing'
+      ]
+    })
+  })
+
+  it('returns an empty highlight for an absent target', () => {
+    expect(
+      highlightNeighborhood(graph, { nodeId: 'absent', source: 'focus' })
+    ).toEqual({
+      highlightedNodeIds: [],
+      highlightedEdgeIds: [],
+      source: 'focus'
     })
   })
 })
