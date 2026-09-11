@@ -1,0 +1,162 @@
+import type { GraphSnapshot, InternalGraphId } from '@graphora/core'
+import {
+  freezeLayoutGeometrySnapshot,
+  type LayoutGeometryProvenance,
+  type LayoutGeometrySnapshot,
+  type LayoutPadding,
+  type LayoutRevision
+} from '@graphora/layouts'
+import { resolveNodeStyle, type ResolvedTheme } from '@graphora/renderer'
+
+const ZERO_PADDING: LayoutPadding = Object.freeze({
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0
+})
+
+export interface CreateLayoutGeometryOptions {
+  readonly styleRevision?: LayoutRevision
+  readonly metricsRevision?: LayoutRevision
+  /** Caller-owned clearance outside the resolved fill body. */
+  readonly padding?: number | LayoutPadding
+}
+
+/** Create stable fill-body measurements from the engine theme and node attributes. */
+export function createBaseLayoutGeometry<NodeData, EdgeData>(
+  snapshot: GraphSnapshot<NodeData, EdgeData>,
+  theme: ResolvedTheme,
+  options: CreateLayoutGeometryOptions = {}
+): LayoutGeometrySnapshot {
+  const padding = normalizePadding(options.padding)
+  return freezeLayoutGeometrySnapshot({
+    units: 'world',
+    provenance: {
+      graphVersion: snapshot.version,
+      styleRevision: options.styleRevision ?? 0,
+      metricsRevision: options.metricsRevision ?? 0
+    },
+    nodes: snapshot.nodes.map((node) => {
+      // Interaction state is deliberately absent: hover/focus/selection/drag
+      // emphasis is transient and cannot change stable layout measurement.
+      const style = resolveNodeStyle({
+        id: node.id,
+        theme,
+        attributes: node.attributes
+      })
+      const diameter = Math.max(0, style.radius) * 2
+      return {
+        id: node.id,
+        key: node.key,
+        size: { width: diameter, height: diameter },
+        padding
+      }
+    }),
+    // Canvas text measurement and font readiness belong to GAP-L03.
+    labels: []
+  })
+}
+
+export function validateGeometryForSnapshot<NodeData, EdgeData>(
+  geometry: LayoutGeometrySnapshot,
+  snapshot: GraphSnapshot<NodeData, EdgeData>
+): LayoutGeometrySnapshot {
+  const frozen = freezeLayoutGeometrySnapshot(geometry)
+  if (frozen.provenance.graphVersion !== snapshot.version) {
+    throw new Error(
+      `Layout geometry graph version ${frozen.provenance.graphVersion} does not match current graph version ${snapshot.version}.`
+    )
+  }
+  if (frozen.provenance.view !== undefined) {
+    throw new Error(
+      'Layout geometry view provenance is unsupported until the engine view runtime is installed.'
+    )
+  }
+
+  const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
+  for (const geometryNode of frozen.nodes) {
+    const node = nodes.get(geometryNode.key)
+    if (node === undefined || node.id !== geometryNode.id) {
+      throw new Error(
+        `Layout geometry references unknown node ${JSON.stringify(geometryNode.id)}.`
+      )
+    }
+  }
+
+  const nodeLabels = new Map(
+    snapshot.nodes
+      .filter((node) => node.label !== undefined)
+      .map((node) => [`node:${node.key}:label`, node])
+  )
+  const edgeLabels = new Map(
+    snapshot.edges
+      .filter((edge) => edge.label !== undefined)
+      .map((edge) => [`edge:${edge.key}:label`, edge])
+  )
+  for (const label of frozen.labels) {
+    const owner =
+      label.ownerType === 'node'
+        ? nodeLabels.get(label.id)
+        : edgeLabels.get(label.id)
+    if (
+      owner === undefined ||
+      owner.id !== label.ownerId ||
+      owner.key !== label.ownerKey
+    ) {
+      throw new Error(
+        `Layout geometry references unknown or mismatched label ${JSON.stringify(label.id)}.`
+      )
+    }
+  }
+  return frozen
+}
+
+export function rebaseLayoutGeometry(
+  geometry: LayoutGeometrySnapshot,
+  graphVersion: number
+): LayoutGeometrySnapshot {
+  return freezeLayoutGeometrySnapshot({
+    ...geometry,
+    provenance: { ...geometry.provenance, graphVersion }
+  })
+}
+
+export function layoutProvenanceEquals(
+  left: LayoutGeometryProvenance,
+  right: LayoutGeometryProvenance
+): boolean {
+  return (
+    left.graphVersion === right.graphVersion &&
+    left.styleRevision === right.styleRevision &&
+    left.metricsRevision === right.metricsRevision &&
+    left.view?.id === right.view?.id &&
+    left.view?.version === right.view?.version
+  )
+}
+
+export function hasCompleteNodeGeometry<NodeData, EdgeData>(
+  geometry: LayoutGeometrySnapshot,
+  snapshot: GraphSnapshot<NodeData, EdgeData>
+): boolean {
+  if (geometry.nodes.length !== snapshot.nodes.length) return false
+  const keys = new Set<InternalGraphId>(geometry.nodes.map((node) => node.key))
+  return snapshot.nodes.every((node) => keys.has(node.key))
+}
+
+function normalizePadding(
+  padding: number | LayoutPadding | undefined
+): LayoutPadding {
+  if (padding === undefined) return ZERO_PADDING
+  const resolved =
+    typeof padding === 'number'
+      ? { top: padding, right: padding, bottom: padding, left: padding }
+      : padding
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+    if (!Number.isFinite(resolved[side]) || resolved[side] < 0) {
+      throw new RangeError(
+        `Layout geometry ${side} padding must be a finite non-negative number.`
+      )
+    }
+  }
+  return Object.freeze({ ...resolved })
+}

@@ -1,6 +1,11 @@
 import type { GraphBounds, Point } from '@graphora/core'
 
-import type { LayoutNodePosition, LayoutResult } from './types.js'
+import type {
+  LayoutGeometryProvenance,
+  LayoutNodePosition,
+  LayoutResult
+} from './types.js'
+import { freezeLayoutGeometryProvenance } from './geometry.js'
 
 export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
   if (points.length === 0) {
@@ -31,7 +36,8 @@ export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
 
 export function freezeLayoutResult(
   positions: readonly LayoutNodePosition[],
-  bounds: GraphBounds | null
+  bounds: GraphBounds | null,
+  provenance?: LayoutGeometryProvenance
 ): LayoutResult {
   return Object.freeze({
     positions: Object.freeze(
@@ -43,7 +49,10 @@ export function freezeLayoutResult(
         })
       )
     ),
-    bounds
+    bounds,
+    ...(provenance === undefined
+      ? {}
+      : { provenance: freezeLayoutGeometryProvenance(provenance) })
   })
 }
 

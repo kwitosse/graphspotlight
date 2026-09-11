@@ -54,7 +54,7 @@ export interface GraphEngineLayoutCompletedEvent extends GraphEngineLayoutEventB
 export interface GraphEngineLayoutStaleEvent extends GraphEngineLayoutEventBase {
   readonly type: 'layout:stale'
   readonly currentVersion: number
-  readonly reason: 'graph-changed'
+  readonly reason: 'graph-changed' | 'geometry-changed'
 }
 
 export interface GraphEngineLayoutCancelledEvent extends GraphEngineLayoutEventBase {

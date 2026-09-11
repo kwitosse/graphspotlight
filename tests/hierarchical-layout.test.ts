@@ -4,6 +4,7 @@ import { createGraphStore } from '@graphora/core'
 import {
   createHierarchicalLayout,
   type HierarchicalLayoutDirection,
+  type LayoutGeometrySnapshot,
   type LayoutResult
 } from '@graphora/layouts'
 
@@ -123,6 +124,81 @@ describe('hierarchical layout', () => {
     )
 
     expect(JSON.stringify(first)).toBe(before)
+  })
+
+  it('uses measured boxes, asymmetric padding, and complete geometry bounds', () => {
+    const snapshot = createGraphStore({ nodes: [{ id: 'box' }] }).snapshot()
+    const geometry: LayoutGeometrySnapshot = {
+      units: 'world',
+      provenance: {
+        graphVersion: snapshot.version,
+        styleRevision: 'theme-1',
+        metricsRevision: 0
+      },
+      nodes: [
+        {
+          id: 'box',
+          key: snapshot.nodes[0].key,
+          size: { width: 20, height: 10 },
+          padding: { top: 5, right: 10, bottom: 25, left: 30 }
+        }
+      ],
+      labels: []
+    }
+
+    const result = createHierarchicalLayout().run(snapshot, { geometry })
+
+    expect(positionById(result, 'box')).toEqual({ x: 10, y: -10 })
+    expect(result.bounds).toEqual({
+      minX: -30,
+      minY: -20,
+      maxX: 30,
+      maxY: 20,
+      width: 60,
+      height: 40
+    })
+    expect(result.provenance).toEqual(geometry.provenance)
+    expect(Object.isFrozen(result.provenance)).toBe(true)
+  })
+
+  it('treats missing optional geometry entries as zero-size points', () => {
+    const snapshot = createGraphStore({
+      nodes: [{ id: 'measured' }, { id: 'missing' }]
+    }).snapshot()
+    const base = {
+      units: 'world' as const,
+      provenance: {
+        graphVersion: snapshot.version,
+        styleRevision: 0,
+        metricsRevision: 0
+      },
+      labels: []
+    }
+    const measured = {
+      id: 'measured',
+      key: snapshot.nodes[0].key,
+      size: { width: 40, height: 30 },
+      padding: { top: 2, right: 3, bottom: 4, left: 5 }
+    }
+    const partial = createHierarchicalLayout().run(snapshot, {
+      geometry: { ...base, nodes: [measured] }
+    })
+    const explicitZero = createHierarchicalLayout().run(snapshot, {
+      geometry: {
+        ...base,
+        nodes: [
+          measured,
+          {
+            id: 'missing',
+            key: snapshot.nodes[1].key,
+            size: { width: 0, height: 0 },
+            padding: { top: 0, right: 0, bottom: 0, left: 0 }
+          }
+        ]
+      }
+    })
+
+    expect(partial).toEqual(explicitZero)
   })
 
   it('applies rank spacing and freezes normalized options', () => {

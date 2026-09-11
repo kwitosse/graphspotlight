@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Measured Layout</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">Size-aware Dagre</p>
+          <h1>Measured service topology</h1>
+        </div>
+        <output id="layout-status" aria-live="polite">Running layout…</output>
+      </header>
+      <div id="graph" aria-label="Mixed-size service dependency graph"></div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

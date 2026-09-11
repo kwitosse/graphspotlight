@@ -81,6 +81,11 @@ export type { NoOverlapOptions } from './no-overlap.js'
 
 export { WorkerLayout, createWorkerLayout } from './worker.js'
 
+export {
+  freezeLayoutGeometryProvenance,
+  freezeLayoutGeometrySnapshot
+} from './geometry.js'
+
 export type {
   WorkerLayoutOptions,
   WorkerLayoutRequest,
@@ -88,6 +93,22 @@ export type {
 } from './worker.js'
 
 export type {
+  LayoutArtifactRequest,
+  LayoutArtifactUpdate,
+  LayoutCapabilities,
+  LayoutEdgeRoute,
+  LayoutGeometryProvenance,
+  LayoutGeometrySnapshot,
+  LayoutLabelGeometry,
+  LayoutLabelOwnerType,
+  LayoutLabelPlacement,
+  LayoutNodeGeometry,
+  LayoutOutputRequest,
+  LayoutPadding,
+  LayoutRevision,
+  LayoutRunContext,
+  LayoutSize,
+  LayoutViewIdentity,
   GraphLayout,
   LayoutInput,
   LayoutNodePosition,

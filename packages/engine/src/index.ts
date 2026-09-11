@@ -15,7 +15,11 @@ import {
 } from '@graphora/core'
 import {
   layoutsPackageName,
+  type LayoutCapabilities,
   type GraphLayout,
+  type LayoutGeometrySnapshot,
+  type LayoutOutputRequest,
+  type LayoutRunContext,
   type LayoutResult
 } from '@graphora/layouts'
 import {
@@ -54,6 +58,14 @@ import type {
   GraphEngineRenderMode,
   GraphEngineRenderReason
 } from './lifecycle.js'
+import {
+  createBaseLayoutGeometry,
+  hasCompleteNodeGeometry,
+  layoutProvenanceEquals,
+  rebaseLayoutGeometry,
+  validateGeometryForSnapshot,
+  type CreateLayoutGeometryOptions
+} from './layout-geometry.js'
 
 export type {
   GraphEngineDestroyedEvent,
@@ -73,6 +85,7 @@ export type {
   GraphEngineRenderReason,
   GraphEngineRenderScheduledEvent
 } from './lifecycle.js'
+export type { CreateLayoutGeometryOptions } from './layout-geometry.js'
 
 export const enginePackageName = '@graphora/engine'
 
@@ -130,6 +143,7 @@ export type GraphEngineLayout<
 
 export interface GraphEngineLayoutOptions {
   readonly fitToView?: boolean | FitBoundsOptions
+  readonly output?: LayoutOutputRequest
 }
 
 export interface GraphEngineLayoutApplication {
@@ -183,6 +197,7 @@ interface ActiveLayoutRun {
   readonly runId: number
   readonly layoutName: string
   readonly snapshotVersion: number
+  readonly geometryGeneration: number
   readonly cancellation: Promise<never>
   readonly rejectCancellation: (error: Error) => void
   terminal: boolean
@@ -223,6 +238,9 @@ export class GraphEngine<
   private renderSuppressionDepth = 0
   private rendering = false
   private layoutRunSequence = 0
+  private layoutGeometry: LayoutGeometrySnapshot | null = null
+  private layoutGeometryGeneration = 0
+  private expectedLayoutPositionVersion: number | null = null
   private readonly activeLayoutRuns = new Map<number, ActiveLayoutRun>()
   private publishingLayoutRun: ActiveLayoutRun | null = null
   private destroyLifecyclePending = false
@@ -250,12 +268,15 @@ export class GraphEngine<
     }
 
     this.trackCleanup(
-      this.store.on('graph:changed', () => {
+      this.store.on('graph:changed', (event) => {
         if (this.destroyed) {
           return
         }
 
         this.invalidateActiveLayoutsForGraphChange()
+        if (event.version !== this.expectedLayoutPositionVersion) {
+          this.invalidateLayoutGeometry()
+        }
         if (this.renderSuppressionDepth === 0) {
           this.scheduleRenderIfMounted('graph')
         }
@@ -295,6 +316,8 @@ export class GraphEngine<
 
     this.destroyed = true
     this.cancelActiveLayoutRuns('destroyed')
+    this.layoutGeometry = null
+    this.layoutGeometryGeneration += 1
     const errors: unknown[] = []
 
     for (const cleanup of [...this.cleanups]) {
@@ -349,6 +372,30 @@ export class GraphEngine<
 
   snapshot(): GraphSnapshot<NodeData, EdgeData> {
     return this.store.snapshot()
+  }
+
+  /** Build explicit base node measurements from theme and node attributes. */
+  createLayoutGeometry(
+    options: CreateLayoutGeometryOptions = {}
+  ): LayoutGeometrySnapshot {
+    this.assertActive()
+    return createBaseLayoutGeometry(this.snapshot(), this.theme, options)
+  }
+
+  /** Install caller-owned layout measurements for the current graph version. */
+  setLayoutGeometry(geometry: LayoutGeometrySnapshot | null): void {
+    this.assertActive()
+    this.layoutGeometry =
+      geometry === null
+        ? null
+        : validateGeometryForSnapshot(geometry, this.snapshot())
+    this.layoutGeometryGeneration += 1
+    this.invalidateActiveLayoutsForGeometryChange()
+  }
+
+  getLayoutGeometry(): LayoutGeometrySnapshot | null {
+    this.assertActive()
+    return this.layoutGeometry
   }
 
   getViewport(): ViewportState {
@@ -422,19 +469,39 @@ export class GraphEngine<
     options: GraphEngineLayoutOptions = {}
   ): GraphEngineLayoutApplication {
     this.assertActive()
+    const snapshotBefore = this.snapshot()
+    const geometryBefore = this.layoutGeometry
+    const geometryGeneration = this.layoutGeometryGeneration
     validateLayoutResultForStore(result, this.store)
+    validateUnsupportedLayoutArtifacts(result)
+    validateResultProvenance(result, geometryBefore)
+    validateGeometryAwareBounds(result, snapshotBefore)
     const nextViewport = fitViewportAfterLayout(this.viewport, result, options)
 
-    let appliedVersion = this.snapshot().version
+    let appliedVersion = snapshotBefore.version
     this.renderSuppressionDepth += 1
     this.viewport = nextViewport
     try {
+      this.expectedLayoutPositionVersion =
+        result.positions.length === 0 ? null : snapshotBefore.version + 1
       appliedVersion = this.store.updateNodePositions(result.positions).version
     } finally {
+      this.expectedLayoutPositionVersion = null
       this.renderSuppressionDepth -= 1
       if (this.renderSuppressionDepth === 0) {
         this.flushDeferredRenderReasons()
       }
+    }
+
+    if (
+      geometryBefore !== null &&
+      result.positions.length > 0 &&
+      !this.destroyed &&
+      this.snapshot().version === appliedVersion &&
+      this.layoutGeometryGeneration === geometryGeneration &&
+      this.layoutGeometry === geometryBefore
+    ) {
+      this.layoutGeometry = rebaseLayoutGeometry(geometryBefore, appliedVersion)
     }
 
     this.scheduleRenderIfMounted('layout')
@@ -463,10 +530,32 @@ export class GraphEngine<
     const runId = (this.layoutRunSequence += 1)
     const snapshot = this.snapshot()
     const snapshotVersion = snapshot.version
+    const output = normalizeLayoutOutputRequest(options.output)
+    const capabilities = this.layout.capabilities
+    validateArtifactRequestSupport(this.layout.name, capabilities, output)
+    const nodeGeometryCapability = capabilities?.nodeGeometry ?? 'ignored'
+    const geometry =
+      nodeGeometryCapability === 'ignored' ? undefined : this.layoutGeometry
+    if (
+      nodeGeometryCapability === 'required' &&
+      (geometry === undefined ||
+        geometry === null ||
+        !hasCompleteNodeGeometry(geometry, snapshot))
+    ) {
+      throw new Error(
+        `Layout ${JSON.stringify(this.layout.name)} requires geometry for every active node.`
+      )
+    }
+    const context: LayoutRunContext = Object.freeze({
+      ...(geometry === undefined || geometry === null ? {} : { geometry }),
+      output
+    })
+    const geometryGeneration = this.layoutGeometryGeneration
     const run = this.createActiveLayoutRun(
       runId,
       this.layout.name,
-      snapshotVersion
+      snapshotVersion,
+      geometryGeneration
     )
     this.activeLayoutRuns.set(runId, run)
     this.emitLifecycle({
@@ -483,7 +572,7 @@ export class GraphEngine<
 
     let layoutPromise: Promise<LayoutResult>
     try {
-      layoutPromise = Promise.resolve(this.layout.run(snapshot))
+      layoutPromise = Promise.resolve(this.layout.run(snapshot, context))
     } catch (error) {
       this.finishLayoutError(run, error)
       throw error
@@ -504,6 +593,24 @@ export class GraphEngine<
       if (this.snapshot().version !== snapshotVersion) {
         this.staleLayoutRun(run)
         return run.cancellation
+      }
+      if (this.layoutGeometryGeneration !== geometryGeneration) {
+        throw new Error(
+          'Layout run was superseded by a layout geometry change.'
+        )
+      }
+
+      if (geometry !== undefined && geometry !== null) {
+        if (result.provenance === undefined) {
+          throw new Error(
+            `Layout ${JSON.stringify(this.layout.name)} must return the supplied geometry provenance.`
+          )
+        }
+        if (!layoutProvenanceEquals(result.provenance, geometry.provenance)) {
+          throw new Error(
+            `Layout ${JSON.stringify(this.layout.name)} returned mismatched geometry provenance.`
+          )
+        }
       }
 
       // This is the commit boundary. Core position events occur inside the
@@ -764,7 +871,8 @@ export class GraphEngine<
   private createActiveLayoutRun(
     runId: number,
     layoutName: string,
-    snapshotVersion: number
+    snapshotVersion: number,
+    geometryGeneration: number
   ): ActiveLayoutRun {
     let rejectCancellation: (error: Error) => void = () => {}
     const cancellation = new Promise<never>((_resolve, reject) => {
@@ -776,6 +884,7 @@ export class GraphEngine<
       runId,
       layoutName,
       snapshotVersion,
+      geometryGeneration,
       cancellation,
       rejectCancellation,
       terminal: false
@@ -831,9 +940,24 @@ export class GraphEngine<
     }
   }
 
+  private invalidateActiveLayoutsForGeometryChange(): void {
+    for (const run of [...this.activeLayoutRuns.values()]) {
+      if (run.geometryGeneration !== this.layoutGeometryGeneration) {
+        this.staleLayoutRun(run, this.snapshot().version, 'geometry-changed')
+      }
+    }
+  }
+
+  private invalidateLayoutGeometry(): void {
+    if (this.layoutGeometry === null) return
+    this.layoutGeometry = null
+    this.layoutGeometryGeneration += 1
+  }
+
   private staleLayoutRun(
     run: ActiveLayoutRun,
-    currentVersion = this.snapshot().version
+    currentVersion = this.snapshot().version,
+    reason: 'graph-changed' | 'geometry-changed' = 'graph-changed'
   ): void {
     if (run.terminal) {
       return
@@ -847,10 +971,14 @@ export class GraphEngine<
       layoutName: run.layoutName,
       snapshotVersion: run.snapshotVersion,
       currentVersion,
-      reason: 'graph-changed'
+      reason
     })
     run.rejectCancellation(
-      new Error('Layout run was superseded by a graph change.')
+      new Error(
+        reason === 'graph-changed'
+          ? 'Layout run was superseded by a graph change.'
+          : 'Layout run was superseded by a layout geometry change.'
+      )
     )
   }
 
@@ -1055,6 +1183,9 @@ function fitViewportAfterLayout(
   result: LayoutResult,
   options: GraphEngineLayoutOptions
 ): ViewportState {
+  if (result.positions.length === 0) {
+    return viewport
+  }
   if (options.fitToView === undefined || options.fitToView === false) {
     return viewport
   }
@@ -1062,6 +1193,93 @@ function fitViewportAfterLayout(
   const fitOptions = options.fitToView === true ? undefined : options.fitToView
 
   return fitBounds(viewport, result.bounds, fitOptions)
+}
+
+function normalizeLayoutOutputRequest(
+  output: LayoutOutputRequest | undefined
+): Readonly<Required<LayoutOutputRequest>> {
+  const edgeRoutes = output?.edgeRoutes ?? 'ignore'
+  const labelPlacements = output?.labelPlacements ?? 'ignore'
+  for (const [name, value] of [
+    ['edge routes', edgeRoutes],
+    ['label placements', labelPlacements]
+  ] as const) {
+    if (!['ignore', 'if-supported', 'required'].includes(value)) {
+      throw new TypeError(
+        `Layout output request for ${name} must be "ignore", "if-supported", or "required".`
+      )
+    }
+  }
+  return Object.freeze({ edgeRoutes, labelPlacements })
+}
+
+function validateArtifactRequestSupport(
+  layoutName: string,
+  capabilities: LayoutCapabilities | undefined,
+  output: Readonly<Required<LayoutOutputRequest>>
+): void {
+  if (output.edgeRoutes === 'required') {
+    if (capabilities?.edgeRoutes !== true) {
+      throw new Error(
+        `Layout ${JSON.stringify(layoutName)} does not support required edge routes.`
+      )
+    }
+    throw new Error(
+      'Layout edge-route application is not implemented; use "ignore" or "if-supported" until GAP-L02.'
+    )
+  }
+  if (output.labelPlacements === 'required') {
+    if (capabilities?.labelPlacements !== true) {
+      throw new Error(
+        `Layout ${JSON.stringify(layoutName)} does not support required label placements.`
+      )
+    }
+    throw new Error(
+      'Layout label-placement application is not implemented; use "ignore" or "if-supported" until GAP-L03.'
+    )
+  }
+}
+
+function validateUnsupportedLayoutArtifacts(result: LayoutResult): void {
+  if (result.edgeRoutes !== undefined) {
+    throw new Error(
+      'Layout edge-route application is not implemented; the result was not applied.'
+    )
+  }
+  if (result.labelPlacements !== undefined) {
+    throw new Error(
+      'Layout label-placement application is not implemented; the result was not applied.'
+    )
+  }
+}
+
+function validateResultProvenance(
+  result: LayoutResult,
+  geometry: LayoutGeometrySnapshot | null
+): void {
+  if (result.provenance === undefined) return
+  if (
+    geometry === null ||
+    !layoutProvenanceEquals(result.provenance, geometry.provenance)
+  ) {
+    throw new Error('Layout result geometry provenance is not current.')
+  }
+}
+
+function validateGeometryAwareBounds<NodeData, EdgeData>(
+  result: LayoutResult,
+  snapshot: GraphSnapshot<NodeData, EdgeData>
+): void {
+  if (result.provenance === undefined || result.bounds !== null) return
+  const positionedKeys = new Set(result.positions.map((item) => item.key))
+  const leavesPositionedNode = snapshot.nodes.some(
+    (node) => positionedKeys.has(node.key) || node.position !== null
+  )
+  if (leavesPositionedNode) {
+    throw new Error(
+      'A geometry-aware layout result cannot use null bounds while active nodes remain positioned.'
+    )
+  }
 }
 
 const defaultRenderScheduler: GraphEngineRenderScheduler = {
@@ -1157,6 +1375,13 @@ function validateLayoutResultForStore<NodeData, EdgeData>(
   result: LayoutResult,
   store: GraphStore<NodeData, EdgeData>
 ): void {
+  if (typeof result !== 'object' || result === null) {
+    throw new TypeError('Layout result must be an object.')
+  }
+  if (!Array.isArray(result.positions)) {
+    throw new TypeError('Layout result positions must be an array.')
+  }
+  validateLayoutBounds(result.bounds)
   const seenKeys = new Set<InternalGraphId>()
 
   for (const nodePosition of result.positions) {
@@ -1177,6 +1402,35 @@ function validateLayoutResultForStore<NodeData, EdgeData>(
         `Layout result references unknown node ${JSON.stringify(nodePosition.id)}.`
       )
     }
+  }
+}
+
+function validateLayoutBounds(bounds: LayoutResult['bounds']): void {
+  if (bounds === null) return
+  if (typeof bounds !== 'object') {
+    throw new TypeError('Layout result bounds must be an object or null.')
+  }
+  for (const field of [
+    'minX',
+    'minY',
+    'maxX',
+    'maxY',
+    'width',
+    'height'
+  ] as const) {
+    if (!Number.isFinite(bounds[field])) {
+      throw new Error(`Layout result bounds ${field} must be finite.`)
+    }
+  }
+  if (
+    bounds.maxX < bounds.minX ||
+    bounds.maxY < bounds.minY ||
+    bounds.width < 0 ||
+    bounds.height < 0 ||
+    bounds.width !== bounds.maxX - bounds.minX ||
+    bounds.height !== bounds.maxY - bounds.minY
+  ) {
+    throw new Error('Layout result bounds are inconsistent.')
   }
 }
 

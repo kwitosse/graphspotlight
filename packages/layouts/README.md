@@ -51,6 +51,25 @@ const dependencyLayout = createHierarchicalLayout({
 })
 const dependencyResult = dependencyLayout.run(store.snapshot())
 
+const geometry = {
+  units: 'world',
+  provenance: {
+    graphVersion: store.snapshot().version,
+    styleRevision: 0,
+    metricsRevision: 0
+  },
+  nodes: store.snapshot().nodes.map((node) => ({
+    id: node.id,
+    key: node.key,
+    size: { width: 48, height: 48 },
+    padding: { top: 8, right: 8, bottom: 8, left: 8 }
+  })),
+  labels: []
+} as const
+const measuredDependencyResult = dependencyLayout.run(store.snapshot(), {
+  geometry
+})
+
 const workerLayout = createWorkerLayout({
   name: 'remote-layout',
   transport: {
@@ -114,6 +133,12 @@ adapter also produces deterministic, finite positions for cyclic graphs,
 disconnected components, self-loops, and parallel edges, but cyclic edges
 cannot all follow the chosen rank direction.
 
+Its optional geometry capability consumes padded world-space node boxes and
+returns complete padded bounds. Missing entries in a partial geometry snapshot
+remain zero-size points. With no geometry context, it preserves the original
+position-only behavior and point bounds. Asymmetric padding shifts the returned
+body center correctly relative to Dagre's padded rectangle.
+
 - `direction`: rank flow (`TB`, `BT`, `LR`, or `RL`), default `TB`
 - `rankSpacing`: distance between ranks, default `80`
 - `nodeSpacing`: distance between nodes within a rank, default `50`
@@ -139,3 +164,7 @@ Worker after success, error, cancellation, or timeout; starting a newer run
 terminates obsolete CPU work. Call `layout.dispose()` when the application no
 longer owns it. `GraphEngine.destroy()` does not dispose layouts because one
 layout instance may be shared across multiple engine lifecycles.
+
+Worker requests preserve the optional `LayoutRunContext`, and browser responses
+validate and freeze geometry provenance plus the reserved route/label result
+schema. All boundary values must remain structured-clone-safe plain data.

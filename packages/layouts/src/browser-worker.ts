@@ -1,4 +1,12 @@
-import type { LayoutResult, GraphLayout } from './types.js'
+import type {
+  GraphLayout,
+  LayoutArtifactUpdate,
+  LayoutEdgeRoute,
+  LayoutGeometryProvenance,
+  LayoutLabelPlacement,
+  LayoutResult
+} from './types.js'
+import { freezeLayoutGeometryProvenance } from './geometry.js'
 import {
   createForceLayout,
   type ForceLayoutOptions,
@@ -208,7 +216,13 @@ function freezeWorkerLayoutResult(result: unknown): LayoutResult {
   ) {
     throw new Error('Browser Worker layout returned an invalid result.')
   }
-  const candidate = result as { positions: unknown[]; bounds?: unknown }
+  const candidate = result as {
+    positions: unknown[]
+    bounds?: unknown
+    provenance?: unknown
+    edgeRoutes?: unknown
+    labelPlacements?: unknown
+  }
   const positions = candidate.positions.map((value) => {
     if (typeof value !== 'object' || value === null)
       throw new Error('Browser Worker layout returned an invalid result.')
@@ -233,7 +247,109 @@ function freezeWorkerLayoutResult(result: unknown): LayoutResult {
   })
   const bounds =
     candidate.bounds === null ? null : freezeBounds(candidate.bounds)
-  return Object.freeze({ positions: Object.freeze(positions), bounds })
+  const provenance =
+    candidate.provenance === undefined
+      ? undefined
+      : freezeLayoutGeometryProvenance(
+          candidate.provenance as LayoutGeometryProvenance
+        )
+  const edgeRoutes = freezeArtifactUpdate<LayoutEdgeRoute>(
+    candidate.edgeRoutes,
+    freezeEdgeRoute
+  )
+  const labelPlacements = freezeArtifactUpdate<LayoutLabelPlacement>(
+    candidate.labelPlacements,
+    freezeLabelPlacement
+  )
+  return Object.freeze({
+    positions: Object.freeze(positions),
+    bounds,
+    ...(provenance === undefined ? {} : { provenance }),
+    ...(edgeRoutes === undefined ? {} : { edgeRoutes }),
+    ...(labelPlacements === undefined ? {} : { labelPlacements })
+  })
+}
+
+function freezeArtifactUpdate<T>(
+  value: unknown,
+  freezeItem: (value: unknown) => T
+): LayoutArtifactUpdate<T> | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'object' || value === null || !('mode' in value)) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  const update = value as Record<string, unknown>
+  if (update.mode === 'clear') return Object.freeze({ mode: 'clear' })
+  if (update.mode !== 'replace' || !Array.isArray(update.items)) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  return Object.freeze({
+    mode: 'replace',
+    items: Object.freeze(update.items.map(freezeItem))
+  })
+}
+
+function freezeEdgeRoute(value: unknown): LayoutEdgeRoute {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  const route = value as Record<string, unknown>
+  if (
+    (typeof route.id !== 'string' &&
+      (typeof route.id !== 'number' || !Number.isFinite(route.id))) ||
+    typeof route.key !== 'string' ||
+    route.kind !== 'polyline' ||
+    !Array.isArray(route.points) ||
+    route.points.length < 2
+  ) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  const points = route.points.map(freezeUnknownPoint)
+  return Object.freeze({
+    id: route.id,
+    key: route.key,
+    kind: 'polyline',
+    points: Object.freeze(points)
+  })
+}
+
+function freezeLabelPlacement(value: unknown): LayoutLabelPlacement {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  const placement = value as Record<string, unknown>
+  if (
+    typeof placement.id !== 'string' ||
+    placement.id.length === 0 ||
+    (placement.ownerType !== 'node' && placement.ownerType !== 'edge') ||
+    (typeof placement.ownerId !== 'string' &&
+      (typeof placement.ownerId !== 'number' ||
+        !Number.isFinite(placement.ownerId))) ||
+    typeof placement.ownerKey !== 'string'
+  ) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  return Object.freeze({
+    id: placement.id,
+    ownerType: placement.ownerType,
+    ownerId: placement.ownerId,
+    ownerKey: placement.ownerKey,
+    center: freezeUnknownPoint(placement.center)
+  })
+}
+
+function freezeUnknownPoint(value: unknown): {
+  readonly x: number
+  readonly y: number
+} {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  const point = value as Record<string, unknown>
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+    throw new Error('Browser Worker layout returned an invalid result.')
+  }
+  return Object.freeze({ x: point.x as number, y: point.y as number })
 }
 
 function freezeBounds(value: unknown): LayoutResult['bounds'] {

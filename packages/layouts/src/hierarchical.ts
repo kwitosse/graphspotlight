@@ -3,8 +3,10 @@ import { graphlib, layout as runDagreLayout } from '@dagrejs/dagre'
 
 import type {
   GraphLayout,
+  LayoutGeometrySnapshot,
   LayoutInput,
   LayoutNodePosition,
+  LayoutRunContext,
   LayoutResult
 } from './types.js'
 import {
@@ -13,6 +15,7 @@ import {
   validateFiniteNumber,
   validatePoint
 } from './utils.js'
+import { freezeLayoutGeometrySnapshot } from './geometry.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
 export const DEFAULT_HIERARCHICAL_LAYOUT_RANK_SPACING = 80
@@ -42,6 +45,11 @@ export class HierarchicalLayout<
   EdgeData = unknown
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'hierarchical'
+  readonly capabilities = Object.freeze({
+    nodeGeometry: 'optional' as const,
+    edgeRoutes: false,
+    labelPlacements: false
+  })
 
   readonly options: ResolvedHierarchicalLayoutOptions
 
@@ -49,9 +57,18 @@ export class HierarchicalLayout<
     this.options = normalizeHierarchicalLayoutOptions(options)
   }
 
-  run(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult {
+  run(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): LayoutResult {
+    const geometrySnapshot =
+      context?.geometry === undefined
+        ? undefined
+        : freezeLayoutGeometrySnapshot(context.geometry)
+    const geometry = resolveNodeGeometry(snapshot, geometrySnapshot)
+
     if (snapshot.nodes.length === 0) {
-      return freezeLayoutResult([], null)
+      return freezeLayoutResult([], null, geometrySnapshot?.provenance)
     }
 
     const graph = new graphlib.Graph({ multigraph: true })
@@ -64,9 +81,25 @@ export class HierarchicalLayout<
     graph.setDefaultEdgeLabel(() => ({}))
 
     for (const node of snapshot.nodes) {
-      // Dagre lays out rectangles. Unit dimensions preserve Graphora's
-      // point-position contract while allowing spacing to govern center gaps.
-      graph.setNode(node.key, { width: 1, height: 1 })
+      const measured = geometry.get(node.key)
+      graph.setNode(node.key, {
+        width:
+          geometrySnapshot === undefined
+            ? 1
+            : measured === undefined
+              ? 0
+              : measured.size.width +
+                measured.padding.left +
+                measured.padding.right,
+        height:
+          geometrySnapshot === undefined
+            ? 1
+            : measured === undefined
+              ? 0
+              : measured.size.height +
+                measured.padding.top +
+                measured.padding.bottom
+      })
     }
 
     for (const edge of snapshot.edges) {
@@ -75,8 +108,9 @@ export class HierarchicalLayout<
 
     runDagreLayout(graph)
 
-    const dagrePositions = snapshot.nodes.map((node) => {
+    const dagreNodes = snapshot.nodes.map((node) => {
       const position = graph.node(node.key)
+      const measured = geometry.get(node.key)
 
       if (
         !position ||
@@ -88,9 +122,29 @@ export class HierarchicalLayout<
         )
       }
 
-      return { x: position.x, y: position.y }
+      return {
+        position: {
+          x:
+            position.x +
+            ((measured?.padding.left ?? 0) - (measured?.padding.right ?? 0)) /
+              2,
+          y:
+            position.y +
+            ((measured?.padding.top ?? 0) - (measured?.padding.bottom ?? 0)) / 2
+        },
+        size: measured?.size ?? { width: 0, height: 0 },
+        padding: measured?.padding ?? {
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0
+        }
+      }
     })
-    const dagreBounds = boundsFromPoints(dagrePositions)
+    const dagreBounds =
+      geometrySnapshot === undefined
+        ? boundsFromPoints(dagreNodes.map((node) => node.position))
+        : boundsFromGeometryBoxes(dagreNodes)
 
     if (dagreBounds === null) {
       return freezeLayoutResult([], null)
@@ -104,16 +158,102 @@ export class HierarchicalLayout<
       id: node.id,
       key: node.key,
       position: {
-        x: dagrePositions[index].x + offsetX,
-        y: dagrePositions[index].y + offsetY
+        x: dagreNodes[index].position.x + offsetX,
+        y: dagreNodes[index].position.y + offsetY
       }
     }))
 
     return freezeLayoutResult(
       positions,
-      boundsFromPoints(positions.map((position) => position.position))
+      geometrySnapshot === undefined
+        ? boundsFromPoints(positions.map((position) => position.position))
+        : boundsFromGeometryBoxes(
+            positions.map((item, index) => ({
+              position: item.position,
+              size: dagreNodes[index].size,
+              padding: dagreNodes[index].padding
+            }))
+          ),
+      geometrySnapshot?.provenance
     )
   }
+}
+
+function resolveNodeGeometry<NodeData, EdgeData>(
+  snapshot: LayoutInput<NodeData, EdgeData>,
+  geometry: LayoutGeometrySnapshot | undefined
+): Map<string, LayoutGeometrySnapshot['nodes'][number]> {
+  if (geometry === undefined) return new Map()
+  if (geometry.units !== 'world') {
+    throw new Error('Hierarchical layout geometry units must be "world".')
+  }
+  if (geometry.provenance.graphVersion !== snapshot.version) {
+    throw new Error(
+      'Hierarchical layout geometry graph version does not match the layout input.'
+    )
+  }
+  const snapshotNodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
+  const resolved = new Map<string, LayoutGeometrySnapshot['nodes'][number]>()
+  for (const node of geometry.nodes) {
+    const source = snapshotNodes.get(node.key)
+    if (source === undefined || source.id !== node.id) {
+      throw new Error(
+        `Hierarchical layout geometry references unknown node ${JSON.stringify(node.id)}.`
+      )
+    }
+    if (resolved.has(node.key)) {
+      throw new Error(
+        `Hierarchical layout geometry contains duplicate node key ${JSON.stringify(node.key)}.`
+      )
+    }
+    resolved.set(node.key, node)
+  }
+  return resolved
+}
+
+function boundsFromGeometryBoxes(
+  nodes: readonly {
+    readonly position: Point
+    readonly size: { readonly width: number; readonly height: number }
+    readonly padding: {
+      readonly top: number
+      readonly right: number
+      readonly bottom: number
+      readonly left: number
+    }
+  }[]
+): LayoutResult['bounds'] {
+  if (nodes.length === 0) return null
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const node of nodes) {
+    minX = Math.min(
+      minX,
+      node.position.x - node.size.width / 2 - node.padding.left
+    )
+    minY = Math.min(
+      minY,
+      node.position.y - node.size.height / 2 - node.padding.top
+    )
+    maxX = Math.max(
+      maxX,
+      node.position.x + node.size.width / 2 + node.padding.right
+    )
+    maxY = Math.max(
+      maxY,
+      node.position.y + node.size.height / 2 + node.padding.bottom
+    )
+  }
+  return Object.freeze({
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY
+  })
 }
 
 export function createHierarchicalLayout<
