@@ -363,3 +363,9 @@ for defaults, fonts, candidate limits and explicit layout centers.
 
 Use [display detail](../../docs/concepts/display-detail.md) for explicit runtime
 modes, zoom/count hysteresis and direct renderer policy decisions.
+
+## Custom layers
+
+`CanvasGraphRenderer.addLayer` installs Canvas or HTML definitions with scoped
+mount resources and enable/disable/dispose handles. See [custom layers](../../docs/concepts/custom-layers.md)
+for coordinates, ordering, input ownership, invalidation and export omissions.

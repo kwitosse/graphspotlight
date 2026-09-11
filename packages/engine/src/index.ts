@@ -357,6 +357,21 @@ export class GraphEngine<
         this.finishViewRefresh('source', result)
       })
     )
+    try {
+      this.renderer?.setInvalidationHandler?.(() => {
+        if (!this.destroyed) this.invalidateRender()
+      })
+    } catch (error) {
+      try {
+        this.destroy()
+      } catch (cleanupError) {
+        throw new AggregateError(
+          [error, cleanupError],
+          'Renderer invalidation setup failed.'
+        )
+      }
+      throw error
+    }
   }
 
   mount(container: HTMLElement): void {
@@ -426,6 +441,11 @@ export class GraphEngine<
     }
     try {
       this.renderer?.destroy?.()
+    } catch (error) {
+      errors.push(error)
+    }
+    try {
+      this.renderer?.setInvalidationHandler?.(null)
     } catch (error) {
       errors.push(error)
     }

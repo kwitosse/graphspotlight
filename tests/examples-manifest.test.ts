@@ -33,6 +33,8 @@ const allowedFeatures = new Set([
   'runtime-collections',
   'callbacks',
   'canvas-renderer',
+  'custom-layers',
+  'html-overlay',
   'circular-layout',
   'click-selection',
   'clustering',

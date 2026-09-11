@@ -140,3 +140,14 @@ export type {
   DisplayDetailContext,
   DisplayDetailDecision
 } from './display-detail.js'
+
+export type {
+  GraphLayer,
+  CanvasGraphLayer,
+  HtmlGraphLayer,
+  GraphLayerHandle,
+  GraphLayerCoordinates,
+  CanvasLayerOrder,
+  GraphLayerContext,
+  GraphLayerMountContext
+} from './layers.js'

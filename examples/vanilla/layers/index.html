@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Graphora Canvas and HTML Layers</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Canvas and HTML layers</h1>
+      <p>
+        The purple band and annotation follow world coordinates. The green
+        marker stays in screen coordinates. HTML input owns its events.
+      </p>
+      <button id="toggle">Toggle annotation layers</button
+      ><button id="remount">Remount renderer</button
+      ><button id="zoom">Toggle zoom</button
+      ><button id="export">Export bitmap</button
+      ><button id="destroy">Destroy engine</button>
+      <a id="download" download="layers.png" hidden>Download PNG</a
+      ><output id="status" aria-live="polite"></output>
+      <div id="graph" aria-label="Graph with custom layers"></div>
+      <p id="selection">No selection</p>
+    </main>
+  </body>
+</html>

@@ -1062,3 +1062,30 @@ it('updates display detail atomically, uses view counts and retains camera world
   engine.destroy()
   expect(() => engine.setDisplayDetail({})).toThrow()
 })
+
+it('releases subscriptions if renderer invalidation setup fails', () => {
+  const store = createGraphStore()
+  const unsubscribe = vi.fn()
+  vi.spyOn(store, 'on').mockReturnValue(unsubscribe)
+  const destroy = vi.fn()
+  const hook = vi.fn((handler: (() => void) | null) => {
+    if (handler !== null) throw new Error('hook setup failed')
+  })
+  expect(() =>
+    createGraphEngine({
+      store,
+      renderer: {
+        mount: vi.fn(),
+        unmount: vi.fn(),
+        resize: vi.fn(),
+        render: vi.fn(),
+        pick: () => null,
+        destroy,
+        setInvalidationHandler: hook
+      }
+    })
+  ).toThrow('hook setup failed')
+  expect(unsubscribe).toHaveBeenCalledOnce()
+  expect(destroy).toHaveBeenCalledOnce()
+  expect(hook).toHaveBeenLastCalledWith(null)
+})

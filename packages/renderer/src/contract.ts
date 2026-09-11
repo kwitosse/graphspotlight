@@ -12,6 +12,8 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   mount(container: HTMLElement): void
   unmount(): void
   destroy?(): void
+  /** Engine-owned redraw scheduling for renderer extensions. */
+  setInvalidationHandler?(handler: (() => void) | null): void
   resize(size: ViewportSize): void
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void
   exportImage?(options?: GraphImageExportOptions): GraphImageExport
@@ -29,6 +31,8 @@ export interface GraphImageExportOptions {
 }
 
 export interface GraphImageExport {
+  /** Active layers excluded from this bitmap capture (for example HTML). */
+  readonly omittedLayerIds?: readonly string[]
   readonly dataUrl: string
   readonly type: GraphImageExportType
   readonly width: number

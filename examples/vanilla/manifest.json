@@ -248,6 +248,23 @@
       "buildScript": "examples:build:bounded-traversal"
     },
     {
+      "id": "vanilla-layers",
+      "title": "Canvas and HTML Layers",
+      "section": "vanilla",
+      "description": "World/screen layers, scoped HTML input, activation cleanup, remount and bitmap export.",
+      "features": [
+        "canvas-renderer",
+        "custom-layers",
+        "html-overlay",
+        "lifecycle-events",
+        "image-export"
+      ],
+      "path": "examples/vanilla/layers",
+      "sourcePath": "examples/vanilla/layers/src/main.ts",
+      "previewPath": "../vanilla/layers/index.html",
+      "buildScript": "examples:build:layers"
+    },
+    {
       "id": "vanilla-csv-import",
       "title": "CSV Graph Import",
       "section": "vanilla",

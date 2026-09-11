@@ -1,3 +1,8 @@
+import {
+  CanvasLayerRuntime,
+  type GraphLayer,
+  type GraphLayerHandle
+} from './layers.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
   labelPriority,
@@ -52,11 +57,47 @@ export class CanvasGraphRenderer<
     readonly scene: SpatialScene
   } | null = null
   private labelPlacements: LabelPlacementReport | null = null
+  private readonly layers = new CanvasLayerRuntime<NodeData, EdgeData>(() =>
+    this.invalidateLayers()
+  )
+  private invalidationHandler: (() => void) | null = null
+  private invalidationVersion = 0
+  private invalidationPending = false
   private destroyed = false
 
   constructor(options: CanvasGraphRendererOptions = {}) {
     this.pixelRatio = options.pixelRatio ?? defaultPixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
+  }
+
+  addLayer(
+    layer: GraphLayer<NodeData, EdgeData>,
+    options: { readonly enabled?: boolean } = {}
+  ): GraphLayerHandle {
+    this.assertActive()
+    return this.layers.add(layer, options)
+  }
+
+  setInvalidationHandler(handler: (() => void) | null): void {
+    if (handler !== null) this.assertActive()
+    this.invalidationHandler = handler
+  }
+
+  private invalidateLayers(): void {
+    if (this.destroyed || !this.container || !this.lastSnapshot) return
+    if (this.invalidationHandler) {
+      this.invalidationHandler()
+      return
+    }
+    if (this.invalidationPending) return
+    this.invalidationPending = true
+    const version = this.invalidationVersion
+    queueMicrotask(() => {
+      if (version !== this.invalidationVersion) return
+      this.invalidationPending = false
+      if (!this.destroyed && this.container && this.lastSnapshot)
+        this.render(this.lastSnapshot)
+    })
   }
 
   mount(container: HTMLElement): void {
@@ -82,32 +123,54 @@ export class CanvasGraphRenderer<
     container.appendChild(canvas)
 
     this.container = container
+    this.layers.mount(container)
     this.canvas = canvas
     this.context = context
     this.applyCanvasSize()
   }
 
   unmount(): void {
-    if (this.canvas?.parentNode != null) {
-      this.canvas.parentNode.removeChild(this.canvas)
+    this.invalidationVersion++
+    this.invalidationPending = false
+    const errors: unknown[] = []
+    try {
+      this.layers.unmount()
+    } catch (error) {
+      errors.push(error)
     }
-
+    try {
+      if (this.canvas?.parentNode != null)
+        this.canvas.parentNode.removeChild(this.canvas)
+    } catch (error) {
+      errors.push(error)
+    }
     this.container = null
     this.canvas = null
     this.context = null
     this.lastSnapshot = null
     this.cachedScene = null
     this.labelPlacements = null
+    if (errors.length)
+      throw new AggregateError(errors, 'Renderer unmount failed.')
   }
 
   destroy(): void {
-    if (this.destroyed) {
-      return
-    }
-
-    this.unmount()
-    this.lastSnapshot = null
+    if (this.destroyed) return
     this.destroyed = true
+    this.invalidationHandler = null
+    const errors: unknown[] = []
+    try {
+      this.unmount()
+    } catch (error) {
+      errors.push(error)
+    }
+    try {
+      this.layers.destroy()
+    } catch (error) {
+      errors.push(error)
+    }
+    if (errors.length)
+      throw new AggregateError(errors, 'Renderer destruction failed.')
   }
 
   resize(size: ViewportSize): void {
@@ -147,6 +210,7 @@ export class CanvasGraphRenderer<
       context.fillStyle = snapshot.theme.backgroundColor
       context.fillRect(0, 0, width, height)
 
+      this.layers.drawCanvas('background', context, snapshot)
       const scene = this.spatialScene(snapshot)
       const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
       snapshot.edges.forEach((edge, index) => {
@@ -163,6 +227,7 @@ export class CanvasGraphRenderer<
         }
       })
 
+      this.layers.drawCanvas('underlay', context, snapshot)
       snapshot.nodes.forEach((node, index) => {
         if (
           scene === null ||
@@ -218,6 +283,8 @@ export class CanvasGraphRenderer<
       }
       for (const label of labels)
         this.drawLabel(context, label, snapshot.theme.backgroundColor)
+      this.layers.drawCanvas('overlay', context, snapshot)
+      this.layers.drawHtml(snapshot)
     } catch (error) {
       this.labelPlacements = null
       throw error
@@ -260,7 +327,10 @@ export class CanvasGraphRenderer<
       displayWidth: this.size.width,
       displayHeight: this.size.height,
       pixelRatio: this.effectivePixelRatio(),
-      backgroundColor: this.lastSnapshot.theme.backgroundColor
+      backgroundColor: this.lastSnapshot.theme.backgroundColor,
+      ...(this.layers.omittedLayerIds().length
+        ? { omittedLayerIds: this.layers.omittedLayerIds() }
+        : {})
     }
   }
 

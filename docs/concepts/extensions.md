@@ -47,5 +47,5 @@ instance. Unmount is not destruction: plugins can remain active across remounts.
 DOM tied to a mounted renderer belongs in the layer lifecycle.
 
 Try the counter in the [basic example](../../vanilla/basic/index.html).
-Canvas/HTML layer registration is the next SOTA-03 runtime slice; this API does
-not introduce a global registry or custom drawing hooks.
+Use [custom layers](./custom-layers.md) for renderer-owned Canvas drawing and
+HTML mount resources. Neither API introduces a global registry.

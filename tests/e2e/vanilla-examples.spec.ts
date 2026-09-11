@@ -75,6 +75,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-first-graph',
       'vanilla-obstacle-routing',
       'vanilla-bounded-traversal',
+      'vanilla-layers',
       'vanilla-csv-import'
     ])
   })

@@ -29,6 +29,7 @@ type CanvasCommand =
   | { type: 'save' }
   | { type: 'setTransform'; a: number; d: number }
   | { type: 'stroke' }
+  | { type: 'transform'; values: number[] }
 
 class FakeCanvasContext {
   readonly commands: CanvasCommand[] = []
@@ -52,6 +53,10 @@ class FakeCanvasContext {
 
   setTransform(a: number, _b: number, _c: number, d: number): void {
     this.commands.push({ type: 'setTransform', a, d })
+  }
+
+  transform(...values: number[]): void {
+    this.commands.push({ type: 'transform', values })
   }
 
   clearRect(_x: number, _y: number, width: number, height: number): void {
@@ -1231,6 +1236,218 @@ it('minimal retains direct interaction labels but does not exempt neighborhood h
       { mode: 'all' }
     )
   ).toEqual(['edge:ab:label'])
+})
+
+it('draws layer stages in registration order with world transforms and mounted cleanup', () => {
+  const context = new FakeCanvasContext()
+  const container = new FakeContainer(new FakeCanvas(context))
+  const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+  const calls: string[] = []
+  const signals: AbortSignal[] = []
+  const background = renderer.addLayer({
+    id: 'background',
+    type: 'canvas',
+    order: 'background',
+    coordinates: 'world',
+    mount(scope) {
+      signals.push(scope.signal)
+      calls.push('mount')
+      scope.onCleanup(() => calls.push('cleanup'))
+    },
+    draw(canvas) {
+      canvas.fillText('background', 0, 0)
+    },
+    dispose() {
+      calls.push('dispose')
+    }
+  })
+  renderer.addLayer({
+    id: 'underlay',
+    type: 'canvas',
+    order: 'underlay',
+    draw(canvas) {
+      canvas.fillText('underlay', 0, 0)
+    }
+  })
+  renderer.addLayer({
+    id: 'overlay1',
+    type: 'canvas',
+    draw(canvas) {
+      canvas.fillText('overlay1', 0, 0)
+    }
+  })
+  renderer.addLayer({
+    id: 'overlay2',
+    type: 'canvas',
+    draw(canvas) {
+      canvas.fillText('overlay2', 0, 0)
+    }
+  })
+  renderer.mount(container as unknown as HTMLElement)
+  renderer.render(createSnapshot())
+  const text = context.commands
+    .filter((command) => command.type === 'fillText')
+    .map((command) => command.text)
+  expect(text).toEqual([
+    'background',
+    'underlay',
+    'Alpha',
+    'connects',
+    'overlay1',
+    'overlay2'
+  ])
+  expect(
+    context.commands.find((command) => command.type === 'transform')
+  ).toEqual({ type: 'transform', values: [2, 0, 0, 2, 150, 100] })
+  const backgroundIndex = context.commands.findIndex(
+    (command) => command.type === 'fillText' && command.text === 'background'
+  )
+  const underlayIndex = context.commands.findIndex(
+    (command) => command.type === 'fillText' && command.text === 'underlay'
+  )
+  expect(
+    context.commands
+      .slice(backgroundIndex, underlayIndex)
+      .some((command) => command.type === 'stroke')
+  ).toBe(true)
+  expect(renderer.exportImage().omittedLayerIds).toBeUndefined()
+  background.disable()
+  background.disable()
+  expect(signals[0].aborted).toBe(true)
+  background.enable()
+  renderer.render(createSnapshot())
+  renderer.unmount()
+  expect(container.children).toHaveLength(0)
+  renderer.mount(container as unknown as HTMLElement)
+  renderer.render(createSnapshot())
+  renderer.destroy()
+  renderer.destroy()
+  expect(calls).toEqual([
+    'mount',
+    'cleanup',
+    'mount',
+    'cleanup',
+    'mount',
+    'cleanup',
+    'dispose'
+  ])
+  expect(signals.every((signal) => signal.aborted)).toBe(true)
+  expect(background.disposed).toBe(true)
+  expect(() => background.enable()).toThrow('disposed')
+})
+
+it('rolls back failed layer mount, restores draw context on failure and cleans siblings', () => {
+  const context = new FakeCanvasContext()
+  const container = new FakeContainer(new FakeCanvas(context))
+  const renderer = new CanvasGraphRenderer()
+  const cleaned = vi.fn()
+  const failing = renderer.addLayer({
+    id: 'failed',
+    type: 'canvas',
+    mount(scope) {
+      scope.onCleanup(cleaned)
+      throw new Error('mount failed')
+    },
+    draw() {}
+  })
+  renderer.mount(container as unknown as HTMLElement)
+  expect(() => renderer.render(createSnapshot())).toThrow('mount failed')
+  expect(failing.enabled).toBe(false)
+  expect(cleaned).toHaveBeenCalledOnce()
+  const draw = renderer.addLayer({
+    id: 'draw',
+    type: 'canvas',
+    draw() {
+      throw new Error('draw failed')
+    }
+  })
+  expect(() => renderer.render(createSnapshot())).toThrow('draw failed')
+  expect(context.commands.slice(-3)).toEqual([
+    { type: 'restore' },
+    { type: 'beginPath' },
+    { type: 'restore' }
+  ])
+  draw.dispose()
+  renderer.addLayer({
+    id: 'cleanup',
+    type: 'canvas',
+    mount(scope) {
+      scope.onCleanup(() => {
+        throw new Error('cleanup failed')
+      })
+    },
+    draw() {}
+  })
+  renderer.addLayer({
+    id: 'sibling',
+    type: 'canvas',
+    mount(scope) {
+      scope.onCleanup(cleaned)
+    },
+    draw() {},
+    dispose: cleaned
+  })
+  renderer.render(createSnapshot())
+  expect(() => renderer.destroy()).toThrow('Renderer destruction failed')
+  expect(container.children).toHaveLength(0)
+  expect(cleaned).toHaveBeenCalledTimes(3)
+})
+
+it('coalesces direct layer invalidation and cancels queued redraws on unmount', async () => {
+  const context = new FakeCanvasContext()
+  const renderer = new CanvasGraphRenderer()
+  renderer.mount(
+    new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+  )
+  renderer.render(createSnapshot())
+  const draw = vi.fn()
+  const layer = { id: 'later', type: 'canvas' as const, draw }
+  const handle = renderer.addLayer(layer)
+  expect(() => renderer.addLayer({ ...layer })).toThrow('already installed')
+  expect(() => new CanvasGraphRenderer().addLayer(layer)).toThrow(
+    'already installed'
+  )
+  handle.disable()
+  handle.enable()
+  await Promise.resolve()
+  expect(draw).toHaveBeenCalledOnce()
+  handle.disable()
+  handle.enable()
+  renderer.unmount()
+  await Promise.resolve()
+  expect(draw).toHaveBeenCalledOnce()
+  renderer.destroy()
+})
+
+it('keeps a newer layer session when an older reentrant mount fails', () => {
+  const context = new FakeCanvasContext()
+  const renderer = new CanvasGraphRenderer()
+  const cleanups: number[] = []
+  let generation = 0
+  const handle = renderer.addLayer({
+    id: 'reentrant-layer',
+    type: 'canvas',
+    mount(scope) {
+      const current = ++generation
+      scope.onCleanup(() => cleanups.push(current))
+      if (current === 1) {
+        handle.disable()
+        handle.enable()
+        renderer.render(createSnapshot())
+        throw new Error('old mount failed')
+      }
+    },
+    draw() {}
+  })
+  renderer.mount(
+    new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+  )
+  expect(() => renderer.render(createSnapshot())).toThrow('old mount failed')
+  expect(handle.enabled).toBe(true)
+  expect(generation).toBe(2)
+  expect(cleanups).toEqual([1])
+  renderer.destroy()
+  expect(cleanups).toEqual([1, 2])
 })
 
 function createSnapshot(): RenderSnapshot {
