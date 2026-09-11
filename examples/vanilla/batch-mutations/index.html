@@ -11,11 +11,17 @@
       <div class="toolbar">
         <div>
           <h1>Atomic Batch Mutations</h1>
-          <p>One commit for related graph changes; rejected work rolls back.</p>
+          <p>
+            Update related records together or highlight a node’s downstream
+            neighbors.
+          </p>
         </div>
         <div class="actions">
           <button id="apply-success" type="button">
             Apply successful batch
+          </button>
+          <button id="highlight-downstream" type="button">
+            Highlight downstream
           </button>
           <button id="apply-failure" type="button">Try rejected batch</button>
         </div>

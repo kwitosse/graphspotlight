@@ -246,8 +246,13 @@
       "id": "vanilla-batch-mutations",
       "title": "Atomic Batch Mutations",
       "section": "vanilla",
-      "description": "Applies related node and edge changes in one commit and demonstrates rollback after a rejected operation.",
-      "features": ["batch-mutations", "canvas-renderer", "graph-input"],
+      "description": "Applies related changes in one commit, demonstrates rollback, and highlights downstream neighbors through runtime collections.",
+      "features": [
+        "batch-mutations",
+        "runtime-collections",
+        "canvas-renderer",
+        "graph-input"
+      ],
       "path": "examples/vanilla/batch-mutations",
       "sourcePath": "examples/vanilla/batch-mutations/src/main.ts",
       "previewPath": "../vanilla/batch-mutations/index.html",

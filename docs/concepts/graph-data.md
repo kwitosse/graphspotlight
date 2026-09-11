@@ -93,12 +93,50 @@ Successful mutations return `{ ok: true, version }`, increment the version once,
 emit granular events, then emit one `graph:changed` event. Invalid mutations
 throw before state changes or events.
 
+## Collections And Atomic Updates
+
+`store.nodes(ids?)` and `store.edges(ids?)` capture existing normalized IDs.
+`selectNodes(predicate)` and `selectEdges(predicate)` filter current members once.
+Collections resolve fresh records on each read, in store order; deleted members
+are skipped, and re-adding the same key restores them. New unrelated IDs do not
+join an existing collection.
+
+```ts
+const downstream = store.nodes(['api']).neighbors('out')
+downstream.updateAttributes({ highlighted: true })
+const directEdges = store.nodes(['api']).outgoingEdges()
+console.log(downstream.ids(), directEdges.size)
+```
+
+Collections support filtering, mapping and iteration. Node collections add
+incoming, outgoing and incident edges plus one-hop neighbors. Direction uses
+stored endpoints even for undirected edges; loops are excluded from neighbors
+but preserved by edge traversals. Recreate a filtered/traversed collection to
+reevaluate its membership after topology or data changes. These source-store
+helpers do not hide nodes in the rendered view. The `highlighted` attribute
+above is application metadata; use renderer style attributes to change visuals.
+
+`updateData` and `updateAttributes` apply all active members in one `applyBatch`.
+For mixed node/edge operations, call `store.applyBatch(operations)` directly.
+Successful nonempty batches increment the version once and emit one
+`graph:batch-applied` summary followed by one `graph:changed`. Failed validation
+publishes nothing; empty batches are no-ops. Synchronous observer exceptions
+happen after publication and do not roll back committed state.
+
+Data updaters must avoid store mutations: a version change during a callback
+aborts the helper with `INVALID_GRAPH`, keeping the callback's independent
+side effects. Returned arrays and records are immutable containers, while
+application data retains its original reference semantics.
+
+Try the [atomic batch and collection example](../../vanilla/batch-mutations/index.html)
+to highlight direct downstream neighbors and compare successful/rejected batches.
+
 ## Current Boundary
 
 Core owns data normalization, graph identity, JSON interchange, record mapping,
-mutation semantics, snapshots, events, and bounds. Rendering, layouts,
+mutation semantics, atomic batches, runtime collections, snapshots, events, and bounds. Rendering, layouts,
 interactions, React bindings, schema migration, remote loading, non-JSON
-formats, batch mutations, undo/redo, filtering, grouping, and GraphML are
+formats, undo/redo, visible-view filtering, grouping, and GraphML are
 outside the current core package.
 
 Runnable examples live under `examples/vanilla/` and use this data shape through

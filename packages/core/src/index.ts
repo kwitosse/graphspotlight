@@ -72,3 +72,5 @@ export type {
   RawNode,
   Unsubscribe
 } from './types.js'
+
+export type { GraphNodeCollection, GraphEdgeCollection } from './collections.js'

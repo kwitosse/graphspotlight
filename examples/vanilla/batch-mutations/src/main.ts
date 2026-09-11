@@ -12,6 +12,9 @@ const container = document.querySelector<HTMLDivElement>('#graph')
 const status = document.querySelector<HTMLOutputElement>('#status')
 const successButton =
   document.querySelector<HTMLButtonElement>('#apply-success')
+const collectionButton = document.querySelector<HTMLButtonElement>(
+  '#highlight-downstream'
+)
 const failureButton =
   document.querySelector<HTMLButtonElement>('#apply-failure')
 
@@ -19,6 +22,7 @@ if (
   container === null ||
   status === null ||
   successButton === null ||
+  collectionButton === null ||
   failureButton === null
 ) {
   throw new Error('Missing atomic batch example elements.')
@@ -122,4 +126,12 @@ failureButton.addEventListener('click', () => {
       ? `Rejected ${error.code}; graph and version are unchanged.`
       : 'Rollback check failed.'
   }
+})
+
+collectionButton.addEventListener('click', () => {
+  const downstream = engine.store.nodes(['api']).neighbors('out')
+  const result = downstream.updateAttributes({
+    [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#db2777' }
+  })
+  status.textContent = `Highlighted ${downstream.ids().join(', ')} from API: ${result.operationCount} collection update at version ${result.version}.`
 })

@@ -4,7 +4,7 @@ Package name: `@graphora/core`
 
 Responsibility: graph data model types, raw graph validation, normalization,
 JSON interchange, business-record mapping, read selectors, snapshots,
-mutations, and graph events.
+runtime collections, mutations, and graph events.
 
 ## Creating A Store
 
@@ -163,6 +163,54 @@ remain unchanged. Use one-item mutations when observers need granular events,
 `applyBatch` for related incremental changes, and `loadGraph` to replace the
 whole graph.
 
+## Runtime Collections
+
+Use `store.nodes(ids?)` and `store.edges(ids?)` to capture existing members,
+or `selectNodes(predicate)` / `selectEdges(predicate)` to filter once. Unknown
+IDs are ignored and numeric/string aliases are deduplicated. Omitting IDs
+captures all current members; passing `[]` captures none.
+
+```ts
+const downstream = store.nodes(['a']).neighbors('out')
+const labels = downstream.map((node) => node.label ?? String(node.id))
+const edges = downstream.incidentEdges().filter((edge) => edge.directed)
+const result = downstream.updateAttributes({ highlighted: true })
+```
+
+Collections have `size`, `has(id)`, `ids()`, `keys()`, `toArray()`, `filter`,
+`map` and `forEach`. Node collections also expose `neighbors(direction?)`,
+`incidentEdges()`, `outgoingEdges()` and `incomingEdges()`. `neighbors` defaults
+to `both`; `out` follows source → target and `in` reverses it, including for
+`directed: false`, matching the existing store selectors. Self-loops do not
+make a node its own neighbor. Edge traversals retain loops and parallel edges,
+once per edge ID. Traversal and filter results capture their own membership.
+
+Membership is fixed by normalized key, while every read resolves current records
+in current store order. Removed members are skipped; re-adding a captured key
+restores its membership with the new stored ID representation. Other new keys
+do not join an old collection. `loadGraph` has the same key-based behavior.
+To reevaluate a predicate or adjacency after changes, construct a new result.
+Collections install no subscriptions and need no disposal.
+
+Returned arrays are frozen; opaque `data` values remain application-owned
+references. Read callbacks see one captured record array, even when they mutate
+the store independently. Read/filter methods scan current node or edge arrays;
+collections are convenience views, not an indexed query engine.
+
+`updateData((record, index) => nextData)` and
+`updateAttributes(attributes, mode?)` submit one atomic batch for active members.
+Attribute mode defaults to `merge` and also accepts `replace`. Empty collections
+are no-ops. A throwing data updater applies none of the helper's changes. If an
+updater mutates the store, the helper stops and throws `GraphError` with code
+`INVALID_GRAPH`; independent callback side effects remain. Updaters run
+synchronously and their returned values are stored as opaque data. Return new
+data rather than mutating existing application objects when rollback matters.
+Observer exceptions follow the same post-commit policy as `applyBatch`.
+
+The [batch example](../../examples/vanilla/batch-mutations/src/main.ts) uses
+`engine.store.nodes(['api']).neighbors('out').updateAttributes(...)` to recolor
+only the direct downstream node through the ordinary engine invalidation path.
+
 ## Events
 
 `GraphStore` implements a small synchronous typed event target:
@@ -210,9 +258,9 @@ change event. Observer exceptions do not roll back committed graph state.
 ## Current Boundary
 
 This package currently implements raw graph normalization, JSON interchange,
-record mapping, read access, scoped graph mutations, general atomic batches,
+record mapping, read access, runtime collections, scoped graph mutations, general atomic batches,
 atomic multi-node position updates, snapshots, and graph event subscriptions.
 Renderer behavior, layouts, interactions, ports, handles, grouping, filtering,
-runtime collections, undo/redo, schema migration, remote fetch helpers,
+undo/redo, schema migration, remote fetch helpers,
 non-JSON format parsers, async event queues, DOM `EventTarget` integration, and
 GraphML are deferred to later tasks.

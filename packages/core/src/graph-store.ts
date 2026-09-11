@@ -1,4 +1,10 @@
 import {
+  createNodeCollection,
+  createEdgeCollection,
+  type GraphNodeCollection,
+  type GraphEdgeCollection
+} from './collections.js'
+import {
   createDirectedPairKey,
   createGeneratedEdgeId,
   createUndirectedPairKey,
@@ -1039,6 +1045,26 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     }
 
     return this.state.edgeByKey.get(normalizeGraphId(id))
+  }
+
+  nodes(ids?: readonly GraphId[]): GraphNodeCollection<NodeData, EdgeData> {
+    return createNodeCollection(this, ids)
+  }
+
+  edges(ids?: readonly GraphId[]): GraphEdgeCollection<NodeData, EdgeData> {
+    return createEdgeCollection(this, ids)
+  }
+
+  selectNodes(
+    predicate: (node: GraphNode<NodeData>, index: number) => boolean
+  ): GraphNodeCollection<NodeData, EdgeData> {
+    return this.nodes().filter(predicate)
+  }
+
+  selectEdges(
+    predicate: (edge: GraphEdge<EdgeData>, index: number) => boolean
+  ): GraphEdgeCollection<NodeData, EdgeData> {
+    return this.edges().filter(predicate)
   }
 
   getNodes(): readonly GraphNode<NodeData>[] {
