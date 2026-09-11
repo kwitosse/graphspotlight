@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { expect, test } from '@playwright/test'
 
 test.describe('documentation adoption journey', () => {
@@ -71,8 +73,11 @@ test.describe('documentation adoption journey', () => {
       page.locator('.vp-doc div[class*="language-"]').first()
     ).toBeVisible()
 
-    await page.locator('.vp-doc a[href*="/vanilla/basic"]').first().click()
-    await expect(page).toHaveURL(/\/vanilla\/basic\/(?:index.html)?$/)
+    await page
+      .locator('.vp-doc a[href*="/vanilla/first-graph"]')
+      .first()
+      .click()
+    await expect(page).toHaveURL(/\/vanilla\/first-graph\/(?:index.html)?$/)
     await expect(page.locator('canvas').first()).toBeVisible()
     expect(errors).toEqual([])
   })
@@ -140,3 +145,119 @@ test.describe('documentation adoption journey', () => {
     })
   })
 })
+
+for (const kind of ['vanilla', 'react'] as const) {
+  test(`${kind} tutorial uses runnable source and returns from preview to first change`, async ({
+    page
+  }) => {
+    await page.goto('/docs/getting-started/')
+    await page.locator(`.start-paths a[href="./${kind}.html"]`).click()
+    const extension = kind === 'react' ? 'tsx' : 'ts'
+    const source = readFileSync(
+      new URL(
+        `../../examples/${kind}/first-graph/src/main.${extension}`,
+        import.meta.url
+      ),
+      'utf8'
+    )
+    const code = page.locator(`.vp-doc .language-${extension} code`).first()
+    expect((await code.innerText()).trim()).toBe(source.trim())
+    const canvas = page
+      .frameLocator('.tutorial-preview iframe')
+      .locator('canvas')
+    await expect(canvas).toBeVisible()
+    await expect
+      .poll(() =>
+        canvas.evaluate((element: HTMLCanvasElement) => {
+          const pixels = element
+            .getContext('2d')!
+            .getImageData(0, 0, element.width, element.height).data
+          let blue = 0
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (
+              pixels[i] === 37 &&
+              pixels[i + 1] === 99 &&
+              pixels[i + 2] === 235
+            )
+              blue++
+          }
+          return blue
+        })
+      )
+      .toBeGreaterThan(100)
+    await page.locator('.tutorial-preview > a').click()
+    await expect(page).toHaveURL(new RegExp(`/${kind}/first-graph/index.html$`))
+    await page
+      .getByRole('link', { name: 'Read the guide', exact: true })
+      .click()
+    await expect(page.locator('.vp-doc')).toContainText(
+      'Make your first change'
+    )
+    await page
+      .locator('.vp-doc')
+      .getByRole('link', { name: 'Load your own data', exact: true })
+      .click()
+    await expect(page.locator('.vp-doc h1')).toHaveText('Load your own data')
+    await page
+      .locator('.vp-doc')
+      .getByRole('link', { name: 'Open the data roundtrip demo' })
+      .click()
+    await expect(page.locator('#status')).toContainText('Reloaded 3 nodes')
+    await page
+      .getByRole('link', { name: 'Read the guide', exact: true })
+      .click()
+    await expect(page.locator('.vp-doc h1')).toHaveText('Load your own data')
+  })
+}
+
+for (const width of [320, 390]) {
+  test(`touch documentation at ${width}px copies code and contains wide content`, async ({
+    browser
+  }, testInfo) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      permissions: ['clipboard-read', 'clipboard-write']
+    })
+    const page = await context.newPage()
+    try {
+      for (const route of [
+        'getting-started/',
+        'getting-started/vanilla.html',
+        'getting-started/react.html',
+        'guides/layouts.html',
+        'project-status.html'
+      ]) {
+        await page.goto(
+          new URL(`/docs/${route}`, testInfo.project.use.baseURL).href
+        )
+        await expect(page.locator('.vp-doc h1')).toBeVisible()
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth + 1
+          )
+        ).toBe(true)
+      }
+      await page.goto(
+        new URL(
+          '/docs/getting-started/react.html',
+          testInfo.project.use.baseURL
+        ).href
+      )
+      const copy = page.locator('.vp-doc .language-tsx button.copy').first()
+      await copy.scrollIntoViewIfNeeded()
+      await expect(copy).toHaveCSS('opacity', '1')
+      await copy.tap()
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toContain('createRoot')
+      await page.locator('h1').first().scrollIntoViewIfNeeded()
+      await page.screenshot({
+        path: testInfo.outputPath(`first-graph-${width}.png`)
+      })
+    } finally {
+      await context.close()
+    }
+  })
+}

@@ -38,6 +38,9 @@ Each top-level manifest entry has:
 - `features` for capability search
 - `path`, `sourcePath`, `previewPath`, and `buildScript` for scripts and docs
 - `qa.canvas` and `qa.interaction` flags for browser smoke-test planning
+- Optional `guidePath` points to a rendered `/docs/*.html` guide. The gallery,
+  docs catalog and assembled preview footer all use it. New examples without a
+  guide link back to the docs catalog.
 
 ## Capability Tags
 
@@ -65,3 +68,15 @@ Storybook remains deferred until the React component surface or visual
 component fixtures justify it. ADR `0031` keeps this Vite gallery and
 `examples/manifest.json` as the source of truth for future docs-site catalog
 rendering, source links, preview links, build scripts, and browser QA flags.
+
+## Getting-started tutorials
+
+`vanilla/first-graph` and `react/first-graph` are the source of truth for the
+getting-started snippets. VitePress includes their HTML, CSS and entrypoint
+files directly. Edit those files to change the tutorial and its live preview
+together; do not paste a second copy into the Markdown guide.
+
+Run `pnpm site:build` and preview `dist/site` to inspect the full journey,
+including embedded previews and example-to-guide navigation. `pnpm docs:dev`
+only serves the documentation app, so sibling example previews require the
+assembled site. The tutorial sources are included in `pnpm typecheck`.

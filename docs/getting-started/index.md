@@ -5,17 +5,19 @@ dependency views. The framework-independent engine coordinates graph data, a
 Canvas renderer, layouts, viewport state, and interaction state. React is a
 thin binding over the same runtime.
 
-Start with the path that matches your application:
+## Choose your first graph
 
-- [Vanilla TypeScript](./vanilla.html) creates and owns a `GraphEngine`
-  directly.
-- [React](./react.html) mounts the runtime through the `Graph` component.
+<div class="start-paths">
+  <a href="./vanilla.html"><strong>JavaScript / TypeScript →</strong><span>Create a graph directly with the engine. The tutorial uses TypeScript.</span></a>
+  <a href="./react.html"><strong>React →</strong><span>Render the same graph with a component and automatic cleanup.</span></a>
+</div>
 
-Both tutorials render the same small dependency graph, run a circular layout,
-fit it into the available viewport, and cover cleanup. For a fuller product
-flow, open the hosted [dependency explorer](../../react/explorer/index.html).
-It supports search, filters, details, path highlighting, four layouts, drag,
-pan, and zoom.
+Each path includes the exact runnable source, a live preview, and a first
+change: turn the three blue nodes teal. You will see **Gateway → Orders →
+Database**, then learn to load your own data and add interactions.
+
+**Just exploring?** The [dependency explorer](../../react/explorer/index.html)
+runs in your browser without installation or repository access.
 
 ## Before you start
 
@@ -37,7 +39,7 @@ The example applications import the local workspace packages. Run one from
 `graph-library/`:
 
 ```bash
-pnpm exec vite examples/vanilla/basic \
+pnpm exec vite examples/vanilla/first-graph \
   --config examples/vanilla/vite.config.ts
 ```
 
@@ -45,7 +47,7 @@ Vite prints the local URL. To use the React example instead, replace the final
 command with:
 
 ```bash
-pnpm exec vite examples/react/basic \
+pnpm exec vite examples/react/first-graph \
   --config examples/react/vite.config.ts
 ```
 

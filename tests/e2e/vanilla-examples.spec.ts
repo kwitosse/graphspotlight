@@ -71,7 +71,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-expand-collapse',
       'vanilla-image-export',
       'vanilla-node-shapes',
-      'vanilla-batch-mutations'
+      'vanilla-batch-mutations',
+      'vanilla-first-graph'
     ])
   })
 

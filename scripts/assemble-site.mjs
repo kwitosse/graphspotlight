@@ -33,6 +33,25 @@ await writeFile(
   JSON.stringify(manifest, null, 2) + '\n'
 )
 for (const example of manifest.examples) {
+  const previewFile = path.join(
+    output,
+    example.path.replace(/^examples\//, ''),
+    'index.html'
+  )
+  const guidePath = example.guidePath ?? '/docs/examples/'
+  if (!/^\/docs\/[a-z0-9/.-]+(?:\.html|\/)$/.test(guidePath)) {
+    throw new Error(`Invalid example guide path: ${guidePath}`)
+  }
+  const previewHtml = await readFile(previewFile, 'utf8')
+  await writeFile(
+    previewFile,
+    previewHtml.replace(
+      '</body>',
+      `<nav aria-label="Example documentation" style="display:flex;flex-wrap:wrap;gap:16px;padding:12px 16px;background:#f4f4f1;color:#312c85;font:14px/1.5 system-ui">` +
+        `<a style="color:inherit" href="${guidePath}" target="_top">Read the guide</a>` +
+        `<a style="color:inherit" href="/docs/examples/" target="_top">All examples</a></nav></body>`
+    )
+  )
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)

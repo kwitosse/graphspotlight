@@ -60,7 +60,7 @@ export default defineConfig({
         items: [
           { text: 'Overview', link: '/getting-started/' },
           {
-            text: 'Vanilla TypeScript',
+            text: 'JavaScript / TypeScript',
             link: '/getting-started/vanilla.html'
           },
           { text: 'React', link: '/getting-started/react.html' }
@@ -69,9 +69,10 @@ export default defineConfig({
       {
         text: 'Guides',
         items: [
-          { text: 'Layouts', link: '/guides/layouts.html' },
-          { text: 'Styling', link: '/guides/styling.html' },
-          { text: 'Interactions', link: '/guides/interactions.html' },
+          { text: 'Load your data', link: '/guides/data.html' },
+          { text: 'Choose a layout', link: '/guides/layouts.html' },
+          { text: 'Style nodes and edges', link: '/guides/styling.html' },
+          { text: 'Add interactions', link: '/guides/interactions.html' },
           {
             text: 'Dependency explorer',
             link: '/guides/dependency-explorer.html'
@@ -137,7 +138,7 @@ export default defineConfig({
       text: 'Updated'
     },
     returnToTopLabel: 'Back to top',
-    sidebarMenuLabel: 'Documentation menu',
+    sidebarMenuLabel: 'Docs menu',
     darkModeSwitchLabel: 'Theme',
     lightModeSwitchTitle: 'Use light theme',
     darkModeSwitchTitle: 'Use dark theme'

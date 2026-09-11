@@ -62,6 +62,12 @@ const sections = [
               target="_self"
               >View source</a
             >
+            <a
+              class="example-action"
+              :href="example.guideHref"
+              :aria-label="`Read guide: ${example.title}`"
+              >Read guide</a
+            >
           </div>
         </article>
       </div>

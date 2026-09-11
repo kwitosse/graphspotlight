@@ -22,7 +22,8 @@
       "qa": {
         "canvas": true,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/getting-started/vanilla.html"
     },
     {
       "id": "vanilla-data-roundtrip",
@@ -43,7 +44,8 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "guidePath": "/docs/guides/data.html"
     },
     {
       "id": "vanilla-force-layout",
@@ -58,7 +60,8 @@
       "qa": {
         "canvas": true,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/guides/layouts.html"
     },
     {
       "id": "vanilla-grid-layout",
@@ -73,7 +76,8 @@
       "qa": {
         "canvas": true,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/guides/layouts.html"
     },
     {
       "id": "vanilla-layout-geometry",
@@ -95,7 +99,8 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "guidePath": "/docs/guides/layouts.html"
     },
     {
       "id": "vanilla-interaction",
@@ -115,7 +120,8 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "guidePath": "/docs/guides/interactions.html"
     },
     {
       "id": "vanilla-custom-styles",
@@ -130,7 +136,8 @@
       "qa": {
         "canvas": true,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/guides/styling.html"
     },
     {
       "id": "vanilla-composable-filters",
@@ -151,7 +158,8 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "guidePath": "/docs/concepts/composable-views.html"
     },
     {
       "id": "vanilla-clustering",
@@ -172,7 +180,8 @@
       "qa": {
         "canvas": true,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/concepts/graph-data.html"
     },
     {
       "id": "vanilla-expand-collapse",
@@ -193,7 +202,8 @@
       "qa": {
         "canvas": true,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/concepts/graph-data.html"
     },
     {
       "id": "vanilla-image-export",
@@ -213,7 +223,8 @@
       "qa": {
         "canvas": true,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/concepts/rendering-and-layouts.html"
     },
     {
       "id": "vanilla-node-shapes",
@@ -228,7 +239,8 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "guidePath": "/docs/guides/styling.html"
     },
     {
       "id": "vanilla-batch-mutations",
@@ -243,7 +255,8 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "guidePath": "/docs/concepts/graph-data.html"
     },
     {
       "id": "react-basic",
@@ -265,7 +278,8 @@
       "qa": {
         "canvas": false,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/getting-started/react.html"
     },
     {
       "id": "react-callbacks",
@@ -286,7 +300,8 @@
       "qa": {
         "canvas": false,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/concepts/react.html"
     },
     {
       "id": "performance-medium-graph",
@@ -308,7 +323,8 @@
       "qa": {
         "canvas": false,
         "interaction": false
-      }
+      },
+      "guidePath": "/docs/guides/layouts.html"
     },
     {
       "id": "react-explorer",
@@ -335,7 +351,52 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "guidePath": "/docs/guides/dependency-explorer.html"
+    },
+    {
+      "id": "vanilla-first-graph",
+      "title": "Your First Vanilla Graph",
+      "section": "vanilla",
+      "description": "The exact getting-started tutorial: three services, two directed dependencies, and a first color change.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vanilla/first-graph",
+      "sourcePath": "examples/vanilla/first-graph/src/main.ts",
+      "previewPath": "../vanilla/first-graph/index.html",
+      "buildScript": "examples:build:vanilla-first-graph",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/getting-started/vanilla.html"
+    },
+    {
+      "id": "react-first-graph",
+      "title": "Your First React Graph",
+      "section": "react",
+      "description": "The exact getting-started tutorial: three services, two directed dependencies, and a first color change.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/react/first-graph",
+      "sourcePath": "examples/react/first-graph/src/main.tsx",
+      "previewPath": "../react/first-graph/index.html",
+      "buildScript": "examples:build:react-first-graph",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/getting-started/react.html"
     }
   ]
 }

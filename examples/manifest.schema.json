@@ -91,6 +91,10 @@
               "type": "boolean"
             }
           }
+        },
+        "guidePath": {
+          "type": "string",
+          "pattern": "^/docs/.*\\.html$"
         }
       }
     }

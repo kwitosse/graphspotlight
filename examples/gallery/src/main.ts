@@ -20,6 +20,7 @@ type ExampleMetadata = {
   path: string
   sourcePath: string
   previewPath: string
+  guidePath?: string
   buildScript: string
 }
 
@@ -510,49 +511,5 @@ function createAction(
 }
 
 function guidePathFor(example: ExampleMetadata): string {
-  if (example.id === 'react-explorer') {
-    return '../docs/guides/dependency-explorer.html'
-  }
-
-  if (example.id === 'react-basic') {
-    return '../docs/getting-started/react.html'
-  }
-
-  if (
-    example.features.some((feature) =>
-      [
-        'force-layout',
-        'circular-layout',
-        'grid-layout',
-        'hierarchical-layout',
-        'dag-layout'
-      ].includes(feature)
-    )
-  ) {
-    return '../docs/guides/layouts.html'
-  }
-
-  if (
-    example.features.some((feature) =>
-      ['theme', 'style-attributes', 'styled-edges'].includes(feature)
-    )
-  ) {
-    return '../docs/guides/styling.html'
-  }
-
-  if (
-    example.features.some((feature) =>
-      [
-        'hover',
-        'selection',
-        'click-selection',
-        'node-dragging',
-        'callbacks'
-      ].includes(feature)
-    )
-  ) {
-    return '../docs/guides/interactions.html'
-  }
-
-  return '../docs/getting-started/vanilla.html'
+  return example.guidePath ?? '../docs/examples/'
 }

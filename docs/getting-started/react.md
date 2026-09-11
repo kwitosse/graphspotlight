@@ -1,11 +1,19 @@
 # Your first React graph
 
-The `@graphora/react` package mounts and cleans up Graphora's engine for a React
-view. Your application still owns graph data, state, callbacks, and surrounding
-DOM.
+Render three service dependencies with the `Graph` component. React handles
+mounting and cleanup; your application owns the data.
 
-[Open the live React example](../../react/basic/index.html) or
-[view its deployed source](../../source/examples/react/basic/src/main.tsx).
+<div class="tutorial-preview">
+  <iframe src="/react/first-graph/index.html" title="React tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
+  <p>Expected result: three blue nodes in a circle, with arrows from Gateway to
+  Orders and from Orders to Database.</p>
+  <a href="../../react/first-graph/index.html" target="_self">Open the live React tutorial</a>
+</div>
+
+::: info Preview availability
+Requires repository access, Node.js 22.13+ and pnpm 11.7.0 for local setup.
+Packages are not published to npm. [Project status](../project-status.html).
+:::
 
 ## 1. Prepare the workspace
 
@@ -16,7 +24,7 @@ the checked-in React example against the local workspace packages:
 cd graph-library
 pnpm install --frozen-lockfile
 pnpm build
-pnpm exec vite examples/react/basic \
+pnpm exec vite examples/react/first-graph \
   --config examples/react/vite.config.ts
 ```
 
@@ -26,102 +34,41 @@ Keep the graph and layout objects stable. `Graph` treats a new graph reference
 as a data update and a new layout reference as a runtime configuration change.
 Defining static values outside the component is the simplest safe pattern.
 
-Keep the checked-in `examples/react/vite.config.ts` and use this
-`examples/react/basic/index.html`:
+These snippets come directly from the runnable tutorial, so no copying is
+required to run it. Keep `examples/react/vite.config.ts` and inspect
+`examples/react/first-graph/index.html`:
 
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Graphora React graph</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
-```
+<<< ../../examples/react/first-graph/index.html
 
-Replace `examples/react/basic/src/main.tsx` with:
+The complete `examples/react/first-graph/src/main.tsx`:
 
-```tsx
-import * as React from 'react'
-import { createRoot } from 'react-dom/client'
-
-import { createCircularLayout } from '@graphora/layouts'
-import { Graph } from '@graphora/react'
-
-import './style.css'
-
-const graph = {
-  nodes: [
-    { id: 'gateway', label: 'Gateway' },
-    { id: 'orders', label: 'Orders' },
-    { id: 'database', label: 'Database' }
-  ],
-  edges: [
-    {
-      id: 'gateway-orders',
-      source: 'gateway',
-      target: 'orders',
-      directed: true
-    },
-    {
-      id: 'orders-database',
-      source: 'orders',
-      target: 'database',
-      directed: true
-    }
-  ]
-}
-
-const layout = createCircularLayout({ radius: 120 })
-const theme = {
-  backgroundColor: '#f8fafc',
-  node: { fill: '#2563eb', radius: 22 },
-  edge: { stroke: '#64748b', strokeWidth: 2 },
-  label: { fill: '#0f172a', fontSize: 13 }
-}
-
-function App(): React.ReactElement {
-  return (
-    <Graph
-      graph={graph}
-      layout={layout}
-      fitToViewOnLayout={{ padding: 48 }}
-      ariaLabel="Service dependency graph"
-      className="graph-surface"
-      theme={theme}
-    />
-  )
-}
-
-createRoot(document.querySelector('#root') as HTMLElement).render(<App />)
-```
+<<< ../../examples/react/first-graph/src/main.tsx
 
 The component enables hover, click selection, node drag, background pan, and
 wheel zoom by default. It destroys its engine and renderer when React unmounts
 it.
 
-Replace `examples/react/basic/src/style.css` with:
+The container size comes from `examples/react/first-graph/src/style.css`:
 
-```css
-html,
-body,
-#root {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-}
+<<< ../../examples/react/first-graph/src/style.css
 
-.graph-surface {
-  width: 100%;
-  height: 100%;
-  min-height: 360px;
-}
-```
+## Make your first change
+
+In `src/main.tsx`, change the theme's node fill from `#2563eb` to
+`#0f766e` and save. Vite refreshes the page: all three nodes become teal,
+while their labels and connections stay the same. This changes the default
+node color; [item styles](../guides/styling.html) can override individual nodes.
+
+Your graph should show **Gateway → Orders → Database**. If the canvas is empty,
+check the container height and browser console; see
+[blank canvas troubleshooting](../troubleshooting.html).
+
+## Continue with your own graph
+
+- [Load your own data](../guides/data.html): replace the sample nodes and edges.
+- [Choose a layout](../guides/layouts.html): change how nodes are arranged.
+- [Style nodes and edges](../guides/styling.html): encode meaning with color.
+- [Add interactions](../guides/interactions.html): select, drag, pan and zoom.
 
 ## Data that changes during rendering
 

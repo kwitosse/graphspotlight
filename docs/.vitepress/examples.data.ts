@@ -11,6 +11,7 @@ export type ExampleCatalogEntry = {
   features: string[]
   demoHref: string
   sourceHref: string
+  guideHref: string
 }
 
 export type ExampleCatalogData = Record<ExampleSection, ExampleCatalogEntry[]>
@@ -24,6 +25,7 @@ type ExampleManifest = {
     features: string[]
     sourcePath: string
     previewPath: string
+    guidePath?: string
   }>
 }
 
@@ -58,6 +60,7 @@ export function parseExampleManifest(source: string): ExampleCatalogData {
       description: example.description,
       features: example.features,
       demoHref,
+      guideHref: example.guidePath ?? '/docs/examples/',
       sourceHref: `/source/${example.sourcePath}`
     })
   }

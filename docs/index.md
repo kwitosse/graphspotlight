@@ -7,31 +7,34 @@ hero:
   tagline: Start with JavaScript or React, bring your own data, and learn to add layouts, styling, and interactive exploration.
   actions:
     - theme: brand
-      text: Get started
+      text: Create your first graph
       link: /getting-started/
     - theme: alt
       text: Browse examples
       link: /examples/
 
 features:
-  - title: Framework-independent engine
-    details: Own graph data, layouts, rendering, viewport state, and lifecycle outside any UI framework.
-  - title: Useful interactions
-    details: Compose picking, hover, selection, dragging, pan and zoom, lasso, context menus, and tooltips.
-  - title: Runnable evidence
-    details: Open focused vanilla and React examples, then inspect the exact source used by each demo.
+  - title: Load your data
+    details: Turn your nodes, dependencies or business records into a graph.
+    link: /guides/data.html
+  - title: Choose a layout
+    details: Arrange a network in a circle, grid, force layout or hierarchy.
+    link: /guides/layouts.html
+  - title: Make it interactive
+    details: Add selection, dragging, pan and zoom to your graph.
+    link: /guides/interactions.html
 ---
-
-## Build from the current source
-
-Graphora is currently pre-release, its packages are not published to npm, and
-the source repository is not yet public. Developers with repository access can
-build the workspace and run the examples locally. The getting-started guides
-keep this source-checkout workflow separate from future package installation.
 
 ## Choose a path
 
-- [Use the engine from Vanilla TypeScript](/getting-started/vanilla.html)
-- [Use the React adapter](/getting-started/react.html)
-- [Explore every runnable example](/examples/)
-- [Read the generated API reference](/api/reference/index.html)
+<div class="start-paths">
+  <a href="/docs/getting-started/vanilla.html"><strong>JavaScript / TypeScript →</strong><span>A complete engine example, live result and first customization.</span></a>
+  <a href="/docs/getting-started/react.html"><strong>React →</strong><span>The same three-node graph using the Graph component.</span></a>
+</div>
+
+## Preview availability
+
+Hosted examples are available now. Local development requires repository access,
+Node.js 22.13+ and pnpm 11.7.0. Packages are not published to npm and their APIs
+are not stable. See [project status](/project-status.html) for implemented
+capabilities and current limits, or [browse the examples](/examples/).

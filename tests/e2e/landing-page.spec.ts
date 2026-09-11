@@ -84,7 +84,7 @@ test.describe('Graphora landing page', () => {
     await search.fill('')
     await page.getByRole('button', { name: 'React', exact: true }).click()
     await expect(page.locator('#examples-result-count')).toHaveText(
-      '3 examples'
+      '4 examples'
     )
     await expect(
       page.locator('[data-example-id="react-explorer"]')

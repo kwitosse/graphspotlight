@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
-) as { examples: { id: string; previewPath: string }[] }
+) as { examples: { id: string; previewPath: string; guidePath?: string }[] }
 
 test.describe('complete site navigation', () => {
   test('root opens the gallery and API documentation is navigable', async ({
@@ -58,6 +58,11 @@ test.describe('complete site navigation', () => {
           )
           .toBe(true)
       }
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Example documentation' })
+          .getByRole('link', { name: 'Read the guide' })
+      ).toHaveAttribute('href', example.guidePath ?? '/docs/examples/')
       expect(errors).toEqual([])
     })
   }

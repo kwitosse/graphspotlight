@@ -117,11 +117,7 @@
       "path": "examples/vanilla/composable-filters",
       "sourcePath": "examples/vanilla/composable-filters/src/main.ts",
       "previewPath": "../vanilla/composable-filters/index.html",
-      "buildScript": "examples:build:composable-filters",
-      "qa": {
-        "canvas": true,
-        "interaction": true
-      }
+      "buildScript": "examples:build:composable-filters"
     },
     {
       "id": "vanilla-clustering",
@@ -182,11 +178,7 @@
       "path": "examples/vanilla/node-shapes",
       "sourcePath": "examples/vanilla/node-shapes/src/main.ts",
       "previewPath": "../vanilla/node-shapes/index.html",
-      "buildScript": "examples:build:node-shapes",
-      "qa": {
-        "canvas": true,
-        "interaction": true
-      }
+      "buildScript": "examples:build:node-shapes"
     },
     {
       "id": "vanilla-batch-mutations",
@@ -198,6 +190,23 @@
       "sourcePath": "examples/vanilla/batch-mutations/src/main.ts",
       "previewPath": "../vanilla/batch-mutations/index.html",
       "buildScript": "examples:build:batch-mutations"
+    },
+    {
+      "id": "vanilla-first-graph",
+      "title": "Your First Vanilla Graph",
+      "section": "vanilla",
+      "description": "The exact getting-started tutorial: three services, two directed dependencies, and a first color change.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vanilla/first-graph",
+      "sourcePath": "examples/vanilla/first-graph/src/main.ts",
+      "previewPath": "../vanilla/first-graph/index.html",
+      "buildScript": "examples:build:vanilla-first-graph"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Project status
 
-Graphora is an active preview as of September 10, 2026. It has a working,
+Graphora is an active preview as of September 11, 2026. It has a working,
 tested implementation and a deployed demonstration site, but it is not a
 stable or public package release. The source repository is private, package
 versions are `0.0.0`, the packages are unpublished, and a license has not been
@@ -9,7 +9,16 @@ selected.
 [Try the dependency explorer](../react/explorer/index.html) or browse the
 [examples catalog](./examples/).
 
-## Available now
+## How to read the status
+
+- **Implemented preview:** available in this checkout and its hosted examples;
+  APIs can still change. The tutorials use this category.
+- **Experimental:** evaluation-only behavior explicitly marked by a feature's
+  guide; it is not a promise of stability or release availability.
+- **Planned / unavailable:** no supported implementation to use yet. A design
+  document or roadmap entry alone does not make a feature available.
+
+## Available now — implemented preview
 
 | Area             | Current capability                                                                                                                                               |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,15 +58,21 @@ own graph and target devices.
   images, arbitrary render callbacks, independent width and height, minimap,
   edge bundling, and vector export are unavailable.
 - Hierarchical layout returns node positions without edge routing, ports, group
-  layout, or label placement. The no-overlap pass uses point distance rather
-  than shape and label bounds.
+  layout, or label placement. `applyNoOverlap` uses point distance;
+  `applyMeasuredNoOverlap` separates measured padded node rectangles with
+  bounded work and reports any remaining overlap. Neither places labels.
 - Worker force layout moves computation off the main thread, while application,
   render, and interaction costs remain. The caller owns layout disposal.
 - The React binding does not provide first-class context-menu, tooltip, lasso,
   or semantic graph-item components.
-- Graph database access, remote loading, persistence, undo/redo, a general
-  transformation pipeline, and a plugin/layer runtime are outside the current
-  capability.
+- Graph database access, remote loading, persistence, undo/redo and a general
+  plugin/layer runtime are outside the current capability.
+
+## Composable views
+
+[Composable filtered views](./concepts/composable-views.html) are implemented
+in the preview. Their current scope and limitations are documented separately;
+they do not imply arbitrary plugin or layer support.
 
 ## Decisions still owned by maintainers
 

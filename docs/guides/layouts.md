@@ -88,6 +88,13 @@ engine.applyLayoutResult(separated, {
 })
 ```
 
+For variable node sizes, `applyMeasuredNoOverlap(snapshot, candidate, geometry)`
+uses measured padded rectangles instead. It returns a `result` for
+`engine.applyLayoutResult()` and `diagnostics` that distinguish separation,
+remaining overlap and a work limit. It does not place labels or update routes.
+[Try crowding and separating measured nodes](../../vanilla/layout-geometry/index.html)
+and inspect the [measured no-overlap API](../api/reference/functions/_graphora_layouts.applyMeasuredNoOverlap.html).
+
 ## Keep React layout identity stable
 
 Create a static layout outside the component or memoize a state-dependent one.
