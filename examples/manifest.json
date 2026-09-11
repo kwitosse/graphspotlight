@@ -446,6 +446,22 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/analytics.html"
+    },
+    {
+      "id": "vanilla-csv-import",
+      "title": "CSV Graph Import",
+      "section": "vanilla",
+      "description": "Map CSV or TSV columns to nodes and edges, with physical-line diagnostics and atomic validated imports.",
+      "features": ["csv-import", "canvas-renderer", "directed-graph"],
+      "path": "examples/vanilla/csv-import",
+      "sourcePath": "examples/vanilla/csv-import/src/main.ts",
+      "previewPath": "../vanilla/csv-import/index.html",
+      "buildScript": "examples:build:csv-import",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/csv-import.html"
     }
   ]
 }

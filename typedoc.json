@@ -9,7 +9,8 @@
     "packages/interactions",
     "packages/react",
     "packages/adapter-graphology",
-    "packages/analytics"
+    "packages/analytics",
+    "packages/adapter-csv"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",

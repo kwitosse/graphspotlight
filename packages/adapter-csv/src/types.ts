@@ -1,0 +1,76 @@
+import type { GraphErrorCode, GraphId, RawGraph } from '@graphora/core'
+
+export type CsvValues = Readonly<Record<string, string>>
+
+export interface CsvRow {
+  /** One-based physical line on which the record begins. */
+  readonly line: number
+  readonly values: CsvValues
+}
+
+export interface CsvTable {
+  readonly columns: readonly string[]
+  readonly headerLine: number
+  readonly rows: readonly CsvRow[]
+}
+
+export interface CsvParseOptions {
+  readonly delimiter?: string
+  /** Maximum UTF-16 code units per input table; defaults to 10000000. */
+  readonly maxCharacters?: number
+  /** Data records per table, excluding header/empty lines; defaults to 100000. */
+  readonly maxRows?: number
+  readonly maxColumns?: number
+  readonly maxIssues?: number
+}
+
+export type CsvIssueCode =
+  | GraphErrorCode
+  | 'CSV_OPTIONS'
+  | 'CSV_SYNTAX'
+  | 'CSV_HEADER'
+  | 'CSV_ROW_LENGTH'
+  | 'CSV_MAPPING'
+  | 'CSV_LIMIT'
+
+export interface CsvIssue {
+  readonly code: CsvIssueCode
+  readonly message: string
+  readonly table?: 'nodes' | 'edges'
+  readonly line?: number
+  readonly column?: string
+  /** One-based field ordinal, not a character offset. */
+  readonly columnIndex?: number
+  readonly field?: string
+  readonly itemType?: 'graph' | 'node' | 'edge'
+  readonly itemId?: GraphId
+}
+
+export interface CsvFailure {
+  readonly ok: false
+  readonly issues: readonly CsvIssue[]
+  readonly issuesTruncated: boolean
+}
+
+export type CsvTableResult =
+  { readonly ok: true; readonly table: CsvTable } | CsvFailure
+export type CsvGraphResult =
+  | { readonly ok: true; readonly graph: RawGraph<CsvValues, CsvValues> }
+  | CsvFailure
+
+export interface CsvNodeColumns {
+  readonly id: string
+  readonly label?: string
+}
+
+export interface CsvEdgeColumns {
+  readonly source: string
+  readonly target: string
+  readonly id?: string
+  readonly label?: string
+}
+
+export interface CsvGraphInput {
+  readonly nodes: { readonly text: string; readonly columns: CsvNodeColumns }
+  readonly edges?: { readonly text: string; readonly columns: CsvEdgeColumns }
+}

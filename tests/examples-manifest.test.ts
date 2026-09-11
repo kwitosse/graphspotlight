@@ -29,6 +29,7 @@ const allowedSections = new Set(['vanilla', 'react', 'performance'])
 const allowedFeatures = new Set([
   'batch-mutations',
   'bounded-traversal',
+  'csv-import',
   'runtime-collections',
   'callbacks',
   'canvas-renderer',

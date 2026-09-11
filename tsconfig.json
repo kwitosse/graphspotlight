@@ -1,13 +1,32 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/core" },
-    { "path": "./packages/renderer" },
-    { "path": "./packages/engine" },
-    { "path": "./packages/layouts" },
-    { "path": "./packages/interactions" },
-    { "path": "./packages/react" },
-    { "path": "./packages/adapter-graphology" },
-    { "path": "./packages/analytics" }
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/renderer"
+    },
+    {
+      "path": "./packages/engine"
+    },
+    {
+      "path": "./packages/layouts"
+    },
+    {
+      "path": "./packages/interactions"
+    },
+    {
+      "path": "./packages/react"
+    },
+    {
+      "path": "./packages/adapter-graphology"
+    },
+    {
+      "path": "./packages/analytics"
+    },
+    {
+      "path": "./packages/adapter-csv"
+    }
   ]
 }

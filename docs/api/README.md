@@ -47,6 +47,9 @@ pnpm docs:api:check
   breadth-first traversal, and unweighted shortest path. Generated reference:
   [API reference](./reference/modules/_graphora_analytics.html).
 
+- `@graphora/adapter-csv`: optional strict CSV/TSV tables and atomic graph mapping.
+  [API reference](./reference/modules/_graphora_adapter-csv.html).
+
 ## Core API Groups
 
 - Store creation: `createGraphStore`, `new GraphStore(graph?)`
@@ -118,6 +121,9 @@ underlying behavior.
 - Graphology: `graphologyToRawGraph`, `fromGraphology`, structural
   `GraphologyLike` input, and mapping options for labels, positions, data, and
   attributes.
+
+- CSV/TSV: `parseCsvTable`, `parseCsvGraph`, explicit column mappings and bounded
+  diagnostics with physical record lines.
 
 ## Analytics API Groups
 

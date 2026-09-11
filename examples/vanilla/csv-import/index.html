@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora CSV Import</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Import graph tables</h1>
+        <p>
+          Paste CSV or tab-separated tables, choose their columns, then import.
+          An invalid table leaves the current graph intact.
+        </p>
+      </header>
+      <form id="import-form">
+        <label for="delimiter">Separator</label
+        ><select id="delimiter">
+          <option value=",">Comma (CSV)</option>
+          <option value="tab">Tab (TSV)</option>
+          <option value=";">Semicolon</option>
+        </select>
+        <div class="tables">
+          <section>
+            <h2>Nodes</h2>
+            <label for="nodes">Node table</label
+            ><textarea id="nodes" spellcheck="false"></textarea>
+            <div class="mapping">
+              <label>Node ID<select id="node-id"></select></label
+              ><label>Node label<select id="node-label"></select></label>
+            </div>
+          </section>
+          <section>
+            <h2>Edges (optional)</h2>
+            <label for="edges">Edge table</label
+            ><textarea id="edges" spellcheck="false"></textarea>
+            <div class="mapping">
+              <label>Edge source<select id="edge-source"></select></label
+              ><label>Edge target<select id="edge-target"></select></label
+              ><label>Edge ID<select id="edge-id"></select></label
+              ><label>Edge label<select id="edge-label"></select></label>
+            </div>
+          </section>
+        </div>
+        <div class="actions">
+          <button type="button" id="preview">Read columns</button
+          ><button type="submit" id="import">Import graph</button>
+        </div>
+      </form>
+      <output id="status" aria-live="polite"></output>
+      <ul id="issues" aria-label="Import diagnostics"></ul>
+      <div id="graph" aria-label="Imported graph"></div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

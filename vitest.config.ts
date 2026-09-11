@@ -7,6 +7,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@graphora/adapter-csv': new URL(
+        './packages/adapter-csv/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/core': new URL('./packages/core/src/index.ts', import.meta.url)
         .pathname,
       '@graphora/engine': new URL(
