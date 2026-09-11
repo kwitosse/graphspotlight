@@ -1,6 +1,7 @@
 import { createGraphEngine } from '@graphora/engine'
 import {
   applyMeasuredNoOverlap,
+  applyComponentPacking,
   createHierarchicalLayout,
   type LayoutGeometrySnapshot,
   type LayoutResult
@@ -17,6 +18,11 @@ const status = document.querySelector<HTMLOutputElement>('#layout-status')!
 const crowdButton = document.querySelector<HTMLButtonElement>('#crowd-nodes')!
 const separateButton =
   document.querySelector<HTMLButtonElement>('#separate-nodes')!
+const overlapComponentsButton = document.querySelector<HTMLButtonElement>(
+  '#overlap-components'
+)!
+const packComponentsButton =
+  document.querySelector<HTMLButtonElement>('#pack-components')!
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph: {
@@ -100,6 +106,7 @@ void engine
     status.dataset.ready = 'true'
     crowdButton.disabled = false
     separateButton.disabled = false
+    overlapComponentsButton.disabled = false
   })
   .catch((error: unknown) => {
     status.textContent = error instanceof Error ? error.message : String(error)
@@ -182,3 +189,55 @@ function reportOverlapStatus(
   status.textContent = `Measured boxes: ${currentGeometry.nodes.length} · overlaps: ${overlaps}`
   status.dataset.state = state
 }
+
+// Make two overlapping disconnected pairs, retaining the same four visible bodies.
+overlapComponentsButton.addEventListener('click', () => {
+  engine.setViewFilters([
+    {
+      id: 'two-components',
+      kind: 'edge-filter',
+      predicate: (edge) =>
+        (edge.sourceKey === 'gateway' && edge.targetKey === 'identity') ||
+        (edge.sourceKey === 'payments' && edge.targetKey === 'audit')
+    }
+  ])
+  engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 10 }))
+  const snapshot = engine.viewSnapshot()
+  engine.applyLayoutResult(
+    {
+      positions: snapshot.nodes.map((node) => ({
+        id: node.id,
+        key: node.key,
+        position: {
+          x: node.key === 'gateway' || node.key === 'payments' ? 0 : 150,
+          y: node.key === 'payments' || node.key === 'audit' ? 20 : 0
+        }
+      })),
+      bounds: null
+    },
+    { fitToView: { padding: 72 } }
+  )
+  status.textContent = 'Two overlapping components'
+  status.dataset.state = 'components-overlap'
+  packComponentsButton.disabled = false
+})
+
+packComponentsButton.addEventListener('click', () => {
+  const snapshot = engine.viewSnapshot()
+  const packed = applyComponentPacking(
+    snapshot,
+    {
+      positions: snapshot.nodes.map((node) => ({
+        id: node.id,
+        key: node.key,
+        position: node.position!
+      })),
+      bounds: snapshot.bounds
+    },
+    engine.getLayoutGeometry()!,
+    { gap: 60, rowWidth: 320 }
+  )
+  engine.applyLayoutResult(packed.result, { fitToView: { padding: 72 } })
+  status.textContent = `Packed components: ${packed.diagnostics.componentCount}`
+  status.dataset.state = packed.diagnostics.status
+})

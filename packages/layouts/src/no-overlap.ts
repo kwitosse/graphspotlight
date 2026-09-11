@@ -40,6 +40,7 @@ interface MutableLayoutNodePosition {
 }
 
 export interface MeasuredNoOverlapOptions {
+  readonly fixedNodeKeys?: readonly string[]
   readonly maxIterations?: number
   readonly maxPairChecks?: number
 }
@@ -152,6 +153,7 @@ export function applyMeasuredNoOverlap<NodeData = unknown, EdgeData = unknown>(
 ): MeasuredNoOverlapResult {
   const frozenGeometry = freezeLayoutGeometrySnapshot(geometry)
   const nodes = resolveMeasuredNodes(snapshot, candidate, frozenGeometry)
+  const fixed = resolveFixedNodeKeys(options.fixedNodeKeys, nodes)
   const normalized = normalizeMeasuredNoOverlapOptions(options, nodes.length)
   let pairChecks = 0
   let moves = 0
@@ -183,10 +185,15 @@ export function applyMeasuredNoOverlap<NodeData = unknown, EdgeData = unknown>(
       )
     }
 
+    const previousMoves = moves
     for (const [firstIndex, secondIndex] of scan.pairs) {
-      if (separateMeasuredPair(nodes[firstIndex], nodes[secondIndex])) {
+      if (separateMeasuredPair(nodes[firstIndex], nodes[secondIndex], fixed)) {
         moves += 1
       }
+    }
+    if (moves === previousMoves) {
+      iterations += 1
+      break
     }
   }
 
@@ -219,7 +226,7 @@ export function applyMeasuredNoOverlap<NodeData = unknown, EdgeData = unknown>(
   )
 }
 
-function resolveMeasuredNodes<NodeData, EdgeData>(
+export function resolveMeasuredNodes<NodeData, EdgeData>(
   snapshot: LayoutInput<NodeData, EdgeData>,
   candidate: LayoutResult,
   geometry: LayoutGeometrySnapshot
@@ -361,8 +368,10 @@ function scanOverlaps(
 
 function separateMeasuredPair(
   first: MutableMeasuredNode,
-  second: MutableMeasuredNode
+  second: MutableMeasuredNode,
+  fixed: ReadonlySet<string>
 ): boolean {
+  if (fixed.has(first.key) && fixed.has(second.key)) return false
   const firstBounds = obstacleBounds(first)
   const secondBounds = obstacleBounds(second)
   if (!rectanglesOverlap(firstBounds, secondBounds)) return false
@@ -403,12 +412,14 @@ function separateMeasuredPair(
   const separatingTranslation =
     translation < 0 ? translation - numericGap : translation + numericGap
 
+  const firstShare = fixed.has(first.key) ? 0 : fixed.has(second.key) ? 1 : 0.5
+  const secondShare = fixed.has(second.key) ? 0 : fixed.has(first.key) ? 1 : 0.5
   if (useHorizontal) {
-    first.position.x -= separatingTranslation / 2
-    second.position.x += separatingTranslation / 2
+    first.position.x -= separatingTranslation * firstShare
+    second.position.x += separatingTranslation * secondShare
   } else {
-    first.position.y -= separatingTranslation / 2
-    second.position.y += separatingTranslation / 2
+    first.position.y -= separatingTranslation * firstShare
+    second.position.y += separatingTranslation * secondShare
   }
   return true
 }
@@ -483,7 +494,7 @@ function freezeMeasuredResult(
 function normalizeMeasuredNoOverlapOptions(
   options: MeasuredNoOverlapOptions,
   nodeCount: number
-): Required<MeasuredNoOverlapOptions> {
+): Required<Omit<MeasuredNoOverlapOptions, 'fixedNodeKeys'>> {
   const maxIterations =
     options.maxIterations ?? DEFAULT_MEASURED_NO_OVERLAP_ITERATIONS
   const maxPairChecks =
@@ -657,4 +668,23 @@ function normalizeNoOverlapOptions(
   }
 
   return Object.freeze({ minimumDistance, iterations })
+}
+
+/** Internal shared validation for measured layout postprocessors. */
+export function resolveFixedNodeKeys(
+  keys: readonly string[] | undefined,
+  nodes: readonly { readonly key: string }[]
+): ReadonlySet<string> {
+  if (keys !== undefined && !Array.isArray(keys)) {
+    throw new TypeError('Fixed node keys must be an array.')
+  }
+  const active = new Set(nodes.map((node) => node.key))
+  const fixed = new Set<string>()
+  for (const key of keys ?? []) {
+    if (!active.has(key) || fixed.has(key)) {
+      throw new Error('Fixed node keys must be unique active node keys.')
+    }
+    fixed.add(key)
+  }
+  return fixed
 }

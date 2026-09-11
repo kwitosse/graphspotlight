@@ -148,8 +148,25 @@ are rejected because the pass would make them stale.
 
 Run `pnpm measured-no-overlap:diagnostic -- --nodes 2000` to record elapsed
 time and deterministic work counts. The timing is diagnostic only and is not a
-CI threshold. Component packing, fixed-node constraints, route updates, and
-label placement remain separate follow-ups.
+CI threshold. Optional `fixedNodeKeys` keep candidate positions fixed; a collision
+between two fixed bodies remains a reported residual. Unknown/duplicate keys reject.
+Route updates and label placement remain separate follow-ups.
+
+`applyComponentPacking(snapshot, candidate, geometry, options)` translates weakly
+connected components as whole units into deterministic shelves. It preserves
+internal positions relative to each other, uses padded body bounds and retains
+provenance. Set `gap` (default 40), optional `rowWidth` wrapping target and `origin`.
+A component containing any `fixedNodeKeys` member stays entirely fixed; other
+components pack to its right. The frozen result includes per-component bounds,
+translations, membership and diagnostics (`packed`, `fixed-conflict`, `work-limit`).
+`maxPairChecks` bounds verification of fixed-component conflicts; exhausted
+verification reports an unknown count. It does not repair overlaps within a
+component; run measured separation first. Missing measurements are zero-size
+points. Complete positions and matching provenance are required; candidates with
+route/label updates are rejected. No minimum-area packing guarantee is made.
+
+The measured-layout example includes **Overlap components** and **Pack components**.
+Run `pnpm component-packing:diagnostic -- --nodes 2000` for a deterministic fixture.
 
 The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
 dependency graphs and DAGs. It returns node positions only; edge routing,

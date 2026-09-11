@@ -138,3 +138,37 @@ function readFillBounds(canvas: HTMLCanvasElement): Record<string, FillBounds> {
   }
   return result
 }
+
+test('packing separates rendered component bounds', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/layout-geometry/')
+  const status = page.locator('#layout-status')
+  await expect(status).toHaveAttribute('data-ready', 'true')
+  await page
+    .getByRole('button', { name: 'Overlap components', exact: true })
+    .click()
+  await expect(status).toHaveAttribute('data-state', 'components-overlap')
+  await page
+    .getByRole('button', { name: 'Pack components', exact: true })
+    .click()
+  await expect(status).toHaveText('Packed components: 2')
+  await expect
+    .poll(async () => {
+      const fills = await page.locator('#graph canvas').evaluate(readFillBounds)
+      if (Object.values(fills).some((fill) => fill.count < 100)) return false
+      const bounds = (keys: string[]) => ({
+        minX: Math.min(...keys.map((key) => fills[key].minX)),
+        maxX: Math.max(...keys.map((key) => fills[key].maxX)),
+        minY: Math.min(...keys.map((key) => fills[key].minY)),
+        maxY: Math.max(...keys.map((key) => fills[key].maxY))
+      })
+      const a = bounds(['gateway', 'identity'])
+      const b = bounds(['payments', 'audit'])
+      return (
+        a.maxX < b.minX || b.maxX < a.minX || a.maxY < b.minY || b.maxY < a.minY
+      )
+    })
+    .toBe(true)
+  expect(errors).toEqual([])
+})

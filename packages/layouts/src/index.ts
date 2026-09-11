@@ -124,3 +124,10 @@ export type {
   LayoutNodePosition,
   LayoutResult
 } from './types.js'
+
+export { applyComponentPacking } from './component-packing.js'
+export type {
+  ComponentPackingOptions,
+  ComponentPackingResult,
+  PackedComponent
+} from './component-packing.js'
