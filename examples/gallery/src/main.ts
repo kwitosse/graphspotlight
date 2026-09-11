@@ -28,67 +28,102 @@ type DocsEntry = {
   description: string
   path: string
   label: string
+  linkLabel: string
 }
 
 const examples = manifest.examples as ExampleMetadata[]
 const sectionOrder = ['vanilla', 'react', 'performance']
+const sectionLabels: Record<string, string> = {
+  vanilla: 'Vanilla JavaScript',
+  react: 'React',
+  performance: 'Performance'
+}
 
 const docsEntries: DocsEntry[] = [
   {
-    title: 'Graph data',
+    title: 'Explore dependencies',
     description:
-      'Raw graph shape, normalization rules, selectors, mutations, and events.',
-    path: 'docs/concepts/graph-data.md',
-    label: 'Model relationships'
+      'Search a service map, focus on neighbors, follow impact, and change layouts in the complete React example.',
+    path: '../docs/guides/dependency-explorer.html',
+    label: 'Investigate a system',
+    linkLabel: 'Open the explorer guide'
   },
   {
-    title: 'Engine lifecycle',
+    title: 'Choose a layout',
     description:
-      'Mounting, rendering, resizing, layout execution, and teardown.',
-    path: 'docs/concepts/engine-lifecycle.md',
-    label: 'Run the canvas'
+      'Use force, circular, grid, or hierarchical layout based on the structure you need to reveal.',
+    path: '../docs/guides/layouts.html',
+    label: 'Reveal structure',
+    linkLabel: 'Read the layout guide'
   },
   {
-    title: 'Rendering and layouts',
+    title: 'Style graph data',
     description:
-      'Canvas renderer responsibilities, viewport, picking, and layout contracts.',
-    path: 'docs/concepts/rendering-and-layouts.md',
-    label: 'Draw with intent'
+      'Apply themes and data-driven node, edge, label, hover, and selection styles.',
+    path: '../docs/guides/styling.html',
+    label: 'Communicate meaning',
+    linkLabel: 'Read the styling guide'
   },
   {
-    title: 'React adapter',
+    title: 'Handle interactions',
     description:
-      'React wrapper responsibilities, ref behavior, examples, and current limits.',
-    path: 'docs/concepts/react.md',
-    label: 'Adopt in React'
+      'Connect hover, selection, dragging, pan, zoom, keyboard, tooltip, and context-menu behavior.',
+    path: '../docs/guides/interactions.html',
+    label: 'Make it interactive',
+    linkLabel: 'Read the interaction guide'
+  }
+]
+
+const featuredExamples = [
+  {
+    id: 'react-explorer',
+    task: 'Investigate a service dependency'
+  },
+  {
+    id: 'vanilla-interaction',
+    task: 'Add direct graph interaction'
+  },
+  {
+    id: 'vanilla-custom-styles',
+    task: 'Encode meaning with styles'
   }
 ]
 
 const heroGraph = document.querySelector<HTMLDivElement>('#hero-graph')
 const runtimeStatus = document.querySelector('#runtime-status')
 const exampleCount = document.querySelector('#example-count')
-const featureCount = document.querySelector('#feature-count')
 const examplesList = document.querySelector('#examples-list')
 const docsList = document.querySelector('#docs-list')
+const featuredList = document.querySelector('#featured-list')
+const exampleSearch =
+  document.querySelector<HTMLInputElement>('#example-search')
+const exampleFilters = document.querySelector('#example-filters')
+const examplesResultCount = document.querySelector('#examples-result-count')
 
 if (
   heroGraph === null ||
   runtimeStatus === null ||
   exampleCount === null ||
-  featureCount === null ||
   examplesList === null ||
-  docsList === null
+  docsList === null ||
+  featuredList === null ||
+  exampleSearch === null ||
+  exampleFilters === null ||
+  examplesResultCount === null
 ) {
   throw new Error('Graphora landing page shell is missing required DOM nodes.')
 }
 
-const uniqueFeatures = new Set(examples.flatMap((example) => example.features))
-
 exampleCount.textContent = String(examples.length)
-featureCount.textContent = String(uniqueFeatures.size)
 
 renderDocs(docsList)
-renderExamples(examplesList)
+renderFeaturedExamples(featuredList)
+setupExampleCatalog(
+  examplesList,
+  exampleSearch,
+  exampleFilters,
+  examplesResultCount
+)
 void mountHeroGraph(heroGraph, runtimeStatus)
 
 async function mountHeroGraph(
@@ -99,40 +134,58 @@ async function mountHeroGraph(
   const engine = createGraphEngine({
     graph: {
       nodes: [
-        createStyledNode('core', 'Core', '#0C0C09', 27),
-        createStyledNode('engine', 'Engine', '#312C85', 31),
-        createStyledNode('renderer', 'Renderer', '#0C0C09', 25),
-        createStyledNode('layouts', 'Layouts', '#16A34A', 22),
-        createStyledNode('interactions', 'Interactions', '#D97706', 22),
-        createStyledNode('react', 'React', '#312C85', 22),
-        createStyledNode('docs', 'Docs', '#0C0C09', 19)
+        createStyledNode('storefront', 'Storefront', '#0C0C09', 25),
+        createStyledNode('gateway', 'API', '#312C85', 31),
+        createStyledNode('checkout', 'Checkout', '#0C0C09', 25),
+        createStyledNode('orders', 'Orders', '#16A34A', 24),
+        createStyledNode('inventory', 'Inventory', '#D97706', 23),
+        createStyledNode('payments', 'Payments', '#312C85', 23),
+        createStyledNode('notify', 'Notify', '#0C0C09', 20)
       ],
       edges: [
-        createStyledEdge('core-engine', 'core', 'engine', '#312C85', true),
         createStyledEdge(
-          'engine-renderer',
-          'engine',
-          'renderer',
+          'storefront-gateway',
+          'storefront',
+          'gateway',
           '#312C85',
           true
         ),
         createStyledEdge(
-          'engine-layouts',
-          'engine',
-          'layouts',
+          'gateway-checkout',
+          'gateway',
+          'checkout',
+          '#312C85',
+          true
+        ),
+        createStyledEdge(
+          'checkout-orders',
+          'checkout',
+          'orders',
           '#16A34A',
           true
         ),
         createStyledEdge(
-          'engine-interactions',
-          'engine',
-          'interactions',
+          'checkout-inventory',
+          'checkout',
+          'inventory',
           '#D97706',
           true
         ),
-        createStyledEdge('engine-react', 'engine', 'react', '#312C85', false),
-        createStyledEdge('docs-engine', 'docs', 'engine', '#77766E', false),
-        createStyledEdge('docs-react', 'docs', 'react', '#77766E', false)
+        createStyledEdge(
+          'checkout-payments',
+          'checkout',
+          'payments',
+          '#312C85',
+          false
+        ),
+        createStyledEdge('orders-notify', 'orders', 'notify', '#77766E', false),
+        createStyledEdge(
+          'inventory-orders',
+          'inventory',
+          'orders',
+          '#77766E',
+          false
+        )
       ]
     },
     renderer,
@@ -174,7 +227,7 @@ async function mountHeroGraph(
   )
   await engine.runLayout({ fitToView: { padding: 48 } })
   container.dataset.ready = 'true'
-  status.textContent = 'ready'
+  status.textContent = 'interactive'
 }
 
 function createStyledNode(
@@ -235,19 +288,122 @@ function renderDocs(container: Element): void {
     const description = document.createElement('p')
     description.textContent = entry.description
 
-    const path = document.createElement('a')
-    path.href = `../${entry.path}`
-    path.textContent = entry.path
+    const link = document.createElement('a')
+    link.href = entry.path
+    link.textContent = entry.linkLabel
 
-    article.append(label, title, description, path)
+    article.append(label, title, description, link)
     container.append(article)
   }
 }
 
-function renderExamples(container: Element): void {
+function renderFeaturedExamples(container: Element): void {
+  for (const featured of featuredExamples) {
+    const example = examples.find(({ id }) => id === featured.id)
+
+    if (example === undefined) {
+      continue
+    }
+
+    const article = document.createElement('article')
+    article.className = 'featured-card'
+
+    const task = document.createElement('p')
+    task.className = 'doc-label'
+    task.textContent = featured.task
+
+    const title = document.createElement('h4')
+    title.textContent = example.title
+
+    const description = document.createElement('p')
+    description.textContent = example.description
+
+    const link = document.createElement('a')
+    link.href = example.previewPath
+    link.textContent = 'Open example'
+    link.setAttribute('aria-label', `Open example: ${example.title}`)
+
+    article.append(task, title, description, link)
+    container.append(article)
+  }
+}
+
+function setupExampleCatalog(
+  container: Element,
+  search: HTMLInputElement,
+  filters: Element,
+  resultCount: Element
+): void {
+  const sections = [...new Set(examples.map(({ section }) => section))].sort(
+    compareSections
+  )
+  let activeSection = 'all'
+
+  for (const section of ['all', ...sections]) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.section = section
+    button.textContent =
+      section === 'all' ? 'All examples' : getSectionLabel(section)
+    button.setAttribute('aria-pressed', String(section === activeSection))
+    button.addEventListener('click', () => {
+      activeSection = section
+      for (const filter of filters.querySelectorAll('button')) {
+        filter.setAttribute(
+          'aria-pressed',
+          String(filter.getAttribute('data-section') === activeSection)
+        )
+      }
+      updateCatalog()
+    })
+    filters.append(button)
+  }
+
+  search.addEventListener('input', updateCatalog)
+  updateCatalog()
+
+  function updateCatalog(): void {
+    const query = search.value.trim().toLocaleLowerCase()
+    const filteredExamples = examples.filter((example) => {
+      const matchesSection =
+        activeSection === 'all' || example.section === activeSection
+      const searchableText = [
+        example.title,
+        example.description,
+        example.section,
+        ...example.features
+      ]
+        .join(' ')
+        .toLocaleLowerCase()
+
+      return (
+        matchesSection && (query.length === 0 || searchableText.includes(query))
+      )
+    })
+
+    renderExamples(container, filteredExamples)
+    resultCount.textContent = `${String(filteredExamples.length)} ${filteredExamples.length === 1 ? 'example' : 'examples'}`
+  }
+}
+
+function renderExamples(
+  container: Element,
+  visibleExamples: ExampleMetadata[]
+): void {
+  container.replaceChildren()
+
+  if (visibleExamples.length === 0) {
+    const emptyState = document.createElement('p')
+    emptyState.className = 'empty-state'
+    emptyState.textContent =
+      'No examples match that search. Try a feature such as layout, selection, styling, or export.'
+    container.append(emptyState)
+    return
+  }
+
   const examplesBySection = new Map<string, ExampleMetadata[]>()
 
-  for (const example of examples) {
+  for (const example of visibleExamples) {
     const sectionExamples = examplesBySection.get(example.section) ?? []
     sectionExamples.push(example)
     examplesBySection.set(example.section, sectionExamples)
@@ -260,7 +416,7 @@ function renderExamples(container: Element): void {
     sectionElement.className = 'example-section'
 
     const heading = document.createElement('h3')
-    heading.textContent = section
+    heading.textContent = getSectionLabel(section)
     sectionElement.append(heading)
 
     const list = document.createElement('div')
@@ -294,6 +450,10 @@ function compareSections(first: string, second: string): number {
   return firstIndex - secondIndex
 }
 
+function getSectionLabel(section: string): string {
+  return sectionLabels[section] ?? section
+}
+
 function createExampleRow(example: ExampleMetadata): HTMLElement {
   const row = document.createElement('article')
   row.className = 'example-row'
@@ -314,51 +474,85 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
 
   for (const feature of example.features) {
     const featureItem = document.createElement('li')
-    featureItem.textContent = feature
+    featureItem.textContent = feature.replaceAll('-', ' ')
     features.append(featureItem)
   }
 
   content.append(title, description, features)
 
-  const links = document.createElement('dl')
-  links.className = 'example-links'
+  const links = document.createElement('div')
+  links.className = 'example-actions'
   links.append(
-    createDefinition('Preview', example.previewPath, example.previewPath),
-    createDefinition(
-      'Source',
-      `../source/${example.sourcePath}`,
-      example.sourcePath
-    ),
-    createDefinition('Build', null, `pnpm ${example.buildScript}`)
+    createAction('Open example', example.previewPath, 'primary'),
+    createAction('View source', `../source/${example.sourcePath}`),
+    createAction('Read guide', guidePathFor(example))
   )
+
+  for (const link of links.querySelectorAll('a')) {
+    link.setAttribute('aria-label', `${link.textContent}: ${example.title}`)
+  }
 
   row.append(content, links)
   return row
 }
 
-function createDefinition(
+function createAction(
   label: string,
-  href: string | null,
-  value: string
-): DocumentFragment {
-  const fragment = document.createDocumentFragment()
+  href: string,
+  variant?: 'primary'
+): HTMLAnchorElement {
+  const link = document.createElement('a')
+  link.href = href
+  link.textContent = label
+  link.className =
+    variant === 'primary' ? 'example-action primary' : 'example-action'
+  return link
+}
 
-  const term = document.createElement('dt')
-  term.textContent = label
-
-  const detail = document.createElement('dd')
-
-  if (href !== null) {
-    const link = document.createElement('a')
-    link.href = href
-    link.textContent = value
-    detail.append(link)
-  } else {
-    const code = document.createElement('code')
-    code.textContent = value
-    detail.append(code)
+function guidePathFor(example: ExampleMetadata): string {
+  if (example.id === 'react-explorer') {
+    return '../docs/guides/dependency-explorer.html'
   }
 
-  fragment.append(term, detail)
-  return fragment
+  if (example.id === 'react-basic') {
+    return '../docs/getting-started/react.html'
+  }
+
+  if (
+    example.features.some((feature) =>
+      [
+        'force-layout',
+        'circular-layout',
+        'grid-layout',
+        'hierarchical-layout',
+        'dag-layout'
+      ].includes(feature)
+    )
+  ) {
+    return '../docs/guides/layouts.html'
+  }
+
+  if (
+    example.features.some((feature) =>
+      ['theme', 'style-attributes', 'styled-edges'].includes(feature)
+    )
+  ) {
+    return '../docs/guides/styling.html'
+  }
+
+  if (
+    example.features.some((feature) =>
+      [
+        'hover',
+        'selection',
+        'click-selection',
+        'node-dragging',
+        'callbacks'
+      ].includes(feature)
+    )
+  ) {
+    return '../docs/guides/interactions.html'
+  }
+
+  return '../docs/getting-started/vanilla.html'
 }

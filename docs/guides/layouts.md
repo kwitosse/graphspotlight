@@ -1,0 +1,114 @@
+# Choose and run a layout
+
+A Graphora layout reads a graph snapshot and returns node positions. It does not
+draw or mutate the graph itself. `GraphEngine.runLayout()` runs the layout given
+at engine creation, applies the result atomically, and can fit the viewport.
+
+[Try layout switching in the dependency explorer](../../react/explorer/index.html)
+or open the focused [force layout](../../vanilla/force-layout/index.html) and
+[grid layout](../../vanilla/grid-layout/index.html) examples.
+
+## Choose a built-in layout
+
+| Layout       | Use it for                                                     | Current boundary                                                     |
+| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Circular     | Small networks where stable, even placement matters            | Snapshot order controls node order                                   |
+| Force        | Relationship networks where topology should influence distance | Synchronous on the main thread unless you choose the Worker adapter  |
+| Grid         | Catalogs and predictable comparison views                      | Does not optimize edge crossings                                     |
+| Hierarchical | Directed dependencies and top-to-bottom or left-to-right flows | Returns node positions only; it does not route edges or place labels |
+
+Create a layout with explicit options, then give it to the engine:
+
+```ts
+import { createForceLayout } from '@graphora/layouts'
+
+const layout = createForceLayout({
+  iterations: 160,
+  linkDistance: 110,
+  chargeStrength: -240,
+  collisionRadius: 28,
+  seed: 7
+})
+
+const engine = createGraphEngine({ graph, renderer, layout, viewport })
+
+engine.mount(container)
+await engine.runLayout({ fitToView: { padding: 56 } })
+```
+
+The force layout is bounded and deterministic for the same input, options, and
+seed. More iterations usually cost more CPU time. Tune against your own data and
+target devices.
+
+## Switch layouts in an existing vanilla view
+
+An engine's configured layout does not have a setter. Run another layout against
+the current snapshot and apply its result:
+
+```ts
+import { createHierarchicalLayout } from '@graphora/layouts'
+
+const layout = createHierarchicalLayout({
+  direction: 'LR',
+  rankSpacing: 120,
+  nodeSpacing: 72
+})
+const result = await layout.run(engine.snapshot())
+
+engine.applyLayoutResult(result, {
+  fitToView: { padding: 56 }
+})
+```
+
+Hierarchical directions are `TB`, `BT`, `LR`, and `RL`. Cycles are accepted, but
+their edges cannot all follow the requested rank direction.
+
+## Add a no-overlap pass
+
+`applyNoOverlap()` separates point positions by a global minimum distance. It
+does not account for variable node shapes, labels, component packing, or edge
+crossings.
+
+```ts
+import { applyNoOverlap, createGridLayout } from '@graphora/layouts'
+
+const grid = createGridLayout({
+  columns: 4,
+  cellWidth: 70,
+  cellHeight: 58
+}).run(engine.snapshot())
+
+const separated = applyNoOverlap(grid, {
+  minimumDistance: 72,
+  iterations: 10
+})
+
+engine.applyLayoutResult(separated, {
+  fitToView: { padding: 56 }
+})
+```
+
+## Keep React layout identity stable
+
+Create a static layout outside the component or memoize a state-dependent one.
+A new layout reference rebuilds the React runtime.
+
+```tsx
+const layout = React.useMemo(
+  () =>
+    mode === 'hierarchical'
+      ? createHierarchicalLayout({ direction: 'LR' })
+      : createForceLayout({ iterations: 160, seed: 7 }),
+  [mode]
+)
+
+return <Graph graph={graph} layout={layout} fitToViewOnLayout />
+```
+
+For CPU-heavy browser force runs, `createBrowserWorkerForceLayout()` uses the
+bundled module Worker. The application owns that layout and must call its
+`dispose()` method when finished; destroying an engine does not dispose a layout
+that may be shared.
+
+See the [layouts API](../api/reference/modules/_graphora_layouts.html),
+especially `GraphLayout`, the built-in option types, and `applyNoOverlap`.

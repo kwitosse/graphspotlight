@@ -1,125 +1,71 @@
-# Graphora
+# Graphora library workspace
 
-This is the implementation workspace for Graphora, the new graph visualization library.
+Graphora brings interactive network graphs to JavaScript and React applications.
+This directory contains the implementation, runnable examples and documentation.
 
-The initial workspace mirrors the architecture direction from the research: engine first, modular packages, React binding second.
+[Live demo](https://graphora.194.164.194.141.sslip.io/react/explorer/index.html)
+· [Docs](https://graphora.194.164.194.141.sslip.io/docs/)
+· [Getting started](docs/getting-started/index.md)
+· [Project status](docs/project-status.md)
 
-## Tooling
+**Development preview:** packages are not on npm, repository access is required
+for local development, and the release license is still undecided.
 
-Use Node.js 22.13 or newer with pnpm 11.7.0.
+## Run the complete site
 
-## Live Demo
-
-The gallery and all examples are hosted at
-<https://graphora.194.164.194.141.sslip.io/>.
-See [VPS deployment](deploy/README.md) for build, automatic updates, and rollback.
-
-## Workspace Commands
-
-The workspace uses:
-
-- pnpm workspaces
-- TypeScript project references
-- `tsc -b` for package builds
-- Vitest for unit and integration tests
-- ESLint with `typescript-eslint`
-- Prettier for formatting
-
-Install dependencies from this folder:
+Use Node.js **22.13+** and pnpm **11.7.0**. From this directory:
 
 ```bash
-pnpm install
+corepack pnpm install --frozen-lockfile
+corepack pnpm site:build
+corepack pnpm exec vite preview --outDir dist/site --host 127.0.0.1
 ```
 
-Build all packages:
+Open the printed URL for the landing page, docs and all examples. For a first
+application, follow the [vanilla](docs/getting-started/vanilla.md) or
+[React](docs/getting-started/react.md) guide. The
+[dependency explorer guide](docs/guides/dependency-explorer.md) explains a complete
+application using these packages.
 
-```bash
-pnpm build
-```
+## Development commands
 
-Run tests:
+| Command              | Purpose                                         |
+| -------------------- | ----------------------------------------------- |
+| `pnpm build`         | Build package JavaScript and declarations       |
+| `pnpm test`          | Run unit and integration tests                  |
+| `pnpm typecheck`     | Check packages and application TypeScript       |
+| `pnpm lint`          | Check source with ESLint                        |
+| `pnpm format`        | Check formatting without changing files         |
+| `pnpm docs:dev`      | Develop the documentation site                  |
+| `pnpm docs:build`    | Build the documentation site                    |
+| `pnpm docs:api`      | Refresh the generated public API reference      |
+| `pnpm site:build`    | Build and validate the complete deployable site |
+| `pnpm test:e2e`      | Run browser checks against the complete site    |
+| `pnpm release:check` | Run the full local release gate                 |
 
-```bash
-pnpm test
-```
+See [deployment](deploy/README.md) for hosting and rollback. Running a build or
+release check does not publish npm packages.
 
-Run type checking without pretty output:
+## Packages
 
-```bash
-pnpm typecheck
-```
+The engine works independently of React. Optional packages can be used when an
+application needs their specific functionality.
 
-Run lint and format checks:
+| Package                        | Responsibility                                                |
+| ------------------------------ | ------------------------------------------------------------- |
+| `@graphora/core`               | Graph data, selectors, mutations, events and JSON interchange |
+| `@graphora/engine`             | Runtime ownership, lifecycle and coordination                 |
+| `@graphora/renderer`           | Canvas rendering, camera, themes and hit testing              |
+| `@graphora/layouts`            | Layout interfaces, built-in layouts and Worker execution      |
+| `@graphora/interactions`       | Input, selection, focus, dragging and exploration helpers     |
+| `@graphora/react`              | React component, callbacks and engine ref                     |
+| `@graphora/adapter-graphology` | Optional Graphology data bridge                               |
+| `@graphora/analytics`          | Optional graph traversal and analysis helpers                 |
 
-```bash
-pnpm lint
-pnpm format
-```
+## Find your way
 
-The public package scope is `@graphora/*`.
-
-## Quickstart
-
-```ts
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
-
-const engine = createGraphEngine({
-  graph: {
-    nodes: [
-      { id: 'a', label: 'Alpha' },
-      { id: 'b', label: 'Beta' }
-    ],
-    edges: [{ source: 'a', target: 'b' }]
-  },
-  renderer: new CanvasGraphRenderer(),
-  layout: createCircularLayout(),
-  viewport: createViewport({ width: 640, height: 360 })
-})
-
-engine.mount(document.querySelector('#graph')!)
-await engine.runLayout({ fitToView: true })
-```
-
-Run the full local release check:
-
-```bash
-pnpm release:check
-```
-
-Contributor and maintainer guidance lives at the repository root:
-
-- `../CONTRIBUTING.md`
-- `../SECURITY.md`
-- `../GOVERNANCE.md`
-- `../product/development/maintainer-runbook.md`
-
-## Docs
-
-- `docs/concepts/`: engine-first concepts for graph data, lifecycle,
-  rendering/layouts, interactions, styling, and React.
-- `docs/api/`: manually maintained V0.1 API overview by package.
-- `docs/examples/`: runnable vanilla, React, and performance example guide.
-
-## Planned Package Areas
-
-- `packages/core/`: graph data model, normalization, mutation, events, selectors, serialization primitives.
-- `packages/engine/`: framework-agnostic orchestration, graph store ownership, lifecycle, event forwarding, and subsystem coordination.
-- `packages/renderer/`: viewport, camera, drawing, labels, style resolution, hit testing, and renderer abstractions.
-- `packages/layouts/`: layout interfaces and built-in layout implementations.
-- `packages/interactions/`: pan, zoom, hover, selection, drag, keyboard, and future editing behaviors.
-- `packages/react/`: thin React binding over the engine.
-- `packages/adapter-graphology/`: optional structural adapter from
-  Graphology-like graph instances to Graphora raw graph input.
-- `packages/analytics/`: optional pure graph analysis helpers over public core
-  snapshots for visual workflows.
-
-## Planned Supporting Areas
-
-- `docs/`: user-facing concepts, API docs, and examples.
-- `examples/`: runnable examples for vanilla JS, React, and performance scenarios.
-- `scripts/`: build, release, documentation, and maintenance scripts.
-- `tests/`: cross-package tests and integration tests.
-
-Before adding implementation code, check `../product/specs/` and update `../product/backlog/backlog.md`.
+- [Guides and concepts](docs/index.md) explain current behavior.
+- [Examples](examples/README.md) are runnable applications tracked by the manifest.
+- [Release notes](RELEASE_NOTES.md) describe the unreleased development preview.
+- [Contributing](../CONTRIBUTING.md) covers setup and review expectations.
+- [AGENTS.md](AGENTS.md) and [product specs](../product/specs/) guide implementation.

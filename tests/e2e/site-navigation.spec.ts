@@ -5,12 +5,7 @@ const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
 ) as { examples: { id: string; previewPath: string }[] }
 
-test.describe('deployed site navigation', () => {
-  test.skip(
-    !process.env.GRAPHORA_BASE_URL,
-    'Requires the complete deployed artifact'
-  )
-
+test.describe('complete site navigation', () => {
   test('root opens the gallery and API documentation is navigable', async ({
     page
   }) => {
@@ -28,7 +23,7 @@ test.describe('deployed site navigation', () => {
       await page.goto('/gallery/')
       await page
         .locator(`[data-example-id="${example.id}"]`)
-        .getByRole('link', { name: example.previewPath, exact: true })
+        .getByRole('link', { name: /^Open example:/ })
         .click()
       await expect(page).toHaveURL(
         new RegExp(example.previewPath.slice(2).replaceAll('.', '\\.'))

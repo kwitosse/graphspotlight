@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const port = 4173
+const port = Number(process.env.GRAPHORA_TEST_PORT ?? 4173)
 const deployedBaseUrl = process.env.GRAPHORA_BASE_URL
 
 export default defineConfig({
@@ -24,12 +24,12 @@ export default defineConfig({
     ? undefined
     : {
         command: [
-          'pnpm examples:build',
-          `pnpm exec vite dist/examples --host 127.0.0.1 --port ${String(port)} --strictPort`
+          'pnpm site:build',
+          `pnpm exec vite preview --outDir dist/site --host 127.0.0.1 --port ${String(port)} --strictPort`
         ].join(' && '),
-        url: `http://127.0.0.1:${port}/vanilla/basic/`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000
+        url: `http://127.0.0.1:${port}/docs/`,
+        reuseExistingServer: false,
+        timeout: 180_000
       },
   projects: [
     {

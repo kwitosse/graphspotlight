@@ -1,10 +1,13 @@
 # Scripts
 
-- `assemble-site.mjs`: assemble `dist/site` from built examples and existing docs.
+- `assemble-site.mjs`: assemble `dist/site` from the landing page, runnable
+  examples, VitePress docs, generated TypeDoc reference, and legacy Markdown.
 - `check-site.mjs`: check the complete artifact, or a supplied public site URL,
-  including manifest previews, assets, sources, documentation and revision.
+  including internal links, the docs route contract, local search, manifest
+  previews, sources, legacy paths, deployment size limits, and revision.
 - `check-api-docs.mjs`: regenerate API docs and check drift, preserving prior
   compressed bytes only when the decompressed data and wrapper are unchanged.
 
-Run `pnpm site:build` for a complete deployable build. See `../deploy/README.md`
-for VPS deployment, GitHub setup and rollback.
+Run `pnpm docs:dev` while writing documentation. Run `pnpm site:build` for a
+complete deployable build. See `../deploy/README.md` for VPS deployment, GitHub
+setup and rollback.

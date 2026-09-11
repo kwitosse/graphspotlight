@@ -10,6 +10,9 @@
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
     "docs:api": "typedoc --options typedoc.json",
     "docs:api:check": "node scripts/check-api-docs.mjs",
+    "docs:build": "vitepress build docs",
+    "docs:dev": "vitepress dev docs",
+    "docs:preview": "vitepress preview docs",
     "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:data-roundtrip && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:layout-geometry && pnpm examples:build:interaction && pnpm examples:build:custom-styles && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:batch-mutations && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:explorer && pnpm examples:build:node-shapes && pnpm examples:build:gallery",
     "examples:build:basic": "vite build examples/vanilla/basic --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/basic --emptyOutDir --base ./",
     "examples:build:batch-mutations": "vite build examples/vanilla/batch-mutations --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/batch-mutations --emptyOutDir --base ./",
@@ -36,7 +39,7 @@
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "typecheck": "tsc -b --pretty false && tsc -p examples/react/explorer/tsconfig.json && tsc -p examples/shared/tsconfig.json",
-    "site:build": "pnpm examples:build && node scripts/assemble-site.mjs && pnpm site:check",
+    "site:build": "pnpm examples:build && pnpm docs:build && node scripts/assemble-site.mjs && pnpm site:check",
     "site:check": "node scripts/check-site.mjs",
     "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./",
     "examples:build:node-shapes": "vite build examples/vanilla/node-shapes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/node-shapes --emptyOutDir --base ./"
@@ -58,6 +61,7 @@
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.20.0",
     "vite": "^5.4.21",
+    "vitepress": "^1.6.4",
     "vitest": "^2.1.0"
   }
 }

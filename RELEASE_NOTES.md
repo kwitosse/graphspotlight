@@ -1,57 +1,44 @@
-# Graphora V0.1 Release Notes Draft
+# Graphora development preview
 
-Status: draft
+Status: unreleased. Package manifests use `0.0.0`; this is not an npm release or
+an API stability commitment. See the [project status](docs/project-status.md).
 
-## Summary
+## Available in the current workspace
 
-Graphora V0.1 is an engine-first graph visualization foundation. It includes a
-framework-agnostic graph store, engine lifecycle, Canvas 2D renderer, viewport
-model, built-in layouts, core interaction helpers, runnable examples, and a thin
-React adapter.
+- Framework-independent graph store and engine with Canvas 2D rendering.
+- Circular, force, grid and hierarchical layouts, plus browser Worker execution.
+- Node and edge picking, labels, arrows, parallel edges and self-loops.
+- Node shapes, light/dark themes and application-driven styling.
+- Pan, zoom, drag, selection, keyboard/focus helpers and independent highlights.
+- JSON interchange, business-data builders and atomic batch mutations.
+- Clustering and collapse/expand helpers, optional Graphology adapter and analytics.
+- React bindings and runnable vanilla, React and performance examples.
+- A dependency explorer with search, filters, details, neighbors and paths.
 
-## Highlights
+These are capabilities available to explore, not a promise that every helper is
+assembled into a ready-made application control. The guides explain which UI
+and behavior belong to the integrating application.
 
-- `@graphora/core`: graph normalization, selectors, mutations, bounds, and
-  synchronous graph events.
-- `@graphora/engine`: graph store orchestration, renderer snapshots, layout
-  execution, viewport updates, render scheduling, resize handling, and teardown.
-- `@graphora/renderer`: Canvas 2D renderer, viewport helpers, style/theme
-  resolution, labels, arrows, and node picking.
-- `@graphora/layouts`: circular layout and bounded force layout.
-- `@graphora/interactions`: hover, selection, drag, pan/zoom, click/focus,
-  lasso selection, and context-menu intent helpers.
-- `@graphora/react`: thin `<Graph />` wrapper with callback and ref examples.
-- Runnable vanilla, React, performance, and gallery examples.
-- Browser QA for vanilla examples, including canvas nonblank checks and
-  interaction workflows.
-- Generated API reference from public package entrypoints.
-- Hosted CI release gate that mirrors the local release check.
+## Documentation and presentation
 
-## Validation
+The presentation update adds a task-oriented landing page, navigable HTML docs
+with local search, getting-started guides, troubleshooting and a manifest-driven
+examples catalog. Existing example, source and generated API URLs are retained.
 
-Use the local release check from `graph-library/`:
+## Current adoption limits
 
-```bash
-pnpm release:check
-```
+- Source checkout requires repository access; npm packages are unpublished.
+- Release license, registry ownership and publication policy remain undecided.
+- API compatibility may change during the preview.
+- Canvas rendering requires application-owned accessible companion UI; physical
+  touch-device coverage remains incomplete.
+- General large-graph performance guarantees are not established. See the
+  [measured evidence](docs/performance-evidence.md).
+- Minimap runtime, edge bundling and full workflow-editor features are outside
+  the currently demonstrated foundation. See project status for scope.
 
-The check runs build, unit tests, typecheck, lint, format, generated API docs
-verification, examples build, and Playwright browser QA.
+## Verification
 
-## Current Limits
-
-- Package metadata is not publication-ready until maintainers choose license,
-  author, repository, versioning, publish settings, and provenance policy.
-- Edge hit testing is intentionally limited.
-- React bindings are thin and do not yet expose every interaction helper as a
-  first-class React overlay/callback API.
-- No docs site exists yet.
-- Advanced graph features such as minimap runtime, edge bundling runtime,
-  Graphology adapters, analytics packages, and app SDK presets remain future
-  work.
-
-## Release Decision Needed
-
-Before publishing to a package registry, maintainers must choose and add a
-license file, verify npm scope ownership, choose package metadata, choose
-versioning, and approve provenance/publish access policy.
+From `graph-library/`, run `pnpm release:check` for the local build, tests,
+TypeScript, lint, formatting, API drift and browser checks. Run `pnpm site:build`
+for the full deployable artifact. These commands do not publish a release.

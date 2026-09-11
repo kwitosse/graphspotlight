@@ -11,6 +11,7 @@ node_modules/
 .pnpm-store/
 graph-library/dist/
 graph-library/packages/*/dist/
+graph-library/docs/.vitepress/cache/
 graph-library/playwright-report/
 graph-library/test-results/
 
