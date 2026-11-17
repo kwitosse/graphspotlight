@@ -12,8 +12,10 @@ primitives, and implements the public `GraphRenderer` lifecycle.
 
 `setVisuals({ node, edge })` installs pure custom bounds/draw/hit callbacks;
 `invalidateVisuals()` refreshes captured application state and picking indexes.
-Node visuals fit the existing measured body envelope; expanded measurements and
-HTML/React cards remain separate work. `distanceToEdgePath` exposes the same
+Node visuals fit their measured body envelope. Expanded rectangle bodies and
+virtualized HTML cards are available through
+[measured HTML nodes](../../docs/concepts/measured-html-nodes.md).
+`distanceToEdgePath` exposes the same
 resolved-path distance used by built-in picking for custom edge hit tests.
 See the [custom Canvas guide](../../docs/concepts/custom-canvas-visuals.md)
 and the Custom visuals toggle in the node shapes example.
@@ -23,6 +25,11 @@ and retained-pixel budgets, cancellation/retry and CORS/export-readiness checks.
 Reusable image, icon, ring, meter and badge visuals use the same bounded hooks.
 See [managed visual assets](../../docs/concepts/managed-visual-assets.md) for
 ownership, invalidation wiring and deterministic failure/export behavior.
+
+`createHtmlNodeLayer` mounts measured, virtualized cards through a structural
+engine measurement host; no engine dependency is introduced here. HTML remains
+omitted from bitmap capture with a canonical Canvas rectangle fallback. Try the
+[React/vanilla cards example](https://graphora.194.164.194.141.sslip.io/react/html-nodes/).
 
 Minimal usage:
 

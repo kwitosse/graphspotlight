@@ -27,7 +27,7 @@ export function isBuiltInEdgeShape(value: unknown): value is BuiltInEdgeShape {
 
 export function nodeExtent(node: RenderNode): { x: number; y: number } {
   const radius = Math.max(0, node.radius)
-  return node.style.shape === 'rounded-rect'
+  return node.boundary === 'rectangle' || node.style.shape === 'rounded-rect'
     ? {
         x: Math.max(0, node.size.width / 2),
         y: Math.max(0, node.size.height / 2)
@@ -41,6 +41,7 @@ export function nodeContains(node: RenderNode, point: ScreenPoint): boolean {
   if (w <= 0 || h <= 0) return false
   const x = Math.abs(point.x),
     y = Math.abs(point.y)
+  if (node.boundary === 'rectangle') return x <= w && y <= h
   switch (node.style.shape) {
     case 'square':
       return x <= w && y <= h
@@ -76,7 +77,7 @@ export function nodeBoundary(
   let distance: number
   const ux = dx / length,
     uy = dy / length
-  if (node.style.shape === 'square')
+  if (node.boundary === 'rectangle' || node.style.shape === 'square')
     distance = Math.min(
       ux === 0 ? Infinity : extent.x / Math.abs(ux),
       uy === 0 ? Infinity : extent.y / Math.abs(uy)
@@ -120,6 +121,14 @@ export function traceNodeShape(
     h = extent.y * zoom
   const x = center.x,
     y = center.y
+  if (node.boundary === 'rectangle') {
+    context.moveTo(x - w, y - h)
+    context.lineTo(x + w, y - h)
+    context.lineTo(x + w, y + h)
+    context.lineTo(x - w, y + h)
+    context.closePath()
+    return
+  }
   switch (node.style.shape) {
     case 'square':
       context.moveTo(x - w, y - h)

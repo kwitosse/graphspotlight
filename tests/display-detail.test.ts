@@ -11,6 +11,9 @@ describe('display detail policy', () => {
       mode: 'off',
       nodeLabels: 'all',
       edgeLabels: 'all',
+      nodeVisuals: 'all',
+      edgeVisuals: 'all',
+      moving: false,
       arrows: true
     })
     expect(resolveDisplayDetail({ mode: 'minimal' }, context).nodeLabels).toBe(
@@ -28,6 +31,9 @@ describe('display detail policy', () => {
       mode: 'structure-only',
       nodeLabels: 'none',
       edgeLabels: 'none',
+      nodeVisuals: 'none',
+      edgeVisuals: 'none',
+      moving: false,
       arrows: false
     })
     expect(Object.isFrozen(normalizeDisplayDetailOptions({}))).toBe(true)
@@ -69,15 +75,61 @@ describe('display detail policy', () => {
       { zoomHysteresis: Infinity },
       { countHysteresis: 1 },
       { countHysteresis: -0.1 },
-      { mode: 'bad' }
+      { mode: 'bad' },
+      { reduceDuringMotion: 'yes' }
     ])
       expect(() => normalizeDisplayDetailOptions(options as never)).toThrow()
     for (const patch of [
       { zoom: 0 },
       { zoom: Infinity },
       { visibleNodeCount: -1 },
-      { visibleEdgeCount: 0.5 }
+      { visibleEdgeCount: 0.5 },
+      { moving: 1 }
     ])
       expect(() => resolveDisplayDetail({}, { ...context, ...patch })).toThrow()
+  })
+  it('restores independent steady hysteresis after motion and respects explicit modes', () => {
+    const options = { mode: 'auto' as const }
+    const moving = resolveDisplayDetail(options, {
+      ...context,
+      zoom: 0.55,
+      moving: true
+    })
+    expect(moving.nodeLabels).toBe('important')
+    expect(moving.nodeVisuals).toBe('important')
+    const resting = resolveDisplayDetail(
+      options,
+      { ...context, zoom: 0.55 },
+      moving
+    )
+    expect(resting.nodeLabels).toBe('all')
+    // Actual zoom reduction during motion still retains its own hysteresis.
+    const low = resolveDisplayDetail(options, {
+      ...context,
+      zoom: 0.49,
+      moving: true
+    })
+    expect(
+      resolveDisplayDetail(options, { ...context, zoom: 0.55 }, low).nodeLabels
+    ).toBe('important')
+    expect(
+      resolveDisplayDetail(options, { ...context, zoom: 0.6 }, low).nodeLabels
+    ).toBe('all')
+    expect(
+      resolveDisplayDetail(
+        { mode: 'auto', reduceDuringMotion: false },
+        { ...context, moving: true }
+      ).nodeLabels
+    ).toBe('all')
+    expect(
+      resolveDisplayDetail({ mode: 'off' }, { ...context, moving: true })
+        .nodeVisuals
+    ).toBe('all')
+    expect(
+      resolveDisplayDetail(
+        { mode: 'structure-only' },
+        { ...context, moving: true }
+      ).nodeVisuals
+    ).toBe('none')
   })
 })

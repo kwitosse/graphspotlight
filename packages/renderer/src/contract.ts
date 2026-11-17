@@ -67,6 +67,8 @@ export interface RenderNode<NodeData = unknown> {
   readonly position: WorldPoint
   readonly radius: number
   readonly size: RenderSize
+  /** Explicit engine-owned measured body; independent of source style shape. */
+  readonly boundary?: 'rectangle'
   readonly label?: string
   readonly data?: NodeData
   readonly attributes: Readonly<GraphAttributes>

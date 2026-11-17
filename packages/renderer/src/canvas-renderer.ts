@@ -21,7 +21,7 @@ import {
   inViewport,
   type SpatialScene
 } from './spatial-scene.js'
-import { nodeContains, traceNodeShape } from './node-shapes.js'
+import { nodeContains, nodeExtent, traceNodeShape } from './node-shapes.js'
 import type {
   GraphImageExport,
   GraphImageExportOptions,
@@ -378,6 +378,7 @@ export class CanvasGraphRenderer<
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index])
       const node = findPickedNode(nodeCandidates, worldPoint, (node, point) => {
+        if (node.boundary === 'rectangle') return nodeContains(node, point)
         const custom = visuals?.nodes.get(node.key)
         return custom
           ? this.visuals.hitNode(custom, point)
@@ -457,10 +458,11 @@ export class CanvasGraphRenderer<
       ...(visuals
         ? {
             nodeBounds: new Map(
-              [...visuals.nodes].map(([key, entry]) => [
-                key,
-                entry.screenBounds
-              ])
+              [...visuals.nodes]
+                .filter(
+                  ([, entry]) => entry.context.node.boundary !== 'rectangle'
+                )
+                .map(([key, entry]) => [key, entry.screenBounds])
             ),
             edgeBounds: new Map(
               [...visuals.edges].map(([key, entry]) => [key, entry.bounds])
@@ -551,7 +553,7 @@ export class CanvasGraphRenderer<
     }
 
     const custom = visuals?.nodes.get(node.key)
-    if (custom) {
+    if (custom && node.boundary !== 'rectangle') {
       this.visuals.drawNode(context, custom)
       return
     }
@@ -572,6 +574,7 @@ export class CanvasGraphRenderer<
     }
 
     context.restore()
+    if (custom) this.visuals.drawNode(context, custom)
   }
 
   private drawLabel(
@@ -909,7 +912,10 @@ function nodeLabelPoint(
 ): ScreenPoint {
   return {
     x: point.x,
-    y: point.y + (node?.radius ?? 0) * zoom + Math.max(4, fontSize * 0.25)
+    y:
+      point.y +
+      (node === undefined ? 0 : nodeExtent(node).y) * zoom +
+      Math.max(4, fontSize * 0.25)
   }
 }
 

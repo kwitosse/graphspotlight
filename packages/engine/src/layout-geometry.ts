@@ -33,7 +33,10 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
   theme: ResolvedTheme,
   options: CreateLayoutGeometryOptions = {},
   view?: LayoutViewIdentity,
-  getBaseStyle?: (key: InternalGraphId) => NodeStyleInput | undefined
+  getBaseStyle?: (key: InternalGraphId) => NodeStyleInput | undefined,
+  getMeasurement?: (
+    key: InternalGraphId
+  ) => { readonly width: number; readonly height: number } | undefined
 ): LayoutGeometrySnapshot {
   const padding = normalizePadding(options.padding)
   return freezeLayoutGeometrySnapshot({
@@ -54,10 +57,13 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
         attributes: node.attributes
       })
       const diameter = Math.max(0, style.radius) * 2
+      const measurement = getMeasurement?.(node.key)
       return {
         id: node.id,
         key: node.key,
-        size: { width: diameter, height: diameter },
+        size: measurement
+          ? { width: measurement.width, height: measurement.height }
+          : { width: diameter, height: diameter },
         padding
       }
     }),

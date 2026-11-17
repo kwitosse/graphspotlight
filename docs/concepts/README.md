@@ -37,6 +37,8 @@ Start here when learning how the current Graphora packages fit together.
   matching hit tests, LOD fallbacks and explicit visual-cache invalidation.
 - [Managed visual assets](managed-visual-assets.md): shared image loading,
   cancellation, CORS/export readiness and reusable icons, rings, badges and meters.
+- [Measured HTML nodes](measured-html-nodes.md): engine-owned rectangle bodies,
+  virtualized vanilla/React cards, guarded measurements and explicit bitmap fallback.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
   current limits.
 

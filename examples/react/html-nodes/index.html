@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Measured HTML Nodes</title>
+    <script type="module" src="/src/main.tsx"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Measured HTML node cards</h1>
+      <p>
+        React and vanilla cards use the same measured rectangles, layout and
+        input ownership. Bitmap export omits HTML and preserves Canvas fallback
+        bodies.
+      </p>
+      <nav aria-label="Card controls">
+        <button id="toggle" type="button">Toggle cards</button>
+        <button id="mode" type="button">Use vanilla cards</button>
+        <button id="remount" type="button">Remount cards</button>
+        <button id="zoom" type="button">Toggle zoom</button>
+        <button id="pan" type="button">Pan to distant node</button>
+        <button id="reset" type="button">Reset camera</button>
+        <button id="layout" type="button">Measured layout</button>
+        <button id="filter" type="button" aria-pressed="false">
+          Filter API
+        </button>
+        <button id="recreate" type="button">Recreate API</button>
+        <button id="detail" type="button" aria-pressed="false">
+          Reduce detail
+        </button>
+        <button id="clear" type="button">Clear selection</button>
+        <button id="export" type="button">Export fallback bitmap</button>
+        <button id="destroy" type="button">Destroy graph</button>
+        <a id="download" download="html-node-fallback.png" hidden
+          >Download fallback</a
+        >
+      </nav>
+      <output id="status" aria-live="polite">Starting…</output>
+      <div id="graph" aria-label="Measured node graph"></div>
+    </main>
+  </body>
+</html>

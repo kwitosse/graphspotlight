@@ -1,4 +1,5 @@
 import { createGraphEngine } from '@graphora/engine'
+import { attachGraphInput } from '@graphora/interactions'
 import {
   BUILT_IN_NODE_SHAPES,
   CanvasGraphRenderer,
@@ -71,6 +72,49 @@ const engine = createGraphEngine({
   theme: { node: { strokeWidth: 2 }, edge: { strokeWidth: 2 } }
 })
 engine.mount(container)
+const detachInput = attachGraphInput(container, engine, renderer, {
+  policy: { selection: false, click: false, drag: false, hover: false }
+})
+renderer.addLayer({
+  id: 'motion-status',
+  type: 'canvas',
+  coordinates: 'screen',
+  draw(_context, { snapshot }) {
+    const status = document.querySelector<HTMLOutputElement>('#motion-status')!
+    status.value = snapshot.displayDetail?.moving
+      ? `Moving: ${snapshot.displayDetail.nodeVisuals === 'all' ? 'full' : 'reduced'} detail`
+      : 'Steady detail'
+    status.dataset.state = JSON.stringify({
+      detail: snapshot.displayDetail,
+      version: engine.snapshot().version,
+      center: snapshot.viewport.center,
+      zoom: snapshot.viewport.zoom
+    })
+  }
+})
+const motionReleases = new Map<string, () => void>()
+for (const id of ['motion-a', 'motion-b']) {
+  document.querySelector(`#${id}`)!.addEventListener('click', () => {
+    const release = motionReleases.get(id)
+    if (release) {
+      release()
+      motionReleases.delete(id)
+    } else motionReleases.set(id, engine.acquireMotion(id))
+    document
+      .querySelector(`#${id}`)!
+      .setAttribute('aria-pressed', String(!release))
+  })
+}
+document
+  .querySelector('#auto-detail')!
+  .addEventListener('click', () => engine.setDisplayDetail({ mode: 'auto' }))
+document.querySelector('#important')!.addEventListener('click', () => {
+  const current = engine.getInteractionState()
+  engine.setInteractionState({
+    ...current,
+    focusedNodeId: current.focusedNodeId === 'circle' ? null : 'circle'
+  })
+})
 let custom = false
 let reduced = false
 let badgeOffset = -18
@@ -204,6 +248,8 @@ document.querySelector('#retry-image')!.addEventListener('click', () => {
 window.addEventListener(
   'pagehide',
   () => {
+    detachInput()
+    for (const release of motionReleases.values()) release()
     stopImage()
     imageCache.dispose()
     engine.destroy()

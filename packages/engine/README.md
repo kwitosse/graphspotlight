@@ -4,6 +4,12 @@ Package name: `@graphora/engine`
 
 Responsibility: framework-agnostic runtime orchestration for Graphora.
 
+Runtime body measurements are engine-owned: `updateNodeMeasurements`,
+`getNodeMeasurements` and owner-scoped `clearNodeMeasurements` coordinate measured
+rectangle drawing/picking/layout without source graph writes. See
+[measured HTML nodes](../../docs/concepts/measured-html-nodes.md) and the
+[React/vanilla example](https://graphora.194.164.194.141.sslip.io/react/html-nodes/).
+
 The engine creates or accepts a `GraphStore`, exposes core graph selectors and
 event subscriptions, coordinates renderer and layout lifecycle hooks, and
 owns teardown cleanup. It does not implement rendering, layout algorithms,

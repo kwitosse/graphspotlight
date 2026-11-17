@@ -4,6 +4,12 @@ Package name: `@graphora/react`
 
 Planned responsibility: a thin React binding over the graph engine, focused on lifecycle, props, refs, and ergonomic event callbacks.
 
+`createReactHtmlNodeLayer` adapts injected `createRoot`/`renderCard` callbacks to
+the shared measured HTML-card lifecycle. Geometry, virtualization, input isolation
+and measurement ownership stay framework-independent. See
+[measured HTML nodes](../../docs/concepts/measured-html-nodes.md) and the
+[runnable React/vanilla example](https://graphora.194.164.194.141.sslip.io/react/html-nodes/).
+
 ## V0.1 API
 
 The first public component is `<Graph />`.

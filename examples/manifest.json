@@ -21,6 +21,26 @@
       "guidePath": "/docs/concepts/reusable-exploration.html"
     },
     {
+      "id": "react-html-nodes",
+      "title": "Measured HTML Node Cards",
+      "section": "react",
+      "description": "Shares measured rectangle geometry, virtualized HTML lifecycle and isolated form inputs between React and vanilla cards, with explicit Canvas export fallback.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "custom-layers",
+        "html-overlay",
+        "measured-layout",
+        "selection"
+      ],
+      "path": "examples/react/html-nodes",
+      "sourcePath": "examples/react/html-nodes/src/main.tsx",
+      "previewPath": "../react/html-nodes/index.html",
+      "buildScript": "examples:build:html-nodes",
+      "qa": { "canvas": true, "interaction": true },
+      "guidePath": "/docs/concepts/measured-html-nodes.html"
+    },
+    {
       "id": "vanilla-basic",
       "title": "Basic Vanilla Graph",
       "section": "vanilla",

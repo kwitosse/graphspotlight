@@ -340,6 +340,7 @@ function reduced(
   id: GraphId
 ): boolean {
   const detail =
+    snapshot.displayDetail?.[kind === 'node' ? 'nodeVisuals' : 'edgeVisuals'] ??
     snapshot.displayDetail?.[kind === 'node' ? 'nodeLabels' : 'edgeLabels'] ??
     'all'
   if (detail === 'all') return false

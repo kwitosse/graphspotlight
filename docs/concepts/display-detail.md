@@ -44,5 +44,42 @@ performance fixture accepts `?labels=all&detail=auto`; the manual harness accept
 fixtures, seeds and revisions. This is a display workload measurement, not an FPS
 or supported-size guarantee.
 
-Viewport motion and custom visual fallbacks are subsequent implementation slices.
-This policy does not infer movement from ordinary viewport setters.
+In auto mode, actual drag, pan, pinch, wheel bursts and intermediate layout/camera
+animation temporarily reduce labels and custom visuals to important owners.
+Set `reduceDuringMotion: false` to disable that extra reduction. Off, minimal and
+structure-only keep their explicit policies. There is no `full` mode; use off to
+avoid additional suppression. Temporary motion reduction does not contaminate
+zoom/count hysteresis, so steady detail returns when the last owner releases.
+
+Custom visuals use their `simplified` descriptor, or the built-in fallback when
+none exists. Drawing, picking and Canvas export use the same chosen definition.
+Selected/focused/hovered/dragged items keep full custom visuals in auto/minimal;
+structure-only reduces all. Resolvers still run and should be inexpensive.
+HTML cards follow the same policy while retaining body measurements. Important
+cards retain DOM, subject to the configured mount cap. Measured rectangular body
+geometry, Canvas fallback, source records and edge attachments stay unchanged.
+
+For application-owned movement, acquire an independent handle and release it in
+cleanup (the reason must be a nonempty string):
+
+```ts
+const release = engine.acquireMotion('application-camera-transition')
+try {
+  await moveCamera()
+} finally {
+  release()
+}
+```
+
+Release is idempotent and harmless after destroy. Overlapping owners are
+independent. A failed draw does not release application motion. Ordinary viewport
+setters never infer movement. The shared native/React input controller accepts
+the optional structural `acquireMotion` host method, begins only on actual
+movement, and releases on gesture end/cancel/error/disposal. Wheel uses a separate
+120ms inactivity timer; it cannot release a drag/pinch or animation owner.
+Reduced-motion/stationary animations never acquire motion. Direct renderer
+consumers may pass `moving: true` to `resolveDisplayDetail` with the preceding
+decision; its `stationaryLabels` snapshot keeps steady hysteresis independent.
+
+Try overlapping motion owners, automatic detail, pan/wheel and focused custom
+visuals in the [node shapes example](../../vanilla/node-shapes/index.html).

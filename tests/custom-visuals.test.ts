@@ -93,6 +93,27 @@ function mounted(renderer: CanvasGraphRenderer) {
 }
 
 describe('custom Canvas visuals', () => {
+  it('retains an explicit measured rectangle body when custom visuals decorate its interior', () => {
+    const renderer = new CanvasGraphRenderer({ visuals: { node: () => donut } })
+    const snapshot = freezeRenderSnapshot({
+      ...fixture(),
+      nodes: fixture().nodes.map((node) => ({
+        ...node,
+        boundary: 'rectangle' as const
+      }))
+    })
+    // The same donut is a replacement on ordinary nodes, but cannot erase the
+    // physical body explicitly shared with a measured HTML card.
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot)).toMatchObject({
+      type: 'node',
+      nodeId: 'a'
+    })
+    expect(renderer.pick({ x: 119, y: 119 }, snapshot)).toMatchObject({
+      type: 'node',
+      nodeId: 'a'
+    })
+    renderer.destroy()
+  })
   it('captures prototype methods while retaining their application-owned receiver', () => {
     class Visual implements CanvasNodeVisual {
       private readonly radius = 10
@@ -307,6 +328,68 @@ describe('custom Canvas visuals', () => {
       type: 'node',
       nodeId: 'a'
     })
+    renderer.destroy()
+  })
+
+  it('copies nested stationary hysteresis decisions from direct mutable snapshots', () => {
+    const stationaryLabels = {
+      nodeLabels: 'all' as const,
+      edgeLabels: 'all' as const
+    }
+    const snapshot = freezeRenderSnapshot({
+      ...fixture(),
+      displayDetail: {
+        ...resolveDisplayDetail(
+          { mode: 'auto' },
+          { zoom: 1, visibleNodeCount: 2, visibleEdgeCount: 1, moving: true }
+        ),
+        stationaryLabels
+      }
+    })
+    expect(snapshot.displayDetail!.stationaryLabels).not.toBe(stationaryLabels)
+    expect(Object.isFrozen(snapshot.displayDetail!.stationaryLabels)).toBe(true)
+  })
+
+  it('changes node and edge hit bounds with motion fallback and preserves important owners', () => {
+    const heavy = vi.fn()
+    const edge: CanvasEdgeVisual = {
+      bounds: () => ({ minX: 140, maxX: 160, minY: 60, maxY: 105 }),
+      draw: heavy,
+      hitTest: (point) => point.y < 80
+    }
+    const renderer = new CanvasGraphRenderer({
+      visuals: { node: () => ({ ...donut, draw: heavy }), edge: () => edge }
+    })
+    mounted(renderer)
+    const base = fixture()
+    const moving = {
+      ...base,
+      displayDetail: resolveDisplayDetail(
+        { mode: 'auto' },
+        { zoom: 1, visibleNodeCount: 2, visibleEdgeCount: 1, moving: true }
+      )
+    }
+    renderer.render(base)
+    expect(heavy).toHaveBeenCalled()
+    expect(renderer.pick({ x: 100, y: 100 }, base).type).toBe('canvas')
+    expect(renderer.pick({ x: 150, y: 70 }, base).type).toBe('edge')
+    heavy.mockClear()
+    renderer.render(moving)
+    expect(heavy).not.toHaveBeenCalled()
+    expect(renderer.pick({ x: 100, y: 100 }, moving).type).toBe('node')
+    expect(renderer.pick({ x: 150, y: 70 }, moving).type).toBe('canvas')
+    const important = {
+      ...moving,
+      interaction: {
+        ...base.interaction,
+        focusedNodeId: 'a',
+        selectedEdgeIds: ['ab']
+      }
+    }
+    renderer.render(important)
+    expect(heavy).toHaveBeenCalledTimes(2)
+    expect(renderer.pick({ x: 100, y: 100 }, important).type).toBe('canvas')
+    expect(renderer.pick({ x: 150, y: 70 }, important).type).toBe('edge')
     renderer.destroy()
   })
 

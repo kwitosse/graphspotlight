@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+
+const manifest = JSON.parse(
+  readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
+) as { examples: { id: string; section: string }[] }
 
 interface CanvasSummary {
   readonly width: number
@@ -83,9 +88,20 @@ test.describe('Graphora landing page', () => {
 
     await search.fill('')
     await page.getByRole('button', { name: 'React', exact: true }).click()
+    const reactIds = manifest.examples
+      .filter((example) => example.section === 'react')
+      .map((example) => example.id)
+      .sort()
     await expect(page.locator('#examples-result-count')).toHaveText(
-      '4 examples'
+      `${reactIds.length} examples`
     )
+    expect(
+      await page
+        .locator('[data-example-id]')
+        .evaluateAll((cards) =>
+          cards.map((card) => card.getAttribute('data-example-id')).sort()
+        )
+    ).toEqual(reactIds)
     await expect(
       page.locator('[data-example-id="react-explorer"]')
     ).toBeVisible()

@@ -97,6 +97,7 @@ succeeded: inspect the asset status when your application requires all images.
   bounds/hit region with the base. The union must still fit the node envelope.
 
 Presets use the existing LOD fallback policy. Resource-owning subscriptions remain
-application-owned; the presets never secretly install engine listeners. Expanded
-measurements, arbitrary custom outer attachment geometry, measured HTML cards and
-React card bindings remain separate SOTA-10 work.
+application-owned; the presets never secretly install engine listeners.
+[Measured HTML nodes](measured-html-nodes.md) provide expanded rectangle bodies
+and the thin React card binding. Arbitrary custom outer attachment geometry
+remains separate work.

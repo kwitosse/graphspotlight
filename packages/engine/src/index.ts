@@ -35,6 +35,17 @@ import {
   validateLayoutArtifacts,
   type GraphLayoutArtifacts
 } from './layout-artifacts.js'
+import {
+  NodeMeasurementRegistry,
+  type GraphNodeMeasurement,
+  type GraphNodeMeasurementOptions,
+  type GraphNodeMeasurementClearOptions
+} from './node-measurements.js'
+export type {
+  GraphNodeMeasurement,
+  GraphNodeMeasurementOptions,
+  GraphNodeMeasurementClearOptions
+} from './node-measurements.js'
 export type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import {
   corePackageName,
@@ -361,6 +372,7 @@ export class GraphEngine<
   } | null = null
   private evaluatingStyles = false
   private styleGeometryRevision = 0
+  private readonly nodeMeasurements = new NodeMeasurementRegistry()
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
   private syntheticInteractionMembership = new Map<string, string>()
@@ -370,6 +382,7 @@ export class GraphEngine<
     null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
   private displayDecision?: DisplayDetailDecision
+  private readonly motionOwners = new Set<object>()
   private viewport: ViewportState
   private interaction: InteractionRenderState
   private readonly cleanups = new Set<Unsubscribe>()
@@ -442,6 +455,11 @@ export class GraphEngine<
         }
 
         this.animation?.cancel()
+        if (
+          (event.reason === 'load' || event.reason === 'clear') &&
+          this.nodeMeasurements.clear()
+        )
+          this.invalidateNodeMeasurementGeometry()
 
         this.invalidateActiveLayoutsForGraphChange()
         if (this.destroyed) {
@@ -512,6 +530,7 @@ export class GraphEngine<
 
     this.animation?.cancel()
     this.destroyed = true
+    this.motionOwners.clear()
     this.cancelActiveLayoutRuns('destroyed')
     this.layoutGeometry = null
     this.layoutGeometryGeneration += 1
@@ -558,6 +577,7 @@ export class GraphEngine<
     }
     this.viewRuntime.destroy()
     this.styleEvaluation = null
+    this.nodeMeasurements.clear()
     this.styleRules = normalizeStyleRules({})
     this.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
     this.layoutGeometry = null
@@ -782,7 +802,55 @@ export class GraphEngine<
     this.setStyleRules(this.styleRules)
   }
 
-  /** Build stable base measurements from theme, rules and item attributes. */
+  /** Inspect immutable runtime body measurements without source graph writes. */
+  getNodeMeasurements(): readonly GraphNodeMeasurement[] {
+    return this.nodeMeasurements.snapshot()
+  }
+
+  updateNodeMeasurements(
+    updates: readonly GraphNodeMeasurement[],
+    options: GraphNodeMeasurementOptions = {}
+  ): boolean {
+    this.assertActive()
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError(
+        'Style callbacks cannot mutate node measurements.'
+      )
+    const state = this.viewRuntime.getState()
+    if (state.status === 'stale') return false
+    if (
+      options.expectedSourceVersion !== undefined &&
+      options.expectedSourceVersion !== this.snapshot().version
+    )
+      return false
+    if (
+      options.expectedView !== undefined &&
+      !sameViewIdentity(state.snapshot.view, options.expectedView ?? undefined)
+    )
+      return false
+    const valid = (key: string, id: GraphId) =>
+      this.store.getNode(id)?.id ??
+      state.snapshot.nodes.find((node) => node.key === key)?.id
+    const result = this.nodeMeasurements.update(updates, valid, options)
+    if (result.changed) this.invalidateNodeMeasurementGeometry()
+    return result.accepted
+  }
+
+  clearNodeMeasurements(
+    ids?: readonly GraphId[],
+    options: GraphNodeMeasurementClearOptions = {}
+  ): number {
+    if (this.destroyed) return 0
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError(
+        'Style callbacks cannot clear node measurements.'
+      )
+    const count = this.nodeMeasurements.clear(ids, options)
+    if (count) this.invalidateNodeMeasurementGeometry()
+    return count
+  }
+
+  /** Build stable fill measurements, including runtime rectangle overrides. */
   createLayoutGeometry(
     options: CreateLayoutGeometryOptions = {}
   ): LayoutGeometrySnapshot {
@@ -794,10 +862,20 @@ export class GraphEngine<
       this.theme,
       {
         ...options,
-        styleRevision: options.styleRevision ?? this.styleGeometryRevision
+        styleRevision: options.styleRevision ?? this.styleGeometryRevision,
+        metricsRevision:
+          options.metricsRevision === undefined
+            ? this.nodeMeasurements.revision
+            : this.nodeMeasurements.revision === 0
+              ? options.metricsRevision
+              : JSON.stringify([
+                  options.metricsRevision,
+                  this.nodeMeasurements.revision
+                ])
       },
       snapshot.view,
-      (key) => styles.nodes.get(key)?.node
+      (key) => styles.nodes.get(key)?.node,
+      (key) => this.nodeMeasurements.get(key)
     )
   }
 
@@ -808,10 +886,27 @@ export class GraphEngine<
     const viewSnapshot = this.viewSnapshot()
     const snapshot =
       viewSnapshot.view === undefined ? this.snapshot() : viewSnapshot
-    this.layoutGeometry =
+    const nextGeometry =
       geometry === null
         ? null
         : validateGeometryForSnapshot(geometry, snapshot, viewSnapshot.view)
+    if (nextGeometry !== null) {
+      const nodes = new Map(nextGeometry.nodes.map((node) => [node.key, node]))
+      for (const node of viewSnapshot.nodes) {
+        const measurement = this.nodeMeasurements.get(node.key)
+        const supplied = nodes.get(node.key)
+        if (
+          measurement &&
+          (!supplied ||
+            supplied.size.width !== measurement.width ||
+            supplied.size.height !== measurement.height)
+        )
+          throw new Error(
+            'Installed geometry must preserve measured node body dimensions.'
+          )
+      }
+    }
+    this.layoutGeometry = nextGeometry
     this.layoutGeometryGeneration += 1
     this.clearLayoutArtifacts()
     this.invalidateActiveLayoutsForGeometryChange()
@@ -843,6 +938,38 @@ export class GraphEngine<
   getDisplayDetail(): Readonly<Required<DisplayDetailOptions>> {
     this.assertActive()
     return this.displayDetail
+  }
+
+  /** Acquire independent display-motion ownership. Release is idempotent, including after destroy. */
+  acquireMotion(reason: string): () => void {
+    this.assertActive()
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError(
+        'Style callbacks cannot acquire motion.'
+      )
+    if (typeof reason !== 'string' || reason.trim().length === 0)
+      throw new TypeError('Motion reason must be a nonempty string.')
+    const owner = {}
+    const wasMoving = this.motionOwners.size > 0
+    this.motionOwners.add(owner)
+    try {
+      if (!wasMoving) this.invalidateMotionDetail()
+    } catch (error) {
+      // The scheduler can throw before the caller receives its release handle.
+      // Roll back only this acquisition: scheduler callbacks can acquire others.
+      this.motionOwners.delete(owner)
+      this.renderSnapshotCache = null
+      throw error
+    }
+    return () => {
+      if (!this.motionOwners.delete(owner) || this.destroyed) return
+      if (this.motionOwners.size === 0) this.invalidateMotionDetail()
+    }
+  }
+
+  private invalidateMotionDetail(): void {
+    this.renderSnapshotCache = null
+    this.scheduleRenderIfMounted('manual')
   }
 
   setDisplayDetail(options: DisplayDetailOptions): void {
@@ -979,7 +1106,20 @@ export class GraphEngine<
       starts.set(position.key, { ...position.position })
     const interpolate = (a: number, b: number, progress: number): number =>
       a * (1 - progress) + b * progress
+    let releaseMotion: (() => void) | undefined
+    const hasMovement =
+      viewport.zoom !== initialViewport.zoom ||
+      viewport.center.x !== initialViewport.center.x ||
+      viewport.center.y !== initialViewport.center.y ||
+      target?.positions.some((position) => {
+        const start = starts.get(position.key)!
+        return (
+          start.x !== position.position.x || start.y !== position.position.y
+        )
+      }) === true
     const clear = (schedule = true): void => {
+      releaseMotion?.()
+      releaseMotion = undefined
       if (this.animation !== controller) return
       this.animation = null
       this.animationPositions = null
@@ -998,6 +1138,10 @@ export class GraphEngine<
           controller.cancel()
           return
         }
+        if (hasMovement && progress > 0 && progress < 1 && !releaseMotion)
+          releaseMotion = this.acquireMotion(
+            target === null ? 'camera-animation' : 'layout-animation'
+          )
         if (target !== null) {
           this.animationPositions = new Map(
             target.positions.map((position) => {
@@ -1150,6 +1294,12 @@ export class GraphEngine<
       (output.edgeRoutes !== 'ignore' && capabilities?.edgeRoutes === true) ||
       (output.labelPlacements !== 'ignore' &&
         capabilities?.labelPlacements === true)
+    if (
+      this.nodeMeasurements.size &&
+      this.layoutGeometry === null &&
+      (nodeGeometryCapability !== 'ignored' || wantsArtifacts)
+    )
+      this.setLayoutGeometry(this.createLayoutGeometry())
     const geometry =
       nodeGeometryCapability === 'ignored' && !wantsArtifacts
         ? undefined
@@ -1342,6 +1492,15 @@ export class GraphEngine<
     result: GraphViewRefreshResult<NodeData, EdgeData>
   ): void {
     if (result.ok) {
+      if (this.nodeMeasurements.size) {
+        const validMeasurementKeys = new Set(
+          [...this.snapshot().nodes, ...result.snapshot.nodes].map(
+            (node) => node.key
+          )
+        )
+        if (this.nodeMeasurements.prune(validMeasurementKeys))
+          this.invalidateNodeMeasurementGeometry()
+      }
       const previous = this.syntheticInteractionMembership
       const next = new Map(
         [
@@ -1711,6 +1870,14 @@ export class GraphEngine<
     this.layoutGeometryGeneration += 1
   }
 
+  private invalidateNodeMeasurementGeometry(): void {
+    this.layoutGeometry = null
+    this.layoutGeometryGeneration++
+    this.clearLayoutArtifacts()
+    this.invalidateActiveLayoutsForGeometryChange()
+    this.scheduleRenderIfMounted('manual')
+  }
+
   private invalidateGeometryForViewChange(
     previous: GraphViewIdentity | undefined,
     current: GraphViewIdentity | undefined
@@ -1949,7 +2116,8 @@ export class GraphEngine<
       {
         zoom: this.viewport.zoom,
         visibleNodeCount: snapshot.nodes.length,
-        visibleEdgeCount: snapshot.edges.length
+        visibleEdgeCount: snapshot.edges.length,
+        moving: this.motionOwners.size > 0
       },
       this.displayDecision
     )
@@ -1988,16 +2156,24 @@ export class GraphEngine<
       })
 
       nodePositions.set(node.key, position)
+      const measurement = this.nodeMeasurements.get(node.key)
 
       return Object.freeze({
         id: node.id,
         key: node.key,
         position,
-        radius: style.radius,
-        size: Object.freeze({
-          width: style.radius * 2,
-          height: style.radius * 2
-        }),
+        radius: measurement
+          ? Math.max(measurement.width, measurement.height) / 2
+          : style.radius,
+        ...(measurement ? { boundary: 'rectangle' as const } : {}),
+        size: Object.freeze(
+          measurement
+            ? { width: measurement.width, height: measurement.height }
+            : {
+                width: style.radius * 2,
+                height: style.radius * 2
+              }
+        ),
         label: node.label,
         data: node.data,
         attributes: node.attributes,

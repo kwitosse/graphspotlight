@@ -37,6 +37,18 @@
         <button id="retry-image" type="button">Retry image</button>
         <output id="image-status" aria-live="polite">No image loaded</output>
       </nav>
+      <nav aria-label="Motion detail controls">
+        <button id="auto-detail" type="button">Automatic detail</button>
+        <button id="motion-a" type="button" aria-pressed="false">
+          Motion owner A
+        </button>
+        <button id="motion-b" type="button" aria-pressed="false">
+          Motion owner B
+        </button>
+        <button id="important" type="button">Toggle circle focus</button>
+        <output id="motion-status" aria-live="polite">Steady detail</output>
+        <span>Pan or wheel to reduce custom detail temporarily.</span>
+      </nav>
       <div id="graph" aria-label="Graphora node shapes graph"></div>
     </main>
   </body>

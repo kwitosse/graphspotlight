@@ -44,6 +44,8 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   setInteractionState(state: InteractionRenderState): unknown
   pick?(point: Readonly<Point>): PickResult<N, E> | null
   store: { updateNodePosition(id: GraphId, position: Point): unknown }
+  /** Optional owner-scoped display motion; each returned release is independent. */
+  acquireMotion?(reason: string): () => void
 }
 export interface GraphInputDragEvent<N = unknown> {
   readonly nodeId: GraphId
@@ -104,6 +106,32 @@ export function createGraphInputController<N, E>(
     distance: number
   } | null = null
   let longPress: ReturnType<typeof setTimeout> | null = null
+  let releaseGesture: (() => void) | undefined
+  let releaseWheel: (() => void) | undefined
+  let wheelIdle: ReturnType<typeof setTimeout> | null = null
+  const endGestureMotion = (): void => {
+    const release = releaseGesture
+    releaseGesture = undefined
+    release?.()
+  }
+  const endWheelMotion = (): void => {
+    if (wheelIdle !== null) clearTimeout(wheelIdle)
+    wheelIdle = null
+    const release = releaseWheel
+    releaseWheel = undefined
+    release?.()
+  }
+  const beginGestureMotion = (reason: string): void => {
+    releaseGesture ??= host.acquireMotion?.(reason)
+  }
+  const viewportChanged = (next: ViewportState): boolean => {
+    const previous = host.getViewport()
+    return (
+      previous.zoom !== next.zoom ||
+      previous.center.x !== next.center.x ||
+      previous.center.y !== next.center.y
+    )
+  }
   const policy = (): Required<GraphInputPolicy> => {
     const source =
       typeof options.policy === 'function'
@@ -137,7 +165,8 @@ export function createGraphInputController<N, E>(
     host.pick === undefined ? renderer.pick(point) : host.pick(point)
   const sync = (state: Partial<InteractionRenderState>) =>
     host.setInteractionState({ ...host.getInteractionState(), ...state })
-  const viewport = (next: ViewportState): void => {
+  const viewport = (next: ViewportState, reason = 'pan'): void => {
+    if (viewportChanged(next)) beginGestureMotion(reason)
     host.setViewport(next)
     options.onViewportChange?.(host.getViewport())
   }
@@ -165,6 +194,7 @@ export function createGraphInputController<N, E>(
     if (event !== null) options.onDragEnd?.(event)
   }
   const cancel = (): void => {
+    endGestureMotion()
     clearTimer()
     const ids = [...pointers.keys()]
     pointers.clear()
@@ -357,7 +387,8 @@ export function createGraphInputController<N, E>(
                 pinch.anchor.y -
                 (anchorPoint.y - zoomed.height / 2) / zoomed.zoom
             }
-          })
+          }),
+          'pinch'
         )
         return true
       }
@@ -378,11 +409,18 @@ export function createGraphInputController<N, E>(
           viewport: host.getViewport(),
           pointerId: input.pointerId
         }).state
-        if (drag.currentNodePosition !== null)
+        if (drag.currentNodePosition !== null) {
+          if (
+            previous !== null &&
+            (previous.x !== drag.currentNodePosition.x ||
+              previous.y !== drag.currentNodePosition.y)
+          )
+            beginGestureMotion('drag')
           host.store.updateNodePosition(
             drag.draggingNodeId!,
             drag.currentNodePosition
           )
+        }
         const event = dragEvent(input, previous)
         if (event !== null) options.onDrag?.(event)
       } else if (p.pan && pan.startViewport !== null) {
@@ -398,6 +436,7 @@ export function createGraphInputController<N, E>(
       if (disposed || !pointers.has(input.pointerId)) return false
       const p = policy(),
         wasPinch = pinch !== null
+      endGestureMotion()
       pointers.delete(input.pointerId)
       options.onCapture?.(input.pointerId, false)
       clearTimer()
@@ -455,17 +494,62 @@ export function createGraphInputController<N, E>(
     },
     wheel(point, deltaY) {
       if (disposed || pointers.size > 0 || !policy().zoom) return false
-      viewport(
-        zoomViewportByWheel(host.getViewport(), { screenPoint: point, deltaY })
-          .viewport
-      )
+      const next = zoomViewportByWheel(host.getViewport(), {
+        screenPoint: point,
+        deltaY
+      }).viewport
+      if (viewportChanged(next)) {
+        releaseWheel ??= host.acquireMotion?.('wheel')
+        if (wheelIdle !== null) clearTimeout(wheelIdle)
+        wheelIdle = setTimeout(endWheelMotion, 120)
+      }
+      host.setViewport(next)
+      options.onViewportChange?.(host.getViewport())
       return true
     },
     dispose() {
       if (disposed) return
       disposed = true
-      cancel()
+      try {
+        endWheelMotion()
+      } finally {
+        cancel()
+      }
     }
+  }
+  // Exceptions from user callbacks/hosts must not strand an owned motion handle.
+  for (const name of [
+    'pointerDown',
+    'pointerMove',
+    'pointerUp',
+    'pointerCancel',
+    'pointerLeave',
+    'wheel',
+    'dispose'
+  ] as const) {
+    const method = controller[name] as (...args: unknown[]) => unknown
+    Object.assign(controller, {
+      [name]: (...args: unknown[]) => {
+        try {
+          return method(...args)
+        } catch (error) {
+          const errors = [error]
+          for (const release of [endGestureMotion, endWheelMotion]) {
+            try {
+              release()
+            } catch (cleanupError) {
+              errors.push(cleanupError)
+            }
+          }
+          if (errors.length > 1)
+            throw new AggregateError(
+              errors,
+              'Graph input and motion cleanup failed.'
+            )
+          throw error
+        }
+      }
+    })
   }
   return controller
 }

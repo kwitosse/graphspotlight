@@ -135,6 +135,15 @@ export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
 
+export { createHtmlNodeLayer } from './html-nodes.js'
+export type {
+  HtmlNodeMeasurementHost,
+  HtmlNodeCardContext,
+  HtmlNodeCard,
+  HtmlNodeResizeObserver,
+  HtmlNodeLayerOptions
+} from './html-nodes.js'
+
 export { createCanvasImageCache } from './image-assets.js'
 export type {
   LoadedCanvasImage,

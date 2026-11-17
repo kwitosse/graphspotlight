@@ -1,0 +1,72 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #172033;
+  background: #f8fafc;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+main > h1,
+main > p,
+nav,
+#status {
+  margin: 16px;
+}
+h1 {
+  font-size: 22px;
+}
+nav,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button,
+input {
+  font: inherit;
+  padding: 6px;
+  border: 1px solid #94a3b8;
+  border-radius: 4px;
+}
+button {
+  background: white;
+  cursor: pointer;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+#status {
+  display: block;
+}
+#graph {
+  height: 560px;
+  overflow: hidden;
+}
+.node-card {
+  width: 196px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  background: white;
+}
+.node-card label {
+  display: grid;
+  gap: 4px;
+}
+.node-card input {
+  width: 100%;
+  min-width: 0;
+}
+.node-card strong {
+  color: #0f172a;
+}
+.details {
+  min-height: 80px;
+  background: #e0f2fe;
+  padding: 8px;
+}

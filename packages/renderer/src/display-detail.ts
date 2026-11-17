@@ -11,17 +11,28 @@ export interface DisplayDetailOptions {
   readonly countHysteresis?: number
   /** Explicitly hide direction arrows; primary edge paths remain unchanged. */
   readonly hideArrows?: boolean
+  /** Auto mode temporarily reduces detail while an explicit motion owner is active. */
+  readonly reduceDuringMotion?: boolean
 }
 export interface DisplayDetailContext {
   readonly zoom: number
   readonly visibleNodeCount: number
   readonly visibleEdgeCount: number
+  readonly moving?: boolean
 }
 export interface DisplayDetailDecision {
   readonly mode: DisplayDetailMode
   readonly nodeLabels: 'all' | 'important' | 'none'
   readonly edgeLabels: 'all' | 'important' | 'none'
   readonly arrows: boolean
+  readonly moving?: boolean
+  readonly nodeVisuals?: 'all' | 'important' | 'none'
+  readonly edgeVisuals?: 'all' | 'important' | 'none'
+  /** Steady zoom/count policy, retained independently from transient motion. */
+  readonly stationaryLabels?: Readonly<{
+    nodeLabels: 'all' | 'important' | 'none'
+    edgeLabels: 'all' | 'important' | 'none'
+  }>
 }
 
 /** Validate and copy configuration so later application mutations cannot change it. */
@@ -36,7 +47,8 @@ export function normalizeDisplayDetailOptions(
     edgeCountThreshold: options.edgeCountThreshold ?? 2000,
     zoomHysteresis: options.zoomHysteresis ?? 0.1,
     countHysteresis: options.countHysteresis ?? 0.1,
-    hideArrows: options.hideArrows ?? false
+    hideArrows: options.hideArrows ?? false,
+    reduceDuringMotion: options.reduceDuringMotion ?? true
   }
   if (!['off', 'auto', 'minimal', 'structure-only'].includes(result.mode))
     throw new RangeError('Unknown display detail mode.')
@@ -62,6 +74,8 @@ export function normalizeDisplayDetailOptions(
     throw new RangeError('countHysteresis must be in [0, 1).')
   if (typeof result.hideArrows !== 'boolean')
     throw new TypeError('hideArrows must be boolean.')
+  if (typeof result.reduceDuringMotion !== 'boolean')
+    throw new TypeError('reduceDuringMotion must be boolean.')
   return Object.freeze(result)
 }
 
@@ -72,6 +86,8 @@ export function resolveDisplayDetail(
   previous?: DisplayDetailDecision
 ): DisplayDetailDecision {
   const config = normalizeDisplayDetailOptions(options)
+  if (context.moving !== undefined && typeof context.moving !== 'boolean')
+    throw new TypeError('Display detail moving must be boolean.')
   if (!Number.isFinite(context.zoom) || context.zoom <= 0)
     throw new RangeError('Display detail zoom must be finite and positive.')
   for (const count of [context.visibleNodeCount, context.visibleEdgeCount])
@@ -84,7 +100,9 @@ export function resolveDisplayDetail(
     if (config.mode === 'structure-only') return 'none'
     if (config.mode === 'minimal') return 'important'
     const reduced =
-      previous?.mode === 'auto' && previous[`${kind}Labels`] === 'important'
+      previous?.mode === 'auto' &&
+      (previous.stationaryLabels?.[`${kind}Labels`] ??
+        previous[`${kind}Labels`]) === 'important'
     const minZoom =
       config[`${kind}MinZoom`] + (reduced ? config.zoomHysteresis : 0)
     const maxCount =
@@ -94,10 +112,24 @@ export function resolveDisplayDetail(
       kind === 'node' ? context.visibleNodeCount : context.visibleEdgeCount
     return context.zoom < minZoom || count >= maxCount ? 'important' : 'all'
   }
+  const stationaryLabels = Object.freeze({
+    nodeLabels: labels('node'),
+    edgeLabels: labels('edge')
+  })
+  const reduceMotion =
+    config.mode === 'auto' &&
+    config.reduceDuringMotion &&
+    context.moving === true
+  const nodeLabels = reduceMotion ? 'important' : stationaryLabels.nodeLabels
+  const edgeLabels = reduceMotion ? 'important' : stationaryLabels.edgeLabels
   return Object.freeze({
     mode: config.mode,
-    nodeLabels: labels('node'),
-    edgeLabels: labels('edge'),
+    nodeLabels,
+    edgeLabels,
+    nodeVisuals: nodeLabels,
+    edgeVisuals: edgeLabels,
+    moving: context.moving === true,
+    ...(reduceMotion ? { stationaryLabels } : {}),
     arrows: !config.hideArrows
   })
 }

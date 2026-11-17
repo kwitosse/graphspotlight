@@ -38,6 +38,11 @@ Use that shape for the intended outer boundary. Decorative drawings smaller than
 the base body can leave a gap before edge attachments. Arbitrary custom outer
 attachment geometry and automatic measurement are later work.
 
+The engine now supports [measured rectangle bodies](measured-html-nodes.md).
+On those explicitly rectangular nodes, custom Canvas visuals decorate the solid
+base body; rectangle picking/culling and edge attachments remain authoritative.
+Unmeasured custom visuals keep the replacement and custom hit-test behavior above.
+
 Edge callbacks receive the actual `EdgePathGeometry` after routing and parallel/
 loop handling. Edge bounds, drawings and hit tests use CSS screen pixels.
 `distanceToEdgePath(point, geometry)` measures the same resolved path used by
@@ -63,6 +68,7 @@ ownership; the renderer scopes its own save/restore and clip on failures.
 
 Custom Canvas drawings are included in viewport bitmap export. Normal browser
 image-origin restrictions still apply: external image content may taint a
-Canvas. This slice does not provide an image loader, asset lifecycle, HTML cards
-or React node components. Those remain explicit SOTA-10 follow-ups; resource
-ownership can use the existing extension/layer lifecycle meanwhile.
+Canvas. [Managed image assets](managed-visual-assets.md) provide shared loading,
+cleanup and export-readiness checks. [Measured HTML cards](measured-html-nodes.md)
+provide the explicit rectangle basis and thin React adapter; arbitrary custom
+outer attachment geometry remains separate work.

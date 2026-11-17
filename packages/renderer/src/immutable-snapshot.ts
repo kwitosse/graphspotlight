@@ -12,7 +12,18 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
   const result: RenderSnapshot<NodeData, EdgeData> = Object.freeze({
     ...snapshot,
     ...(snapshot.displayDetail
-      ? { displayDetail: Object.freeze({ ...snapshot.displayDetail }) }
+      ? {
+          displayDetail: Object.freeze({
+            ...snapshot.displayDetail,
+            ...(snapshot.displayDetail.stationaryLabels
+              ? {
+                  stationaryLabels: Object.freeze({
+                    ...snapshot.displayDetail.stationaryLabels
+                  })
+                }
+              : {})
+          })
+        }
       : {}),
     viewport: Object.freeze({
       ...snapshot.viewport,

@@ -1,0 +1,212 @@
+import { expect, test, type Page } from '@playwright/test'
+
+interface State {
+  viewport: {
+    width: number
+    height: number
+    zoom: number
+    center: { x: number; y: number }
+  }
+  measurements: { id: string; width: number; height: number }[]
+  nodes: { id: string; position: { x: number; y: number } }[]
+  sourceVersion: number
+  selected: string[]
+  mounts: number
+  cleanups: number
+}
+async function state(page: Page): Promise<State> {
+  return JSON.parse((await page.locator('#status').getAttribute('data-state'))!)
+}
+function card(page: Page, id: string) {
+  return page.locator(`[data-graphora-html-node="${id}"]`)
+}
+async function aligned(page: Page, id: string) {
+  const current = await state(page)
+  const measurement = current.measurements.find((item) => item.id === id)!
+  const node = current.nodes.find((item) => item.id === id)!
+  const box = (await card(page, id).boundingBox())!,
+    graph = (await page.locator('#graph').boundingBox())!
+  const expectedX =
+    graph.x +
+    current.viewport.width / 2 +
+    (node.position.x - current.viewport.center.x) * current.viewport.zoom
+  const expectedY =
+    graph.y +
+    current.viewport.height / 2 +
+    (node.position.y - current.viewport.center.y) * current.viewport.zoom
+  return Math.max(
+    Math.abs(box.width / current.viewport.zoom - measurement.width),
+    Math.abs(box.height / current.viewport.zoom - measurement.height),
+    Math.abs(box.x + box.width / 2 - expectedX),
+    Math.abs(box.y + box.height / 2 - expectedY)
+  )
+}
+
+test('React cards measure real content, preserve input/zoom state and export canonical fallback rectangles', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/react/html-nodes/')
+  await expect(page.locator('[data-graphora-html-node]')).toHaveCount(2)
+  await expect(card(page, 'api')).toBeVisible()
+  await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  const initial = await state(page)
+  const initialHeight = initial.measurements.find(
+    (item) => item.id === 'api'
+  )!.height
+  const note = card(page, 'api').getByRole('textbox', { name: 'api note' })
+  await note.fill('app-only draft')
+  await note.hover()
+  await page.mouse.wheel(0, 250)
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+  )
+  expect((await state(page)).viewport.zoom).toBe(initial.viewport.zoom)
+  expect((await state(page)).sourceVersion).toBe(initial.sourceVersion)
+  await card(page, 'api').getByRole('button', { name: 'Details' }).click()
+  await expect
+    .poll(
+      async () =>
+        (await state(page)).measurements.find((item) => item.id === 'api')!
+          .height
+    )
+    .toBeGreaterThan(initialHeight + 60)
+  await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  const dimensions = (await state(page)).measurements
+  await page.getByRole('button', { name: 'Toggle zoom' }).click()
+  await expect.poll(async () => (await state(page)).viewport.zoom).toBe(1.5)
+  await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  expect((await state(page)).measurements).toEqual(dimensions)
+  await expect(note).toHaveValue('app-only draft')
+  await page.setViewportSize({ width: 850, height: 850 })
+  await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Export fallback bitmap' }).click()
+  await expect(page.locator('#download')).toHaveAttribute(
+    'data-omitted',
+    'measured-cards'
+  )
+  expect(await page.locator('#download').getAttribute('href')).toBe(
+    await page
+      .locator('#graph canvas')
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  )
+  const fallback = await page.locator('#graph canvas').evaluate(
+    (element, current) => {
+      const canvas = element as HTMLCanvasElement,
+        node = current.nodes.find((item) => item.id === 'api')!
+      const ratio = canvas.width / canvas.clientWidth
+      const x =
+        current.viewport.width / 2 +
+        (node.position.x - current.viewport.center.x) * current.viewport.zoom
+      const y =
+        current.viewport.height / 2 +
+        (node.position.y - current.viewport.center.y) * current.viewport.zoom
+      return [
+        ...canvas.getContext('2d')!.getImageData(x * ratio, y * ratio, 1, 1)
+          .data
+      ]
+    },
+    await state(page)
+  )
+  expect(fallback).toEqual([37, 99, 235, 255])
+  expect(errors).toEqual([])
+})
+
+test('filter/remount/reused IDs and offscreen virtualization release React roots without stale measurements', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/react/html-nodes/')
+  await expect(card(page, 'api')).toBeVisible()
+  await card(page, 'api').getByRole('textbox').focus()
+  await page
+    .getByRole('button', { name: 'Filter API', exact: true })
+    .evaluate((button: HTMLButtonElement) => button.click())
+  await expect(card(page, 'api')).toHaveCount(0)
+  await expect(
+    page.getByRole('group', { name: 'Graph detail cards', exact: true })
+  ).toBeFocused()
+  expect(
+    (await state(page)).measurements.some((item) => item.id === 'api')
+  ).toBe(true)
+  await page.getByRole('button', { name: 'Filter API', exact: true }).click()
+  await expect(card(page, 'api')).toBeVisible()
+  await page.getByRole('button', { name: 'Pan to distant node' }).click()
+  await expect(card(page, 'api')).toHaveCount(0)
+  await expect(card(page, 'worker')).toHaveCount(0)
+  await expect(card(page, 'far')).toBeVisible()
+  await expect.poll(async () => (await state(page)).measurements.length).toBe(3)
+  await page.getByRole('button', { name: 'Reset camera' }).click()
+  await expect(card(page, 'api')).toBeVisible()
+  await expect(card(page, 'far')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Recreate API' }).click()
+  await expect(card(page, 'api')).toContainText('API replacement')
+  await expect(card(page, 'api').getByRole('textbox')).toHaveValue(
+    'API replacement'
+  )
+  await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  for (let index = 0; index < 3; index++) {
+    await page.getByRole('button', { name: 'Remount cards' }).click()
+    await expect(page.locator('[data-graphora-html-node]')).toHaveCount(2)
+    await expect(card(page, 'api')).toBeVisible()
+    await expect
+      .poll(async () => {
+        const current = await state(page)
+        return current.mounts - current.cleanups
+      })
+      .toBe(2)
+  }
+  await page.getByRole('button', { name: 'Destroy graph' }).click()
+  await expect(
+    page.locator(
+      '#graph canvas, [data-graphora-html-node], [data-graphora-layer]'
+    )
+  ).toHaveCount(0)
+  expect(await page.locator('#status').getAttribute('data-cleanup-count')).toBe(
+    await page.locator('#status').getAttribute('data-mount-count')
+  )
+  expect(errors).toEqual([])
+})
+
+test('vanilla cards share measurement, important-item LOD and size-aware layout behavior', async ({
+  page
+}) => {
+  await page.goto('/react/html-nodes/')
+  await expect(card(page, 'api')).toBeVisible()
+  await page.getByRole('button', { name: 'Use vanilla cards' }).click()
+  await expect(card(page, 'api')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Use React cards' })
+  ).toBeVisible()
+  await card(page, 'api').getByRole('button', { name: 'Inspect' }).click()
+  await expect.poll(async () => (await state(page)).selected).toEqual(['api'])
+  await page.getByRole('button', { name: 'Reduce detail' }).click()
+  await expect(card(page, 'api')).toBeVisible()
+  await expect(card(page, 'worker')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Clear selection' }).click()
+  await expect(page.locator('[data-graphora-html-node]')).toHaveCount(0)
+  expect((await state(page)).measurements.length).toBeGreaterThanOrEqual(2)
+  await page.getByRole('button', { name: 'Reduce detail' }).click()
+  await expect(card(page, 'api')).toBeVisible()
+  await page.getByRole('button', { name: 'Measured layout' }).click()
+  await expect
+    .poll(async () => (await state(page)).sourceVersion)
+    .toBeGreaterThan(1)
+  await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  const current = await state(page)
+  const api = current.nodes.find((node) => node.id === 'api')!,
+    worker = current.nodes.find((node) => node.id === 'worker')!
+  const apiSize = current.measurements.find((node) => node.id === 'api')!,
+    workerSize = current.measurements.find((node) => node.id === 'worker')!
+  expect(worker.position.x - api.position.x).toBeGreaterThanOrEqual(
+    (apiSize.width + workerSize.width) / 2
+  )
+  expect(
+    await page.locator('[data-graphora-html-node]').count()
+  ).toBeLessThanOrEqual(2)
+})

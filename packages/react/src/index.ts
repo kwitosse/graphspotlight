@@ -1,5 +1,11 @@
 import * as React from 'react'
 
+export { createReactHtmlNodeLayer } from './html-nodes.js'
+export type {
+  GraphHtmlReactRoot,
+  ReactHtmlNodeLayerOptions
+} from './html-nodes.js'
+
 import {
   corePackageName,
   type GraphEvent,
