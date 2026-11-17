@@ -7,6 +7,8 @@ Start here when learning how the current Graphora packages fit together.
 - `dependency-flow.md`: integrated public-API investigation journey in Vanilla and React, including asynchronous neighbor loading, local animation, semantic grouping and view restoration.
 
 - `graph-investigations.md`: exact analysis results, source/visible provenance and reusable accessible result lists.
+- [Measured structural layouts](structural-layouts.md): BFS/metric rings,
+  strict/spanning forests, measured bodies and exact component pins.
 
 - `layout-animation.md`: layout/camera interpolation, reduced motion, picking and interruption semantics.
 

@@ -182,6 +182,50 @@ Data-driven rules, palettes, collision/placement and display detail are availabl
 through their corresponding APIs. Arbitrary rich HTML, rotation and label
 editing remain separate work.
 
+## Dashed relationships and endpoint markers
+
+Edge themes, item attributes and style rules accept bounded CSS-pixel dashes and
+independent start/end markers:
+
+```ts
+const edge = {
+  strokeDash: [18, 14],
+  strokeDashOffset: 3,
+  startMarker: { shape: 'circle' as const, size: 12 },
+  endMarker: { shape: 'diamond' as const, size: 18 }
+}
+```
+
+Marker shapes are `none`, `triangle`, `circle`, `diamond` and `bar`. Configured
+markers default to triangle/8px and accept sizes 0..4096; zero suppresses the
+marker. They use the edge stroke paint. Explicit markers work on directed and
+undirected edges without changing graph direction. An absent end marker keeps
+the existing directed `arrow.end`/`arrow.size` fallback; explicit `none` overrides
+it. The display-detail `arrows` flag suppresses all endpoint decorations. Legacy
+finite arrow sizes retain their previous range, including sizes above 4096;
+unrepresentable geometry errors and export allocation limits still apply.
+
+Dash arrays contain at most 32 finite nonnegative entries. Empty means solid;
+nonempty repetition cycles must be at least 0.5px and finite. Zero entries support
+round-cap dots; odd arrays repeat twice as in Canvas/SVG. Finite offsets normalize
+modulo the same repetition cycle. Dash length, phase and marker size remain in
+screen CSS pixels across zoom and DPR changes. Node boundary clipping includes
+measured HTML rectangles; marker tangents follow straight/curved/routed/loop edges.
+
+Picking follows the continuous logical connection through dash gaps, with marker
+footprints adding hits on the same edge owner. Labels/nodes keep their existing
+priority. Width-zero edges suppress path strokes and legacy arrows; explicitly
+configured markers can still draw and hit. Dash/offset changes retain stable
+layout geometry; marker shape/size changes invalidate it. Prepared scene caches
+reuse immutable marker geometry for drawing, bounds and picking. SVG and PNG use
+those same styles/geometries, including selection export.
+
+New nested style values are defensively copied/frozen and invalid configuration
+rejects. Custom edge visual hooks own their drawing/picking/export, with the style
+tokens available in their context. Hollow/custom marker paths and crossing jumps
+are separate features. Try the opt-in marker/dash control in the
+[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+
 ## Independent labels on one owner
 
 Keep business data's ordinary `label` as the primary label. Add presentation

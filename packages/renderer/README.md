@@ -380,6 +380,16 @@ with an application metrics provider. See
 [automatic label placement](../../docs/concepts/automatic-label-placement.md)
 for defaults, fonts, candidate limits and explicit layout centers.
 
+## Edge dashes and endpoint markers
+
+Edge styles accept bounded `strokeDash`/`strokeDashOffset` in CSS pixels and
+independent `startMarker`/`endMarker` shape/size configurations. Canvas, SVG,
+culling, label obstacles and edge picking share immutable marker primitives;
+dash gaps remain part of the same selectable relationship. Legacy end arrows
+remain the fallback. See [styling](../../docs/concepts/styling.md) and the
+[PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+for limits, precedence and the opt-in control.
+
 ## Label formatting
 
 Plain-text labels support explicit breaks, bounded grapheme wrapping/ellipsis,

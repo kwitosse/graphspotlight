@@ -34,6 +34,7 @@ type CanvasCommand =
   | { type: 'save' }
   | { type: 'setTransform'; a: number; d: number }
   | { type: 'stroke' }
+  | { type: 'setLineDash'; values: readonly number[] }
   | { type: 'transform'; values: number[] }
 
 class FakeCanvasContext {
@@ -49,6 +50,11 @@ class FakeCanvasContext {
   strokeStyle = ''
   textAlign = 'start'
   textBaseline = 'alphabetic'
+  lineDashOffset = 0
+
+  setLineDash(values: number[]): void {
+    this.commands.push({ type: 'setLineDash', values: [...values] })
+  }
 
   save(): void {
     this.commands.push({ type: 'save' })
@@ -233,6 +239,110 @@ describe('CanvasGraphRenderer', () => {
       'additional-first',
       'different-extra-id'
     ])
+  })
+
+  it('draws bounded dashes and keeps the logical edge selectable through gaps', () => {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer()
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = createSnapshot()
+    const snapshot = {
+      ...base,
+      nodes: [],
+      labels: [],
+      viewport: { ...base.viewport, zoom: 1 },
+      edges: [
+        {
+          ...base.edges[0],
+          sourcePoint: { x: -100, y: 0 },
+          targetPoint: { x: 100, y: 0 },
+          style: {
+            ...base.edges[0].style,
+            strokeDash: [12, 40],
+            strokeDashOffset: 61,
+            endMarker: { shape: 'none' as const, size: 8 }
+          }
+        }
+      ]
+    }
+    renderer.render(snapshot)
+    expect(
+      context.commands.filter((command) => command.type === 'setLineDash')
+    ).toEqual([
+      { type: 'setLineDash', values: [12, 40] },
+      { type: 'setLineDash', values: [] }
+    ])
+    expect(context.lineDashOffset).toBe(9)
+    expect(renderer.pick({ x: 90, y: 100 }, snapshot)).toMatchObject({
+      type: 'edge',
+      edgeId: 'ab'
+    })
+    renderer.destroy()
+  })
+
+  it('draws/picks explicit width-zero markers while legacy arrows remain absent', () => {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer()
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = createSnapshot()
+    const snapshot = {
+      ...base,
+      nodes: [],
+      labels: [],
+      viewport: { ...base.viewport, zoom: 1 },
+      edges: [
+        {
+          ...base.edges[0],
+          sourcePoint: { x: -50, y: 0 },
+          targetPoint: { x: 50, y: 0 },
+          style: { ...base.edges[0].style, strokeWidth: 0 }
+        }
+      ]
+    }
+    renderer.render(snapshot)
+    expect(
+      context.commands.some(
+        (command) => command.type === 'stroke' || command.type === 'fill'
+      )
+    ).toBe(false)
+    const explicit = {
+      ...snapshot,
+      edges: [
+        {
+          ...snapshot.edges[0],
+          style: {
+            ...snapshot.edges[0].style,
+            startMarker: { shape: 'circle' as const, size: 20 }
+          }
+        }
+      ]
+    }
+    renderer.render(explicit)
+    expect(context.commands).toContainEqual({
+      type: 'arc',
+      x: 110,
+      y: 100,
+      radius: 10
+    })
+    expect(renderer.pick({ x: 110, y: 108 }, explicit)).toMatchObject({
+      type: 'edge',
+      edgeId: 'ab'
+    })
+    const hidden = {
+      ...explicit,
+      displayDetail: {
+        mode: 'off' as const,
+        nodeLabels: 'all' as const,
+        edgeLabels: 'all' as const,
+        arrows: false
+      }
+    }
+    expect(renderer.pick({ x: 110, y: 108 }, hidden).type).toBe('canvas')
+    renderer.destroy()
   })
   it('induces visible edges for node selection and only endpoints for explicit edge selection', () => {
     const base = createSnapshot(),

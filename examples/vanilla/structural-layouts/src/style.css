@@ -1,0 +1,53 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    14px system-ui,
+    sans-serif;
+  background: #f1f5f9;
+  color: #172033;
+}
+header {
+  padding: 16px 24px;
+  background: white;
+  border-bottom: 1px solid #cbd5e1;
+}
+h1 {
+  font-size: 20px;
+  margin: 0;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button {
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 5px;
+  background: #fff;
+  color: #172033;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+#graph {
+  height: 620px;
+  background: white;
+}
+output {
+  display: block;
+  padding: 10px 24px;
+}
+details {
+  padding: 10px 24px;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,5 @@
+import { resolveEdgeDash } from './edge-decorations.js'
+
 /** Safe declarative SVG: fixed attributes only, no XML, links, CSS or events. */
 export type GraphSvgPathCommand =
   | readonly ['M' | 'L', number, number]
@@ -11,6 +13,8 @@ export interface GraphSvgPaint {
   readonly strokeWidth?: number
   readonly opacity?: number
   readonly fillRule?: 'nonzero' | 'evenodd'
+  readonly strokeDash?: readonly number[]
+  readonly strokeDashOffset?: number
 }
 export type GraphSvgPrimitive = GraphSvgPaint &
   (
@@ -244,6 +248,13 @@ export class SvgWriter {
       if (p.strokeWidth < 0)
         throw new RangeError('SVG stroke must be nonnegative.')
       attributes += attr('stroke-width', p.strokeWidth)
+    }
+    if (p.strokeDash !== undefined || p.strokeDashOffset !== undefined) {
+      const dash = resolveEdgeDash(p)
+      if (dash.dash.length > 0)
+        attributes += ` stroke-dasharray="${dash.dash.map(svgNumber).join(' ')}"`
+      if (p.strokeDashOffset !== undefined)
+        attributes += attr('stroke-dashoffset', dash.offset)
     }
     if (p.opacity !== undefined) {
       if (p.opacity < 0 || p.opacity > 1)

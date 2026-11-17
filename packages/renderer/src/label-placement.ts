@@ -6,6 +6,7 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 import { nodeExtent } from './node-shapes.js'
+import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
 import {
   screenToWorld,
   worldToScreen,
@@ -124,11 +125,20 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     )
     .map((edge) => ({
       geometry: geometries.get(edge.key)!,
-      padding: Math.max(
-        edge.style.strokeWidth * 5,
-        edge.directed && edge.style.arrow.end ? edge.style.arrow.size : 0
-      )
+      padding: edge.style.strokeWidth * 5
     }))
+  const markerBoxes = snapshot.edges.flatMap((edge) =>
+    resolveEdgeMarkerGeometries(
+      edge,
+      geometries.get(edge.key)!,
+      snapshot.displayDetail?.arrows ?? true
+    ).map((marker) => ({
+      left: marker.bounds.minX,
+      right: marker.bounds.maxX,
+      top: marker.bounds.minY,
+      bottom: marker.bounds.maxY
+    }))
+  )
   const samples = new Map<EdgePathGeometry, readonly ScreenPoint[]>()
   const sampled = (geometry: EdgePathGeometry) => {
     let points = samples.get(geometry)
@@ -222,15 +232,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         : edgeCandidates(
             sampled(geometries.get(label.ownerKey)!),
             size,
-            gap +
-              padding +
-              Math.max(
-                edges.get(label.ownerKey)!.style.strokeWidth * 5,
-                edges.get(label.ownerKey)!.directed &&
-                  edges.get(label.ownerKey)!.style.arrow.end
-                  ? edges.get(label.ownerKey)!.style.arrow.size
-                  : 0
-              ),
+            gap + padding + edges.get(label.ownerKey)!.style.strokeWidth * 5,
             () => {
               if (!checkBudget()) return false
               checks++
@@ -249,7 +251,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       )
         continue
       let blocked = false
-      for (const group of [nodeBoxes.values(), occupied]) {
+      for (const group of [nodeBoxes.values(), markerBoxes, occupied]) {
         for (const box of group) {
           if (!checkBudget()) {
             blocked = true

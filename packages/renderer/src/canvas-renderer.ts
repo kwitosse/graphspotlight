@@ -21,6 +21,12 @@ import {
 } from './label-rendering.js'
 import { pickRenderLabel } from './label-picking.js'
 import {
+  resolveEdgeDash,
+  resolveEdgeMarkerGeometries,
+  edgeMarkerContains,
+  type EdgeMarkerGeometry
+} from './edge-decorations.js'
+import {
   type LabelPlacementOptions,
   type LabelPlacementReport
 } from './label-placement.js'
@@ -308,7 +314,8 @@ export class CanvasGraphRenderer<
             edge,
             geometries.get(edge.key),
             snapshot.displayDetail?.arrows ?? true,
-            visuals
+            visuals,
+            scene?.edgeMarkers.get(edge.key)
           )
         }
       })
@@ -772,16 +779,33 @@ export class CanvasGraphRenderer<
         if (
           !edge.style.visible ||
           edge.style.opacity <= 0 ||
-          (edge.style.strokeWidth <= 0 && !custom)
+          (edge.style.strokeWidth <= 0 &&
+            !custom &&
+            edge.style.startMarker === undefined &&
+            edge.style.endMarker === undefined)
         )
           continue
         const geometry = geometries.get(edge.key)
         if (geometry === undefined) continue
+        const markerHit =
+          !custom &&
+          (
+            scene?.edgeMarkers.get(edge.key) ??
+            resolveEdgeMarkerGeometries(
+              edge,
+              geometry,
+              snapshot.displayDetail?.arrows ?? true
+            )
+          ).some((marker) => edgeMarkerContains(marker, point))
         const next = custom
           ? this.visuals.hitEdge(custom, point)
             ? 0
             : Infinity
-          : distanceToEdgePath(point, geometry)
+          : markerHit
+            ? 0
+            : edge.style.strokeWidth > 0
+              ? distanceToEdgePath(point, geometry)
+              : Infinity
         if (
           next <= Math.max(6, edge.style.strokeWidth / 2) &&
           next <= distance
@@ -888,7 +912,8 @@ export class CanvasGraphRenderer<
     edge: RenderEdge<EdgeData>,
     geometry: EdgePathGeometry | undefined,
     arrows: boolean,
-    visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+    visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null,
+    resolvedMarkers?: readonly EdgeMarkerGeometry[]
   ): void {
     if (
       !edge.style.visible ||
@@ -904,49 +929,53 @@ export class CanvasGraphRenderer<
       return
     }
 
+    const markers =
+      resolvedMarkers ?? resolveEdgeMarkerGeometries(edge, geometry, arrows)
+    if (edge.style.strokeWidth <= 0 && markers.length === 0) return
+    const dash = resolveEdgeDash(edge.style)
+
     context.save()
     context.globalAlpha = edge.style.opacity
     context.strokeStyle = edge.style.stroke
-    context.lineWidth = edge.style.strokeWidth
     context.lineCap = 'round'
-    context.beginPath()
-    if (geometry.kind === 'loop') {
-      context.arc(
-        geometry.center.x,
-        geometry.center.y,
-        geometry.radius,
-        geometry.startAngle,
-        geometry.endAngle,
-        geometry.counterclockwise
-      )
-    } else {
-      context.moveTo(geometry.source.x, geometry.source.y)
-      if (geometry.kind === 'polyline') {
-        for (const point of geometry.points.slice(1))
-          context.lineTo(point.x, point.y)
-      } else if (geometry.kind === 'quadratic') {
-        context.quadraticCurveTo(
-          geometry.control.x,
-          geometry.control.y,
-          geometry.target.x,
-          geometry.target.y
+    if (edge.style.strokeWidth > 0) {
+      context.lineWidth = edge.style.strokeWidth
+      if (edge.style.strokeDash !== undefined)
+        context.setLineDash([...dash.dash])
+      if (edge.style.strokeDashOffset !== undefined)
+        context.lineDashOffset = dash.offset
+      context.beginPath()
+      if (geometry.kind === 'loop') {
+        context.arc(
+          geometry.center.x,
+          geometry.center.y,
+          geometry.radius,
+          geometry.startAngle,
+          geometry.endAngle,
+          geometry.counterclockwise
         )
       } else {
-        context.lineTo(geometry.target.x, geometry.target.y)
+        context.moveTo(geometry.source.x, geometry.source.y)
+        if (geometry.kind === 'polyline') {
+          for (const point of geometry.points.slice(1))
+            context.lineTo(point.x, point.y)
+        } else if (geometry.kind === 'quadratic') {
+          context.quadraticCurveTo(
+            geometry.control.x,
+            geometry.control.y,
+            geometry.target.x,
+            geometry.target.y
+          )
+        } else {
+          context.lineTo(geometry.target.x, geometry.target.y)
+        }
       }
-    }
 
-    context.stroke()
-
-    if (arrows && edge.directed && edge.style.arrow.end) {
-      this.drawArrowhead(
-        context,
-        geometry.arrowFrom,
-        geometry.target,
-        edge.style.arrow.size,
-        edge.style.stroke
-      )
+      context.stroke()
     }
+    if (edge.style.strokeDash !== undefined) context.setLineDash([])
+    context.fillStyle = edge.style.stroke
+    for (const marker of markers) this.drawMarker(context, marker)
 
     context.restore()
   }
@@ -1044,33 +1073,31 @@ export class CanvasGraphRenderer<
     context.restore()
   }
 
-  private drawArrowhead(
+  private drawMarker(
     context: CanvasRenderingContext2D,
-    source: ScreenPoint,
-    target: ScreenPoint,
-    size: number,
-    fill: string
+    marker: EdgeMarkerGeometry
   ): void {
-    if (size <= 0) {
-      return
-    }
-
-    const angle = Math.atan2(target.y - source.y, target.x - source.x)
-    const left = angle - Math.PI / 7
-    const right = angle + Math.PI / 7
-
     context.beginPath()
-    context.moveTo(target.x, target.y)
-    context.lineTo(
-      target.x - Math.cos(left) * size,
-      target.y - Math.sin(left) * size
-    )
-    context.lineTo(
-      target.x - Math.cos(right) * size,
-      target.y - Math.sin(right) * size
-    )
-    context.closePath()
-    context.fillStyle = fill
+    if (marker.kind === 'circle')
+      context.arc(
+        marker.center.x,
+        marker.center.y,
+        marker.radius,
+        0,
+        Math.PI * 2
+      )
+    else if (marker.kind === 'segment') {
+      context.lineWidth = marker.strokeWidth
+      context.moveTo(marker.source.x, marker.source.y)
+      context.lineTo(marker.target.x, marker.target.y)
+      context.stroke()
+      return
+    } else {
+      context.moveTo(marker.points[0].x, marker.points[0].y)
+      for (const point of marker.points.slice(1))
+        context.lineTo(point.x, point.y)
+      context.closePath()
+    }
     context.fill()
   }
 

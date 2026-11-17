@@ -194,6 +194,10 @@ export interface ResolvedNodeStyle {
 }
 
 export interface ResolvedEdgeStyle {
+  readonly strokeDash?: readonly number[]
+  readonly strokeDashOffset?: number
+  readonly startMarker?: ResolvedEdgeMarkerStyle
+  readonly endMarker?: ResolvedEdgeMarkerStyle
   /** Resolved alias for curved; legacy snapshots may omit it. */
   readonly shape?: BuiltInEdgeShape
   readonly stroke: string
@@ -206,6 +210,13 @@ export interface ResolvedEdgeStyle {
 
 export interface RenderArrowStyle {
   readonly end: boolean
+  readonly size: number
+}
+
+export type EdgeMarkerShape = 'none' | 'triangle' | 'circle' | 'diamond' | 'bar'
+export interface ResolvedEdgeMarkerStyle {
+  readonly shape: EdgeMarkerShape
+  /** CSS pixels, independent of viewport zoom/DPR; new markers are <=4096. */
   readonly size: number
 }
 

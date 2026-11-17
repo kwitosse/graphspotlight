@@ -10,6 +10,10 @@ import type {
   ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
+import {
+  resolveEdgeDash,
+  resolveEdgeMarkerGeometries
+} from './edge-decorations.js'
 import type { CanvasLayerRuntime } from './layers.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
 import { traceNodeShape } from './node-shapes.js'
@@ -203,47 +207,63 @@ export function paintSvgSnapshot<N, E>(input: {
       continue
     }
     const path = new SvgPathBuilder()
+    const markers = resolveEdgeMarkerGeometries(
+      edge,
+      geometry,
+      snapshot.displayDetail?.arrows ?? true
+    )
+    if (edge.style.strokeWidth <= 0 && markers.length === 0) continue
     traceEdge(path, geometry)
     writer.append(
       `<g opacity="${num(edge.style.opacity)}" stroke-linecap="round">`
     )
-    writer.primitives([
-      {
-        type: 'path',
-        commands: path.commands,
-        fill: 'none',
-        stroke: edge.style.stroke,
-        strokeWidth: edge.style.strokeWidth
-      }
-    ])
-    if (
-      (snapshot.displayDetail?.arrows ?? true) &&
-      edge.directed &&
-      edge.style.arrow.end &&
-      edge.style.arrow.size > 0
-    ) {
-      const angle = Math.atan2(
-          geometry.target.y - geometry.arrowFrom.y,
-          geometry.target.x - geometry.arrowFrom.x
-        ),
-        size = edge.style.arrow.size
+    if (edge.style.strokeWidth > 0)
       writer.primitives([
         {
-          type: 'polygon',
-          points: [
-            [geometry.target.x, geometry.target.y],
-            [
-              geometry.target.x - Math.cos(angle - Math.PI / 7) * size,
-              geometry.target.y - Math.sin(angle - Math.PI / 7) * size
-            ],
-            [
-              geometry.target.x - Math.cos(angle + Math.PI / 7) * size,
-              geometry.target.y - Math.sin(angle + Math.PI / 7) * size
-            ]
-          ],
-          fill: edge.style.stroke
+          type: 'path',
+          commands: path.commands,
+          fill: 'none',
+          stroke: edge.style.stroke,
+          strokeWidth: edge.style.strokeWidth,
+          ...(edge.style.strokeDash === undefined
+            ? {}
+            : { strokeDash: resolveEdgeDash(edge.style).dash }),
+          ...(edge.style.strokeDashOffset === undefined
+            ? {}
+            : { strokeDashOffset: resolveEdgeDash(edge.style).offset })
         }
       ])
+    for (const marker of markers) {
+      if (marker.kind === 'circle')
+        writer.primitives([
+          {
+            type: 'circle',
+            cx: marker.center.x,
+            cy: marker.center.y,
+            r: marker.radius,
+            fill: edge.style.stroke
+          }
+        ])
+      else if (marker.kind === 'polygon')
+        writer.primitives([
+          {
+            type: 'polygon',
+            points: marker.points.map((point) => [point.x, point.y] as const),
+            fill: edge.style.stroke
+          }
+        ])
+      else
+        writer.primitives([
+          {
+            type: 'line',
+            x1: marker.source.x,
+            y1: marker.source.y,
+            x2: marker.target.x,
+            y2: marker.target.y,
+            stroke: edge.style.stroke,
+            strokeWidth: marker.strokeWidth
+          }
+        ])
     }
     writer.append('</g>', 0)
   }

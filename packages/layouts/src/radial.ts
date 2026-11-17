@@ -1,0 +1,406 @@
+import type { GraphId, GraphNode } from '@graphora/core'
+import type {
+  GraphLayout,
+  LayoutInput,
+  LayoutResult,
+  LayoutRunContext
+} from './types.js'
+import {
+  STRUCTURAL_CLEARANCE,
+  compareKeys,
+  finishStructural,
+  normalizeStructuralOptions,
+  prepareStructuralGraph,
+  structuralGap,
+  structuralPoint,
+  type StructuralGraph,
+  type StructuralLayoutOptions,
+  type StructuralOptions
+} from './structural.js'
+
+export type RadialTraversal = 'undirected' | 'outgoing' | 'incoming'
+export interface RadialLayoutOptions extends StructuralLayoutOptions {
+  readonly rootId?: GraphId
+  readonly traversal?: RadialTraversal
+  readonly ringGap?: number
+  readonly startAngle?: number
+  /** Same mathematical angle convention as CircularLayout. */
+  readonly direction?: 'clockwise' | 'counterclockwise'
+}
+export interface ConcentricLayoutOptions<
+  N = unknown,
+  E = unknown
+> extends StructuralLayoutOptions {
+  /** Application-owned pure callback; exact equal values share one ring. */
+  readonly metric?: (node: GraphNode<N>, snapshot: LayoutInput<N, E>) => number
+  readonly order?: 'ascending' | 'descending'
+  readonly ringGap?: number
+  readonly startAngle?: number
+  readonly direction?: 'clockwise' | 'counterclockwise'
+}
+export interface RadialRingDiagnostic {
+  /** BFS distance only for reachable radial rings; never a metric ring index. */
+  readonly distance: number | null
+  readonly level: number
+  readonly metric: number | null
+  readonly radius: number
+  readonly nodeKeys: readonly string[]
+  readonly unreachable: boolean
+}
+export interface RadialComponentDiagnostic {
+  readonly nodeKeys: readonly string[]
+  readonly rootId: GraphId | null
+  readonly rootKey: string | null
+  readonly center: { readonly x: number; readonly y: number }
+  readonly rings: readonly RadialRingDiagnostic[]
+}
+export interface RadialLayoutDiagnostics {
+  readonly components: readonly RadialComponentDiagnostic[]
+  readonly fixedNodeKeys: readonly string[]
+  readonly pointNodeKeys: readonly string[]
+  readonly unreachableNodeKeys: readonly string[]
+}
+interface RingOptions {
+  readonly common: StructuralOptions
+  readonly ringGap: number
+  readonly startAngle: number
+  readonly direction: 'clockwise' | 'counterclockwise'
+}
+interface Ring {
+  level: number
+  metric: number | null
+  keys: readonly string[]
+  unreachable: boolean
+}
+function normalizeRings(
+  options: StructuralLayoutOptions &
+    Pick<RadialLayoutOptions, 'ringGap' | 'startAngle' | 'direction'>
+): RingOptions {
+  const start = options.startAngle ?? 0,
+    direction = options.direction ?? 'counterclockwise'
+  if (
+    !Number.isFinite(start) ||
+    !['clockwise', 'counterclockwise'].includes(direction)
+  )
+    throw new TypeError(
+      'Radial angle must be finite and direction must be clockwise or counterclockwise.'
+    )
+  const tau = Math.PI * 2
+  return Object.freeze({
+    common: normalizeStructuralOptions(options),
+    ringGap: structuralGap(options.ringGap ?? 48, 'Ring gap'),
+    startAngle: ((start % tau) + tau) % tau,
+    direction
+  })
+}
+function placeRings<N, E>(
+  graph: StructuralGraph<N, E>,
+  rings: readonly Ring[],
+  options: RingOptions,
+  positions: Map<string, { x: number; y: number }>
+): readonly RadialRingDiagnostic[] {
+  let previousRadius = 0,
+    previousBody = 0
+  return Object.freeze(
+    rings.map((ring, index) => {
+      let maxBody = 0
+      for (const key of ring.keys)
+        maxBody = Math.max(maxBody, graph.byKey.get(key)!.radius)
+      const circumference =
+        ring.keys.length > 1
+          ? (2 * maxBody + options.common.nodeGap + STRUCTURAL_CLEARANCE) /
+            (2 * Math.sin(Math.PI / ring.keys.length))
+          : 0
+      const radius =
+        index === 0
+          ? circumference
+          : Math.max(
+              circumference,
+              previousRadius +
+                previousBody +
+                maxBody +
+                options.ringGap +
+                STRUCTURAL_CLEARANCE
+            )
+      if (!Number.isFinite(radius) || radius > 1_000_000_000)
+        throw new RangeError(
+          'Radial ring radius exceeds representable geometry.'
+        )
+      const multiplier = options.direction === 'clockwise' ? -1 : 1
+      ring.keys.forEach((key, i) => {
+        const angle =
+          options.startAngle + (multiplier * 2 * Math.PI * i) / ring.keys.length
+        positions.set(
+          key,
+          structuralPoint(
+            options.common.origin.x + Math.cos(angle) * radius,
+            options.common.origin.y + Math.sin(angle) * radius
+          )
+        )
+      })
+      previousRadius = radius
+      previousBody = maxBody
+      return Object.freeze({
+        level: ring.level,
+        distance: ring.metric === null && !ring.unreachable ? ring.level : null,
+        metric: ring.metric,
+        radius,
+        nodeKeys: Object.freeze([...ring.keys]),
+        unreachable: ring.unreachable
+      })
+    })
+  )
+}
+function rootKey<N, E>(
+  graph: StructuralGraph<N, E>,
+  component: readonly string[],
+  traversal: RadialTraversal
+): string {
+  if (traversal === 'undirected') return component[0]
+  const parents = traversal === 'outgoing' ? graph.incoming : graph.outgoing
+  return (
+    component.find((key) =>
+      parents.get(key)!.every((arc) => arc.nodeKey === key)
+    ) ?? component[0]
+  )
+}
+
+/** BFS rings with measured-body clearance and deterministic weak-component packing. */
+export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
+  N,
+  E
+> {
+  readonly name = 'radial'
+  readonly capabilities = Object.freeze({
+    nodeGeometry: 'optional' as const,
+    edgeRoutes: false,
+    labelPlacements: false
+  })
+  private readonly rings: RingOptions
+  private readonly rootId: GraphId | undefined
+  private readonly traversal: RadialTraversal
+  private diagnostics: RadialLayoutDiagnostics | null = null
+  constructor(options: RadialLayoutOptions = {}) {
+    this.rings = normalizeRings(options)
+    this.rootId = options.rootId
+    this.traversal = options.traversal ?? 'undirected'
+    if (
+      !['undirected', 'outgoing', 'incoming'].includes(this.traversal) ||
+      (this.rootId !== undefined &&
+        ((typeof this.rootId !== 'string' && typeof this.rootId !== 'number') ||
+          (typeof this.rootId === 'number' && !Number.isFinite(this.rootId))))
+    )
+      throw new TypeError('Invalid radial root or traversal.')
+  }
+  getDiagnostics(): RadialLayoutDiagnostics | null {
+    return this.diagnostics
+  }
+  run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext): LayoutResult {
+    this.diagnostics = null
+    const graph = prepareStructuralGraph(snapshot, context, this.rings.common)
+    const focused =
+      this.rootId === undefined
+        ? undefined
+        : graph.nodes.find(
+            (node) => String(node.source.id) === String(this.rootId)
+          )?.source.key
+    if (this.rootId !== undefined && focused === undefined)
+      throw new Error('Radial root ID is not in the active graph.')
+    const components = [...graph.components].sort(
+      (a, b) =>
+        (focused !== undefined
+          ? (a.includes(focused) ? -1 : 0) - (b.includes(focused) ? -1 : 0)
+          : 0) || compareKeys(a[0], b[0])
+    )
+    const positions = new Map<string, { x: number; y: number }>(),
+      records: Array<Omit<RadialComponentDiagnostic, 'center'>> = [],
+      unreachable: string[] = []
+    for (const component of components) {
+      const root =
+        focused !== undefined && component.includes(focused)
+          ? focused
+          : rootKey(graph, component, this.traversal)
+      const distance = new Map([[root, 0]]),
+        queue = [root]
+      for (let index = 0; index < queue.length; index++) {
+        const key = queue[index],
+          neighbors =
+            this.traversal === 'undirected'
+              ? graph.weak.get(key)!
+              : (this.traversal === 'outgoing'
+                  ? graph.outgoing
+                  : graph.incoming
+                )
+                  .get(key)!
+                  .map((arc) => arc.nodeKey)
+        for (const neighbor of neighbors)
+          if (!distance.has(neighbor)) {
+            distance.set(neighbor, distance.get(key)! + 1)
+            queue.push(neighbor)
+          }
+      }
+      const grouped = new Map<number, string[]>()
+      for (const key of component) {
+        const level = distance.get(key)
+        if (level === undefined) continue
+        const ring = grouped.get(level) ?? []
+        ring.push(key)
+        grouped.set(level, ring)
+      }
+      const ringList: Ring[] = [...grouped]
+        .sort(([a], [b]) => a - b)
+        .map(([level, keys]) => ({
+          level,
+          keys,
+          metric: null,
+          unreachable: false
+        }))
+      const missing = component.filter((key) => !distance.has(key))
+      if (missing.length) {
+        unreachable.push(...missing)
+        ringList.push({
+          level: ringList.length,
+          keys: missing,
+          metric: null,
+          unreachable: true
+        })
+      }
+      records.push(
+        Object.freeze({
+          nodeKeys: Object.freeze([...component]),
+          rootKey: root,
+          rootId: graph.byKey.get(root)!.source.id,
+          rings: placeRings(graph, ringList, this.rings, positions)
+        })
+      )
+    }
+    const finished = finishStructural(
+      graph,
+      positions,
+      records[0]?.rootKey ?? undefined
+    )
+    this.diagnostics = Object.freeze({
+      components: Object.freeze(
+        records.map((record) => {
+          const delta = finished.translations.get(record.nodeKeys[0])!
+          return Object.freeze({
+            ...record,
+            center: structuralPoint(
+              this.rings.common.origin.x + delta.x,
+              this.rings.common.origin.y + delta.y
+            )
+          })
+        })
+      ),
+      fixedNodeKeys: finished.fixedNodeKeys,
+      pointNodeKeys: graph.pointNodeKeys,
+      unreachableNodeKeys: Object.freeze(unreachable.sort(compareKeys))
+    })
+    return finished.result
+  }
+}
+
+/** Equal metric values form concentric rings; no graph-distance interpretation. */
+export class ConcentricLayout<N = unknown, E = unknown> implements GraphLayout<
+  N,
+  E
+> {
+  readonly name = 'concentric'
+  readonly capabilities = Object.freeze({
+    nodeGeometry: 'optional' as const,
+    edgeRoutes: false,
+    labelPlacements: false
+  })
+  private readonly rings: RingOptions
+  private readonly metric: ConcentricLayoutOptions<N, E>['metric']
+  private readonly order: 'ascending' | 'descending'
+  private diagnostics: RadialLayoutDiagnostics | null = null
+  constructor(options: ConcentricLayoutOptions<N, E> = {}) {
+    this.rings = normalizeRings(options)
+    this.metric = options.metric
+    this.order = options.order ?? 'descending'
+    if (
+      (this.metric !== undefined && typeof this.metric !== 'function') ||
+      !['ascending', 'descending'].includes(this.order)
+    )
+      throw new TypeError(
+        'Concentric metric must be a pure function and order ascending or descending.'
+      )
+  }
+  getDiagnostics(): RadialLayoutDiagnostics | null {
+    return this.diagnostics
+  }
+  run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext): LayoutResult {
+    this.diagnostics = null
+    const graph = prepareStructuralGraph(snapshot, context, this.rings.common),
+      metrics = new Map<string, number>()
+    for (const node of graph.nodes) {
+      const metric = this.metric
+        ? this.metric(node.source, snapshot)
+        : graph.weak.get(node.source.key)!.length
+      if (!Number.isFinite(metric))
+        throw new TypeError('Concentric metric values must be finite.')
+      metrics.set(node.source.key, metric)
+    }
+    const positions = new Map<string, { x: number; y: number }>(),
+      records: Array<Omit<RadialComponentDiagnostic, 'center'>> = []
+    for (const component of graph.components) {
+      const groups = new Map<number, string[]>()
+      for (const key of component) {
+        const metric = metrics.get(key)!,
+          ring = groups.get(metric) ?? []
+        ring.push(key)
+        groups.set(metric, ring)
+      }
+      const rings = [...groups]
+        .sort(([a], [b]) => (this.order === 'descending' ? b - a : a - b))
+        .map(([metric, keys], level) => ({
+          level,
+          metric,
+          keys,
+          unreachable: false
+        }))
+      records.push(
+        Object.freeze({
+          nodeKeys: Object.freeze([...component]),
+          rootKey: null,
+          rootId: null,
+          rings: placeRings(graph, rings, this.rings, positions)
+        })
+      )
+    }
+    const finished = finishStructural(
+      graph,
+      positions,
+      graph.components[0]?.[0]
+    )
+    this.diagnostics = Object.freeze({
+      components: Object.freeze(
+        records.map((record) => {
+          const delta = finished.translations.get(record.nodeKeys[0])!
+          return Object.freeze({
+            ...record,
+            center: structuralPoint(
+              this.rings.common.origin.x + delta.x,
+              this.rings.common.origin.y + delta.y
+            )
+          })
+        })
+      ),
+      fixedNodeKeys: finished.fixedNodeKeys,
+      pointNodeKeys: graph.pointNodeKeys,
+      unreachableNodeKeys: Object.freeze([])
+    })
+    return finished.result
+  }
+}
+export function createRadialLayout<N = unknown, E = unknown>(
+  options: RadialLayoutOptions = {}
+): RadialLayout<N, E> {
+  return new RadialLayout<N, E>(options)
+}
+export function createConcentricLayout<N = unknown, E = unknown>(
+  options: ConcentricLayoutOptions<N, E> = {}
+): ConcentricLayout<N, E> {
+  return new ConcentricLayout<N, E>(options)
+}

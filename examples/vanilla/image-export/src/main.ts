@@ -145,6 +145,52 @@ async function main(): Promise<void> {
   )
 
   container.dataset.ready = 'true'
+  const edgeStyleButton = requiredElement<HTMLButtonElement>('#edge-style')
+  const edgeStyleStatus =
+    requiredElement<HTMLOutputElement>('#edge-style-status')
+  edgeStyleStatus.dataset.sourceVersion = String(engine.snapshot().version)
+  edgeStyleButton.addEventListener('click', () => {
+    const active = edgeStyleButton.getAttribute('aria-pressed') !== 'true'
+    engine.setStyleRules(
+      active
+        ? {
+            edges: [
+              {
+                id: 'relationships',
+                appearance: {
+                  edge: {
+                    strokeDash: [18, 14],
+                    strokeDashOffset: 3,
+                    startMarker: { shape: 'circle', size: 12 },
+                    endMarker: { shape: 'diamond', size: 18 }
+                  }
+                }
+              }
+            ]
+          }
+        : {}
+    )
+    edgeStyleButton.setAttribute('aria-pressed', String(active))
+    edgeStyleStatus.value = active
+      ? 'Circle starts, diamond ends. Click a dash gap to inspect its relationship.'
+      : 'Solid relationships restored.'
+    edgeStyleStatus.dataset.sourceVersion = String(engine.snapshot().version)
+  })
+  container.addEventListener('click', (event) => {
+    const box = container.getBoundingClientRect()
+    const picked = engine.pick({
+      x: event.clientX - box.left,
+      y: event.clientY - box.top
+    })
+    edgeStyleStatus.value =
+      picked?.type === 'edge'
+        ? `Relationship ${picked.edgeId}`
+        : picked?.type === 'node'
+          ? `Node ${picked.nodeId}`
+          : 'No relationship at this point'
+    edgeStyleStatus.dataset.edgeId =
+      picked?.type === 'edge' ? String(picked.edgeId) : ''
+  })
 
   function exportImage(options: GraphImageExportOptions = {}): void {
     const image = renderer.exportImage({ type: 'image/png', ...options })

@@ -18,14 +18,20 @@ import {
 
 import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
 
+import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
+
 export const GRAPHORA_STYLE_ATTRIBUTE = 'graphora:style'
 
 export type NodeStyleInput = Partial<ResolvedNodeStyle>
 
 export interface EdgeStyleInput extends Partial<
-  Omit<ResolvedEdgeStyle, 'arrow'>
+  Omit<ResolvedEdgeStyle, 'arrow' | 'startMarker' | 'endMarker'>
 > {
   readonly arrow?: Partial<RenderArrowStyle>
+  readonly startMarker?: Partial<
+    import('./contract.js').ResolvedEdgeMarkerStyle
+  >
+  readonly endMarker?: Partial<import('./contract.js').ResolvedEdgeMarkerStyle>
 }
 
 export type LabelStyleInput = Partial<ResolvedLabelStyle>
@@ -347,8 +353,40 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
   base: TBase,
   input?: EdgeStyleInput
 ): TBase & EdgeStyleInput {
+  const dash =
+    input?.strokeDash === undefined ? base.strokeDash : input.strokeDash
+  const offset =
+    input?.strokeDashOffset === undefined
+      ? base.strokeDashOffset
+      : input.strokeDashOffset
   return {
     ...base,
+    ...(dash === undefined
+      ? {}
+      : {
+          strokeDash: normalizeStrokeDash(dash)
+        }),
+    ...(offset === undefined
+      ? {}
+      : {
+          strokeDashOffset: finiteDashOffset(offset)
+        }),
+    ...(input?.startMarker === undefined && base.startMarker === undefined
+      ? {}
+      : {
+          startMarker: normalizeEdgeMarker(
+            input?.startMarker === undefined ? {} : input.startMarker,
+            base.startMarker
+          )
+        }),
+    ...(input?.endMarker === undefined && base.endMarker === undefined
+      ? {}
+      : {
+          endMarker: normalizeEdgeMarker(
+            input?.endMarker === undefined ? {} : input.endMarker,
+            base.endMarker
+          )
+        }),
     ...stringProp(input, 'stroke'),
     ...numberProp(input, 'strokeWidth'),
     ...numberProp(input, 'opacity'),
@@ -383,6 +421,12 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
       : {}),
     ...booleanProp(input, 'visible')
   }
+}
+
+function finiteDashOffset(value: number): number {
+  if (!Number.isFinite(value))
+    throw new RangeError('strokeDashOffset must be finite.')
+  return value
 }
 
 function nodeStyleFromAttributes(

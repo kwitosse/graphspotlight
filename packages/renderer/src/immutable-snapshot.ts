@@ -1,6 +1,7 @@
 import type { RenderSnapshot, ResolvedEdgeStyle } from './contract.js'
 import type { WorldPoint } from './viewport.js'
 import { mergeInteractionRenderState } from './styles.js'
+import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
 const prepared = new WeakSet<object>()
 
@@ -59,8 +60,7 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
             Object.isFrozen(edge) &&
             Object.isFrozen(edge.sourcePoint) &&
             Object.isFrozen(edge.targetPoint) &&
-            Object.isFrozen(edge.style) &&
-            Object.isFrozen(edge.style.arrow) &&
+            edgeStyleFrozen(edge.style) &&
             (edge.route === undefined ||
               (Object.isFrozen(edge.route) &&
                 edge.route.every(Object.isFrozen)))
@@ -144,7 +144,29 @@ function point(value: WorldPoint): WorldPoint {
 }
 
 function edgeStyle(style: ResolvedEdgeStyle): ResolvedEdgeStyle {
-  return Object.isFrozen(style) && Object.isFrozen(style.arrow)
+  return edgeStyleFrozen(style)
     ? style
-    : Object.freeze({ ...style, arrow: Object.freeze({ ...style.arrow }) })
+    : Object.freeze({
+        ...style,
+        arrow: Object.freeze({ ...style.arrow }),
+        ...(style.strokeDash === undefined
+          ? {}
+          : { strokeDash: normalizeStrokeDash(style.strokeDash) }),
+        ...(style.startMarker === undefined
+          ? {}
+          : { startMarker: normalizeEdgeMarker(style.startMarker) }),
+        ...(style.endMarker === undefined
+          ? {}
+          : { endMarker: normalizeEdgeMarker(style.endMarker) })
+      })
+}
+
+function edgeStyleFrozen(style: ResolvedEdgeStyle): boolean {
+  return (
+    Object.isFrozen(style) &&
+    Object.isFrozen(style.arrow) &&
+    (style.strokeDash === undefined || Object.isFrozen(style.strokeDash)) &&
+    (style.startMarker === undefined || Object.isFrozen(style.startMarker)) &&
+    (style.endMarker === undefined || Object.isFrozen(style.endMarker))
+  )
 }

@@ -1,0 +1,435 @@
+import type {
+  EdgeMarkerShape,
+  RenderEdge,
+  ResolvedEdgeMarkerStyle,
+  ResolvedEdgeStyle
+} from './contract.js'
+import type { EdgePathGeometry } from './edge-geometry.js'
+import type { ScreenPoint } from './viewport.js'
+
+export const MAX_EDGE_MARKER_SIZE = 4096
+export const MAX_STROKE_DASH_ENTRIES = 32
+export const MIN_STROKE_DASH_CYCLE = 0.5
+const validDashes = new WeakSet<object>()
+const EMPTY_DASH: readonly number[] = Object.freeze([])
+validDashes.add(EMPTY_DASH)
+
+/** Defensive numeric dash validation, shared by themes/rules/attributes/SVG. */
+export function normalizeStrokeDash(
+  input: readonly number[]
+): readonly number[] {
+  if (validDashes.has(input)) return input
+  if (!Array.isArray(input) || input.length > MAX_STROKE_DASH_ENTRIES)
+    throw new RangeError('strokeDash must contain at most 32 numeric entries.')
+  let sum = 0
+  const copy: number[] = []
+  for (let index = 0; index < input.length; index++) {
+    const value = input[index]
+    if (!Number.isFinite(value) || value < 0)
+      throw new RangeError('strokeDash entries must be finite and nonnegative.')
+    sum += value
+    copy.push(value)
+  }
+  const cycle = sum * (copy.length % 2 === 0 ? 1 : 2)
+  if (
+    copy.length > 0 &&
+    (!Number.isFinite(cycle) || cycle < MIN_STROKE_DASH_CYCLE)
+  )
+    throw new RangeError(
+      'strokeDash repetition cycle must be finite and at least 0.5 CSS pixels.'
+    )
+  const result = Object.freeze(copy)
+  validDashes.add(result)
+  return result
+}
+
+export function normalizeEdgeMarker(
+  input: Partial<ResolvedEdgeMarkerStyle>,
+  base?: Partial<ResolvedEdgeMarkerStyle>
+): ResolvedEdgeMarkerStyle {
+  for (const value of [base, input]) {
+    if (value === undefined) continue
+    if (
+      value === null ||
+      typeof value !== 'object' ||
+      Array.isArray(value) ||
+      Object.keys(value).some((key) => key !== 'shape' && key !== 'size')
+    )
+      throw new TypeError(
+        'Edge marker configuration requires shape/size fields.'
+      )
+    if (
+      (value.shape !== undefined &&
+        !['none', 'triangle', 'circle', 'diamond', 'bar'].includes(
+          value.shape
+        )) ||
+      (value.size !== undefined &&
+        (!Number.isFinite(value.size) ||
+          value.size < 0 ||
+          value.size > MAX_EDGE_MARKER_SIZE))
+    )
+      throw new RangeError(
+        'Edge markers require a supported shape and size in [0,4096].'
+      )
+  }
+  const shape = input.shape ?? base?.shape ?? 'triangle'
+  const size = input.size ?? base?.size ?? 8
+  if (
+    !['none', 'triangle', 'circle', 'diamond', 'bar'].includes(shape) ||
+    !Number.isFinite(size) ||
+    size < 0 ||
+    size > MAX_EDGE_MARKER_SIZE
+  )
+    throw new RangeError(
+      'Edge markers require a supported shape and size in [0,4096].'
+    )
+  return Object.freeze({ shape, size })
+}
+
+export function resolveEdgeDash(
+  style: Pick<ResolvedEdgeStyle, 'strokeDash' | 'strokeDashOffset'>
+): {
+  readonly dash: readonly number[]
+  readonly offset: number
+} {
+  const dash =
+    style.strokeDash === undefined
+      ? EMPTY_DASH
+      : normalizeStrokeDash(style.strokeDash)
+  const offset = style.strokeDashOffset ?? 0
+  if (!Number.isFinite(offset))
+    throw new RangeError('strokeDashOffset must be finite.')
+  const cycle =
+    dash.reduce((sum, value) => sum + value, 0) *
+    (dash.length % 2 === 0 ? 1 : 2)
+  const remainder = cycle === 0 ? 0 : offset % cycle
+  return { dash, offset: remainder < 0 ? remainder + cycle : remainder }
+}
+
+export interface EdgeMarkerBounds {
+  readonly minX: number
+  readonly minY: number
+  readonly maxX: number
+  readonly maxY: number
+}
+export interface EdgeMarkerBase {
+  readonly endpoint: 'start' | 'end'
+  readonly shape: Exclude<EdgeMarkerShape, 'none'>
+  readonly tip: ScreenPoint
+  readonly bounds: EdgeMarkerBounds
+}
+export type EdgeMarkerPrimitive =
+  | { readonly kind: 'polygon'; readonly points: readonly ScreenPoint[] }
+  | {
+      readonly kind: 'circle'
+      readonly center: ScreenPoint
+      readonly radius: number
+    }
+  | {
+      readonly kind: 'segment'
+      readonly source: ScreenPoint
+      readonly target: ScreenPoint
+      readonly strokeWidth: number
+    }
+export type EdgeMarkerGeometry = EdgeMarkerBase & EdgeMarkerPrimitive
+const EMPTY_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
+
+/** At most two finite endpoint primitives from the same clipped path as drawing. */
+export function resolveEdgeMarkerGeometries(
+  edge: RenderEdge,
+  geometry: EdgePathGeometry,
+  arrows = true
+): readonly EdgeMarkerGeometry[] {
+  if (!arrows || !edge.style.visible || edge.style.opacity <= 0)
+    return EMPTY_MARKERS
+  if (
+    edge.style.startMarker === undefined &&
+    edge.style.endMarker === undefined &&
+    (edge.style.strokeWidth <= 0 ||
+      !edge.directed ||
+      !edge.style.arrow.end ||
+      edge.style.arrow.size === 0)
+  )
+    return EMPTY_MARKERS
+  const result: EdgeMarkerGeometry[] = []
+  const definitions: {
+    endpoint: 'start' | 'end'
+    marker: ResolvedEdgeMarkerStyle
+    legacy: boolean
+  }[] = []
+  if (edge.style.startMarker !== undefined)
+    definitions.push({
+      endpoint: 'start',
+      marker: normalizeEdgeMarker(edge.style.startMarker),
+      legacy: false
+    })
+  if (edge.style.endMarker !== undefined)
+    definitions.push({
+      endpoint: 'end',
+      marker: normalizeEdgeMarker(edge.style.endMarker),
+      legacy: false
+    })
+  else if (
+    edge.style.strokeWidth > 0 &&
+    edge.directed &&
+    edge.style.arrow.end
+  ) {
+    const size = edge.style.arrow.size
+    if (!Number.isFinite(size) || size < 0)
+      throw new RangeError('Legacy arrow size must be finite and nonnegative.')
+    definitions.push({
+      endpoint: 'end',
+      marker: { shape: 'triangle', size },
+      legacy: true
+    })
+  }
+  for (const { endpoint, marker, legacy } of definitions) {
+    if (marker.shape === 'none' || marker.size === 0) continue
+    const frame = endpointFrame(geometry, endpoint, legacy)
+    if (!frame) continue
+    const { tip, direction } = frame
+    const size = marker.size
+    const behind = (length: number, side = 0): ScreenPoint => ({
+      x: tip.x - direction.x * length - direction.y * side,
+      y: tip.y - direction.y * length + direction.x * side
+    })
+    let value: Omit<EdgeMarkerBase, 'bounds'> & EdgeMarkerPrimitive
+    const common = {
+      endpoint,
+      shape: marker.shape,
+      tip: Object.freeze({ ...tip })
+    }
+    if (marker.shape === 'circle') {
+      value = {
+        ...common,
+        kind: 'circle',
+        center: Object.freeze(behind(size / 2)),
+        radius: size / 2
+      }
+    } else if (marker.shape === 'bar') {
+      value = {
+        ...common,
+        kind: 'segment',
+        source: Object.freeze(behind(0, size / 2)),
+        target: Object.freeze(behind(0, -size / 2)),
+        strokeWidth: Math.max(1, edge.style.strokeWidth)
+      }
+    } else {
+      const angle = Math.atan2(direction.y, direction.x)
+      const points =
+        marker.shape === 'triangle'
+          ? [
+              tip,
+              {
+                x: tip.x - Math.cos(angle - Math.PI / 7) * size,
+                y: tip.y - Math.sin(angle - Math.PI / 7) * size
+              },
+              {
+                x: tip.x - Math.cos(angle + Math.PI / 7) * size,
+                y: tip.y - Math.sin(angle + Math.PI / 7) * size
+              }
+            ]
+          : [
+              tip,
+              behind(size / 2, size / 2),
+              behind(size),
+              behind(size / 2, -size / 2)
+            ]
+      value = {
+        ...common,
+        kind: 'polygon',
+        points: Object.freeze(
+          points.map((point) => Object.freeze({ ...point }))
+        )
+      }
+    }
+    const bounds = markerBounds(value)
+    result.push(
+      Object.freeze({
+        ...value,
+        bounds: Object.freeze(bounds)
+      }) as EdgeMarkerGeometry
+    )
+  }
+  return Object.freeze(result)
+}
+
+function endpointFrame(
+  geometry: EdgePathGeometry,
+  endpoint: 'start' | 'end',
+  legacy: boolean
+): { tip: ScreenPoint; direction: ScreenPoint } | null {
+  if (geometry.kind === 'loop') {
+    const angle = endpoint === 'start' ? geometry.startAngle : geometry.endAngle
+    const tip =
+      endpoint === 'end'
+        ? geometry.target
+        : {
+            x: geometry.center.x + Math.cos(angle) * geometry.radius,
+            y: geometry.center.y + Math.sin(angle) * geometry.radius
+          }
+    if (
+      ![tip.x, tip.y, geometry.radius, angle].every(Number.isFinite) ||
+      geometry.radius <= 0
+    )
+      return null
+    if (legacy) {
+      const direction = unitDirection(geometry.arrowFrom, tip)
+      return direction ? { tip, direction } : null
+    }
+    const sign =
+      (geometry.counterclockwise ? -1 : 1) * (endpoint === 'start' ? -1 : 1)
+    return {
+      tip,
+      direction: { x: -Math.sin(angle) * sign, y: Math.cos(angle) * sign }
+    }
+  }
+  const tip = endpoint === 'start' ? geometry.source : geometry.target
+  if (legacy) {
+    const direction = unitDirection(geometry.arrowFrom, tip)
+    return direction ? { tip, direction } : null
+  }
+  const from =
+    geometry.kind === 'quadratic'
+      ? [
+          geometry.control,
+          endpoint === 'start' ? geometry.target : geometry.source
+        ]
+      : geometry.kind === 'polyline'
+        ? endpoint === 'start'
+          ? geometry.points
+          : [...geometry.points].reverse()
+        : [endpoint === 'start' ? geometry.target : geometry.source]
+  for (const point of from) {
+    const direction = unitDirection(point, tip)
+    if (direction) return { tip, direction }
+  }
+  return null
+}
+
+function unitDirection(
+  from: ScreenPoint,
+  tip: ScreenPoint
+): ScreenPoint | null {
+  if (![from.x, from.y, tip.x, tip.y].every(Number.isFinite)) return null
+  let dx = tip.x - from.x,
+    dy = tip.y - from.y
+  let scale = Math.max(Math.abs(dx), Math.abs(dy))
+  if (!Number.isFinite(scale)) {
+    const coordinates = Math.max(
+      Math.abs(from.x),
+      Math.abs(from.y),
+      Math.abs(tip.x),
+      Math.abs(tip.y)
+    )
+    dx = tip.x / coordinates - from.x / coordinates
+    dy = tip.y / coordinates - from.y / coordinates
+    scale = Math.max(Math.abs(dx), Math.abs(dy))
+  }
+  if (scale === 0) return null
+  const x = dx / scale
+  const y = dy / scale
+  const length = Math.hypot(x, y)
+  return length === 0 ? null : { x: x / length, y: y / length }
+}
+
+function markerBounds(
+  marker: Omit<EdgeMarkerBase, 'bounds'> & EdgeMarkerPrimitive
+): EdgeMarkerBounds {
+  let bounds: EdgeMarkerBounds
+  if ('center' in marker)
+    bounds = {
+      minX: marker.center.x - marker.radius,
+      maxX: marker.center.x + marker.radius,
+      minY: marker.center.y - marker.radius,
+      maxY: marker.center.y + marker.radius
+    }
+  else {
+    const points =
+      'points' in marker ? marker.points : [marker.source, marker.target]
+    const pad = 'strokeWidth' in marker ? marker.strokeWidth / 2 : 0
+    bounds = {
+      minX: Math.min(...points.map((point) => point.x)) - pad,
+      maxX: Math.max(...points.map((point) => point.x)) + pad,
+      minY: Math.min(...points.map((point) => point.y)) - pad,
+      maxY: Math.max(...points.map((point) => point.y)) + pad
+    }
+  }
+  if (
+    ![
+      ...Object.values(bounds),
+      bounds.maxX - bounds.minX,
+      bounds.maxY - bounds.minY
+    ].every(Number.isFinite)
+  )
+    throw new RangeError('Edge marker geometry cannot be represented finitely.')
+  return bounds
+}
+
+export function edgeMarkerContains(
+  marker: EdgeMarkerGeometry,
+  point: ScreenPoint
+): boolean {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return false
+  if (
+    point.x < marker.bounds.minX ||
+    point.x > marker.bounds.maxX ||
+    point.y < marker.bounds.minY ||
+    point.y > marker.bounds.maxY
+  )
+    return false
+  if (marker.kind === 'circle')
+    return (
+      Math.hypot(point.x - marker.center.x, point.y - marker.center.y) <=
+      marker.radius
+    )
+  if (marker.kind === 'segment') {
+    const dx = marker.target.x - marker.source.x,
+      dy = marker.target.y - marker.source.y
+    const length = Math.hypot(dx, dy)
+    const projection =
+      length === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(
+              length,
+              ((point.x - marker.source.x) * dx +
+                (point.y - marker.source.y) * dy) /
+                length
+            )
+          )
+    return (
+      Math.hypot(
+        point.x -
+          marker.source.x -
+          (length === 0 ? 0 : (dx / length) * projection),
+        point.y -
+          marker.source.y -
+          (length === 0 ? 0 : (dy / length) * projection)
+      ) <=
+      marker.strokeWidth / 2
+    )
+  }
+  let sign = 0
+  const scale = Math.max(
+    Math.abs(point.x),
+    Math.abs(point.y),
+    ...marker.points.flatMap((item) => [Math.abs(item.x), Math.abs(item.y)])
+  )
+  if (scale === 0) return false
+  for (let index = 0; index < marker.points.length; index++) {
+    const a = marker.points[index],
+      b = marker.points[(index + 1) % marker.points.length]
+    const ax = a.x / scale,
+      ay = a.y / scale
+    const cross =
+      (b.x / scale - ax) * (point.y / scale - ay) -
+      (b.y / scale - ay) * (point.x / scale - ax)
+    if (cross !== 0) {
+      if (sign !== 0 && Math.sign(cross) !== sign) return false
+      sign = Math.sign(cross)
+    }
+  }
+  return true
+}

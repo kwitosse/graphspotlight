@@ -261,6 +261,19 @@ describe('bounded edge corridor bundling', () => {
   })
 })
 describe('renderer capability adapter', () => {
+  it('allows render instrumentation to wrap the adapter without recursively replacing its base', () => {
+    const base = spyRenderer()
+    const adapter = createEdgeBundlingRenderer(base, options)
+    const original = adapter.render
+    const instrumented = vi.fn((snapshot: RenderSnapshot) => original(snapshot))
+    adapter.render = instrumented
+    adapter.mount({} as HTMLElement)
+    adapter.render(freezeRenderSnapshot(fixture()))
+    expect(instrumented).toHaveBeenCalledOnce()
+    expect(base.render).toHaveBeenCalledOnce()
+    expect(base.render.mock.calls[0][0].edges[0].route).toBeDefined()
+    adapter.destroy()
+  })
   it('forwards writable capabilities and refreshes methods replaced by their owner', () => {
     const base = {
       ...spyRenderer(),

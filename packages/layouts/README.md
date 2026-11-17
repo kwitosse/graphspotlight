@@ -2,6 +2,18 @@
 
 Package name: `@graphora/layouts`
 
+`createRadialLayout` supplies measured BFS rings and `createConcentricLayout`
+groups equal finite metric values. Both return positions only, preserve
+compatible component pins and expose root/radius/unreachable diagnostics. See
+[structural layouts](../../docs/concepts/structural-layouts.md) and the
+[runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/structural-layouts/).
+
+`createTreeLayout` adds measured TB/BT/LR/RL trees and forests, with strict
+topology validation or an explicit spanning-forest policy. It preserves all
+source edges and reports exact non-tree edge keys. Directed roots, undirected
+rerooting, loops, parallel links, pin translations and limits are described in
+the same structural-layout guide; it returns positions rather than edge routes.
+
 Responsibility: renderer-independent layout interfaces, built-in layout
 implementations, and future async or worker-backed layout execution.
 

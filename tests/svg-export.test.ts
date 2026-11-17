@@ -126,6 +126,31 @@ function mounted(placement = false) {
   return { renderer, commands, canvases }
 }
 describe('standalone vector export', () => {
+  it('serializes the same numeric dash phase and endpoint shapes for every path kind', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    renderer.render({
+      ...base,
+      labels: [],
+      edges: base.edges.map((edge) => ({
+        ...edge,
+        style: {
+          ...edge.style,
+          strokeDash: [9, 3, 2],
+          strokeDashOffset: 31,
+          startMarker: { shape: 'circle', size: 12 },
+          endMarker: { shape: 'diamond', size: 18 }
+        }
+      }))
+    })
+    const output = renderer.exportSvg().svg
+    expect(output.match(/stroke-dasharray="9 3 2"/g)).toHaveLength(4)
+    expect(output.match(/stroke-dashoffset="3"/g)).toHaveLength(4)
+    expect(output.match(/<circle /g)).toHaveLength(4)
+    expect(output.match(/<polygon /g)).toHaveLength(4)
+    expect(output).not.toMatch(/NaN|Infinity|onload=/)
+    renderer.destroy()
+  })
   it('exports expanded group hulls through the same bounded layer geometry', () => {
     const { renderer } = mounted()
     renderer.addLayer(

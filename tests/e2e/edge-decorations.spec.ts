@@ -1,0 +1,173 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ deviceScaleFactor: 2 })
+
+test('DPR2 Canvas dash gaps pick the relationship and SVG/PNG preserve endpoint markers', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => {
+    const state = new WeakMap<
+      CanvasRenderingContext2D,
+      { source?: { x: number; y: number }; target?: { x: number; y: number } }
+    >()
+    const proto = CanvasRenderingContext2D.prototype
+    const begin = proto.beginPath,
+      move = proto.moveTo,
+      line = proto.lineTo,
+      stroke = proto.stroke,
+      clear = proto.clearRect,
+      arc = proto.arc
+    proto.beginPath = function () {
+      state.set(this, {})
+      return begin.call(this)
+    }
+    proto.moveTo = function (x, y) {
+      const current = state.get(this) ?? {}
+      current.source ??= { x, y }
+      state.set(this, current)
+      return move.call(this, x, y)
+    }
+    proto.lineTo = function (x, y) {
+      const current = state.get(this) ?? {}
+      current.target = { x, y }
+      state.set(this, current)
+      return line.call(this, x, y)
+    }
+    proto.clearRect = function (x, y, w, h) {
+      this.canvas.dataset.edgeProbe = '[]'
+      this.canvas.dataset.markerProbe = '[]'
+      return clear.call(this, x, y, w, h)
+    }
+    proto.stroke = function () {
+      const path = state.get(this),
+        dash = this.getLineDash()
+      if (dash.length && path?.source && path.target) {
+        const values = JSON.parse(
+          this.canvas.dataset.edgeProbe ?? '[]'
+        ) as unknown[]
+        values.push({ ...path, dash, offset: this.lineDashOffset })
+        this.canvas.dataset.edgeProbe = JSON.stringify(values)
+      }
+      return stroke.call(this)
+    }
+    proto.arc = function (x, y, radius, start, end, counterclockwise) {
+      if (radius === 6) {
+        const values = JSON.parse(
+          this.canvas.dataset.markerProbe ?? '[]'
+        ) as number[]
+        values.push(radius)
+        this.canvas.dataset.markerProbe = JSON.stringify(values)
+      }
+      return arc.call(this, x, y, radius, start, end, counterclockwise)
+    }
+  })
+  await page.goto('/vanilla/image-export/')
+  const graph = page.locator('#graph')
+  await expect(graph).toHaveAttribute('data-ready', 'true')
+  const styleStatus = page.locator('#edge-style-status')
+  const version = await styleStatus.getAttribute('data-source-version')
+  await page
+    .getByRole('button', { name: 'Dashed relationships + markers' })
+    .click()
+  await expect
+    .poll(
+      async () =>
+        JSON.parse(
+          (await graph.locator('canvas').getAttribute('data-edge-probe')) ??
+            '[]'
+        ).length
+    )
+    .toBe(4)
+  await graph.scrollIntoViewIfNeeded()
+  const canvas = graph.locator('canvas')
+  const result = await canvas.evaluate((element) => {
+    const surface = element as HTMLCanvasElement
+    const paths = JSON.parse(surface.dataset.edgeProbe!) as {
+      source: { x: number; y: number }
+      target: { x: number; y: number }
+      dash: number[]
+      offset: number
+    }[]
+    const first = paths[0]
+    const ratio = surface.width / surface.getBoundingClientRect().width
+    const context = surface.getContext('2d')!
+    const pixel = (x: number) =>
+      [
+        ...context.getImageData(
+          Math.round(x * ratio),
+          Math.round(first.source.y * ratio),
+          1,
+          1
+        ).data
+      ].slice(0, 3)
+    return {
+      count: paths.length,
+      dash: first.dash,
+      offset: first.offset,
+      radius: JSON.parse(surface.dataset.markerProbe!),
+      ratio,
+      gap: pixel(first.source.x + 22),
+      painted: pixel(first.source.x + 36),
+      point: { x: first.source.x + 22, y: first.source.y }
+    }
+  })
+  expect(result.count).toBe(4)
+  expect(result.dash).toEqual([18, 14])
+  expect(result.offset).toBe(3)
+  expect(result.radius).toEqual([6, 6, 6, 6])
+  expect(result.ratio).toBe(2)
+  expect(result.gap).not.toEqual([71, 85, 105])
+  expect(result.painted).toEqual([71, 85, 105])
+  const box = (await canvas.boundingBox())!
+  await page.mouse.click(box.x + result.point.x, box.y + result.point.y)
+  await expect(styleStatus).toHaveAttribute('data-edge-id', 'ingest-normalize')
+  await expect(styleStatus).toHaveAttribute('data-source-version', version!)
+  await page.getByRole('button', { name: 'Export standalone SVG' }).click()
+  const svg = await page.locator('#export-status').evaluate(async (element) => {
+    const output = element as HTMLOutputElement
+    const document = new DOMParser().parseFromString(
+      output.dataset.svg!,
+      'image/svg+xml'
+    )
+    const image = new Image()
+    image.src = output.dataset.imageUrl!
+    await image.decode()
+    return {
+      errors: document.querySelectorAll('parsererror').length,
+      dashes: [...document.querySelectorAll('path[stroke-dasharray]')].map(
+        (path) => [
+          path.getAttribute('stroke-dasharray'),
+          path.getAttribute('stroke-dashoffset')
+        ]
+      ),
+      circles: [...document.querySelectorAll('circle')].map((circle) =>
+        Number(circle.getAttribute('r'))
+      ),
+      diamonds: document.querySelectorAll('polygon').length,
+      width: image.naturalWidth
+    }
+  })
+  expect(svg.errors).toBe(0)
+  expect(svg.dashes).toEqual(Array(4).fill(['18 14', '3']))
+  expect(svg.circles).toEqual([6, 6, 6, 6])
+  expect(svg.diamonds).toBe(4)
+  expect(svg.width).toBeGreaterThan(100)
+  await page.getByRole('button', { name: 'Export whole graph 3×' }).click()
+  const png = await page.locator('#export-status').evaluate(async (element) => {
+    const output = element as HTMLOutputElement,
+      metadata = JSON.parse(output.dataset.metadata!)
+    const image = new Image()
+    image.src = output.dataset.imageUrl!
+    await image.decode()
+    return {
+      width: image.naturalWidth,
+      expected: metadata.width,
+      ratio: metadata.pixelRatio
+    }
+  })
+  expect(png.width).toBe(png.expected)
+  expect(png.ratio).toBe(3)
+  expect(errors).toEqual([])
+})

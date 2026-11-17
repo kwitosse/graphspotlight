@@ -10,6 +10,9 @@ import {
   resolveEdgeStyle,
   resolveLabelStyle,
   resolveNodeStyle,
+  normalizeStrokeDash,
+  normalizeEdgeMarker,
+  type ResolvedEdgeMarkerStyle,
   type EdgeStyleInput,
   type LabelStyleInput,
   type NodeStyleInput,
@@ -103,7 +106,11 @@ const fields = {
     'opacity',
     'visible',
     'curved',
-    'arrow'
+    'arrow',
+    'strokeDash',
+    'strokeDashOffset',
+    'startMarker',
+    'endMarker'
   ],
   label: [
     'fill',
@@ -119,7 +126,8 @@ const fields = {
     'backgroundFill',
     'backgroundPadding'
   ],
-  arrow: ['end', 'size']
+  arrow: ['end', 'size'],
+  marker: ['shape', 'size']
 } as const
 function tokens(
   input: unknown,
@@ -132,6 +140,24 @@ function tokens(
     if (!(fields[kind] as readonly string[]).includes(key))
       throw new TypeError(`Unknown ${kind} token: ${key}.`)
     if (value === undefined) continue
+    if (key === 'startMarker' || key === 'endMarker') {
+      result[key] = tokens(value, 'marker')
+      continue
+    }
+    if (key === 'strokeDash') {
+      result[key] = normalizeStrokeDash(value as readonly number[])
+      continue
+    }
+    if (key === 'strokeDashOffset') {
+      if (typeof value !== 'number' || !Number.isFinite(value))
+        throw new TypeError('Invalid strokeDashOffset.')
+      result[key] = value
+      continue
+    }
+    if (kind === 'marker') {
+      result[key] = value
+      continue
+    }
     if (key === 'arrow') {
       result.arrow = tokens(value, 'arrow')
       continue
@@ -173,6 +199,8 @@ function tokens(
     if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
     result[key] = value
   }
+  if (kind === 'marker')
+    normalizeEdgeMarker(result as Partial<ResolvedEdgeMarkerStyle>)
   if (kind === 'edge') {
     if (result.shape !== undefined) result.curved = result.shape === 'curve'
     else if (result.curved !== undefined)
@@ -417,7 +445,9 @@ export function equalStyleGeometry<N, E>(
         'strokeWidth',
         'visible'
       ]) ||
-      !equalFields(left.arrow, right.arrow, ['end', 'size'])
+      !equalFields(left.arrow, right.arrow, ['end', 'size']) ||
+      !equalMarker(left.startMarker, right.startMarker) ||
+      !equalMarker(left.endMarker, right.endMarker)
     )
       return false
     if (
@@ -452,4 +482,17 @@ export function equalStyleGeometry<N, E>(
       return false
   }
   return true
+}
+
+function equalMarker(
+  a: ResolvedEdgeMarkerStyle | undefined,
+  b: ResolvedEdgeMarkerStyle | undefined
+): boolean {
+  return (
+    a === b ||
+    (a !== undefined &&
+      b !== undefined &&
+      a.shape === b.shape &&
+      (a.shape === 'none' || a.size === b.size))
+  )
 }

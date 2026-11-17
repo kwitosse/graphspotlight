@@ -5,6 +5,10 @@ import {
 } from './edge-geometry.js'
 import { nodeExtent } from './node-shapes.js'
 import { worldToScreen, type ScreenPoint } from './viewport.js'
+import {
+  resolveEdgeMarkerGeometries,
+  type EdgeMarkerGeometry
+} from './edge-decorations.js'
 
 export interface ScreenBounds {
   readonly minX: number
@@ -64,6 +68,7 @@ export class ScreenIndex {
 
 export interface SpatialScene {
   readonly geometries: ReadonlyMap<string, EdgePathGeometry>
+  readonly edgeMarkers: ReadonlyMap<string, readonly EdgeMarkerGeometry[]>
   readonly nodeBounds: readonly ScreenBounds[]
   readonly edgeBounds: readonly ScreenBounds[]
   readonly nodes: ScreenIndex
@@ -95,20 +100,36 @@ export function createSpatialScene<NodeData, EdgeData>(
       maxY: center.y + extent.y * snapshot.viewport.zoom + padding
     }
   })
+  const edgeMarkers = new Map<string, readonly EdgeMarkerGeometry[]>()
   const edgeBounds = snapshot.edges.map((edge) => {
     const custom = overrides.edgeBounds?.get(edge.key)
     if (custom) return custom
     const geometry = geometries.get(edge.key)!
-    const padding =
-      Math.max(6, edge.style.strokeWidth * 5, edge.style.arrow.size) + 1
+    const padding = Math.max(6, edge.style.strokeWidth * 5) + 1
+    const markers = resolveEdgeMarkerGeometries(
+      edge,
+      geometry,
+      snapshot.displayDetail?.arrows ?? true
+    )
+    edgeMarkers.set(edge.key, markers)
+    const decorated = (bounds: ScreenBounds): ScreenBounds => {
+      const result = { ...bounds }
+      for (const marker of markers) {
+        result.minX = Math.min(result.minX, marker.bounds.minX - 1)
+        result.minY = Math.min(result.minY, marker.bounds.minY - 1)
+        result.maxX = Math.max(result.maxX, marker.bounds.maxX + 1)
+        result.maxY = Math.max(result.maxY, marker.bounds.maxY + 1)
+      }
+      return result
+    }
     if (geometry.kind === 'loop') {
       const radius = geometry.radius + padding
-      return {
+      return decorated({
         minX: geometry.center.x - radius,
         maxX: geometry.center.x + radius,
         minY: geometry.center.y - radius,
         maxY: geometry.center.y + radius
-      }
+      })
     }
     const points =
       geometry.kind === 'polyline'
@@ -126,17 +147,18 @@ export function createSpatialScene<NodeData, EdgeData>(
       maxX = Math.max(maxX, point.x)
       maxY = Math.max(maxY, point.y)
     }
-    return {
+    return decorated({
       minX: minX - padding,
       minY: minY - padding,
       maxX: maxX + padding,
       maxY: maxY + padding
-    }
+    })
   })
   let nodes: ScreenIndex | undefined
   let edges: ScreenIndex | undefined
   return {
     geometries,
+    edgeMarkers,
     nodeBounds,
     edgeBounds,
     get nodes() {

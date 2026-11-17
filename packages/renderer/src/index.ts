@@ -47,9 +47,9 @@ export type {
   GraphSvgVisualReference
 } from './svg-export.js'
 export type {
+  GraphSvgPaint,
   GraphSvgPrimitive,
-  GraphSvgPathCommand,
-  GraphSvgPaint
+  GraphSvgPathCommand
 } from './svg-primitives.js'
 export {
   CanvasGraphRenderer,
@@ -206,6 +206,23 @@ export type {
 
 export { placeRenderLabels } from './label-placement.js'
 export { layoutLabelText } from './label-layout.js'
+export {
+  normalizeStrokeDash,
+  normalizeEdgeMarker,
+  resolveEdgeDash,
+  resolveEdgeMarkerGeometries,
+  edgeMarkerContains,
+  MAX_EDGE_MARKER_SIZE,
+  MAX_STROKE_DASH_ENTRIES,
+  MIN_STROKE_DASH_CYCLE
+} from './edge-decorations.js'
+export type {
+  EdgeMarkerGeometry,
+  EdgeMarkerBase,
+  EdgeMarkerBounds,
+  EdgeMarkerPrimitive
+} from './edge-decorations.js'
+export type { EdgeMarkerShape, ResolvedEdgeMarkerStyle } from './contract.js'
 export { pickRenderLabel } from './label-picking.js'
 export type { LabelHit, LabelPickResult } from './contract.js'
 export type {

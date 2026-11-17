@@ -580,6 +580,10 @@ export function createEdgeBundlingRenderer<
       )
     },
     set(_target, key, value) {
+      if (typeof key === 'string' && Object.hasOwn(overrides, key)) {
+        overrides[key] = value
+        return true
+      }
       return Reflect.set(renderer, key, value, renderer)
     },
     get(_target, key) {

@@ -21,9 +21,16 @@
         <button id="export-selection" type="button">Export selection 2×</button>
         <button id="export-svg" type="button">Export standalone SVG</button>
         <button id="crop-view" type="button">Crop live viewport</button>
+        <button id="edge-style" type="button" aria-pressed="false">
+          Dashed relationships + markers
+        </button>
       </div>
       <div id="graph" aria-label="Exportable Graphora graph"></div>
       <output id="export-status" aria-live="polite">Ready to export</output>
+      <output id="edge-style-status" aria-live="polite"
+        >Click a relationship to inspect it; gaps remain part of the same
+        relationship.</output
+      >
     </main>
   </body>
 </html>

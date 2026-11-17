@@ -3,6 +3,30 @@
   "schemaVersion": 1,
   "examples": [
     {
+      "id": "vanilla-structural-layouts",
+      "title": "Measured Structural Layouts",
+      "section": "vanilla",
+      "description": "Measured BFS/metric rings and strict or spanning forests separate real rectangle bodies, preserve component pins and explain unreachable/reference edges.",
+      "features": [
+        "canvas-renderer",
+        "radial-layout",
+        "concentric-layout",
+        "tree-layout",
+        "forest-layout",
+        "measured-layout",
+        "selection"
+      ],
+      "path": "examples/vanilla/structural-layouts",
+      "sourcePath": "examples/vanilla/structural-layouts/src/main.ts",
+      "previewPath": "../vanilla/structural-layouts/index.html",
+      "buildScript": "examples:build:structural-layouts",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/structural-layouts.html"
+    },
+    {
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",

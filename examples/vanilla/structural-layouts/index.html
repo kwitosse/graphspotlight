@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora Measured Structural Layouts</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Measured structural layouts</h1>
+        <p>
+          Position-only layouts use the actual measured rectangle bodies. Labels
+          and edges retain renderer fallbacks.
+        </p>
+        <div class="controls">
+          <button id="radial">BFS rings from a</button
+          ><button id="focus">Outgoing rings from c</button
+          ><button id="concentric">Degree rings</button
+          ><button id="metric">Priority rings</button
+          ><button id="pin">Pin a at its current position</button
+          ><button id="tree-tb">Strict forest TB</button
+          ><button id="tree-lr">Strict forest LR</button
+          ><button id="reroot">Undirected root d</button
+          ><button id="spanning">Spanning cyclic graph</button>
+        </div>
+        <p>
+          Forest presets load an acyclic fixture. Spanning uses the cyclic
+          fixture and lists every remaining reference edge; layout algorithms
+          never remove edges.
+        </p>
+      </header>
+      <div id="graph" aria-label="Measured structural layout graph"></div>
+      <output id="status" aria-live="polite">Preparing measured geometry</output
+      ><output id="picked" aria-live="polite">No node picked</output>
+      <details>
+        <summary>Layout diagnostics</summary>
+        <pre id="diagnostics"></pre>
+      </details>
+    </main>
+  </body>
+</html>
