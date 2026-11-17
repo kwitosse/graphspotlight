@@ -125,7 +125,8 @@
         "interaction-state",
         "composable-filters",
         "virtual-relationships",
-        "runtime-diagnostics"
+        "runtime-diagnostics",
+        "semantic-edge-aggregation"
       ],
       "path": "examples/vanilla/exploration",
       "sourcePath": "examples/vanilla/exploration/src/main.ts",
@@ -159,11 +160,12 @@
       "id": "vanilla-data-roundtrip",
       "title": "Data Roundtrip",
       "section": "vanilla",
-      "description": "Maps domain records into RawGraph, saves a normalized snapshot as JSON, and reloads it into a new engine.",
+      "description": "Domain records, JSON reconciliation, bounded neighbors and explicit Graphology snapshot pulls with isolated editable consumer export.",
       "features": [
         "graph-input",
         "business-data-builder",
         "json-roundtrip",
+        "batch-mutations",
         "canvas-renderer",
         "circular-layout"
       ],

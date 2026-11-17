@@ -20,6 +20,16 @@ import {
 } from './grouped-view.js'
 import type { Point, NodePositionUpdate } from '@graphora/core'
 import {
+  evaluateEdgeAggregation,
+  normalizeEdgeAggregation,
+  GraphViewAggregationError,
+  type GraphViewEdgeAggregation,
+  type NormalizedAggregation,
+  type EdgeAggregationSummary,
+  type SemanticAggregateProvenance,
+  type EdgeAggregationReport
+} from './edge-aggregation.js'
+import {
   evaluateProjection,
   normalizeProjection,
   GraphViewProjectionError,
@@ -42,6 +52,7 @@ export type ViewEdgeProvenance =
   | ProjectionViewEdgeProvenance
   | {
       readonly kind: 'aggregate'
+      readonly aggregation?: EdgeAggregationSummary
       readonly visibleKey: string
       readonly sourceNodeKeys: readonly []
       readonly sourceEdgeKeys: readonly string[]
@@ -92,6 +103,7 @@ export interface GraphViewSnapshot<
   readonly provenance: GraphViewProvenance
   readonly groups?: readonly GraphViewGroupSnapshot[]
   readonly projectionReport?: GraphViewProjectionReport
+  readonly edgeAggregationReport?: EdgeAggregationReport
 }
 
 export interface GraphViewFilterContext<
@@ -175,6 +187,7 @@ interface EvaluationOptions<NodeData, EdgeData> {
   readonly markStaleOnFailure: boolean
   readonly grouping?: GraphViewGrouping
   readonly projection?: Readonly<Required<GraphViewProjection>>
+  readonly edgeAggregation?: NormalizedAggregation<NodeData, EdgeData>
 }
 
 export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
@@ -190,6 +203,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private destroyed = false
   private grouping?: GraphViewGrouping
   private projection?: Readonly<Required<GraphViewProjection>>
+  private edgeAggregation?: NormalizedAggregation<NodeData, EdgeData>
   private groupingRevision = 0
   private syntheticPositions = new Map<string, Point | null>()
 
@@ -200,6 +214,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       readonly filters?: readonly GraphViewFilter<NodeData, EdgeData>[]
       readonly grouping?: GraphViewGrouping
       readonly projection?: GraphViewProjection
+      readonly edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData>
     } = {}
   ) {
     this.viewId = validateViewId(options.viewId ?? 'default')
@@ -216,10 +231,12 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
 
     this.grouping = normalizeGrouping(options.grouping)
     this.projection = normalizeProjection(options.projection)
+    this.edgeAggregation = normalizeEdgeAggregation(options.edgeAggregation)
     if (
       options.filters !== undefined ||
       this.grouping !== undefined ||
-      this.projection !== undefined
+      this.projection !== undefined ||
+      this.edgeAggregation !== undefined
     ) {
       const filters = validateFilters(options.filters ?? [])
       const result = this.evaluate({
@@ -297,6 +314,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     readonly filters: readonly GraphViewFilter<NodeData, EdgeData>[]
     readonly grouping: GraphViewGrouping | undefined
     readonly projection: GraphViewProjection | undefined
+    readonly edgeAggregation:
+      GraphViewEdgeAggregation<NodeData, EdgeData> | undefined
     readonly groupingRevision: number
     readonly syntheticPositions: readonly NodePositionUpdate[]
   } {
@@ -305,6 +324,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       filters: Object.freeze([...this.filters]),
       grouping: normalizeGrouping(this.grouping),
       projection: this.projection,
+      edgeAggregation: this.edgeAggregation,
       groupingRevision: this.groupingRevision,
       syntheticPositions: Object.freeze(
         [...this.syntheticPositions].map(([id, position]) =>
@@ -321,7 +341,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     source: GraphSnapshot<NodeData, EdgeData>,
     filters: readonly GraphViewFilter<NodeData, EdgeData>[],
     grouping: GraphViewGrouping | undefined,
-    projection?: GraphViewProjection | null
+    projection?: GraphViewProjection | null,
+    edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
     this.latestSourceVersion = source.version
@@ -331,12 +352,17 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       candidateProjection =
         projection === undefined
           ? this.projection
-          : normalizeProjection(projection ?? undefined)
+          : normalizeProjection(projection ?? undefined),
+      candidateAggregation =
+        edgeAggregation === undefined
+          ? this.edgeAggregation
+          : normalizeEdgeAggregation(edgeAggregation ?? undefined)
     const result = this.evaluate({
       source,
       filters: candidateFilters,
       grouping: candidateGrouping,
       projection: candidateProjection,
+      edgeAggregation: candidateAggregation,
       configurationChanged: true,
       markStaleOnFailure: false
     })
@@ -344,6 +370,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       this.filters = candidateFilters
       this.grouping = candidateGrouping
       this.projection = candidateProjection
+      this.edgeAggregation = candidateAggregation
       this.groupingRevision++
     }
     return result
@@ -358,6 +385,18 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       this.filters,
       this.grouping,
       projection ?? null
+    )
+  }
+  setEdgeAggregation(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    aggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    return this.setConfiguration(
+      source,
+      this.filters,
+      this.grouping,
+      undefined,
+      aggregation ?? null
     )
   }
 
@@ -479,6 +518,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.evaluationGeneration += 1
     this.filters = Object.freeze([])
     this.projection = undefined
+    this.edgeAggregation = undefined
     if (!this.evaluating) {
       this.releaseCachedState()
     }
@@ -549,6 +589,39 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       )
         ? options.projection
         : this.projection
+      const aggregation = Object.hasOwn(options, 'edgeAggregation')
+        ? options.edgeAggregation
+        : this.edgeAggregation
+      if (
+        aggregation !== undefined &&
+        (grouping !== undefined || projection !== undefined)
+      )
+        throw new GraphViewAggregationError(
+          'unsupported',
+          'Semantic aggregation cannot combine with grouping or projection in this slice.'
+        )
+      const aggregationGuard = () => {
+        if (
+          this.destroyed ||
+          generation !== this.evaluationGeneration ||
+          sourceVersion !== this.latestSourceVersion
+        )
+          throw new GraphViewAggregationError(
+            'stale',
+            'Aggregation was superseded by source, configuration or destroy work.'
+          )
+      }
+      const aggregated =
+        aggregation === undefined
+          ? undefined
+          : evaluateEdgeAggregation(
+              options.source,
+              nodes,
+              edges,
+              aggregation,
+              aggregationGuard
+            )
+      if (aggregated) edges = aggregated.edges
       if (grouping !== undefined && projection !== undefined)
         throw new GraphViewProjectionError(
           'unsupported',
@@ -590,11 +663,22 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         (grouped !== undefined &&
           JSON.stringify(grouped.provenance) !==
             JSON.stringify(previousSnapshot.provenance)) ||
-        projectionChanged
+        projectionChanged ||
+        ((aggregated !== undefined ||
+          previousSnapshot.edgeAggregationReport !== undefined) &&
+          (JSON.stringify(aggregated?.provenance ?? []) !==
+            JSON.stringify(
+              previousSnapshot.provenance.edges.filter(
+                (p) => p.kind === 'aggregate' && p.aggregation !== undefined
+              )
+            ) ||
+            JSON.stringify(aggregated?.report) !==
+              JSON.stringify(previousSnapshot.edgeAggregationReport)))
       const hasView =
         enabledFilters.length > 0 ||
         grouping !== undefined ||
-        projection !== undefined
+        projection !== undefined ||
+        aggregation !== undefined
       let nextViewVersion = this.viewVersion
       if (
         hasView &&
@@ -614,7 +698,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         identity,
         grouped?.provenance,
         grouped?.groups,
-        projected
+        projected,
+        aggregated
       )
 
       this.viewVersion = nextViewVersion
@@ -771,6 +856,10 @@ function createViewSnapshot<NodeData, EdgeData>(
   projected?: {
     readonly provenance: readonly ProjectionViewEdgeProvenance[]
     readonly report: GraphViewProjectionReport
+  },
+  aggregated?: {
+    readonly provenance: readonly SemanticAggregateProvenance[]
+    readonly report: EdgeAggregationReport
   }
 ): GraphViewSnapshot<NodeData, EdgeData> {
   const frozenNodes = nodes === source.nodes ? nodes : Object.freeze([...nodes])
@@ -779,6 +868,10 @@ function createViewSnapshot<NodeData, EdgeData>(
     projected === undefined
       ? undefined
       : new Map(projected.provenance.map((p) => [p.visibleKey, p]))
+  const aggregatedByKey =
+    aggregated === undefined
+      ? undefined
+      : new Map(aggregated.provenance.map((p) => [p.visibleKey, p]))
   const provenance = Object.freeze({
     nodes: Object.freeze(
       frozenNodes.map((node): SourceViewNodeProvenance =>
@@ -795,6 +888,7 @@ function createViewSnapshot<NodeData, EdgeData>(
     edges: Object.freeze(
       frozenEdges.map(
         (edge): ViewEdgeProvenance =>
+          aggregatedByKey?.get(edge.key) ??
           projectedByKey?.get(edge.key) ??
           Object.freeze({
             kind: 'source',
@@ -818,7 +912,10 @@ function createViewSnapshot<NodeData, EdgeData>(
     viewAdjacency: createAdjacency(frozenNodes, frozenEdges),
     provenance: groupedProvenance ?? provenance,
     ...(groups === undefined ? {} : { groups }),
-    ...(projected === undefined ? {} : { projectionReport: projected.report })
+    ...(projected === undefined ? {} : { projectionReport: projected.report }),
+    ...(aggregated === undefined
+      ? {}
+      : { edgeAggregationReport: aggregated.report })
   })
 }
 

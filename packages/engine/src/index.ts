@@ -213,6 +213,16 @@ export type {
 } from './semantic-zoom.js'
 export { groupViewNodeId } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
+import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
+import type { ViewNodeProvenance, ViewEdgeProvenance } from './view.js'
+export { GraphViewAggregationError } from './edge-aggregation.js'
+export type {
+  GraphViewEdgeAggregation,
+  EdgeAggregationKeyPart,
+  EdgeAggregationContext,
+  EdgeAggregationSummary,
+  EdgeAggregationReport
+} from './edge-aggregation.js'
 export { GraphViewProjectionError, projectionViewEdgeId } from './projection.js'
 export type {
   GraphViewProjection,
@@ -231,6 +241,8 @@ export type {
   SavedViewFilter,
   SavedView,
   SavedViewFilterCodec,
+  SavedViewEdgeAggregation,
+  SavedViewEdgeAggregationCodec,
   SavedViewOptions,
   SavedViewRestorePhase,
   SavedViewRestoreResult,
@@ -400,6 +412,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
   viewGroups?: GraphViewGrouping
   viewProjection?: GraphViewProjection
+  viewEdgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData>
 }
 
 interface PendingRender {
@@ -577,7 +590,8 @@ export class GraphEngine<
       viewId: options.viewId,
       filters: options.viewFilters,
       grouping: options.viewGroups,
-      projection: options.viewProjection
+      projection: options.viewProjection,
+      edgeAggregation: options.viewEdgeAggregation
     })
     this.syntheticInteractionMembership = new Map(
       [
@@ -585,7 +599,7 @@ export class GraphEngine<
         ...this.viewRuntime.snapshot().provenance.edges
       ]
         .filter((p) => p.kind !== 'source')
-        .map((p) => [p.visibleKey, JSON.stringify(p)])
+        .map((p) => [p.visibleKey, syntheticMembership(p)])
     )
 
     this.trackCleanup(
@@ -904,7 +918,8 @@ export class GraphEngine<
   setViewConfiguration(
     filters: readonly GraphViewFilter<NodeData, EdgeData>[],
     grouping: GraphViewGrouping | undefined,
-    projection?: GraphViewProjection | null
+    projection?: GraphViewProjection | null,
+    edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
     const previous = currentViewIdentity(this.viewRuntime.getState())
@@ -912,7 +927,8 @@ export class GraphEngine<
       this.store.snapshot(),
       filters,
       grouping,
-      projection
+      projection,
+      edgeAggregation
     )
     if (result.ok) {
       this.invalidateGeometryForViewChange(previous, result.snapshot.view)
@@ -931,6 +947,23 @@ export class GraphEngine<
       this.store.snapshot(),
       projection
     )
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(previous, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+      this.animation?.cancel()
+    }
+    this.finishViewRefresh('filters', result)
+    return result
+  }
+  setViewEdgeAggregation(
+    aggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previous = currentViewIdentity(this.viewRuntime.getState()),
+      result = this.viewRuntime.setEdgeAggregation(
+        this.store.snapshot(),
+        aggregation
+      )
     if (result.ok) {
       this.invalidateGeometryForViewChange(previous, result.snapshot.view)
       this.invalidateActiveLayoutsForViewChange()
@@ -2272,7 +2305,7 @@ export class GraphEngine<
           ...result.snapshot.provenance.edges
         ]
           .filter((p) => p.kind !== 'source')
-          .map((p) => [p.visibleKey, JSON.stringify(p)])
+          .map((p) => [p.visibleKey, syntheticMembership(p)])
       )
       const keep = (id: GraphId | null): boolean =>
         id === null ||
@@ -3779,6 +3812,20 @@ function createRenderLabels<NodeData, EdgeData>(
     }
   }
   return labels
+}
+
+function syntheticMembership(
+  provenance: ViewNodeProvenance | ViewEdgeProvenance
+): string {
+  // Metric refreshes change geometry/view identity, not the selected member set.
+  return provenance.kind === 'aggregate' && provenance.aggregation !== undefined
+    ? JSON.stringify({
+        kind: provenance.kind,
+        visibleKey: provenance.visibleKey,
+        sourceNodeKeys: provenance.sourceNodeKeys,
+        sourceEdgeKeys: provenance.sourceEdgeKeys
+      })
+    : JSON.stringify(provenance)
 }
 
 export { installGraphExtension } from './extensions.js'

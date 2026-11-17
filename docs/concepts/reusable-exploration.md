@@ -180,3 +180,61 @@ offers Docs → API through hidden Web, evidence inspection, virtual selection,
 filter changes, and PNG/SVG export. This is a bounded relationship workflow,
 not all-path enumeration, transitive closure, weighted analytics, port semantics
 or compound-group projection.
+
+## Summarizing parallel service relationships
+
+Use semantic aggregation when several original relationships share endpoints
+and a business type. Keys are explicit scalar tuples; direction and endpoints
+are always part of identity. Different units should have different keys.
+
+```ts
+engine.setViewEdgeAggregation({
+  id: 'requests-by-type',
+  key: (edge) => [edge.data.kind],
+  weight: (edge) => edge.data.requests
+})
+```
+
+Callbacks receive post-filter original records and a captured source version.
+They must be synchronous and pure. Missing weights default to one only when the
+weight callback is omitted. Invalid keys/weights fail the whole candidate view.
+Tuple entries may be strings, finite numbers, booleans or null; at most eight
+own scalar entries are copied, without invoking an iterator or `toJSON`.
+
+Buckets with at least two members become synthetic edges. Inspect
+`engine.viewSnapshot().provenance.edges` for `kind: 'aggregate'` with an
+`aggregation` summary: `count`, deterministic compensated `sum`, the normalized
+key and original `{ edgeKey, weight }` contributions. Group aggregates have no
+such metric summary. Singletons retain their original records. Summaries do not
+inherit the first member's data/style; their default label displays Count/Sum.
+Floating-point sums are not exact currency arithmetic.
+
+Selecting an original member paints its summary and keeps original selection
+intent. Selecting a summary selects its synthetic ID only. Weight-only edits
+retain direct summary selection/focus; changed membership retires it. Disable
+with `setViewEdgeAggregation(undefined)` to recover original relationships.
+PNG/SVG export the visible summary and its full bucket metrics, including when
+only one original member is selected. Source serialization still exports originals.
+R17a activity flow excludes synthetic summaries.
+
+Grouping and virtual projection cannot be configured simultaneously with this
+first aggregation slice. Use the fourth argument of
+`setViewConfiguration(filters, grouping, projection, aggregation)` to switch
+modes atomically; null explicitly disables a mode. Earlier calls preserve the
+aggregation configuration. SavedView v1 stores an optional
+`edgeAggregation: { id, codecId, config }`; register
+`edgeAggregationCodecs` and `edgeAggregationCodecId` when capturing active
+aggregation. Codecs persist app configuration, never callbacks. Restore decodes
+and preflights metrics/evidence before publication. Older states disable the mode.
+
+Default limits are 20,000 eligible edges, 20,000 buckets, 5,000 output summaries,
+1,024 encoded key characters and 1 Mi retained candidate identity characters.
+Each can be explicitly increased within hard ceilings (100,000 / 100,000 /
+20,000 / 8,192 / 8 Mi respectively). Candidate identity accounting includes
+singletons. Collision checking additionally caps the whole source namespace at
+20,000 nodes and 100,000 edges, even if filtered. Limit/collision/configuration
+errors publish no partial summary. Core mutations during callbacks invalidate
+the candidate; reconfigure explicitly to repair a stale view.
+
+The exploration example includes a parallel HTTP/queue fixture, metric and
+contribution inspection, real picking, weight/filter edits and PNG/SVG export.

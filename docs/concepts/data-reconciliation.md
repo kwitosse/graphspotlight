@@ -25,6 +25,22 @@ clear the position. Invalid incoming coordinates are rejected even under preserv
 New nodes use supplied coordinates or require application-owned layout. The helper
 does not relayout, move the camera or create an interaction controller.
 
+## Explicit Graphology adoption
+
+The optional `@graphora/adapter-graphology` adds `captureGraphologySnapshot`,
+`createGraphologyPullBridge` and `graphSnapshotToGraphology`. The pull bridge
+captures isolated JSON values, detects supported source mutations during mapping
+and applies one ordinary D02 diff. It adopts removals and rewiring while retaining
+positions by default; repeated unchanged values leave source version untouched.
+It never subscribes a live update loop or writes changes back automatically.
+
+Graphology snapshot export is a detached, mutable consumer handoff. Construct
+a fresh compatible Graphology consumer, import the payload, then publish your
+application reference after success. A foreign import can fail partway through;
+the adapter does not claim rollback. Default omitted opaque data is counted,
+and reserved label/x/y attribute collisions reject rather than overwrite data.
+See the [real Graphology workflow](https://graphora.194.164.194.141.sslip.io/vanilla/data-roundtrip/).
+
 Comparison uses label/direction/endpoint values, structural attribute equality and
 Object.is for opaque data. Optional `equalNodeData`/`equalEdgeData` callbacks can
 compare application-owned records. They must be pure; a callback that changes the

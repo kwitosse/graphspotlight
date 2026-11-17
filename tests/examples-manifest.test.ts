@@ -53,6 +53,7 @@ const allowedFeatures = new Set([
   'derived-graph',
   'directed-graph',
   'edge-bundling',
+  'semantic-edge-aggregation',
   'business-data-builder',
   'dag-layout',
   'expand-collapse',

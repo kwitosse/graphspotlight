@@ -42,7 +42,8 @@ export type {
 } from './neighbor-loader.js'
 export type {
   GraphReconciliationOptions,
-  GraphReconciliationResult
+  GraphReconciliationResult,
+  GraphReconciliationTarget
 } from './reconciliation.js'
 export type { GraphErrorCode, GraphIssue } from './errors.js'
 export type { SerializeRawGraphOptions } from './data-interchange.js'

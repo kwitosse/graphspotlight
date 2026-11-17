@@ -14,6 +14,7 @@ export default defineConfig({
       '@graphora/adapter-graphml': packageEntry('adapter-graphml'),
       '@graphora/layer-minimap': packageEntry('layer-minimap'),
       '@graphora/adapter-csv': packageEntry('adapter-csv'),
+      '@graphora/adapter-graphology': packageEntry('adapter-graphology'),
       '@graphora/analytics': packageEntry('analytics'),
       '@graphora/core': packageEntry('core'),
       '@graphora/engine': packageEntry('engine'),

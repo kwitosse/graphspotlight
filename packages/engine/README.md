@@ -384,3 +384,18 @@ The source graph is unchanged. This first slice supports directed one-witness
 queries and does not compose with grouping. See
 [the exploration guide](../../docs/concepts/reusable-exploration.md) and
 [runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).
+
+## Semantic edge summaries
+
+`viewEdgeAggregation` and `setViewEdgeAggregation()` summarize parallel original
+edges by endpoints, direction and an app-owned scalar tuple. Optional pure
+`weight` callbacks supply finite signed contributions; immutable aggregate
+provenance records Count, compensated Sum and every original edge key/weight.
+Singletons stay original. Source data is unchanged, and source selection remains
+recoverable when aggregation is disabled. Weight-only edits retain direct summary
+selection; membership changes retire it.
+
+This bounded first slice excludes simultaneous grouping/projection and activity
+flow on summaries. Saved-view persistence requires an app-owned aggregation
+codec. See the [exploration guide](../../docs/concepts/reusable-exploration.md)
+for configuration, budgets and inspection.

@@ -90,6 +90,34 @@ function harness() {
   return { engine, snapshot: () => snapshot, context, make }
 }
 describe('bounded directed flow presentation', () => {
+  it('excludes real semantic aggregates even when their original members are registered active', () => {
+    const { engine, snapshot, make } = harness()
+    engine.store.addEdge({
+      id: 'parallel',
+      source: 'a',
+      target: 'b',
+      directed: true
+    })
+    expect(
+      engine.setViewEdgeAggregation({ id: 'count', key: () => [] }).ok
+    ).toBe(true)
+    engine.render()
+    expect(
+      engine
+        .viewSnapshot()
+        .provenance.edges.some(
+          (p) => p.kind === 'aggregate' && p.aggregation !== undefined
+        )
+    ).toBe(true)
+    const { runtime } = make({ activeEdgeIds: [1, 'parallel'] })
+    const frame = snapshot()
+    expect(
+      runtime.resolve(frame, createSpatialScene(frame), undefined)
+        .eligibleEdgeIds
+    ).toEqual([])
+    runtime.unmount()
+    engine.destroy()
+  })
   it('cleans an environment registration that throws after installation and stops the generation', () => {
     const { engine, context } = harness(),
       env = environment(),

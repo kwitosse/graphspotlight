@@ -14,6 +14,7 @@ import { createCircularLayout } from '@graphora/layouts'
 import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 
 import './style.css'
+import { attachGraphologyDemo } from './graphology-demo.js'
 
 interface ServiceRecord {
   readonly key: string
@@ -67,6 +68,7 @@ const status = requiredElement<HTMLParagraphElement>('#status')
 let engine: GraphEngine<ServiceRecord, DependencyRecord> | undefined
 let reloadCount = 0
 let neighbors: NeighborLoader | undefined
+let detachGraphology: (() => void) | undefined
 const neighborStatus = requiredElement<HTMLOutputElement>('#neighbor-status')
 const failNext = requiredElement<HTMLInputElement>('#fail-next')
 
@@ -90,6 +92,7 @@ requiredElement<HTMLButtonElement>('#reconcile').addEventListener(
 window.addEventListener(
   'pagehide',
   () => {
+    detachGraphology?.()
     neighbors?.dispose()
     engine?.destroy()
   },
@@ -205,6 +208,7 @@ async function renderSavedJson(): Promise<void> {
       editor.value
     )
     neighbors?.dispose()
+    detachGraphology?.()
     engine?.destroy()
     engine = createGraphEngine({
       graph,
@@ -225,6 +229,27 @@ async function renderSavedJson(): Promise<void> {
     neighborStatus.value =
       'Choose Load Gateway neighbors to try the bounded loader.'
     await engine.runLayout({ fitToView: { padding: 72 } })
+    detachGraphology = attachGraphologyDemo(
+      requiredElement<HTMLElement>('#graphology-panel'),
+      engine,
+      {
+        mapNodeData: (id, attributes) => ({
+          key: String(id),
+          name:
+            typeof attributes.label === 'string'
+              ? attributes.label
+              : String(id),
+          team:
+            typeof attributes.team === 'string' ? attributes.team : 'external'
+        }),
+        mapEdgeData: (_id, attributes, source, target) => ({
+          from: String(source),
+          to: String(target),
+          protocol:
+            typeof attributes.label === 'string' ? attributes.label : 'external'
+        })
+      }
+    )
     reloadCount += 1
     container.dataset.ready = 'true'
     container.dataset.reloadCount = String(reloadCount)

@@ -22,6 +22,11 @@ export interface GraphReconciliationOptions<N = unknown, E = unknown> {
     incoming: E | undefined
   ) => boolean
 }
+/** Public methods needed for reconciliation, allowing an invocation-local guarded facade. */
+export type GraphReconciliationTarget<N = unknown, E = unknown> = Pick<
+  GraphStore<N, E>,
+  'snapshot' | 'getVersion' | 'applyBatch'
+>
 
 export interface GraphReconciliationResult extends GraphBatchMutationResult {
   readonly addedNodeIds: readonly GraphId[]
@@ -68,7 +73,7 @@ function equalAttributes(left: unknown, right: unknown): boolean {
 
 /** Apply an ID-based complete replacement or partial upsert with one atomic batch. */
 export function reconcileGraph<N = unknown, E = unknown>(
-  store: GraphStore<N, E>,
+  store: GraphReconciliationTarget<N, E>,
   input: RawGraph<N, E>,
   options: GraphReconciliationOptions<N, E> = {}
 ): GraphReconciliationResult {

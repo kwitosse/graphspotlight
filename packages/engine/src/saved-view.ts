@@ -13,6 +13,11 @@ import {
   type GraphViewGrouping
 } from './grouped-view.js'
 import { normalizeProjection, type GraphViewProjection } from './projection.js'
+import {
+  normalizeEdgeAggregation,
+  sameEdgeAggregation,
+  type GraphViewEdgeAggregation
+} from './edge-aggregation.js'
 
 export type SavedViewJson =
   | null
@@ -27,6 +32,21 @@ export interface SavedViewFilter {
   readonly enabled: boolean
   readonly config: SavedViewJson
 }
+export interface SavedViewEdgeAggregation {
+  readonly id: string
+  readonly codecId: string
+  readonly config: SavedViewJson
+}
+export interface SavedViewEdgeAggregationCodec<N = unknown, E = unknown> {
+  readonly id: string
+  readonly encode: (
+    aggregation: GraphViewEdgeAggregation<N, E>
+  ) => SavedViewJson
+  readonly decode: (
+    config: SavedViewJson,
+    descriptor: SavedViewEdgeAggregation
+  ) => GraphViewEdgeAggregation<N, E>
+}
 export interface SavedView {
   readonly version: 1
   readonly camera: {
@@ -38,6 +58,7 @@ export interface SavedView {
   readonly filters: readonly SavedViewFilter[]
   readonly grouping: GraphViewGrouping | null
   readonly projection?: GraphViewProjection | null
+  readonly edgeAggregation?: SavedViewEdgeAggregation | null
   readonly interaction: {
     readonly selectedNodeIds: readonly GraphId[]
     readonly selectedEdgeIds: readonly GraphId[]
@@ -59,6 +80,11 @@ export interface SavedViewOptions<N = unknown, E = unknown> {
   readonly filterCodecIds?: Readonly<Record<string, string>>
   readonly layoutIds?: readonly string[]
   readonly migrate?: (previous: SavedViewJson) => unknown
+  readonly edgeAggregationCodecs?: readonly SavedViewEdgeAggregationCodec<
+    N,
+    E
+  >[]
+  readonly edgeAggregationCodecId?: string
 }
 export type SavedViewRestorePhase =
   | 'positions'
@@ -259,6 +285,26 @@ export function parseSavedView(
     record.projection === undefined || record.projection === null
       ? null
       : normalizeProjection(record.projection as GraphViewProjection)!
+  let edgeAggregation: SavedViewEdgeAggregation | undefined
+  if (record.edgeAggregation !== undefined && record.edgeAggregation !== null) {
+    const descriptor = object(record.edgeAggregation, 'edgeAggregation')
+    if (
+      Object.keys(descriptor).some(
+        (name) => !['id', 'codecId', 'config'].includes(name)
+      ) ||
+      !Object.hasOwn(descriptor, 'config')
+    )
+      fail('edgeAggregation descriptor')
+    const id = text(descriptor.id, 'edgeAggregation.id'),
+      codecId = text(descriptor.codecId, 'edgeAggregation.codecId')
+    if (id.length > 1024 || codecId.length > 1024)
+      fail('edgeAggregation identity budget')
+    edgeAggregation = {
+      id,
+      codecId,
+      config: descriptor.config as SavedViewJson
+    }
+  }
   const syntheticPositions = positions(
     record.syntheticPositions,
     'syntheticPositions'
@@ -285,6 +331,7 @@ export function parseSavedView(
       grouping ?? undefined
     ) as unknown as GraphViewGrouping | null,
     ...(projection === null ? {} : { projection }),
+    ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
     interaction: {
       selectedNodeIds: ids(interaction.selectedNodeIds, 'selectedNodeIds'),
       selectedEdgeIds: ids(interaction.selectedEdgeIds, 'selectedEdgeIds'),
@@ -310,6 +357,29 @@ function registry<N, E>(options: SavedViewOptions<N, E>) {
       typeof codec.decode !== 'function'
     )
       fail('codec')
+    codecs.set(codec.id, codec)
+  }
+  return codecs
+}
+function aggregationRegistry<N, E>(options: SavedViewOptions<N, E>) {
+  const values = options.edgeAggregationCodecs ?? []
+  if (!Array.isArray(values) || values.length > 1000)
+    fail('aggregation codec budget')
+  const codecs = new Map<string, SavedViewEdgeAggregationCodec<N, E>>()
+  for (let i = 0; i < values.length; i++) {
+    const descriptor = Object.getOwnPropertyDescriptor(values, String(i)),
+      codec =
+        descriptor && 'value' in descriptor
+          ? (descriptor.value as SavedViewEdgeAggregationCodec<N, E>)
+          : undefined
+    if (
+      !codec ||
+      codecs.has(text(codec.id, 'aggregation codec id')) ||
+      codec.id.length > 1024 ||
+      typeof codec.encode !== 'function' ||
+      typeof codec.decode !== 'function'
+    )
+      fail('aggregation codec')
     codecs.set(codec.id, codec)
   }
   return codecs
@@ -345,6 +415,18 @@ export function captureSavedView<N, E>(
       config: codec.encode(filter)
     }
   })
+  let edgeAggregation: SavedViewEdgeAggregation | undefined
+  if (config.edgeAggregation !== undefined) {
+    const codec = aggregationRegistry(options).get(
+      options.edgeAggregationCodecId ?? ''
+    )
+    if (!codec) fail('unregistered aggregation codec')
+    edgeAggregation = {
+      id: config.edgeAggregation.id,
+      codecId: codec.id,
+      config: codec.encode(config.edgeAggregation)
+    }
+  }
   if (
     engine.snapshot().version !== sourceVersion ||
     engine.viewSnapshot() !== viewBefore
@@ -365,6 +447,7 @@ export function captureSavedView<N, E>(
     ...(config.projection === undefined
       ? {}
       : { projection: config.projection }),
+    ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
     interaction: {
       selectedNodeIds: interaction.selectedNodeIds,
       selectedEdgeIds: interaction.selectedEdgeIds,
@@ -435,6 +518,30 @@ export function restoreSavedView<N, E>(
     if (filter.id !== descriptor.id) fail('decoded filter identity')
     return { ...filter, enabled: descriptor.enabled } as GraphViewFilter<N, E>
   })
+  const preflightGuard = () => {
+    if (
+      engine.snapshot().version !== before.version ||
+      engine.getViewState() !== viewBefore
+    )
+      fail('source changed during aggregation codec/predicate preflight')
+  }
+  preflightGuard()
+  let aggregation: GraphViewEdgeAggregation<N, E> | undefined
+  if (state.edgeAggregation) {
+    const codec = aggregationRegistry(options).get(
+      state.edgeAggregation.codecId
+    )
+    if (!codec) fail('unknown aggregation codec')
+    const decoded = codec.decode(
+      state.edgeAggregation.config,
+      state.edgeAggregation
+    )
+    preflightGuard()
+    aggregation = normalizeEdgeAggregation(decoded)
+    preflightGuard()
+    if (aggregation?.id !== state.edgeAggregation.id)
+      fail('decoded aggregation identity')
+  }
   const preview = new GraphViewRuntime(previewSource)
   let visibleNodes: Map<string, GraphId>, visibleEdges: Map<string, GraphId>
   try {
@@ -442,7 +549,8 @@ export function restoreSavedView<N, E>(
       previewSource,
       filters,
       grouping,
-      state.projection ?? null
+      state.projection ?? null,
+      aggregation ?? null
     )
     if (!config.ok) throw config.error
     const positions = preview.setSyntheticPositions(
@@ -543,7 +651,8 @@ export function restoreSavedView<N, E>(
           JSON.stringify(groupJson(current.grouping)) !==
             JSON.stringify(groupJson(grouping)) ||
           JSON.stringify(current.projection ?? null) !==
-            JSON.stringify(state.projection ?? null)
+            JSON.stringify(state.projection ?? null) ||
+          !sameEdgeAggregation(current.edgeAggregation, aggregation)
         )
           throw new Error(
             'View configuration changed reentrantly during restore.'
@@ -556,7 +665,8 @@ export function restoreSavedView<N, E>(
     const configured = engine.setViewConfiguration(
       filters,
       grouping,
-      state.projection ?? null
+      state.projection ?? null,
+      aggregation ?? null
     )
     if (!configured.ok) throw configured.error
     guard(true)

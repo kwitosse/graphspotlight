@@ -1,4 +1,8 @@
-import { createGraphEngine, createGraphDiagnostics } from '@graphora/engine'
+import {
+  createGraphEngine,
+  createGraphDiagnostics,
+  type GraphViewEdgeAggregation
+} from '@graphora/engine'
 import {
   attachGraphInput,
   createGraphExploration,
@@ -213,7 +217,8 @@ projectionButton.addEventListener('click', () => {
           viaNodeIds: ['web'],
           edgeIds: ['links', 'calls']
         }
-      : null
+      : null,
+    null
   )
   if (!result.ok) {
     projectionStatus.value = String(result.error)
@@ -252,6 +257,15 @@ surface.addEventListener('click', (event) => {
     projectionStatus.value = `Picked virtual relationship: ${pick.provenance.witness.nodeKeys.join(' → ')}; edges ${pick.provenance.witness.edgeKeys.join(' → ')}.`
     projectionStatus.dataset.picked = pick.provenance.visibleKey
   }
+  if (
+    pick?.type === 'edge' &&
+    pick.provenance.kind === 'aggregate' &&
+    pick.provenance.aggregation
+  ) {
+    const summary = pick.provenance.aggregation
+    aggregationStatus.value = `Picked summary: Count ${summary.count}, Sum ${summary.sum}; originals ${pick.provenance.sourceEdgeKeys.join(', ')}.`
+    aggregationStatus.dataset.picked = pick.provenance.visibleKey
+  }
 })
 required('#projection-export').addEventListener('click', () => {
   const before = JSON.stringify(engine.getViewport()),
@@ -264,12 +278,177 @@ required('#projection-export').addEventListener('click', () => {
     before === JSON.stringify(engine.getViewport())
   )
 })
+type Relation = { kind: string; weight: number }
+const aggregationStatus = required<HTMLOutputElement>('#aggregation-status'),
+  aggregationProof = required<HTMLPreElement>('#aggregation-proof')
+const semanticAggregation: GraphViewEdgeAggregation<{ team: string }> = {
+  id: 'service-request-types',
+  key: (edge) => [(edge.data as Relation | undefined)?.kind ?? 'reference'],
+  weight: (edge) => (edge.data as Relation | undefined)?.weight ?? 1
+}
+function aggregationEvidence(): void {
+  const state = engine.getViewState()
+  if (state.status !== 'current') return
+  const snapshot = engine.snapshot(),
+    proofs = state.snapshot.provenance.edges.flatMap((p) =>
+      p.kind === 'aggregate' && p.aggregation ? [p] : []
+    )
+  const value = {
+    proofs,
+    report: state.snapshot.edgeAggregationReport ?? null,
+    sourceVersion: snapshot.version,
+    sourceEdges: snapshot.edges.map((edge) => ({
+      id: edge.id,
+      data: edge.data
+    })),
+    visibleEdgeIds: state.snapshot.edges.map((edge) => edge.id),
+    selectedEdgeIds: engine.getInteractionState().selectedEdgeIds
+  }
+  aggregationProof.textContent = JSON.stringify(value, null, 2)
+  surface.dataset.aggregation = JSON.stringify(value)
+  surface.dataset.aggregationMidpoint = JSON.stringify(
+    worldToScreen(engine.getViewport(), { x: -40, y: 0 })
+  )
+}
+const detachAggregationEvidence = engine.onLifecycle(
+  'render:after',
+  aggregationEvidence
+)
+function clearProjectionControl(): void {
+  projected = false
+  filtered = false
+  projectionButton.setAttribute('aria-pressed', 'false')
+  filterButton.setAttribute('aria-pressed', 'false')
+}
+required('#aggregation-fixture').addEventListener('click', () => {
+  engine.setViewConfiguration([], undefined, null, null)
+  clearProjectionControl()
+  engine.loadGraph({
+    nodes: [
+      {
+        id: 'web',
+        label: 'Web',
+        position: { x: -100, y: 0 },
+        data: { team: 'frontend' }
+      },
+      {
+        id: 'api',
+        label: 'API',
+        position: { x: 100, y: 0 },
+        data: { team: 'backend' }
+      },
+      {
+        id: 'docs',
+        label: 'Docs',
+        position: { x: 0, y: 130 },
+        data: { team: 'frontend' }
+      }
+    ],
+    edges: [
+      {
+        id: 'calls',
+        source: 'web',
+        target: 'api',
+        label: 'Calls API',
+        data: { kind: 'http', weight: 2 }
+      },
+      {
+        id: 'retry',
+        source: 'web',
+        target: 'api',
+        label: 'Retry',
+        data: { kind: 'http', weight: 3 }
+      },
+      {
+        id: 'messages',
+        source: 'web',
+        target: 'api',
+        label: 'Messages',
+        data: { kind: 'queue', weight: 7 }
+      },
+      {
+        id: 'links',
+        source: 'docs',
+        target: 'web',
+        label: 'Links to Web',
+        data: { kind: 'reference', weight: 1 }
+      }
+    ]
+  })
+  aggregationStatus.value =
+    'Loaded four original relationships. Summarizing and filtering only change the view.'
+})
+required('#aggregation-enable').addEventListener('click', () => {
+  const result = engine.setViewConfiguration(
+    [],
+    undefined,
+    null,
+    semanticAggregation
+  )
+  if (!result.ok) {
+    aggregationStatus.value = String(result.error)
+    return
+  }
+  clearProjectionControl()
+  aggregationStatus.value =
+    'Equivalent endpoint/direction/type relationships are summarized. Inspect Count, Sum and each original contribution.'
+})
+required('#aggregation-source').addEventListener('click', () => {
+  engine.setInteractionState({ selectedEdgeIds: ['calls'] })
+  aggregationStatus.value =
+    'Selected original Calls; the summary represents that source selection.'
+  aggregationEvidence()
+})
+required('#aggregation-select').addEventListener('click', () => {
+  const proof = engine
+    .viewSnapshot()
+    .provenance.edges.find(
+      (p) =>
+        p.kind === 'aggregate' &&
+        p.aggregation &&
+        p.sourceEdgeKeys.includes('calls')
+    )
+  if (!proof) {
+    aggregationStatus.value = 'No Calls summary is visible.'
+    return
+  }
+  engine.setInteractionState({
+    selectedEdgeIds: [proof.visibleKey],
+    focusedEdgeId: proof.visibleKey
+  })
+  aggregationStatus.value = 'Selected the synthetic summary itself.'
+  aggregationEvidence()
+})
+required('#aggregation-weight').addEventListener('click', () => {
+  if (!engine.store.getEdge('calls')) return
+  engine.store.updateEdgeData('calls', { kind: 'http', weight: 20 })
+  aggregationStatus.value =
+    'Calls weight is now 20. Summary membership and its direct selection stay unchanged.'
+})
+required('#aggregation-filter').addEventListener('click', () => {
+  engine.setViewFilters([
+    {
+      id: 'hide-retry',
+      kind: 'edge-filter',
+      predicate: (edge) => edge.key !== 'retry'
+    }
+  ])
+  aggregationStatus.value =
+    'Retry is hidden; the remaining Calls singleton stays an original edge.'
+})
+required('#aggregation-disable').addEventListener('click', () => {
+  engine.setViewConfiguration([], undefined, null, null)
+  clearProjectionControl()
+  aggregationStatus.value =
+    'Original relationships restored; original selections remain source intent.'
+})
 window.addEventListener(
   'pagehide',
   () => {
     diagnostics.dispose()
     detachInput()
     detachProjectionEvidence()
+    detachAggregationEvidence()
     detachCompanion()
     exploration.destroy()
     engine.destroy()
