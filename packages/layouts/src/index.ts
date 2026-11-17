@@ -9,6 +9,12 @@ export const layoutsPackageInfo: PackageInfo = {
 
 export const layoutsPackageDependencies = [corePackageName] as const
 
+export { IncrementalLayout, createIncrementalLayout } from './incremental.js'
+export type {
+  IncrementalLayoutOptions,
+  IncrementalLayoutRegion
+} from './incremental.js'
+
 export {
   CircularLayout,
   DEFAULT_CIRCULAR_LAYOUT_RADIUS,

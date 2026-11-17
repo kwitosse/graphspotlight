@@ -2,6 +2,8 @@
 
 Start here when learning how the current Graphora packages fit together.
 
+- `incremental-layout.md`: local refinement, hard and controlled pins, soft positional stability and group bounds.
+
 - `graph-data.md`: raw graph shape, JSON interchange, business-record mapping,
   normalization rules, selectors, mutations, and events.
 - `nested-groups.md`: nested group forests, collapse/expand, authoritative provenance and Canvas backgrounds.

@@ -3,7 +3,10 @@ import {
   createGroupBackgroundLayer,
   type GraphViewFilter
 } from '@graphora/engine'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts'
+import {
+  createBrowserWorkerForceLayout,
+  createIncrementalLayout
+} from '@graphora/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -22,19 +25,15 @@ interface DependencyData {
   readonly production: boolean
 }
 
-const container = document.querySelector<HTMLDivElement>('#graph')
-const status = document.querySelector<HTMLOutputElement>('#status')
-const activeButton = document.querySelector<HTMLButtonElement>('#active')
-const frontendButton = document.querySelector<HTMLButtonElement>('#frontend')
-
-if (
-  container === null ||
-  status === null ||
-  activeButton === null ||
-  frontendButton === null
-) {
-  throw new Error('Missing composable filter example elements.')
+function requiredElement<T extends HTMLElement>(selector: string): T {
+  const element = document.querySelector<T>(selector)
+  if (element === null) throw new Error(`Missing example element: ${selector}`)
+  return element
 }
+const container = requiredElement<HTMLDivElement>('#graph')
+const status = requiredElement<HTMLOutputElement>('#status')
+const activeButton = requiredElement<HTMLButtonElement>('#active')
+const frontendButton = requiredElement<HTMLButtonElement>('#frontend')
 
 const activeFilters: readonly GraphViewFilter<ServiceData, DependencyData>[] = [
   {
@@ -129,7 +128,14 @@ async function main(): Promise<void> {
       ]
     },
     renderer,
-    layout: workerLayout,
+    layout: {
+      name: 'worker-or-incremental',
+      capabilities: { nodeGeometry: 'optional' },
+      run: (snapshot, context) =>
+        useIncremental
+          ? incrementalLayout.run(snapshot, context)
+          : workerLayout.run(snapshot, context)
+    },
     viewFilters: activeFilters,
     viewport: createViewport({
       width: container.clientWidth,
@@ -143,6 +149,11 @@ async function main(): Promise<void> {
     }
   })
 
+  const incrementalLayout = createIncrementalLayout<
+    ServiceData,
+    DependencyData
+  >()
+  let useIncremental = false
   engine.mount(container)
   const groups = [
     { id: 'organization', label: 'Organization' },
@@ -178,6 +189,34 @@ async function main(): Promise<void> {
     groupControls.append(button)
   }
   container.before(groupControls)
+  const arrange = document.createElement('button')
+  arrange.textContent = 'Arrange frontend locally (pin Web)'
+  arrange.addEventListener('click', () => {
+    if (!engine.viewSnapshot().nodes.some((node) => node.key === 'docs')) {
+      status.value = 'Expand groups before arranging frontend locally.'
+      return
+    }
+    useIncremental = true
+    incrementalLayout.setOptions({
+      movableNodeKeys: ['web', 'docs'],
+      controlledNodeKeys: ['web'],
+      iterations: 48
+    })
+    engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 4 }))
+    void engine
+      .runLayout()
+      .then(() => {
+        engine.render()
+        container.dataset.localLayout = 'complete'
+        updateEvidence(
+          'Frontend locally arranged; Web and other services pinned'
+        )
+      })
+      .catch((error) => {
+        status.value = String(error)
+      })
+  })
+  groupControls.append(arrange)
   await engine.runLayout({ fitToView: { padding: 72 } })
   engine.render()
   updateEvidence('All active')
@@ -210,6 +249,7 @@ async function main(): Promise<void> {
     'pagehide',
     () => {
       workerLayout.dispose()
+      incrementalLayout.dispose()
       engine.destroy()
     },
     { once: true }
@@ -243,6 +283,9 @@ async function main(): Promise<void> {
       .join(',')
     container.dataset.sourceVersion = String(source.version)
     container.dataset.viewVersion = String(view.view?.version ?? 0)
+    container.dataset.nodePositions = JSON.stringify(
+      view.nodes.map((node) => ({ id: node.id, position: node.position }))
+    )
     const group = view.nodes.find((node) =>
       view.provenance.nodes.some(
         (p) => p.kind === 'group' && p.visibleKey === node.key
