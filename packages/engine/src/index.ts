@@ -174,6 +174,13 @@ export type {
   SemanticZoomController
 } from './semantic-zoom.js'
 export { groupViewNodeId } from './grouped-view.js'
+import type { GraphViewProjection } from './projection.js'
+export { GraphViewProjectionError, projectionViewEdgeId } from './projection.js'
+export type {
+  GraphViewProjection,
+  GraphViewProjectionReport,
+  ProjectionViewEdgeProvenance
+} from './projection.js'
 export {
   captureSavedView,
   parseSavedView,
@@ -353,6 +360,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   viewId?: string
   viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
   viewGroups?: GraphViewGrouping
+  viewProjection?: GraphViewProjection
 }
 
 interface PendingRender {
@@ -518,7 +526,8 @@ export class GraphEngine<
     this.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,
       filters: options.viewFilters,
-      grouping: options.viewGroups
+      grouping: options.viewGroups,
+      projection: options.viewProjection
     })
     this.syntheticInteractionMembership = new Map(
       [
@@ -733,18 +742,38 @@ export class GraphEngine<
 
   setViewConfiguration(
     filters: readonly GraphViewFilter<NodeData, EdgeData>[],
-    grouping: GraphViewGrouping | undefined
+    grouping: GraphViewGrouping | undefined,
+    projection?: GraphViewProjection | null
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
     const previous = currentViewIdentity(this.viewRuntime.getState())
     const result = this.viewRuntime.setConfiguration(
       this.store.snapshot(),
       filters,
-      grouping
+      grouping,
+      projection
     )
     if (result.ok) {
       this.invalidateGeometryForViewChange(previous, result.snapshot.view)
       this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('filters', result)
+    return result
+  }
+
+  setViewProjection(
+    projection: GraphViewProjection | undefined
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previous = currentViewIdentity(this.viewRuntime.getState())
+    const result = this.viewRuntime.setProjection(
+      this.store.snapshot(),
+      projection
+    )
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(previous, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+      this.animation?.cancel()
     }
     this.finishViewRefresh('filters', result)
     return result

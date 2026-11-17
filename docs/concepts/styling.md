@@ -336,3 +336,52 @@ companion buttons in the
 [custom styles example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
 Registry storage scales with full input text; multiline layout retains its own
 per-label work/output bounds.
+
+## Optional native color transitions
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  styleTransitions: {
+    enabled: true,
+    durationMs: 180,
+    easing: 'ease-in-out',
+    channels: ['node.fill', 'node.stroke', 'edge.stroke']
+  }
+})
+renderer.finishCurrentStyleTransitions()
+```
+
+The feature defaults off. Existing resolved styles remain authoritative, including
+interaction priority; only the three native colors interpolate. A new target
+retargets from the currently displayed value, without queuing obsolete states.
+The first paint establishes a baseline. Geometry, opacity, picking, source data,
+layout and accessible selection/focus update immediately. Custom visuals and HTML
+content remain application-owned and do not interpolate.
+
+Opaque hex, black/white and strict numeric rgb/rgba with full alpha interpolate
+in encoded sRGB. Other paint strings, including CSS variables, currentColor and
+nonopaque colors, snap to their canonical value with a diagnostic; no DOM color
+resolver is used. Exact canonical strings return on completion. Input inspection
+is capped at 128 code units.
+
+`setStyleTransitions` replaces options atomically. Duration is 0..2000ms; motion
+is `auto` or `static`. Defaults/hard ceilings are 500/2000 active owners,
+1000/4000 channels and 20000/100000 inspected snapshot items. Beyond-budget
+owners snap; they never wait for a later transition. Removed, hidden, offscreen,
+rewired or newly visible owners snap. A changed render-view identity/version
+resets continuity conservatively, including filtered views.
+
+Color transitions use the same host frame capability as relationship flow,
+with one mounted visibility/media listener scope. Hidden/Reduced Motion, static
+mode, disable or explicit finish completes finite colors on the next paint;
+resume never replays old transitions. Identical phase snapshots reuse scene,
+metrics, crossing and flow geometry. Native painting still scales with the graph.
+
+PNG/SVG capture one successful published paint sample without advancing live
+time or changing the live report. SVG contains ordinary sampled colors, without
+animated markup. If a failed live paint invalidates that sample, enabled exports
+require a successful matching paint first. `getStyleTransitionReport()` returns
+immutable sampled paints, active counts and aggregate diagnostics. Applications
+can await `render:after` when a pending configuration must be represented.
+Try the explicit color controls in the
+[PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).

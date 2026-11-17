@@ -8,6 +8,7 @@ import type {
 import type { SpatialScene } from './spatial-scene.js'
 import type { ScreenPoint, ViewportState } from './viewport.js'
 import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
+import { PresentationEnvironment } from './presentation-environment.js'
 
 export interface EdgeFlowSourceContext {
   readonly source: GraphSnapshot
@@ -289,9 +290,8 @@ export class EdgeFlowRuntime {
   private paused = false
   private failed = false
   private document: Document | null = null
-  private hidden = false
-  private reduced = false
-  private cleanup: (() => void)[] = []
+  private readonly motionEnvironment: PresentationEnvironment
+  private readonly ownsEnvironment: boolean
   private cache: {
     snapshot: RenderSnapshot
     scene: SpatialScene
@@ -305,9 +305,17 @@ export class EdgeFlowRuntime {
   }
   constructor(
     input: EdgeFlowOptions,
-    private readonly invalidate: () => void
+    private readonly invalidate: () => void,
+    environment?: PresentationEnvironment
   ) {
     this.options = policy(input)
+    this.ownsEnvironment = environment === undefined
+    this.motionEnvironment =
+      environment ??
+      new PresentationEnvironment(() => {
+        this.time = null
+        this.invalidate()
+      })
     this.capability = this.createCapability()
   }
   private createCapability(): GraphRendererFrameCapability {
@@ -343,9 +351,9 @@ export class EdgeFlowRuntime {
           ? 'failed'
           : this.paused
             ? 'app-paused'
-            : this.hidden
+            : this.motionEnvironment.hidden
               ? 'hidden'
-              : this.reduced
+              : this.motionEnvironment.reduced
                 ? 'reduced-motion'
                 : this.options.motion === 'static'
                   ? 'static'
@@ -419,6 +427,7 @@ export class EdgeFlowRuntime {
     this.cache = null
     try {
       this.environment()
+      if (this.ownsEnvironment) this.motionEnvironment.mount(document)
     } catch (error) {
       this.capability.onError(error)
       throw error
@@ -431,69 +440,18 @@ export class EdgeFlowRuntime {
     this.cache = null
     this.report = null
     this.capability = this.createCapability()
-    this.closeEnvironment()
+    if (this.ownsEnvironment) this.motionEnvironment.unmount()
   }
   invalidateGeometry() {
     this.cache = null
     this.time = null
   }
-  private closeEnvironment() {
-    const callbacks = this.cleanup
-    this.cleanup = []
-    const errors: unknown[] = []
-    for (const cleanup of callbacks.reverse())
-      try {
-        cleanup()
-      } catch (error) {
-        errors.push(error)
-      }
-    if (errors.length)
-      throw new AggregateError(errors, 'Flow environment cleanup failed.')
+  environmentChanged() {
+    this.time = null
   }
   private environment() {
-    this.closeEnvironment()
-    this.hidden = false
-    this.reduced = false
-    const document = this.document
-    if (!document || !this.options.enabled) return
-    const media = document.defaultView?.matchMedia?.(
-      '(prefers-reduced-motion: reduce)'
-    )
-    const generation = this.revision
-    const update = () => {
-      if (this.document !== document || this.revision !== generation) return
-      const hidden = document.hidden === true,
-        reduced = media?.matches === true
-      if (hidden === this.hidden && reduced === this.reduced) return
-      this.hidden = hidden
-      this.reduced = reduced
-      this.time = null
-      this.invalidate()
-    }
-    this.hidden = document.hidden === true
-    this.reduced = media?.matches === true
-    try {
-      if (typeof document.addEventListener === 'function') {
-        this.cleanup.push(() =>
-          document.removeEventListener('visibilitychange', update)
-        )
-        document.addEventListener('visibilitychange', update)
-      }
-      if (typeof media?.addEventListener === 'function') {
-        this.cleanup.push(() => media.removeEventListener('change', update))
-        media.addEventListener('change', update)
-      } else if (typeof media?.addListener === 'function') {
-        this.cleanup.push(() => media.removeListener(update))
-        media.addListener(update)
-      }
-    } catch (error) {
-      try {
-        this.closeEnvironment()
-      } catch {
-        /* Preserve setup failure while still releasing all listeners. */
-      }
-      throw error
-    }
+    if (this.ownsEnvironment)
+      this.motionEnvironment.setEnabled(this.options.enabled)
   }
   resolve(
     snapshot: RenderSnapshot,

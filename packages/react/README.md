@@ -77,6 +77,46 @@ Changing the `layout` prop or calling `runLayout()` remains an explicit relayout
 and controlled `viewport` props remain authoritative. Omitting the policy keeps
 the existing `relayout` behavior for graph prop changes.
 
+## Source selectors and scoped extensions
+
+`useGraphSelector(engine, selector, { isEqual? })` reads a pure selection from
+the source snapshot (or null before connection). It uses React's external-store
+subscription path and caches by engine, source version and selector identity.
+The default comparison is `Object.is`; pass an equality function for equivalent
+object selections. Unrelated source updates do not rerender the component when
+its selected value stays equal. This first hook selects source state only.
+
+```tsx
+const count = useGraphSelector(
+  engine,
+  (snapshot) => snapshot?.nodes.length ?? 0
+)
+
+const factory = useCallback(
+  () => ({
+    id: 'source-observer',
+    category: 'behavior' as const,
+    activate({ engine, onCleanup }) {
+      onCleanup(
+        engine.on('graph:changed', (event) => console.log(event.version))
+      )
+    }
+  }),
+  []
+)
+useGraphExtension(engine, factory, { enabled: true })
+```
+
+Obtain the existing engine through `onReady`/`GraphRef.getEngine()`; neither hook
+creates another engine or store. Stabilize a pure selector when useful and
+stabilize the factory with `useCallback` to retain its installation. Each effect
+setup must create a fresh extension instance. Enabled changes delegate to the
+existing handle; replacement, engine destruction and unmount release it through
+the engine's resource scope. Server rendering invokes pure selectors but never
+subscribes or invokes extension factories. Supply matching initial state for
+hydration. The [callback example](https://graphora.194.164.194.141.sslip.io/react/callbacks/)
+demonstrates both hooks under StrictMode.
+
 ## Boundary Guardrails
 
 Pointer gestures delegate to the same `@graphora/interactions` controller as

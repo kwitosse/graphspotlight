@@ -2,6 +2,7 @@ import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { EdgeCrossingReport } from './edge-crossings.js'
 import type { EdgeFlowReport } from './edge-flow.js'
+import type { StyleTransitionReport } from './style-transitions.js'
 import type { GraphAttributes, GraphId, InternalGraphId } from '@graphora/core'
 
 import type {
@@ -78,6 +79,7 @@ export interface GraphImageAssetFallback {
 }
 
 export interface GraphImageExport {
+  readonly styleTransitions?: StyleTransitionReport
   readonly edgeFlow?: EdgeFlowReport
   readonly edgeCrossings?: EdgeCrossingReport
   /** Active layers excluded from this bitmap capture (for example HTML). */

@@ -326,3 +326,10 @@ export type {
   EdgeFlowDot,
   EdgeFlowReport
 } from './edge-flow.js'
+
+export type {
+  StyleTransitionOptions,
+  StyleTransitionChannel,
+  StyleTransitionPaint,
+  StyleTransitionReport
+} from './style-transitions.js'

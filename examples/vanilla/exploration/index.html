@@ -20,7 +20,25 @@
         <button id="remove" type="button">Remove API</button>
         <button id="remount" type="button">Remount companion</button>
         <button id="reorder" type="button">Reverse item order</button>
+        <button id="projection" type="button" aria-pressed="false">
+          Project Docs → API through hidden Web
+        </button>
+        <button id="projection-select" type="button">
+          Select and inspect virtual relationship
+        </button>
+        <button id="projection-export" type="button">
+          Export visible PNG and SVG
+        </button>
       </nav>
+      <output id="projection-status" aria-live="polite"
+        >Projection disabled. Original source edges remain canonical.</output
+      >
+      <details>
+        <summary>Virtual relationship evidence and work report</summary>
+        <pre id="projection-proof"></pre>
+      </details>
+      <img id="projection-png" alt="Visible PNG graph export" hidden />
+      <img id="projection-svg" alt="Visible SVG graph export" hidden />
       <div class="workspace">
         <div id="graph" aria-label="Service dependency graph"></div>
         <aside id="companion" aria-label="Graph exploration companion"></aside>

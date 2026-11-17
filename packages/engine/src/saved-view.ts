@@ -12,6 +12,7 @@ import {
   normalizeGrouping,
   type GraphViewGrouping
 } from './grouped-view.js'
+import { normalizeProjection, type GraphViewProjection } from './projection.js'
 
 export type SavedViewJson =
   | null
@@ -36,6 +37,7 @@ export interface SavedView {
   readonly syntheticPositions: readonly NodePositionUpdate[]
   readonly filters: readonly SavedViewFilter[]
   readonly grouping: GraphViewGrouping | null
+  readonly projection?: GraphViewProjection | null
   readonly interaction: {
     readonly selectedNodeIds: readonly GraphId[]
     readonly selectedEdgeIds: readonly GraphId[]
@@ -250,6 +252,12 @@ export function parseSavedView(
     }
   })
   const grouping = parseGrouping(record.grouping)
+  // An absent v1 field deterministically means disabled. Explicit malformed
+  // values (including unknown fields or budget violations) never get ignored.
+  const projection =
+    record.projection === undefined || record.projection === null
+      ? null
+      : normalizeProjection(record.projection as GraphViewProjection)!
   const syntheticPositions = positions(
     record.syntheticPositions,
     'syntheticPositions'
@@ -275,6 +283,7 @@ export function parseSavedView(
     grouping: groupJson(
       grouping ?? undefined
     ) as unknown as GraphViewGrouping | null,
+    ...(projection === null ? {} : { projection }),
     interaction: {
       selectedNodeIds: ids(interaction.selectedNodeIds, 'selectedNodeIds'),
       selectedEdgeIds: ids(interaction.selectedEdgeIds, 'selectedEdgeIds'),
@@ -352,6 +361,9 @@ export function captureSavedView<N, E>(
     syntheticPositions: config.syntheticPositions,
     filters,
     grouping: groupJson(config.grouping),
+    ...(config.projection === undefined
+      ? {}
+      : { projection: config.projection }),
     interaction: {
       selectedNodeIds: interaction.selectedNodeIds,
       selectedEdgeIds: interaction.selectedEdgeIds,
@@ -425,7 +437,12 @@ export function restoreSavedView<N, E>(
   const preview = new GraphViewRuntime(previewSource)
   let visibleNodes: Map<string, GraphId>, visibleEdges: Map<string, GraphId>
   try {
-    const config = preview.setConfiguration(previewSource, filters, grouping)
+    const config = preview.setConfiguration(
+      previewSource,
+      filters,
+      grouping,
+      state.projection ?? null
+    )
     if (!config.ok) throw config.error
     const positions = preview.setSyntheticPositions(
       previewSource,
@@ -512,7 +529,9 @@ export function restoreSavedView<N, E>(
               (filter.enabled ?? true) !== (filters[i].enabled ?? true)
           ) ||
           JSON.stringify(groupJson(current.grouping)) !==
-            JSON.stringify(groupJson(grouping))
+            JSON.stringify(groupJson(grouping)) ||
+          JSON.stringify(current.projection ?? null) !==
+            JSON.stringify(state.projection ?? null)
         )
           throw new Error(
             'View configuration changed reentrantly during restore.'
@@ -522,7 +541,11 @@ export function restoreSavedView<N, E>(
     guard()
     phases.push(phase)
     phase = 'configuration'
-    const configured = engine.setViewConfiguration(filters, grouping)
+    const configured = engine.setViewConfiguration(
+      filters,
+      grouping,
+      state.projection ?? null
+    )
     if (!configured.ok) throw configured.error
     guard(true)
     phases.push(phase)

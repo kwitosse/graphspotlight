@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 
 import { createCircularLayout } from '@graphora/layouts'
 import { Graph, type GraphRef, type GraphSelectionState } from '@graphora/react'
+import type { GraphEngine } from '@graphora/engine'
+import { SourcePanel } from './source-panel'
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import './style.css'
@@ -31,6 +33,8 @@ const interactionStyles = {
 }
 
 function App(): React.ReactElement {
+  const [engine, setEngine] = React.useState<GraphEngine | null>(null)
+  const [showSourcePanel, setShowSourcePanel] = React.useState(true)
   const keyboardHost = React.useRef<HTMLDivElement>(null)
   const disposeKeyboard = React.useRef<(() => void) | null>(null)
   React.useEffect(() => () => disposeKeyboard.current?.(), [])
@@ -67,6 +71,7 @@ function App(): React.ReactElement {
           onSelectionChange={setSelection}
           onReady={(api) => {
             graphRef.current = api
+            setEngine(api.getEngine())
             disposeKeyboard.current?.()
             const engine = api.getEngine()
             engine?.onLifecycle('render:after', () => {
@@ -88,6 +93,14 @@ function App(): React.ReactElement {
         />
       </div>
       <aside className="status-panel">
+        <button
+          type="button"
+          onClick={() => setShowSourcePanel((value) => !value)}
+        >
+          {showSourcePanel ? 'Hide source panel' : 'Show source panel'}
+        </button>
+        {showSourcePanel && engine ? <SourcePanel engine={engine} /> : null}
+        <output id="react-extension-status" aria-live="polite" />
         <h2>Callback State</h2>
         <p id="status">{status}</p>
         <code>
@@ -107,4 +120,8 @@ function App(): React.ReactElement {
   )
 }
 
-createRoot(document.querySelector('#root') as HTMLElement).render(<App />)
+createRoot(document.querySelector('#root') as HTMLElement).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)

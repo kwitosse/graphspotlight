@@ -398,6 +398,26 @@ their own optional `edgeCrossings` diagnostics without changing live picking.
 Reports describe a bounded display policy, not a graph crossing analysis.
 The PNG/SVG example includes a crossing fixture with half-transparent edges.
 
+`CanvasGraphRenderer({ styleTransitions: { enabled: true } })` optionally blends
+resolved native `node.fill`, `node.stroke` and `edge.stroke` colors. The default
+180ms transition follows the existing style/interaction priority and retargets
+from the visible color. Geometry, opacity, selection and accessible text update
+immediately. `setStyleTransitions` replaces validated options;
+`finishCurrentStyleTransitions` finishes the latest targets on the next paint.
+`getStyleTransitionReport` describes the last successful paint.
+
+Opaque hex, black/white and a strict numeric rgb/rgba subset interpolate in
+encoded sRGB. Unsupported/nonopaque paints stay canonical, with diagnostics.
+Custom visuals and DOM contents are excluded. Defaults bound active owners to
+500, channels to 1000 and inspected snapshot items to 20000; hard ceilings are
+2000, 4000 and 100000. Overflow snaps without queuing. Hidden/Reduced Motion
+finishes colors; flow and color transitions share the existing host scheduler
+and one mounted environment scope. PNG/SVG freeze one published sample without
+advancing live state. The same
+[PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+includes explicit color controls. See [styling](../../docs/concepts/styling.md)
+for configuration and limitations.
+
 ## Label formatting
 
 Plain-text labels support explicit breaks, bounded grapheme wrapping/ellipsis,

@@ -12,6 +12,7 @@ import type { GraphImageExportOptions } from '@graphora/renderer'
 import './style.css'
 import { attachAnnotationsDemo } from './annotations-demo.js'
 import { attachFlowDemo } from './flow-demo.js'
+import { attachStyleDemo } from './style-demo.js'
 
 function requiredElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -143,6 +144,11 @@ async function main(): Promise<void> {
     requiredElement<HTMLButtonElement>('#edge-flow'),
     requiredElement<HTMLElement>('#flow-panel')
   )
+  const detachStyles = attachStyleDemo(
+    engine,
+    renderer,
+    requiredElement<HTMLElement>('#flow-panel')
+  )
   window.addEventListener(
     'pagehide',
     () => {
@@ -150,6 +156,7 @@ async function main(): Promise<void> {
       for (const cleanup of [
         () => detachAnnotations?.(),
         detachFlow,
+        detachStyles,
         () => engine.destroy(),
         () => asset.dispose(),
         () => cache.dispose()

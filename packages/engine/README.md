@@ -366,3 +366,14 @@ errors surface as `GraphStyleEvaluationError` through the render lifecycle and
 prevent stale picking/measurements. Layout base sizes use the same rules;
 paint-only updates retain geometry, while geometry-sensitive updates invalidate
 measurements/artifacts. See the [styling guide](../../docs/guides/styling.md).
+
+## Virtual service relationships
+
+`viewProjection` and `setViewProjection()` add explicitly synthetic indirect
+relationships through authorized hidden intermediates. `terminalNodeIds`,
+`viaNodeIds` and `edgeIds` are explicit allowlists; immutable projection
+provenance contains the complete original witness and a bounded work report.
+The source graph is unchanged. This first slice supports directed one-witness
+queries and does not compose with grouping. See
+[the exploration guide](../../docs/concepts/reusable-exploration.md) and
+[runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).

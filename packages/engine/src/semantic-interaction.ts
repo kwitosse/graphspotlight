@@ -35,6 +35,9 @@ export function projectGroupedInteraction<N, E>(
         internalEdges.set(key, representative)
   }
   for (const provenance of snapshot.provenance.edges) {
+    // A path edge can witness several relationships; it has no unique virtual
+    // representative. Only an explicit virtual ID selects a projected edge.
+    if (provenance.kind === 'projection') continue
     const representative = edges.get(provenance.visibleKey)
     if (representative === undefined) continue
     for (const key of provenance.sourceEdgeKeys)

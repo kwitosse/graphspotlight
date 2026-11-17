@@ -9,7 +9,7 @@ import {
   createEdgeBundlingRenderer
 } from '@graphora/renderer'
 
-function harness(bundled = false, configured = true) {
+function harness(bundled = false, configured = true, transitions = false) {
   let id = 0
   const pending = new Map<number, (time?: number) => void>()
   const scheduler: GraphEngineRenderScheduler = {
@@ -66,6 +66,15 @@ function harness(bundled = false, configured = true) {
   } as unknown as HTMLElement
   const canvas = new CanvasGraphRenderer({
     pixelRatio: () => 1,
+    ...(transitions
+      ? {
+          styleTransitions: {
+            enabled: true,
+            durationMs: 100,
+            easing: 'linear' as const
+          }
+        }
+      : {}),
     crossings: { enabled: true, radius: 16 },
     ...(configured
       ? {
@@ -121,6 +130,96 @@ function harness(bundled = false, configured = true) {
   }
 }
 describe('live Canvas flow and detached presentation', () => {
+  it.each([false, true])(
+    'shares one ENV scope and canonical phase cache with color transitions (bundled=%s)',
+    (bundled) => {
+      const {
+        engine,
+        canvas,
+        pending,
+        step,
+        render,
+        events,
+        sourceContext,
+        measureText
+      } = harness(bundled, true, true)
+      step(0)
+      expect(events).toHaveBeenCalledTimes(1)
+      engine.setStyleRules({
+        nodes: [
+          {
+            id: 'color',
+            when: () => true,
+            appearance: { node: { fill: '#ffffff' } }
+          }
+        ],
+        edges: [
+          {
+            id: 'edge-color',
+            when: () => true,
+            appearance: { edge: { stroke: '#ffffff' } }
+          }
+        ]
+      })
+      step(10)
+      expect(canvas.getStyleTransitionReport()!.activeChannels).toBeGreaterThan(
+        0
+      )
+      const canonical = render.mock.calls.at(-1)![0],
+        metrics = measureText.mock.calls.length,
+        owners = sourceContext.mock.calls.length
+      const internals = canvas as unknown as {
+        cachedScene: unknown
+        edgeFlow: { cache: { plan: unknown } }
+      }
+      const scene = internals.cachedScene,
+        paths = internals.edgeFlow.cache.plan
+      step(60)
+      expect(render.mock.calls.at(-1)![0]).toBe(canonical)
+      expect(internals.cachedScene).toBe(scene)
+      expect(internals.edgeFlow.cache.plan).toBe(paths)
+      expect(measureText.mock.calls.length).toBe(metrics)
+      expect(sourceContext.mock.calls.length).toBe(owners)
+      const report = canvas.getStyleTransitionReport()!,
+        flow = canvas.getEdgeFlowReport()!
+      expect(report.paints[0].progress).toBe(0.5)
+      expect(flow.phase).toBeGreaterThan(0)
+      expect(pending.size).toBe(1)
+      const svg = canvas.exportSvg()
+      expect(svg.styleTransitions!.paints.length).toBeGreaterThan(0)
+      expect(svg.svg).toContain(report.paints[0].current)
+      const selected = canvas.exportImage({
+        scope: 'selection',
+        nodeIds: ['a'],
+        edgeIds: [],
+        pixelRatio: 2
+      })
+      expect(
+        selected.styleTransitions!.paints.every(
+          (paint) => paint.kind === 'node' && paint.key === 'a'
+        )
+      ).toBe(true)
+      expect(selected.styleTransitions!.paints.length).toBeGreaterThan(0)
+      expect(canvas.pick({ x: 180, y: 220 })).toMatchObject({
+        type: 'node',
+        nodeId: 'a'
+      })
+      expect(canvas.getStyleTransitionReport()).toBe(report)
+      expect(canvas.getEdgeFlowReport()).toBe(flow)
+      expect(internals.cachedScene).toBe(scene)
+      const oldCapability = canvas.frame!
+      canvas.setStyleTransitions({ enabled: true, durationMs: 200 })
+      oldCapability.onError(new Error('obsolete composition'))
+      step(70)
+      expect(canvas.getStyleTransitionReport()!.status).not.toBe('failed')
+      canvas.setEdgeFlow({ enabled: false })
+      canvas.finishCurrentStyleTransitions()
+      step(80)
+      expect(pending.size).toBe(0)
+      engine.destroy()
+      expect(events).toHaveBeenCalledTimes(2)
+    }
+  )
   it('retains an explicit app pause requested before flow is configured', () => {
     const { engine, canvas, pending, step, sourceContext } = harness(
       false,

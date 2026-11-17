@@ -12,6 +12,11 @@ import type {
 import type { EdgePathGeometry } from './edge-geometry.js'
 import { groupEdgeFlowDots, type EdgeFlowReport } from './edge-flow.js'
 import {
+  scopedStyleTransitionReport,
+  type StylePaintSample,
+  type StyleTransitionReport
+} from './style-transitions.js'
+import {
   traceEdgeCrossingDisplay,
   type EdgeCrossingDisplay,
   type EdgeCrossingReport
@@ -53,6 +58,7 @@ export interface GraphSvgVisualReference {
   readonly ownerId: GraphId
 }
 export interface GraphSvgExport {
+  readonly styleTransitions?: StyleTransitionReport
   readonly edgeFlow?: EdgeFlowReport
   readonly edgeCrossings?: EdgeCrossingReport
   readonly type: 'image/svg+xml'
@@ -114,6 +120,7 @@ export function paintSvgSnapshot<N, E>(input: {
   crossingDisplays?: ReadonlyMap<string, EdgeCrossingDisplay>
   edgeCrossings?: EdgeCrossingReport
   edgeFlow?: EdgeFlowReport | null
+  styleSample?: StylePaintSample | null
   visuals: ResolvedCanvasVisuals<N, E> | null
   runtime: CanvasVisualRuntime<N, E>
   layers: CanvasLayerRuntime<N, E>
@@ -219,6 +226,8 @@ export function paintSvgSnapshot<N, E>(input: {
       continue
     }
     const path = new SvgPathBuilder()
+    const stroke =
+      input.styleSample?.edges.get(edge.key)?.stroke ?? edge.style.stroke
     const markers = resolveEdgeMarkerGeometries(
       edge,
       geometry,
@@ -242,7 +251,7 @@ export function paintSvgSnapshot<N, E>(input: {
           type: 'path',
           commands: path.commands,
           fill: 'none',
-          stroke: edge.style.stroke,
+          stroke,
           strokeWidth: edge.style.strokeWidth,
           ...(edge.style.strokeDash === undefined
             ? {}
@@ -260,7 +269,7 @@ export function paintSvgSnapshot<N, E>(input: {
             cx: marker.center.x,
             cy: marker.center.y,
             r: marker.radius,
-            fill: edge.style.stroke
+            fill: stroke
           }
         ])
       else if (marker.kind === 'polygon')
@@ -268,7 +277,7 @@ export function paintSvgSnapshot<N, E>(input: {
           {
             type: 'polygon',
             points: marker.points.map((point) => [point.x, point.y] as const),
-            fill: edge.style.stroke
+            fill: stroke
           }
         ])
       else
@@ -279,7 +288,7 @@ export function paintSvgSnapshot<N, E>(input: {
             y1: marker.source.y,
             x2: marker.target.x,
             y2: marker.target.y,
-            stroke: edge.style.stroke,
+            stroke,
             strokeWidth: marker.strokeWidth
           }
         ])
@@ -310,7 +319,7 @@ export function paintSvgSnapshot<N, E>(input: {
             type: 'path',
             commands: arc.commands,
             fill: 'none',
-            stroke: edge.style.stroke,
+            stroke,
             strokeWidth: edge.style.strokeWidth,
             opacity: edge.style.opacity
           }
@@ -337,6 +346,7 @@ export function paintSvgSnapshot<N, E>(input: {
     const measured =
       (node as RenderNode & { boundary?: string }).boundary === 'rectangle'
     if (!custom || measured) {
+      const paint = input.styleSample?.nodes.get(node.key)
       const path = new SvgPathBuilder()
       traceNodeShape(
         path as unknown as CanvasRenderingContext2D,
@@ -348,8 +358,8 @@ export function paintSvgSnapshot<N, E>(input: {
         {
           type: 'path',
           commands: path.commands,
-          fill: node.style.fill,
-          stroke: node.style.stroke,
+          fill: paint?.fill ?? node.style.fill,
+          stroke: paint?.stroke ?? node.style.stroke,
           strokeWidth: node.style.strokeWidth,
           opacity: node.style.opacity
         }
@@ -444,6 +454,14 @@ export function paintSvgSnapshot<N, E>(input: {
     rasterVisualIds: Object.freeze(raster),
     containsRasterImages: writer.rasterCount > 0,
     ...(input.edgeFlow ? { edgeFlow: input.edgeFlow } : {}),
+    ...(input.styleSample
+      ? {
+          styleTransitions: scopedStyleTransitionReport(
+            snapshot,
+            input.styleSample
+          )
+        }
+      : {}),
     ...(input.edgeCrossings && input.edgeCrossings.status !== 'disabled'
       ? { edgeCrossings: input.edgeCrossings }
       : {}),

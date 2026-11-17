@@ -1,4 +1,9 @@
 import * as React from 'react'
+export { useGraphSelector, useGraphExtension } from './hooks.js'
+export type {
+  GraphSelectorOptions,
+  GraphExtensionHookOptions
+} from './hooks.js'
 export { GraphResultList } from './result-list.js'
 export type { GraphResultListProps } from './result-list.js'
 

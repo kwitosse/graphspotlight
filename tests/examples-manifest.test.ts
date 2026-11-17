@@ -79,10 +79,13 @@ const allowedFeatures = new Set([
   'style-attributes',
   'styled-edges',
   'source-provenance',
+  'source-subscriptions',
+  'scoped-extensions',
   'synthetic-nodes',
   'theme',
   'viewport-export',
   'visibility-state',
+  'virtual-relationships',
   'worker-layout',
   'weighted-edges'
 ])

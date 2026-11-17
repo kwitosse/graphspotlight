@@ -168,12 +168,13 @@
       "id": "vanilla-exploration",
       "title": "Accessible Exploration",
       "section": "vanilla",
-      "description": "Search source nodes and edges, explain hidden matches, and synchronize focus and selection with a semantic companion list.",
+      "description": "Search source items, synchronize focus and selection, and inspect bounded virtual relationships through explicitly authorized hidden intermediates.",
       "features": [
         "canvas-renderer",
         "selection",
         "interaction-state",
-        "composable-filters"
+        "composable-filters",
+        "virtual-relationships"
       ],
       "path": "examples/vanilla/exploration",
       "sourcePath": "examples/vanilla/exploration/src/main.ts",
@@ -504,11 +505,13 @@
       "id": "react-callbacks",
       "title": "React Callbacks And Selection",
       "section": "react",
-      "description": "Shows node click callbacks, controlled selection, canvas clearing, onReady, and GraphRef fit-to-view usage.",
+      "description": "Shows controlled selection, source selectors and effect-owned extensions under React StrictMode, plus GraphRef fit-to-view.",
       "features": [
         "react-wrapper",
         "callbacks",
         "controlled-selection",
+        "source-subscriptions",
+        "scoped-extensions",
         "graph-ref",
         "fit-to-view"
       ],
