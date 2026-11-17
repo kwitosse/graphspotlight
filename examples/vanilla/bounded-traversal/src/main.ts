@@ -2,6 +2,8 @@ import {
   weightedShortestPath,
   analyzeDependencies,
   analyzeUndirectedConnectivity,
+  detectCommunities,
+  pageRank,
   getTraversalPath,
   traverseNeighborhood,
   type NeighborhoodTraversalOptions,
@@ -222,6 +224,42 @@ required<HTMLButtonElement>('#bridges').addEventListener('click', () => {
   )
 })
 const observer = new ResizeObserver(resize)
+required<HTMLButtonElement>('#communities').addEventListener('click', () => {
+  const source = engine.store.snapshot()
+  const result = detectCommunities(source, {
+    projection: 'undirected',
+    seed: 42
+  })
+  const palette = ['#2563eb', '#d97706', '#15803d', '#9333ea', '#be123c']
+  const operations: GraphBatchOperation[] = []
+  result.communities.forEach((community, index) => {
+    for (const id of community.nodeIds)
+      operations.push({
+        type: 'update-node-attributes',
+        id,
+        attributes: {
+          [GRAPHORA_STYLE_ATTRIBUTE]: { fill: palette[index % palette.length] }
+        }
+      })
+  })
+  engine.store.applyBatch(operations)
+  diagnostics.value = `Communities (seed ${result.seed}, undirected projection): ${result.communities.map((group) => group.nodeIds.join(', ')).join(' | ')}. Status: ${result.status}; ${result.iterations} sweeps, ${result.edgeVisits} adjacency visits. Heuristic partition, not a guaranteed optimum.`
+})
+required<HTMLButtonElement>('#ranking').addEventListener('click', () => {
+  const source = engine.store.snapshot()
+  const result = pageRank(source, { maxIterations: 200 })
+  engine.store.applyBatch(
+    result.scores.map(({ nodeId, score }): GraphBatchOperation => ({
+      type: 'update-node-attributes',
+      id: nodeId,
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: { radius: 12 + score * 60, fill: '#2563eb' }
+      }
+    }))
+  )
+  const ranked = [...result.scores].sort((a, b) => b.score - a.score)
+  diagnostics.value = `PageRank: ${ranked.map((node) => `${node.nodeId} ${node.score.toFixed(4)}`).join('; ')}. Status: ${result.status}; ${result.iterations} sweeps, residual ${result.residual === null ? 'unmeasured' : result.residual.toExponential(2)}. Scores sum to one.`
+})
 observer.observe(container)
 resize()
 explore()

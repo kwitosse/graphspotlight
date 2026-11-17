@@ -139,3 +139,59 @@ Weighted paths use a binary heap with lazy obsolete-entry removal, costing
 O((V + E) log(V + E)) time and O(V + E) memory in the multigraph worst case. These
 are synchronous snapshot helpers, not bounded wall-clock or Worker APIs. Callback
 weights must be pure; arbitrary application callback exceptions propagate.
+
+## Detect Communities And Rank Important Nodes
+
+```ts
+import { detectCommunities, pageRank } from '@graphora/analytics'
+
+const groups = detectCommunities(snapshot, {
+  projection: 'undirected',
+  seed: 42,
+  maxIterations: 100
+})
+const ranking = pageRank(snapshot, {
+  damping: 0.85,
+  tolerance: 1e-8,
+  maxIterations: 200
+})
+```
+
+The example colors detected communities and sizes nodes by PageRank. Both are
+optional snapshot analyses; they do not alter source data themselves. Groups can
+feed application grouping, colors or annotations; rank scores can feed node
+radius or a sorted list. Do not infer community membership from node size.
+
+Community detection uses weighted asynchronous label propagation over an explicit
+undirected projection. Direction is ignored. Loops and zero-weight edges cast no
+votes; parallel links contribute separately. Every node begins with its own label,
+and nodes update in seeded shuffled order. Ties retain a current winning label,
+otherwise the earliest initial label wins. Isolates remain singletons. Returned
+groups/members follow snapshot order; each group ID is its first stored member ID.
+These IDs are not persistent across topology changes. The default seed is 0;
+repeatability requires identical snapshot ordering and seed, not merely equivalent
+topology. This heuristic does not guarantee modularity quality or a unique optimum.
+
+PageRank follows directed outgoing links by default, with `in`/`both` orientations
+and reciprocal undirected links. Positive weights govern transition mass; loops
+are one transition and parallel links add mass. Teleportation and dangling-node
+mass distribute uniformly. Scores sum to one (no scores for an empty graph).
+Default damping is 0.85; it must be finite in [0,1). The default tolerance 1e-8
+is an absolute L1 difference between complete successive vectors, not scaled by
+node count. The default 100 iterations may be insufficient for convergence; inspect
+the result and increase the limit or relax tolerance rather than claiming success.
+
+Both results report `converged`, `status`, `iterations` and `edgeVisits`; PageRank
+also reports `residual` (null before a sweep). Status is `converged`, `iterations`
+or `edges`. Defaults are 100 sweeps and 1,000,000 inspected adjacency entries.
+Sweeps are atomic: if the entire next sweep exceeds the remaining work budget,
+return the previous complete state. Limits do not bound initial O(V + E) validation
+and indexing or wall time; each sweep is O(V + E), memory is O(V + E). Zero
+iterations/work are valid and can return unfinished initial output. Empty or
+all-dangling inputs are exactly uniform without iteration.
+
+All edge weights must be finite and nonnegative, even when loops are ignored;
+callbacks must be pure. Per-node rescaling avoids sum overflow for very large
+finite weights, although extreme ratios can underflow to zero at machine
+precision. Records and arrays are frozen. Results do not subscribe to engine
+updates; recompute after relevant topology or weight changes.

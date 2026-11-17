@@ -22,6 +22,8 @@ Included helpers:
 - weighted shortest paths with exact edge IDs
 - strongly connected components, cycle diagnostics and topological ordering
 - bridges and articulation points in an explicit undirected projection
+- seeded weighted label-propagation communities with explicit work limits
+- weighted PageRank with convergence diagnostics and dangling-node handling
 
 Use these helpers with public `GraphSnapshot` values from `@graphora/core`.
 Results are plain node IDs or metrics that applications can feed into styling,
@@ -35,7 +37,7 @@ Examples:
 Non-goals:
 
 - renderer, engine, interaction, React, or Graphology dependencies
-- centrality, PageRank, or community detection
+- additional centrality families or modularity-optimization guarantees
 - Cytoscape.js-style algorithm breadth
 - worker execution or benchmark harnesses
 

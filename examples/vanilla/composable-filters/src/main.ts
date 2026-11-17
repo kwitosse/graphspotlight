@@ -2,6 +2,8 @@ import {
   createGraphEngine,
   createGroupBackgroundLayer,
   createSavedViewHistory,
+  createSemanticZoomController,
+  type SemanticZoomController,
   type GraphViewFilter
 } from '@graphora/engine'
 import {
@@ -168,6 +170,25 @@ async function main(): Promise<void> {
     }
   ]
   engine.setViewGroups({ groups })
+  let semantic: SemanticZoomController | undefined
+  const semanticStatus = requiredElement<HTMLOutputElement>('#semantic-status')
+  const semanticToggle = requiredElement<HTMLButtonElement>('#semantic-toggle')
+  function refreshSemanticUI(): void {
+    const state = semantic?.getState()
+    container.dataset.semanticMode = state?.mode ?? 'off'
+    container.dataset.semanticStatus = state?.status ?? 'off'
+    const interaction = engine.getInteractionState()
+    container.dataset.sourceSelection = interaction.selectedNodeIds.join(',')
+    container.dataset.sourceFocus = String(interaction.focusedNodeId ?? '')
+    container.dataset.sourceHighlights =
+      interaction.highlightedNodeIds.join(',')
+    semanticStatus.value = state
+      ? `${state.status}: ${state.mode}; collapsed: ${state.collapsedGroupIds.join(', ') || 'none'}; ${state.manualOverrides.length} manual overrides. Source focus: ${interaction.focusedNodeId ?? 'none'}.`
+      : 'Semantic zoom disabled.'
+    semanticToggle.textContent = semantic
+      ? 'Disable semantic zoom'
+      : 'Enable semantic zoom'
+  }
   const filterById = new Map(
     frontendFilters.map((filter) => [filter.id, filter])
   )
@@ -219,6 +240,7 @@ async function main(): Promise<void> {
       action()
       engine.render()
       refreshHistory()
+      refreshSemanticUI()
     } catch (error) {
       savedStatus.value = `Saved view rejected: ${error instanceof Error ? error.message : String(error)}`
     }
@@ -235,10 +257,28 @@ async function main(): Promise<void> {
     const button = document.createElement('button')
     button.textContent = title
     button.addEventListener('click', () => {
-      const result = engine.setViewGroups({ groups, collapsedGroupIds })
-      if (!result.ok) {
-        status.value = String(result.error)
-        return
+      if (semantic) {
+        const state = semantic.setManualStates(
+          collapsedGroupIds.length
+            ? collapsedGroupIds.map((groupId) => ({
+                groupId,
+                state: 'collapsed' as const
+              }))
+            : groups.map((group) => ({
+                groupId: group.id,
+                state: 'expanded' as const
+              }))
+        )
+        if (state.status === 'error') {
+          status.value = String(state.error)
+          return
+        }
+      } else {
+        const result = engine.setViewGroups({ groups, collapsedGroupIds })
+        if (!result.ok) {
+          status.value = String(result.error)
+          return
+        }
       }
       engine.render()
       history.record()
@@ -324,6 +364,68 @@ async function main(): Promise<void> {
   history.record({ layoutId: 'worker-force' })
   refreshHistory()
   savedStatus.value = 'Initial view recorded. Save JSON or create a bookmark.'
+  semanticToggle.addEventListener('click', () =>
+    savedAction(() => {
+      if (semantic) {
+        semantic.dispose()
+        semantic = undefined
+      } else semantic = createSemanticZoomController(engine, { groups })
+      history.record()
+      updateEvidence('Semantic zoom policy')
+    })
+  )
+  const zoomTo = (zoom: number) =>
+    savedAction(() => {
+      engine.setViewport({ zoom })
+      if (semantic?.getState().status === 'active') semantic.refresh()
+      history.record()
+      updateEvidence('Zoom changed')
+    })
+  requiredElement<HTMLButtonElement>('#semantic-overview').addEventListener(
+    'click',
+    () => zoomTo(0.3)
+  )
+  requiredElement<HTMLButtonElement>('#semantic-detail').addEventListener(
+    'click',
+    () => zoomTo(1)
+  )
+  requiredElement<HTMLButtonElement>('#semantic-auto').addEventListener(
+    'click',
+    () =>
+      savedAction(() => {
+        semantic?.clearManualOverrides()
+        history.record()
+        updateEvidence('Automatic semantic zoom')
+      })
+  )
+  requiredElement<HTMLButtonElement>('#semantic-resume').addEventListener(
+    'click',
+    () =>
+      savedAction(() => {
+        semantic?.resume()
+        history.record()
+        updateEvidence('Resumed semantic zoom')
+      })
+  )
+  requiredElement<HTMLButtonElement>('#semantic-select').addEventListener(
+    'click',
+    () =>
+      savedAction(() => {
+        engine.setInteractionState({
+          selectedNodeIds: ['web'],
+          focusedNodeId: 'web',
+          highlightedNodeIds: ['api']
+        })
+        history.record()
+        updateEvidence('Selected original Web')
+      })
+  )
+  engine.onLifecycle('render:after', () => {
+    refreshSemanticUI()
+    if (semantic?.getState().status === 'active')
+      updateEvidence('Semantic zoom')
+  })
+  refreshSemanticUI()
   document
     .querySelector<HTMLButtonElement>('#save-view')!
     .addEventListener('click', () =>
@@ -423,6 +525,7 @@ async function main(): Promise<void> {
     () => {
       workerLayout.dispose()
       incrementalLayout.dispose()
+      semantic?.dispose()
       engine.destroy()
     },
     { once: true }

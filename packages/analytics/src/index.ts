@@ -292,6 +292,16 @@ function buildPath(
 }
 
 export { traverseNeighborhood, getTraversalPath } from './neighborhood.js'
+export { detectCommunities, pageRank } from './ranking.js'
+export type {
+  AnalysisStatus,
+  IterativeAnalysisOptions,
+  CommunityOptions,
+  Community,
+  CommunityResult,
+  PageRankOptions,
+  PageRankResult
+} from './ranking.js'
 export {
   weightedShortestPath,
   analyzeDependencies,

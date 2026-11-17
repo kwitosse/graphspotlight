@@ -178,6 +178,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private evaluating = false
   private destroyed = false
   private grouping?: GraphViewGrouping
+  private groupingRevision = 0
   private syntheticPositions = new Map<string, Point | null>()
 
   constructor(
@@ -267,19 +268,24 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       configurationChanged: true,
       markStaleOnFailure: false
     })
-    if (result.ok) this.grouping = candidate
+    if (result.ok) {
+      this.grouping = candidate
+      this.groupingRevision++
+    }
     return result
   }
 
   getConfiguration(): {
     readonly filters: readonly GraphViewFilter<NodeData, EdgeData>[]
     readonly grouping: GraphViewGrouping | undefined
+    readonly groupingRevision: number
     readonly syntheticPositions: readonly NodePositionUpdate[]
   } {
     this.assertActive()
     return Object.freeze({
       filters: Object.freeze([...this.filters]),
       grouping: normalizeGrouping(this.grouping),
+      groupingRevision: this.groupingRevision,
       syntheticPositions: Object.freeze(
         [...this.syntheticPositions].map(([id, position]) =>
           Object.freeze({
@@ -311,6 +317,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     if (result.ok) {
       this.filters = candidateFilters
       this.grouping = candidateGrouping
+      this.groupingRevision++
     }
     return result
   }

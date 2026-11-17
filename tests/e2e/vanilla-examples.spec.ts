@@ -176,6 +176,9 @@ test.describe('vanilla browser examples', () => {
       .poll(() => canvas.evaluate((element) => element.toDataURL()))
       .not.toBe(initialPixels)
 
+    // Additional collapsed controls can put the lower Canvas area below the
+    // browser viewport. Exercise the real node after bringing it into view.
+    await canvas.scrollIntoViewIfNeeded()
     const point = await readExamplePoint(graph, 'web')
     const canvasBox = await canvas.boundingBox()
     expect(canvasBox).not.toBeNull()

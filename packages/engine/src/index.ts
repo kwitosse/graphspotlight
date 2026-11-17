@@ -124,6 +124,16 @@ import {
   type GraphViewState
 } from './view.js'
 import type { GraphViewGrouping } from './grouped-view.js'
+import { projectGroupedInteraction } from './semantic-interaction.js'
+export { projectGroupedInteraction } from './semantic-interaction.js'
+export { createSemanticZoomController } from './semantic-zoom.js'
+export type {
+  SemanticZoomMode,
+  SemanticGroupOverride,
+  SemanticZoomOptions,
+  SemanticZoomState,
+  SemanticZoomController
+} from './semantic-zoom.js'
 export { groupViewNodeId } from './grouped-view.js'
 export {
   captureSavedView,
@@ -1346,7 +1356,19 @@ export class GraphEngine<
         !previous.has(String(id)) ||
         previous.get(String(id)) === next.get(String(id))
       this.syntheticInteractionMembership = next
-      if ([...previous].some(([key, value]) => next.get(key) !== value))
+      if (
+        [
+          ...this.interaction.selectedNodeIds,
+          ...this.interaction.selectedEdgeIds,
+          ...this.interaction.highlightedNodeIds,
+          ...this.interaction.highlightedEdgeIds,
+          this.interaction.focusedNodeId,
+          this.interaction.focusedEdgeId,
+          this.interaction.hoveredNodeId,
+          this.interaction.hoveredEdgeId,
+          this.interaction.draggingNodeId
+        ].some((id) => !keep(id))
+      )
         this.interaction = mergeInteractionRenderState({
           ...this.interaction,
           selectedNodeIds: this.interaction.selectedNodeIds.filter(keep),
@@ -2065,6 +2087,10 @@ function projectInteraction<NodeData, EdgeData>(
   if (snapshot.view === undefined) {
     return interaction
   }
+  if (
+    snapshot.provenance.nodes.some((provenance) => provenance.kind === 'group')
+  )
+    return projectGroupedInteraction(interaction, snapshot)
   const nodeIds = new Set(snapshot.nodes.map((node) => node.id))
   const edgeIds = new Set(snapshot.edges.map((edge) => edge.id))
   return Object.freeze({

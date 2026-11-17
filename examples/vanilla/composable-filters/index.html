@@ -51,6 +51,34 @@
           registered application codecs; only their IDs/configuration are saved.
         </p>
       </details>
+      <details class="saved-views" aria-label="Semantic zoom controls">
+        <summary>Semantic zoom</summary>
+        <div class="actions">
+          <button id="semantic-toggle" type="button">
+            Enable semantic zoom
+          </button>
+          <button id="semantic-overview" type="button">Overview zoom</button>
+          <button id="semantic-detail" type="button">Detail zoom</button>
+          <button id="semantic-auto" type="button">
+            Clear manual overrides
+          </button>
+          <button id="semantic-resume" type="button">
+            Resume semantic zoom
+          </button>
+          <button id="semantic-select" type="button">
+            Select original Web
+          </button>
+        </div>
+        <output id="semantic-status" aria-live="polite"
+          >Semantic zoom disabled.</output
+        >
+        <p>
+          Overview enters at zoom 0.5; detail returns at 0.8. Group buttons are
+          explicit overrides while enabled. Saved-view grouping changes suspend
+          automatic ownership until Resume. Source focus and highlights remain
+          unchanged; their visible group receives render-only selection/focus.
+        </p>
+      </details>
       <div id="graph" aria-label="Filtered Graphora graph"></div>
     </main>
   </body>

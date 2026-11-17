@@ -65,6 +65,13 @@
           <button id="weighted" type="button">Cheapest route to Archive</button>
           <button id="cycles" type="button">Show cycle components</button>
           <button id="bridges" type="button">Show undirected bridges</button>
+          <button id="communities" type="button">Detect communities</button>
+          <button id="ranking" type="button">Size by PageRank</button>
+          <p>
+            Community detection uses seed 42 and ignores link direction.
+            PageRank follows outgoing links; larger nodes have greater
+            importance.
+          </p>
           <output id="diagnostics" aria-live="polite"></output>
         </section>
       </header>

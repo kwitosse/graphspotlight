@@ -15,6 +15,8 @@ Start here when learning how the current Graphora packages fit together.
   provenance, failure recovery, and the current synthetic-item boundary.
 - [Saved views and navigation](saved-views.md): versioned exploration snapshots,
   registered filter codecs, missing-ID reports, bounded history and bookmarks.
+- [Semantic zoom](semantic-zoom.md): hysteretic overview/detail, explicit manual
+  group priority and render-only projection of canonical source selection/focus.
 - `engine-lifecycle.md`: engine-first runtime flow, mounting, rendering,
   resizing, layout execution, and teardown.
 - `rendering-and-layouts.md`: Canvas renderer responsibilities, viewport model,
