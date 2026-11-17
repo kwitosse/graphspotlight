@@ -292,6 +292,17 @@ function buildPath(
 }
 
 export { traverseNeighborhood, getTraversalPath } from './neighborhood.js'
+export {
+  weightedShortestPath,
+  analyzeDependencies,
+  analyzeUndirectedConnectivity
+} from './dependencies.js'
+export type {
+  WeightedPathOptions,
+  WeightedPath,
+  DependencyAnalysis,
+  UndirectedConnectivity
+} from './dependencies.js'
 export type {
   NeighborhoodTraversalOptions,
   NeighborhoodTraversalResult,

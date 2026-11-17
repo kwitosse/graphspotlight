@@ -19,6 +19,9 @@ Included helpers:
 - breadth-first traversal
 - unweighted shortest path
 - bounded neighborhood traversal with hop distances and exact parent-edge paths
+- weighted shortest paths with exact edge IDs
+- strongly connected components, cycle diagnostics and topological ordering
+- bridges and articulation points in an explicit undirected projection
 
 Use these helpers with public `GraphSnapshot` values from `@graphora/core`.
 Results are plain node IDs or metrics that applications can feed into styling,
@@ -32,7 +35,6 @@ Examples:
 Non-goals:
 
 - renderer, engine, interaction, React, or Graphology dependencies
-- weighted shortest paths
 - centrality, PageRank, or community detection
 - Cytoscape.js-style algorithm breadth
 - worker execution or benchmark harnesses

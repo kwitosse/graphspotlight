@@ -1,4 +1,7 @@
 import {
+  weightedShortestPath,
+  analyzeDependencies,
+  analyzeUndirectedConnectivity,
   getTraversalPath,
   traverseNeighborhood,
   type NeighborhoodTraversalOptions,
@@ -149,6 +152,75 @@ const resize = (): void => {
     fitBounds(engine.getViewport(), engine.store.getBounds(), { padding: 52 })
   )
 }
+
+const diagnostics = required<HTMLOutputElement>('#diagnostics')
+function showAnalysis(
+  nodeIds: readonly (string | number)[],
+  edgeIds: readonly (string | number)[],
+  message: string
+): void {
+  const nodes = new Set(nodeIds.map(String)),
+    edges = new Set(edgeIds.map(String))
+  const source = engine.store.snapshot()
+  engine.store.applyBatch([
+    ...source.nodes.map((node): GraphBatchOperation => ({
+      type: 'update-node-attributes',
+      id: node.id,
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          fill: nodes.has(node.key) ? '#d97706' : '#cbd5e1'
+        }
+      }
+    })),
+    ...source.edges.map((edge): GraphBatchOperation => ({
+      type: 'update-edge-attributes',
+      id: edge.id,
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          stroke: edges.has(edge.key) ? '#2563eb' : '#cbd5e1',
+          strokeWidth: edges.has(edge.key) ? 4 : 1
+        }
+      }
+    }))
+  ])
+  diagnostics.value = message
+}
+required<HTMLButtonElement>('#weighted').addEventListener('click', () => {
+  const result = weightedShortestPath(
+    engine.store.snapshot(),
+    root.value,
+    'archive',
+    {
+      direction: direction.value as NeighborhoodTraversalOptions['direction'],
+      weight: (edge) => (edge.id === 'retry' ? 0.25 : 1)
+    }
+  )
+  showAnalysis(
+    result?.nodeIds ?? [],
+    result?.edgeIds ?? [],
+    result
+      ? `Cost ${result.totalWeight}: ${result.nodeIds.join(' → ')}. Exact edges: ${result.edgeIds.join(', ') || 'none'}.`
+      : 'No route to Archive in this direction.'
+  )
+})
+required<HTMLButtonElement>('#cycles').addEventListener('click', () => {
+  const result = analyzeDependencies(engine.store.snapshot())
+  showAnalysis(
+    result.cyclicComponents.flat(),
+    result.cyclicEdgeIds,
+    `Cycle components: ${result.cyclicComponents.map((nodes) => nodes.join(', ')).join('; ') || 'none'}. Blocked topological nodes: ${result.blockedNodeIds.join(', ') || 'none'}. Undirected links project to reciprocal arcs; highlighted edges are internal to cyclic components, not an enumeration of simple cycles.`
+  )
+})
+required<HTMLButtonElement>('#bridges').addEventListener('click', () => {
+  const result = analyzeUndirectedConnectivity(engine.store.snapshot(), {
+    projection: 'undirected'
+  })
+  showAnalysis(
+    result.articulationNodeIds,
+    result.bridgeEdgeIds,
+    `Undirected projection — bridges: ${result.bridgeEdgeIds.join(', ') || 'none'}; articulation services: ${result.articulationNodeIds.join(', ') || 'none'}. Original direction is ignored.`
+  )
+})
 const observer = new ResizeObserver(resize)
 observer.observe(container)
 resize()

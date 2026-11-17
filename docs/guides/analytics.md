@@ -89,3 +89,53 @@ their existing selection/highlight state.
 Existing analytics also include degree metrics, weakly connected components,
 `breadthFirstTraversal` returning node IDs and `shortestPath` for an unweighted
 node route. Those APIs retain their existing behavior.
+
+## Weighted Routes And Dependency Diagnostics
+
+The same example now includes cheapest-route, cycle and bridge controls. These
+operate on the complete supplied snapshot independently of neighborhood limits.
+
+```ts
+import {
+  weightedShortestPath,
+  analyzeDependencies,
+  analyzeUndirectedConnectivity
+} from '@graphora/analytics'
+
+const route = weightedShortestPath(snapshot, 'api', 'archive', {
+  weight: (edge) => edge.attributes.cost as number
+})
+// route is null if unreachable; otherwise frozen nodeIds, edgeIds, totalWeight.
+const dependencies = analyzeDependencies(snapshot)
+const critical = analyzeUndirectedConnectivity(snapshot, {
+  projection: 'undirected'
+})
+```
+
+Weights default to one. Every supplied edge weight must be finite and nonnegative,
+including edges outside the reachable region; zero is valid. Overflowing candidate
+routes are skipped when a representable route exists. If the target can only be
+reached at an overflowing cost, `GraphError` distinguishes this from disconnection.
+`out`, `in` and `both`
+retain neighborhood direction semantics. Equal costs retain the first discovered
+route in snapshot/queue order, not necessarily the fewest hops. Exact edge IDs
+distinguish parallel links; numeric/string lookup aliases preserve stored IDs.
+
+Dependency analysis returns strongly connected `components`, `cyclicComponents`,
+their internal `cyclicEdgeIds`, and `topologicalOrder`. `blockedNodeIds` includes
+cycle members **and acyclic descendants blocked by cycles**. When `acyclic` is
+false, the topological order is only the removable prefix, not a valid ordering
+of the whole graph. Undirected links project to reciprocal arcs, making their
+endpoints strongly connected. This reports components, not every simple cycle.
+
+Connectivity requires explicit undirected projection: direction is deliberately
+ignored. `bridgeEdgeIds` identifies links whose removal disconnects that
+projection; `articulationNodeIds` identifies critical nodes. Parallel links prevent
+either from being a bridge, and self-loops never bridge. Outputs are recursively
+frozen arrays/records and can feed existing highlight/style APIs without mutation.
+
+Diagnostics use iterative O(V + E) walks, including a 15,000-node chain regression.
+Weighted paths use a binary heap with lazy obsolete-entry removal, costing
+O((V + E) log(V + E)) time and O(V + E) memory in the multigraph worst case. These
+are synchronous snapshot helpers, not bounded wall-clock or Worker APIs. Callback
+weights must be pure; arbitrary application callback exceptions propagate.
