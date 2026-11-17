@@ -3,6 +3,10 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
+import {
+  copyEvidenceArchives,
+  verifyEvidenceArchives
+} from './evidence-archives.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const output = path.join(root, 'dist/site')
@@ -31,6 +35,7 @@ await cp(
   { recursive: true }
 )
 await copyDocumentationSources(docsSource)
+await copyEvidenceArchives(docsSource, path.join(output, 'docs'))
 const manifest = JSON.parse(
   await readFile(path.join(root, 'examples/manifest.json'), 'utf8')
 )
@@ -73,7 +78,13 @@ await writeFile(
     '<a href="./gallery/">Open Graphora</a></body></html>\n'
 )
 
-process.stdout.write(`Assembled complete site in ${output}\n`)
+const verifiedEvidenceFiles = await verifyEvidenceArchives(
+  path.join(output, 'docs'),
+  docsSource
+)
+process.stdout.write(
+  `Assembled complete site in ${output}; verified ${verifiedEvidenceFiles} evidence files\n`
+)
 
 async function copyDocumentationSources(directory, relative = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {

@@ -1,0 +1,105 @@
+{
+  "description": "Local quality fixture page; public loader maps the app-owned anchor to these25 explicit records.",
+  "nodes": [
+    {
+      "id": "quality-added-0",
+      "index": 0
+    },
+    {
+      "id": "quality-added-1",
+      "index": 1
+    },
+    {
+      "id": "quality-added-2",
+      "index": 2
+    },
+    {
+      "id": "quality-added-3",
+      "index": 3
+    },
+    {
+      "id": "quality-added-4",
+      "index": 4
+    },
+    {
+      "id": "quality-added-5",
+      "index": 5
+    },
+    {
+      "id": "quality-added-6",
+      "index": 6
+    },
+    {
+      "id": "quality-added-7",
+      "index": 7
+    },
+    {
+      "id": "quality-added-8",
+      "index": 8
+    },
+    {
+      "id": "quality-added-9",
+      "index": 9
+    },
+    {
+      "id": "quality-added-10",
+      "index": 10
+    },
+    {
+      "id": "quality-added-11",
+      "index": 11
+    },
+    {
+      "id": "quality-added-12",
+      "index": 12
+    },
+    {
+      "id": "quality-added-13",
+      "index": 13
+    },
+    {
+      "id": "quality-added-14",
+      "index": 14
+    },
+    {
+      "id": "quality-added-15",
+      "index": 15
+    },
+    {
+      "id": "quality-added-16",
+      "index": 16
+    },
+    {
+      "id": "quality-added-17",
+      "index": 17
+    },
+    {
+      "id": "quality-added-18",
+      "index": 18
+    },
+    {
+      "id": "quality-added-19",
+      "index": 19
+    },
+    {
+      "id": "quality-added-20",
+      "index": 20
+    },
+    {
+      "id": "quality-added-21",
+      "index": 21
+    },
+    {
+      "id": "quality-added-22",
+      "index": 22
+    },
+    {
+      "id": "quality-added-23",
+      "index": 23
+    },
+    {
+      "id": "quality-added-24",
+      "index": 24
+    }
+  ]
+}

@@ -6,6 +6,8 @@ export default tseslint.config(
     ignores: [
       'dist/**',
       'docs/api/reference/**',
+      // Manifest-verified raw captures include original/generated diagnostic code.
+      'docs/evidence/**',
       'packages/*/dist/**',
       'node_modules/**',
       'playwright-report/**',

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora Combined Quality Fixture</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Combined quality fixture</h1>
+      <p>
+        The idle25-node reference below is not a benchmark result. Buttons run
+        temporary combined sessions, return scalar evidence and dispose their
+        resources. Timing targets are local investigations, not FPS or
+        supported-size guarantees.
+      </p>
+      <nav>
+        <button id="run" type="button">Run180-node combined workload</button
+        ><button id="lifecycle" type="button">
+          Run one combined disposal cycle
+        </button>
+      </nav>
+      <output id="status" role="status">Preparing reference preview…</output>
+      <div id="graph" aria-label="Quality reference preview"></div>
+      <pre id="result"></pre>
+    </main>
+  </body>
+</html>

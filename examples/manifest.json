@@ -3,6 +3,29 @@
   "schemaVersion": 1,
   "examples": [
     {
+      "id": "performance-combined-quality",
+      "title": "Combined Quality Fixture",
+      "section": "performance",
+      "description": "Instrumented groups, trusted images, measured HTML, routes, labels, bundling, loading, animation, exports and scoped disposal. Manual local evidence; no CI timing guarantees.",
+      "features": [
+        "canvas-renderer",
+        "custom-layers",
+        "html-overlay",
+        "measured-layout",
+        "selection",
+        "directed-graph"
+      ],
+      "path": "examples/performance/combined-quality",
+      "sourcePath": "examples/performance/combined-quality/src/main.ts",
+      "previewPath": "../performance/combined-quality/index.html",
+      "buildScript": "examples:build:combined-quality",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/quality-evidence.html"
+    },
+    {
       "id": "vanilla-version-comparison",
       "title": "Source Revision Comparison",
       "section": "vanilla",

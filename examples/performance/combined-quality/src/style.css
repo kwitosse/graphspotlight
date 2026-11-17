@@ -1,0 +1,46 @@
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui;
+  background: #f6f8fa;
+  color: #123;
+}
+main {
+  max-width: 1280px;
+  margin: auto;
+  padding: 20px;
+}
+h1 {
+  margin: 0;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+button {
+  font: inherit;
+  border: 1px solid #678;
+  padding: 8px;
+  background: white;
+}
+button:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}
+#graph {
+  position: relative;
+  height: 520px;
+  background: white;
+  border: 1px solid #b8c8d1;
+}
+#status {
+  display: block;
+  margin: 12px 0;
+}
+#result {
+  max-height: 360px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
