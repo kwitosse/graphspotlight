@@ -2,6 +2,19 @@ import { corePackageName, type PackageInfo } from '@graphora/core'
 
 export const rendererPackageName = '@graphora/renderer'
 
+export {
+  createNumericStyleScale,
+  createRadiusStyleScale,
+  createColorStyleScale,
+  createCategoricalStyleScale
+} from './scales.js'
+export type {
+  StyleScale,
+  ScaleLegendEntry,
+  NumericScaleOptions,
+  ColorScaleOptions
+} from './scales.js'
+
 export const rendererPackageInfo: PackageInfo = {
   name: rendererPackageName,
   area: 'renderer'

@@ -7,7 +7,9 @@ import {
   GRAPHORA_DARK_THEME,
   type ResolvedTheme,
   createViewport,
-  fitBounds
+  fitBounds,
+  createCategoricalStyleScale,
+  createRadiusStyleScale
 } from '@graphora/renderer'
 
 import './style.css'
@@ -150,14 +152,47 @@ function mountRuleExample(): void {
         ? { api: '#dc2626', worker: '#7c3aed', storage: '#0891b2' }
         : { api: '#2563eb', worker: '#d97706', storage: '#059669' }
     const sized = scale.checked
+    const colorScale = createCategoricalStyleScale({
+      categories: ['api', 'worker', 'storage'],
+      colors: [colors.api, colors.worker, colors.storage],
+      missing: '#64748b'
+    })
+    const radiusScale = createRadiusStyleScale({
+      domain: [0, 4],
+      range: [0, 48],
+      encoding: 'radius',
+      missing: 16
+    })
+    const legend = document.querySelector<HTMLUListElement>('#rule-legend')!
+    legend.replaceChildren(
+      ...colorScale.legend.map((entry) => {
+        const item = document.createElement('li')
+        const swatch = document.createElement('span')
+        swatch.textContent = '■ '
+        swatch.style.color = entry.output
+        item.append(
+          swatch,
+          entry.kind === 'missing' ? 'Unknown type' : entry.input!
+        )
+        item.dataset.color = entry.output
+        return item
+      })
+    )
+    if (sized) {
+      for (const entry of radiusScale.legend) {
+        const item = document.createElement('li')
+        item.textContent = `${entry.kind === 'missing' ? 'Missing load' : `Load ${entry.input}`}: radius ${entry.output}px`
+        legend.append(item)
+      }
+    }
     return {
       nodes: [
         {
           id: 'service-appearance',
           appearance: (node) => ({
             node: {
-              fill: colors[node.data!.kind],
-              radius: sized ? node.data!.load * 12 : 16
+              fill: colorScale.map(node.data?.kind),
+              radius: sized ? radiusScale.map(node.data?.load) : 16
             },
             label: { fontWeight: node.data!.load >= 3 ? '700' : '400' }
           })

@@ -1,5 +1,32 @@
 import { expect, test, type Page } from '@playwright/test'
 
+test('scale legends follow the palette and size rules used by the real Canvas', async ({
+  page
+}) => {
+  await page.goto('/vanilla/custom-styles/')
+  const legend = page.getByRole('list', { name: 'Service appearance legend' })
+  await expect(legend.getByRole('listitem')).toHaveCount(4)
+  await expect(legend.getByRole('listitem').first()).toHaveAttribute(
+    'data-color',
+    '#2563eb'
+  )
+  await expect
+    .poll(async () => (await body(page, [37, 99, 235])).width)
+    .toBeGreaterThan(20)
+  await page.locator('#rule-palette').selectOption('alternate')
+  await expect(legend.getByRole('listitem').first()).toHaveAttribute(
+    'data-color',
+    '#dc2626'
+  )
+  await expect
+    .poll(async () => (await body(page, [220, 38, 38])).width)
+    .toBeGreaterThan(20)
+  await page.locator('#rule-size').check()
+  await expect(legend.getByRole('listitem')).toHaveCount(8)
+  await expect(legend).toContainText('Load 4: radius 48px')
+  await expect(legend).toContainText('Missing load: radius 16px')
+})
+
 async function body(page: Page, color: [number, number, number]) {
   return page
     .locator('#rule-graph canvas')

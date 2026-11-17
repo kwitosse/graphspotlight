@@ -17,6 +17,8 @@ Start here when learning how the current Graphora packages fit together.
   bar.
 - `styling.md`: theme defaults, explicit item style overrides, interaction
   overlays, and current styling limits.
+- [Style scales and legends](style-scales.md): numeric, logarithmic, color,
+  category and radius mappings with app-owned legend models.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
   current limits.
 
