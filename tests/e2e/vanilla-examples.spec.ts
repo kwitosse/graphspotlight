@@ -82,7 +82,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-obstacle-routing',
       'vanilla-bounded-traversal',
       'vanilla-layers',
-      'vanilla-csv-import'
+      'vanilla-csv-import',
+      'vanilla-graphml'
     ])
   })
 
@@ -290,7 +291,16 @@ test.describe('vanilla browser examples', () => {
     )
     await page.mouse.up()
 
-    await expect(page.locator('#status')).toHaveText('Node position updated')
+    await expect(page.locator('#status')).toHaveText('1 nodes: completed')
+    await expect
+      .poll(async () => {
+        const movedPoint = await readExamplePoint(graph, 'plan')
+        return {
+          x: Math.round(movedPoint.x - startPoint.x),
+          y: Math.round(movedPoint.y - startPoint.y)
+        }
+      })
+      .toEqual({ x: 44, y: 28 })
     expect(runtimeErrors).toEqual([])
   })
 

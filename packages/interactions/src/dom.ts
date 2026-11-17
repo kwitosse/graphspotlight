@@ -21,6 +21,23 @@ export function isGraphInputTarget(
   return target.parentElement === surface
 }
 
+/** Editable and exclusive descendants retain their Escape key. */
+export function isGraphGestureEscape(event: KeyboardEvent): boolean {
+  if (
+    event.key !== 'Escape' ||
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey
+  )
+    return false
+  const target = event.target as Element | null
+  return !target?.closest?.(
+    'input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
+  )
+}
+
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
@@ -71,6 +88,12 @@ export function attachGraphInput<N, E>(
   const cancel = (event: PointerEvent) =>
     controller.pointerCancel(event.pointerId)
   const leave = () => controller.pointerLeave()
+  const escape = (event: KeyboardEvent) => {
+    if (isGraphGestureEscape(event) && controller.cancelGesture('escape')) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+  }
   const wheel = (event: WheelEvent) => {
     if (!isGraphInputTarget(surface, event.target)) return
     const delta =
@@ -89,6 +112,7 @@ export function attachGraphInput<N, E>(
   surface.addEventListener('lostpointercapture', cancel)
   surface.addEventListener('pointerleave', leave)
   surface.addEventListener('wheel', wheel, { passive: false })
+  surface.addEventListener('keydown', escape, true)
   let disposed = false
   return () => {
     if (disposed) return
@@ -100,6 +124,7 @@ export function attachGraphInput<N, E>(
     surface.removeEventListener('lostpointercapture', cancel)
     surface.removeEventListener('pointerleave', leave)
     surface.removeEventListener('wheel', wheel)
+    surface.removeEventListener('keydown', escape, true)
     controller.dispose()
     if (surface.style.touchAction === touchAction)
       surface.style.touchAction = previousTouchAction

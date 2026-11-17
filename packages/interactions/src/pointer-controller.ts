@@ -7,6 +7,12 @@ import {
   type InteractionRenderState,
   type ViewportState
 } from '@graphora/renderer'
+import type {
+  GraphNodeDragGroupOptions,
+  GraphNodeDragGroupSession,
+  GraphNodeDragGroupStart,
+  GraphNodeDragGroupState
+} from '@graphora/renderer'
 import {
   DEFAULT_NODE_DRAG_STATE,
   DEFAULT_PAN_STATE,
@@ -29,6 +35,10 @@ export interface GraphInputPolicy {
   readonly touchOwnership?: 'graph' | 'page'
   readonly dragThresholdPx?: number
   readonly longPressMs?: number
+  readonly dragSelectedNodes?: boolean
+  readonly maxDragNodes?: number
+  readonly maxDragSelectionIds?: number
+  readonly maxDragViewNodes?: number
 }
 export interface GraphPointerInput {
   readonly pointerId: number
@@ -46,6 +56,9 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   setInteractionState(state: InteractionRenderState): unknown
   pick?(point: Readonly<Point>): PickResult<N, E> | null
   canDragNode?(id: GraphId): boolean
+  startNodeDragGroup?(
+    options: GraphNodeDragGroupOptions
+  ): GraphNodeDragGroupStart
   updateNodePosition?(id: GraphId, position: Point): unknown
   store: { updateNodePosition(id: GraphId, position: Point): unknown }
   /** Optional owner-scoped display motion; each returned release is independent. */
@@ -57,6 +70,7 @@ export interface GraphInputDragEvent<N = unknown> {
   readonly position: Readonly<Point>
   readonly previousPosition: Readonly<Point> | null
   readonly input: GraphPointerInput
+  readonly group?: GraphNodeDragGroupState
 }
 export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly policy?: GraphInputPolicy | (() => GraphInputPolicy)
@@ -74,6 +88,7 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
   readonly onDrag?: (event: GraphInputDragEvent<N>) => void
   readonly onDragEnd?: (event: GraphInputDragEvent<N>) => void
+  readonly onDragGroupReject?: (reason: string) => void
   readonly onLongPress?: (
     pick: PickResult<N, E> | null,
     input: GraphPointerInput
@@ -84,6 +99,8 @@ export interface GraphInputController {
   pointerMove(input: GraphPointerInput): boolean
   pointerUp(input: GraphPointerInput): boolean
   pointerCancel(pointerId?: number): void
+  /** Cancels only an active gesture, leaving inactive keyboard handling to apps. */
+  cancelGesture(reason?: string): boolean
   pointerLeave(): void
   wheel(point: Readonly<Point>, deltaY: number): boolean
   dispose(): void
@@ -103,6 +120,13 @@ export function createGraphInputController<N, E>(
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
   let dragData: N | undefined
+  let group: {
+    session: GraphNodeDragGroupSession
+    grab: Readonly<Point>
+    input: GraphPointerInput
+    off: () => void
+  } | null = null
+  let gestureRevision = 0
   let pinch: {
     viewport: ViewportState
     midpoint: Readonly<Point>
@@ -153,6 +177,10 @@ export function createGraphInputController<N, E>(
       touchOwnership: 'graph' as const,
       dragThresholdPx: 4,
       longPressMs: 500,
+      dragSelectedNodes: false,
+      maxDragNodes: 256,
+      maxDragSelectionIds: 4096,
+      maxDragViewNodes: 20000,
       ...source
     }
     if (
@@ -163,6 +191,18 @@ export function createGraphInputController<N, E>(
       result.longPressMs < 0
     )
       throw new Error('Invalid graph pointer policy.')
+    if (
+      typeof result.dragSelectedNodes !== 'boolean' ||
+      ![
+        [result.maxDragNodes, 2048],
+        [result.maxDragSelectionIds, 16384],
+        [result.maxDragViewNodes, 100000]
+      ].every(
+        ([value, max]) =>
+          Number.isSafeInteger(value) && value > 0 && value <= max
+      )
+    )
+      throw new Error('Invalid group drag policy.')
     return result
   }
   policy()
@@ -190,37 +230,69 @@ export function createGraphInputController<N, E>(
           data: dragData,
           position: drag.currentNodePosition,
           previousPosition: previous,
-          input
+          input,
+          ...(group ? { group: group.session.getState() } : {})
         }
-  const endDrag = (input: GraphPointerInput): void => {
-    const event = dragEvent(input, drag.startNodePosition)
+  const endDrag = (input: GraphPointerInput, reason = 'completed'): void => {
+    const captured = group,
+      revision = gestureRevision
+    let event = dragEvent(input, drag.startNodePosition)
+    group = null
     drag = DEFAULT_NODE_DRAG_STATE
-    sync({ draggingNodeId: null })
+    captured?.off()
+    captured?.session.end(reason)
+    if (event && captured)
+      event = { ...event, group: captured.session.getState() }
+    if (!captured && revision === gestureRevision)
+      sync({ draggingNodeId: null })
     if (event !== null) options.onDragEnd?.(event)
   }
-  const cancel = (): void => {
-    endGestureMotion()
+  const cancel = (reason = 'cancelled'): void => {
+    const errors: unknown[] = []
+    const attempt = (action: () => void) => {
+      try {
+        action()
+      } catch (error) {
+        errors.push(error)
+      }
+    }
+    attempt(endGestureMotion)
     clearTimer()
     const ids = [...pointers.keys()]
     pointers.clear()
     start = null
     pinch = null
-    drag = DEFAULT_NODE_DRAG_STATE
+    const captured = group
+    if (captured) attempt(() => endDrag(captured.input, reason))
+    else drag = DEFAULT_NODE_DRAG_STATE
     pan = DEFAULT_PAN_STATE
     suppressClick = true
     longPressed = false
-    const previousHover = host.getInteractionState()
+    let previousHover: InteractionRenderState | undefined
+    attempt(() => {
+      previousHover = host.getInteractionState()
+    })
     const hadLabel = hoverLabel !== undefined
     hoverLabel = undefined
-    sync({ draggingNodeId: null, hoveredNodeId: null, hoveredEdgeId: null })
+    if (pointers.size === 0)
+      attempt(() =>
+        sync({
+          ...(captured ? {} : { draggingNodeId: null }),
+          hoveredNodeId: null,
+          hoveredEdgeId: null
+        })
+      )
     if (
       !disposed &&
-      (previousHover.hoveredNodeId !== null ||
-        previousHover.hoveredEdgeId !== null ||
+      (previousHover?.hoveredNodeId !== null ||
+        previousHover?.hoveredEdgeId !== null ||
         hadLabel)
     )
-      options.onHoverChange?.(null)
-    for (const id of ids) options.onCapture?.(id, false)
+      attempt(() => options.onHoverChange?.(null))
+    for (const id of ids)
+      if (!pointers.has(id)) attempt(() => options.onCapture?.(id, false))
+    if (errors.length)
+      throw new AggregateError(errors, 'Graph gesture cleanup failed.')
   }
   const beginPan = (input: GraphPointerInput): void => {
     // Freeze a host-owned camera animation before establishing a grab origin.
@@ -262,7 +334,7 @@ export function createGraphInputController<N, E>(
         )
           return false
         clearTimer()
-        endDrag(first)
+        endDrag(first, 'pinch')
         if (disposed || !pointers.has(first.pointerId)) return false
         pan = DEFAULT_PAN_STATE
         suppressClick = true
@@ -291,6 +363,7 @@ export function createGraphInputController<N, E>(
       }
       if (input.isPrimary === false) return false
       pointers.set(input.pointerId, input)
+      gestureRevision++
       start = input.point
       suppressClick = false
       longPressed = false
@@ -303,9 +376,47 @@ export function createGraphInputController<N, E>(
         (host.canDragNode?.(picked.nodeId) ?? true) &&
         (synthetic === undefined || synthetic === 'source')
       ) {
+        const selected = host.getInteractionState().selectedNodeIds
+        if (
+          p.dragSelectedNodes &&
+          (selected.length > p.maxDragSelectionIds ||
+            selected.some((id) => String(id) === String(picked.nodeId)))
+        ) {
+          const result =
+            selected.length > p.maxDragSelectionIds
+              ? { ok: false as const, reason: 'selection-budget' }
+              : (host.startNodeDragGroup?.({
+                  anchorId: picked.nodeId,
+                  selectedNodeIds: selected,
+                  maxDragNodes: p.maxDragNodes,
+                  maxDragSelectionIds: p.maxDragSelectionIds,
+                  maxDragViewNodes: p.maxDragViewNodes
+                }) ?? { ok: false as const, reason: 'unsupported-host' })
+          if (!result.ok) {
+            pointers.delete(input.pointerId)
+            start = null
+            suppressClick = true
+            options.onDragGroupReject?.(result.reason)
+            return false
+          }
+          group = {
+            session: result.session,
+            grab: screenToWorld(host.getViewport(), input.point),
+            input,
+            off: () => {}
+          }
+          const captured = group
+          captured.off = result.session.onEnd((state) => {
+            if (group === captured) cancel(state.reason)
+          })
+          if (group !== captured || !pointers.has(input.pointerId)) return false
+        }
+        const anchor = group?.session
+          .getState()
+          .members.find((node) => String(node.id) === String(picked.nodeId))
         drag = startNodeDrag({
           nodeId: picked.nodeId,
-          nodePosition: picked.node.position,
+          nodePosition: anchor?.position ?? picked.node.position,
           screenPoint: input.point,
           viewport: host.getViewport(),
           pointerId: input.pointerId
@@ -317,7 +428,18 @@ export function createGraphInputController<N, E>(
           return false
         }
         const event = dragEvent(input, null)
-        if (event !== null) options.onDragStart?.(event)
+        if (event !== null)
+          try {
+            options.onDragStart?.(event)
+          } catch (error) {
+            if (group)
+              try {
+                cancel('callback-error')
+              } catch {
+                /* Preserve the primary callback failure. */
+              }
+            throw error
+          }
       } else if (p.pan) beginPan(input)
       if (input.pointerType === 'touch') {
         const previous = host.getInteractionState()
@@ -343,7 +465,7 @@ export function createGraphInputController<N, E>(
           if (disposed || pointers.size !== 1 || suppressClick) return
           suppressClick = true
           longPressed = true
-          endDrag(input)
+          endDrag(input, 'long-press')
           pan = DEFAULT_PAN_STATE
           if (!disposed) options.onLongPress?.(pick(input.point), input)
         }, p.longPressMs)
@@ -354,8 +476,16 @@ export function createGraphInputController<N, E>(
       if (disposed) return false
       const p = policy(),
         tracked = pointers.has(input.pointerId)
+      if (
+        tracked &&
+        group &&
+        (!p.drag || !p.dragSelectedNodes || !group.session.isCurrent())
+      ) {
+        cancel(group.session.getState().reason ?? 'policy-changed')
+        return false
+      }
       if (tracked && !canTouch(input, p)) {
-        cancel()
+        cancel('policy-changed')
         return false
       }
       if (
@@ -363,7 +493,7 @@ export function createGraphInputController<N, E>(
         drag.draggingNodeId !== null &&
         host.getInteractionState().draggingNodeId !== drag.draggingNodeId
       ) {
-        cancel()
+        cancel('owner-changed')
         return false
       }
       if (!tracked) {
@@ -436,6 +566,52 @@ export function createGraphInputController<N, E>(
       if (input.pointerType === 'touch' && !moved) return true
       if (drag.draggingNodeId !== null && p.drag) {
         const previous = drag.currentNodePosition
+        if (group) {
+          const captured = group
+          captured.input = input
+          const world = screenToWorld(host.getViewport(), input.point)
+          const result = captured.session.move({
+            x: world.x - captured.grab.x,
+            y: world.y - captured.grab.y
+          })
+          if (group !== captured) {
+            if ('error' in result) throw result.error
+            return false
+          }
+          if (!result.current) {
+            try {
+              cancel(result.state.reason)
+            } catch (error) {
+              if (!('error' in result)) throw error
+            }
+            if ('error' in result) throw result.error
+            return false
+          }
+          const anchor = result.state.members.find(
+            (node) => String(node.id) === String(drag.draggingNodeId)
+          )!
+          drag = Object.freeze({
+            ...drag,
+            currentNodePosition: anchor.position,
+            delta: result.state.delta
+          })
+          if (result.published) {
+            beginGestureMotion('drag')
+            const event = dragEvent(input, previous)
+            if (event)
+              try {
+                options.onDrag?.(event)
+              } catch (error) {
+                try {
+                  cancel('callback-error')
+                } catch {
+                  /* Preserve the original callback failure. */
+                }
+                throw error
+              }
+          }
+          return true
+        }
         drag = updateNodeDrag(drag, {
           screenPoint: input.point,
           viewport: host.getViewport(),
@@ -472,6 +648,10 @@ export function createGraphInputController<N, E>(
     },
     pointerUp(input) {
       if (disposed || !pointers.has(input.pointerId)) return false
+      if (group) {
+        controller.pointerMove(input)
+        if (!pointers.has(input.pointerId)) return false
+      }
       if (
         drag.draggingNodeId !== null &&
         host.getInteractionState().draggingNodeId !== drag.draggingNodeId
@@ -527,7 +707,13 @@ export function createGraphInputController<N, E>(
         pointers.size > 0 &&
         (pointerId === undefined || pointers.has(pointerId))
       )
-        cancel()
+        cancel('pointer-cancel')
+    },
+    cancelGesture(reason = 'cancelled') {
+      if (disposed || pointers.size === 0) return false
+      if (reason === 'escape' && group === null) return false
+      cancel(reason)
+      return true
     },
     pointerLeave() {
       if (!disposed && pointers.size === 0) {
@@ -564,7 +750,7 @@ export function createGraphInputController<N, E>(
       try {
         endWheelMotion()
       } finally {
-        cancel()
+        cancel('disposed')
       }
     }
   }
@@ -574,6 +760,7 @@ export function createGraphInputController<N, E>(
     'pointerMove',
     'pointerUp',
     'pointerCancel',
+    'cancelGesture',
     'pointerLeave',
     'wheel',
     'dispose'
@@ -585,6 +772,12 @@ export function createGraphInputController<N, E>(
           return method(...args)
         } catch (error) {
           const errors = [error]
+          if (group)
+            try {
+              cancel('input-error')
+            } catch (cleanupError) {
+              errors.push(cleanupError)
+            }
           for (const release of [endGestureMotion, endWheelMotion]) {
             try {
               release()

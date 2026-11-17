@@ -1,6 +1,14 @@
 import { corePackageName, type PackageInfo } from '@graphora/core'
 
 export const rendererPackageName = '@graphora/renderer'
+export type {
+  GraphNodeDragGroupOptions,
+  GraphNodeDragGroupMember,
+  GraphNodeDragGroupState,
+  GraphNodeDragGroupMove,
+  GraphNodeDragGroupSession,
+  GraphNodeDragGroupStart
+} from './drag-group-contract.js'
 export {
   createEdgeBundles,
   createEdgeBundlingRenderer
@@ -127,6 +135,9 @@ export {
   clampViewportZoom,
   clampZoom,
   createViewport,
+  createViewportConstraints,
+  constrainViewportToBounds,
+  fitWorldRectangle,
   fitBounds,
   panBy,
   screenToWorld,
@@ -149,6 +160,8 @@ export type {
   ViewportPartial,
   ViewportSize,
   ViewportState,
+  ViewportConstraints,
+  WorldRectangle,
   ViewportZoomedEvent,
   WorldPoint
 } from './viewport.js'

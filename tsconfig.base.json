@@ -17,7 +17,8 @@
       ],
       "@graphora/analytics": ["packages/analytics/src/index.ts"],
       "@graphora/adapter-csv": ["packages/adapter-csv/src/index.ts"],
-      "@graphora/layer-minimap": ["packages/layer-minimap/src/index.ts"]
+      "@graphora/layer-minimap": ["packages/layer-minimap/src/index.ts"],
+      "@graphora/adapter-graphml": ["packages/adapter-graphml/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

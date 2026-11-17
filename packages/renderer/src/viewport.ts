@@ -36,6 +36,149 @@ export interface FitBoundsOptions {
   readonly padding?: ViewportPaddingInput
 }
 
+export interface WorldRectangle {
+  readonly minX: number
+  readonly minY: number
+  readonly maxX: number
+  readonly maxY: number
+}
+
+export interface ViewportConstraints {
+  readonly panExtent: WorldRectangle
+}
+
+/** Focus a world rectangle within asymmetric screen padding and existing zoom limits. */
+export function fitWorldRectangle(
+  viewport: ViewportState,
+  rectangle: WorldRectangle,
+  options: FitBoundsOptions = {}
+): ViewportState {
+  const current = validateViewport(viewport)
+  const bounds = rectangleBounds(rectangle)
+  const padding = normalizePadding(options.padding)
+  validateAvailableArea(current, padding)
+  const zoom = clampZoom(
+    Math.min(
+      bounds.width > 0
+        ? (current.width - padding.left - padding.right) / bounds.width
+        : current.maxZoom,
+      bounds.height > 0
+        ? (current.height - padding.top - padding.bottom) / bounds.height
+        : current.maxZoom
+    ),
+    current.minZoom,
+    current.maxZoom
+  )
+  return setViewport(current, {
+    zoom,
+    center: {
+      x:
+        bounds.minX / 2 +
+        bounds.maxX / 2 -
+        (padding.left / 2 - padding.right / 2) / zoom,
+      y:
+        bounds.minY / 2 +
+        bounds.maxY / 2 -
+        (padding.top / 2 - padding.bottom / 2) / zoom
+    }
+  })
+}
+
+/** Keep the viewport footprint inside bounds; center oversized axes without changing zoom. */
+export function constrainViewportToBounds(
+  viewport: ViewportState,
+  rectangle: WorldRectangle
+): ViewportState {
+  const current = setViewport(viewport, {})
+  const bounds = rectangleBounds(rectangle)
+  const axis = (
+    center: number,
+    span: number,
+    min: number,
+    max: number,
+    available: number
+  ) =>
+    span >= available
+      ? min / 2 + max / 2
+      : Math.min(Math.max(center, min + span / 2), max - span / 2)
+  return setViewport(current, {
+    center: {
+      x: axis(
+        current.center.x,
+        current.width / current.zoom,
+        bounds.minX,
+        bounds.maxX,
+        bounds.width
+      ),
+      y: axis(
+        current.center.y,
+        current.height / current.zoom,
+        bounds.minY,
+        bounds.maxY,
+        bounds.height
+      )
+    }
+  })
+}
+
+/** Copy application policy before any camera/animation publication. */
+export function createViewportConstraints(
+  value: ViewportConstraints
+): Readonly<ViewportConstraints> {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    ![Object.prototype, null].includes(Object.getPrototypeOf(value))
+  )
+    throw new TypeError('Viewport constraints must be a plain data object.')
+  for (const field of Reflect.ownKeys(value))
+    if (field !== 'panExtent')
+      throw new TypeError('Unknown viewport constraint option.')
+  const entry = Object.getOwnPropertyDescriptor(value, 'panExtent')
+  if (
+    !entry ||
+    !('value' in entry) ||
+    !entry.value ||
+    typeof entry.value !== 'object'
+  )
+    throw new TypeError('Viewport panExtent must be a data rectangle.')
+  const data: Record<string, number> = {}
+  for (const field of ['minX', 'minY', 'maxX', 'maxY']) {
+    const item = Object.getOwnPropertyDescriptor(entry.value, field)
+    if (!item || !('value' in item))
+      throw new TypeError('Viewport bounds must contain own data coordinates.')
+    data[field] = item.value
+  }
+  const bounds = rectangleBounds(data as unknown as WorldRectangle)
+  return Object.freeze({
+    panExtent: Object.freeze({
+      minX: bounds.minX,
+      minY: bounds.minY,
+      maxX: bounds.maxX,
+      maxY: bounds.maxY
+    })
+  })
+}
+
+function rectangleBounds(rectangle: WorldRectangle): GraphBounds {
+  if (!rectangle || typeof rectangle !== 'object')
+    throw new TypeError('Expected a world rectangle.')
+  const { minX, minY, maxX, maxY } = rectangle
+  for (const [name, coordinate] of Object.entries({ minX, minY, maxX, maxY }))
+    validateFiniteNumber(coordinate, `Rectangle ${name}`)
+  const bounds = {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY
+  }
+  validateBounds(bounds)
+  return bounds
+}
+
 export type ViewportChangeReason = 'set' | 'pan' | 'zoom' | 'fit'
 
 export interface ViewportEventBase {

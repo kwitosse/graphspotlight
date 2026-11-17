@@ -7,6 +7,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@graphora/adapter-graphml': new URL(
+        './packages/adapter-graphml/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layer-minimap': new URL(
         './packages/layer-minimap/src/index.ts',
         import.meta.url

@@ -11,6 +11,11 @@
       <div class="toolbar">
         <h1>Interaction</h1>
         <span id="status">Hover, click, select, and drag nodes</span>
+        <div role="group" aria-label="Camera navigation">
+          <button id="focus-region" type="button">Focus left region</button>
+          <label><input id="limit-camera" type="checkbox" />Limit camera</label>
+          <output id="navigation-state" aria-live="polite"></output>
+        </div>
       </div>
       <div id="graph" aria-label="Interactive Graphora graph"></div>
     </main>

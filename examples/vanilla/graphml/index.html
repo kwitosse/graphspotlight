@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora GraphML Service Exchange</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Exchange a typed GraphML service graph</h1>
+      <p>
+        Original IDs, mixed edge directions and declared scalar values
+        roundtrip. Labels and circular positions belong to this display; they
+        are not added to the exchange file.
+      </p>
+      <label for="xml">GraphML source</label
+      ><textarea id="xml" rows="10" spellcheck="false"></textarea>
+      <nav aria-label="Exchange controls">
+        <button id="import">Validate and import</button
+        ><button id="export">Export declared graph</button
+        ><button id="invalid">Try unsupported port fixture</button
+        ><label
+          >Open UTF-8 GraphML file
+          <input id="file" type="file" accept=".graphml,.xml" /></label
+        ><a id="download" download="services.graphml" hidden
+          >Download GraphML</a
+        >
+      </nav>
+      <output id="status" aria-live="polite">Preparing service graph</output>
+      <div id="graph" aria-label="Imported service multigraph"></div>
+      <details>
+        <summary>Exchange evidence and diagnostics</summary>
+        <pre id="evidence"></pre>
+      </details>
+      <label for="exported">Exported GraphML</label
+      ><textarea id="exported" rows="5" readonly></textarea>
+      <p><a href="./saxe-LICENSE.txt">XML parser third-party license</a></p>
+    </main>
+  </body>
+</html>

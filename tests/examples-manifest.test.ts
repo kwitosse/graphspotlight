@@ -27,8 +27,11 @@ type ExampleMetadata = {
 
 const allowedSections = new Set(['vanilla', 'react', 'performance'])
 const allowedFeatures = new Set([
+  'runtime-diagnostics',
   'batch-mutations',
   'bounded-traversal',
+  'bounded-viewport',
+  'rectangle-navigation',
   'csv-import',
   'style-rules',
   'runtime-collections',
@@ -57,6 +60,8 @@ const allowedFeatures = new Set([
   'force-layout',
   'force-accessors',
   'graph-input',
+  'graphml-import',
+  'graphml-export',
   'json-roundtrip',
   'graph-ref',
   'grid-layout',

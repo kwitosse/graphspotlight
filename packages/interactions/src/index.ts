@@ -1803,7 +1803,7 @@ export type {
   GraphResultListOptions,
   GraphResultListHandle
 } from './result-list.js'
-export { isGraphInputTarget } from './dom.js'
+export { isGraphInputTarget, isGraphGestureEscape } from './dom.js'
 export { createGraphInputController } from './pointer-controller.js'
 export type {
   GraphInputPolicy,

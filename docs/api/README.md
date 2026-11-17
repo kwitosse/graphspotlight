@@ -49,6 +49,8 @@ pnpm docs:api:check
 
 - `@graphora/adapter-csv`: optional strict CSV/TSV tables and atomic graph mapping.
   [API reference](./reference/modules/_graphora_adapter-csv.html).
+- `@graphora/adapter-graphml`: optional bounded scalar GraphML multigraph exchange.
+  [API reference](./reference/modules/_graphora_adapter-graphml.html).
 
 ## Core API Groups
 

@@ -1,5 +1,9 @@
 # Scripts
 
+- `artifact-check.mjs`: explicit `pnpm artifact:check` for isolated offline
+  tarball adoption, fresh Node imports, CPU computation, declaration resolution
+  and React server host markup. This does not publish or run a second release gate.
+
 - `assemble-site.mjs`: assemble `dist/site` from the landing page, runnable
   examples, VitePress docs, generated TypeDoc reference, and legacy Markdown.
 - `check-site.mjs`: check the complete artifact, or a supplied public site URL,

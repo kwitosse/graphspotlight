@@ -23,6 +23,20 @@ import {
   type GraphAnimationHandle,
   type GraphAnimationOptions
 } from './animation.js'
+import { createNodeDragGroup, dragGroupLimits } from './node-drag-group.js'
+import type {
+  GraphNodeDragGroupOptions,
+  GraphNodeDragGroupSession,
+  GraphNodeDragGroupStart
+} from '@graphora/renderer'
+export type {
+  GraphNodeDragGroupOptions,
+  GraphNodeDragGroupSession,
+  GraphNodeDragGroupStart,
+  GraphNodeDragGroupState,
+  GraphNodeDragGroupMove,
+  GraphNodeDragGroupMember
+} from '@graphora/renderer'
 import {
   createSimulationController,
   type SimulationController,
@@ -66,6 +80,25 @@ import {
   type GraphNodeMeasurementOptions,
   type GraphNodeMeasurementClearOptions
 } from './node-measurements.js'
+import { graphExtensionCounts } from './extensions.js'
+import {
+  readRendererDiagnostics,
+  type GraphEngineDiagnostics,
+  type GraphDiagnosticsReadOptions,
+  type GraphRendererDiagnostics
+} from './diagnostics.js'
+export { createGraphDiagnostics } from './diagnostics.js'
+export type {
+  GraphEngineDiagnostics,
+  GraphDiagnosticsReadOptions,
+  GraphRendererDiagnostics,
+  GraphDiagnosticReport,
+  GraphDiagnosticsOptions,
+  GraphDiagnosticsEntry,
+  GraphDiagnosticsSnapshot,
+  GraphDiagnostics,
+  GraphDiagnosticsHost
+} from './diagnostics.js'
 export type {
   GraphNodeMeasurement,
   GraphNodeMeasurementOptions,
@@ -115,6 +148,9 @@ import {
   resolveNodeStyle,
   resolveRenderTheme,
   setViewport as updateViewport,
+  createViewportConstraints,
+  constrainViewportToBounds,
+  fitWorldRectangle,
   type FitBoundsOptions,
   type GraphRenderer,
   type GraphRendererFrameCapability,
@@ -134,6 +170,8 @@ import {
   type ViewportSize,
   type ViewportPartial,
   type ViewportState,
+  type ViewportConstraints,
+  type WorldRectangle,
   type WorldPoint
 } from '@graphora/renderer'
 import type {
@@ -348,6 +386,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   renderer?: GraphRenderer<NodeData, EdgeData>
   layout?: GraphEngineLayout<NodeData, EdgeData>
   viewport?: ViewportState
+  viewportConstraints?: ViewportConstraints
   displayDetail?: DisplayDetailOptions
   theme?: RenderThemeInput
   styleRules?: GraphStyleRules<NodeData, EdgeData>
@@ -449,6 +488,7 @@ export class GraphEngine<
   private animation: GraphAnimationHandle | null = null
   private animationPositions: ReadonlyMap<string, Point> | null = null
   private simulation: SimulationController | null = null
+  private simulationPreview = false
   private simulationPositions: ReadonlyMap<string, Point> | null = null
   private simulationCommit: {
     entered: boolean
@@ -458,12 +498,17 @@ export class GraphEngine<
   } | null = null
   private simulationApplyingResult: LayoutResult | null = null
   private positionOwnerSequence = 0
+  private nodeDragGroup: GraphNodeDragGroupSession | null = null
+  private nodeDragSequence = 0
+  private nodeDragViewRevision = 0
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
   private displayDecision?: DisplayDetailDecision
   private readonly motionOwners = new Set<object>()
   private viewport: ViewportState
+  private viewportConstraints: Readonly<ViewportConstraints> | undefined
+  private viewportGeneration = 0
   private interaction: InteractionRenderState
   private readonly cleanups = new Set<Unsubscribe>()
   private readonly lifecycleListenersByType = new Map<
@@ -496,13 +541,18 @@ export class GraphEngine<
   private destroyLifecycleFinished = false
   private mounted = false
   private destroyed = false
+  private inspectingDiagnostics = false
 
   constructor(options: GraphEngineOptions<NodeData, EdgeData> = {}) {
     this.displayDetail = normalizeDisplayDetailOptions(options.displayDetail)
     this.store = options.store ?? createGraphStore(options.graph)
     this.renderer = options.renderer
     this.layout = options.layout
-    this.viewport = options.viewport ?? createViewport()
+    this.viewportConstraints =
+      options.viewportConstraints === undefined
+        ? undefined
+        : createViewportConstraints(options.viewportConstraints)
+    this.viewport = this.constrainCamera(options.viewport ?? createViewport())
     this.theme = resolveRenderTheme(options.theme)
     this.additionalLabels = normalizeAdditionalLabels(
       options.additionalLabels ?? []
@@ -543,36 +593,54 @@ export class GraphEngine<
         if (this.destroyed) {
           return
         }
-
-        if (
-          event.reason !== 'position:update' ||
-          event.version !== this.simulationCommit?.expected
-        )
-          this.simulation?.cancel('source-changed')
-        this.animation?.cancel()
-        if (
-          (event.reason === 'load' || event.reason === 'clear') &&
-          this.nodeMeasurements.clear()
-        )
-          this.invalidateNodeMeasurementGeometry()
-
-        this.invalidateActiveLayoutsForGraphChange()
-        if (this.destroyed) {
-          return
+        const dragErrors: unknown[] = []
+        try {
+          this.nodeDragGroup?.isCurrent()
+        } catch (error) {
+          dragErrors.push(error)
         }
-        if (event.version !== this.expectedLayoutPositionVersion) {
-          this.invalidateLayoutGeometry()
-        }
-        if (
-          this.viewRuntime.noteSourceChangeDuringEvaluation(
-            this.store.getVersion()
+        const refresh = () => {
+          if (
+            event.reason !== 'position:update' ||
+            event.version !== this.simulationCommit?.expected
           )
-        ) {
-          return
-        }
+            this.simulation?.cancel('source-changed')
+          this.animation?.cancel()
+          if (
+            (event.reason === 'load' || event.reason === 'clear') &&
+            this.nodeMeasurements.clear()
+          )
+            this.invalidateNodeMeasurementGeometry()
 
-        const result = this.viewRuntime.refresh(this.store.snapshot())
-        this.finishViewRefresh('source', result)
+          this.invalidateActiveLayoutsForGraphChange()
+          if (this.destroyed) {
+            return
+          }
+          if (event.version !== this.expectedLayoutPositionVersion) {
+            this.invalidateLayoutGeometry()
+          }
+          if (
+            this.viewRuntime.noteSourceChangeDuringEvaluation(
+              this.store.getVersion()
+            )
+          ) {
+            return
+          }
+
+          const result = this.viewRuntime.refresh(this.store.snapshot())
+          this.finishViewRefresh('source', result)
+        }
+        try {
+          refresh()
+        } catch (error) {
+          if (dragErrors.length === 0) throw error
+          dragErrors.push(error)
+        }
+        if (dragErrors.length)
+          throw new AggregateError(
+            dragErrors,
+            'Source change observers failed after publication.'
+          )
       })
     )
     try {
@@ -609,13 +677,21 @@ export class GraphEngine<
   unmount(): void {
     const wasMounted = this.mounted
     this.mounted = false
+    this.nodeDragSequence++
+    const errors: unknown[] = []
+    try {
+      this.nodeDragGroup?.end('unmounted')
+    } catch (error) {
+      errors.push(error)
+    }
     this.simulation?.cancel('unmounted')
     this.animation?.cancel()
     if (!wasMounted) {
+      if (errors.length)
+        throw new AggregateError(errors, 'Engine unmount cleanup failed.')
       return
     }
 
-    const errors: unknown[] = []
     for (const cleanup of [
       () => this.cancelPendingRender(),
       () => this.disconnectResizeObserver(),
@@ -635,6 +711,17 @@ export class GraphEngine<
       return
     }
 
+    const errors: unknown[] = []
+    try {
+      this.nodeDragGroup?.end('destroyed')
+    } catch (error) {
+      errors.push(error)
+    }
+    if (this.destroyed) {
+      if (errors.length)
+        throw new AggregateError(errors, 'Engine destroy cleanup failed.')
+      return
+    }
     this.destroyed = true
     this.simulation?.cancel('destroyed')
     this.animation?.cancel()
@@ -642,7 +729,6 @@ export class GraphEngine<
     this.cancelActiveLayoutRuns('destroyed')
     this.layoutGeometry = null
     this.layoutGeometryGeneration += 1
-    const errors: unknown[] = []
 
     for (const cleanup of [...this.cleanups]) {
       try {
@@ -718,6 +804,81 @@ export class GraphEngine<
   getViewState(): GraphViewState<NodeData, EdgeData> {
     this.assertActive()
     return this.viewRuntime.getState()
+  }
+
+  /** Scalar inspection only; disposed view/source metadata is explicitly unavailable. */
+  getDiagnostics(
+    options: GraphDiagnosticsReadOptions = {}
+  ): GraphEngineDiagnostics {
+    const requested = options.rendererReports ?? false
+    if (typeof requested !== 'boolean')
+      throw new TypeError('rendererReports must be boolean')
+    const read = () => {
+      const source = this.destroyed ? null : this.store.snapshot()
+      const state = this.destroyed ? null : this.viewRuntime.getState()
+      const view =
+        state === null
+          ? null
+          : state.status === 'current'
+            ? state.snapshot
+            : state.lastCommittedSnapshot
+      return {
+        source:
+          source === null
+            ? null
+            : Object.freeze({
+                version: source.version,
+                nodeCount: source.nodes.length,
+                edgeCount: source.edges.length
+              }),
+        view:
+          view === null || state === null
+            ? null
+            : Object.freeze({
+                status: state.status,
+                sourceVersion: view.sourceVersion,
+                viewVersion: view.view?.version ?? null,
+                nodeCount: view.nodes.length,
+                edgeCount: view.edges.length
+              }),
+        runtime: Object.freeze({
+          mounted: this.mounted,
+          destroyed: this.destroyed,
+          rendering: this.rendering,
+          renderPending: this.pendingRender !== null,
+          activeLayouts: this.activeLayoutRuns.size,
+          animation: this.animation !== null,
+          simulation: this.simulation?.getStatus() ?? null,
+          motionOwners: this.motionOwners.size
+        }),
+        extensions: graphExtensionCounts(this)
+      }
+    }
+    let state = read()
+    let renderer: GraphRendererDiagnostics = Object.freeze({
+      status: 'not-requested'
+    })
+    if (requested) {
+      if (this.destroyed) renderer = Object.freeze({ status: 'destroyed' })
+      else if (this.inspectingDiagnostics)
+        renderer = Object.freeze({ status: 'reentrant' })
+      else {
+        this.inspectingDiagnostics = true
+        try {
+          const before = JSON.stringify(state)
+          renderer = readRendererDiagnostics(
+            this.renderer,
+            () => !this.destroyed && before === JSON.stringify(read())
+          )
+          state = read()
+          if (before !== JSON.stringify(state))
+            renderer = Object.freeze({ status: 'superseded' })
+        } finally {
+          this.inspectingDiagnostics = false
+        }
+      }
+    }
+    return Object.freeze({ ...state, renderer })
   }
 
   setViewFilters(
@@ -923,6 +1084,7 @@ export class GraphEngine<
       this.invalidateActiveLayoutsForGeometryChange()
     }
     this.scheduleRenderIfMounted('manual')
+    this.nodeDragGroup?.end('styles-changed')
   }
 
   /** Reevaluate pure rules after application-owned captured state changes. */
@@ -1149,10 +1311,13 @@ export class GraphEngine<
 
   setViewport(viewport: ViewportPartial): ViewportState {
     this.assertActive()
+    this.viewportGeneration++
     this.animation?.cancel()
 
     const previousViewport = this.viewport
-    this.viewport = updateViewport(this.viewport, viewport)
+    this.viewport = this.constrainCamera(
+      updateViewport(this.viewport, viewport)
+    )
 
     if (hasViewportSizeChanged(previousViewport, this.viewport)) {
       this.renderer?.resize({
@@ -1164,6 +1329,47 @@ export class GraphEngine<
     this.scheduleRenderIfMounted('viewport')
 
     return this.viewport
+  }
+
+  getViewportConstraints(): Readonly<ViewportConstraints> | undefined {
+    this.assertActive()
+    return this.viewportConstraints
+  }
+
+  setViewportConstraints(
+    value: ViewportConstraints | undefined
+  ): ViewportState {
+    this.assertActive()
+    const next =
+      value === undefined ? undefined : createViewportConstraints(value)
+    const viewport = next
+      ? constrainViewportToBounds(this.viewport, next.panExtent)
+      : this.viewport
+    const owner = ++this.viewportGeneration
+    this.animation?.cancel()
+    this.assertActive()
+    if (owner !== this.viewportGeneration)
+      throw new Error('Viewport policy replacement was superseded reentrantly.')
+    this.viewportConstraints = next
+    this.viewport = viewport
+    this.scheduleRenderIfMounted('viewport')
+    return this.viewport
+  }
+
+  zoomToRectangle(
+    rectangle: WorldRectangle,
+    options: FitBoundsOptions = {}
+  ): ViewportState {
+    this.assertActive()
+    return this.setViewport(
+      fitWorldRectangle(this.viewport, rectangle, options)
+    )
+  }
+
+  private constrainCamera(viewport: ViewportState): ViewportState {
+    return this.viewportConstraints
+      ? constrainViewportToBounds(viewport, this.viewportConstraints.panExtent)
+      : viewport
   }
 
   setInteractionState(
@@ -1204,12 +1410,14 @@ export class GraphEngine<
     )
       this.simulation?.endDrag()
     this.scheduleRenderIfMounted('interaction')
+    this.nodeDragGroup?.isCurrent()
 
     return this.interaction
   }
 
   resize(size: ViewportSize): ViewportState {
     this.assertActive()
+    this.viewportGeneration++
     this.animation?.cancel()
 
     this.resizeRenderer(size)
@@ -1276,6 +1484,8 @@ export class GraphEngine<
     viewport: ViewportState,
     options: GraphEngineLayoutAnimationOptions
   ): GraphAnimationHandle {
+    this.viewportGeneration++
+    viewport = this.constrainCamera(viewport)
     const owner = ++this.positionOwnerSequence
     this.simulation?.cancel('animation-started')
     this.animation?.cancel()
@@ -1341,21 +1551,23 @@ export class GraphEngine<
             })
           )
         }
-        this.viewport = updateViewport(this.viewport, {
-          center: {
-            x: interpolate(
-              initialViewport.center.x,
-              viewport.center.x,
-              progress
-            ),
-            y: interpolate(
-              initialViewport.center.y,
-              viewport.center.y,
-              progress
-            )
-          },
-          zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
-        })
+        this.viewport = this.constrainCamera(
+          updateViewport(this.viewport, {
+            center: {
+              x: interpolate(
+                initialViewport.center.x,
+                viewport.center.x,
+                progress
+              ),
+              y: interpolate(
+                initialViewport.center.y,
+                viewport.center.y,
+                progress
+              )
+            },
+            zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
+          })
+        )
         this.renderSnapshotCache = null
         if (this.mounted) this.render()
       },
@@ -1553,6 +1765,7 @@ export class GraphEngine<
             })
           else {
             if (this.simulation === controller) this.simulation = null
+            this.nodeDragGroup?.isCurrent()
             this.emitLifecycle({
               type: 'simulation:terminal',
               ...base,
@@ -1562,9 +1775,110 @@ export class GraphEngine<
         }
       }
     )
+    this.simulationPreview = preview
     this.simulation = controller
     controller.start()
     return controller
+  }
+
+  /** Input-host hook: controlled/fixed nodes are rejected before a drag begins. */
+  startNodeDragGroup(
+    options: GraphNodeDragGroupOptions
+  ): GraphNodeDragGroupStart {
+    this.assertActive()
+    options = { ...options }
+    dragGroupLimits(options)
+    if (this.simulation && !this.simulationPreview)
+      return { ok: false, reason: 'simulation-preview-disabled' }
+    const owner = ++this.nodeDragSequence
+    this.nodeDragGroup?.end('replaced')
+    const simulation = this.simulation,
+      styles = this.styleRules,
+      viewRevision = this.nodeDragViewRevision
+    let frozen = false,
+      positionOwner = this.positionOwnerSequence
+    const valid = () =>
+      !this.destroyed &&
+      this.nodeDragSequence === owner &&
+      this.simulation === simulation &&
+      this.styleRules === styles &&
+      this.nodeDragViewRevision === viewRevision &&
+      this.positionOwnerSequence === positionOwner &&
+      (!frozen ||
+        (this.interaction.draggingNodeId !== null &&
+          String(this.interaction.draggingNodeId) === String(options.anchorId)))
+    const result = createNodeDragGroup(
+      {
+        snapshot: () => this.createRenderSnapshot(),
+        sourceVersion: () => this.store.getVersion(),
+        sourceKey: (key, index) => {
+          const provenance = this.viewSnapshot().provenance.nodes[index]
+          return (
+            provenance?.kind === 'source' &&
+            provenance.visibleKey === key &&
+            this.store.getNode(key) !== undefined
+          )
+        },
+        canDrag: (id) => this.canDragNode(id),
+        selection: () => this.interaction.selectedNodeIds,
+        valid,
+        freeze: (anchor) => {
+          this.setInteractionState({
+            ...this.interaction,
+            draggingNodeId: anchor
+          })
+          frozen = true
+          positionOwner = this.positionOwnerSequence
+        },
+        acquire: (session) => {
+          if (!valid()) return false
+          this.nodeDragGroup = session
+          return true
+        },
+        release: (session) => {
+          if (this.nodeDragGroup !== session) return
+          this.nodeDragGroup = null
+          if (this.simulation === simulation) simulation?.endDrag()
+          if (
+            this.interaction.draggingNodeId !== null &&
+            String(this.interaction.draggingNodeId) === String(options.anchorId)
+          )
+            this.setInteractionState({
+              ...this.interaction,
+              draggingNodeId: null
+            })
+        },
+        publish: (members) => {
+          if (!valid()) throw new Error('Drag group position owner changed.')
+          if (simulation)
+            return simulation.dragMany(
+              members.map((member) => ({
+                id: member.id,
+                key: member.key,
+                position: member.position
+              }))
+            )
+          this.store.updateNodePositions(
+            members.map((member) => ({
+              id: member.id,
+              position: member.position
+            }))
+          )
+          return true
+        }
+      },
+      options
+    )
+    if (
+      !result.ok &&
+      frozen &&
+      this.nodeDragSequence === owner &&
+      this.nodeDragGroup === null &&
+      this.interaction.draggingNodeId !== null &&
+      String(this.interaction.draggingNodeId) === String(options.anchorId)
+    )
+      this.setInteractionState({ ...this.interaction, draggingNodeId: null })
+    return result
   }
 
   /** Input-host hook: controlled/fixed nodes are rejected before a drag begins. */
@@ -1610,7 +1924,8 @@ export class GraphEngine<
 
     let appliedVersion = snapshotBefore.version
     this.renderSuppressionDepth += 1
-    this.viewport = nextViewport
+    this.viewportGeneration++
+    this.viewport = this.constrainCamera(nextViewport)
     if (result.positions.length > 0) this.clearLayoutArtifacts()
     try {
       const syntheticKeys = new Set(
@@ -1939,6 +2254,7 @@ export class GraphEngine<
     reason: GraphViewRefreshReason,
     result: GraphViewRefreshResult<NodeData, EdgeData>
   ): void {
+    if (reason !== 'source') this.nodeDragViewRevision++
     if (result.ok) {
       if (this.nodeMeasurements.size) {
         const validMeasurementKeys = new Set(
@@ -2013,6 +2329,7 @@ export class GraphEngine<
       this.scheduleRenderIfMounted(
         result.snapshot.view === undefined ? 'graph' : 'view'
       )
+      if (reason !== 'source') this.nodeDragGroup?.end('view-changed')
       return
     }
 
@@ -2030,6 +2347,7 @@ export class GraphEngine<
       this.cancelPendingRender()
       this.deferredRenderReasons.clear()
     }
+    if (reason !== 'source') this.nodeDragGroup?.end('view-changed')
   }
 
   private trackCleanup(cleanup: Unsubscribe): Unsubscribe {
@@ -2367,7 +2685,8 @@ export class GraphEngine<
   }
 
   private resizeRenderer(size: ViewportSize): void {
-    this.viewport = updateViewport(this.viewport, size)
+    this.viewportGeneration++
+    this.viewport = this.constrainCamera(updateViewport(this.viewport, size))
     this.renderer?.resize({
       width: this.viewport.width,
       height: this.viewport.height

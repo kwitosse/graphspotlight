@@ -39,6 +39,24 @@
       </details>
       <img id="projection-png" alt="Visible PNG graph export" hidden />
       <img id="projection-svg" alt="Visible SVG graph export" hidden />
+      <details>
+        <summary>Optional runtime diagnostics</summary>
+        <p>
+          Reads copy scalar state and existing renderer reports. Recorded
+          intervals describe lifecycle wall time, not CPU or physical paint. No
+          background polling or telemetry.
+        </p>
+        <button id="diagnostics-read" type="button">
+          Read scalar diagnostics
+        </button>
+        <button id="diagnostics-toggle" type="button" aria-pressed="false">
+          Record lifecycle wall intervals (optional)
+        </button>
+        <pre
+          id="diagnostics-output"
+          aria-label="Scalar runtime diagnostics"
+        ></pre>
+      </details>
       <div class="workspace">
         <div id="graph" aria-label="Service dependency graph"></div>
         <aside id="companion" aria-label="Graph exploration companion"></aside>

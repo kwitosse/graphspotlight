@@ -6,6 +6,58 @@ safe pointer-count transitions and optional long press. Page-owned touch leaves
 scroll/browser pinch to the page. Nested forms and HTML-layer UI retain pointer
 and wheel ownership. Physical-device touch validation remains a separate gate.
 
+## Moving a selected group
+
+```ts
+attachGraphInput(surface, engine, renderer, {
+  policy: { dragSelectedNodes: true },
+  onDragEnd(event) {
+    console.log(event.group?.members, event.group?.reason)
+  },
+  onDragGroupReject(reason) {
+    console.log(reason)
+  }
+})
+// React uses the same controller:
+// <Graph interactive={{ dragSelectedNodes: true }} ... />
+```
+
+This option defaults off. Grabbing a selected source node moves the accepted
+visible source selection together; grabbing an unselected node preserves the
+existing single-node gesture. Selection, edge selection, focus and highlights
+stay independent. Existing lasso/selection helpers can construct membership.
+Hidden, filtered, synthetic and fixed/controlled simulation nodes are excluded;
+the terminal group report explains exclusions. Nodes outside the viewport can
+still belong to the visible view. Core numeric/string ID aliases share one owner.
+
+All members use one cumulative world delta from the initial pointer grab and
+the current camera, preserving relative positions during pan/zoom. Each changed
+movement publishes one atomic position batch, including a final distinct pointer
+up location. The active simulation instead uses one group preview and pins all
+members together; its established final commit policy remains unchanged.
+Nonpreview simulations reject group capture explicitly.
+
+Defaults/hard ceilings are `maxDragNodes` 256/2048,
+`maxDragSelectionIds` 4096/16384 and `maxDragViewNodes` 20000/100000. Oversized
+captures reject entirely, without a partial moving selection or silent fallback.
+An opt-in custom input host needs the structural `startNodeDragGroup` capability;
+the engine supplies it. A session exposes immutable state, `move`, `end` and a
+terminal subscription (32 listeners maximum), with explicit publication status.
+Existing engine snapshot preparation/painting can still scale with graph size.
+
+Escape, cancellation, pinch, unmount or external selection/source/view/style
+changes retire membership and release capture. Accepted positions remain; this
+is not undo. Escape only consumes an active graph gesture and leaves editable
+descendants alone. React controlled selection remains parent-owned; proposed
+selection is never used before acceptance. Parent graph replacement ends drag.
+Observer failures can happen after an atomic batch commits; session reports
+distinguish rejection from published-then-retired/errors and never promise
+rollback. Late cleanup cannot retire a newer session.
+
+Try the explicit group-selection buttons in the
+[Vanilla interaction example](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/)
+and [React callbacks example](https://graphora.194.164.194.141.sslip.io/react/callbacks/).
+
 The interactions package provides pure helpers for interpreting renderer pick
 results, viewport math, and app-owned pointer workflows. The optional
 `attachGraphInput` binding wires DOM input for vanilla applications. Neither

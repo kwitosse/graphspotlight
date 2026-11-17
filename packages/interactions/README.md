@@ -123,7 +123,16 @@ by later styling work.
 
 ## Node Dragging
 
-Node dragging is represented as a pure drag session. It tracks one active node,
+The shared controller optionally supports `policy.dragSelectedNodes: true`.
+It captures the accepted visible source selection, moves it with one atomic
+world-delta publication, and shares group pins with an active preview simulation.
+Budget rejection, fixed/synthetic exclusions and terminal reasons remain explicit;
+Escape/cancel keeps already accepted positions. Existing anchor callbacks expose
+optional immutable `group` metadata. React uses the same controller. See the
+[interaction guide](../../docs/concepts/interactions.md) for limits, lifecycle,
+controlled-selection behavior and the two runnable examples.
+
+The default single-node drag is represented as a pure drag session. It tracks one active node,
 an optional pointer ID, start/current screen points, and the current node
 position in world coordinates.
 

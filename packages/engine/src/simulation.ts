@@ -72,6 +72,7 @@ export interface SimulationController extends GraphSimulationHandle {
   start(): void
   canDrag(id: GraphId): boolean
   drag(id: GraphId, position: Point): void
+  dragMany(updates: readonly LayoutNodePosition[]): boolean
   endDrag(): void
 }
 
@@ -128,7 +129,7 @@ export function createSimulationController<N, E>(
   let published: SimulationFrame | null = null
   let lastProgress: GraphSimulationProgress | null = null
   let reheat: number | undefined
-  let dragKey: InternalGraphId | null = null,
+  let dragKeys = new Set<InternalGraphId>(),
     dragRevision = 0
   const overrides = new Map<InternalGraphId, LayoutNodePosition>()
   const abort = new AbortController()
@@ -285,7 +286,7 @@ export function createSimulationController<N, E>(
     if (!assertValid()) return
     if (entry.dragRevision === dragRevision)
       for (const key of [...overrides.keys()])
-        if (key !== dragKey) overrides.delete(key)
+        if (!dragKeys.has(key)) overrides.delete(key)
     const frame = merged(entry.frame)
     const previous = new Map(
       published?.positions.map((node) => [node.key, node.position]) ?? canonical
@@ -306,7 +307,7 @@ export function createSimulationController<N, E>(
     })
     host.event('progress', progress()!)
     if (!assertValid()) return
-    if (frame.settled && dragKey === null && reheat === undefined)
+    if (frame.settled && dragKeys.size === 0 && reheat === undefined)
       finish('stabilized', 'settled', true)
     else if (frame.tick >= maxTicks) finish('stopped', 'tick-budget', true)
   }
@@ -348,8 +349,8 @@ export function createSimulationController<N, E>(
     const alpha = reheat
     reheat = undefined
     const pins = [...locked.values()]
-    if (dragKey !== null && overrides.has(dragKey))
-      pins.push(overrides.get(dragKey)!)
+    for (const key of dragKeys)
+      if (overrides.has(key)) pins.push(overrides.get(key)!)
     try {
       const frame = await session.step(
         Object.freeze({
@@ -519,25 +520,38 @@ export function createSimulationController<N, E>(
     },
     drag(id: GraphId, position: Point) {
       if (!handle.canDrag(id)) return
-      const node = ids.get(String(id))!,
-        key = node.key
-      if (
-        !Number.isFinite(position.x) ||
-        !Number.isFinite(position.y) ||
-        Math.abs(position.x) > 1e9 ||
-        Math.abs(position.y) > 1e9
-      )
-        throw new RangeError('Invalid simulation drag position.')
-      dragKey = key
+      handle.dragMany([{ id, key: ids.get(String(id))!.key, position }])
+    },
+    dragMany(updates: readonly LayoutNodePosition[]) {
+      if (updates.length > 2048)
+        throw new RangeError('Simulation drag member budget exceeded.')
+      const next = new Map<InternalGraphId, LayoutNodePosition>()
+      for (const update of updates) {
+        if (!handle.canDrag(update.id))
+          throw new Error('Simulation drag member is no longer available.')
+        const node = ids.get(String(update.id))!
+        if (
+          next.has(node.key) ||
+          update.key !== node.key ||
+          !Number.isFinite(update.position.x) ||
+          !Number.isFinite(update.position.y) ||
+          Math.abs(update.position.x) > 1e9 ||
+          Math.abs(update.position.y) > 1e9
+        )
+          throw new RangeError('Invalid simulation drag position.')
+        next.set(
+          node.key,
+          Object.freeze({
+            id: node.id,
+            key: node.key,
+            position: Object.freeze({ ...update.position })
+          })
+        )
+      }
+      if (terminal || finishing) return false
+      dragKeys = new Set(next.keys())
       dragRevision++
-      overrides.set(
-        key,
-        Object.freeze({
-          id: node.id,
-          key,
-          position: Object.freeze({ ...position })
-        })
-      )
+      for (const [key, update] of next) overrides.set(key, update)
       reheat = 1
       const base = published ??
         pending?.frame ?? {
@@ -556,13 +570,15 @@ export function createSimulationController<N, E>(
       if (published) published = preview
       try {
         host.publish(preview, false)
+        return true
       } catch (error) {
         fail(error)
+        return false
       }
     },
     endDrag() {
-      if (dragKey !== null) {
-        dragKey = null
+      if (dragKeys.size !== 0) {
+        dragKeys = new Set()
         dragRevision++
         reheat = 1
       }

@@ -86,10 +86,26 @@ async function main(
   const contextMenu = createContextMenu()
   const tooltip = createTooltip()
   await engine.runLayout({ fitToView: { padding: 56 } })
+  const rectangle = { minX: -160, minY: -160, maxX: 0, maxY: 160 }
+  const extent = { minX: -400, minY: -300, maxX: 400, maxY: 300 }
+  const focusRegion =
+    document.querySelector<HTMLButtonElement>('#focus-region')!
+  const limitCamera = document.querySelector<HTMLInputElement>('#limit-camera')!
+  const focus = () =>
+    engine.zoomToRectangle(rectangle, {
+      padding: { left: 48, right: 24, top: 24, bottom: 48 }
+    })
+  const limit = () =>
+    engine.setViewportConstraints(
+      limitCamera.checked ? { panExtent: extent } : undefined
+    )
+  focusRegion.addEventListener('click', focus)
+  limitCamera.addEventListener('change', limit)
   exposeInteractionTestPoint(engine)
   engine.onLifecycle('render:after', () => exposeInteractionTestPoint(engine))
 
   const disposeInput = attachGraphInput(container, engine, renderer, {
+    policy: { dragSelectedNodes: true },
     onLongPress(pick) {
       status.textContent =
         pick?.type === 'node'
@@ -106,15 +122,49 @@ async function main(
             ? `Selected edge ${String(pick.edgeId)}`
             : 'Selection cleared'
     },
-    onDragEnd() {
-      status.textContent = 'Node position updated'
+    onDragEnd(event) {
+      status.textContent = event.group
+        ? `${event.group.members.length} nodes: ${event.group.reason}`
+        : 'Node position updated'
+      container.dataset.groupEnd = event.group?.reason ?? 'single'
     }
+  })
+  const groupButton = container.ownerDocument.createElement('button')
+  groupButton.type = 'button'
+  groupButton.textContent = 'Select Plan + Build for group drag'
+  groupButton.addEventListener('click', () => {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ['plan', 'build']
+    })
+    engine.setViewport({
+      ...engine.getViewport(),
+      zoom: 1.6,
+      center: { x: 0, y: 0 }
+    })
+    status.textContent =
+      'Plan and Build selected. Drag either node together; Escape keeps the last accepted positions.'
+  })
+  container.after(groupButton)
+  engine.onLifecycle('render:after', () => {
+    container.dataset.positions = JSON.stringify(
+      engine.snapshot().nodes.map((node) => ({
+        id: node.id,
+        position: node.position,
+        screen: node.position
+          ? worldToScreen(engine.getViewport(), node.position)
+          : null
+      }))
+    )
+    container.dataset.sourceVersion = String(engine.snapshot().version)
   })
   window.addEventListener(
     'pagehide',
     () => {
       disposeKeyboard()
       disposeInput()
+      focusRegion.removeEventListener('click', focus)
+      limitCamera.removeEventListener('change', limit)
       engine.destroy()
     },
     { once: true }
@@ -289,6 +339,18 @@ async function main(
     container.dataset.centerX = String(viewport.center.x)
     container.dataset.centerY = String(viewport.center.y)
     container.dataset.sourceVersion = String(currentEngine.snapshot().version)
+    const navigation =
+      document.querySelector<HTMLOutputElement>('#navigation-state')!
+    navigation.value = `Zoom ${viewport.zoom.toFixed(2)}; ${currentEngine.getViewportConstraints() ? 'camera limited' : 'free navigation'}`
+    navigation.dataset.state = JSON.stringify({
+      viewport,
+      extent: currentEngine.getViewportConstraints()?.panExtent ?? null,
+      sourceVersion: currentEngine.snapshot().version,
+      corners: [
+        worldToScreen(viewport, { x: -160, y: -160 }),
+        worldToScreen(viewport, { x: 0, y: 160 })
+      ]
+    })
     const planNode = currentEngine
       .snapshot()
       .nodes.find((node) => node.id === 'plan')

@@ -24,8 +24,18 @@ export interface GraphExtensionHandle {
   dispose(): void
 }
 
-const engines = new WeakMap<object, Set<string>>()
+const engines = new WeakMap<object, Map<string, GraphExtensionHandle | null>>()
 const installed = new WeakSet<object>()
+
+/** Read the existing ownership registry without exposing IDs or retaining handles. */
+export function graphExtensionCounts(
+  engine: object
+): Readonly<{ installed: number; enabled: number }> {
+  const entries = engines.get(engine)
+  let enabled = 0
+  for (const handle of entries?.values() ?? []) if (handle?.enabled) enabled++
+  return Object.freeze({ installed: entries?.size ?? 0, enabled })
+}
 
 /** Install one resource-owning extension. Engine destruction always disposes it. */
 export function installGraphExtension<NodeData, EdgeData>(
@@ -44,10 +54,11 @@ export function installGraphExtension<NodeData, EdgeData>(
   if (options.enabled !== undefined && typeof options.enabled !== 'boolean')
     throw new TypeError('enabled must be boolean.')
   const id = extension.id
-  const ids = engines.get(engine) ?? new Set<string>()
+  const ids =
+    engines.get(engine) ?? new Map<string, GraphExtensionHandle | null>()
   if (ids.has(id) || installed.has(extension))
     throw new Error(`Extension ${id} is already installed.`)
-  ids.add(id)
+  ids.set(id, null)
   engines.set(engine, ids)
   installed.add(extension)
   let scope: ResourceScope | null = null
@@ -99,6 +110,7 @@ export function installGraphExtension<NodeData, EdgeData>(
       throwErrors(errors)
     }
   })
+  ids.set(id, handle)
   try {
     unsubscribe = engine.onLifecycle('engine:destroyed', () => handle.dispose())
     if (options.enabled !== false) handle.enable()

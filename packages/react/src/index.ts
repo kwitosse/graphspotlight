@@ -33,6 +33,7 @@ import {
 import {
   createGraphInputController,
   isGraphInputTarget,
+  isGraphGestureEscape,
   clickEventFromPick,
   clearSelection,
   createHoverState,
@@ -122,6 +123,7 @@ export interface GraphNodeDragEvent<
   readonly data: NodeData | undefined
   readonly position: Point
   readonly previousPosition: Point | null
+  readonly group?: GraphInputDragEvent<NodeData>['group']
 }
 
 export interface GraphPointerEventBase {
@@ -161,6 +163,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
+  readonly onDragGroupReject?: (reason: string) => void
   readonly onLongPress?: (
     event: GraphPointerEventBase & {
       readonly target: PickResult<NodeData, EdgeData> | null
@@ -210,7 +213,11 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   touch: true,
   touchOwnership: 'graph',
   dragThresholdPx: 4,
-  longPressMs: 500
+  longPressMs: 500,
+  dragSelectedNodes: false,
+  maxDragNodes: 256,
+  maxDragSelectionIds: 4096,
+  maxDragViewNodes: 20000
 })
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
@@ -464,7 +471,16 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     onPointerUp: handlePointerUp,
     onPointerLeave: handlePointerLeave,
     onPointerCancel: handlePointerCancel,
-    onLostPointerCapture: handlePointerCancel
+    onLostPointerCapture: handlePointerCancel,
+    onKeyDownCapture: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (
+        isGraphGestureEscape(event.nativeEvent) &&
+        runtimeRef.current?.input.cancelGesture('escape')
+      ) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
   })
 }
 
@@ -605,7 +621,8 @@ function createRuntimeInput<N, E>(
     nodeId: drag.nodeId,
     data: drag.data,
     position: drag.position,
-    previousPosition: drag.previousPosition
+    previousPosition: drag.previousPosition,
+    ...(drag.group ? { group: drag.group } : {})
   })
   return createGraphInputController(runtime.engine, runtime.renderer, {
     policy: () => {
@@ -633,6 +650,8 @@ function createRuntimeInput<N, E>(
     onDrag: (input) => latestProps(runtime).onNodeDrag?.(dragEvent(input)),
     onDragEnd: (input) =>
       latestProps(runtime).onNodeDragEnd?.(dragEvent(input)),
+    onDragGroupReject: (reason) =>
+      latestProps(runtime).onDragGroupReject?.(reason),
     onLongPress: (pick, input) =>
       latestProps(runtime).onLongPress?.({ ...event(input), target: pick })
   })

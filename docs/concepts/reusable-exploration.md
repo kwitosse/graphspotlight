@@ -1,5 +1,7 @@
 # Reusable exploration and a semantic companion
 
+The example also offers [optional scalar runtime diagnostics](./runtime-diagnostics.md).
+
 Search, focus and selection belong to the shared interactions package, so vanilla
 and React applications use the same behavior. Try the
 [accessible exploration example](/vanilla/exploration/).

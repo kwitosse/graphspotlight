@@ -1,5 +1,27 @@
 # Add pointer interactions
 
+## Rectangle focus and camera bounds
+
+`engine.zoomToRectangle({minX, minY, maxX, maxY}, {padding})` focuses an explicit
+world region with asymmetric screen padding and existing zoom limits. It uses
+the shared camera and leaves source positions/selection unchanged. It adds no
+competing lasso/rectangle-drag gesture.
+
+Use `viewportConstraints: {panExtent: {minX, minY, maxX, maxY}}` at construction
+or `setViewportConstraints(config)` later. Pan, wheel/pinch, keyboard, minimap,
+resize, layout fit and animated camera samples obey this application policy
+through existing engine calls. An axis whose visible world span exceeds the
+extent is centered; zoom limits remain authoritative. Remove policy with
+`setViewportConstraints(undefined)` to retain the camera and resume free
+navigation. Invalid policy does not cancel animation or publish.
+
+Saved Views preserve camera while application bounds remain external. Restore
+returns its effective camera and reports `centerClamped`/`zoomClamped` when policy
+prevents exact restoration. Direct renderer consumers can use `fitWorldRectangle`
+and `constrainViewportToBounds` explicitly. The
+[interaction example](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/)
+provides region focus and camera limits with ordinary input controls.
+
 The vanilla `attachGraphInput()` binding adds primary-pointer hover, node and
 edge single selection, node drag, background pan, and wheel zoom. It uses the
 same container, engine, and renderer as the graph view.

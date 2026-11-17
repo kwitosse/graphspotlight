@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import {
+  inspectGraphoraArtifact,
+  validateArtifactVersions
+} from '../scripts/artifact-inspection.mjs'
+
+const packed = {
+  name: '@graphora/example',
+  main: './dist/index.js',
+  types: './dist/index.d.ts',
+  exports: { '.': { import: './dist/index.js', types: './dist/index.d.ts' } }
+}
+const files = new Set(['package/dist/index.js', 'package/dist/index.d.ts'])
+describe('packed public entrypoint inspection', () => {
+  it('validates original dependency ranges before local overrides can mask a wrong version', () => {
+    const owner = {
+      name: 'owner',
+      version: '1.0.0',
+      dependencies: { dep: '^2.0.0' }
+    }
+    expect(
+      validateArtifactVersions([owner, { name: 'dep', version: '2.1.0' }])
+    ).toHaveLength(1)
+    expect(() =>
+      validateArtifactVersions([owner, { name: 'dep', version: '3.0.0' }])
+    ).toThrow('incompatible')
+    expect(() => validateArtifactVersions([owner])).toThrow('missing')
+    expect(() =>
+      validateArtifactVersions([
+        { name: 'peer', version: '1.0.0', peerDependencies: { react: '>=18' } },
+        { name: 'react', version: '17.0.0' }
+      ])
+    ).toThrow('incompatible')
+  })
+  it('accepts complete runtime and declaration artifacts without dependencies', () => {
+    expect(() => inspectGraphoraArtifact(packed, files)).not.toThrow()
+  })
+  it('rejects missing declarations even when runtime files exist', () => {
+    expect(() =>
+      inspectGraphoraArtifact(packed, new Set(['package/dist/index.js']))
+    ).toThrow('missing ./dist/index.d.ts')
+  })
+  it('rejects workspace-only dependency references and source-alias exports', () => {
+    expect(() =>
+      inspectGraphoraArtifact(
+        { ...packed, dependencies: { '@graphora/core': 'workspace:*' } },
+        files
+      )
+    ).toThrow('unresolved workspace')
+    expect(() =>
+      inspectGraphoraArtifact(
+        {
+          ...packed,
+          exports: { '.': { import: './src/index.ts', types: packed.types } }
+        },
+        files
+      )
+    ).toThrow()
+  })
+})

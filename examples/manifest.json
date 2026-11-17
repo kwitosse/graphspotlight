@@ -174,7 +174,8 @@
         "selection",
         "interaction-state",
         "composable-filters",
-        "virtual-relationships"
+        "virtual-relationships",
+        "runtime-diagnostics"
       ],
       "path": "examples/vanilla/exploration",
       "sourcePath": "examples/vanilla/exploration/src/main.ts",
@@ -321,11 +322,13 @@
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
-      "description": "Exercises hover, click selection, node dragging, and interaction render state without React.",
+      "description": "Exercises hover, selection, node dragging, rectangle focus and bounded pan/zoom without React.",
       "features": [
         "hover",
         "click-selection",
         "node-dragging",
+        "rectangle-navigation",
+        "bounded-viewport",
         "interaction-state"
       ],
       "path": "examples/vanilla/interaction",
@@ -700,6 +703,28 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/csv-import.html"
+    },
+    {
+      "id": "vanilla-graphml",
+      "title": "GraphML Service Exchange",
+      "section": "vanilla",
+      "description": "Roundtrip typed scalar service multigraphs with original IDs, mixed directions, bounded XML parsing and atomic unsupported-input diagnostics.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "directed-graph",
+        "graphml-import",
+        "graphml-export"
+      ],
+      "path": "examples/vanilla/graphml",
+      "sourcePath": "examples/vanilla/graphml/src/main.ts",
+      "previewPath": "../vanilla/graphml/index.html",
+      "buildScript": "examples:build:graphml",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/graphml-exchange.html"
     }
   ]
 }

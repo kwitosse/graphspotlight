@@ -5,6 +5,7 @@ import { createCircularLayout } from '@graphora/layouts'
 import { Graph, type GraphRef, type GraphSelectionState } from '@graphora/react'
 import type { GraphEngine } from '@graphora/engine'
 import { SourcePanel } from './source-panel'
+import { worldToScreen } from '@graphora/renderer'
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import './style.css'
@@ -56,6 +57,7 @@ function App(): React.ReactElement {
           ariaLabel="React callback graph example"
           className="graph-surface"
           selection={selection}
+          interactive={{ dragSelectedNodes: true }}
           interactionStyles={interactionStyles}
           onNodeClick={(event) => {
             setStatus(`Selected ${String(event.nodeId)}`)
@@ -69,6 +71,15 @@ function App(): React.ReactElement {
             setSelection({ selectedNodeIds: [], selectedEdgeIds: [] })
           }}
           onSelectionChange={setSelection}
+          onNodeDragEnd={(event) => {
+            if (event.group) {
+              setStatus(
+                `${event.group.members.length} nodes: ${event.group.reason}`
+              )
+              if (keyboardHost.current)
+                keyboardHost.current.dataset.groupEnd = event.group.reason
+            }
+          }}
           onReady={(api) => {
             graphRef.current = api
             setEngine(api.getEngine())
@@ -80,6 +91,15 @@ function App(): React.ReactElement {
                 keyboardHost.current.dataset.zoom = String(viewport.zoom)
                 keyboardHost.current.dataset.sourceVersion = String(
                   engine.snapshot().version
+                )
+                keyboardHost.current.dataset.positions = JSON.stringify(
+                  engine.snapshot().nodes.map((node) => ({
+                    id: node.id,
+                    position: node.position,
+                    screen: node.position
+                      ? worldToScreen(viewport, node.position)
+                      : null
+                  }))
                 )
               }
             })
@@ -102,6 +122,27 @@ function App(): React.ReactElement {
         {showSourcePanel && engine ? <SourcePanel engine={engine} /> : null}
         <output id="react-extension-status" aria-live="polite" />
         <h2>Callback State</h2>
+        <button
+          type="button"
+          onClick={() => {
+            setSelection({
+              selectedNodeIds: ['plan', 'build'],
+              selectedEdgeIds: []
+            })
+            const engine = graphRef.current?.getEngine()
+            if (engine)
+              engine.setViewport({
+                ...engine.getViewport(),
+                zoom: 1.6,
+                center: { x: 0, y: 0 }
+              })
+            setStatus(
+              'Plan and Build selected. Drag either together; Escape keeps accepted positions.'
+            )
+          }}
+        >
+          Select Plan + Build for group drag
+        </button>
         <p id="status">{status}</p>
         <code>
           selectedNodeIds: [{selection.selectedNodeIds.map(String).join(', ')}]

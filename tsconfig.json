@@ -30,6 +30,9 @@
     },
     {
       "path": "./packages/layer-minimap"
+    },
+    {
+      "path": "./packages/adapter-graphml"
     }
   ]
 }

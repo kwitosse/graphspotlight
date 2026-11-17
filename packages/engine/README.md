@@ -4,6 +4,13 @@ Package name: `@graphora/engine`
 
 Responsibility: framework-agnostic runtime orchestration for Graphora.
 
+`getDiagnostics()` reads frozen scalar state without renderer work.
+`createGraphDiagnostics(engine)` is a default-disabled, bounded lifecycle recorder;
+counter observation and optional wall intervals need explicit opt-in. See
+[runtime diagnostics](../../docs/concepts/runtime-diagnostics.md) and the
+[exploration example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).
+These APIs do not export business records or provide telemetry/performance gates.
+
 `startSimulation(source, options)` is an explicit preview transaction with
 pause/resume/manual step/reheat, bounded progress and a single final commit.
 Picking, export and shared input dragging follow preview positions while Core

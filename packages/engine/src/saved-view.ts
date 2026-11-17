@@ -4,7 +4,7 @@ import {
   type GraphSnapshot,
   type NodePositionUpdate
 } from '@graphora/core'
-import { createViewport } from '@graphora/renderer'
+import { createViewport, constrainViewportToBounds } from '@graphora/renderer'
 import type { GraphEngine } from './index.js'
 import { GraphViewRuntime, type GraphViewFilter } from './view.js'
 import {
@@ -72,6 +72,7 @@ export interface SavedViewRestoreResult {
   readonly missingNodeIds: readonly GraphId[]
   readonly missingEdgeIds: readonly GraphId[]
   readonly zoomClamped: boolean
+  readonly centerClamped: boolean
   readonly appliedPhases: readonly SavedViewRestorePhase[]
 }
 export class SavedViewRestoreError extends Error {
@@ -495,7 +496,14 @@ export function restoreSavedView<N, E>(
         ? null
         : keepEdge(state.interaction.focusedEdgeId)
   }
-  const viewport = createViewport({ ...engine.getViewport(), ...state.camera })
+  const constraints = engine.getViewportConstraints()
+  const requestedViewport = createViewport({
+    ...engine.getViewport(),
+    ...state.camera
+  })
+  const viewport = constraints
+    ? constrainViewportToBounds(requestedViewport, constraints.panExtent)
+    : requestedViewport
   const effective = parseSavedView({
     ...state,
     camera: { center: viewport.center, zoom: viewport.zoom },
@@ -513,6 +521,10 @@ export function restoreSavedView<N, E>(
     if (updates.length) engine.store.updateNodePositions(updates)
     const expectedVersion = before.version + (updates.length ? 1 : 0)
     const guard = (configuration = false) => {
+      if (engine.getViewportConstraints() !== constraints)
+        throw new Error(
+          'Viewport policy changed reentrantly during saved view restoration.'
+        )
       if (engine.snapshot().version !== expectedVersion)
         throw new Error(
           'Source changed reentrantly during saved view restoration.'
@@ -587,6 +599,9 @@ export function restoreSavedView<N, E>(
     missingNodeIds: [...missingNodes.values()],
     missingEdgeIds: [...missingEdges.values()],
     zoomClamped: viewport.zoom !== state.camera.zoom,
+    centerClamped:
+      viewport.center.x !== state.camera.center.x ||
+      viewport.center.y !== state.camera.center.y,
     appliedPhases: phases
   })
 }

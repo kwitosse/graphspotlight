@@ -159,6 +159,101 @@ function fakeRenderer() {
 }
 
 describe('explicit simulation transaction', () => {
+  it('keeps group movement transactional and commits once while retaining fixed members', async () => {
+    const render = fakeRenderer(),
+      time = clock(),
+      model = source(),
+      engine = createGraphEngine({
+        graph,
+        renderer: render.renderer,
+        resizeObserverFactory: null
+      })
+    engine.mount({ clientWidth: 600, clientHeight: 400 } as HTMLElement)
+    const handle = engine.startSimulation(model.model, {
+      scheduler: time.scheduler,
+      fixedNodeIds: ['b']
+    })
+    await flush()
+    await time.frame()
+    engine.setInteractionState({ selectedNodeIds: ['a', 'b'] })
+    const start = engine.startNodeDragGroup({
+      anchorId: 'a',
+      selectedNodeIds: ['a', 'b']
+    })
+    if (!start.ok) throw new Error(start.reason)
+    expect(start.session.getState().members.map((node) => node.key)).toEqual([
+      'a'
+    ])
+    expect(start.session.getState().skipped.fixed).toBe(1)
+    const version = engine.snapshot().version,
+      changes = vi.fn()
+    engine.store.on('graph:changed', changes)
+    expect(start.session.move({ x: 30, y: 20 }).published).toBe(true)
+    expect(start.session.move({ x: 40, y: 30 }).published).toBe(true)
+    expect(changes).not.toHaveBeenCalled()
+    handle.stop()
+    expect(await handle.finished).toMatchObject({
+      committed: true,
+      appliedVersion: version + 1
+    })
+    expect(changes).toHaveBeenCalledTimes(1)
+    expect(engine.snapshot().nodes[1].position).toEqual({ x: 120, y: 0 })
+    expect(start.session.isCurrent()).toBe(false)
+    engine.destroy()
+  })
+  it('publishes one group preview, pins every member together and ignores stale inflight positions', async () => {
+    const render = fakeRenderer(),
+      model = source({ delayed: true }),
+      time = clock(),
+      engine = createGraphEngine({
+        graph,
+        renderer: render.renderer,
+        resizeObserverFactory: null
+      })
+    engine.mount({ clientWidth: 600, clientHeight: 400 } as HTMLElement)
+    const handle = engine.startSimulation(model.model, {
+      scheduler: time.scheduler
+    })
+    await flush()
+    engine.setInteractionState({ selectedNodeIds: ['a', 'b'] })
+    await time.frame()
+    expect(model.requests).toHaveLength(1)
+    const started = engine.startNodeDragGroup({
+      anchorId: 'a',
+      selectedNodeIds: ['a', 'b']
+    })
+    if (!started.ok) throw new Error(started.reason)
+    const version = engine.snapshot().version
+    const result = started.session.move({ x: 30, y: 15 })
+    expect(result).toMatchObject({ published: true, current: true })
+    engine.render()
+    expect(render.painted().nodes.map((node) => node.position)).toEqual([
+      { x: 30, y: 15 },
+      { x: 150, y: 15 }
+    ])
+    expect(engine.snapshot().version).toBe(version)
+    model.reply()
+    await flush()
+    await time.frame()
+    engine.render()
+    expect(render.painted().nodes.map((node) => node.position)).toEqual([
+      { x: 30, y: 15 },
+      { x: 150, y: 15 }
+    ])
+    expect(model.requests.at(-1)).toMatchObject({
+      pins: [
+        { key: 'a', position: { x: 30, y: 15 } },
+        { key: 'b', position: { x: 150, y: 15 } }
+      ]
+    })
+    started.session.end('completed')
+    model.reply()
+    await flush()
+    await time.frame()
+    expect(model.requests.at(-1)).toMatchObject({ pins: [] })
+    handle.cancel()
+    engine.destroy()
+  })
   it.each(['fixedNodeIds', 'controlledNodeIds'] as const)(
     'normalizes %s configuration aliases and retains canonical pins',
     async (field) => {

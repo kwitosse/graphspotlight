@@ -1,4 +1,4 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine, createGraphDiagnostics } from '@graphora/engine'
 import {
   attachGraphInput,
   createGraphExploration,
@@ -67,6 +67,34 @@ const engine = createGraphEngine({
   }
 })
 engine.mount(surface)
+// Explicit demo opt-in: default disabled, no listener or clock until requested.
+const diagnostics = createGraphDiagnostics(engine, {
+  timings: true,
+  maxEntries: 16
+})
+const diagnosticRead =
+  document.querySelector<HTMLButtonElement>('#diagnostics-read')!
+const diagnosticToggle = document.querySelector<HTMLButtonElement>(
+  '#diagnostics-toggle'
+)!
+const diagnosticOutput = document.querySelector<HTMLElement>(
+  '#diagnostics-output'
+)!
+const readDiagnostics = () => {
+  diagnosticOutput.textContent = JSON.stringify(
+    diagnostics.snapshot({ rendererReports: true }),
+    null,
+    2
+  )
+}
+diagnosticRead.addEventListener('click', readDiagnostics)
+diagnosticToggle.addEventListener('click', () => {
+  const enabled = diagnosticToggle.getAttribute('aria-pressed') !== 'true'
+  if (enabled) diagnostics.enable()
+  else diagnostics.disable()
+  diagnosticToggle.setAttribute('aria-pressed', String(enabled))
+  readDiagnostics()
+})
 const exploration = createGraphExploration(engine, {
   nodeText: (node) => node.data?.team ?? '',
   subscribe(refresh) {
@@ -239,6 +267,7 @@ required('#projection-export').addEventListener('click', () => {
 window.addEventListener(
   'pagehide',
   () => {
+    diagnostics.dispose()
     detachInput()
     detachProjectionEvidence()
     detachCompanion()

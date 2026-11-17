@@ -38,3 +38,5 @@ Hosted examples are available now. Local development requires repository access,
 Node.js 22.13+ and pnpm 11.7.0. Packages are not published to npm and their APIs
 are not stable. See [project status](/project-status.html) for implemented
 capabilities and current limits, or [browse the examples](/examples/).
+
+For local package consumers, see [Node, SSR and artifact adoption](/headless-artifacts.html).
