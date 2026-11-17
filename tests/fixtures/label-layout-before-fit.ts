@@ -1,0 +1,205 @@
+// Frozen behavior oracle from 8501de6a:graph-library/packages/renderer/src/label-layout.ts.
+// Original Git-blob SHA256: 890751790bc7f69b5498cf7eebf21ba0204242a6644b83d3934189986f33ef03
+// Only the type-import path differs. Do not update this oracle to accommodate fast-path changes.
+import type { ResolvedLabelStyle } from '@graphora/renderer'
+
+export interface LabelTextMetrics {
+  readonly width: number
+  readonly actualBoundingBoxAscent?: number
+  readonly actualBoundingBoxDescent?: number
+  readonly actualBoundingBoxLeft?: number
+  readonly actualBoundingBoxRight?: number
+  readonly fontBoundingBoxAscent?: number
+  readonly fontBoundingBoxDescent?: number
+}
+export interface LabelTextLine {
+  readonly text: string
+  readonly width: number
+  readonly x: number
+  /** Alphabetic baseline relative to the block center, in CSS pixels. */
+  readonly baseline: number
+}
+export interface LabelTextLayout {
+  readonly fullText: string
+  readonly lines: readonly LabelTextLine[]
+  readonly width: number
+  readonly height: number
+  /** From a node's existing top/em anchor to the complete block center. */
+  readonly nodeAnchorOffset: number
+  readonly direction: 'ltr' | 'rtl'
+  readonly truncated: boolean
+}
+
+/** Bounded plain-text layout shared by drawing, placement and vector export. */
+export function layoutLabelText(
+  text: string,
+  style: ResolvedLabelStyle,
+  measure: (text: string) => LabelTextMetrics
+): LabelTextLayout {
+  const maxWidth = style.maxWidth ?? Number.POSITIVE_INFINITY
+  const maxLines = style.maxLines ?? 64
+  const lineHeight = style.lineHeight ?? style.fontSize * 1.2
+  const padding = style.backgroundPadding ?? 0
+  if (
+    (style.maxWidth !== undefined && !Number.isFinite(maxWidth)) ||
+    maxWidth <= 0 ||
+    !Number.isFinite(lineHeight) ||
+    lineHeight <= 0 ||
+    !Number.isFinite(style.fontSize) ||
+    style.fontSize <= 0 ||
+    !Number.isFinite(padding) ||
+    padding < 0 ||
+    !Number.isSafeInteger(maxLines) ||
+    maxLines < 1 ||
+    maxLines > 256 ||
+    (style.direction !== undefined &&
+      style.direction !== 'ltr' &&
+      style.direction !== 'rtl')
+  )
+    throw new RangeError('Invalid label layout dimensions or direction.')
+  const metrics = (value: string) => {
+    const result = measure(value)
+    if (!Number.isFinite(result.width) || result.width < 0)
+      throw new RangeError(
+        'Label metrics width must be finite and nonnegative.'
+      )
+    return result
+  }
+  let segmenter: Intl.Segmenter | undefined
+  const graphemes = (value: string) => {
+    segmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    return Array.from(segmenter.segment(value), (part) => part.segment)
+  }
+  // Do not cut a surrogate pair at the bounded input boundary.
+  let input = text.slice(0, 65536)
+  if (input.length < text.length && /[\uD800-\uDBFF]$/.test(input))
+    input = input.slice(0, -1)
+  const paragraphs = input.split(/\r\n|\r|\n/)
+  const lines: string[] = []
+  let truncated = input.length < text.length
+  const fitting = (parts: readonly string[], suffix = '') => {
+    let low = 0
+    let high = parts.length
+    if (metrics(parts.join('') + suffix).width <= maxWidth) return high
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2)
+      if (metrics(parts.slice(0, middle).join('') + suffix).width <= maxWidth)
+        low = middle
+      else high = middle - 1
+    }
+    return low
+  }
+  outer: for (const paragraph of paragraphs) {
+    if (style.maxWidth === undefined) {
+      if (lines.length === maxLines) {
+        truncated = true
+        break
+      }
+      lines.push(paragraph)
+      continue
+    }
+    const parts = graphemes(paragraph)
+    if (parts.length === 0) {
+      if (lines.length === maxLines) {
+        truncated = true
+        break
+      }
+      lines.push('')
+      continue
+    }
+    let offset = 0
+    while (offset < parts.length) {
+      if (lines.length === maxLines) {
+        truncated = true
+        break outer
+      }
+      const remaining = parts.slice(offset)
+      let count = fitting(remaining)
+      if (count === 0) {
+        lines.push('')
+        truncated = true
+        break outer
+      }
+      if (count < remaining.length) {
+        let whitespace = -1
+        for (let index = count - 1; index >= 0; index--) {
+          if (/\s/u.test(remaining[index])) {
+            whitespace = index
+            break
+          }
+        }
+        if (whitespace > 0) count = whitespace + 1
+      }
+      lines.push(remaining.slice(0, count).join('').trimEnd())
+      offset += count
+    }
+  }
+  if (truncated && lines.length > 0) {
+    const suffixParts = graphemes((style.ellipsis ?? '…').slice(0, 1024))
+    const suffix = suffixParts.slice(0, fitting(suffixParts)).join('')
+    const last = graphemes(lines[lines.length - 1])
+    lines[lines.length - 1] =
+      last.slice(0, fitting(last, suffix)).join('').trimEnd() + suffix
+  }
+  let halfWidth = 0
+  let fontAscent = style.fontSize * 0.8
+  let fontDescent = style.fontSize * 0.2
+  const measured = lines.map((line) => {
+    const value = metrics(line)
+    halfWidth = Math.max(
+      halfWidth,
+      value.width / 2,
+      finiteExtent(value.actualBoundingBoxLeft),
+      finiteExtent(value.actualBoundingBoxRight)
+    )
+    fontAscent = Math.max(fontAscent, finiteExtent(value.fontBoundingBoxAscent))
+    fontDescent = Math.max(
+      fontDescent,
+      finiteExtent(value.fontBoundingBoxDescent)
+    )
+    return value
+  })
+  const firstCenter = (-Math.max(0, lines.length - 1) * lineHeight) / 2
+  const baseline = firstCenter + (fontAscent - fontDescent) / 2
+  let halfHeight = -firstCenter + (fontAscent + fontDescent) / 2
+  measured.forEach((value, index) => {
+    const y = baseline + index * lineHeight
+    halfHeight = Math.max(
+      halfHeight,
+      finiteExtent(value.actualBoundingBoxAscent) - y,
+      finiteExtent(value.actualBoundingBoxDescent) + y
+    )
+  })
+  const textHeight = halfHeight * 2
+  if (
+    ![halfWidth * 2 + padding * 2 + 3, textHeight + padding * 2 + 3].every(
+      Number.isFinite
+    )
+  )
+    throw new RangeError('Label layout dimensions overflowed.')
+  return Object.freeze({
+    fullText: text,
+    lines: Object.freeze(
+      lines.map((line, index) =>
+        Object.freeze({
+          text: line,
+          width: measured[index].width,
+          x: 0,
+          baseline: baseline + index * lineHeight
+        })
+      )
+    ),
+    width: halfWidth * 2 + padding * 2 + 3,
+    height: textHeight + padding * 2 + 3,
+    nodeAnchorOffset: -firstCenter + (fontAscent + fontDescent) / 2,
+    direction: style.direction ?? 'ltr',
+    truncated
+  })
+}
+
+function finiteExtent(value: number | undefined): number {
+  if (value === undefined) return 0
+  if (!Number.isFinite(value))
+    throw new RangeError('Label glyph extents must be finite.')
+  return Math.abs(value)
+}

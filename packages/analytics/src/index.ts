@@ -7,6 +7,13 @@ import type {
 
 export const analyticsPackageName = '@graphora/analytics'
 
+export { minimumSpanningForest } from './spanning-forest.js'
+export type {
+  MinimumSpanningForestOptions,
+  MinimumSpanningForest,
+  SpanningForestComponent
+} from './spanning-forest.js'
+
 export {
   investigateGraph,
   projectGraphInvestigation

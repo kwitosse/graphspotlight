@@ -2,6 +2,7 @@ import {
   weightedShortestPath,
   analyzeDependencies,
   analyzeUndirectedConnectivity,
+  minimumSpanningForest,
   detectCommunities,
   pageRank,
   getTraversalPath,
@@ -77,6 +78,7 @@ const reasons: Record<TraversalLimitReason, string> = {
 }
 
 function explore(): void {
+  required<HTMLUListElement>('#forest-edges').replaceChildren()
   const source = engine.store.snapshot()
   const result = traverseNeighborhood(source, root.value, {
     direction: direction.value as NeighborhoodTraversalOptions['direction'],
@@ -161,6 +163,7 @@ function showAnalysis(
   edgeIds: readonly (string | number)[],
   message: string
 ): void {
+  required<HTMLUListElement>('#forest-edges').replaceChildren()
   const nodes = new Set(nodeIds.map(String)),
     edges = new Set(edgeIds.map(String))
   const source = engine.store.snapshot()
@@ -224,6 +227,28 @@ required<HTMLButtonElement>('#bridges').addEventListener('click', () => {
   )
 })
 const observer = new ResizeObserver(resize)
+required<HTMLButtonElement>('#forest').addEventListener('click', () => {
+  const source = engine.store.snapshot()
+  const result = minimumSpanningForest(source, {
+    projection: 'undirected',
+    weight: (edge) => (edge.id === 'retry' ? 0.25 : 1)
+  })
+  showAnalysis(
+    result.nodeIds,
+    result.edgeIds,
+    `Minimum-cost undirected backbone: ${result.totalWeight}; ${result.components.length} components, including isolated services. Original edge directions are retained; this is not a directed reachability or redundancy guarantee.`
+  )
+  const list = required<HTMLUListElement>('#forest-edges')
+  list.replaceChildren(
+    ...result.edgeIds.map((id) => {
+      const edge = source.edges.find((item) => item.id === id)!
+      const row = document.createElement('li')
+      row.dataset.edgeId = String(id)
+      row.textContent = `${id}: ${edge.source} ${edge.directed ? '→' : '↔'} ${edge.target}`
+      return row
+    })
+  )
+})
 required<HTMLButtonElement>('#communities').addEventListener('click', () => {
   const source = engine.store.snapshot()
   const result = detectCommunities(source, {

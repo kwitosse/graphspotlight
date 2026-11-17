@@ -1,5 +1,16 @@
 import { corePackageName, type PackageInfo } from '@graphora/core'
 
+export {
+  ConstrainedDagLayout,
+  createConstrainedDagLayout,
+  DagConstraintError
+} from './constrained-dag.js'
+export type {
+  DagConstraints,
+  ConstrainedDagLayoutOptions,
+  ConstrainedDagDiagnostics
+} from './constrained-dag.js'
+
 export const layoutsPackageName = '@graphora/layouts'
 export { ForceAccessorError } from './force-accessors.js'
 export type {

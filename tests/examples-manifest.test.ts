@@ -40,6 +40,7 @@ const allowedFeatures = new Set([
   'circular-layout',
   'radial-layout',
   'concentric-layout',
+  'constrained-dag-layout',
   'tree-layout',
   'forest-layout',
   'click-selection',

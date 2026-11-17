@@ -1,5 +1,91 @@
 import { expect, test, type Page } from '@playwright/test'
 
+test('constrained deployment DAG honors explicit stages on measured Canvas and reports conflicts', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/structural-layouts/')
+  await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
+  await page
+    .getByRole('button', { name: 'Constrained deployment DAG', exact: true })
+    .click()
+  await verifyBodies(page)
+  const report = JSON.parse(
+    (await page.locator('#status').getAttribute('data-report'))!
+  )
+  expect(report.ranks).toEqual([
+    { layer: 0, nodeKeys: ['a', 'x'] },
+    { layer: 1, nodeKeys: ['c', 'b'] },
+    { layer: 2, nodeKeys: ['z'] },
+    { layer: 3, nodeKeys: ['d', 'e', 'y'] }
+  ])
+  expect(report.sourceEdgeCount).toBe(5)
+  expect(report.hasRoutes).toBe(false)
+  const boxes = JSON.parse(
+    (await page.locator('#graph').getAttribute('data-boxes'))!
+  ) as Array<{
+    id: string
+    x: number
+    y: number
+    screen: { x: number; y: number }
+  }>
+  const a = boxes.find((n) => n.id === 'a')!,
+    b = boxes.find((n) => n.id === 'b')!,
+    c = boxes.find((n) => n.id === 'c')!,
+    d = boxes.find((n) => n.id === 'd')!
+  expect(a.x).toBeLessThan(b.x)
+  expect(b.x).toBeLessThan(d.x)
+  expect(c.y).toBeLessThan(b.y)
+  const bounds = (await page.locator('#graph').boundingBox())!
+  await page.mouse.click(bounds.x + b.screen.x, bounds.y + b.screen.y)
+  await expect(page.locator('#picked')).toHaveAttribute('data-node', 'b')
+  await page.getByRole('button', { name: 'Export current graph PNG' }).click()
+  const decoded = await page.locator('#exported').evaluate(async (element) => {
+    const image = element as HTMLImageElement
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0)
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+    let blue = 0,
+      orange = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 37 && data[i + 1] === 99 && data[i + 2] === 235) blue++
+      if (data[i] === 194 && data[i + 1] === 65 && data[i + 2] === 12) orange++
+    }
+    return {
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      expectedWidth: Number(image.dataset.width),
+      expectedHeight: Number(image.dataset.height),
+      camera: image.dataset.cameraUnchanged,
+      blue,
+      orange
+    }
+  })
+  expect(decoded.width).toBe(decoded.expectedWidth)
+  expect(decoded.height).toBe(decoded.expectedHeight)
+  expect(decoded.camera).toBe('true')
+  expect(decoded.blue).toBeGreaterThan(100)
+  expect(decoded.orange).toBeGreaterThan(100)
+  await page
+    .getByRole('button', { name: 'Inspect conflicting DAG stage' })
+    .click()
+  await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'error')
+  const conflict = JSON.parse(
+    (await page.locator('#diagnostics').textContent())!
+  )
+  expect(conflict).toEqual({
+    kind: 'conflict',
+    nodeKeys: ['b'],
+    edgeKeys: ['ab']
+  })
+  expect(errors).toEqual([])
+})
+
 async function verifyBodies(page: Page): Promise<void> {
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
   const evidence = await page.locator('#graph').evaluate((element) => {

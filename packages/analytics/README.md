@@ -41,6 +41,33 @@ Examples:
 - `examples/vanilla/bounded-traversal/`: direction, hop/result limits, path table
   and Canvas highlights with explicit partial-result explanations
 
+## Minimum-cost connection backbone
+
+```ts
+import { minimumSpanningForest } from '@graphora/analytics'
+
+const backbone = minimumSpanningForest(snapshot, {
+  projection: 'undirected',
+  weight: (edge) => edge.data.cost
+})
+```
+
+The result retains exact original edge IDs, canonical node IDs, source version,
+total cost and every connected component, including isolated nodes. Direction
+is explicitly ignored for this analysis; source edges retain their direction.
+This is a connectivity backbone, not directed reachability or a redundancy
+guarantee. Parallel edges compete independently; loops are never selected.
+
+Pure weight callbacks run once per edge, including loops, and must return a
+finite number; negative weights are allowed. Ties resolve by normalized edge
+key, independently of insertion order. Results and component arrays are frozen.
+Nonfinite accumulated costs fail explicitly. Defaults are 10000 nodes and
+50000 edges, with hard ceilings of 100000 and 500000; lower caller budgets
+reject before weight callbacks. Complexity is O(V log V + E log E).
+
+The [dependency example](https://graphora.194.164.194.141.sslip.io/vanilla/bounded-traversal/)
+shows the backbone as highlights and lists the exact source edges.
+
 Non-goals:
 
 - renderer, engine, interaction, React, or Graphology dependencies

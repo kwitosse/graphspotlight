@@ -24,6 +24,9 @@
           ><button id="tree-lr">Strict forest LR</button
           ><button id="reroot">Undirected root d</button
           ><button id="spanning">Spanning cyclic graph</button>
+          <button id="dag">Constrained deployment DAG</button>
+          <button id="dag-conflict">Inspect conflicting DAG stage</button>
+          <button id="export">Export current graph PNG</button>
         </div>
         <p>
           Forest presets load an acyclic fixture. Spanning uses the cyclic
@@ -34,6 +37,7 @@
       <div id="graph" aria-label="Measured structural layout graph"></div>
       <output id="status" aria-live="polite">Preparing measured geometry</output
       ><output id="picked" aria-live="polite">No node picked</output>
+      <img id="exported" alt="Exported layout preview" hidden />
       <details>
         <summary>Layout diagnostics</summary>
         <pre id="diagnostics"></pre>

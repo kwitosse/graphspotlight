@@ -1,4 +1,66 @@
-# Measured radial, concentric and forest layouts
+# Measured radial, concentric, forest and constrained DAG layouts
+
+`createConstrainedDagLayout` places a directed acyclic workflow into exact
+business stages. It uses measured row packing and performs no crossing
+optimization. The existing Dagre-backed `createHierarchicalLayout` remains
+available for unconstrained hierarchical placement.
+
+```ts
+const layout = createConstrainedDagLayout({
+  direction: 'LR',
+  constraints: {
+    roots: ['ingest'],
+    sinks: ['deploy'],
+    layers: [
+      { nodeId: 'build', layer: 2 },
+      { nodeId: 'test', layer: 2 }
+    ],
+    order: [{ before: 'build', after: 'test' }],
+    edgeSpans: [{ edgeId: 'ingest-build', minLayers: 2 }]
+  }
+})
+```
+
+Layers are exact nonnegative integer ranks. Unassigned nodes use the smallest
+feasible rank; every edge advances at least one rank, or its specified positive
+minimum span. Explicit roots must have no incoming edges and occupy rank zero.
+Explicit sinks must have no outgoing edges and occupy the final global rank.
+Parallel edges are supported; cycles, self-loops, impossible anchors and
+contradictory assignments reject atomically. An isolated node explicitly named
+both root and sink is feasible only if the final global rank is zero.
+
+`order` requires both owners to have the **same explicit rank through `layers`
+or `roots`**. Inferred equal ranks and sink constraints do not satisfy this
+precondition. Other order requests raise `DagConstraintError` with
+`kind: 'unsupported'`; a cycle among supported order constraints is a
+`'conflict'`. Errors include original `nodeKeys`/`edgeKeys` where applicable.
+`getDiagnostics()` returns frozen rank membership after success and resets to
+null before each run. All ID lookups follow Core numeric/string aliases,
+including `0` and the empty string, while result IDs remain canonical.
+
+Install geometry using the normal engine geometry API shown below. Without
+measurements, nodes are points and are listed in `pointNodeKeys`. Padding is
+asymmetric and preserves body-center coordinate meaning. `rankSpacing` is a
+positive padded-body gap per rank interval (default 80); `nodeSpacing` is a
+nonnegative within-rank gap (default 50). Cross-axis precedence is top-to-bottom
+for LR/RL and left-to-right for TB/BT. Each rank is independently centered and
+the final padded bounds are centered on `center` (default origin).
+
+The configuration is copied/frozen at construction. Work is capped by
+`maxNodes` (default 10,000, hard 20,000), `maxEdges` (50,000 / 100,000),
+`maxConstraints` (50,000 / 200,000), and `maxLayers` (1,024 / 10,000 available
+ranks, including zero). Accumulated coordinates and padded bounds must remain
+within ±1 billion. No recursion or all-pairs crossing optimization is used.
+
+This first slice returns positions only, without routing, label placement,
+ports, compound-group interiors or coordinate pins. Nonempty `fixedNodeKeys`
+and `controlledNodeKeys`, unknown constraint families, undirected edges and
+required route/label output requests fail explicitly. A visible synthetic group
+is an ordinary layout node; hidden members are not laid out through it. A
+separate obstacle-router stage can route the accepted positions through the
+existing public layout pipeline. No ELK dependency or raw backend options are
+introduced. The runnable example provides a staged DAG, conflict inspection,
+node picking and full-graph PNG export.
 
 `createRadialLayout` arranges BFS distance rings around `rootId`;
 `createConcentricLayout` groups equal metric values. Both implement `GraphLayout`

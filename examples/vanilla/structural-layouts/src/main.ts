@@ -4,6 +4,8 @@ import {
   createRadialLayout,
   createConcentricLayout,
   createTreeLayout,
+  createConstrainedDagLayout,
+  DagConstraintError,
   type GraphLayout
 } from '@graphora/layouts'
 import {
@@ -33,6 +35,7 @@ const bodies = [
   { id: 'z', width: 120, height: 36, fill: '#a16207', priority: 0 }
 ]
 let pinned = false
+let override: GraphLayout | null = null
 let active = createRadialLayout({ rootId: 'a' }) as
   | ReturnType<typeof createRadialLayout>
   | ReturnType<typeof createConcentricLayout>
@@ -45,7 +48,7 @@ const layout: GraphLayout = {
     labelPlacements: false
   },
   run(snapshot, context) {
-    return active.run(snapshot, context)
+    return (override ?? active).run(snapshot, context)
   }
 }
 const renderer = new CanvasGraphRenderer()
@@ -119,6 +122,7 @@ function snapshotGeometry(): void {
 }
 async function run(next: Mode): Promise<void> {
   const current = ++generation
+  override = null
   mode = next
   container.dataset.ready = 'false'
   const pins = pinned ? { controlledNodeKeys: ['a'] } : {}
@@ -220,4 +224,105 @@ container.addEventListener('click', (event) => {
   picked.dataset.node = pick?.type === 'node' ? String(pick.nodeId) : ''
 })
 window.addEventListener('pagehide', () => engine.destroy(), { once: true })
+async function runDag(conflict: boolean): Promise<void> {
+  const current = ++generation
+  if (pinned) {
+    status.value =
+      'Constrained DAG does not support coordinate pins. Release a before changing to this layout.'
+    status.dataset.error = 'true'
+    diagnostics.textContent = JSON.stringify(
+      { kind: 'unsupported', nodeKeys: ['a'], edgeKeys: [] },
+      null,
+      2
+    )
+    container.dataset.ready = 'error'
+    return
+  }
+  container.dataset.ready = 'false'
+  // The staged workflow replaces the cyclic fixture explicitly; no edge is
+  // silently removed by the adapter to manufacture a DAG.
+  engine.loadGraph(fixtureGraph('forest'))
+  sourceFixture = 'forest'
+  engine.updateNodeMeasurements(
+    bodies.map(({ id, width, height }) => ({ id, width, height }))
+  )
+  const dag = createConstrainedDagLayout({
+    direction: 'LR',
+    rankSpacing: 60,
+    constraints: {
+      roots: ['a', 'x'],
+      sinks: ['d', 'e', 'y'],
+      layers: [
+        { nodeId: 'b', layer: conflict ? 0 : 1 },
+        { nodeId: 'c', layer: 1 },
+        { nodeId: 'd', layer: 3 },
+        { nodeId: 'e', layer: 3 },
+        { nodeId: 'y', layer: 3 },
+        { nodeId: 'z', layer: 2 }
+      ],
+      order: [{ before: 'c', after: 'b' }]
+    }
+  })
+  // Reuse the engine's existing layout ownership and stale-result application.
+  override = dag
+  try {
+    engine.setLayoutGeometry(
+      engine.createLayoutGeometry({
+        padding: { left: 12, right: 24, top: 8, bottom: 16 }
+      })
+    )
+    const applied = await engine.runLayout({ fitToView: { padding: 48 } })
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    if (current !== generation) return
+    const report = dag.getDiagnostics()!
+    diagnostics.textContent = JSON.stringify(report, null, 2)
+    status.value =
+      'Constrained DAG: exact stages 0–3, measured bodies, c before b. Positions only; no crossing optimization.'
+    status.dataset.report = JSON.stringify({
+      name: dag.name,
+      ...report,
+      sourceEdgeCount: engine.snapshot().edges.length,
+      hasRoutes: applied?.result.edgeRoutes !== undefined
+    })
+    delete status.dataset.error
+    snapshotGeometry()
+    container.dataset.ready = 'true'
+  } catch (error) {
+    if (current !== generation) return
+    status.value = error instanceof Error ? error.message : String(error)
+    diagnostics.textContent = JSON.stringify(
+      error instanceof DagConstraintError
+        ? {
+            kind: error.kind,
+            nodeKeys: error.nodeKeys,
+            edgeKeys: error.edgeKeys
+          }
+        : { error: String(error) },
+      null,
+      2
+    )
+    status.dataset.error = 'true'
+    container.dataset.ready = 'error'
+  } finally {
+    // Keep subsequent original mode controls on their original diagnostic type.
+    if (current === generation) override = null
+  }
+}
+required('#dag').addEventListener('click', () => void runDag(false))
+required('#dag-conflict').addEventListener('click', () => void runDag(true))
+required('#export').addEventListener('click', () => {
+  const before = engine.getViewport()
+  const image = renderer.exportImage({
+    scope: 'graph',
+    pixelRatio: 2,
+    padding: 24
+  })
+  const output = required<HTMLImageElement>('#exported')
+  output.src = image.dataUrl
+  output.dataset.cameraUnchanged = String(
+    JSON.stringify(before) === JSON.stringify(engine.getViewport())
+  )
+  output.dataset.width = String(image.width)
+  output.dataset.height = String(image.height)
+})
 void run('radial')

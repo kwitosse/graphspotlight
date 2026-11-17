@@ -32,6 +32,7 @@
         "concentric-layout",
         "tree-layout",
         "forest-layout",
+        "constrained-dag-layout",
         "measured-layout",
         "selection"
       ],

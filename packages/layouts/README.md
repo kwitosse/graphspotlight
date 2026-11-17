@@ -19,7 +19,9 @@ and optional persistent Worker. See
 `createRadialLayout` supplies measured BFS rings and `createConcentricLayout`
 groups equal finite metric values. Both return positions only, preserve
 compatible component pins and expose root/radius/unreachable diagnostics. See
-[structural layouts](../../docs/concepts/structural-layouts.md) and the
+[structural layouts](../../docs/concepts/structural-layouts.md), including
+`createConstrainedDagLayout` for explicit business stages, roots/sinks and
+within-stage order (positions only, no crossing optimization), and the
 [runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/structural-layouts/).
 
 `createTreeLayout` adds measured TB/BT/LR/RL trees and forests, with strict

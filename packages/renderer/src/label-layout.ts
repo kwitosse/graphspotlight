@@ -74,10 +74,15 @@ export function layoutLabelText(
   const paragraphs = input.split(/\r\n|\r|\n/)
   const lines: string[] = []
   let truncated = input.length < text.length
-  const fitting = (parts: readonly string[], suffix = '') => {
+  const fitting = (
+    parts: readonly string[],
+    suffix = '',
+    measuredWidth?: number
+  ) => {
     let low = 0
     let high = parts.length
-    if (metrics(parts.join('') + suffix).width <= maxWidth) return high
+    if ((measuredWidth ?? metrics(parts.join('') + suffix).width) <= maxWidth)
+      return high
     while (low < high) {
       const middle = Math.ceil((low + high) / 2)
       if (metrics(parts.slice(0, middle).join('') + suffix).width <= maxWidth)
@@ -95,15 +100,22 @@ export function layoutLabelText(
       lines.push(paragraph)
       continue
     }
-    const parts = graphemes(paragraph)
-    if (parts.length === 0) {
-      if (lines.length === maxLines) {
-        truncated = true
-        break
-      }
+    if (lines.length === maxLines) {
+      truncated = true
+      break
+    }
+    if (paragraph.length === 0) {
       lines.push('')
       continue
     }
+    // Test the raw paragraph before paying for segmentation; preserve the prior
+    // measurement sequence when wrapping by reusing this first full-width value.
+    const paragraphWidth = metrics(paragraph).width
+    if (paragraphWidth <= maxWidth) {
+      lines.push(paragraph.trimEnd())
+      continue
+    }
+    const parts = graphemes(paragraph)
     let offset = 0
     while (offset < parts.length) {
       if (lines.length === maxLines) {
@@ -111,7 +123,11 @@ export function layoutLabelText(
         break outer
       }
       const remaining = parts.slice(offset)
-      let count = fitting(remaining)
+      let count = fitting(
+        remaining,
+        '',
+        offset === 0 ? paragraphWidth : undefined
+      )
       if (count === 0) {
         lines.push('')
         truncated = true
