@@ -14,6 +14,9 @@
           <span>Domain records → RawGraph → JSON → engine</span>
         </div>
         <button id="reload" type="button" disabled>Reload saved JSON</button>
+        <button id="reconcile" type="button">
+          Reconcile while keeping positions
+        </button>
       </div>
       <div class="workspace">
         <label>
@@ -22,6 +25,23 @@
         </label>
         <div class="preview">
           <p id="status" role="status">Preparing graph…</p>
+          <section aria-label="Lazy neighbors">
+            <p>
+              Local demo transport: delayed service records, no backend request.
+            </p>
+            <label
+              ><input id="fail-next" type="checkbox" />Fail next neighbor
+              request</label
+            >
+            <button id="load-neighbors" type="button">
+              Load Gateway neighbors
+            </button>
+            <button id="retry-neighbors" type="button">Retry neighbors</button>
+            <button id="cancel-neighbors" type="button">
+              Cancel neighbors
+            </button>
+            <output id="neighbor-status" aria-live="polite"></output>
+          </section>
           <div id="graph" aria-label="Reloaded Graphora graph"></div>
         </div>
       </div>

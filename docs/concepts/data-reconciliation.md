@@ -1,0 +1,108 @@
+# Reconcile Data Without Resetting Exploration
+
+`loadGraph` replaces a complete source graph. Use `reconcileGraph` when stable
+IDs should retain positions, camera and selection while business data changes.
+
+```ts
+import { reconcileGraph } from '@graphora/core'
+
+const diff = reconcileGraph(engine.store, incomingGraph)
+// Complete replacement by ID: missing nodes/edges are removed.
+const upsert = reconcileGraph(engine.store, loadedNeighbors, { mode: 'upsert' })
+// Partial response: omitted existing items are retained.
+```
+
+All incoming edges require explicit stable IDs. Numeric/string aliases normalize
+as in core; duplicate incoming IDs fail before mutation. Final endpoints must
+exist. Upsert responses can reference existing nodes without repeating them.
+RawGraph optional fields are complete records, not field patches: omitted labels,
+attributes and data clear those values on matched items. Omitted `directed` means
+true. Use the low-level batch operations for field-only updates instead.
+
+By default matched nodes retain existing positions, including unpositioned state.
+Use `positions: 'replace'` to apply supplied coordinates; omitted coordinates then
+clear the position. Invalid incoming coordinates are rejected even under preserve.
+New nodes use supplied coordinates or require application-owned layout. The helper
+does not relayout, move the camera or create an interaction controller.
+
+Comparison uses label/direction/endpoint values, structural attribute equality and
+Object.is for opaque data. Optional `equalNodeData`/`equalEdgeData` callbacks can
+compare application-owned records. They must be pure; a callback that changes the
+store invalidates reconciliation before its commit. Such independent callback
+effects cannot be rolled back. Fresh JSON objects count as changed opaque data
+unless a suitable domain equality callback is provided.
+
+The returned frozen diff includes added/updated/removed/unchanged node and edge
+IDs plus the existing batch result. Matched IDs keep their stored representations.
+Order stays with the existing store; input array reordering alone does not reorder
+retained nodes. Existing records retain identity where indices do not shift.
+One effective diff publishes one batch; an empty diff leaves state arrays, version
+and events unchanged. Validation failures publish nothing. Existing observer
+exceptions after publication retain committed changes.
+
+`update-node-label`, `update-edge-label` and `update-edge-endpoints` are public
+batch primitives. Labels accept a string or undefined to clear. Endpoint operations
+require both source and target; optional `directed` preserves existing direction
+when omitted. They preserve edge IDs/generated-ID provenance and rebuild adjacency
+atomically, including loops, parallel links and subsequent node removals.
+
+Try the “Reconcile while keeping positions” control in the
+[data roundtrip example](../../vanilla/data-roundtrip/index.html). It applies the
+edited JSON to the mounted engine; “Reload saved JSON” demonstrates full reload.
+
+## Load Neighbors With Explicit Limits
+
+```ts
+import { createNeighborLoader } from '@graphora/core'
+
+const loader = createNeighborLoader({
+  store: engine.store,
+  transport: ({ nodeId, signal }) => myApi.loadNeighbors(nodeId, signal),
+  maxConcurrent: 4,
+  maxResponseNodes: 1000,
+  maxResponseEdges: 5000,
+  place: async ({ addedNodeIds, signal, isCurrent }) => {
+    // App-owned incremental placement: honor signal and recheck isCurrent()
+    // before applying asynchronous results. Existing node positions stay fixed.
+  }
+})
+const request = loader.load('gateway')
+console.log(loader.getState('gateway')) // loading
+const terminal = await request // success, error or cancelled
+loader.dispose() // on view teardown
+```
+
+The controller contains no fetch client, timers or automatic retries. Your transport
+returns a partial RawGraph with explicit edge IDs; successful data is atomically
+upserted. The optional placement callback receives only newly added IDs plus the
+reconciliation result. The demo uses local delayed records, deliberate failure,
+Retry and Cancel controls and a simple local placement callback. Production apps
+can call incremental layout through this hook without adding engine/layout
+dependencies to core.
+
+Repeated load calls for the same normalized root share one request. `retry(id)`
+supersedes an active request; `cancel(id)` resolves it immediately and aborts its
+signal. Late responses cannot commit after cancellation, retry, source replacement
+or dispose. Source record changes cancel conservatively, including root attribute
+updates or index shifts; independent source changes should trigger a fresh request.
+The request's own root updates do not invalidate its upsert.
+Pure drag/layout position changes also keep the request valid while preserving
+its latest coordinates. Real root data, label or attribute changes still reject
+the response; position-only rebinding never accepts a stale event version.
+
+Physical capacity includes aborted work until the app's underlying promise settles.
+An abort-ignoring transport therefore cannot create unbounded network work by
+repeated retry. Excess admission throws GraphError (`capacity`) instead of queuing;
+retry after settlement. Applications must bound transport duration themselves.
+`getPendingCount()` exposes this physical work, including placement. Default state
+retention is 1000 roots; oldest completed records are evicted when necessary.
+Per-response limits do not cap total accumulated source graph size.
+
+Terminal state reports `dataCommitted`. A placement error or cancellation after
+upsert does not roll source changes back. Placement code must honor signal and
+`isCurrent()` before its asynchronous side effects. Likewise existing store
+observer exceptions can occur after successful publication; phase `commit` and
+dataCommitted true distinguish this from rejected input. Validation/transport
+errors preserve the previous source. No subscription callback is required: read
+the loading state immediately and await the returned terminal promise. Dispose
+unsubscribes source monitoring, cancels requests and clears retained states.

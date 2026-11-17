@@ -879,6 +879,78 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           addReason('edge:remove')
           break
         }
+        case 'update-node-label': {
+          const node = requiredNode(operation.id)
+          if (
+            operation.label !== undefined &&
+            typeof operation.label !== 'string'
+          )
+            throwGraphError({
+              code: 'INVALID_NODE',
+              message: 'Node label must be a string or undefined.',
+              itemType: 'node',
+              itemId: node.id,
+              field: 'label'
+            })
+          draftNodes.set(
+            node.key,
+            Object.freeze({ ...node, label: operation.label })
+          )
+          affectNode(node)
+          addReason('node:update')
+          break
+        }
+        case 'update-edge-label': {
+          const edge = requiredEdge(operation.id)
+          if (
+            operation.label !== undefined &&
+            typeof operation.label !== 'string'
+          )
+            throwGraphError({
+              code: 'INVALID_EDGE',
+              message: 'Edge label must be a string or undefined.',
+              itemType: 'edge',
+              itemId: edge.id,
+              field: 'label'
+            })
+          draftEdges.set(
+            edge.key,
+            Object.freeze({ ...edge, label: operation.label })
+          )
+          affectEdge(edge)
+          addReason('edge:update')
+          break
+        }
+        case 'update-edge-endpoints': {
+          const edge = requiredEdge(operation.id)
+          const source = requiredNode(operation.source),
+            target = requiredNode(operation.target)
+          if (
+            operation.directed !== undefined &&
+            typeof operation.directed !== 'boolean'
+          )
+            throwGraphError({
+              code: 'INVALID_EDGE',
+              message: 'Edge directed flag must be a boolean.',
+              itemType: 'edge',
+              itemId: edge.id,
+              field: 'directed'
+            })
+          const next = Object.freeze({
+            ...edge,
+            source: source.id,
+            target: target.id,
+            sourceKey: source.key,
+            targetKey: target.key,
+            directed: operation.directed ?? edge.directed
+          })
+          removeDraftEdge(edge)
+          draftEdges.set(edge.key, next)
+          attachDraftEdge(next)
+          affectEdge(edge)
+          addReason('edge:update')
+          break
+        }
         case 'update-node-data': {
           const node = requiredNode(operation.id)
           draftNodes.set(

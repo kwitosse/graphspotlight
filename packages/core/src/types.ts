@@ -164,6 +164,23 @@ export type GraphBatchOperation<NodeData = unknown, EdgeData = unknown> =
   | { readonly type: 'remove-node'; readonly id: GraphId }
   | { readonly type: 'remove-edge'; readonly id: GraphId }
   | {
+      readonly type: 'update-node-label'
+      readonly id: GraphId
+      readonly label: string | undefined
+    }
+  | {
+      readonly type: 'update-edge-label'
+      readonly id: GraphId
+      readonly label: string | undefined
+    }
+  | {
+      readonly type: 'update-edge-endpoints'
+      readonly id: GraphId
+      readonly source: GraphId
+      readonly target: GraphId
+      readonly directed?: boolean
+    }
+  | {
       readonly type: 'update-node-data'
       readonly id: GraphId
       readonly data: NodeData

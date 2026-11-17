@@ -1,9 +1,13 @@
 import {
   createGraphStore,
+  createNeighborLoader,
+  type NeighborLoader,
+  type GraphBatchOperation,
   createRawGraphFromRecords,
   parseRawGraphJson,
   serializeRawGraph,
-  snapshotToRawGraph
+  snapshotToRawGraph,
+  reconcileGraph
 } from '@graphora/core'
 import { createGraphEngine, type GraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
@@ -62,11 +66,135 @@ const reload = requiredElement<HTMLButtonElement>('#reload')
 const status = requiredElement<HTMLParagraphElement>('#status')
 let engine: GraphEngine<ServiceRecord, DependencyRecord> | undefined
 let reloadCount = 0
+let neighbors: NeighborLoader | undefined
+const neighborStatus = requiredElement<HTMLOutputElement>('#neighbor-status')
+const failNext = requiredElement<HTMLInputElement>('#fail-next')
 
 editor.value = savedJson
 reload.addEventListener('click', () => void renderSavedJson())
-window.addEventListener('pagehide', () => engine?.destroy(), { once: true })
+requiredElement<HTMLButtonElement>('#reconcile').addEventListener(
+  'click',
+  () => {
+    if (!engine) return
+    try {
+      const graph = parseRawGraphJson<ServiceRecord, DependencyRecord>(
+        editor.value
+      )
+      const result = reconcileGraph(engine.store, graph)
+      status.textContent = `Reconciled: ${result.addedNodeIds.length} added, ${result.updatedNodeIds.length} updated, ${result.removedNodeIds.length} removed services. Existing positions and camera retained; new unpositioned services need application layout.`
+    } catch (error) {
+      status.textContent = `Reconciliation rejected: ${error instanceof Error ? error.message : String(error)}`
+    }
+  }
+)
+window.addEventListener(
+  'pagehide',
+  () => {
+    neighbors?.dispose()
+    engine?.destroy()
+  },
+  { once: true }
+)
+requiredElement<HTMLButtonElement>('#load-neighbors').addEventListener(
+  'click',
+  () => void loadNeighbors(false)
+)
+requiredElement<HTMLButtonElement>('#retry-neighbors').addEventListener(
+  'click',
+  () => void loadNeighbors(true)
+)
+requiredElement<HTMLButtonElement>('#cancel-neighbors').addEventListener(
+  'click',
+  () => neighbors?.cancel('gateway')
+)
 void renderSavedJson()
+
+async function loadNeighbors(retry: boolean): Promise<void> {
+  const current = neighbors
+  if (!current) return
+  try {
+    const promise = retry ? current.retry('gateway') : current.load('gateway')
+    neighborStatus.value = 'Loading Gateway neighbors…'
+    const state = await promise
+    if (
+      neighbors !== current ||
+      current.getState('gateway')?.requestId !== state.requestId
+    )
+      return
+    neighborStatus.value =
+      state.status === 'success'
+        ? `Loaded ${state.result?.addedNodeIds.length ?? 0} new services; existing positions and camera retained.`
+        : state.status === 'error'
+          ? `Neighbor error (${state.phase}): ${state.error instanceof Error ? state.error.message : String(state.error)}. Retry is available; data committed: ${state.dataCommitted}.`
+          : `Neighbor request cancelled (${state.reason}); data committed: ${state.dataCommitted}.`
+  } catch (error) {
+    neighborStatus.value =
+      error instanceof Error ? error.message : String(error)
+  }
+}
+
+function setupNeighbors(
+  currentEngine: GraphEngine<ServiceRecord, DependencyRecord>
+): NeighborLoader {
+  return createNeighborLoader({
+    store: currentEngine.store,
+    maxConcurrent: 1,
+    transport: ({ signal }) =>
+      new Promise((resolve, reject) => {
+        const fail = failNext.checked
+        failNext.checked = false
+        const cancel = () => {
+          clearTimeout(timer)
+          reject(new Error('Request aborted'))
+        }
+        const timer = setTimeout(() => {
+          signal.removeEventListener('abort', cancel)
+          if (fail) {
+            reject(new Error('Demo transport failed'))
+            return
+          }
+          resolve({
+            nodes: [
+              {
+                id: 'metrics',
+                label: 'Metrics',
+                data: { key: 'metrics', name: 'Metrics', team: 'platform' }
+              }
+            ],
+            edges: [
+              {
+                id: 'gateway-metrics',
+                source: 'gateway',
+                target: 'metrics',
+                label: 'telemetry',
+                data: { from: 'gateway', to: 'metrics', protocol: 'telemetry' }
+              }
+            ]
+          })
+        }, 700)
+        signal.addEventListener('abort', cancel, { once: true })
+      }),
+    place: ({ nodeId, addedNodeIds, signal, isCurrent }) => {
+      if (signal.aborted || !isCurrent()) return
+      const anchor = currentEngine.store.getNode(nodeId)?.position ?? {
+        x: 0,
+        y: 0
+      }
+      currentEngine.store.applyBatch(
+        addedNodeIds.map(
+          (
+            id,
+            index
+          ): GraphBatchOperation<ServiceRecord, DependencyRecord> => ({
+            type: 'update-node-position',
+            id,
+            position: { x: anchor.x + 100, y: anchor.y + 60 + index * 50 }
+          })
+        )
+      )
+    }
+  })
+}
 
 async function renderSavedJson(): Promise<void> {
   reload.disabled = true
@@ -76,6 +204,7 @@ async function renderSavedJson(): Promise<void> {
     const graph = parseRawGraphJson<ServiceRecord, DependencyRecord>(
       editor.value
     )
+    neighbors?.dispose()
     engine?.destroy()
     engine = createGraphEngine({
       graph,
@@ -92,6 +221,9 @@ async function renderSavedJson(): Promise<void> {
       }
     })
     engine.mount(container)
+    neighbors = setupNeighbors(engine)
+    neighborStatus.value =
+      'Choose Load Gateway neighbors to try the bounded loader.'
     await engine.runLayout({ fitToView: { padding: 72 } })
     reloadCount += 1
     container.dataset.ready = 'true'

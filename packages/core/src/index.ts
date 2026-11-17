@@ -20,6 +20,19 @@ export {
   snapshotToRawGraph
 } from './data-interchange.js'
 export { createRawGraphFromRecords } from './record-builder.js'
+export { reconcileGraph } from './reconciliation.js'
+export { createNeighborLoader } from './neighbor-loader.js'
+export type {
+  NeighborRequestContext,
+  NeighborPlacementContext,
+  NeighborLoadState,
+  NeighborLoaderOptions,
+  NeighborLoader
+} from './neighbor-loader.js'
+export type {
+  GraphReconciliationOptions,
+  GraphReconciliationResult
+} from './reconciliation.js'
 export type { GraphErrorCode, GraphIssue } from './errors.js'
 export type { SerializeRawGraphOptions } from './data-interchange.js'
 export type {
