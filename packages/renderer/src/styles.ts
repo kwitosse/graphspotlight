@@ -372,6 +372,15 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...stringProp(input, 'fontFamily'),
     ...numberProp(input, 'fontSize'),
     ...stringProp(input, 'fontWeight'),
+    ...numberProp(input, 'maxWidth'),
+    ...numberProp(input, 'maxLines'),
+    ...numberProp(input, 'lineHeight'),
+    ...numberProp(input, 'backgroundPadding'),
+    ...stringProp(input, 'ellipsis'),
+    ...stringProp(input, 'backgroundFill'),
+    ...(input?.direction === 'ltr' || input?.direction === 'rtl'
+      ? { direction: input.direction }
+      : {}),
     ...booleanProp(input, 'visible')
   }
 }

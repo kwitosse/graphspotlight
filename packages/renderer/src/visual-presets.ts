@@ -24,6 +24,26 @@ export function createCanvasRingVisual<N = unknown, E = unknown>(
   const bounds = rectangle(radius * 2, radius * 2)
   return Object.freeze<CanvasNodeVisual<N, E>>({
     bounds: () => bounds,
+    svg(visual) {
+      const circle = (r: number) =>
+        [
+          ['M', r, 0],
+          ['A', r, r, 0, 1, 0, -r, 0],
+          ['A', r, r, 0, 1, 0, r, 0],
+          ['Z']
+        ] as const
+      return [
+        {
+          type: 'path',
+          commands: [...circle(radius), ...(inner > 0 ? circle(inner) : [])],
+          fill: visual.node.style.fill,
+          stroke: visual.node.style.stroke,
+          strokeWidth:
+            visual.node.style.strokeWidth / visual.snapshot.viewport.zoom,
+          fillRule: 'evenodd'
+        }
+      ]
+    },
     draw(context: CanvasRenderingContext2D, visual) {
       context.beginPath()
       context.arc(0, 0, radius, 0, Math.PI * 2)
@@ -137,13 +157,47 @@ export function createCanvasMeterVisual<N = unknown, E = unknown>(
   const { value, trackColor = '#e2e8f0', fillColor = '#0f766e' } = options
   if (typeof value !== 'function')
     throw new TypeError('Meter value must be a function.')
+  const ratioFor = (node: RenderNode<N>) => {
+    const current = value(node)
+    if (!Number.isFinite(current))
+      throw new TypeError('Meter value must be finite.')
+    return Math.max(0, Math.min(1, (current - min) / (max - min)))
+  }
   return Object.freeze<CanvasNodeVisual<N, E>>({
     bounds: () => bounds,
+    svg(visual) {
+      return [
+        {
+          type: 'rect',
+          x: bounds.minX,
+          y: bounds.minY,
+          width,
+          height,
+          fill: trackColor
+        },
+        {
+          type: 'rect',
+          x: bounds.minX,
+          y: bounds.minY,
+          width: width * ratioFor(visual.node),
+          height,
+          fill: fillColor
+        },
+        {
+          type: 'rect',
+          x: bounds.minX,
+          y: bounds.minY,
+          width,
+          height,
+          fill: 'none',
+          stroke: visual.node.style.stroke,
+          strokeWidth:
+            visual.node.style.strokeWidth / visual.snapshot.viewport.zoom
+        }
+      ]
+    },
     draw(context, visual) {
-      const current = value(visual.node)
-      if (!Number.isFinite(current))
-        throw new TypeError('Meter value must be finite.')
-      const ratio = Math.max(0, Math.min(1, (current - min) / (max - min)))
+      const ratio = ratioFor(visual.node)
       context.fillStyle = trackColor
       context.fillRect(bounds.minX, bounds.minY, width, height)
       context.fillStyle = fillColor
@@ -211,7 +265,8 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
         (contains(bounds, point) && baseHit(point, { ...visual, bounds }))
       )
     },
-    ...(base.simplified ? { simplified: base.simplified } : {})
+    ...(base.simplified ? { simplified: base.simplified } : {}),
+    ...(base.exportStatus ? { exportStatus: () => base.exportStatus!() } : {})
   })
 }
 
@@ -278,6 +333,16 @@ export function createCanvasImageVisual<N = unknown, E = unknown>(
         )
       }
       outline(context, bounds, visual)
+    },
+    exportStatus() {
+      const state = asset.getState()
+      return state.status === 'ready' && state.exportReady === true
+        ? { status: 'ready' as const }
+        : {
+            status: 'fallback' as const,
+            reason: state.status,
+            assetUrl: state.url
+          }
     },
     hitTest: (point) => contains(bounds, point)
   })

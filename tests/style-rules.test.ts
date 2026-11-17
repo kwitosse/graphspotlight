@@ -72,6 +72,62 @@ function harness(rules: GraphStyleRules<Data, Data> = {}) {
 }
 
 describe('data-driven style rules', () => {
+  it('publishes formatted labels, retains paint-only geometry and invalidates wrapping changes', () => {
+    const label = {
+      maxWidth: 80,
+      maxLines: 2,
+      lineHeight: 18,
+      ellipsis: '',
+      direction: 'rtl' as const,
+      backgroundPadding: 4,
+      backgroundFill: '#fff'
+    }
+    const { engine, frame } = harness({
+      nodes: [{ id: 'labels', appearance: { label } }]
+    })
+    engine.render()
+    expect(frame().labels[0].style).toMatchObject(label)
+    const data = engine.snapshot()
+    engine.setLayoutGeometry(engine.createLayoutGeometry())
+    const geometry = engine.getLayoutGeometry()
+    engine.setStyleRules({
+      nodes: [
+        {
+          id: 'labels',
+          appearance: { label: { ...label, backgroundFill: '#ddd' } }
+        }
+      ]
+    })
+    expect(engine.getLayoutGeometry()).toBe(geometry)
+    expect(engine.snapshot()).toEqual(data)
+    engine.setStyleRules({
+      nodes: [
+        { id: 'labels', appearance: { label: { ...label, maxWidth: 90 } } }
+      ]
+    })
+    expect(engine.getLayoutGeometry()).toBeNull()
+    expect(engine.snapshot()).toEqual(data)
+    engine.destroy()
+  })
+
+  it.each([
+    { maxLines: 0 },
+    { maxLines: 300 },
+    { lineHeight: -2 },
+    { maxWidth: Infinity },
+    { direction: 'auto' },
+    { backgroundFill: '' },
+    { backgroundPadding: -1 }
+  ])('rejects invalid formatted-label rules %j before publication', (label) => {
+    const { engine } = harness()
+    expect(() =>
+      engine.setStyleRules({
+        nodes: [{ id: 'labels', appearance: { label } }]
+      } as unknown as GraphStyleRules<Data, Data>)
+    ).toThrow(TypeError)
+    expect(engine.getStyleRules().nodes).toEqual([])
+    engine.destroy()
+  })
   it('composes ordered node, edge and label rules without source mutation', () => {
     const { engine, frame } = harness({
       nodes: [

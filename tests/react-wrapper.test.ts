@@ -13,6 +13,7 @@ import type {
   PickResult,
   RenderSnapshot
 } from '@graphora/renderer'
+import { DEFAULT_RENDER_THEME } from '@graphora/renderer'
 import type { GraphLayout } from '@graphora/layouts'
 
 interface TestNodeData {
@@ -28,6 +29,60 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('forwards same-owner label hover changes and click metadata without changing owner selection semantics', async () => {
+    const hover = vi.fn(),
+      click = vi.fn()
+    const mounted = await mountGraph({
+      onHoverChange: hover,
+      onNodeClick: click
+    })
+    const div = mounted.root.root.findByType('div')
+    const point = { x: 100, y: 100 }
+    const labelPick = (id: string): PickResult<TestNodeData> =>
+      ({
+        ...nodePick(point),
+        label: {
+          id,
+          ownerType: 'node',
+          ownerId: 'a',
+          ownerKey: 'a',
+          text: `Full ${id}`,
+          position: { x: 0, y: 0 },
+          style: DEFAULT_RENDER_THEME.label,
+          screenCenter: point,
+          bounds: { left: 80, right: 120, top: 90, bottom: 110 }
+        }
+      }) as PickResult<TestNodeData>
+    vi.mocked(mounted.renderer.pick).mockReturnValue(labelPick('first'))
+    await act(async () =>
+      div.props.onPointerMove(pointerEvent(mounted.container, point))
+    )
+    const state = mounted.ready().getEngine()!.getInteractionState()
+    vi.mocked(mounted.renderer.pick).mockReturnValue(labelPick('second'))
+    await act(async () =>
+      div.props.onPointerMove(pointerEvent(mounted.container, point))
+    )
+    expect(hover.mock.calls.map(([target]) => target.label.id)).toEqual([
+      'first',
+      'second'
+    ])
+    expect(mounted.ready().getEngine()!.getInteractionState()).toBe(state)
+    await act(async () => {
+      div.props.onPointerDown(pointerEvent(mounted.container, point))
+      div.props.onPointerUp(pointerEvent(mounted.container, point))
+    })
+    expect(click).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nodeId: 'a',
+        label: expect.objectContaining({ id: 'second', text: 'Full second' })
+      })
+    )
+    expect(mounted.ready().getSelection()).toEqual({
+      selectedNodeIds: ['a'],
+      selectedEdgeIds: []
+    })
+    await act(async () => mounted.root.unmount())
+  })
   it('shares anchored touch pinch and remaining-finger pan without ghost selection', async () => {
     const onViewportChange = vi.fn(),
       onSelectionChange = vi.fn(),

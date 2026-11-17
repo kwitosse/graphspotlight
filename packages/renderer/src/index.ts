@@ -27,6 +27,17 @@ export {
   DEFAULT_RENDER_THEME,
   exportGraphImage
 } from './contract.js'
+export { exportGraphSvg } from './contract.js'
+export type {
+  GraphSvgExport,
+  GraphSvgExportOptions,
+  GraphSvgVisualReference
+} from './svg-export.js'
+export type {
+  GraphSvgPrimitive,
+  GraphSvgPathCommand,
+  GraphSvgPaint
+} from './svg-primitives.js'
 export {
   CanvasGraphRenderer,
   resolveVisibleLabelIds,
@@ -57,6 +68,7 @@ export type {
   CanvasPickResult,
   EdgePickResult,
   GraphImageExport,
+  GraphImageAssetFallback,
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
@@ -170,6 +182,7 @@ export type {
 
 export type {
   CanvasVisualBounds,
+  CanvasVisualExportStatus,
   CanvasNodeVisual,
   CanvasEdgeVisual,
   CanvasNodeVisualContext,
@@ -178,6 +191,23 @@ export type {
 } from './custom-visuals.js'
 
 export { placeRenderLabels } from './label-placement.js'
+export { layoutLabelText } from './label-layout.js'
+export { pickRenderLabel } from './label-picking.js'
+export type { LabelHit, LabelPickResult } from './contract.js'
+export type {
+  LabelTextMetrics,
+  LabelTextLine,
+  LabelTextLayout
+} from './label-layout.js'
+export {
+  resolveRenderLabelLayouts,
+  estimateLabelTextMetrics
+} from './label-rendering.js'
+export type {
+  PositionedRenderLabel,
+  RenderLabelLayouts,
+  RenderLabelLayoutOptions
+} from './label-rendering.js'
 export type {
   LabelPlacementOptions,
   LabelRectangle,

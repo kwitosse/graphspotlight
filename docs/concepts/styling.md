@@ -131,10 +131,120 @@ style overrides.
 Edges support stroke, stroke width, opacity, visibility, curved flag, arrow end
 settings, and label style overrides.
 
-Labels support fill, font family, font size, font weight, and visibility.
+Labels support fill, font family, font size, font weight, visibility and bounded
+plain-text formatting. Explicit line breaks are honored. `maxWidth` sets text
+advance width in CSS pixels; `maxLines` defaults to 64 (maximum 256). `lineHeight`
+is in CSS pixels and defaults to 1.2 × font size. `ellipsis` defaults to “…”.
+`backgroundFill` and `backgroundPadding` add a rectangular backing; `direction`
+selects `ltr` (default) or `rtl` native per-line shaping. Wrapping prefers spaces
+and otherwise preserves grapheme boundaries, including CJK and emoji. It does
+not implement full Unicode paragraph/line-breaking rules or rich HTML.
+
+```ts
+const theme = {
+  label: {
+    maxWidth: 160,
+    maxLines: 3,
+    lineHeight: 20,
+    backgroundFill: '#ffffff',
+    backgroundPadding: 4,
+    direction: 'ltr' as const
+  }
+}
+```
+
+`layoutLabelText(text, style, measure)` returns immutable display lines, centered
+alphabetic baselines, bounds and a truncation flag. `resolveRenderLabelLayouts`
+uses those blocks for the shared Canvas/export and automatic placement policy.
+Bounds include glyph overhang, halo and backing padding; `maxWidth` constrains
+advance width rather than unusual glyph overhang. The metrics provider must use
+the same font, direction, center alignment and alphabetic baseline as drawing.
+The pure label-ID inspector uses a conservative estimator rather than Canvas
+font metrics. Explicit layout centers anchor the full block.
+
+Wait for `document.fonts.ready` before the initial render. Call
+`renderer.invalidateLabels()` after fonts change; it requests a fresh engine
+render when attached, or schedules a standalone renderer redraw. Every render
+remeasures without changing the cached world scene. No font listeners are
+installed automatically. Unformatted one-line labels keep existing Canvas
+top/middle anchors and require one measurement per render.
+
+Layout work examines at most 65,536 UTF-16 code units per label and displays at
+most 256 lines. Overflow receives a bounded ellipsis (up to 1,024 code units).
+Source full text remains unchanged; expose it through accessible graph
+navigation or a companion text list, as in the
+[custom styles example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+These are per-label work/output limits, not a graph-wide byte/time guarantee.
 
 ## Current Boundary
 
-V0.1 styling is not a selector engine. Data-driven rule systems, palettes,
-themes as plugins, custom renderers, label collision, wrapping, halos, and
-level-of-detail styling are deferred.
+Data-driven rules, palettes, collision/placement and display detail are available
+through their corresponding APIs. Arbitrary rich HTML, rotation and label
+editing remain separate work.
+
+## Independent labels on one owner
+
+Keep business data's ordinary `label` as the primary label. Add presentation
+labels through `additionalLabels` in engine options or `engine.setAdditionalLabels`:
+
+```ts
+engine.setAdditionalLabels([
+  {
+    id: 'weight',
+    ownerType: 'edge',
+    ownerId: 'trade',
+    text: 'Weight: 42',
+    screenOffset: { x: 0, y: -30 }
+  },
+  {
+    id: 'role',
+    ownerType: 'edge',
+    ownerId: 'trade',
+    text: 'Role: supplier',
+    screenOffset: { x: 0, y: 30 },
+    style: { backgroundFill: '#ffffff' }
+  }
+])
+```
+
+Each label needs a unique nonblank string ID. `node:` and `edge:` prefixes are
+reserved for primary labels. Owners retain their exact node/edge IDs. A registry
+holds at most 10,000 labels; replacement validates everything before publication
+and returns frozen defensive copies through `getAdditionalLabels`. Source data,
+primary labels and source version remain unchanged. Applications own registry
+persistence; Graph JSON v1 and saved source data do not acquire these fields.
+
+Screen offsets are CSS pixels relative to the ordinary owner anchor, including
+measured HTML node boundaries. An explicit layout-artifact center overrides the
+offset. In placement mode the offset requests a fixed center: conflicting labels
+are suppressed with the existing placement report. Caller-installed measurements
+can name registered label IDs with exact owner identity and current source/view
+provenance. Replacing the registry clears preceding geometry/artifacts and
+invalidates pending geometry-dependent layouts.
+
+`getAdditionalLabelReport` reports ownership availability: `visible`,
+`owner-missing` or `owner-filtered`. Renderer style, zoom/LOD, collision and
+viewport rules can subsequently hide an available label. Missing/filtered owners
+retain configuration but render no label and produce no hit. A source label does
+not implicitly attach to a synthetic group or aggregate edge.
+
+Enable owner picking through label rectangles with
+`new CanvasGraphRenderer({ labels: { pickable: true } })`. Existing `engine.pick`
+results keep `type: 'node' | 'edge'` and gain optional `label` metadata with the
+independent ID, full text, ownership, measured bounds and screen center. Selection,
+hover and dragging still operate on the owner. Click, context-menu and tooltip
+events forward the same metadata. `renderer.pickLabel(point)` explicitly inspects
+labels regardless of that opt-in, returning an owner pick with required metadata
+or null. Reverse actual draw order determines overlapping label hits; hidden or
+suppressed labels never hit. No separate label selection state is introduced.
+Shared native/React hover callbacks also refresh when the label identity, full
+text or measured metadata changes on the same owner. This does not republish
+canonical owner hover/selection state. React owner click/hover payloads expose
+the optional metadata too.
+
+PNG, SVG and selection exports use the same label layouts and owner filtering.
+Expose full additional text outside Canvas, for example the keyboard-operable
+companion buttons in the
+[custom styles example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+Registry storage scales with full input text; multiline layout retains its own
+per-label work/output bounds.

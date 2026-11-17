@@ -11,9 +11,16 @@
       <div class="toolbar">
         <div>
           <h1>Image Export</h1>
-          <span>Canvas viewport export with explicit output metadata</span>
+          <span
+            >Viewport, whole visible graph and selected nodes at higher
+            resolution</span
+          >
         </div>
         <button id="export-image" type="button">Export PNG</button>
+        <button id="export-graph" type="button">Export whole graph 3×</button>
+        <button id="export-selection" type="button">Export selection 2×</button>
+        <button id="export-svg" type="button">Export standalone SVG</button>
+        <button id="crop-view" type="button">Crop live viewport</button>
       </div>
       <div id="graph" aria-label="Exportable Graphora graph"></div>
       <output id="export-status" aria-live="polite">Ready to export</output>

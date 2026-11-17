@@ -9,6 +9,16 @@ import {
   type ResolvedGraphStyleRules
 } from './style-rules.js'
 import {
+  normalizeAdditionalLabels,
+  additionalLabelReport,
+  type AdditionalLabel,
+  type AdditionalLabelReportEntry
+} from './additional-labels.js'
+export type {
+  AdditionalLabel,
+  AdditionalLabelReportEntry
+} from './additional-labels.js'
+import {
   createAnimationController,
   type GraphAnimationHandle,
   type GraphAnimationOptions
@@ -314,6 +324,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   displayDetail?: DisplayDetailOptions
   theme?: RenderThemeInput
   styleRules?: GraphStyleRules<NodeData, EdgeData>
+  additionalLabels?: readonly AdditionalLabel[]
   interaction?: InteractionRenderStateInput
   interactionStyles?: InteractionStyleInput
   renderScheduler?: GraphEngineRenderScheduler
@@ -373,6 +384,7 @@ export class GraphEngine<
   private evaluatingStyles = false
   private styleGeometryRevision = 0
   private readonly nodeMeasurements = new NodeMeasurementRegistry()
+  private additionalLabels: readonly AdditionalLabel[]
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
   private syntheticInteractionMembership = new Map<string, string>()
@@ -418,6 +430,9 @@ export class GraphEngine<
     this.layout = options.layout
     this.viewport = options.viewport ?? createViewport()
     this.theme = resolveRenderTheme(options.theme)
+    this.additionalLabels = normalizeAdditionalLabels(
+      options.additionalLabels ?? []
+    )
     this.styleRules = normalizeStyleRules(
       options.styleRules === undefined ? {} : options.styleRules
     )
@@ -850,6 +865,39 @@ export class GraphEngine<
     return count
   }
 
+  getAdditionalLabels(): readonly AdditionalLabel[] {
+    this.assertActive()
+    return this.additionalLabels
+  }
+
+  getAdditionalLabelReport(): readonly AdditionalLabelReportEntry[] {
+    this.assertActive()
+    return additionalLabelReport(
+      this.additionalLabels,
+      this.snapshot(),
+      this.viewSnapshot()
+    )
+  }
+
+  /** Atomic presentation replacement; source data/version remain unchanged. */
+  setAdditionalLabels(labels: readonly AdditionalLabel[]): void {
+    this.assertActive()
+    if (this.evaluatingStyles)
+      throw new GraphStyleEvaluationError(
+        'Style evaluation cannot replace additional labels reentrantly.'
+      )
+    const config = normalizeAdditionalLabels(labels)
+    this.additionalLabels = config
+    this.styleGeometryRevision += 1
+    this.renderSnapshotCache = null
+    const generation = this.layoutGeometryGeneration
+    this.invalidateLayoutGeometry()
+    if (this.layoutGeometryGeneration === generation)
+      this.layoutGeometryGeneration += 1
+    this.invalidateActiveLayoutsForGeometryChange()
+    this.scheduleRenderIfMounted('manual')
+  }
+
   /** Build stable fill measurements, including runtime rectangle overrides. */
   createLayoutGeometry(
     options: CreateLayoutGeometryOptions = {}
@@ -889,7 +937,12 @@ export class GraphEngine<
     const nextGeometry =
       geometry === null
         ? null
-        : validateGeometryForSnapshot(geometry, snapshot, viewSnapshot.view)
+        : validateGeometryForSnapshot(
+            geometry,
+            snapshot,
+            viewSnapshot.view,
+            this.additionalLabels
+          )
     if (nextGeometry !== null) {
       const nodes = new Map(nextGeometry.nodes.map((node) => [node.key, node]))
       for (const node of viewSnapshot.nodes) {
@@ -2235,7 +2288,8 @@ export class GraphEngine<
         this.theme,
         interaction,
         this.interactionStyles,
-        styles
+        styles,
+        this.additionalLabels
       ).map((label) => {
         const layoutCenter = placements.get(String(label.id))
         return layoutCenter === undefined ? label : { ...label, layoutCenter }
@@ -2670,7 +2724,8 @@ function createRenderLabels<NodeData, EdgeData>(
   theme: ResolvedTheme,
   interaction: InteractionRenderState,
   interactionStyles: ResolvedInteractionStyleSet,
-  styles: EvaluatedStyles
+  styles: EvaluatedStyles,
+  additionalLabels: readonly AdditionalLabel[]
 ): readonly RenderLabel[] {
   const labels: RenderLabel[] = []
 
@@ -2737,6 +2792,49 @@ function createRenderLabels<NodeData, EdgeData>(
     })
   }
 
+  if (additionalLabels.length > 0) {
+    const nodeOwners = new Map(nodes.map((node) => [node.id, node]))
+    const edgeOwners = new Map(edges.map((edge) => [edge.id, edge]))
+    for (const label of additionalLabels) {
+      const owner =
+        label.ownerType === 'node'
+          ? nodeOwners.get(label.ownerId)
+          : edgeOwners.get(label.ownerId)
+      if (!owner || !owner.style.visible) continue
+      const base =
+        label.ownerType === 'node'
+          ? styles.nodes.get(owner.key)?.label
+          : styles.edges.get(owner.key)?.label
+      const style = resolveLabelStyle({
+        ownerType: label.ownerType,
+        ownerId: label.ownerId,
+        theme,
+        baseStyle: base,
+        style: label.style,
+        attributes: owner.attributes,
+        interaction,
+        interactionStyles
+      })
+      if (!style.visible) continue
+      const position =
+        'position' in owner
+          ? owner.position
+          : {
+              x: (owner.sourcePoint.x + owner.targetPoint.x) / 2,
+              y: (owner.sourcePoint.y + owner.targetPoint.y) / 2
+            }
+      labels.push({
+        id: label.id,
+        ownerType: label.ownerType,
+        ownerId: label.ownerId,
+        ownerKey: owner.key,
+        text: label.text,
+        position,
+        style,
+        screenOffset: label.screenOffset ?? Object.freeze({ x: 0, y: 0 })
+      })
+    }
+  }
   return labels
 }
 

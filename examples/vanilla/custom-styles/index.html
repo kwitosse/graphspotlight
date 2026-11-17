@@ -46,6 +46,40 @@
         <ul id="rule-legend" aria-label="Service appearance legend"></ul>
         <div id="rule-graph" aria-label="Services styled by data"></div>
       </section>
+      <section class="rules-panel">
+        <h2>Bounded multiline labels</h2>
+        <p>
+          Plain text wraps at grapheme boundaries. The complete source labels
+          remain available below.
+        </p>
+        <button id="label-width" type="button" aria-pressed="false">
+          Use narrow labels
+        </button>
+        <div
+          id="multiline-graph"
+          aria-label="Multiline labels in Latin, CJK and RTL scripts"
+        ></div>
+        <ul id="full-labels" aria-label="Complete graph labels"></ul>
+      </section>
+      <section class="rules-panel">
+        <h2>Independent relationship labels</h2>
+        <p>
+          Hover or click either label. Selection stays on the relationship; each
+          label keeps its own identity. The buttons expose full text without
+          using Canvas.
+        </p>
+        <output id="additional-label-status" aria-live="polite"
+          >Choose a relationship label</output
+        >
+        <div
+          id="additional-label-graph"
+          aria-label="One relationship with two independently addressable labels"
+        ></div>
+        <ul
+          id="additional-label-list"
+          aria-label="Additional relationship labels"
+        ></ul>
+      </section>
     </main>
   </body>
 </html>

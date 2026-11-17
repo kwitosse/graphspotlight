@@ -3,6 +3,7 @@ import {
   screenToWorld,
   setViewport,
   type PickResult,
+  type LabelHit,
   type InteractionRenderState,
   type ViewportState
 } from '@graphora/renderer'
@@ -15,6 +16,7 @@ import {
   updatePan,
   zoomViewportByWheel
 } from './index.js'
+import { sameLabelHit } from './label-hit.js'
 
 export interface GraphInputPolicy {
   readonly hover?: boolean
@@ -132,6 +134,7 @@ export function createGraphInputController<N, E>(
       previous.center.y !== next.center.y
     )
   }
+  let hoverLabel: LabelHit | undefined
   const policy = (): Required<GraphInputPolicy> => {
     const source =
       typeof options.policy === 'function'
@@ -205,11 +208,14 @@ export function createGraphInputController<N, E>(
     suppressClick = true
     longPressed = false
     const previousHover = host.getInteractionState()
+    const hadLabel = hoverLabel !== undefined
+    hoverLabel = undefined
     sync({ draggingNodeId: null, hoveredNodeId: null, hoveredEdgeId: null })
     if (
       !disposed &&
       (previousHover.hoveredNodeId !== null ||
-        previousHover.hoveredEdgeId !== null)
+        previousHover.hoveredEdgeId !== null ||
+        hadLabel)
     )
       options.onHoverChange?.(null)
     for (const id of ids) options.onCapture?.(id, false)
@@ -308,8 +314,14 @@ export function createGraphInputController<N, E>(
       } else if (p.pan) beginPan(input)
       if (input.pointerType === 'touch') {
         const previous = host.getInteractionState()
+        const hadLabel = hoverLabel !== undefined
+        hoverLabel = undefined
         sync({ hoveredNodeId: null, hoveredEdgeId: null })
-        if (previous.hoveredNodeId !== null || previous.hoveredEdgeId !== null)
+        if (
+          previous.hoveredNodeId !== null ||
+          previous.hoveredEdgeId !== null ||
+          hadLabel
+        )
           options.onHoverChange?.(null)
       }
       if (disposed || !pointers.has(input.pointerId)) return false
@@ -349,12 +361,17 @@ export function createGraphInputController<N, E>(
           const picked = pick(input.point),
             current = host.getInteractionState(),
             node = picked?.type === 'node' ? picked.nodeId : null,
-            edge = picked?.type === 'edge' ? picked.edgeId : null
-          if (
-            node !== current.hoveredNodeId ||
-            edge !== current.hoveredEdgeId
-          ) {
-            sync({ hoveredNodeId: node, hoveredEdgeId: edge })
+            edge = picked?.type === 'edge' ? picked.edgeId : null,
+            label =
+              picked?.type === 'node' || picked?.type === 'edge'
+                ? picked.label
+                : undefined,
+            labelChanged = !sameLabelHit(hoverLabel, label)
+          hoverLabel = label
+          const ownerChanged =
+            node !== current.hoveredNodeId || edge !== current.hoveredEdgeId
+          if (ownerChanged || labelChanged) {
+            if (ownerChanged) sync({ hoveredNodeId: node, hoveredEdgeId: edge })
             options.onHoverChange?.(picked)
           }
         }
@@ -487,8 +504,14 @@ export function createGraphInputController<N, E>(
     pointerLeave() {
       if (!disposed && pointers.size === 0) {
         const state = host.getInteractionState()
+        const hadLabel = hoverLabel !== undefined
+        hoverLabel = undefined
         sync({ hoveredNodeId: null, hoveredEdgeId: null })
-        if (state.hoveredNodeId !== null || state.hoveredEdgeId !== null)
+        if (
+          state.hoveredNodeId !== null ||
+          state.hoveredEdgeId !== null ||
+          hadLabel
+        )
           options.onHoverChange?.(null)
       }
     },

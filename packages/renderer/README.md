@@ -380,6 +380,21 @@ with an application metrics provider. See
 [automatic label placement](../../docs/concepts/automatic-label-placement.md)
 for defaults, fonts, candidate limits and explicit layout centers.
 
+## Label formatting
+
+Plain-text labels support explicit breaks, bounded grapheme wrapping/ellipsis,
+line height, backing and explicit LTR/RTL shaping. `layoutLabelText` and
+`resolveRenderLabelLayouts` share measured blocks across drawing and placement.
+See [label formatting](../../docs/concepts/styling.md) and the
+[runnable style example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+Await font readiness and call `renderer.invalidateLabels()` after font changes.
+
+Additional presentation labels share this layout and export pipeline. Enable
+`labels.pickable` for owner picks carrying independent `label` hit metadata, or
+inspect them explicitly with `pickLabel`. Owner click/context-menu/tooltip events
+retain their existing types and forward the metadata. See the same formatting
+guide for registry identity, offsets, ownership reports and companion navigation.
+
 ## Display detail
 
 Use [display detail](../../docs/concepts/display-detail.md) for explicit runtime
@@ -390,3 +405,21 @@ modes, zoom/count hysteresis and direct renderer policy decisions.
 `CanvasGraphRenderer.addLayer` installs Canvas or HTML definitions with scoped
 mount resources and enable/disable/dispose handles. See [custom layers](../../docs/concepts/custom-layers.md)
 for coordinates, ordering, input ownership, invalidation and export omissions.
+
+## Bounded bitmap export
+
+`exportImage()` preserves the live viewport capture. Pass `scope: 'graph'` or
+`scope: 'selection'` with `pixelRatio`, `padding`, `backgroundColor`, `layers` and
+`assets` to repaint a detached bitmap without changing camera, picking or source
+positions. Graph scope exports the current visible grouped/filtered snapshot.
+Selection accepts visible `nodeIds`/`edgeIds` or uses the current selection.
+HTML layers are omitted with metadata; arbitrary Canvas layer extents can clip
+to the graph crop. Managed resource fallbacks can be reported or rejected.
+Finite allocation limits apply before backing-store creation. See
+[bitmap export](../../docs/concepts/bitmap-export.md) for limits and policies.
+
+`exportSvg()` emits a standalone vector document from the same scopes and shared
+geometry/label layout. Custom visual/layer `svg` hooks return a safe primitive
+AST; unsupported custom visuals can be omitted, rejected or explicitly embedded
+as bounded per-visual PNGs. HTML stays omitted with metadata. See
+[SVG export](../../docs/concepts/svg-export.md) for safety, fonts and limits.

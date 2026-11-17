@@ -52,6 +52,7 @@ function setup(
     onDragEnd = vi.fn(),
     capture = vi.fn(),
     long = vi.fn(),
+    hover = vi.fn(),
     onSelectionChange = vi.fn()
   const renderer = {
     pick: vi.fn(
@@ -83,7 +84,8 @@ function setup(
       onDragEnd,
       onCapture: capture,
       onLongPress: long,
-      onSelectionChange
+      onSelectionChange,
+      onHoverChange: hover
     }
   )
   return {
@@ -96,10 +98,52 @@ function setup(
     capture,
     long,
     onSelectionChange,
-    renderer
+    renderer,
+    hover
   }
 }
 describe('shared pointer gestures', () => {
+  it('refreshes independent label metadata on one owner without owner-state churn', () => {
+    const label = (id: string, text = id): PickResult => ({
+      ...node,
+      label: {
+        id,
+        ownerType: 'node',
+        ownerId: 'a',
+        ownerKey: 'a',
+        text,
+        position: { x: 10, y: 20 },
+        style: DEFAULT_RENDER_THEME.label,
+        screenCenter: { x: 200, y: 150 },
+        bounds: { left: 180, right: 220, top: 140, bottom: 160 }
+      }
+    })
+    let current = label('first')
+    const input = setup({}, null, () => current)
+    const move = { ...touch(1, 200), pointerType: 'mouse' }
+    input.controller.pointerMove(move)
+    const ownerState = input.interaction()
+    current = label('second')
+    input.controller.pointerMove(move)
+    expect(input.interaction()).toBe(ownerState)
+    expect(input.hover.mock.calls.map(([pick]) => pick.label.id)).toEqual([
+      'first',
+      'second'
+    ])
+    current = label('second')
+    input.controller.pointerMove(move)
+    expect(input.hover).toHaveBeenCalledTimes(2)
+    current = label('second', 'Updated full text')
+    input.controller.pointerMove(move)
+    expect(input.hover).toHaveBeenCalledTimes(3)
+    current = node
+    input.controller.pointerMove(move)
+    expect(input.hover).toHaveBeenCalledTimes(4)
+    expect(input.interaction()).toBe(ownerState)
+    input.controller.pointerLeave()
+    expect(input.hover).toHaveBeenLastCalledWith(null)
+    input.controller.dispose()
+  })
   it('respects guarded null picks instead of falling back to stale renderer targets', () => {
     const input = setup({}, node, () => null)
     input.controller.pointerDown({ ...touch(1, 200), pointerType: 'mouse' })

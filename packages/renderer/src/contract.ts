@@ -1,4 +1,5 @@
 import type { DisplayDetailDecision } from './display-detail.js'
+import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { GraphAttributes, GraphId, InternalGraphId } from '@graphora/core'
 
 import type {
@@ -17,22 +18,59 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   resize(size: ViewportSize): void
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void
   exportImage?(options?: GraphImageExportOptions): GraphImageExport
+  exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport
   pick(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
   ): PickResult<NodeData, EdgeData> | null
+  pickLabel?(
+    point: ScreenPoint,
+    snapshot?: RenderSnapshot<NodeData, EdgeData>
+  ): LabelPickResult<NodeData, EdgeData> | null
 }
 
 export type GraphImageExportType = 'image/png' | 'image/jpeg' | 'image/webp'
 
+export function exportGraphSvg(
+  renderer: GraphRenderer,
+  options?: GraphSvgExportOptions
+): GraphSvgExport {
+  if (!renderer.exportSvg)
+    throw new Error('Graph SVG export is not supported by this renderer.')
+  return renderer.exportSvg(options)
+}
+
 export interface GraphImageExportOptions {
   readonly type?: GraphImageExportType
   readonly quality?: number
+  readonly scope?: 'viewport' | 'graph' | 'selection'
+  readonly nodeIds?: readonly GraphId[]
+  readonly edgeIds?: readonly GraphId[]
+  readonly pixelRatio?: number
+  readonly padding?: number
+  readonly backgroundColor?: string
+  readonly layers?: 'all' | 'none' | readonly string[]
+  readonly assets?: 'fallback' | 'error'
+  readonly maxDimension?: number
+  readonly maxPixels?: number
+}
+
+export interface GraphImageAssetFallback {
+  readonly ownerType: 'node' | 'edge'
+  readonly ownerId: GraphId
+  readonly reason: string
+  readonly assetUrl?: string
 }
 
 export interface GraphImageExport {
   /** Active layers excluded from this bitmap capture (for example HTML). */
   readonly omittedLayerIds?: readonly string[]
+  readonly includedLayerIds?: readonly string[]
+  /** Arbitrary Canvas layer painting clips to the graph-derived crop surface. */
+  readonly unboundedLayerIds?: readonly string[]
+  readonly assetFallbacks?: readonly GraphImageAssetFallback[]
+  readonly scope?: 'viewport' | 'graph' | 'selection'
+  readonly empty?: boolean
   readonly dataUrl: string
   readonly type: GraphImageExportType
   readonly width: number
@@ -103,6 +141,8 @@ export interface RenderLabel {
   /** Explicit measured world-space label center; visibility policy still applies. */
   readonly layoutCenter?: WorldPoint
   readonly position: WorldPoint
+  /** Presentation offset in screen CSS pixels; explicit layoutCenter wins. */
+  readonly screenOffset?: ScreenPoint
   readonly style: ResolvedLabelStyle
 }
 
@@ -163,6 +203,14 @@ export interface RenderArrowStyle {
 }
 
 export interface ResolvedLabelStyle {
+  /** Text advance width in CSS pixels; glyph overhang can extend beyond it. */
+  readonly maxWidth?: number
+  readonly maxLines?: number
+  readonly lineHeight?: number
+  readonly ellipsis?: string
+  readonly direction?: 'ltr' | 'rtl'
+  readonly backgroundFill?: string
+  readonly backgroundPadding?: number
   readonly fill: string
   readonly fontFamily: string
   readonly fontSize: number
@@ -183,12 +231,14 @@ export interface PickResultBase {
 }
 
 export interface NodePickResult<NodeData = unknown> extends PickResultBase {
+  readonly label?: LabelHit
   readonly type: 'node'
   readonly nodeId: GraphId
   readonly node: RenderNode<NodeData>
 }
 
 export interface EdgePickResult<EdgeData = unknown> extends PickResultBase {
+  readonly label?: LabelHit
   readonly type: 'edge'
   readonly edgeId: GraphId
   readonly edge: RenderEdge<EdgeData>
@@ -201,6 +251,19 @@ export interface CanvasPickResult extends PickResultBase {
 export interface MissPickResult extends PickResultBase {
   readonly type: 'miss'
 }
+
+export interface LabelHit extends RenderLabel {
+  readonly bounds: {
+    readonly left: number
+    readonly right: number
+    readonly top: number
+    readonly bottom: number
+  }
+  readonly screenCenter: ScreenPoint
+}
+export type LabelPickResult<NodeData = unknown, EdgeData = unknown> = (
+  NodePickResult<NodeData> | EdgePickResult<EdgeData>
+) & { readonly label: LabelHit }
 
 export function exportGraphImage(
   renderer: Pick<GraphRenderer, 'exportImage'>,

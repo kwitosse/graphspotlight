@@ -3,18 +3,23 @@ import { createGridLayout } from '@graphora/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
+  createViewport,
+  createCanvasImageCache,
+  createCanvasImageVisual
 } from '@graphora/renderer'
+import type { GraphImageExportOptions } from '@graphora/renderer'
 
 import './style.css'
 
-const container = document.querySelector<HTMLDivElement>('#graph')
-const exportButton = document.querySelector<HTMLButtonElement>('#export-image')
-const status = document.querySelector<HTMLOutputElement>('#export-status')
-
-if (container === null || exportButton === null || status === null) {
-  throw new Error('Missing image export example elements.')
+function requiredElement<T extends Element>(selector: string): T {
+  const element = document.querySelector<T>(selector)
+  if (element === null)
+    throw new Error(`Missing image export element ${selector}.`)
+  return element
 }
+const container = requiredElement<HTMLDivElement>('#graph')
+const exportButton = requiredElement<HTMLButtonElement>('#export-image')
+const status = requiredElement<HTMLOutputElement>('#export-status')
 
 void main()
 
@@ -45,7 +50,7 @@ async function main(): Promise<void> {
         },
         {
           id: 'export',
-          label: 'Export',
+          label: 'Export <&>',
           attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#ea580c' } }
         }
       ],
@@ -73,12 +78,116 @@ async function main(): Promise<void> {
   engine.mount(container)
   await engine.runLayout({ fitToView: { padding: 56 } })
 
+  // Managed image resources use the same visual for live and detached painting.
+  const swatch = document.createElement('canvas')
+  swatch.width = 8
+  swatch.height = 8
+  const swatchContext = swatch.getContext('2d')!
+  swatchContext.fillStyle = '#ea580c'
+  swatchContext.fillRect(0, 0, 8, 8)
+  const cache = createCanvasImageCache()
+  const asset = cache.acquire(swatch.toDataURL())
+  await new Promise<void>((resolve, reject) => {
+    const finish = () => {
+      const state = asset.getState()
+      if (state.status === 'ready') resolve()
+      else if (state.status === 'error')
+        reject(new Error('Demo asset failed to load.'))
+    }
+    asset.subscribe(finish)
+    finish()
+  })
+  const imageVisual = createCanvasImageVisual(asset, { width: 32, height: 32 })
+  renderer.setVisuals({
+    node: (node) => (node.id === 'export' ? imageVisual : null)
+  })
+  renderer.addLayer({
+    id: 'export-overlay',
+    type: 'canvas',
+    svg(layer) {
+      return [
+        {
+          type: 'rect',
+          x: layer.viewport.width / 2,
+          y: layer.viewport.height / 2,
+          width: 2,
+          height: 2,
+          fill: '#475569'
+        }
+      ]
+    },
+    draw(context, layer) {
+      context.fillStyle = '#475569'
+      context.fillRect(
+        layer.viewport.width / 2,
+        layer.viewport.height / 2,
+        2,
+        2
+      )
+    }
+  })
+  renderer.addLayer({
+    id: 'html-caption',
+    type: 'html',
+    mount(root) {
+      root.textContent = 'HTML caption is omitted from bitmap exports.'
+    }
+  })
+  renderer.invalidateVisuals()
+  window.addEventListener(
+    'pagehide',
+    () => {
+      engine.destroy()
+      asset.dispose()
+      cache.dispose()
+    },
+    { once: true }
+  )
+
   container.dataset.ready = 'true'
 
-  exportButton.addEventListener('click', () => {
-    const image = renderer.exportImage({ type: 'image/png' })
-
-    status.value = `${image.type} ${image.width}x${image.height} ${image.backgroundColor}`
+  function exportImage(options: GraphImageExportOptions = {}): void {
+    const image = renderer.exportImage({ type: 'image/png', ...options })
+    status!.value = `${image.type} ${image.width}x${image.height} ${image.backgroundColor}`
+    status!.dataset.imageUrl = image.dataUrl
+    status!.dataset.metadata = JSON.stringify({ ...image, dataUrl: undefined })
+  }
+  exportButton!.addEventListener('click', () => exportImage())
+  document.querySelector('#export-svg')!.addEventListener('click', () => {
+    const image = renderer.exportSvg({
+      scope: 'graph',
+      padding: 24,
+      unsupportedVisuals: 'raster'
+    })
+    status.value = `${image.type} ${image.width}x${image.height}`
     status.dataset.imageUrl = image.dataUrl
+    status.dataset.metadata = JSON.stringify({
+      ...image,
+      svg: undefined,
+      dataUrl: undefined
+    })
+    status.dataset.svg = image.svg
   })
+  document
+    .querySelector('#export-graph')!
+    .addEventListener('click', () =>
+      exportImage({ scope: 'graph', pixelRatio: 3, padding: 24 })
+    )
+  document.querySelector('#export-selection')!.addEventListener('click', () =>
+    exportImage({
+      scope: 'selection',
+      nodeIds: ['render', 'export'],
+      edgeIds: [],
+      pixelRatio: 2,
+      padding: 16,
+      layers: 'none'
+    })
+  )
+  document.querySelector('#crop-view')!.addEventListener('click', () =>
+    engine.setViewport({
+      ...engine.getViewport(),
+      zoom: 2,
+      center: { x: 0, y: 0 }
+    })
+  )
 }

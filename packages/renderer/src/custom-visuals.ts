@@ -1,10 +1,17 @@
 import type { GraphId } from '@graphora/core'
-import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
+import type { GraphSvgPrimitive, SvgWriter } from './svg-primitives.js'
+import type {
+  RenderEdge,
+  RenderNode,
+  RenderSnapshot,
+  GraphImageAssetFallback
+} from './contract.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import { nodeExtent } from './node-shapes.js'
 import type { ScreenBounds } from './spatial-scene.js'
 import { worldToScreen, type ScreenPoint, type WorldPoint } from './viewport.js'
+import { inViewport } from './spatial-scene.js'
 
 /** Finite positive-area rectangle. Nodes use local world units; edges CSS pixels. */
 export interface CanvasVisualBounds {
@@ -37,6 +44,12 @@ export interface CanvasEdgeVisualContext<
 }
 
 export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
+  /** Pure safe primitives in the same local coordinates as draw. */
+  svg?(
+    visual: CanvasNodeVisualContext<NodeData, EdgeData>
+  ): readonly GraphSvgPrimitive[]
+  /** Pure status for resources actually used by this visual's draw fallback. */
+  exportStatus?(): CanvasVisualExportStatus
   bounds(node: RenderNode<NodeData>): CanvasVisualBounds
   /** Context origin is the node center; coordinates and bounds are world units. */
   draw(
@@ -52,6 +65,10 @@ export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
 }
 
 export interface CanvasEdgeVisual<NodeData = unknown, EdgeData = unknown> {
+  svg?(
+    visual: CanvasEdgeVisualContext<NodeData, EdgeData>
+  ): readonly GraphSvgPrimitive[]
+  exportStatus?(): CanvasVisualExportStatus
   bounds(
     visual: CanvasEdgeVisualContext<NodeData, EdgeData>
   ): CanvasVisualBounds
@@ -76,6 +93,11 @@ export interface CanvasVisualsOptions<NodeData = unknown, EdgeData = unknown> {
     edge: RenderEdge<EdgeData>,
     snapshot: RenderSnapshot<NodeData, EdgeData>
   ) => CanvasEdgeVisual<NodeData, EdgeData> | null
+}
+export interface CanvasVisualExportStatus {
+  readonly status: 'ready' | 'fallback'
+  readonly reason?: string
+  readonly assetUrl?: string
 }
 
 interface NodeEntry<N, E> {
@@ -121,6 +143,62 @@ export class CanvasVisualRuntime<N, E> {
 
   clearCache(): void {
     this.cached = null
+  }
+
+  svgNode(entry: NodeEntry<N, E>, writer: SvgWriter): boolean {
+    if (!entry.definition.svg) return false
+    this.call(() => writer.primitives(entry.definition.svg!(entry.context)))
+    return true
+  }
+  svgEdge(entry: EdgeEntry<N, E>, writer: SvgWriter): boolean {
+    if (!entry.definition.svg) return false
+    this.call(() => writer.primitives(entry.definition.svg!(entry.context)))
+    return true
+  }
+
+  exportFallbacks(
+    visuals: ResolvedCanvasVisuals<N, E> | null,
+    width: number,
+    height: number
+  ): readonly GraphImageAssetFallback[] {
+    const results: GraphImageAssetFallback[] = []
+    if (visuals === null) return Object.freeze(results)
+    for (const [ownerType, entries] of [
+      ['node', visuals.nodes],
+      ['edge', visuals.edges]
+    ] as const) {
+      for (const entry of entries.values()) {
+        if (
+          !inViewport(
+            'screenBounds' in entry ? entry.screenBounds : entry.bounds,
+            width,
+            height
+          )
+        )
+          continue
+        const status = this.call(() => entry.definition.exportStatus?.())
+        if (status === undefined) continue
+        if (status.status !== 'ready' && status.status !== 'fallback')
+          throw new TypeError(
+            'Custom visual exportStatus must report ready or fallback.'
+          )
+        if (status.status === 'fallback')
+          results.push(
+            Object.freeze({
+              ownerType,
+              ownerId:
+                'node' in entry.context
+                  ? entry.context.node.id
+                  : entry.context.edge.id,
+              reason: status.reason ?? 'visual-resource-unavailable',
+              ...(status.assetUrl === undefined
+                ? {}
+                : { assetUrl: status.assetUrl })
+            })
+          )
+      }
+    }
+    return Object.freeze(results)
   }
 
   prepare(
@@ -265,9 +343,22 @@ export class CanvasVisualRuntime<N, E> {
 }
 
 function captureDefinition<
-  T extends { bounds: unknown; draw: unknown; hitTest: unknown }
+  T extends {
+    bounds: unknown
+    draw: unknown
+    hitTest: unknown
+    exportStatus?: unknown
+    svg?: unknown
+  }
 >(definition: T): T {
+  if (definition.svg !== undefined && typeof definition.svg !== 'function')
+    throw new TypeError('Custom visual svg must be a function.')
   const { bounds, draw, hitTest } = definition
+  if (
+    definition.exportStatus !== undefined &&
+    typeof definition.exportStatus !== 'function'
+  )
+    throw new TypeError('Custom visual exportStatus must be a function.')
   if (
     typeof bounds !== 'function' ||
     typeof draw !== 'function' ||
@@ -280,7 +371,13 @@ function captureDefinition<
     ...definition,
     bounds: bounds.bind(definition),
     draw: draw.bind(definition),
-    hitTest: hitTest.bind(definition)
+    hitTest: hitTest.bind(definition),
+    ...(typeof definition.svg === 'function'
+      ? { svg: definition.svg.bind(definition) }
+      : {}),
+    ...(typeof definition.exportStatus === 'function'
+      ? { exportStatus: definition.exportStatus.bind(definition) }
+      : {})
   })
 }
 

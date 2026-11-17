@@ -1,4 +1,9 @@
-import { createGraphEngine, type GraphStyleRules } from '@graphora/engine'
+import {
+  createGraphEngine,
+  type GraphStyleRules,
+  type AdditionalLabel
+} from '@graphora/engine'
+import { attachGraphInput } from '@graphora/interactions'
 import { createCircularLayout } from '@graphora/layouts'
 import {
   CanvasGraphRenderer,
@@ -303,3 +308,226 @@ function mountRuleExample(): void {
 }
 
 mountRuleExample()
+
+async function mountMultilineExample(): Promise<void> {
+  await document.fonts.ready
+  const container = document.querySelector<HTMLDivElement>('#multiline-graph')!
+  const button = document.querySelector<HTMLButtonElement>('#label-width')!
+  const list = document.querySelector<HTMLUListElement>('#full-labels')!
+  const nodes = [
+    {
+      id: 'latin',
+      label:
+        'Investigation\r\nA deliberately long plain-text title with more details',
+      position: { x: -190, y: 0 }
+    },
+    {
+      id: 'cjk',
+      label: '日本語の折り返し\n空白のない文章でも読みやすく表示できます',
+      position: { x: 0, y: 0 }
+    },
+    {
+      id: 'rtl',
+      label: 'مرحبا بالعالم\nتفاصيل التحقيق 123 مع نص طويل إضافي',
+      position: { x: 190, y: 0 },
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: { label: { direction: 'rtl' } }
+      }
+    }
+  ]
+  for (const node of nodes) {
+    const item = document.createElement('li')
+    item.textContent = node.label
+    list.append(item)
+  }
+  const renderer = new CanvasGraphRenderer()
+  const engine = createGraphEngine({
+    graph: { nodes },
+    renderer,
+    viewport: createViewport({
+      width: container.clientWidth,
+      height: container.clientHeight
+    }),
+    theme: {
+      label: {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: 18,
+        maxWidth: 180,
+        maxLines: 3,
+        lineHeight: 24,
+        backgroundFill: '#e0f2fe',
+        backgroundPadding: 4
+      }
+    }
+  })
+  engine.mount(container)
+  const resize = () => {
+    engine.resize({
+      width: container.clientWidth,
+      height: container.clientHeight
+    })
+    engine.setViewport(
+      fitBounds(engine.getViewport(), engine.store.getBounds(), {
+        padding: 100
+      })
+    )
+  }
+  resize()
+  const observer = new ResizeObserver(resize)
+  observer.observe(container)
+  button.addEventListener('click', () => {
+    const narrow = button.getAttribute('aria-pressed') !== 'true'
+    engine.setStyleRules({
+      nodes: [
+        {
+          id: 'label-width',
+          appearance: { label: { maxWidth: narrow ? 100 : 180 } }
+        }
+      ]
+    })
+    button.setAttribute('aria-pressed', String(narrow))
+  })
+  const fontsChanged = () => renderer.invalidateLabels()
+  document.fonts.addEventListener('loadingdone', fontsChanged)
+  container.dataset.ready = 'true'
+  window.addEventListener(
+    'pagehide',
+    () => {
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone', fontsChanged)
+      engine.destroy()
+    },
+    { once: true }
+  )
+}
+void mountMultilineExample()
+
+async function mountAdditionalLabels(): Promise<void> {
+  await document.fonts.ready
+  const container = document.querySelector<HTMLDivElement>(
+    '#additional-label-graph'
+  )!
+  const status = document.querySelector<HTMLOutputElement>(
+    '#additional-label-status'
+  )!
+  const list = document.querySelector<HTMLUListElement>(
+    '#additional-label-list'
+  )!
+  const additionalLabels: readonly AdditionalLabel[] = [
+    {
+      id: 'weight',
+      ownerType: 'edge',
+      ownerId: 'trade',
+      text: 'Weight: 42',
+      screenOffset: { x: 0, y: -48 },
+      style: { backgroundFill: '#fef3c7' }
+    },
+    {
+      id: 'role',
+      ownerType: 'edge',
+      ownerId: 'trade',
+      text: 'Role: supplier\nFull relationship details',
+      screenOffset: { x: 0, y: 48 },
+      style: { backgroundFill: '#e0f2fe' }
+    }
+  ]
+  const renderer = new CanvasGraphRenderer({ labels: { pickable: true } })
+  const engine = createGraphEngine({
+    additionalLabels,
+    renderer,
+    graph: {
+      nodes: [
+        { id: 'buyer', label: 'Buyer', position: { x: -120, y: 0 } },
+        { id: 'supplier', label: 'Supplier', position: { x: 120, y: 0 } }
+      ],
+      edges: [
+        { id: 'trade', source: 'buyer', target: 'supplier', label: 'Trade' }
+      ]
+    },
+    viewport: createViewport({
+      width: container.clientWidth,
+      height: container.clientHeight
+    }),
+    theme: {
+      label: {
+        fontSize: 16,
+        maxWidth: 200,
+        maxLines: 3,
+        lineHeight: 21,
+        backgroundPadding: 4
+      }
+    }
+  })
+  const describe = (id: string | undefined) => {
+    const label = engine.getAdditionalLabels().find((item) => item.id === id)
+    status.textContent = label
+      ? `Label ${label.id}; owner edge ${label.ownerId}; ${label.text}`
+      : 'Choose a relationship label'
+    status.dataset.labelId = id ?? ''
+    status.dataset.selectedOwner = engine
+      .getInteractionState()
+      .selectedEdgeIds.join(',')
+    status.dataset.sourceVersion = String(engine.snapshot().version)
+  }
+  for (const label of additionalLabels) {
+    const item = document.createElement('li')
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.labelId = label.id
+    button.textContent = label.text
+    button.addEventListener('click', () => {
+      engine.setInteractionState({
+        selectedEdgeIds: [label.ownerId],
+        focusedEdgeId: label.ownerId
+      })
+      describe(label.id)
+    })
+    item.append(button)
+    list.append(item)
+  }
+  engine.mount(container)
+  const detach = attachGraphInput(container, engine, renderer, {
+    onSelectionChange: (selection) => {
+      engine.setInteractionState(selection)
+      status.dataset.selectedOwner = selection.selectedEdgeIds.join(',')
+    },
+    onHoverChange: (pick) =>
+      describe(
+        pick?.type === 'node' || pick?.type === 'edge'
+          ? (pick.label?.id as string | undefined)
+          : undefined
+      ),
+    onClick: (pick) =>
+      describe(
+        pick?.type === 'node' || pick?.type === 'edge'
+          ? (pick.label?.id as string | undefined)
+          : undefined
+      )
+  })
+  const resize = () => {
+    engine.resize({
+      width: container.clientWidth,
+      height: container.clientHeight
+    })
+    engine.setViewport(
+      fitBounds(engine.getViewport(), engine.store.getBounds(), {
+        padding: 100
+      })
+    )
+  }
+  resize()
+  const observer = new ResizeObserver(resize)
+  observer.observe(container)
+  describe(undefined)
+  container.dataset.ready = 'true'
+  window.addEventListener(
+    'pagehide',
+    () => {
+      detach()
+      observer.disconnect()
+      engine.destroy()
+    },
+    { once: true }
+  )
+}
+void mountAdditionalLabels()

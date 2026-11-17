@@ -75,7 +75,12 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
 export function validateGeometryForSnapshot<NodeData, EdgeData>(
   geometry: LayoutGeometrySnapshot,
   snapshot: GraphSnapshot<NodeData, EdgeData>,
-  view?: LayoutViewIdentity
+  view?: LayoutViewIdentity,
+  additionalLabels: readonly {
+    readonly id: string
+    readonly ownerType: 'node' | 'edge'
+    readonly ownerId: import('@graphora/core').GraphId
+  }[] = []
 ): LayoutGeometrySnapshot {
   const frozen = freezeLayoutGeometrySnapshot(geometry)
   if (frozen.provenance.graphVersion !== snapshot.version) {
@@ -109,6 +114,17 @@ export function validateGeometryForSnapshot<NodeData, EdgeData>(
       .filter((edge) => edge.label !== undefined)
       .map((edge) => [`edge:${edge.key}:label`, edge])
   )
+  const nodesById = new Map(snapshot.nodes.map((node) => [node.id, node]))
+  const edgesById = new Map(snapshot.edges.map((edge) => [edge.id, edge]))
+  for (const label of additionalLabels) {
+    if (label.ownerType === 'node') {
+      const owner = nodesById.get(label.ownerId)
+      if (owner) nodeLabels.set(label.id, owner)
+    } else {
+      const owner = edgesById.get(label.ownerId)
+      if (owner) edgeLabels.set(label.id, owner)
+    }
+  }
   for (const label of frozen.labels) {
     const owner =
       label.ownerType === 'node'

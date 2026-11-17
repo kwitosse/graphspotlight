@@ -39,6 +39,10 @@ Start here when learning how the current Graphora packages fit together.
   cancellation, CORS/export readiness and reusable icons, rings, badges and meters.
 - [Measured HTML nodes](measured-html-nodes.md): engine-owned rectangle bodies,
   virtualized vanilla/React cards, guarded measurements and explicit bitmap fallback.
+- [Bitmap export](bitmap-export.md): bounded viewport, visible graph and selection
+  images, higher resolution, layer omissions and managed resource policies.
+- [Standalone SVG](svg-export.md): safe vector primitives, shared measured labels,
+  explicit per-visual raster fallback, fonts and standalone document limits.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
   current limits.
 

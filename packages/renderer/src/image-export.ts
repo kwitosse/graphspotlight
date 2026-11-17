@@ -1,0 +1,235 @@
+import type { GraphId } from '@graphora/core'
+import type { GraphImageExportOptions, RenderSnapshot } from './contract.js'
+import { screenToWorld, createViewport } from './viewport.js'
+import type { ScreenBounds } from './spatial-scene.js'
+
+export const MAX_BITMAP_EXPORT_DIMENSION = 8192
+export const MAX_BITMAP_EXPORT_PIXELS = 32_000_000
+export interface ResolvedImageExportOptions extends GraphImageExportOptions {
+  readonly scope: 'viewport' | 'graph' | 'selection'
+  readonly pixelRatio: number
+  readonly padding: number
+  readonly layers: 'all' | 'none' | readonly string[]
+  readonly assets: 'fallback' | 'error'
+  readonly maxDimension: number
+  readonly maxPixels: number
+}
+export function resolveImageExportOptions(
+  options: GraphImageExportOptions,
+  ratio: number
+): ResolvedImageExportOptions {
+  const scope = options.scope ?? 'viewport',
+    pixelRatio = options.pixelRatio ?? ratio,
+    padding = options.padding ?? (scope === 'viewport' ? 0 : 24),
+    layers = options.layers ?? 'all',
+    assets = options.assets ?? 'fallback',
+    maxDimension = options.maxDimension ?? 4096,
+    maxPixels = options.maxPixels ?? 16_000_000
+  if (
+    !['viewport', 'graph', 'selection'].includes(scope) ||
+    !['fallback', 'error'].includes(assets)
+  )
+    throw new Error('Unknown image export scope or asset policy.')
+  if (
+    !Number.isFinite(pixelRatio) ||
+    pixelRatio <= 0 ||
+    pixelRatio > 8 ||
+    !Number.isFinite(padding) ||
+    padding < 0
+  )
+    throw new RangeError(
+      'Export pixel ratio must be in (0,8] and padding finite/nonnegative.'
+    )
+  if (
+    !Number.isSafeInteger(maxDimension) ||
+    maxDimension < 1 ||
+    maxDimension > MAX_BITMAP_EXPORT_DIMENSION ||
+    !Number.isSafeInteger(maxPixels) ||
+    maxPixels < 1 ||
+    maxPixels > MAX_BITMAP_EXPORT_PIXELS
+  )
+    throw new RangeError(
+      'Export limits exceed hard Canvas allocation ceilings.'
+    )
+  if (
+    layers !== 'all' &&
+    layers !== 'none' &&
+    (!Array.isArray(layers) ||
+      layers.some((id) => typeof id !== 'string' || id.trim() === ''))
+  )
+    throw new Error('Export layers must be all, none or a list of IDs.')
+  if (
+    options.backgroundColor !== undefined &&
+    (typeof options.backgroundColor !== 'string' ||
+      options.backgroundColor.trim() === '')
+  )
+    throw new Error('Export background must be a nonempty CSS color.')
+  for (const ids of [options.nodeIds, options.edgeIds])
+    if (
+      ids !== undefined &&
+      (!Array.isArray(ids) ||
+        ids.some(
+          (id) =>
+            (typeof id !== 'number' && typeof id !== 'string') ||
+            (typeof id === 'number' && !Number.isFinite(id))
+        ))
+    )
+      throw new Error('Export selection IDs must be finite numbers or strings.')
+  return Object.freeze({
+    ...options,
+    scope,
+    pixelRatio,
+    padding,
+    layers:
+      typeof layers === 'string' ? layers : Object.freeze([...new Set(layers)]),
+    assets,
+    maxDimension,
+    maxPixels
+  })
+}
+
+/** Selection is limited to current visible records; explicit hidden IDs reject. */
+export function selectImageExportSnapshot<N, E>(
+  snapshot: RenderSnapshot<N, E>,
+  options: ResolvedImageExportOptions
+): RenderSnapshot<N, E> {
+  if (options.scope !== 'selection') return snapshot
+  const byNodeId = new Map(
+      snapshot.nodes
+        .filter((node) => node.style.visible && node.style.opacity > 0)
+        .map((node) => [String(node.id), node])
+    ),
+    byEdgeId = new Map(
+      snapshot.edges
+        .filter((edge) => edge.style.visible && edge.style.opacity > 0)
+        .map((edge) => [String(edge.id), edge])
+    )
+  const ids = (
+    requested: readonly GraphId[] | undefined,
+    current: readonly GraphId[],
+    records: ReadonlyMap<string, unknown>
+  ): Set<string> => {
+    const selected = new Set((requested ?? current).map(String))
+    for (const id of selected)
+      if (!records.has(id)) {
+        if (requested !== undefined)
+          throw new Error(
+            `Export selection ID ${JSON.stringify(id)} is not in the visible snapshot.`
+          )
+        selected.delete(id)
+      }
+    return selected
+  }
+  const nodeIds = ids(
+      options.nodeIds,
+      snapshot.interaction.selectedNodeIds,
+      byNodeId
+    ),
+    edgeIds = ids(
+      options.edgeIds,
+      snapshot.interaction.selectedEdgeIds,
+      byEdgeId
+    )
+  if (nodeIds.size === 0 && edgeIds.size === 0)
+    throw new Error('Cannot export an empty visible selection.')
+  const nodesSelected = new Set([...nodeIds].map((id) => byNodeId.get(id)!.key))
+  const edges = snapshot.edges.filter(
+    (edge) =>
+      byEdgeId.has(String(edge.id)) &&
+      (edgeIds.has(String(edge.id)) ||
+        (nodesSelected.has(edge.sourceKey) &&
+          nodesSelected.has(edge.targetKey)))
+  )
+  const nodesIncluded = new Set(nodesSelected)
+  for (const edge of edges) {
+    nodesIncluded.add(edge.sourceKey)
+    nodesIncluded.add(edge.targetKey)
+  }
+  const nodes = snapshot.nodes.filter((node) => nodesIncluded.has(node.key)),
+    edgeKeys = new Set(edges.map((edge) => edge.key))
+  return Object.freeze({
+    ...snapshot,
+    nodes: Object.freeze(nodes),
+    edges: Object.freeze(edges),
+    labels: Object.freeze(
+      snapshot.labels.filter((label) =>
+        label.ownerType === 'node'
+          ? nodesIncluded.has(label.ownerKey)
+          : edgeKeys.has(label.ownerKey)
+      )
+    )
+  })
+}
+
+export function planImageExport<N, E>(
+  snapshot: RenderSnapshot<N, E>,
+  bounds: ScreenBounds | null,
+  options: ResolvedImageExportOptions
+) {
+  const graph = options.scope !== 'viewport'
+  const displayWidth = graph
+    ? Math.max(
+        1,
+        Math.ceil(
+          (bounds === null ? 1 : bounds.maxX - bounds.minX) +
+            options.padding * 2
+        )
+      )
+    : snapshot.viewport.width + options.padding * 2
+  const displayHeight = graph
+    ? Math.max(
+        1,
+        Math.ceil(
+          (bounds === null ? 1 : bounds.maxY - bounds.minY) +
+            options.padding * 2
+        )
+      )
+    : snapshot.viewport.height + options.padding * 2
+  const width = Math.max(1, Math.ceil(displayWidth * options.pixelRatio)),
+    height = Math.max(1, Math.ceil(displayHeight * options.pixelRatio))
+  if (
+    !Number.isFinite(displayWidth) ||
+    !Number.isFinite(displayHeight) ||
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width > options.maxDimension ||
+    height > options.maxDimension ||
+    width * height > options.maxPixels
+  )
+    throw new RangeError(
+      'Bitmap export exceeds dimension/pixel allocation limits; reduce pixelRatio or choose a smaller scope.'
+    )
+  const center =
+    bounds === null
+      ? snapshot.viewport.center
+      : screenToWorld(snapshot.viewport, {
+          x: bounds.minX / 2 + bounds.maxX / 2,
+          y: bounds.minY / 2 + bounds.maxY / 2
+        })
+  const viewport = graph
+    ? createViewport({
+        ...snapshot.viewport,
+        width: displayWidth,
+        height: displayHeight,
+        center
+      })
+    : snapshot.viewport
+  return Object.freeze({
+    snapshot: Object.freeze({
+      ...snapshot,
+      viewport,
+      theme:
+        options.backgroundColor === undefined
+          ? snapshot.theme
+          : Object.freeze({
+              ...snapshot.theme,
+              backgroundColor: options.backgroundColor
+            })
+    }),
+    width,
+    height,
+    displayWidth,
+    displayHeight,
+    offset: graph ? 0 : options.padding
+  })
+}

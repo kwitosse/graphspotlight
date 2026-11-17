@@ -1,4 +1,6 @@
 import type { RenderSnapshot } from './contract.js'
+import type { GraphSvgPrimitive, SvgWriter } from './svg-primitives.js'
+import { svgNumber } from './svg-primitives.js'
 import {
   screenToWorld,
   worldToScreen,
@@ -34,6 +36,10 @@ export interface CanvasGraphLayer<
 > extends LayerBase {
   readonly type: 'canvas'
   readonly order?: CanvasLayerOrder
+  /** Pure declarative export; HTML is never serialized. */
+  svg?(
+    context: GraphLayerContext<NodeData, EdgeData>
+  ): readonly GraphSvgPrimitive[]
   mount?(
     context: GraphLayerMountContext<NodeData, EdgeData>
   ): void | (() => void)
@@ -102,12 +108,15 @@ export class CanvasLayerRuntime<N, E> {
   private host: HTMLElement | null = null
   private previousPosition: string | null = null
   private destroyed = false
+  private exportDrawing = false
   constructor(private readonly invalidate: () => void) {}
 
   add(
     layer: GraphLayer<N, E>,
     options: { readonly enabled?: boolean } = {}
   ): GraphLayerHandle {
+    if (this.exportDrawing)
+      throw new Error('Layer registry cannot change during export drawing.')
     if (this.destroyed) throw new Error('Layer runtime is destroyed.')
     if (typeof layer.id !== 'string' || layer.id.trim() === '')
       throw new TypeError('Layer id must be nonempty.')
@@ -152,12 +161,20 @@ export class CanvasLayerRuntime<N, E> {
           return entry.disposed
         },
         enable: () => {
+          if (this.exportDrawing)
+            throw new Error(
+              'Layer registry cannot change during export drawing.'
+            )
           if (entry.disposed) throw new Error(`Layer ${id} is disposed.`)
           if (entry.enabled) return
           entry.enabled = true
           this.invalidate()
         },
         disable: () => {
+          if (this.exportDrawing)
+            throw new Error(
+              'Layer registry cannot change during export drawing.'
+            )
           if (!entry.enabled) return
           entry.enabled = false
           try {
@@ -167,6 +184,10 @@ export class CanvasLayerRuntime<N, E> {
           }
         },
         dispose: () => {
+          if (this.exportDrawing)
+            throw new Error(
+              'Layer registry cannot change during export drawing.'
+            )
           if (entry.disposed) return
           entry.disposed = true
           entry.enabled = false
@@ -218,10 +239,68 @@ export class CanvasLayerRuntime<N, E> {
         .map((entry) => entry.handle.id)
     )
   }
+  exportInfo(): readonly {
+    readonly id: string
+    readonly type: 'canvas' | 'html'
+    readonly mounted: boolean
+    readonly enabled: boolean
+  }[] {
+    return Object.freeze(
+      [...this.entries.values()]
+        .filter((entry) => !entry.disposed)
+        .map((entry) =>
+          Object.freeze({
+            id: entry.handle.id,
+            type: entry.layer.type,
+            mounted: entry.session !== null && !entry.session.closed,
+            enabled: entry.enabled
+          })
+        )
+    )
+  }
+  drawSvg(
+    order: CanvasLayerOrder,
+    writer: SvgWriter,
+    snapshot: RenderSnapshot<N, E>,
+    selected: ReadonlySet<string>
+  ): readonly string[] {
+    const included: string[] = []
+    for (const entry of this.entries.values()) {
+      const layer = entry.layer
+      if (
+        !entry.enabled ||
+        entry.disposed ||
+        !entry.session ||
+        layer.type !== 'canvas' ||
+        !selected.has(layer.id) ||
+        (layer.order ?? 'overlay') !== order ||
+        !layer.svg
+      )
+        continue
+      if (typeof layer.svg !== 'function')
+        throw new TypeError('Layer svg must be a function.')
+      this.exportDrawing = true
+      try {
+        const view = snapshot.viewport
+        const transform =
+          layer.coordinates === 'world'
+            ? ` transform="matrix(${svgNumber(view.zoom)} 0 0 ${svgNumber(view.zoom)} ${svgNumber(view.width / 2 - view.center.x * view.zoom)} ${svgNumber(view.height / 2 - view.center.y * view.zoom)})"`
+            : ''
+        writer.append(`<g${transform}>`)
+        writer.primitives(layer.svg(this.context(snapshot, () => {})))
+        writer.append('</g>', 0)
+        included.push(layer.id)
+      } finally {
+        this.exportDrawing = false
+      }
+    }
+    return included
+  }
   drawCanvas(
     order: CanvasLayerOrder,
     canvas: CanvasRenderingContext2D,
-    snapshot: RenderSnapshot<N, E>
+    snapshot: RenderSnapshot<N, E>,
+    exporting?: ReadonlySet<string>
   ): void {
     for (const entry of [...this.entries.values()]) {
       const layer = entry.layer
@@ -229,10 +308,11 @@ export class CanvasLayerRuntime<N, E> {
         !entry.enabled ||
         entry.disposed ||
         layer.type !== 'canvas' ||
+        (exporting !== undefined && !exporting.has(layer.id)) ||
         (layer.order ?? 'overlay') !== order
       )
         continue
-      this.ensureSession(entry, snapshot)
+      if (exporting === undefined) this.ensureSession(entry, snapshot)
       if (!entry.enabled || entry.disposed || !entry.session) continue
       canvas.save()
       canvas.beginPath()
@@ -248,8 +328,16 @@ export class CanvasLayerRuntime<N, E> {
             view.height / 2 - view.center.y * view.zoom
           )
         }
-        layer.draw(canvas, this.context(snapshot))
+        this.exportDrawing = exporting !== undefined
+        layer.draw(
+          canvas,
+          this.context(
+            snapshot,
+            exporting === undefined ? this.invalidate : () => {}
+          )
+        )
       } finally {
+        this.exportDrawing = false
         canvas.restore()
         canvas.beginPath()
       }
@@ -266,7 +354,10 @@ export class CanvasLayerRuntime<N, E> {
       entry.layer.update?.(root, this.context(snapshot))
     }
   }
-  private context(snapshot: RenderSnapshot<N, E>): GraphLayerContext<N, E> {
+  private context(
+    snapshot: RenderSnapshot<N, E>,
+    invalidate = this.invalidate
+  ): GraphLayerContext<N, E> {
     return Object.freeze({
       snapshot,
       viewport: snapshot.viewport,
@@ -274,7 +365,7 @@ export class CanvasLayerRuntime<N, E> {
         worldToScreen(snapshot.viewport, point),
       screenToWorld: (point: ScreenPoint) =>
         screenToWorld(snapshot.viewport, point),
-      invalidate: this.invalidate
+      invalidate
     })
   }
   private ensureSession(

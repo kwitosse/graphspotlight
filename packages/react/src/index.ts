@@ -57,6 +57,7 @@ import {
   type GraphRenderer,
   type InteractionStyleInput,
   type PickResult,
+  type LabelHit,
   type RenderThemeInput,
   type ScreenPoint,
   type ViewportPartial,
@@ -117,6 +118,7 @@ export interface GraphNodeDragEvent<
 }
 
 export interface GraphPointerEventBase {
+  readonly label?: LabelHit
   readonly screenPoint: ScreenPoint
   readonly worldPoint: WorldPoint
   readonly viewport: ViewportState
@@ -656,10 +658,6 @@ function updateRuntimeHover<NodeData, EdgeData>(
 ): void {
   const update = updateHoverFromPick(runtime.hover, pick)
 
-  if (!update.changed) {
-    return
-  }
-
   runtime.hover = update.state
   latestProps(runtime).onHoverChange?.(hoverTargetFromPick(pick))
 }
@@ -678,6 +676,7 @@ function handleRuntimeClick<NodeData, EdgeData>(
   if (click.type === 'node:clicked') {
     latestProps(runtime).onNodeClick?.({
       nodeId: click.nodeId,
+      ...(click.label === undefined ? {} : { label: click.label }),
       data: click.node.data,
       screenPoint: click.screenPoint,
       worldPoint: click.worldPoint,
@@ -690,6 +689,7 @@ function handleRuntimeClick<NodeData, EdgeData>(
   if (click.type === 'edge:clicked') {
     latestProps(runtime).onEdgeClick?.({
       edgeId: click.edgeId,
+      ...(click.label === undefined ? {} : { label: click.label }),
       data: click.edge.data,
       screenPoint: click.screenPoint,
       worldPoint: click.worldPoint,

@@ -105,7 +105,20 @@ const fields = {
     'curved',
     'arrow'
   ],
-  label: ['fill', 'fontFamily', 'fontSize', 'fontWeight', 'visible'],
+  label: [
+    'fill',
+    'fontFamily',
+    'fontSize',
+    'fontWeight',
+    'visible',
+    'maxWidth',
+    'maxLines',
+    'lineHeight',
+    'ellipsis',
+    'direction',
+    'backgroundFill',
+    'backgroundPadding'
+  ],
   arrow: ['end', 'size']
 } as const
 function tokens(
@@ -121,6 +134,25 @@ function tokens(
     if (value === undefined) continue
     if (key === 'arrow') {
       result.arrow = tokens(value, 'arrow')
+      continue
+    }
+    if (
+      key === 'direction' ||
+      key === 'ellipsis' ||
+      ['maxWidth', 'maxLines', 'lineHeight', 'backgroundPadding'].includes(key)
+    ) {
+      const valid =
+        key === 'direction'
+          ? value === 'ltr' || value === 'rtl'
+          : key === 'ellipsis'
+            ? typeof value === 'string'
+            : typeof value === 'number' &&
+              Number.isFinite(value) &&
+              (key === 'backgroundPadding' ? value >= 0 : value > 0) &&
+              (key !== 'maxLines' ||
+                (Number.isSafeInteger(value) && value <= 256))
+      if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
+      result[key] = value
       continue
     }
     const valid =
@@ -147,6 +179,11 @@ function tokens(
       result.shape = result.curved ? 'curve' : 'line'
   }
   return Object.freeze(result)
+}
+
+/** Internal shared validation for explicit presentation label appearance. */
+export function normalizeLabelStyle(input: unknown): LabelStyleInput {
+  return tokens(input, 'label') as LabelStyleInput
 }
 function appearance(input: unknown, kind: 'node'): NodeAppearance
 function appearance(input: unknown, kind: 'edge'): EdgeAppearance
@@ -347,7 +384,18 @@ export function equalStyleGeometry<N, E>(
           ownerType: 'node',
           baseStyle: b.nodes.get(node.key)?.label
         }),
-        ['fontFamily', 'fontSize', 'fontWeight', 'visible']
+        [
+          'fontFamily',
+          'fontSize',
+          'fontWeight',
+          'visible',
+          'maxWidth',
+          'maxLines',
+          'lineHeight',
+          'ellipsis',
+          'direction',
+          'backgroundPadding'
+        ]
       )
     )
       return false
@@ -387,7 +435,18 @@ export function equalStyleGeometry<N, E>(
           ownerType: 'edge',
           baseStyle: b.edges.get(edge.key)?.label
         }),
-        ['fontFamily', 'fontSize', 'fontWeight', 'visible']
+        [
+          'fontFamily',
+          'fontSize',
+          'fontWeight',
+          'visible',
+          'maxWidth',
+          'maxLines',
+          'lineHeight',
+          'ellipsis',
+          'direction',
+          'backgroundPadding'
+        ]
       )
     )
       return false

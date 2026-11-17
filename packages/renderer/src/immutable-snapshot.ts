@@ -79,6 +79,9 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
             Object.freeze({
               ...label,
               position: point(label.position),
+              ...(label.screenOffset === undefined
+                ? {}
+                : { screenOffset: point(label.screenOffset) }),
               style: Object.isFrozen(label.style)
                 ? label.style
                 : Object.freeze({ ...label.style }),

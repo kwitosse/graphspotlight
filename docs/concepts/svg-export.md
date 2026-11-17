@@ -1,0 +1,63 @@
+# Standalone SVG export
+
+`CanvasGraphRenderer.exportSvg()` exports vector geometry from the current
+snapshot without changing the live camera, Canvas bitmap, picking, label report
+or source positions. The standalone document declares its namespace, dimensions,
+viewBox and viewport clip. Reopen `image.dataUrl` or save `image.svg` as an SVG
+file. `exportGraphSvg(renderer, options)` rejects unsupported renderers clearly.
+
+```ts
+const image = renderer.exportSvg({
+  scope: 'graph',
+  padding: 24,
+  unsupportedVisuals: 'raster',
+  layers: 'all'
+})
+```
+
+Scopes, explicit selection IDs, padding, background, layer selection and crop
+limits match [bitmap export](bitmap-export.md). Graph means the current visible
+filtered/grouped view; no layout runs and hidden source records stay excluded.
+Built-in node shapes, resolved routes/parallel curves/self-loops, arrow triangles
+and labels are vectors. Collapsed groups use their visible node bodies;
+`createGroupBackgroundLayer` provides a vector hook for expanded group hulls.
+Group/layer painting can extend beyond known graph crop bounds and is reported
+in `unboundedLayerIds`.
+
+SVG consumes the same measured multiline label layout and placement as Canvas.
+Font family/weight references are escaped and reported in `fontFamilies`.
+Fonts remain system/browser resources: this exporter does not fetch or embed
+font files, and another computer may substitute a font with different metrics.
+
+Custom Canvas visuals can implement a pure synchronous `svg(visual)` hook,
+returning `GraphSvgPrimitive[]` in the same coordinates as their Canvas drawing.
+Canvas layers can implement `svg(context)` in their declared coordinates. Hooks
+run under registry mutation guards and retain the same bounds/viewport clipping.
+The AST supports rectangles, circles, ellipses, lines, polygons, polylines,
+numeric-command paths, text and embedded images. It accepts no raw XML or path
+strings, scripts, event attributes, external links, stylesheets or URL paints.
+Text and attribute values are escaped; paint values must be plain CSS colors.
+
+Without a hook, `unsupportedVisuals: 'omit'` reports the omitted custom owner in
+`omittedVisuals`; `'error'` rejects. `'raster'` paints that individual custom visual
+into a bounded detached PNG and embeds it, preserving the rest of the document
+as vectors. `rasterVisualIds` and `containsRasterImages` identify raster content.
+Ring and meter presets provide vector hooks. Image/badge/other Canvas presets can
+use this explicit raster policy. Unsafe origin-unclean drawing rejects encoding.
+
+Image primitives accept only embedded base64 PNG/JPEG/WebP/GIF with validated
+header dimensions; they never fetch URLs. HTML layers are always omitted with
+metadata; Canvas-only layers are also reported as omitted. Export does not mount
+layers or serialize application DOM. Layer hooks must not mutate captured app
+state.
+
+Default limits are 100,000 elements, 8 MB UTF-8 document bytes and 4 million
+embedded raster pixels. Options `maxElements`, `maxBytes`, `maxRasterPixels` may
+tighten these or raise them to hard ceilings of 250,000, 16 MB and 16 million.
+Input work is bounded to 250,000 records; paths/point arrays have 10,000 entries
+and coordinates are finite with magnitude at most one billion. Bitmap dimension
+limits also apply to the document and each detached raster fallback. Referenced
+image headers have their own 8192-dimension ceiling. These limits do not sandbox
+application callback execution or browser image decoders.
+
+[Try the export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).

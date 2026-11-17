@@ -3,15 +3,24 @@ import {
   type GraphLayer,
   type GraphLayerHandle
 } from './layers.js'
-import { displayDetailAllowsLabel } from './display-detail.js'
 import {
   CanvasVisualRuntime,
   type CanvasVisualsOptions,
   type ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import {
-  labelPriority,
-  placeLabelsWithGeometry,
+  paintSvgSnapshot,
+  resolveSvgLimits,
+  type GraphSvgExport,
+  type GraphSvgExportOptions
+} from './svg-export.js'
+import {
+  resolveRenderLabelLayouts,
+  estimateLabelTextMetrics,
+  type PositionedRenderLabel
+} from './label-rendering.js'
+import { pickRenderLabel } from './label-picking.js'
+import {
   type LabelPlacementOptions,
   type LabelPlacementReport
 } from './label-placement.js'
@@ -21,15 +30,22 @@ import {
   inViewport,
   type SpatialScene
 } from './spatial-scene.js'
-import { nodeContains, nodeExtent, traceNodeShape } from './node-shapes.js'
+import { nodeContains, traceNodeShape } from './node-shapes.js'
+import {
+  resolveImageExportOptions,
+  selectImageExportSnapshot,
+  planImageExport
+} from './image-export.js'
+import type { ScreenBounds } from './spatial-scene.js'
 import type {
   GraphImageExport,
+  GraphImageAssetFallback,
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
   PickResult,
+  LabelPickResult,
   RenderEdge,
-  RenderLabel,
   RenderNode,
   RenderSnapshot
 } from './contract.js'
@@ -62,6 +78,12 @@ export class CanvasGraphRenderer<
     readonly scene: SpatialScene
   } | null = null
   private labelPlacements: LabelPlacementReport | null = null
+  private lastAssetFallbacks: readonly GraphImageAssetFallback[] =
+    Object.freeze([])
+  private resolvedLabels: {
+    readonly snapshot: RenderSnapshot<NodeData, EdgeData>
+    readonly labels: readonly PositionedRenderLabel[]
+  } | null = null
   private readonly layers = new CanvasLayerRuntime<NodeData, EdgeData>(() =>
     this.invalidateLayers()
   )
@@ -103,6 +125,13 @@ export class CanvasGraphRenderer<
   setInvalidationHandler(handler: (() => void) | null): void {
     if (handler !== null) this.assertActive()
     this.invalidationHandler = handler
+  }
+
+  /** Remeasure labels after fonts become ready or application font changes. */
+  invalidateLabels(): void {
+    this.assertActive()
+    this.resolvedLabels = null
+    this.invalidateLayers()
   }
 
   private invalidateLayers(): void {
@@ -170,9 +199,11 @@ export class CanvasGraphRenderer<
     this.canvas = null
     this.context = null
     this.lastSnapshot = null
+    this.resolvedLabels = null
     this.cachedScene = null
     this.visuals.clearCache()
     this.labelPlacements = null
+    this.lastAssetFallbacks = Object.freeze([])
     if (errors.length)
       throw new AggregateError(errors, 'Renderer unmount failed.')
   }
@@ -202,6 +233,7 @@ export class CanvasGraphRenderer<
 
     this.labelPlacements = null
     this.size = { width: size.width, height: size.height }
+    this.resolvedLabels = null
     this.applyCanvasSize()
   }
 
@@ -209,34 +241,63 @@ export class CanvasGraphRenderer<
     this.assertActive()
     this.lastSnapshot = snapshot
     this.labelPlacements = null
+    this.resolvedLabels = null
+    this.lastAssetFallbacks = Object.freeze([])
+    if (this.context === null || this.canvas === null) return
+    const painted = this.paintSnapshot(this.context, snapshot, {
+      ratio: this.effectivePixelRatio(),
+      includeHtml: true
+    })
+    this.labelPlacements = painted.placements
+    this.lastAssetFallbacks = painted.fallbacks
+    this.resolvedLabels = { snapshot, labels: painted.labels }
+  }
 
-    if (this.context === null || this.canvas === null) {
-      return
+  private paintSnapshot(
+    context: CanvasRenderingContext2D,
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    options: {
+      ratio: number
+      includeHtml?: boolean
+      layerIds?: ReadonlySet<string>
+      offset?: number
+      assets?: 'fallback' | 'error'
     }
-
-    const context = this.context
+  ): {
+    placements: LabelPlacementReport | null
+    fallbacks: readonly GraphImageAssetFallback[]
+    labels: readonly PositionedRenderLabel[]
+  } {
+    let report: LabelPlacementReport | null = null
+    let paintedLabels: readonly PositionedRenderLabel[] = []
     const width = snapshot.viewport.width
     const height = snapshot.viewport.height
 
     context.save()
     try {
       context.setTransform(
-        this.effectivePixelRatio(),
+        options.ratio,
         0,
         0,
-        this.effectivePixelRatio(),
-        0,
-        0
+        options.ratio,
+        (options.offset ?? 0) * options.ratio,
+        (options.offset ?? 0) * options.ratio
       )
       context.clearRect(0, 0, width, height)
       context.globalAlpha = 1
       context.fillStyle = snapshot.theme.backgroundColor
       context.fillRect(0, 0, width, height)
 
-      this.layers.drawCanvas('background', context, snapshot)
+      this.layers.drawCanvas('background', context, snapshot, options.layerIds)
       const scene = this.spatialScene(snapshot)
       const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
       const visuals = this.visuals.prepare(snapshot, geometries)
+      const fallbacks = this.visuals.exportFallbacks(visuals, width, height)
+      if (options.assets === 'error' && fallbacks.length)
+        throw new Error(
+          'Image export has unavailable managed visual assets: ' +
+            fallbacks.map((item) => item.reason).join(', ')
+        )
       snapshot.edges.forEach((edge, index) => {
         if (
           scene === null ||
@@ -252,7 +313,7 @@ export class CanvasGraphRenderer<
         }
       })
 
-      this.layers.drawCanvas('underlay', context, snapshot)
+      this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       snapshot.nodes.forEach((node, index) => {
         if (
           scene === null ||
@@ -261,57 +322,40 @@ export class CanvasGraphRenderer<
           this.drawNode(context, snapshot, node, visuals)
       })
 
-      let labels: readonly PositionedLabel[]
-      this.labelPlacements = null
-      if (this.labelOptions.mode === 'placement') {
-        const report = placeLabelsWithGeometry(
-          snapshot,
-          geometries,
-          (label) => {
-            context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
-            context.textAlign = 'center'
-            context.textBaseline = 'middle'
-            const metrics = context.measureText(label.text)
-            const halfWidth = Math.max(
-              metrics.width / 2,
-              Math.abs(metrics.actualBoundingBoxLeft ?? 0),
-              Math.abs(metrics.actualBoundingBoxRight ?? 0)
-            )
-            const halfHeight = Math.max(
-              label.style.fontSize / 2,
-              Math.abs(metrics.actualBoundingBoxAscent ?? 0),
-              Math.abs(metrics.actualBoundingBoxDescent ?? 0)
-            )
-            return { width: halfWidth * 2 + 3, height: halfHeight * 2 + 3 }
-          },
-          this.labelOptions
+      const resolved = resolveRenderLabelLayouts(
+        snapshot,
+        (text, label) => {
+          context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+          context.textAlign = 'center'
+          context.textBaseline = 'alphabetic'
+          context.direction = label.style.direction ?? 'ltr'
+          return context.measureText(text)
+        },
+        this.labelOptions,
+        geometries
+      )
+      report = resolved.placementReport
+      paintedLabels = resolved.labels
+      for (const label of resolved.labels) {
+        if (
+          inViewport(
+            {
+              minX: label.screenPoint.x - label.textLayout.width / 2,
+              maxX: label.screenPoint.x + label.textLayout.width / 2,
+              minY: label.screenPoint.y - label.textLayout.height / 2,
+              maxY: label.screenPoint.y + label.textLayout.height / 2
+            },
+            width,
+            height
+          )
         )
-        this.labelPlacements = report
-        const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
-        labels = report.placements
-          .filter((item) => item.status === 'placed')
-          .map((item) => ({
-            ...byId.get(item.id)!,
-            screenPoint: item.screenCenter!,
-            layoutCenter: item.worldCenter!
-          }))
-      } else {
-        labels = visibleLabels(
-          snapshot,
-          geometries,
-          this.labelOptions,
-          (text, candidate) => {
-            context.font = `${candidate.style.fontWeight} ${candidate.style.fontSize}px ${candidate.style.fontFamily}`
-            return context.measureText(text).width
-          }
-        )
+          this.drawLabel(context, label, snapshot.theme.backgroundColor)
       }
-      for (const label of labels)
-        this.drawLabel(context, label, snapshot.theme.backgroundColor)
-      this.layers.drawCanvas('overlay', context, snapshot)
-      this.layers.drawHtml(snapshot)
+      this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
+      if (options.includeHtml) this.layers.drawHtml(snapshot)
+      return { placements: report, fallbacks, labels: paintedLabels }
     } catch (error) {
-      this.labelPlacements = null
+      report = null
       throw error
     } finally {
       context.restore()
@@ -325,7 +369,7 @@ export class CanvasGraphRenderer<
   exportImage(options: GraphImageExportOptions = {}): GraphImageExport {
     this.assertActive()
 
-    if (this.canvas === null) {
+    if (this.canvas === null || this.container === null) {
       throw new Error(
         'CanvasGraphRenderer must be mounted before exporting an image.'
       )
@@ -339,24 +383,342 @@ export class CanvasGraphRenderer<
 
     const type = validateExportType(options.type ?? 'image/png')
     const quality = validateExportQuality(options.quality)
-    const dataUrl =
-      quality === undefined
-        ? this.canvas.toDataURL(type)
-        : this.canvas.toDataURL(type, quality)
+    const config = resolveImageExportOptions(
+      options,
+      this.effectivePixelRatio()
+    )
+    const info = this.layers.exportInfo()
+    if (Array.isArray(config.layers))
+      for (const id of config.layers) {
+        if (!info.some((layer) => layer.id === id && layer.enabled))
+          throw new Error('Requested export layer is unavailable: ' + id)
+      }
+    const included = info
+      .filter(
+        (layer) =>
+          layer.enabled &&
+          layer.mounted &&
+          layer.type === 'canvas' &&
+          config.layers !== 'none' &&
+          (config.layers === 'all' || config.layers.includes(layer.id))
+      )
+      .map((layer) => layer.id)
+    const omitted = info
+      .filter((layer) => layer.enabled && !included.includes(layer.id))
+      .map((layer) => layer.id)
+    const legacy =
+      config.scope === 'viewport' &&
+      config.padding === 0 &&
+      options.pixelRatio === undefined &&
+      options.backgroundColor === undefined &&
+      config.layers === 'all'
+    let canvas = this.canvas,
+      displayWidth = this.size.width,
+      displayHeight = this.size.height,
+      fallbacks = this.lastAssetFallbacks
+    let empty =
+      this.lastSnapshot.nodes.length === 0 &&
+      this.lastSnapshot.edges.length === 0
+    if (legacy) {
+      planImageExport(this.lastSnapshot, null, config)
+      if (config.assets === 'error' && fallbacks.length)
+        throw new Error(
+          'Image export has unavailable managed visual assets: ' +
+            fallbacks.map((item) => item.reason).join(', ')
+        )
+    } else {
+      const selected = selectImageExportSnapshot(this.lastSnapshot, config)
+      empty = selected.nodes.length === 0 && selected.edges.length === 0
+      const scratch = createCanvas(this.container)
+      if (scratch === this.canvas)
+        throw new Error('Bitmap export requires a distinct detached Canvas.')
+      scratch.width = 1
+      scratch.height = 1
+      const context = scratch.getContext('2d')
+      if (context === null)
+        throw new Error('Bitmap export requires a detached 2D canvas context.')
+      const previousScene = this.cachedScene
+      try {
+        const bounds =
+          config.scope === 'viewport'
+            ? null
+            : this.imageExportBounds(selected, context)
+        const plan = planImageExport(selected, bounds, config)
+        scratch.width = plan.width
+        scratch.height = plan.height
+        context.setTransform(config.pixelRatio, 0, 0, config.pixelRatio, 0, 0)
+        context.fillStyle = plan.snapshot.theme.backgroundColor
+        context.fillRect(0, 0, plan.displayWidth, plan.displayHeight)
+        context.save()
+        if (config.scope === 'viewport') {
+          context.beginPath()
+          context.rect(
+            plan.offset,
+            plan.offset,
+            plan.snapshot.viewport.width,
+            plan.snapshot.viewport.height
+          )
+          context.clip()
+        }
+        let painted: ReturnType<typeof this.paintSnapshot>
+        try {
+          painted = this.paintSnapshot(context, plan.snapshot, {
+            ratio: config.pixelRatio,
+            layerIds: new Set(included),
+            offset: plan.offset,
+            assets: config.assets
+          })
+        } finally {
+          context.restore()
+        }
+        fallbacks = painted.fallbacks
+        canvas = scratch
+        displayWidth = plan.displayWidth
+        displayHeight = plan.displayHeight
+      } finally {
+        this.cachedScene = previousScene
+      }
+    }
+    let dataUrl: string
+    try {
+      dataUrl =
+        quality === undefined
+          ? canvas.toDataURL(type)
+          : canvas.toDataURL(type, quality)
+    } catch (cause) {
+      throw new Error(
+        'Bitmap export could not encode an origin-clean Canvas. Use managed CORS-approved images or remove the unsafe custom visual/layer.',
+        { cause }
+      )
+    }
+    if (!dataUrl.startsWith('data:image/'))
+      throw new Error(
+        'Canvas bitmap export failed; the browser may have rejected its dimensions.'
+      )
 
     return {
       dataUrl,
       type: detectExportType(dataUrl, type),
-      width: this.canvas.width,
-      height: this.canvas.height,
-      displayWidth: this.size.width,
-      displayHeight: this.size.height,
-      pixelRatio: this.effectivePixelRatio(),
-      backgroundColor: this.lastSnapshot.theme.backgroundColor,
-      ...(this.layers.omittedLayerIds().length
-        ? { omittedLayerIds: this.layers.omittedLayerIds() }
-        : {})
+      width: canvas.width,
+      height: canvas.height,
+      displayWidth,
+      displayHeight,
+      pixelRatio: config.pixelRatio,
+      backgroundColor:
+        options.backgroundColor ?? this.lastSnapshot.theme.backgroundColor,
+      scope: config.scope,
+      empty,
+      ...(omitted.length ? { omittedLayerIds: Object.freeze(omitted) } : {}),
+      ...(included.length ? { includedLayerIds: Object.freeze(included) } : {}),
+      ...(config.scope !== 'viewport' && included.length
+        ? { unboundedLayerIds: Object.freeze(included) }
+        : {}),
+      ...(fallbacks.length ? { assetFallbacks: fallbacks } : {})
     }
+  }
+
+  exportSvg(options: GraphSvgExportOptions = {}): GraphSvgExport {
+    this.assertActive()
+    if (!this.container || !this.canvas || !this.lastSnapshot)
+      throw new Error(
+        'SVG export requires a mounted renderer and rendered snapshot.'
+      )
+    const limits = resolveSvgLimits(options)
+    const config = resolveImageExportOptions({ ...options, pixelRatio: 1 }, 1)
+    const selected = selectImageExportSnapshot(this.lastSnapshot, config)
+    if (
+      selected.nodes.length + selected.edges.length + selected.labels.length >
+      250000
+    )
+      throw new RangeError('SVG input exceeds the hard record-work limit.')
+    const scratch = createCanvas(this.container)
+    if (scratch === this.canvas)
+      throw new Error(
+        'SVG export requires a distinct detached Canvas for text measurement.'
+      )
+    const context = scratch.getContext('2d')
+    if (!context)
+      throw new Error('SVG export requires Canvas text measurement support.')
+    const previousScene = this.cachedScene
+    let rasterPixels = 0
+    try {
+      const plan = planImageExport(
+        selected,
+        config.scope === 'viewport'
+          ? null
+          : this.imageExportBounds(selected, context),
+        config
+      )
+      const snapshot = plan.snapshot,
+        geometries = resolveEdgeGeometries(snapshot),
+        visuals = this.visuals.prepare(snapshot, geometries)
+      const labels = resolveRenderLabelLayouts(
+        snapshot,
+        (text, label) => {
+          context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+          context.textAlign = 'center'
+          context.textBaseline = 'alphabetic'
+          context.direction = label.style.direction ?? 'ltr'
+          return context.measureText(text)
+        },
+        this.labelOptions,
+        geometries
+      ).labels
+      const info = this.layers.exportInfo()
+      if (Array.isArray(config.layers))
+        for (const id of config.layers)
+          if (!info.some((layer) => layer.id === id && layer.enabled))
+            throw new Error('Requested SVG layer is unavailable: ' + id)
+      const layerIds = new Set(
+        info
+          .filter(
+            (layer) =>
+              layer.enabled &&
+              layer.mounted &&
+              layer.type === 'canvas' &&
+              config.layers !== 'none' &&
+              (config.layers === 'all' || config.layers.includes(layer.id))
+          )
+          .map((layer) => layer.id)
+      )
+      return paintSvgSnapshot({
+        snapshot,
+        width: plan.displayWidth,
+        height: plan.displayHeight,
+        offset: plan.offset,
+        labels,
+        geometries,
+        visuals,
+        runtime: this.visuals,
+        layers: this.layers,
+        layerIds,
+        options: { ...options, scope: config.scope },
+        rasterize: (bounds, draw) => {
+          const width = Math.ceil(bounds.maxX - bounds.minX) + 2,
+            height = Math.ceil(bounds.maxY - bounds.minY) + 2
+          rasterPixels += width * height
+          if (
+            !Number.isSafeInteger(width) ||
+            !Number.isSafeInteger(height) ||
+            width < 1 ||
+            height < 1 ||
+            width > config.maxDimension ||
+            height > config.maxDimension ||
+            rasterPixels > limits.maxRasterPixels
+          )
+            throw new RangeError(
+              'SVG Canvas fallback exceeds raster allocation limits.'
+            )
+          const canvas = createCanvas(this.container!)
+          if (canvas === this.canvas)
+            throw new Error('SVG raster fallback requires a detached Canvas.')
+          canvas.width = width
+          canvas.height = height
+          const rasterContext = canvas.getContext('2d')
+          if (!rasterContext)
+            throw new Error('SVG raster fallback requires a 2D context.')
+          rasterContext.setTransform(
+            1,
+            0,
+            0,
+            1,
+            1 - bounds.minX,
+            1 - bounds.minY
+          )
+          draw(rasterContext)
+          try {
+            const url = canvas.toDataURL('image/png')
+            if (!url.startsWith('data:image/png;base64,'))
+              throw new Error('PNG encoding failed.')
+            return url
+          } catch (cause) {
+            throw new Error(
+              'SVG raster fallback requires origin-clean Canvas images and layers.',
+              { cause }
+            )
+          }
+        }
+      })
+    } finally {
+      this.cachedScene = previousScene
+    }
+  }
+
+  private imageExportBounds(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    context: CanvasRenderingContext2D
+  ): ScreenBounds | null {
+    const geometries = resolveEdgeGeometries(snapshot),
+      visuals = this.visuals.prepare(snapshot, geometries)
+    const scene = createSpatialScene(snapshot, {
+      geometries,
+      ...(visuals
+        ? {
+            nodeBounds: new Map(
+              [...visuals.nodes]
+                .filter(
+                  ([, entry]) => entry.context.node.boundary !== 'rectangle'
+                )
+                .map(([key, entry]) => [key, entry.screenBounds])
+            ),
+            edgeBounds: new Map(
+              [...visuals.edges].map(([key, entry]) => [key, entry.bounds])
+            )
+          }
+        : {})
+    })
+    const boxes: ScreenBounds[] = []
+    snapshot.nodes.forEach((node, index) => {
+      if (node.style.visible && node.style.opacity > 0)
+        boxes.push(scene.nodeBounds[index])
+    })
+    snapshot.edges.forEach((edge, index) => {
+      if (edge.style.visible && edge.style.opacity > 0)
+        boxes.push(scene.edgeBounds[index])
+    })
+    let labelEnvelope = 0
+    for (const label of resolveRenderLabelLayouts(
+      snapshot,
+      (text, label) => {
+        context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+        context.textAlign = 'center'
+        context.textBaseline = 'alphabetic'
+        context.direction = label.style.direction ?? 'ltr'
+        return context.measureText(text)
+      },
+      { ...this.labelOptions, mode: 'all' },
+      geometries
+    ).labels) {
+      const halfWidth = label.textLayout.width / 2,
+        height = label.textLayout.height
+      boxes.push({
+        minX: label.screenPoint.x - halfWidth,
+        maxX: label.screenPoint.x + halfWidth,
+        minY: label.screenPoint.y - height / 2,
+        maxY: label.screenPoint.y + height / 2
+      })
+      labelEnvelope = Math.max(labelEnvelope, halfWidth * 2, height)
+    }
+    if (boxes.length === 0) return null
+    const extra =
+      this.labelOptions.mode === 'placement'
+        ? labelEnvelope * 1.5 +
+          (this.labelOptions.placementGap ?? 4) +
+          this.labelOptions.collisionPadding * 2
+        : 0
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity
+    for (const box of boxes) {
+      minX = Math.min(minX, box.minX - extra)
+      minY = Math.min(minY, box.minY - extra)
+      maxX = Math.max(maxX, box.maxX + extra)
+      maxY = Math.max(maxY, box.maxY + extra)
+    }
+    if (![minX, minY, maxX, maxY].every(Number.isFinite))
+      throw new Error('Bitmap export geometry has non-finite bounds.')
+    return { minX, minY, maxX, maxY }
   }
 
   pick(
@@ -370,6 +732,10 @@ export class CanvasGraphRenderer<
         : screenToWorld(snapshot.viewport, point)
 
     if (snapshot !== undefined) {
+      if (this.labelOptions.pickable) {
+        const label = this.pickLabel(point, snapshot)
+        if (label) return label
+      }
       const scene = this.spatialScene(snapshot)
       const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
       const visuals = this.visuals.prepare(snapshot, geometries)
@@ -441,6 +807,49 @@ export class CanvasGraphRenderer<
       screenPoint: point,
       worldPoint
     }
+  }
+
+  /** Explicit label inspection; ordinary pick remains opt-in via labels.pickable. */
+  pickLabel(
+    point: ScreenPoint,
+    snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
+      .lastSnapshot ?? undefined
+  ): LabelPickResult<NodeData, EdgeData> | null {
+    this.assertActive()
+    if (!snapshot || !this.context) return null
+    if (
+      !Number.isFinite(point.x) ||
+      !Number.isFinite(point.y) ||
+      point.x < 0 ||
+      point.y < 0 ||
+      point.x > snapshot.viewport.width ||
+      point.y > snapshot.viewport.height
+    )
+      return null
+    let labels =
+      this.resolvedLabels?.snapshot === snapshot
+        ? this.resolvedLabels.labels
+        : undefined
+    if (!labels) {
+      const context = this.context
+      context.save()
+      try {
+        labels = resolveRenderLabelLayouts(
+          snapshot,
+          (text, label) => {
+            context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+            context.textAlign = 'center'
+            context.textBaseline = 'alphabetic'
+            context.direction = label.style.direction ?? 'ltr'
+            return context.measureText(text)
+          },
+          this.labelOptions
+        ).labels
+      } finally {
+        context.restore()
+      }
+    }
+    return pickRenderLabel(point, snapshot, labels)
   }
 
   private spatialScene(
@@ -579,7 +988,7 @@ export class CanvasGraphRenderer<
 
   private drawLabel(
     context: CanvasRenderingContext2D,
-    label: PositionedLabel,
+    label: PositionedRenderLabel,
     backgroundColor: string
   ): void {
     if (!label.style.visible || label.text.length === 0) {
@@ -590,15 +999,48 @@ export class CanvasGraphRenderer<
     context.fillStyle = label.style.fill
     context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
     context.textAlign = 'center'
-    context.textBaseline =
-      label.ownerType === 'node' && label.layoutCenter === undefined
-        ? 'top'
-        : 'middle'
+    context.textBaseline = 'alphabetic'
+    context.direction = label.textLayout.direction
+    if (label.style.backgroundFill !== undefined) {
+      context.fillStyle = label.style.backgroundFill
+      context.fillRect(
+        label.screenPoint.x - label.textLayout.width / 2,
+        label.screenPoint.y - label.textLayout.height / 2,
+        label.textLayout.width,
+        label.textLayout.height
+      )
+      context.fillStyle = label.style.fill
+    }
     context.strokeStyle = backgroundColor
     context.lineWidth = 3
     context.lineJoin = 'round'
-    context.strokeText(label.text, label.screenPoint.x, label.screenPoint.y)
-    context.fillText(label.text, label.screenPoint.x, label.screenPoint.y)
+    // Preserve existing Canvas em-box anchors for unformatted single lines.
+    if (
+      !label.textLayout.truncated &&
+      label.textLayout.lines.length === 1 &&
+      label.style.maxWidth === undefined &&
+      label.style.maxLines === undefined &&
+      label.style.lineHeight === undefined &&
+      label.style.backgroundFill === undefined &&
+      label.style.backgroundPadding === undefined
+    ) {
+      const belowNode =
+        label.ownerType === 'node' && label.layoutCenter === undefined
+      context.textBaseline = belowNode ? 'top' : 'middle'
+      const y =
+        label.screenPoint.y -
+        (belowNode ? label.textLayout.nodeAnchorOffset : 0)
+      context.strokeText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      context.fillText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      context.restore()
+      return
+    }
+    for (const line of label.textLayout.lines) {
+      const x = label.screenPoint.x + line.x
+      const y = label.screenPoint.y + line.baseline
+      context.strokeText(line.text, x, y)
+      context.fillText(line.text, x, y)
+    }
     context.restore()
   }
 
@@ -671,6 +1113,7 @@ export interface CanvasGraphRendererOptions<
 }
 
 export interface AutomaticLabelOptions extends LabelPlacementOptions {
+  readonly pickable?: boolean
   readonly mode?: 'all' | 'automatic' | 'placement'
   readonly minZoom?: number
   readonly edgeMinZoom?: number
@@ -679,6 +1122,7 @@ export interface AutomaticLabelOptions extends LabelPlacementOptions {
 }
 
 interface ResolvedAutomaticLabelOptions extends LabelPlacementOptions {
+  readonly pickable?: boolean
   readonly mode: 'all' | 'automatic' | 'placement'
   readonly minZoom: number
   readonly edgeMinZoom: number
@@ -815,143 +1259,15 @@ function findPickedNode<NodeData>(
     distance: pickedDistance
   }
 }
-
-interface PositionedLabel extends RenderLabel {
-  readonly screenPoint: ScreenPoint
-}
-
-interface LabelBounds {
-  readonly left: number
-  readonly right: number
-  readonly top: number
-  readonly bottom: number
-}
-
 export function resolveVisibleLabelIds<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   options: AutomaticLabelOptions = {}
 ): readonly (string | number)[] {
-  if (options.mode === 'placement')
-    return placeLabelsWithGeometry(
-      snapshot,
-      resolveEdgeGeometries(snapshot),
-      (label) => ({
-        width:
-          Math.max(label.style.fontSize, estimateTextWidth(label.text, label)) +
-          3,
-        height: label.style.fontSize * 2 + 3
-      }),
-      options
-    )
-      .placements.filter((item) => item.status === 'placed')
-      .map((item) => item.id)
-
-  return visibleLabels(
+  return resolveRenderLabelLayouts(
     snapshot,
-    resolveEdgeGeometries(snapshot),
-    resolveLabelOptions(options)
-  ).map((label) => label.id)
-}
-
-function visibleLabels<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>,
-  geometries: ReadonlyMap<string, EdgePathGeometry>,
-  options: ResolvedAutomaticLabelOptions,
-  measureText: LabelTextMeasurer = estimateTextWidth
-): readonly PositionedLabel[] {
-  const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
-  const candidates = snapshot.labels
-    .filter((label) => displayDetailAllowsLabel(snapshot, label))
-    .filter((label) => label.style.visible && label.text.length > 0)
-    .filter((label) => options.showEdgeLabels || label.ownerType !== 'edge')
-    .map((label) => ({
-      ...label,
-      screenPoint:
-        label.layoutCenter !== undefined
-          ? worldToScreen(snapshot.viewport, label.layoutCenter)
-          : label.ownerType === 'edge'
-            ? (geometries.get(label.ownerKey)?.label ??
-              worldToScreen(snapshot.viewport, label.position))
-            : nodeLabelPoint(
-                nodes.get(label.ownerKey),
-                snapshot.viewport.zoom,
-                worldToScreen(snapshot.viewport, label.position),
-                label.style.fontSize
-              ),
-      priority: labelPriority(label, snapshot.interaction)
-    }))
-
-  if (options.mode === 'all') return candidates
-
-  const accepted: Array<PositionedLabel & { priority: number }> = []
-  const occupied: LabelBounds[] = []
-  candidates.sort((a, b) => b.priority - a.priority)
-  for (const label of candidates) {
-    const emphasized = label.priority > 0
-    const threshold =
-      label.ownerType === 'edge' ? options.edgeMinZoom : options.minZoom
-    if (!emphasized && snapshot.viewport.zoom < threshold) continue
-    const bounds = labelBounds(
-      label,
-      options.collisionPadding,
-      measureText(label.text, label)
-    )
-    if (!emphasized && occupied.some((other) => overlaps(bounds, other)))
-      continue
-    accepted.push(label)
-    occupied.push(bounds)
-  }
-  return accepted
-}
-
-function nodeLabelPoint(
-  node: RenderNode | undefined,
-  zoom: number,
-  point: ScreenPoint,
-  fontSize: number
-): ScreenPoint {
-  return {
-    x: point.x,
-    y:
-      point.y +
-      (node === undefined ? 0 : nodeExtent(node).y) * zoom +
-      Math.max(4, fontSize * 0.25)
-  }
-}
-
-type LabelTextMeasurer = (text: string, label: RenderLabel) => number
-
-function labelBounds(
-  label: PositionedLabel,
-  padding: number,
-  measuredWidth: number
-): LabelBounds {
-  const width = Math.max(label.style.fontSize, measuredWidth)
-  const top =
-    label.ownerType === 'node' && label.layoutCenter === undefined
-      ? label.screenPoint.y
-      : label.screenPoint.y - label.style.fontSize / 2
-  return {
-    left: label.screenPoint.x - width / 2 - padding,
-    right: label.screenPoint.x + width / 2 + padding,
-    top: top - padding,
-    bottom: top + label.style.fontSize + padding
-  }
-}
-
-function estimateTextWidth(text: string, label: RenderLabel): number {
-  const units = Array.from(text).reduce(
-    (total, character) =>
-      total + ((character.codePointAt(0) ?? 0) <= 0xff ? 0.65 : 1),
-    0
-  )
-  return units * label.style.fontSize
-}
-
-function overlaps(a: LabelBounds, b: LabelBounds): boolean {
-  return (
-    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
-  )
+    estimateLabelTextMetrics,
+    options
+  ).labels.map((label) => label.id)
 }
 
 function resolveLabelOptions(

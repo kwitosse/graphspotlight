@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  resolveImageExportOptions,
+  selectImageExportSnapshot
+} from '../packages/renderer/src/image-export.js'
 
 import {
   CanvasGraphRenderer,
@@ -9,6 +13,7 @@ import {
   exportGraphImage,
   resolveEdgeGeometries,
   resolveVisibleLabelIds,
+  resolveRenderLabelLayouts,
   resolveDisplayDetail,
   type GraphRenderer,
   type RenderSnapshot
@@ -32,6 +37,8 @@ type CanvasCommand =
   | { type: 'transform'; values: number[] }
 
 class FakeCanvasContext {
+  rect(): void {}
+  clip(): void {}
   readonly commands: CanvasCommand[] = []
   fillStyle = ''
   font = ''
@@ -153,6 +160,7 @@ class FakeCanvas {
 }
 
 class FakeDocument {
+  private created = false
   constructor(private readonly canvas: FakeCanvas) {}
 
   createElement(tagName: string): FakeCanvas {
@@ -160,6 +168,8 @@ class FakeDocument {
       throw new Error(`Unexpected element: ${tagName}`)
     }
 
+    if (this.created) return new FakeCanvas(new FakeCanvasContext())
+    this.created = true
     return this.canvas
   }
 }
@@ -192,6 +202,309 @@ afterEach(() => {
 })
 
 describe('CanvasGraphRenderer', () => {
+  it('induces visible edges for node selection and only endpoints for explicit edge selection', () => {
+    const base = createSnapshot(),
+      a = base.nodes[0],
+      edge = base.edges[0]
+    const snapshot = {
+      ...base,
+      nodes: [a, { ...a, id: 'b', key: 'b' }, { ...a, id: 'c', key: 'c' }],
+      edges: [
+        edge,
+        { ...edge, id: 'parallel', key: 'parallel' },
+        {
+          ...edge,
+          id: 'hidden',
+          key: 'hidden',
+          style: { ...edge.style, visible: false }
+        }
+      ]
+    }
+    const select = (nodeIds: string[], edgeIds: string[]) =>
+      selectImageExportSnapshot(
+        snapshot,
+        resolveImageExportOptions({ scope: 'selection', nodeIds, edgeIds }, 1)
+      )
+    const nodeSelection = select(['a', 'b'], [])
+    expect(nodeSelection.edges.map((edge) => edge.id)).toEqual([
+      'ab',
+      'parallel'
+    ])
+    const edgeSelection = select([], ['ab'])
+    expect(edgeSelection.nodes.map((node) => node.id)).toEqual(['a', 'b'])
+    expect(edgeSelection.edges.map((edge) => edge.id)).toEqual(['ab'])
+    expect(snapshot.nodes).toHaveLength(3)
+    expect(snapshot.edges).toHaveLength(3)
+  })
+  it('reports only painted asset fallbacks and rejects strict exports before encoding', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const canvas = new FakeCanvas(new FakeCanvasContext())
+    renderer.setVisuals({
+      node: () => ({
+        bounds: () => ({ minX: -5, minY: -5, maxX: 5, maxY: 5 }),
+        draw: () => {},
+        hitTest: () => true,
+        exportStatus: () => ({
+          status: 'fallback',
+          reason: 'loading',
+          assetUrl: 'safe.png'
+        })
+      })
+    })
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    const snapshot = createSnapshot()
+    renderer.render(snapshot)
+    expect(
+      renderer.exportImage({ scope: 'selection', nodeIds: ['a'], edgeIds: [] })
+        .assetFallbacks
+    ).toEqual([
+      {
+        ownerType: 'node',
+        ownerId: 'a',
+        reason: 'loading',
+        assetUrl: 'safe.png'
+      }
+    ])
+    expect(() =>
+      renderer.exportImage({ scope: 'graph', assets: 'error' })
+    ).toThrow('unavailable managed visual assets')
+    renderer.render({
+      ...snapshot,
+      nodes: snapshot.nodes.map((node) => ({
+        ...node,
+        position: { x: 500, y: 500 }
+      }))
+    })
+    expect(renderer.exportImage().assetFallbacks).toBeUndefined()
+    expect(
+      renderer.exportImage({ scope: 'graph' }).assetFallbacks
+    ).toHaveLength(1)
+    expect(() =>
+      renderer.exportImage({ scope: 'graph', assets: 'error' })
+    ).toThrow('unavailable managed visual assets')
+  })
+
+  it('rejects hidden explicit selection and exports an empty graph as a bounded blank image', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    const snapshot = createSnapshot()
+    renderer.render({
+      ...snapshot,
+      nodes: snapshot.nodes.map((node) => ({
+        ...node,
+        style: { ...node.style, visible: false }
+      }))
+    })
+    expect(() =>
+      renderer.exportImage({ scope: 'selection', nodeIds: ['a'] })
+    ).toThrow('visible snapshot')
+    renderer.render({ ...snapshot, nodes: [], edges: [], labels: [] })
+    expect(renderer.exportImage({ scope: 'graph', padding: 4 })).toMatchObject({
+      width: 9,
+      height: 9,
+      empty: true
+    })
+  })
+  it('repaints bounded graph and selection exports without touching live geometry or bitmap', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const snapshot = createSnapshot()
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    renderer.resize({ width: 300, height: 200 })
+    renderer.render(snapshot)
+    const commands = [...context.commands]
+    const pick = renderer.pick({ x: 150, y: 100 })
+    const image = renderer.exportImage({
+      scope: 'graph',
+      pixelRatio: 3,
+      padding: 12,
+      layers: 'none'
+    })
+    expect(image.width).toBe(image.displayWidth * 3)
+    expect(image.height).toBe(image.displayHeight * 3)
+    expect(image.displayWidth).toBeLessThan(300)
+    expect(context.commands).toEqual(commands)
+    expect(canvas.dataUrlRequests).toEqual([])
+    expect(renderer.pick({ x: 150, y: 100 })).toEqual(pick)
+    expect(snapshot.viewport.center).toEqual({ x: 0, y: 0 })
+    expect(
+      renderer.exportImage({
+        scope: 'selection',
+        nodeIds: ['a'],
+        edgeIds: [],
+        padding: 0
+      }).scope
+    ).toBe('selection')
+    expect(() =>
+      renderer.exportImage({ scope: 'selection', nodeIds: ['missing'] })
+    ).toThrow('visible snapshot')
+    expect(() => renderer.exportImage({ scope: 'selection' })).toThrow(
+      'empty visible selection'
+    )
+    expect(() =>
+      renderer.exportImage({ scope: 'graph', pixelRatio: 8, maxDimension: 1 })
+    ).toThrow('allocation limits')
+    expect(() => renderer.exportImage({ maxDimension: 100000 })).toThrow(
+      'hard Canvas'
+    )
+    expect(() => renderer.exportImage({ maxPixels: 1000000000 })).toThrow(
+      'hard Canvas'
+    )
+    expect(() => renderer.exportImage({ pixelRatio: Infinity })).toThrow(
+      'pixel ratio'
+    )
+  })
+
+  it('keeps live label placement and picking caches across detached PNG and SVG exports', () => {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer({
+      labels: { mode: 'placement', pickable: true }
+    })
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    renderer.render(createSnapshot())
+    const report = renderer.getLabelPlacements()!
+    const placed = report.placements.find((label) => label.status === 'placed')!
+    expect(placed).toBeDefined()
+    const point = placed.screenCenter!
+    const before = renderer.pickLabel(point)
+    expect(before?.label.id).toBe(placed.id)
+    const measure = vi.spyOn(context, 'measureText')
+    renderer.exportImage({ scope: 'graph', pixelRatio: 2, padding: 4 })
+    renderer.exportSvg({
+      scope: 'selection',
+      nodeIds: ['a'],
+      edgeIds: [],
+      padding: 4
+    })
+    const calls = measure.mock.calls.length
+    expect(renderer.getLabelPlacements()).toBe(report)
+    expect(renderer.pickLabel(point)).toEqual(before)
+    expect(measure).toHaveBeenCalledTimes(calls)
+  })
+
+  it.each([
+    { x: 5, y: 5 },
+    { x: 100, y: 50 }
+  ])(
+    'exports measured bodies with bounded decorations at $x by $y',
+    ({ x, y }) => {
+      const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+      renderer.setVisuals({
+        node: () => ({
+          bounds: () => ({
+            minX: -x,
+            minY: -y,
+            maxX: x,
+            maxY: y
+          }),
+          draw() {},
+          hitTest: () => false
+        })
+      })
+      renderer.mount(
+        new FakeContainer(
+          new FakeCanvas(new FakeCanvasContext())
+        ) as unknown as HTMLElement
+      )
+      const base = createSnapshot()
+      renderer.render(
+        freezeRenderSnapshot({
+          ...base,
+          nodes: [
+            {
+              ...base.nodes[0],
+              boundary: 'rectangle',
+              size: { width: 200, height: 100 }
+            }
+          ],
+          edges: [],
+          labels: []
+        })
+      )
+      const image = renderer.exportImage({ scope: 'graph', padding: 0 })
+      expect(image.displayWidth).toBeGreaterThanOrEqual(400)
+      expect(image.displayHeight).toBeGreaterThanOrEqual(200)
+      const svg = renderer.exportSvg({
+        scope: 'graph',
+        padding: 0,
+        unsupportedVisuals: 'omit'
+      })
+      expect(svg.width).toBe(image.displayWidth)
+      expect(svg.height).toBe(image.displayHeight)
+      expect(svg.omittedVisuals).toEqual([{ ownerType: 'node', ownerId: 'a' }])
+    }
+  )
+
+  it('reuses mounted Canvas layers without lifecycle changes and reports crop limits', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const mount = vi.fn(),
+      draw = vi.fn()
+    renderer.addLayer({ id: 'paint', type: 'canvas', mount, draw })
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.render(createSnapshot())
+    expect(mount).toHaveBeenCalledTimes(1)
+    const image = renderer.exportImage({ scope: 'graph' })
+    expect(image.includedLayerIds).toEqual(['paint'])
+    expect(image.unboundedLayerIds).toEqual(['paint'])
+    expect(mount).toHaveBeenCalledTimes(1)
+    expect(draw).toHaveBeenCalledTimes(2)
+    renderer.exportImage({ scope: 'graph', layers: 'none' })
+    expect(draw).toHaveBeenCalledTimes(2)
+    expect(() => renderer.exportImage({ layers: ['unknown'] })).toThrow('layer')
+  })
+
+  it('keeps label picking opt-in and rejects stale source/view/font rectangles', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const container = new FakeContainer(canvas)
+    const renderer = new CanvasGraphRenderer({ labels: { pickable: true } })
+    const base = createSnapshot()
+    const snapshot = {
+      ...base,
+      labels: [
+        { ...base.labels[0], id: 'detail', screenOffset: { x: 100, y: 0 } }
+      ]
+    }
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.render(snapshot)
+    const layout = resolveRenderLabelLayouts(snapshot, (text) => ({
+      width: Array.from(text).length * 10
+    })).labels[0]
+    expect(renderer.pick(layout.screenPoint)).toMatchObject({
+      type: 'node',
+      nodeId: base.nodes[0].id,
+      label: { id: 'detail' }
+    })
+    expect(renderer.pickLabel(layout.screenPoint)?.label.text).toBe(
+      base.labels[0].text
+    )
+    expect(
+      renderer.pick(layout.screenPoint, { ...snapshot, labels: [] }).type
+    ).toBe('canvas')
+    const measure = vi.spyOn(context, 'measureText')
+    renderer.invalidateLabels()
+    expect(renderer.pickLabel(layout.screenPoint)?.label.id).toBe('detail')
+    expect(measure).toHaveBeenCalled()
+    renderer.unmount()
+    expect(renderer.pickLabel(layout.screenPoint)).toBeNull()
+    const ordinary = new CanvasGraphRenderer()
+    ordinary.mount(container as unknown as HTMLElement)
+    ordinary.render(snapshot)
+    expect(ordinary.pick(layout.screenPoint).type).toBe('canvas')
+    expect(ordinary.pickLabel(layout.screenPoint)?.label.id).toBe('detail')
+    ordinary.destroy()
+  })
   it('mounts one owned canvas, resizes its backing store, and tears down safely', () => {
     const context = new FakeCanvasContext()
     const canvas = new FakeCanvas(context)

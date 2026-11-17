@@ -18,6 +18,7 @@ import {
   type FitBoundsOptions,
   type InteractionRenderState,
   type PickResult,
+  type LabelHit,
   type ScreenPoint,
   type ViewportState
 } from '@graphora/renderer'
@@ -218,6 +219,7 @@ export type ContextMenuTrigger = 'pointer' | 'keyboard' | 'programmatic'
 export type TooltipTrigger = 'hover' | 'focus' | 'click' | 'programmatic'
 
 export interface ClickEventBase {
+  readonly label?: LabelHit
   readonly screenPoint: ScreenPoint
   readonly worldPoint: Point
   readonly viewport: ViewportState
@@ -533,6 +535,7 @@ export function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(
       type: 'node:clicked',
       nodeId: pick.nodeId,
       node: pick.node,
+      ...(pick.label === undefined ? {} : { label: pick.label }),
       screenPoint: pick.screenPoint,
       worldPoint: pick.worldPoint,
       viewport
@@ -544,6 +547,7 @@ export function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(
       type: 'edge:clicked',
       edgeId: pick.edgeId,
       edge: pick.edge,
+      ...(pick.label === undefined ? {} : { label: pick.label }),
       screenPoint: pick.screenPoint,
       worldPoint: pick.worldPoint,
       viewport
@@ -577,6 +581,7 @@ export function contextMenuEventFromPick<
       type: 'node:context-menu',
       nodeId: pick.nodeId,
       node: pick.node,
+      ...(pick.label === undefined ? {} : { label: pick.label }),
       screenPoint: pick.screenPoint,
       worldPoint: pick.worldPoint,
       viewport,
@@ -589,6 +594,7 @@ export function contextMenuEventFromPick<
       type: 'edge:context-menu',
       edgeId: pick.edgeId,
       edge: pick.edge,
+      ...(pick.label === undefined ? {} : { label: pick.label }),
       screenPoint: pick.screenPoint,
       worldPoint: pick.worldPoint,
       viewport,
@@ -637,7 +643,8 @@ export function tooltipEventFromPick<NodeData = unknown, EdgeData = unknown>(
       ...base,
       type: 'node:tooltip',
       nodeId: pick.nodeId,
-      node: pick.node
+      node: pick.node,
+      ...(pick.label === undefined ? {} : { label: pick.label })
     })
   }
 
@@ -646,7 +653,8 @@ export function tooltipEventFromPick<NodeData = unknown, EdgeData = unknown>(
       ...base,
       type: 'edge:tooltip',
       edgeId: pick.edgeId,
-      edge: pick.edge
+      edge: pick.edge,
+      ...(pick.label === undefined ? {} : { label: pick.label })
     })
   }
 
@@ -1053,8 +1061,16 @@ export interface HoverState {
 }
 
 export type HoverTarget =
-  | { readonly type: 'node'; readonly nodeId: GraphId }
-  | { readonly type: 'edge'; readonly edgeId: GraphId }
+  | {
+      readonly type: 'node'
+      readonly nodeId: GraphId
+      readonly label?: LabelHit
+    }
+  | {
+      readonly type: 'edge'
+      readonly edgeId: GraphId
+      readonly label?: LabelHit
+    }
   | null
 
 export interface HoverStateUpdate {
@@ -1092,14 +1108,16 @@ export function hoverTargetFromPick(
   if (pick?.type === 'node') {
     return {
       type: 'node',
-      nodeId: pick.nodeId
+      nodeId: pick.nodeId,
+      ...(pick.label === undefined ? {} : { label: pick.label })
     }
   }
 
   if (pick?.type === 'edge') {
     return {
       type: 'edge',
-      edgeId: pick.edgeId
+      edgeId: pick.edgeId,
+      ...(pick.label === undefined ? {} : { label: pick.label })
     }
   }
 
