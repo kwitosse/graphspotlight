@@ -42,6 +42,7 @@ import {
   type GraphEvent,
   type GraphEventTarget,
   type GraphId,
+  type NodePositionUpdate,
   type GraphMutationResult,
   type GraphSnapshot,
   type GraphStore,
@@ -124,6 +125,25 @@ import {
 } from './view.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 export { groupViewNodeId } from './grouped-view.js'
+export {
+  captureSavedView,
+  parseSavedView,
+  restoreSavedView,
+  createSavedViewHistory,
+  SavedViewRestoreError
+} from './saved-view.js'
+export type {
+  SavedViewJson,
+  SavedViewFilter,
+  SavedView,
+  SavedViewFilterCodec,
+  SavedViewOptions,
+  SavedViewRestorePhase,
+  SavedViewRestoreResult,
+  SavedViewHistoryOptions,
+  SavedViewRecordOptions,
+  SavedViewHistory
+} from './saved-view.js'
 export { createGroupBackgroundLayer } from './group-layer.js'
 export type {
   GraphViewGrouping,
@@ -574,6 +594,47 @@ export class GraphEngine<
       this.invalidateActiveLayoutsForViewChange()
     }
     this.finishViewRefresh('filters', result)
+    return result
+  }
+
+  getViewConfiguration() {
+    this.assertActive()
+    return this.viewRuntime.getConfiguration()
+  }
+
+  setViewConfiguration(
+    filters: readonly GraphViewFilter<NodeData, EdgeData>[],
+    grouping: GraphViewGrouping | undefined
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previous = currentViewIdentity(this.viewRuntime.getState())
+    const result = this.viewRuntime.setConfiguration(
+      this.store.snapshot(),
+      filters,
+      grouping
+    )
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(previous, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('filters', result)
+    return result
+  }
+
+  setSyntheticNodePositions(
+    updates: readonly NodePositionUpdate[]
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const result = this.viewRuntime.setSyntheticPositions(
+      this.store.snapshot(),
+      updates
+    )
+    if (result.ok) {
+      this.invalidateLayoutGeometry()
+      this.renderSnapshotCache = null
+      this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('source', result)
     return result
   }
 

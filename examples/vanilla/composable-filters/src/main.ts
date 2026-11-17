@@ -1,6 +1,7 @@
 import {
   createGraphEngine,
   createGroupBackgroundLayer,
+  createSavedViewHistory,
   type GraphViewFilter
 } from '@graphora/engine'
 import {
@@ -167,6 +168,61 @@ async function main(): Promise<void> {
     }
   ]
   engine.setViewGroups({ groups })
+  const filterById = new Map(
+    frontendFilters.map((filter) => [filter.id, filter])
+  )
+  const history = createSavedViewHistory(engine, {
+    maxEntries: 12,
+    maxBookmarks: 3,
+    layoutIds: ['worker-force'],
+    filterCodecIds: Object.fromEntries(
+      frontendFilters.map((filter) => [filter.id, 'demo-filter'])
+    ),
+    codecs: [
+      {
+        id: 'demo-filter',
+        encode: (filter) => ({ filterId: filter.id }),
+        decode: (config, descriptor) => {
+          if (
+            !config ||
+            typeof config !== 'object' ||
+            Array.isArray(config) ||
+            !('filterId' in config) ||
+            config.filterId !== descriptor.id
+          )
+            throw new Error('Unknown demo filter configuration.')
+          const filter = filterById.get(descriptor.id)
+          if (!filter) throw new Error('Unknown demo filter ID.')
+          return filter
+        }
+      }
+    ]
+  })
+  const savedEditor =
+    document.querySelector<HTMLTextAreaElement>('#saved-view-json')!
+  const savedStatus =
+    document.querySelector<HTMLOutputElement>('#saved-view-status')!
+  const back = document.querySelector<HTMLButtonElement>('#history-back')!
+  const forward = document.querySelector<HTMLButtonElement>('#history-forward')!
+  const refreshHistory = () => {
+    const state = history.getState()
+    back.disabled = !state.canBack
+    forward.disabled = !state.canForward
+    const frontend = engine
+      .getViewConfiguration()
+      .filters.some((filter) => filter.id === 'frontend-services')
+    activeButton.setAttribute('aria-pressed', String(!frontend))
+    frontendButton.setAttribute('aria-pressed', String(frontend))
+  }
+  const savedAction = (action: () => void) => {
+    try {
+      action()
+      engine.render()
+      refreshHistory()
+    } catch (error) {
+      savedStatus.value = `Saved view rejected: ${error instanceof Error ? error.message : String(error)}`
+    }
+  }
   renderer.addLayer(
     createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
   )
@@ -185,6 +241,8 @@ async function main(): Promise<void> {
         return
       }
       engine.render()
+      history.record()
+      refreshHistory()
       updateEvidence(title)
     })
     groupControls.append(button)
@@ -263,6 +321,76 @@ async function main(): Promise<void> {
   await engine.runLayout({ fitToView: { padding: 72 } })
   engine.render()
   updateEvidence('All active')
+  history.record({ layoutId: 'worker-force' })
+  refreshHistory()
+  savedStatus.value = 'Initial view recorded. Save JSON or create a bookmark.'
+  document
+    .querySelector<HTMLButtonElement>('#save-view')!
+    .addEventListener('click', () =>
+      savedAction(() => {
+        savedEditor.value = JSON.stringify(history.record(), null, 2)
+        savedStatus.value =
+          'Saved version 1 view JSON; source data was not included.'
+      })
+    )
+  document
+    .querySelector<HTMLButtonElement>('#restore-view')!
+    .addEventListener('click', () =>
+      savedAction(() => {
+        const result = history.restore(savedEditor.value)
+        updateEvidence('Restored saved view')
+        savedStatus.value = `Restored view; ${result.missingNodeIds.length} missing nodes, ${result.missingEdgeIds.length} missing edges. Layout choice: ${result.layoutId}; no relayout requested.`
+      })
+    )
+  back.addEventListener('click', () =>
+    savedAction(() => {
+      if (history.back()) {
+        updateEvidence('Back')
+        savedStatus.value = 'Restored previous exploration view.'
+      }
+    })
+  )
+  forward.addEventListener('click', () =>
+    savedAction(() => {
+      if (history.forward()) {
+        updateEvidence('Forward')
+        savedStatus.value = 'Restored next exploration view.'
+      }
+    })
+  )
+  document
+    .querySelector<HTMLButtonElement>('#bookmark-view')!
+    .addEventListener('click', () =>
+      savedAction(() => {
+        history.bookmark('investigation')
+        savedStatus.value = 'Bookmarked investigation view.'
+      })
+    )
+  document
+    .querySelector<HTMLButtonElement>('#recall-view')!
+    .addEventListener('click', () =>
+      savedAction(() => {
+        history.restoreBookmark('investigation')
+        updateEvidence('Bookmark')
+        savedStatus.value = 'Restored bookmarked investigation view.'
+      })
+    )
+  document
+    .querySelector<HTMLButtonElement>('#zoom-step')!
+    .addEventListener('click', () =>
+      savedAction(() => {
+        engine.setViewport({ zoom: engine.getViewport().zoom * 1.15 })
+        history.record({ gestureKey: 'zoom' })
+        savedStatus.value = `Zoom gesture: ${history.getState().entries.length} history entries.`
+      })
+    )
+  document
+    .querySelector<HTMLButtonElement>('#zoom-end')!
+    .addEventListener('click', () => {
+      history.endGesture()
+      savedStatus.value =
+        'Zoom gesture ended; next step starts a new history entry.'
+    })
   container.dataset.workerLayout = 'complete'
 
   activeButton.addEventListener('click', () => {
@@ -282,6 +410,8 @@ async function main(): Promise<void> {
     }
     const sourceIds = picked.provenance.sourceNodeKeys.join(', ')
     engine.setInteractionState({ selectedNodeIds: [picked.nodeId] })
+    history.record()
+    refreshHistory()
     engine.render()
     status.value = `Picked ${String(picked.nodeId)} from source ${sourceIds}`
     container.dataset.pickedNode = String(picked.nodeId)
@@ -314,6 +444,8 @@ async function main(): Promise<void> {
       String(filters === frontendFilters)
     )
     updateEvidence(label)
+    history.record()
+    refreshHistory()
   }
 
   function updateEvidence(label: string): void {

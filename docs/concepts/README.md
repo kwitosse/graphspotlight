@@ -13,6 +13,8 @@ Start here when learning how the current Graphora packages fit together.
   partial upsert while retaining exploration context.
 - `composable-views.md`: ordered node and edge filters, source/view identity,
   provenance, failure recovery, and the current synthetic-item boundary.
+- [Saved views and navigation](saved-views.md): versioned exploration snapshots,
+  registered filter codecs, missing-ID reports, bounded history and bookmarks.
 - `engine-lifecycle.md`: engine-first runtime flow, mounting, rendering,
   resizing, layout execution, and teardown.
 - `rendering-and-layouts.md`: Canvas renderer responsibilities, viewport model,

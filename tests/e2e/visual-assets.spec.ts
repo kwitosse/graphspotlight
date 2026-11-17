@@ -114,8 +114,12 @@ test('CORS-denied images use explicit error fallback without tainting bitmap exp
     await expect.poll(() => pixel(page)).toEqual([190, 18, 60, 255])
     expect(await exported(page)).toContain('data:image/png')
   } finally {
-    await new Promise<void>((resolve, reject) =>
+    await new Promise<void>((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()))
-    )
+      // HTTPS pages can be denied access to loopback before sending HTTP, while
+      // Chromium leaves a speculative connection open. Own and close that socket
+      // too, so cleanup cannot outlive an otherwise successful CORS assertion.
+      server.closeAllConnections()
+    })
   }
 })

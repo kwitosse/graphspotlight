@@ -271,6 +271,86 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     return result
   }
 
+  getConfiguration(): {
+    readonly filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+    readonly grouping: GraphViewGrouping | undefined
+    readonly syntheticPositions: readonly NodePositionUpdate[]
+  } {
+    this.assertActive()
+    return Object.freeze({
+      filters: Object.freeze([...this.filters]),
+      grouping: normalizeGrouping(this.grouping),
+      syntheticPositions: Object.freeze(
+        [...this.syntheticPositions].map(([id, position]) =>
+          Object.freeze({
+            id,
+            position: position === null ? null : Object.freeze({ ...position })
+          })
+        )
+      )
+    })
+  }
+
+  setConfiguration(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    filters: readonly GraphViewFilter<NodeData, EdgeData>[],
+    grouping: GraphViewGrouping | undefined
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (this.evaluating) return this.rejectReentrant(source.version)
+    const candidateFilters = validateFilters(filters),
+      candidateGrouping = normalizeGrouping(grouping)
+    const result = this.evaluate({
+      source,
+      filters: candidateFilters,
+      grouping: candidateGrouping,
+      configurationChanged: true,
+      markStaleOnFailure: false
+    })
+    if (result.ok) {
+      this.filters = candidateFilters
+      this.grouping = candidateGrouping
+    }
+    return result
+  }
+
+  setSyntheticPositions(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    updates: readonly NodePositionUpdate[]
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (this.evaluating) return this.rejectReentrant(source.version)
+    const configured = new Set(
+      this.grouping?.groups.map((group) => groupViewNodeId(group.id)) ?? []
+    )
+    const seen = new Set<string>()
+    for (const update of updates) {
+      const key = String(update.id)
+      if (
+        !configured.has(key) ||
+        seen.has(key) ||
+        (update.position !== null &&
+          (!Number.isFinite(update.position.x) ||
+            !Number.isFinite(update.position.y)))
+      )
+        throw new Error('Invalid configured synthetic node position.')
+      seen.add(key)
+    }
+    const previous = new Map(this.syntheticPositions)
+    this.applySyntheticPositions(updates)
+    const result = this.evaluate({
+      source,
+      filters: this.filters,
+      grouping: this.grouping,
+      configurationChanged: false,
+      markStaleOnFailure: false
+    })
+    if (!result.ok) this.syntheticPositions = previous
+    return result
+  }
+
   applySyntheticPositions(updates: readonly NodePositionUpdate[]): void {
     this.assertActive()
     for (const update of updates)

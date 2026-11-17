@@ -23,6 +23,34 @@
         </div>
         <output id="status" aria-live="polite">Starting Worker layout…</output>
       </div>
+      <details class="saved-views" aria-label="Saved views and navigation">
+        <summary>Saved views and navigation</summary>
+        <div class="actions">
+          <button id="save-view" type="button">Save view JSON</button>
+          <button id="restore-view" type="button">Restore view JSON</button>
+          <button id="history-back" type="button">Back</button>
+          <button id="history-forward" type="button">Forward</button>
+          <button id="bookmark-view" type="button">Bookmark view</button>
+          <button id="recall-view" type="button">Recall bookmark</button>
+          <button id="zoom-step" type="button">Zoom gesture step</button>
+          <button id="zoom-end" type="button">End zoom gesture</button>
+        </div>
+        <label
+          >Saved view JSON<textarea
+            id="saved-view-json"
+            rows="5"
+            spellcheck="false"
+          ></textarea>
+        </label>
+        <output id="saved-view-status" aria-live="polite"
+          >Waiting for initial layout.</output
+        >
+        <p>
+          Back/Forward restores exploration, not source-data edits. Repeated
+          zoom steps coalesce until End zoom gesture. Filter functions use
+          registered application codecs; only their IDs/configuration are saved.
+        </p>
+      </details>
       <div id="graph" aria-label="Filtered Graphora graph"></div>
     </main>
   </body>

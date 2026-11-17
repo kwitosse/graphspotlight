@@ -87,6 +87,10 @@ export default defineConfig({
         items: [
           { text: 'Graph data', link: '/concepts/graph-data.html' },
           {
+            text: 'Saved views and navigation',
+            link: '/concepts/saved-views.html'
+          },
+          {
             text: 'Engine lifecycle',
             link: '/concepts/engine-lifecycle.html'
           },
