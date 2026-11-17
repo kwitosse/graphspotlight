@@ -23,9 +23,18 @@ import type {
 } from './simulation.js'
 import type { LayoutInput } from './types.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
+import {
+  normalizeForceAccessors,
+  compileForceProfile,
+  validateForceProfile,
+  assertCurrent,
+  assertAccessorOptions,
+  validateAccessorCoordinates,
+  type CompiledForceProfile
+} from './force-accessors.js'
 
-export interface ForceSimulationOptions extends Omit<
-  ForceLayoutOptions,
+export interface ForceSimulationOptions<N = unknown, E = unknown> extends Omit<
+  ForceLayoutOptions<N, E>,
   'iterations'
 > {
   readonly alphaMin?: number
@@ -40,14 +49,30 @@ interface Node extends SimulationNodeDatum {
   readonly id: GraphId
   readonly key: InternalGraphId
   readonly radius: number
+  readonly layoutIndex: number
 }
 type Link = SimulationLinkDatum<Node>
 
 /** Manual ticks only: creating/rendering a source never installs an automatic timer. */
 export function createForceSimulation<N = unknown, E = unknown>(
-  options: ForceSimulationOptions = {}
+  options: ForceSimulationOptions<N, E> = {}
 ): SimulationSource<N, E> {
-  const base = createForceLayout(options).options
+  return createForceSimulationSource(options)
+}
+/** Internal Worker bridge; not exported from the package entry point. */
+export function createForceSimulationWithProfile(
+  options: ForceSimulationOptions,
+  profile: CompiledForceProfile
+): SimulationSource {
+  return createForceSimulationSource(options, profile)
+}
+function createForceSimulationSource<N, E>(
+  options: ForceSimulationOptions<N, E>,
+  suppliedProfile?: CompiledForceProfile
+): SimulationSource<N, E> {
+  const { accessors: provided, ...scalarOptions } = options
+  const captured = normalizeForceAccessors(provided)
+  const base = createForceLayout<N, E>(scalarOptions).options
   const alphaMin = options.alphaMin ?? 0.001
   const alphaDecay = options.alphaDecay ?? 1 - Math.pow(0.001, 1 / 300)
   const velocityDecay = options.velocityDecay ?? 0.4
@@ -59,16 +84,37 @@ export function createForceSimulation<N = unknown, E = unknown>(
     if (!Number.isFinite(value) || value <= 0 || value >= 1)
       throw new RangeError(`${name} must be between zero and one.`)
   const { maxNodes, maxEdges } = resolveForceSimulationBudgets(options)
+  const accessors =
+    captured === undefined
+      ? undefined
+      : normalizeForceAccessors({
+          ...captured,
+          maxNodes: Math.min(captured.maxNodes ?? maxNodes, maxNodes),
+          maxEdges: Math.min(captured.maxEdges ?? maxEdges, maxEdges)
+        })
+  if (accessors !== undefined || suppliedProfile !== undefined)
+    assertAccessorOptions(base)
   const measuredCollision = options.measuredCollision ?? false
   if (typeof measuredCollision !== 'boolean')
     throw new TypeError('measuredCollision must be a boolean.')
+  let initGeneration = 0
   return Object.freeze({
     name: 'force-simulation',
     createSession(input: LayoutInput<N, E>, context: SimulationContext) {
+      const generation = ++initGeneration
+      const current = (): boolean =>
+        generation === initGeneration && context.signal?.aborted !== true
       if (context.signal?.aborted)
         throw new Error('Simulation initialization aborted.')
       if (input.nodes.length > maxNodes || input.edges.length > maxEdges)
         throw new RangeError('Force simulation exceeds its node/edge budget.')
+      const profile =
+        suppliedProfile ??
+        (accessors === undefined
+          ? undefined
+          : compileForceProfile(input, accessors, current))
+      if (profile) validateForceProfile(input, profile)
+      assertCurrent(current)
       const measured =
         context.geometry === undefined
           ? undefined
@@ -82,13 +128,21 @@ export function createForceSimulation<N = unknown, E = unknown>(
         const point =
           node.position ?? fallbackPosition(index, input.nodes.length, base)
         const body = geometry.get(node.key)
-        const radius =
+        const requestedRadius =
+          profile?.values.nodeCollisionRadius?.[index] ?? base.collisionRadius
+        const bodyRadius =
           measuredCollision && body
             ? Math.hypot(
                 (body.size.width + body.padding.left + body.padding.right) / 2,
                 (body.size.height + body.padding.top + body.padding.bottom) / 2
               )
-            : base.collisionRadius
+            : undefined
+        const radius =
+          bodyRadius === undefined
+            ? requestedRadius
+            : profile
+              ? Math.max(bodyRadius, requestedRadius)
+              : bodyRadius
         finitePoint(point)
         if (!Number.isFinite(radius) || radius < 0 || radius > 1e9)
           throw new RangeError('Invalid simulation collision geometry.')
@@ -99,7 +153,8 @@ export function createForceSimulation<N = unknown, E = unknown>(
           y: point.y,
           vx: 0,
           vy: 0,
-          radius
+          radius,
+          layoutIndex: index
         }
       })
       const byKey = new Map(nodes.map((node) => [node.key, node]))
@@ -120,6 +175,7 @@ export function createForceSimulation<N = unknown, E = unknown>(
         return { source: edge.sourceKey, target: edge.targetKey }
       })
       // forceSimulation starts a timer; stop immediately before exposing any session.
+      assertCurrent(current)
       const solver = forceSimulation<Node, Link>(nodes).stop()
       let disposed = false,
         tick = 0,
@@ -174,13 +230,45 @@ export function createForceSimulation<N = unknown, E = unknown>(
           .velocityDecay(velocityDecay)
           .force(
             'link',
-            forceLink<Node, Link>(links)
-              .id((node) => node.key)
-              .distance(base.linkDistance)
+            (() => {
+              const force = forceLink<Node, Link>(links)
+                .id((node) => node.key)
+                .distance(
+                  profile?.values.linkDistance
+                    ? (_link, index) => profile.values.linkDistance![index]
+                    : base.linkDistance
+                )
+              if (profile?.values.linkStrength)
+                force.strength(
+                  (_link, index) => profile.values.linkStrength![index]
+                )
+              return force
+            })()
           )
-          .force('charge', forceManyBody<Node>().strength(base.chargeStrength))
-          .force('x', forceX<Node>(base.center.x).strength(base.centerStrength))
-          .force('y', forceY<Node>(base.center.y).strength(base.centerStrength))
+          .force(
+            'charge',
+            forceManyBody<Node>().strength(
+              profile?.values.nodeCharge
+                ? (node) => profile.values.nodeCharge![node.layoutIndex]
+                : base.chargeStrength
+            )
+          )
+          .force(
+            'x',
+            forceX<Node>(base.center.x).strength(
+              profile?.values.nodeCenterStrength
+                ? (node) => profile.values.nodeCenterStrength![node.layoutIndex]
+                : base.centerStrength
+            )
+          )
+          .force(
+            'y',
+            forceY<Node>(base.center.y).strength(
+              profile?.values.nodeCenterStrength
+                ? (node) => profile.values.nodeCenterStrength![node.layoutIndex]
+                : base.centerStrength
+            )
+          )
         if (nodes.some((node) => node.radius > 0))
           solver.force(
             'collision',
@@ -227,7 +315,13 @@ export function createForceSimulation<N = unknown, E = unknown>(
             applyPins(request.pins)
             if (request.alpha !== undefined)
               solver.alpha(Math.max(solver.alpha(), request.alpha))
-            solver.tick(request.ticks)
+            if (profile) {
+              for (let tick = 0; tick < request.ticks; tick++) {
+                solver.tick()
+                for (const node of nodes)
+                  validateAccessorCoordinates(node.x, node.y)
+              }
+            } else solver.tick(request.ticks)
             sequence = request.sequence
             tick += request.ticks
             return frame()
@@ -255,7 +349,7 @@ function budget(value: number, maximum: number): number {
 }
 /** Internal shared preflight, before allocating either solver nodes or Worker DTOs. */
 export function resolveForceSimulationBudgets(
-  options: ForceSimulationOptions
+  options: Pick<ForceSimulationOptions, 'maxNodes' | 'maxEdges'>
 ): { maxNodes: number; maxEdges: number } {
   return {
     maxNodes: budget(options.maxNodes ?? 5000, 20000),

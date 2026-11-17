@@ -2,16 +2,24 @@ import { createGraphEngine, type GraphSimulationHandle } from '@graphora/engine'
 import {
   createForceLayout,
   createForceSimulation,
-  createBrowserWorkerForceSimulation
+  createBrowserWorkerForceSimulation,
+  createBrowserWorkerForceLayout,
+  type GraphLayout
 } from '@graphora/layouts'
 import { attachGraphInput } from '@graphora/interactions'
 import {
   CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   worldToScreen,
   exportGraphImage
 } from '@graphora/renderer'
+import {
+  createServiceForceGraph,
+  createServiceForceAccessors,
+  SERVICE_FORCE_DEFAULT_GOLDEN,
+  type ServiceForceNode,
+  type ServiceForceEdge
+} from '../../../shared/force-accessor-fixture.js'
 
 import './style.css'
 
@@ -25,59 +33,46 @@ const container = required<HTMLDivElement>('#graph')
 void main()
 
 async function main(): Promise<void> {
-  const services = [
-    'Gateway',
-    'Auth',
-    'Billing',
-    'Search',
-    'Orders',
-    'Inventory',
-    'Email'
-  ]
-  const graph = {
-    nodes: services.map((label, index) => ({
-      id: label.toLowerCase(),
-      label,
-      attributes: {
-        [GRAPHORA_STYLE_ATTRIBUTE]: {
-          fill: index === 0 ? '#0f766e' : '#2563eb',
-          radius: index === 0 ? 26 : 18
-        }
-      }
-    })),
-    edges: [
-      ['gateway', 'auth'],
-      ['gateway', 'orders'],
-      ['gateway', 'search'],
-      ['orders', 'billing'],
-      ['orders', 'inventory'],
-      ['billing', 'email'],
-      ['inventory', 'email'],
-      ['search', 'inventory']
-    ].map(([source, target], index) => ({
-      id: `${source}-${target}`,
-      source,
-      target,
-      attributes: {
-        [GRAPHORA_STYLE_ATTRIBUTE]: {
-          stroke: index % 2 === 0 ? '#64748b' : '#94a3b8',
-          strokeWidth: 1.8
-        }
-      }
-    }))
+  const graph = createServiceForceGraph()
+  const forceOptions = {
+    iterations: 120,
+    linkDistance: 96,
+    chargeStrength: -260,
+    collisionRadius: 30,
+    seed: 4
+  }
+  let weighted = false
+  let activeLayout: GraphLayout<ServiceForceNode, ServiceForceEdge> =
+    createForceLayout(forceOptions)
+  let disposeLayout = (): void => {}
+  const layout: GraphLayout<ServiceForceNode, ServiceForceEdge> = {
+    name: 'force-example',
+    get capabilities() {
+      return activeLayout.capabilities
+    },
+    run(snapshot, context) {
+      // An explicit weighted run restarts from the same seeded input, preserving
+      // the visible graph until its result is applied by the engine.
+      const input = weighted
+        ? {
+            ...snapshot,
+            bounds: null,
+            nodes: snapshot.nodes.map((node) => ({
+              ...node,
+              position: null,
+              needsLayout: true
+            }))
+          }
+        : snapshot
+      return activeLayout.run(input, context)
+    }
   }
 
-  const renderer = new CanvasGraphRenderer()
-  const engine = createGraphEngine({
+  const renderer = new CanvasGraphRenderer<ServiceForceNode, ServiceForceEdge>()
+  const engine = createGraphEngine<ServiceForceNode, ServiceForceEdge>({
     graph,
     renderer,
-    layout: createForceLayout({
-      iterations: 120,
-      linkDistance: 96,
-      chargeStrength: -260,
-      collisionRadius: 30,
-      seed: 4
-    }),
+    layout,
     viewport: createViewport({
       width: container.clientWidth,
       height: container.clientHeight
@@ -89,11 +84,18 @@ async function main(): Promise<void> {
     }
   })
 
+  const initialSnapshot = engine.viewSnapshot()
   engine.mount(container)
   await engine.runLayout({ fitToView: { padding: 64 } })
   const surface = container
   let simulation: GraphSimulationHandle | null = null
+  let closing = false,
+    layoutGeneration = 0,
+    comparisonGeneration = 0
+  let defaultProbe: ReturnType<typeof createBrowserWorkerForceLayout> | null =
+    null
   const status = required<HTMLOutputElement>('#simulation-status')
+  const layoutStatus = required<HTMLOutputElement>('#force-status')
   const detach = attachGraphInput(surface, engine, renderer, {
     onDragStart(event) {
       surface.dataset.dragged = String(event.nodeId)
@@ -108,6 +110,7 @@ async function main(): Promise<void> {
     }
   })
   const updateCoordinates = (): void => {
+    if (closing) return
     const nodes = engine.viewSnapshot().nodes.map((node) => {
       const canonical = node.position!
       // Export/pick use the most recently rendered preview. Find the live center
@@ -115,18 +118,31 @@ async function main(): Promise<void> {
       return {
         id: node.id,
         canonical,
-        screen: worldToScreen(engine.getViewport(), canonical)
+        screen: worldToScreen(engine.getViewport(), canonical),
+        radius: node.data?.radius ?? 16,
+        community: node.data?.community,
+        fill: node.id === 'gateway' ? '#0f766e' : '#2563eb'
       }
     })
     surface.dataset.canonical = JSON.stringify(nodes)
     surface.dataset.sourceVersion = String(engine.snapshot().version)
+    surface.dataset.forceEdges = JSON.stringify(
+      engine.viewSnapshot().edges.map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        strength: edge.data?.strength
+      }))
+    )
   }
   engine.onLifecycle('simulation:progress', (event) => {
+    if (closing) return
     status.value = `${simulation?.getStatus() ?? 'running'}: tick ${event.progress.tick}, alpha ${event.progress.alpha.toFixed(3)}`
     surface.dataset.simulationTick = String(event.progress.tick)
     updateCoordinates()
   })
   engine.onLifecycle('simulation:terminal', (event) => {
+    if (closing) return
     status.value = `${event.result.status}: ${event.result.reason}, committed ${event.result.committed}`
     surface.dataset.simulation = event.result.status
     surface.dataset.committed = String(event.result.committed)
@@ -134,7 +150,7 @@ async function main(): Promise<void> {
   })
   const listen = (id: string, callback: () => void): void =>
     required<HTMLButtonElement>(`#${id}`).addEventListener('click', callback)
-  const start = (worker: boolean): void => {
+  const start = (worker: boolean, weightedSimulation = false): void => {
     surface.dataset.simulationTick = '0'
     engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 4 }))
     simulation = engine.startSimulation(
@@ -143,13 +159,19 @@ async function main(): Promise<void> {
             measuredCollision: true,
             linkDistance: 150,
             chargeStrength: -350,
-            seed: 4
+            seed: 4,
+            ...(weightedSimulation
+              ? { accessors: createServiceForceAccessors() }
+              : {})
           })
         : createForceSimulation({
             measuredCollision: true,
             linkDistance: 150,
             chargeStrength: -350,
-            seed: 4
+            seed: 4,
+            ...(weightedSimulation
+              ? { accessors: createServiceForceAccessors() }
+              : {})
           }),
       { fixedNodeIds: ['gateway'] }
     )
@@ -158,6 +180,99 @@ async function main(): Promise<void> {
   }
   listen('simulate', () => start(false))
   listen('simulate-worker', () => start(true))
+  listen('simulate-weighted', () => start(false, true))
+  listen('simulate-weighted-worker', () => start(true, true))
+  const runWeighted = async (worker: boolean): Promise<void> => {
+    const generation = ++layoutGeneration
+    disposeLayout()
+    weighted = true
+    const options = {
+      ...forceOptions,
+      accessors: createServiceForceAccessors()
+    }
+    if (worker) {
+      const backend = createBrowserWorkerForceLayout(options)
+      activeLayout = backend
+      disposeLayout = () => backend.dispose()
+    } else {
+      activeLayout = createForceLayout(options)
+      disposeLayout = () => {}
+    }
+    surface.dataset.forceJob = 'running'
+    try {
+      await engine.runLayout({ fitToView: { padding: 64 } })
+      if (closing || generation !== layoutGeneration) return
+      updateCoordinates()
+      engine.render()
+      surface.dataset.forceJob = 'complete'
+      surface.dataset.forceBackend = worker ? 'worker' : 'cpu'
+      layoutStatus.value = `Weighted links and degree-aware hubs · ${worker ? 'Worker' : 'CPU'} · same seeded input. Platform and commerce links use different distances and strengths.`
+    } catch (error) {
+      if (!closing && generation === layoutGeneration) {
+        surface.dataset.forceJob = 'error'
+        layoutStatus.value = String(error)
+      }
+    }
+  }
+  listen('weighted-cpu', () => {
+    void runWeighted(false)
+  })
+  listen('weighted-worker', () => {
+    void runWeighted(true)
+  })
+  listen('compare-defaults', () => {
+    const generation = ++comparisonGeneration
+    defaultProbe?.dispose()
+    const owned = createBrowserWorkerForceLayout()
+    defaultProbe = owned
+    surface.dataset.defaultParity = 'running'
+    void (async () => {
+      try {
+        const cpu = createForceLayout().run(initialSnapshot),
+          result = await owned.run(initialSnapshot)
+        if (closing || generation !== comparisonGeneration) return
+        if (
+          [cpu, result].some(
+            (output) =>
+              output.positions.length !== SERVICE_FORCE_DEFAULT_GOLDEN.length
+          )
+        )
+          throw new Error('Default result coverage changed.')
+        const errors = [cpu, result].flatMap((output) =>
+          output.positions.map((node, index) => {
+            const expected = SERVICE_FORCE_DEFAULT_GOLDEN[index]
+            if (
+              output.positions.length !== SERVICE_FORCE_DEFAULT_GOLDEN.length ||
+              node.id !== expected.id ||
+              node.key !== expected.id
+            )
+              throw new Error('Default result bindings changed.')
+            return Math.hypot(
+              node.position.x - expected.x,
+              node.position.y - expected.y
+            )
+          })
+        )
+        const maximumError = Math.max(...errors)
+        surface.dataset.defaultParity =
+          maximumError < 1e-8 ? 'verified' : 'mismatch'
+        surface.dataset.defaultMaxError = String(maximumError)
+        surface.dataset.defaultPositions = JSON.stringify(result.positions)
+        layoutStatus.value =
+          maximumError < 1e-8
+            ? 'CPU and Worker agree with the original default result. The visible graph has not changed.'
+            : 'Backend comparison differs; inspect the reported positions.'
+      } catch (error) {
+        if (!closing && generation === comparisonGeneration) {
+          surface.dataset.defaultParity = 'error'
+          layoutStatus.value = String(error)
+        }
+      } finally {
+        owned.dispose()
+        if (defaultProbe === owned) defaultProbe = null
+      }
+    })()
+  })
   listen('pause', () => {
     simulation?.pause()
     surface.dataset.simulation = simulation?.getStatus() ?? 'idle'
@@ -184,7 +299,12 @@ async function main(): Promise<void> {
   window.addEventListener(
     'pagehide',
     () => {
+      closing = true
+      layoutGeneration++
+      comparisonGeneration++
       detach()
+      defaultProbe?.dispose()
+      disposeLayout()
       engine.destroy()
     },
     { once: true }

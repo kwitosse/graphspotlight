@@ -1,8 +1,11 @@
 /// <reference lib="webworker" />
-import { createForceSimulation } from './force-simulation.js'
+import {
+  createForceSimulation,
+  createForceSimulationWithProfile
+} from './force-simulation.js'
 import type { SimulationSession } from './simulation.js'
 import type {
-  ForceSimulationWorkerRequest,
+  ForceSimulationWorkerWireRequest,
   ForceSimulationWorkerResponse
 } from './browser-simulation.js'
 
@@ -10,16 +13,20 @@ const scope = self as DedicatedWorkerGlobalScope
 let session: SimulationSession | null = null
 scope.addEventListener(
   'message',
-  (event: MessageEvent<ForceSimulationWorkerRequest>) => {
+  (event: MessageEvent<ForceSimulationWorkerWireRequest>) => {
     const message = event.data
     try {
       if (message.type === 'init') {
         if (session)
           throw new Error('Simulation Worker is already initialized.')
-        const created = createForceSimulation(message.options).createSession(
-          message.snapshot,
-          message.context
-        )
+        const created = (
+          message.forceProfile === undefined
+            ? createForceSimulation(message.options)
+            : createForceSimulationWithProfile(
+                message.options,
+                message.forceProfile
+              )
+        ).createSession(message.snapshot, message.context)
         if (created instanceof Promise)
           throw new Error(
             'Force simulation kernel must initialize synchronously.'

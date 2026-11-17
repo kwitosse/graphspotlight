@@ -54,6 +54,7 @@ const allowedFeatures = new Set([
   'expand-collapse',
   'fit-to-view',
   'force-layout',
+  'force-accessors',
   'graph-input',
   'json-roundtrip',
   'graph-ref',
@@ -81,7 +82,8 @@ const allowedFeatures = new Set([
   'theme',
   'viewport-export',
   'visibility-state',
-  'worker-layout'
+  'worker-layout',
+  'weighted-edges'
 ])
 
 const testDirectory = dirname(fileURLToPath(import.meta.url))

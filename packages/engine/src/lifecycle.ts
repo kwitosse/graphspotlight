@@ -36,6 +36,7 @@ export type GraphEngineRenderReason =
   | 'layout'
   | 'view'
   | 'manual'
+  | 'renderer-frame'
 
 export type GraphEngineRenderMode = 'scheduled' | 'immediate'
 

@@ -10,6 +10,8 @@ import {
 import type { GraphImageExportOptions } from '@graphora/renderer'
 
 import './style.css'
+import { attachAnnotationsDemo } from './annotations-demo.js'
+import { attachFlowDemo } from './flow-demo.js'
 
 function requiredElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -24,6 +26,7 @@ const status = requiredElement<HTMLOutputElement>('#export-status')
 void main()
 
 async function main(): Promise<void> {
+  let detachAnnotations: (() => void) | undefined
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({
     graph: {
@@ -134,17 +137,42 @@ async function main(): Promise<void> {
     }
   })
   renderer.invalidateVisuals()
+  const detachFlow = attachFlowDemo(
+    engine,
+    renderer,
+    requiredElement<HTMLButtonElement>('#edge-flow'),
+    requiredElement<HTMLElement>('#flow-panel')
+  )
   window.addEventListener(
     'pagehide',
     () => {
-      engine.destroy()
-      asset.dispose()
-      cache.dispose()
+      const errors: unknown[] = []
+      for (const cleanup of [
+        () => detachAnnotations?.(),
+        detachFlow,
+        () => engine.destroy(),
+        () => asset.dispose(),
+        () => cache.dispose()
+      ])
+        try {
+          cleanup()
+        } catch (error) {
+          errors.push(error)
+        }
+      if (errors.length)
+        throw new AggregateError(errors, 'Export example cleanup failed.')
     },
     { once: true }
   )
 
   container.dataset.ready = 'true'
+  document.querySelector('#open-annotations')!.addEventListener('click', () => {
+    detachAnnotations ??= attachAnnotationsDemo(
+      engine,
+      renderer,
+      requiredElement<HTMLElement>('#annotations')
+    )
+  })
   const edgeStyleButton = requiredElement<HTMLButtonElement>('#edge-style')
   const edgeStyleStatus =
     requiredElement<HTMLOutputElement>('#edge-style-status')

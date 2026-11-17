@@ -61,6 +61,8 @@ export type GraphSvgPrimitive = GraphSvgPaint &
         readonly text: string
         readonly fontSize?: number
         readonly fontFamily?: string
+        readonly textAnchor?: 'start' | 'middle' | 'end'
+        readonly direction?: 'ltr' | 'rtl'
       }
     | {
         readonly type: 'image'
@@ -231,6 +233,16 @@ export class SvgWriter {
           throw new TypeError('SVG text must be a bounded string.')
         attributes =
           attr('x', p.x) + attr('y', p.y) + attr('font-size', p.fontSize ?? 12)
+        if (p.textAnchor !== undefined) {
+          if (!['start', 'middle', 'end'].includes(p.textAnchor))
+            throw new TypeError('Invalid SVG text anchor.')
+          attributes += ` text-anchor="${p.textAnchor}"`
+        }
+        if (p.direction !== undefined) {
+          if (p.direction !== 'ltr' && p.direction !== 'rtl')
+            throw new TypeError('Invalid SVG text direction.')
+          attributes += ` direction="${p.direction}" unicode-bidi="plaintext"`
+        }
         if (p.fontFamily !== undefined) {
           if (typeof p.fontFamily !== 'string' || p.fontFamily.length > 512)
             throw new TypeError('Invalid SVG font family.')

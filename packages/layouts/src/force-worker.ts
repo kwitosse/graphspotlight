@@ -1,8 +1,8 @@
 /// <reference lib="webworker" />
 
-import { createForceLayout } from './force.js'
+import { createForceLayout, runWithCompiledForces } from './force.js'
 import type {
-  BrowserForceLayoutRequest,
+  BrowserForceLayoutWireRequest,
   BrowserForceLayoutResponse
 } from './browser-worker.js'
 
@@ -10,11 +10,18 @@ const workerScope = self as DedicatedWorkerGlobalScope
 
 workerScope.addEventListener(
   'message',
-  (event: MessageEvent<BrowserForceLayoutRequest>) => {
+  (event: MessageEvent<BrowserForceLayoutWireRequest>) => {
     const request = event.data
 
     try {
-      const result = createForceLayout(request.options).run(request.snapshot)
+      const result =
+        request.forceProfile === undefined
+          ? createForceLayout(request.options).run(request.snapshot)
+          : runWithCompiledForces(
+              request.snapshot,
+              createForceLayout(request.options).options,
+              request.forceProfile
+            )
       const response: BrowserForceLayoutResponse = {
         type: 'result',
         runId: request.runId,

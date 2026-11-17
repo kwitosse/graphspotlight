@@ -107,7 +107,13 @@ export default defineConfig({
             text: 'Continuous simulation',
             link: '/concepts/continuous-simulation.html'
           },
+          {
+            text: 'Structural force accessors',
+            link: '/concepts/structural-force-accessors.html'
+          },
           { text: 'Styling', link: '/concepts/styling.html' },
+          { text: 'Annotations', link: '/concepts/annotations.html' },
+          { text: 'Activity flow', link: '/concepts/edge-flow.html' },
           { text: 'Interactions', link: '/concepts/interactions.html' },
           {
             text: 'Accessibility and input',

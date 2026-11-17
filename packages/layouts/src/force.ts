@@ -19,8 +19,22 @@ import type {
   GraphLayout,
   LayoutInput,
   LayoutNodePosition,
-  LayoutResult
+  LayoutResult,
+  LayoutRunContext,
+  LayoutCapabilities
 } from './types.js'
+import {
+  normalizeForceAccessors,
+  compileForceProfile,
+  validateForceProfile,
+  validateAccessorPosition,
+  validateAccessorCoordinates,
+  assertAccessorIterations,
+  assertAccessorOptions,
+  assertCurrent,
+  type ForceAccessors,
+  type CompiledForceProfile
+} from './force-accessors.js'
 
 export const DEFAULT_FORCE_LAYOUT_ITERATIONS = 120
 export const DEFAULT_FORCE_LAYOUT_LINK_DISTANCE = 80
@@ -29,7 +43,7 @@ export const DEFAULT_FORCE_LAYOUT_CENTER_STRENGTH = 0.08
 export const DEFAULT_FORCE_LAYOUT_COLLISION_RADIUS = 0
 export const DEFAULT_FORCE_LAYOUT_SEED = 1
 
-export interface ForceLayoutOptions {
+export interface ForceLayoutBaseOptions {
   readonly iterations?: number
   readonly center?: Point
   readonly linkDistance?: number
@@ -37,6 +51,12 @@ export interface ForceLayoutOptions {
   readonly centerStrength?: number
   readonly collisionRadius?: number
   readonly seed?: number
+}
+export interface ForceLayoutOptions<
+  N = unknown,
+  E = unknown
+> extends ForceLayoutBaseOptions {
+  readonly accessors?: ForceAccessors<N, E>
 }
 
 export interface ResolvedForceLayoutOptions {
@@ -66,133 +86,205 @@ export class ForceLayout<
   readonly name = 'force'
 
   readonly options: ResolvedForceLayoutOptions
+  readonly capabilities?: LayoutCapabilities
+  private readonly accessors?: Readonly<ForceAccessors<NodeData, EdgeData>>
+  private runGeneration = 0
 
-  constructor(options: ForceLayoutOptions = {}) {
+  constructor(options: ForceLayoutOptions<NodeData, EdgeData> = {}) {
     this.options = normalizeForceLayoutOptions(options)
+    this.accessors = normalizeForceAccessors(options.accessors)
+    if (this.accessors) {
+      assertAccessorOptions(this.options)
+      this.capabilities = Object.freeze({ abortSignal: true })
+    }
   }
 
-  run(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult {
-    const graphNodes = snapshot.nodes
-
-    if (graphNodes.length === 0) {
-      return freezeLayoutResult([], null)
-    }
-
-    if (graphNodes.length === 1) {
-      const node = graphNodes[0]
-
-      return freezeLayoutResult(
-        [
-          {
-            id: node.id,
-            key: node.key,
-            position: clonePoint(this.options.center)
-          }
-        ],
-        boundsFromPoints([this.options.center])
-      )
-    }
-
-    const simulationNodes: ForceSimulationNode[] = graphNodes.map(
-      (node, index) => {
-        const position =
-          node.position !== null && isFinitePoint(node.position)
-            ? node.position
-            : fallbackPosition(index, graphNodes.length, this.options)
-
-        return {
-          id: node.id,
-          key: node.key,
-          layoutIndex: index,
-          x: position.x,
-          y: position.y,
-          vx: 0,
-          vy: 0
-        }
-      }
-    )
-    const nodeKeys = new Set(simulationNodes.map((node) => node.key))
-    const simulationLinks: ForceSimulationLink[] = snapshot.edges
-      .filter(
-        (edge) => nodeKeys.has(edge.sourceKey) && nodeKeys.has(edge.targetKey)
-      )
-      .map((edge) => ({
-        key: edge.key,
-        source: edge.sourceKey,
-        target: edge.targetKey
-      }))
-
-    const simulation = forceSimulation<
-      ForceSimulationNode,
-      ForceSimulationLink
-    >(simulationNodes)
-      .stop()
-      .randomSource(createSeededRandom(this.options.seed))
-      .alpha(1)
-      .force(
-        'link',
-        forceLink<ForceSimulationNode, ForceSimulationLink>(simulationLinks)
-          .id((node) => node.key)
-          .distance(this.options.linkDistance)
-      )
-      .force(
-        'charge',
-        forceManyBody<ForceSimulationNode>().strength(
-          this.options.chargeStrength
-        )
-      )
-      .force(
-        'x',
-        forceX<ForceSimulationNode>(this.options.center.x).strength(
-          this.options.centerStrength
-        )
-      )
-      .force(
-        'y',
-        forceY<ForceSimulationNode>(this.options.center.y).strength(
-          this.options.centerStrength
-        )
-      )
-
-    if (this.options.collisionRadius > 0) {
-      simulation.force(
-        'collision',
-        forceCollide<ForceSimulationNode>(
-          this.options.collisionRadius
-        ).strength(0.7)
-      )
-    }
-
-    simulation.tick(this.options.iterations).stop()
-
-    const positions = simulationNodes
-      .slice()
-      .sort((a, b) => a.layoutIndex - b.layoutIndex)
-      .map((node): LayoutNodePosition => {
-        const position = pointFromSimulationNode(node)
-
-        return {
-          id: node.id,
-          key: node.key,
-          position
-        }
-      })
-
-    return freezeLayoutResult(
-      positions,
-      boundsFromPoints(positions.map((position) => position.position))
-    )
+  run(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): LayoutResult {
+    if (this.accessors === undefined)
+      return runForceKernel(snapshot, this.options)
+    const generation = ++this.runGeneration
+    const current = (): boolean =>
+      generation === this.runGeneration && context?.signal?.aborted !== true
+    assertAccessorIterations(this.options.iterations)
+    const profile = compileForceProfile(snapshot, this.accessors, current)
+    return runWithCompiledForces(snapshot, this.options, profile, current)
   }
 }
 
+/** Internal Worker/kernel bridge; profiles are not a public package API. */
+export function runWithCompiledForces<N, E>(
+  snapshot: LayoutInput<N, E>,
+  options: ResolvedForceLayoutOptions,
+  profile: CompiledForceProfile,
+  current: () => boolean = () => true
+): LayoutResult {
+  assertCurrent(current)
+  assertAccessorIterations(options.iterations)
+  assertAccessorOptions(options)
+  validateForceProfile(snapshot, profile)
+  return runForceKernel(snapshot, options, profile, current)
+}
+
+function runForceKernel<NodeData, EdgeData>(
+  snapshot: LayoutInput<NodeData, EdgeData>,
+  options: ResolvedForceLayoutOptions,
+  profile?: CompiledForceProfile,
+  current: () => boolean = () => true
+): LayoutResult {
+  const graphNodes = snapshot.nodes
+
+  if (graphNodes.length === 0) {
+    return freezeLayoutResult([], null)
+  }
+
+  if (graphNodes.length === 1 && profile === undefined) {
+    const node = graphNodes[0]
+
+    return freezeLayoutResult(
+      [
+        {
+          id: node.id,
+          key: node.key,
+          position: clonePoint(options.center)
+        }
+      ],
+      boundsFromPoints([options.center])
+    )
+  }
+
+  const simulationNodes: ForceSimulationNode[] = graphNodes.map(
+    (node, index) => {
+      const position =
+        node.position !== null && isFinitePoint(node.position)
+          ? node.position
+          : fallbackPosition(index, graphNodes.length, options)
+      if (profile) validateAccessorPosition(position)
+
+      return {
+        id: node.id,
+        key: node.key,
+        layoutIndex: index,
+        x: position.x,
+        y: position.y,
+        vx: 0,
+        vy: 0
+      }
+    }
+  )
+  const nodeKeys = new Set(simulationNodes.map((node) => node.key))
+  const simulationLinks: ForceSimulationLink[] = snapshot.edges
+    .filter(
+      (edge) => nodeKeys.has(edge.sourceKey) && nodeKeys.has(edge.targetKey)
+    )
+    .map((edge) => ({
+      key: edge.key,
+      source: edge.sourceKey,
+      target: edge.targetKey
+    }))
+
+  assertCurrent(current)
+  const links = forceLink<ForceSimulationNode, ForceSimulationLink>(
+    simulationLinks
+  )
+    .id((node) => node.key)
+    .distance(
+      profile?.values.linkDistance
+        ? (_link, index) => profile.values.linkDistance![index]
+        : options.linkDistance
+    )
+  if (profile?.values.linkStrength)
+    links.strength((_link, index) => profile.values.linkStrength![index])
+  const simulation = forceSimulation<ForceSimulationNode, ForceSimulationLink>(
+    simulationNodes
+  )
+    .stop()
+    .randomSource(createSeededRandom(options.seed))
+    .alpha(1)
+    .force('link', links)
+    .force(
+      'charge',
+      forceManyBody<ForceSimulationNode>().strength(
+        profile?.values.nodeCharge
+          ? (node) => profile.values.nodeCharge![node.layoutIndex]
+          : options.chargeStrength
+      )
+    )
+    .force(
+      'x',
+      forceX<ForceSimulationNode>(options.center.x).strength(
+        profile?.values.nodeCenterStrength
+          ? (node) => profile.values.nodeCenterStrength![node.layoutIndex]
+          : options.centerStrength
+      )
+    )
+    .force(
+      'y',
+      forceY<ForceSimulationNode>(options.center.y).strength(
+        profile?.values.nodeCenterStrength
+          ? (node) => profile.values.nodeCenterStrength![node.layoutIndex]
+          : options.centerStrength
+      )
+    )
+
+  if (
+    profile?.values.nodeCollisionRadius
+      ? profile.values.nodeCollisionRadius.some((radius) => radius > 0)
+      : options.collisionRadius > 0
+  ) {
+    simulation.force(
+      'collision',
+      forceCollide<ForceSimulationNode>(
+        profile?.values.nodeCollisionRadius
+          ? (node) => profile.values.nodeCollisionRadius![node.layoutIndex]
+          : options.collisionRadius
+      ).strength(0.7)
+    )
+  }
+
+  if (profile) {
+    try {
+      for (let tick = 0; tick < options.iterations; tick++) {
+        simulation.tick()
+        for (const node of simulationNodes)
+          validateAccessorCoordinates(node.x, node.y)
+      }
+    } finally {
+      simulation.stop()
+    }
+  } else simulation.tick(options.iterations).stop()
+  assertCurrent(current)
+
+  const positions = simulationNodes
+    .slice()
+    .sort((a, b) => a.layoutIndex - b.layoutIndex)
+    .map((node): LayoutNodePosition => {
+      const position = pointFromSimulationNode(node)
+      if (profile) validateAccessorPosition(position)
+
+      return {
+        id: node.id,
+        key: node.key,
+        position
+      }
+    })
+
+  return freezeLayoutResult(
+    positions,
+    boundsFromPoints(positions.map((position) => position.position))
+  )
+}
+
 export function createForceLayout<NodeData = unknown, EdgeData = unknown>(
-  options: ForceLayoutOptions = {}
+  options: ForceLayoutOptions<NodeData, EdgeData> = {}
 ): ForceLayout<NodeData, EdgeData> {
   return new ForceLayout<NodeData, EdgeData>(options)
 }
 
 function normalizeForceLayoutOptions(
-  options: ForceLayoutOptions
+  options: ForceLayoutBaseOptions
 ): ResolvedForceLayoutOptions {
   const iterations = options.iterations ?? DEFAULT_FORCE_LAYOUT_ITERATIONS
   const center = options.center ?? { x: 0, y: 0 }

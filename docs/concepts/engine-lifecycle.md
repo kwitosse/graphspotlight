@@ -113,6 +113,15 @@ destroy notification. Calling `destroy()` again is a no-op.
 ## Current Boundary
 
 The engine does not implement drawing algorithms, layout algorithms, DOM
-interaction listeners, React behavior, custom command systems, or a public
-continuous-simulation controller. Those belong to renderer, layouts,
-interactions, React, app code, or the separate `GAP-L07` simulation work.
+interaction listeners, React behavior or custom command systems. It owns explicit
+[simulation transactions](./continuous-simulation.md); the numerical session and
+optional Worker remain in the layouts package.
+
+Layouts that declare `capabilities.abortSignal:true` receive an engine-owned
+`LayoutRunContext.signal`, bound before Started fanout. Stale inputs,
+supersession, destroy and error abort before terminal observers. Reentrant abort
+listeners cannot duplicate a terminal or deliver it after `engine:destroyed`.
+Successful completion releases controller ownership without cancellation. Legacy
+layouts allocate no controller and keep their existing context shape. Worker
+transports must remove the signal from their wire DTO; Graphora's concrete force
+adapter does so and releases the listener on every terminal path.

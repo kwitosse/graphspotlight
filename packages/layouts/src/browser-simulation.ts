@@ -13,8 +13,18 @@ import type {
   SimulationStep
 } from './simulation.js'
 import type { LayoutInput } from './types.js'
+import {
+  normalizeForceAccessors,
+  compileForceProfile,
+  forceSnapshotDto,
+  assertCurrent,
+  type CompiledForceProfile
+} from './force-accessors.js'
 
-export interface BrowserWorkerForceSimulationOptions extends ForceSimulationOptions {
+export interface BrowserWorkerForceSimulationOptions<
+  N = unknown,
+  E = unknown
+> extends ForceSimulationOptions<N, E> {
   readonly workerFactory?: (url: URL) => SimulationWorkerLike
   /** Each init/step has a finite deadline, default 10 seconds, maximum 60 seconds. */
   readonly timeoutMs?: number
@@ -31,7 +41,7 @@ export type ForceSimulationWorkerRequest =
       readonly sequence: 0
       readonly snapshot: GraphSnapshot
       readonly context: Omit<SimulationContext, 'signal'>
-      readonly options: ForceSimulationOptions
+      readonly options: Omit<ForceSimulationOptions, 'accessors'>
     }
   | {
       readonly type: 'step'
@@ -50,13 +60,38 @@ export type ForceSimulationWorkerResponse =
       readonly message: string
     }
 
+/** Internal protocol extension. No public profile application API. */
+export type ForceSimulationWorkerWireRequest = ForceSimulationWorkerRequest & {
+  readonly forceProfile?: CompiledForceProfile
+}
+
 /** One persistent owned Worker per session, never shared with the one-shot adapter. */
 export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
-  options: BrowserWorkerForceSimulationOptions = {}
+  options: BrowserWorkerForceSimulationOptions<N, E> = {}
 ): SimulationSource<N, E> {
-  const { workerFactory, timeoutMs = 10000, ...numericalOptions } = options
-  createForceSimulation(numericalOptions) // Preflight scalar options before allocating a Worker.
+  const {
+    workerFactory,
+    timeoutMs = 10000,
+    accessors: provided,
+    ...numericalOptions
+  } = options
   const budgets = resolveForceSimulationBudgets(numericalOptions)
+  const captured = normalizeForceAccessors(provided)
+  const accessors =
+    captured === undefined
+      ? undefined
+      : normalizeForceAccessors({
+          ...captured,
+          maxNodes: Math.min(
+            captured.maxNodes ?? budgets.maxNodes,
+            budgets.maxNodes
+          ),
+          maxEdges: Math.min(
+            captured.maxEdges ?? budgets.maxEdges,
+            budgets.maxEdges
+          )
+        })
+  createForceSimulation<N, E>({ ...numericalOptions, accessors }) // Preflight without evaluating callbacks.
   const transportOptions = Object.freeze({
     ...numericalOptions,
     center: Object.freeze({ ...(numericalOptions.center ?? { x: 0, y: 0 }) })
@@ -65,9 +100,23 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
     throw new RangeError(
       'Simulation Worker timeout must be within (0, 60000] ms.'
     )
+  let initGeneration = 0
+  let pendingInit: { generation: number; cancel(): void } | null = null
   return Object.freeze({
     name: 'force-simulation-worker',
     async createSession(input: LayoutInput<N, E>, context: SimulationContext) {
+      const generation = ++initGeneration
+      const current = (): boolean =>
+        generation === initGeneration && context.signal?.aborted !== true
+      if (accessors !== undefined && pendingInit !== null) {
+        const older = pendingInit
+        pendingInit = null
+        try {
+          older.cancel()
+        } catch {
+          /* the old init promise already rejects */
+        }
+      }
       if (context.signal?.aborted)
         throw new Error('Simulation initialization aborted.')
       if (
@@ -75,6 +124,11 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
         input.edges.length > budgets.maxEdges
       )
         throw new RangeError('Force simulation exceeds its node/edge budget.')
+      const profile =
+        accessors === undefined
+          ? undefined
+          : compileForceProfile(input, accessors, current)
+      if (profile) assertCurrent(current)
       const worker: SimulationWorkerLike = workerFactory
         ? workerFactory(new URL('./simulation-worker.js', import.meta.url))
         : new Worker(new URL('./simulation-worker.js', import.meta.url), {
@@ -139,7 +193,7 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
         }
       }
       const send = (
-        message: ForceSimulationWorkerRequest
+        message: ForceSimulationWorkerWireRequest
       ): Promise<SimulationFrame> => {
         if (disposed || pending)
           return Promise.reject(
@@ -195,7 +249,9 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
           rejectFailure(error)
         }
       }
+      if (profile) pendingInit = { generation, cancel: dispose }
       try {
+        if (profile) assertCurrent(current)
         worker.addEventListener('message', onMessage)
         worker.addEventListener('error', onError)
         worker.addEventListener('messageerror', onMessageError)
@@ -203,20 +259,22 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
         if (context.signal?.aborted)
           throw new Error('Simulation initialization aborted.')
         // Strip application-owned data/attributes before structured cloning.
-        const snapshot: GraphSnapshot = {
-          version: input.version,
-          nodes: input.nodes.map((node) => ({
-            ...node,
-            data: undefined,
-            attributes: {}
-          })),
-          edges: input.edges.map((edge) => ({
-            ...edge,
-            data: undefined,
-            attributes: {}
-          })),
-          bounds: input.bounds
-        }
+        const snapshot: GraphSnapshot = profile
+          ? forceSnapshotDto(input)
+          : {
+              version: input.version,
+              nodes: input.nodes.map((node) => ({
+                ...node,
+                data: undefined,
+                attributes: {}
+              })),
+              edges: input.edges.map((edge) => ({
+                ...edge,
+                data: undefined,
+                attributes: {}
+              })),
+              bounds: input.bounds
+            }
         const initialFrame = await send({
           type: 'init',
           sequence: 0,
@@ -225,8 +283,12 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
             geometry: context.geometry,
             fixedNodes: context.fixedNodes
           },
-          options: transportOptions
+          options: transportOptions,
+          ...(profile ? { forceProfile: profile } : {})
         })
+        if (profile) assertCurrent(current)
+        if (disposed) throw new Error('Simulation initialization was disposed.')
+        if (pendingInit?.generation === generation) pendingInit = null
         const session: SimulationSession = Object.freeze({
           initialFrame,
           failure,
@@ -236,6 +298,7 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
         })
         return session
       } catch (error) {
+        if (pendingInit?.generation === generation) pendingInit = null
         dispose()
         throw error
       }

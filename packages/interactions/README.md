@@ -385,3 +385,13 @@ status region. Dispose the companion before destroying the controller. Importing
 either API installs no listeners. See the
 [guide](../../docs/concepts/reusable-exploration.md) and
 [runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).
+
+## Annotation text editor
+
+`attachGraphAnnotationEditor(container, registry)` adds a full-text note list and
+one native textarea draft with explicit Save/Cancel/Reload/Delete controls. It
+preserves drafts/focus across unrelated changes and blocks stale saves after
+external edits, reanchors or deletions. Navigation is an explicit app callback;
+graph gestures and selection remain independent. Dispose the editor through its
+returned cleanup before removing the host. See [annotations](../../docs/concepts/annotations.md)
+and the opt-in [export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).

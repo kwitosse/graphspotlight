@@ -21,6 +21,12 @@
         <button id="export-selection" type="button">Export selection 2×</button>
         <button id="export-svg" type="button">Export standalone SVG</button>
         <button id="crop-view" type="button">Crop live viewport</button>
+        <button id="open-annotations" type="button">
+          Open annotation editor
+        </button>
+        <button id="edge-flow" type="button" aria-pressed="false">
+          Animate active relationships
+        </button>
         <button id="edge-style" type="button" aria-pressed="false">
           Dashed relationships + markers
         </button>
@@ -33,6 +39,8 @@
         >Click a relationship to inspect it; gaps remain part of the same
         relationship.</output
       >
+      <div id="annotations"></div>
+      <div id="flow-panel"></div>
     </main>
   </body>
 </html>

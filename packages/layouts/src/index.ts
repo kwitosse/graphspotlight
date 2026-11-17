@@ -1,6 +1,12 @@
 import { corePackageName, type PackageInfo } from '@graphora/core'
 
 export const layoutsPackageName = '@graphora/layouts'
+export { ForceAccessorError } from './force-accessors.js'
+export type {
+  ForceAccessors,
+  ForceNodeContext,
+  ForceEdgeContext
+} from './force-accessors.js'
 export { createForceSimulation } from './force-simulation.js'
 export { createBrowserWorkerForceSimulation } from './browser-simulation.js'
 export type {
@@ -78,7 +84,11 @@ export {
   createForceLayout
 } from './force.js'
 
-export type { ForceLayoutOptions, ResolvedForceLayoutOptions } from './force.js'
+export type {
+  ForceLayoutBaseOptions,
+  ForceLayoutOptions,
+  ResolvedForceLayoutOptions
+} from './force.js'
 
 export {
   BrowserWorkerForceLayoutTransport,

@@ -4,9 +4,19 @@ import type {
   LayoutEdgeRoute,
   LayoutGeometryProvenance,
   LayoutLabelPlacement,
-  LayoutResult
+  LayoutResult,
+  LayoutCapabilities
 } from './types.js'
 import { freezeLayoutGeometryProvenance } from './geometry.js'
+import {
+  normalizeForceAccessors,
+  compileForceProfile,
+  forceSnapshotDto,
+  assertCurrent,
+  validateAccessorPosition,
+  type ForceAccessors,
+  type CompiledForceProfile
+} from './force-accessors.js'
 import {
   createForceLayout,
   type ForceLayoutOptions,
@@ -34,7 +44,10 @@ export interface BrowserWorkerLike {
 
 export type BrowserWorkerFactory = (url: URL) => BrowserWorkerLike
 
-export interface BrowserWorkerForceLayoutOptions extends ForceLayoutOptions {
+export interface BrowserWorkerForceLayoutOptions<
+  N = unknown,
+  E = unknown
+> extends ForceLayoutOptions<N, E> {
   readonly name?: string
   readonly timeoutMs?: number
   readonly workerFactory?: BrowserWorkerFactory
@@ -62,6 +75,14 @@ export type BrowserForceLayoutResponse =
 interface ActiveWorkerRun {
   readonly worker: BrowserWorkerLike
   readonly reject: (error: Error) => void
+  cancel(): void
+}
+/** Internal protocol extension; not a public profile application API. */
+export interface BrowserForceLayoutWireRequest<
+  N = unknown,
+  E = unknown
+> extends BrowserForceLayoutRequest<N, E> {
+  readonly forceProfile?: CompiledForceProfile
 }
 
 export class BrowserWorkerForceLayoutTransport<
@@ -70,30 +91,129 @@ export class BrowserWorkerForceLayoutTransport<
 > implements WorkerLayoutTransport<NodeData, EdgeData> {
   private readonly forceOptions: ResolvedForceLayoutOptions
   private readonly workerFactory?: BrowserWorkerFactory
+  private readonly accessors?: Readonly<ForceAccessors<NodeData, EdgeData>>
+  private requestGeneration = 0
+  private readonly compiling = new Map<number, { cancelled: boolean }>()
   private readonly activeRuns = new Map<number, ActiveWorkerRun>()
   private disposed = false
+  readonly capabilities?: LayoutCapabilities
 
-  constructor(options: BrowserWorkerForceLayoutOptions = {}) {
-    this.forceOptions = createForceLayout(options).options
-    this.workerFactory = options.workerFactory
+  constructor(
+    options: BrowserWorkerForceLayoutOptions<NodeData, EdgeData> = {}
+  ) {
+    const { accessors: provided, workerFactory, ...baseOptions } = options
+    this.accessors = normalizeForceAccessors(provided)
+    this.forceOptions = createForceLayout<NodeData, EdgeData>({
+      ...baseOptions,
+      accessors: this.accessors
+    }).options
+    this.workerFactory = workerFactory
+    if (this.accessors !== undefined)
+      this.capabilities = Object.freeze({ abortSignal: true })
   }
 
   run(request: WorkerLayoutRequest<NodeData, EdgeData>): Promise<LayoutResult> {
-    if (this.disposed) {
+    if (this.disposed)
       return Promise.reject(new Error('Browser Worker layout is disposed.'))
+    const generation = ++this.requestGeneration
+    const token = { cancelled: false }
+    const current = (): boolean =>
+      !this.disposed &&
+      !token.cancelled &&
+      generation === this.requestGeneration &&
+      request.context?.signal?.aborted !== true
+    let profile: CompiledForceProfile | undefined
+    if (this.accessors !== undefined) {
+      this.compiling.set(request.runId, token)
+      try {
+        for (const id of [...this.activeRuns.keys()]) this.cancel(id)
+        profile = compileForceProfile(request.snapshot, this.accessors, current)
+        assertCurrent(current)
+      } catch (error) {
+        if (this.compiling.get(request.runId) === token)
+          this.compiling.delete(request.runId)
+        return Promise.reject(error)
+      }
     }
-
     return new Promise<LayoutResult>((resolve, reject) => {
-      const worker = this.createWorker()
+      let created: BrowserWorkerLike | undefined
+      try {
+        if (profile) assertCurrent(current)
+        created = this.createWorker()
+        if (profile) assertCurrent(current)
+      } catch (error) {
+        if (this.compiling.get(request.runId) === token)
+          this.compiling.delete(request.runId)
+        try {
+          created?.terminate()
+        } catch {
+          /* original setup error remains authoritative */
+        }
+        reject(error)
+        return
+      }
+      const worker = created!
+      let closed = false
+      const signal = request.context?.signal
+      const removable = worker as BrowserWorkerLike & {
+        removeEventListener?(
+          type: 'message' | 'error' | 'messageerror',
+          listener: EventListener
+        ): void
+      }
       const finish = (): boolean => {
-        if (!this.activeRuns.has(request.runId)) return false
-        this.activeRuns.delete(request.runId)
-        worker.terminate()
+        if (closed) return false
+        closed = true
+        if (this.activeRuns.get(request.runId) === record)
+          this.activeRuns.delete(request.runId)
+        if (this.compiling.get(request.runId) === token)
+          this.compiling.delete(request.runId)
+        const errors: unknown[] = []
+        for (const cleanup of [
+          () => signal?.removeEventListener('abort', onAbort),
+          () =>
+            removable.removeEventListener?.(
+              'message',
+              onMessage as EventListener
+            ),
+          () =>
+            removable.removeEventListener?.('error', onError as EventListener),
+          () => removable.removeEventListener?.('messageerror', onMessageError),
+          () => worker.terminate()
+        ]) {
+          try {
+            cleanup()
+          } catch (error) {
+            errors.push(error)
+          }
+        }
+        if (errors.length) {
+          reject(
+            new AggregateError(errors, 'Browser Worker layout cleanup failed.')
+          )
+          return false
+        }
         return true
       }
-
-      this.activeRuns.set(request.runId, { worker, reject })
-      worker.addEventListener('message', (event) => {
+      const record: ActiveWorkerRun = {
+        worker,
+        reject,
+        cancel() {
+          if (finish())
+            reject(new Error('Browser Worker layout run was canceled.'))
+        }
+      }
+      const onAbort = (): void => {
+        if (finish())
+          reject(new Error('Browser Worker layout request was aborted.'))
+      }
+      const onMessage = (event: MessageEvent<unknown>): void => {
+        if (closed) return
+        if (profile && !current()) {
+          if (finish())
+            reject(new Error('Browser Worker accessor request was superseded.'))
+          return
+        }
         if (!isBrowserForceLayoutResponse(event.data, request.runId)) {
           if (finish())
             reject(
@@ -101,60 +221,102 @@ export class BrowserWorkerForceLayoutTransport<
             )
           return
         }
-
-        if (!finish()) return
         if (event.data.type === 'error') {
-          reject(new Error(event.data.message))
+          if (finish()) reject(new Error(event.data.message))
           return
         }
-
         try {
-          resolve(freezeWorkerLayoutResult(event.data.result))
+          const result = freezeWorkerLayoutResult(event.data.result)
+          if (profile) {
+            if (result.positions.length !== profile.nodes.length)
+              throw new Error('Worker accessor result is incomplete.')
+            for (let index = 0; index < profile.nodes.length; index++) {
+              const node = result.positions[index],
+                binding = profile.nodes[index]
+              if (node.id !== binding.id || node.key !== binding.key)
+                throw new Error('Worker accessor result binding mismatch.')
+              validateAccessorPosition(node.position)
+            }
+          }
+          if (finish()) resolve(result)
         } catch (error) {
-          reject(
-            asError(error, 'Browser Worker layout returned an invalid result.')
-          )
+          if (finish())
+            reject(
+              asError(
+                error,
+                'Browser Worker layout returned an invalid result.'
+              )
+            )
         }
-      })
-      worker.addEventListener('error', (event) => {
+      }
+      const onError = (event: ErrorEvent): void => {
         if (finish())
           reject(new Error(event.message || 'Browser Worker layout failed.'))
-      })
-      worker.addEventListener('messageerror', () => {
+      }
+      const onMessageError = (): void => {
         if (finish())
           reject(
             new Error('Browser Worker layout returned an unreadable message.')
           )
-      })
-
-      const message: BrowserForceLayoutRequest<NodeData, EdgeData> = {
-        ...request,
-        options: this.forceOptions
       }
+      this.activeRuns.set(request.runId, record)
       try {
+        if (profile) assertCurrent(current)
+        signal?.addEventListener('abort', onAbort, { once: true })
+        if (signal?.aborted) {
+          onAbort()
+          return
+        }
+        worker.addEventListener('message', onMessage)
+        if (closed) return
+        worker.addEventListener('error', onError)
+        if (closed) return
+        worker.addEventListener('messageerror', onMessageError)
+        if (closed) return
+        let context = request.context
+        if (context && 'signal' in context) {
+          const wireContext = { ...context }
+          delete wireContext.signal
+          context = wireContext
+        }
+        const message: BrowserForceLayoutWireRequest = {
+          ...request,
+          snapshot: profile
+            ? forceSnapshotDto(request.snapshot)
+            : request.snapshot,
+          ...(context === undefined ? {} : { context }),
+          options: this.forceOptions,
+          ...(profile ? { forceProfile: profile } : {})
+        }
+        if (profile) assertCurrent(current)
         worker.postMessage(message)
       } catch (error) {
-        finish()
-        reject(
-          asError(error, 'Browser Worker layout request could not be cloned.')
-        )
+        if (finish())
+          reject(
+            asError(error, 'Browser Worker layout request could not be cloned.')
+          )
       }
     })
   }
 
   cancel(runId: number): void {
+    const pending = this.compiling.get(runId)
+    if (pending) {
+      pending.cancelled = true
+      this.compiling.delete(runId)
+    }
     const active = this.activeRuns.get(runId)
     if (active === undefined) {
       return
     }
 
-    this.activeRuns.delete(runId)
-    active.worker.terminate()
-    active.reject(new Error('Browser Worker layout run was canceled.'))
+    active.cancel()
   }
 
   dispose(): void {
     this.disposed = true
+    for (const pending of this.compiling.values()) pending.cancelled = true
+    this.compiling.clear()
     for (const runId of [...this.activeRuns.keys()]) {
       this.cancel(runId)
     }
@@ -176,8 +338,9 @@ export function createBrowserWorkerForceLayout<
   NodeData = unknown,
   EdgeData = unknown
 >(
-  options: BrowserWorkerForceLayoutOptions = {}
+  options: BrowserWorkerForceLayoutOptions<NodeData, EdgeData> = {}
 ): GraphLayout<NodeData, EdgeData> & { cancel(): void; dispose(): void } {
+  options = Object.freeze({ ...options })
   const transport = new BrowserWorkerForceLayoutTransport<NodeData, EdgeData>(
     options
   )
@@ -185,6 +348,9 @@ export function createBrowserWorkerForceLayout<
   return createWorkerLayout({
     name: options.name ?? 'force-worker',
     timeoutMs: options.timeoutMs,
+    ...(transport.capabilities === undefined
+      ? {}
+      : { capabilities: transport.capabilities }),
     transport
   })
 }

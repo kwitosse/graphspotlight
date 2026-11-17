@@ -455,3 +455,25 @@ geometry/label layout. Custom visual/layer `svg` hooks return a safe primitive
 AST; unsupported custom visuals can be omitted, rejected or explicitly embedded
 as bounded per-visual PNGs. HTML stays omitted with metadata. See
 [SVG export](../../docs/concepts/svg-export.md) for safety, fonts and limits.
+
+## App-owned annotations
+
+`createGraphAnnotations` owns a validated immutable note document separately from
+graph records, labels and SavedView v1. Node/edge anchors follow original-source
+provenance; world anchors retain explicit coordinates. `createGraphAnnotationLayer`
+uses shared measured plain text for Canvas and SVG. Missing owners retain their
+notes; optional export layers keep their existing crop boundaries. The
+[annotation guide](../../docs/concepts/annotations.md) covers limits, persistence,
+font invalidation and the accessible editor from interactions. Try the opt-in
+[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+
+## Directed activity flow
+
+`setEdgeFlow` explicitly registers active original directed source relationships;
+visible native end triangles retain direction while paused. The optional frame
+capability uses the existing engine scheduler, with no renderer RAF/timer. R08
+arcs and bundled routes share the actual displayed path and bounded distance
+tables. Pause/Hidden/Reduced Motion release frame demand. PNG/SVG export one
+frozen phase without replacing live report/clock state. See
+[activity flow](../../docs/concepts/edge-flow.md) for work limits and the opt-in
+[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).

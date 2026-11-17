@@ -20,6 +20,18 @@ import {
   type PositionedRenderLabel
 } from './label-rendering.js'
 import { pickRenderLabel } from './label-picking.js'
+import {
+  EdgeFlowRuntime,
+  groupEdgeFlowDots,
+  type EdgeFlowOptions,
+  type EdgeFlowCapture,
+  type EdgeFlowDot,
+  type EdgeFlowReport
+} from './edge-flow.js'
+import type {
+  GraphRenderFrame,
+  GraphRendererFrameCapability
+} from './contract.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
 import {
   normalizeEdgeCrossingOptions,
@@ -93,6 +105,11 @@ export class CanvasGraphRenderer<
   private readonly labelOptions: ResolvedAutomaticLabelOptions
   private crossingOptions: ResolvedEdgeCrossingOptions
   private crossingReport: EdgeCrossingReport | null = null
+  private edgeFlow: EdgeFlowRuntime | null = null
+  private flowPaused = false
+  get frame(): GraphRendererFrameCapability | undefined {
+    return this.edgeFlow?.frame
+  }
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private cachedScene: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
@@ -116,6 +133,7 @@ export class CanvasGraphRenderer<
   private destroyed = false
   private readonly visuals = new CanvasVisualRuntime<NodeData, EdgeData>(() => {
     this.cachedScene = null
+    this.edgeFlow?.invalidateGeometry()
     this.crossingReport = null
     this.resolvedLabels = null
     this.invalidateLayers()
@@ -125,6 +143,10 @@ export class CanvasGraphRenderer<
     this.pixelRatio = options.pixelRatio ?? defaultPixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
     this.crossingOptions = normalizeEdgeCrossingOptions(options.crossings)
+    if (options.edgeFlow !== undefined)
+      this.edgeFlow = new EdgeFlowRuntime(options.edgeFlow, () =>
+        this.invalidateLayers()
+      )
     if (options.visuals) this.visuals.configure(options.visuals)
   }
 
@@ -141,6 +163,30 @@ export class CanvasGraphRenderer<
 
   getEdgeCrossings(): EdgeCrossingReport | null {
     return this.crossingReport
+  }
+
+  setEdgeFlow(options: EdgeFlowOptions): void {
+    this.assertActive()
+    if (this.edgeFlow) this.edgeFlow.configure(options)
+    else {
+      const runtime = new EdgeFlowRuntime(options, () =>
+        this.invalidateLayers()
+      )
+      this.edgeFlow = runtime
+      runtime.pause(this.flowPaused)
+      if (this.container) runtime.mount(this.container.ownerDocument)
+      this.invalidateLayers()
+    }
+  }
+  setEdgeFlowPaused(paused: boolean): void {
+    this.assertActive()
+    if (typeof paused !== 'boolean')
+      throw new TypeError('Flow pause must be boolean.')
+    this.flowPaused = paused
+    this.edgeFlow?.pause(paused)
+  }
+  getEdgeFlowReport(): EdgeFlowReport | null {
+    return this.edgeFlow?.getReport() ?? null
   }
 
   /** Replace pure custom Canvas resolvers; omitted resolvers restore built-ins. */
@@ -221,12 +267,18 @@ export class CanvasGraphRenderer<
     this.context = context
     this.labelMetrics = new CanvasLabelMetricsCache(context, canvas)
     this.applyCanvasSize()
+    this.edgeFlow?.mount(container.ownerDocument)
   }
 
   unmount(): void {
     this.invalidationVersion++
     this.invalidationPending = false
     const errors: unknown[] = []
+    try {
+      this.edgeFlow?.unmount()
+    } catch (error) {
+      errors.push(error)
+    }
     try {
       this.layers.unmount()
     } catch (error) {
@@ -284,8 +336,12 @@ export class CanvasGraphRenderer<
     this.crossingReport = null
   }
 
-  render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
+  render(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    frame?: GraphRenderFrame
+  ): void {
     this.assertActive()
+    const flowCapability = this.edgeFlow?.frame
     this.lastSnapshot = snapshot
     this.crossingReport = null
     this.labelPlacements = null
@@ -296,11 +352,20 @@ export class CanvasGraphRenderer<
       this.context,
       this.canvas
     ))
-    const painted = this.paintSnapshot(this.context, snapshot, {
-      ratio: this.effectivePixelRatio(),
-      includeHtml: true,
-      metrics
-    })
+    let painted: ReturnType<typeof this.paintSnapshot>
+    try {
+      this.edgeFlow?.advance(frame)
+      painted = this.paintSnapshot(this.context, snapshot, {
+        ratio: this.effectivePixelRatio(),
+        includeHtml: true,
+        flow: this.edgeFlow?.capture(),
+        live: true,
+        metrics
+      })
+    } catch (error) {
+      flowCapability?.onError(error)
+      throw error
+    }
     this.labelPlacements = painted.placements
     this.lastAssetFallbacks = painted.fallbacks
     this.resolvedLabels = {
@@ -321,12 +386,15 @@ export class CanvasGraphRenderer<
       layerIds?: ReadonlySet<string>
       offset?: number
       assets?: 'fallback' | 'error'
+      flow?: EdgeFlowCapture
+      live?: boolean
     }
   ): {
     placements: LabelPlacementReport | null
     fallbacks: readonly GraphImageAssetFallback[]
     labels: readonly PositionedRenderLabel[]
     crossings: EdgeCrossingReport | null
+    flow: EdgeFlowReport | null
   } {
     let report: LabelPlacementReport | null = null
     let paintedLabels: readonly PositionedRenderLabel[] = []
@@ -352,6 +420,17 @@ export class CanvasGraphRenderer<
       const scene = this.spatialScene(snapshot)
       const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
       const visuals = this.visuals.prepare(snapshot, geometries)
+      const flow =
+        scene && this.edgeFlow && options.flow
+          ? this.edgeFlow.resolve(
+              snapshot,
+              scene,
+              visuals?.edges,
+              options.flow,
+              options.live === true
+            )
+          : null
+      const flowDots = groupEdgeFlowDots(flow)
       const fallbacks = this.visuals.exportFallbacks(visuals, width, height)
       if (options.assets === 'error' && fallbacks.length)
         throw new Error(
@@ -361,7 +440,18 @@ export class CanvasGraphRenderer<
       snapshot.edges.forEach((edge, index) => {
         if (
           scene === null ||
-          inViewport(scene.edgeBounds[index], width, height)
+          inViewport(
+            flow
+              ? {
+                  minX: scene.edgeBounds[index].minX - 6,
+                  minY: scene.edgeBounds[index].minY - 6,
+                  maxX: scene.edgeBounds[index].maxX + 6,
+                  maxY: scene.edgeBounds[index].maxY + 6
+                }
+              : scene.edgeBounds[index],
+            width,
+            height
+          )
         ) {
           this.drawEdge(
             context,
@@ -370,7 +460,8 @@ export class CanvasGraphRenderer<
             snapshot.displayDetail?.arrows ?? true,
             visuals,
             scene?.edgeMarkers.get(edge.key),
-            scene?.crossingDisplays.get(edge.key)
+            scene?.crossingDisplays.get(edge.key),
+            flowDots.get(edge.key)
           )
         }
       })
@@ -416,7 +507,8 @@ export class CanvasGraphRenderer<
         labels: paintedLabels,
         crossings:
           scene?.crossings ??
-          resolveEdgeCrossings(snapshot, geometries, this.crossingOptions)
+          resolveEdgeCrossings(snapshot, geometries, this.crossingOptions),
+        flow
       }
     } catch (error) {
       report = null
@@ -432,6 +524,7 @@ export class CanvasGraphRenderer<
 
   exportImage(options: GraphImageExportOptions = {}): GraphImageExport {
     this.assertActive()
+    const flowCapture = this.edgeFlow?.capture()
 
     if (this.canvas === null || this.container === null) {
       throw new Error(
@@ -480,7 +573,8 @@ export class CanvasGraphRenderer<
       displayWidth = this.size.width,
       displayHeight = this.size.height,
       fallbacks = this.lastAssetFallbacks,
-      edgeCrossings = this.crossingReport
+      edgeCrossings = this.crossingReport,
+      edgeFlow = this.edgeFlow?.getReport() ?? null
     let empty =
       this.lastSnapshot.nodes.length === 0 &&
       this.lastSnapshot.edges.length === 0
@@ -533,6 +627,7 @@ export class CanvasGraphRenderer<
             layerIds: new Set(included),
             offset: plan.offset,
             assets: config.assets,
+            flow: flowCapture,
             metrics
           })
         } finally {
@@ -540,6 +635,7 @@ export class CanvasGraphRenderer<
         }
         fallbacks = painted.fallbacks
         edgeCrossings = painted.crossings
+        edgeFlow = painted.flow
         canvas = scratch
         displayWidth = plan.displayWidth
         displayHeight = plan.displayHeight
@@ -585,12 +681,14 @@ export class CanvasGraphRenderer<
       ...(fallbacks.length ? { assetFallbacks: fallbacks } : {}),
       ...(edgeCrossings && edgeCrossings.status !== 'disabled'
         ? { edgeCrossings }
-        : {})
+        : {}),
+      ...(edgeFlow ? { edgeFlow } : {})
     }
   }
 
   exportSvg(options: GraphSvgExportOptions = {}): GraphSvgExport {
     this.assertActive()
+    const flowCapture = this.edgeFlow?.capture()
     if (!this.container || !this.canvas || !this.lastSnapshot)
       throw new Error(
         'SVG export requires a mounted renderer and rendered snapshot.'
@@ -625,9 +723,20 @@ export class CanvasGraphRenderer<
       const snapshot = plan.snapshot,
         geometries = resolveEdgeGeometries(snapshot),
         visuals = this.visuals.prepare(snapshot, geometries)
-      const scene = this.crossingOptions.enabled
-        ? this.spatialScene(snapshot)
-        : null
+      const scene =
+        this.crossingOptions.enabled || flowCapture?.policy.enabled
+          ? this.spatialScene(snapshot)
+          : null
+      const edgeFlow =
+        scene && this.edgeFlow && flowCapture
+          ? this.edgeFlow.resolve(
+              snapshot,
+              scene,
+              visuals?.edges,
+              flowCapture,
+              false
+            )
+          : null
       const labels = resolveRenderLabelLayouts(
         snapshot,
         metrics.createPass(),
@@ -661,6 +770,7 @@ export class CanvasGraphRenderer<
         geometries,
         crossingDisplays: scene?.crossingDisplays,
         edgeCrossings: scene?.crossings,
+        edgeFlow,
         visuals,
         runtime: this.visuals,
         layers: this.layers,
@@ -751,10 +861,10 @@ export class CanvasGraphRenderer<
       if (edge.style.visible && edge.style.opacity > 0) {
         const bounds = scene.edgeBounds[index]
         const padding =
-          this.crossingOptions.enabled &&
+          (this.crossingOptions.enabled &&
           snapshot.viewport.zoom >= this.crossingOptions.minZoom
             ? this.crossingOptions.radius + this.crossingOptions.haloWidth + 1
-            : 0
+            : 0) + (this.edgeFlow?.isEnabled() ? 6 : 0)
         boxes.push(
           padding === 0
             ? bounds
@@ -967,7 +1077,8 @@ export class CanvasGraphRenderer<
     const prepared = isPreparedRenderSnapshot(snapshot)
     if (!prepared) {
       this.cachedScene = null
-      if (!this.crossingOptions.enabled) return null
+      if (!this.crossingOptions.enabled && !this.edgeFlow?.isEnabled())
+        return null
     }
     if (
       this.cachedScene?.snapshot === snapshot &&
@@ -1010,7 +1121,8 @@ export class CanvasGraphRenderer<
     arrows: boolean,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null,
     resolvedMarkers?: readonly EdgeMarkerGeometry[],
-    crossing?: EdgeCrossingDisplay
+    crossing?: EdgeCrossingDisplay,
+    flowDots?: readonly EdgeFlowDot[]
   ): void {
     if (
       !edge.style.visible ||
@@ -1077,6 +1189,13 @@ export class CanvasGraphRenderer<
         this.drawCrossingBridge(context, edge, bridge, crossing)
     context.fillStyle = edge.style.stroke
     for (const marker of markers) this.drawMarker(context, marker)
+    for (const dot of flowDots ?? []) {
+      context.globalAlpha = dot.opacity
+      context.fillStyle = dot.color
+      context.beginPath()
+      context.arc(dot.x, dot.y, dot.radius, 0, Math.PI * 2)
+      context.fill()
+    }
 
     context.restore()
   }
@@ -1265,6 +1384,7 @@ export interface CanvasGraphRendererOptions<
   readonly labels?: AutomaticLabelOptions
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly crossings?: EdgeCrossingOptions
+  readonly edgeFlow?: EdgeFlowOptions
 }
 
 export interface AutomaticLabelOptions extends LabelPlacementOptions {

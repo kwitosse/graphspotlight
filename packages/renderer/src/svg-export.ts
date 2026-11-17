@@ -10,6 +10,7 @@ import type {
   ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
+import { groupEdgeFlowDots, type EdgeFlowReport } from './edge-flow.js'
 import {
   traceEdgeCrossingDisplay,
   type EdgeCrossingDisplay,
@@ -52,6 +53,7 @@ export interface GraphSvgVisualReference {
   readonly ownerId: GraphId
 }
 export interface GraphSvgExport {
+  readonly edgeFlow?: EdgeFlowReport
   readonly edgeCrossings?: EdgeCrossingReport
   readonly type: 'image/svg+xml'
   readonly svg: string
@@ -111,6 +113,7 @@ export function paintSvgSnapshot<N, E>(input: {
   geometries: ReadonlyMap<string, EdgePathGeometry>
   crossingDisplays?: ReadonlyMap<string, EdgeCrossingDisplay>
   edgeCrossings?: EdgeCrossingReport
+  edgeFlow?: EdgeFlowReport | null
   visuals: ResolvedCanvasVisuals<N, E> | null
   runtime: CanvasVisualRuntime<N, E>
   layers: CanvasLayerRuntime<N, E>
@@ -144,6 +147,7 @@ export function paintSvgSnapshot<N, E>(input: {
   const omitted: GraphSvgVisualReference[] = [],
     raster: GraphSvgVisualReference[] = [],
     included: string[] = []
+  const flowDots = groupEdgeFlowDots(input.edgeFlow)
   const num = svgNumber,
     view = snapshot.viewport
   writer.append(
@@ -222,13 +226,15 @@ export function paintSvgSnapshot<N, E>(input: {
     )
     if (edge.style.strokeWidth <= 0 && markers.length === 0) continue
     const crossing = input.crossingDisplays?.get(edge.key)
+    const dots = flowDots.get(edge.key) ?? []
+    const separate = crossing !== undefined || dots.length > 0
     if (crossing) traceEdgeCrossingDisplay(path, crossing)
     else traceEdge(path, geometry)
     writer.append(
-      crossing
+      separate
         ? `<g opacity="1" stroke-linecap="round"><g opacity="${num(edge.style.opacity)}">`
         : `<g opacity="${num(edge.style.opacity)}" stroke-linecap="round">`,
-      crossing ? 2 : 1
+      separate ? 2 : 1
     )
     if (edge.style.strokeWidth > 0)
       writer.primitives([
@@ -278,10 +284,10 @@ export function paintSvgSnapshot<N, E>(input: {
           }
         ])
     }
+    if (separate) writer.append('</g>', 0)
     if (crossing) {
       // Keep the existing SVG opacity group for base + markers. The clearance
       // checks guarantee that the later opaque backing cannot touch markers.
-      writer.append('</g>', 0)
       for (const bridge of crossing.bridges) {
         const arc = new SvgPathBuilder()
         arc.arc(
@@ -311,6 +317,16 @@ export function paintSvgSnapshot<N, E>(input: {
         ])
       }
     }
+    writer.primitives(
+      dots.map((dot) => ({
+        type: 'circle' as const,
+        cx: dot.x,
+        cy: dot.y,
+        r: dot.radius,
+        fill: dot.color,
+        opacity: dot.opacity
+      }))
+    )
     writer.append('</g>', 0)
   }
   layer('underlay')
@@ -427,6 +443,7 @@ export function paintSvgSnapshot<N, E>(input: {
     omittedVisuals: Object.freeze(omitted),
     rasterVisualIds: Object.freeze(raster),
     containsRasterImages: writer.rasterCount > 0,
+    ...(input.edgeFlow ? { edgeFlow: input.edgeFlow } : {}),
     ...(input.edgeCrossings && input.edgeCrossings.status !== 'disabled'
       ? { edgeCrossings: input.edgeCrossings }
       : {}),

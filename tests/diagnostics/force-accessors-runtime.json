@@ -1,0 +1,381 @@
+{
+  "recordedAt": "2026-11-17T20:37:42.141Z",
+  "node": "v22.23.5",
+  "v8": "12.4.254.21-node.57",
+  "platform": "linux",
+  "arch": "x64",
+  "fixture": {
+    "nodes": 120,
+    "edges": 360,
+    "sha256": "3ddaf5bccdff60e964aff41ac9c3e7efbd19aa60de10d1828db1d0084edf7121",
+    "communities": 3,
+    "circleBodyRadius": 8
+  },
+  "method": {
+    "seeds": [1, 4, 11],
+    "repeats": 4,
+    "iterations": 120,
+    "discardedWarmups": 0,
+    "ordering": "AB/BA/AB/BA per seed",
+    "timed": "constructor + callback compilation + synchronous solver; excludes source normalization and quality metric calculation",
+    "workerTiming": false,
+    "quality": "Declared circular fill bodies only; labels, crossings and global optimality are not measured.",
+    "callbackCounter": "Weighted timings include an observational counter; values never depend on it."
+  },
+  "runtimeHashes": {
+    "../packages/layouts/dist/force.js": "c85545e604f7c0d4065c16a5b60facdfa7ec81ad4efba55e5dbe93588c2155f9",
+    "../packages/layouts/dist/force-accessors.js": "5ed7095ca7d0b08a10492918a01e75763e82f056737da4a558552341856bb827",
+    "../packages/core/dist/graph-store.js": "46ca8bf9a652e3ea62069347c3b115f2212ea71821a6538569336084f802ff24",
+    "../packages/core/dist/normalize.js": "25dc085282846e87ca80a217aee2957dc476aa89ec10efadd41703183320fee1",
+    "../pnpm-lock.yaml": "9ec37f3aa8aa775465a085196fd3445451b5f2c55eded17566eef85cae2c3ab9"
+  },
+  "samples": [
+    {
+      "seed": 1,
+      "repeat": 0,
+      "mode": "scalar",
+      "durationMs": 68.74230499999999,
+      "callbackCalls": 0,
+      "withinMean": 92.83945879452763,
+      "betweenMean": 378.56644079678273,
+      "separationRatio": 4.077645924613006,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43359131046000926
+    },
+    {
+      "seed": 1,
+      "repeat": 0,
+      "mode": "weighted",
+      "durationMs": 81.106187,
+      "callbackCalls": 960,
+      "withinMean": 89.98984260368657,
+      "betweenMean": 753.0440182043054,
+      "separationRatio": 8.3681001812693,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.824869416528134
+    },
+    {
+      "seed": 1,
+      "repeat": 1,
+      "mode": "weighted",
+      "durationMs": 52.65889899999996,
+      "callbackCalls": 960,
+      "withinMean": 89.98984260368657,
+      "betweenMean": 753.0440182043054,
+      "separationRatio": 8.3681001812693,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.824869416528134
+    },
+    {
+      "seed": 1,
+      "repeat": 1,
+      "mode": "scalar",
+      "durationMs": 40.41948100000002,
+      "callbackCalls": 0,
+      "withinMean": 92.83945879452763,
+      "betweenMean": 378.56644079678273,
+      "separationRatio": 4.077645924613006,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43359131046000926
+    },
+    {
+      "seed": 1,
+      "repeat": 2,
+      "mode": "scalar",
+      "durationMs": 37.23019599999998,
+      "callbackCalls": 0,
+      "withinMean": 92.83945879452763,
+      "betweenMean": 378.56644079678273,
+      "separationRatio": 4.077645924613006,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43359131046000926
+    },
+    {
+      "seed": 1,
+      "repeat": 2,
+      "mode": "weighted",
+      "durationMs": 48.50596900000005,
+      "callbackCalls": 960,
+      "withinMean": 89.98984260368657,
+      "betweenMean": 753.0440182043054,
+      "separationRatio": 8.3681001812693,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.824869416528134
+    },
+    {
+      "seed": 1,
+      "repeat": 3,
+      "mode": "weighted",
+      "durationMs": 45.606659000000036,
+      "callbackCalls": 960,
+      "withinMean": 89.98984260368657,
+      "betweenMean": 753.0440182043054,
+      "separationRatio": 8.3681001812693,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.824869416528134
+    },
+    {
+      "seed": 1,
+      "repeat": 3,
+      "mode": "scalar",
+      "durationMs": 37.34708699999999,
+      "callbackCalls": 0,
+      "withinMean": 92.83945879452763,
+      "betweenMean": 378.56644079678273,
+      "separationRatio": 4.077645924613006,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43359131046000926
+    },
+    {
+      "seed": 4,
+      "repeat": 0,
+      "mode": "scalar",
+      "durationMs": 31.654807000000005,
+      "callbackCalls": 0,
+      "withinMean": 92.33997032878763,
+      "betweenMean": 376.1658457537449,
+      "separationRatio": 4.0737055081820035,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43758835242924843
+    },
+    {
+      "seed": 4,
+      "repeat": 0,
+      "mode": "weighted",
+      "durationMs": 45.90197499999999,
+      "callbackCalls": 960,
+      "withinMean": 90.22355982011622,
+      "betweenMean": 752.3964831757233,
+      "separationRatio": 8.339246253149604,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8219619942709578
+    },
+    {
+      "seed": 4,
+      "repeat": 1,
+      "mode": "weighted",
+      "durationMs": 46.688466999999946,
+      "callbackCalls": 960,
+      "withinMean": 90.22355982011622,
+      "betweenMean": 752.3964831757233,
+      "separationRatio": 8.339246253149604,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8219619942709578
+    },
+    {
+      "seed": 4,
+      "repeat": 1,
+      "mode": "scalar",
+      "durationMs": 34.31733100000008,
+      "callbackCalls": 0,
+      "withinMean": 92.33997032878763,
+      "betweenMean": 376.1658457537449,
+      "separationRatio": 4.0737055081820035,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43758835242924843
+    },
+    {
+      "seed": 4,
+      "repeat": 2,
+      "mode": "scalar",
+      "durationMs": 35.468849999999975,
+      "callbackCalls": 0,
+      "withinMean": 92.33997032878763,
+      "betweenMean": 376.1658457537449,
+      "separationRatio": 4.0737055081820035,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43758835242924843
+    },
+    {
+      "seed": 4,
+      "repeat": 2,
+      "mode": "weighted",
+      "durationMs": 46.297980999999936,
+      "callbackCalls": 960,
+      "withinMean": 90.22355982011622,
+      "betweenMean": 752.3964831757233,
+      "separationRatio": 8.339246253149604,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8219619942709578
+    },
+    {
+      "seed": 4,
+      "repeat": 3,
+      "mode": "weighted",
+      "durationMs": 50.45500900000002,
+      "callbackCalls": 960,
+      "withinMean": 90.22355982011622,
+      "betweenMean": 752.3964831757233,
+      "separationRatio": 8.339246253149604,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8219619942709578
+    },
+    {
+      "seed": 4,
+      "repeat": 3,
+      "mode": "scalar",
+      "durationMs": 32.147726000000034,
+      "callbackCalls": 0,
+      "withinMean": 92.33997032878763,
+      "betweenMean": 376.1658457537449,
+      "separationRatio": 4.0737055081820035,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.43758835242924843
+    },
+    {
+      "seed": 11,
+      "repeat": 0,
+      "mode": "scalar",
+      "durationMs": 36.235382999999956,
+      "callbackCalls": 0,
+      "withinMean": 92.57784992299251,
+      "betweenMean": 378.18985172891695,
+      "separationRatio": 4.0851008318242465,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.4356429100927847
+    },
+    {
+      "seed": 11,
+      "repeat": 0,
+      "mode": "weighted",
+      "durationMs": 46.776662999999985,
+      "callbackCalls": 960,
+      "withinMean": 90.08562597302914,
+      "betweenMean": 753.2988530357403,
+      "separationRatio": 8.362031621573808,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8248720920575618
+    },
+    {
+      "seed": 11,
+      "repeat": 1,
+      "mode": "weighted",
+      "durationMs": 47.22788200000002,
+      "callbackCalls": 960,
+      "withinMean": 90.08562597302914,
+      "betweenMean": 753.2988530357403,
+      "separationRatio": 8.362031621573808,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8248720920575618
+    },
+    {
+      "seed": 11,
+      "repeat": 1,
+      "mode": "scalar",
+      "durationMs": 45.33573999999999,
+      "callbackCalls": 0,
+      "withinMean": 92.57784992299251,
+      "betweenMean": 378.18985172891695,
+      "separationRatio": 4.0851008318242465,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.4356429100927847
+    },
+    {
+      "seed": 11,
+      "repeat": 2,
+      "mode": "scalar",
+      "durationMs": 31.035861999999952,
+      "callbackCalls": 0,
+      "withinMean": 92.57784992299251,
+      "betweenMean": 378.18985172891695,
+      "separationRatio": 4.0851008318242465,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.4356429100927847
+    },
+    {
+      "seed": 11,
+      "repeat": 2,
+      "mode": "weighted",
+      "durationMs": 45.86718100000007,
+      "callbackCalls": 960,
+      "withinMean": 90.08562597302914,
+      "betweenMean": 753.2988530357403,
+      "separationRatio": 8.362031621573808,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8248720920575618
+    },
+    {
+      "seed": 11,
+      "repeat": 3,
+      "mode": "weighted",
+      "durationMs": 53.262656000000106,
+      "callbackCalls": 960,
+      "withinMean": 90.08562597302914,
+      "betweenMean": 753.2988530357403,
+      "separationRatio": 8.362031621573808,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.8248720920575618
+    },
+    {
+      "seed": 11,
+      "repeat": 3,
+      "mode": "scalar",
+      "durationMs": 31.488494000000173,
+      "callbackCalls": 0,
+      "withinMean": 92.57784992299251,
+      "betweenMean": 378.18985172891695,
+      "separationRatio": 4.0851008318242465,
+      "bodyOverlaps": 0,
+      "edgeLengthVariation": 0.4356429100927847
+    }
+  ],
+  "summaries": [
+    {
+      "seed": 1,
+      "scalar": {
+        "medianMs": 38.883284,
+        "withinMean": 92.83945879452763,
+        "betweenMean": 378.56644079678273,
+        "separationRatio": 4.077645924613006,
+        "bodyOverlaps": 0,
+        "edgeLengthVariation": 0.43359131046000926
+      },
+      "weighted": {
+        "medianMs": 50.582434000000006,
+        "withinMean": 89.98984260368657,
+        "betweenMean": 753.0440182043054,
+        "separationRatio": 8.3681001812693,
+        "bodyOverlaps": 0,
+        "edgeLengthVariation": 0.824869416528134
+      }
+    },
+    {
+      "seed": 4,
+      "scalar": {
+        "medianMs": 33.23252850000006,
+        "withinMean": 92.33997032878763,
+        "betweenMean": 376.1658457537449,
+        "separationRatio": 4.0737055081820035,
+        "bodyOverlaps": 0,
+        "edgeLengthVariation": 0.43758835242924843
+      },
+      "weighted": {
+        "medianMs": 46.49322399999994,
+        "withinMean": 90.22355982011622,
+        "betweenMean": 752.3964831757233,
+        "separationRatio": 8.339246253149604,
+        "bodyOverlaps": 0,
+        "edgeLengthVariation": 0.8219619942709578
+      }
+    },
+    {
+      "seed": 11,
+      "scalar": {
+        "medianMs": 33.861938500000065,
+        "withinMean": 92.57784992299251,
+        "betweenMean": 378.18985172891695,
+        "separationRatio": 4.0851008318242465,
+        "bodyOverlaps": 0,
+        "edgeLengthVariation": 0.4356429100927847
+      },
+      "weighted": {
+        "medianMs": 47.002272500000004,
+        "withinMean": 90.08562597302914,
+        "betweenMean": 753.2988530357403,
+        "separationRatio": 8.362031621573808,
+        "bodyOverlaps": 0,
+        "edgeLengthVariation": 0.8248720920575618
+      }
+    }
+  ]
+}

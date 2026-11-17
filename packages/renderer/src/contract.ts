@@ -1,6 +1,7 @@
 import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { EdgeCrossingReport } from './edge-crossings.js'
+import type { EdgeFlowReport } from './edge-flow.js'
 import type { GraphAttributes, GraphId, InternalGraphId } from '@graphora/core'
 
 import type {
@@ -11,13 +12,17 @@ import type {
 } from './viewport.js'
 
 export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
+  readonly frame?: GraphRendererFrameCapability
   mount(container: HTMLElement): void
   unmount(): void
   destroy?(): void
   /** Engine-owned redraw scheduling for renderer extensions. */
   setInvalidationHandler?(handler: (() => void) | null): void
   resize(size: ViewportSize): void
-  render(snapshot: RenderSnapshot<NodeData, EdgeData>): void
+  render(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    frame?: GraphRenderFrame
+  ): void
   exportImage?(options?: GraphImageExportOptions): GraphImageExport
   exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport
   pick(
@@ -28,6 +33,15 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
   ): LabelPickResult<NodeData, EdgeData> | null
+}
+
+export interface GraphRenderFrame {
+  readonly timeMs: number
+}
+/** Optional host-scheduled presentation animation. A new configuration may replace this object. */
+export interface GraphRendererFrameCapability {
+  needsFrame(): boolean
+  onError(cause: unknown): void
 }
 
 export type GraphImageExportType = 'image/png' | 'image/jpeg' | 'image/webp'
@@ -64,6 +78,7 @@ export interface GraphImageAssetFallback {
 }
 
 export interface GraphImageExport {
+  readonly edgeFlow?: EdgeFlowReport
   readonly edgeCrossings?: EdgeCrossingReport
   /** Active layers excluded from this bitmap capture (for example HTML). */
   readonly omittedLayerIds?: readonly string[]

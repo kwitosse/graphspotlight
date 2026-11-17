@@ -173,19 +173,22 @@
       "id": "vanilla-force-layout",
       "title": "Force Layout",
       "section": "vanilla",
-      "description": "One-shot force layout plus explicit CPU/Worker simulation with pause, step, reheat, transactional dragging and commit/cancel.",
+      "description": "Scalar and weighted CPU/Worker force layouts, community/hub accessors, continuous progress and transactional dragging.",
       "features": [
         "force-layout",
         "fit-to-view",
         "styled-edges",
         "continuous-simulation",
-        "worker-layout"
+        "worker-layout",
+        "force-accessors",
+        "weighted-edges"
       ],
       "path": "examples/vanilla/force-layout",
       "sourcePath": "examples/vanilla/force-layout/src/main.ts",
       "previewPath": "../vanilla/force-layout/index.html",
       "buildScript": "examples:build:force-layout",
-      "guidePath": "/docs/concepts/continuous-simulation.html"
+      "qa": { "canvas": true, "interaction": true },
+      "guidePath": "/docs/concepts/structural-force-accessors.html"
     },
     {
       "id": "vanilla-grid-layout",

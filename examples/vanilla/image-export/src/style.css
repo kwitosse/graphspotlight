@@ -61,6 +61,27 @@ button:hover {
   min-height: 520px;
 }
 
+#annotations section {
+  padding: 16px;
+}
+#annotations label {
+  display: block;
+  margin: 8px 0;
+}
+#annotations input,
+#annotations textarea,
+#annotations select {
+  display: block;
+  max-width: 100%;
+}
+#annotations textarea {
+  width: 36rem;
+}
+#annotations pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 output {
   min-height: 42px;
   padding: 12px 24px;

@@ -85,6 +85,8 @@ export type {
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
+  GraphRenderFrame,
+  GraphRendererFrameCapability,
   InteractionRenderState,
   MissPickResult,
   NodePickResult,
@@ -287,3 +289,40 @@ export type {
   GraphLayerContext,
   GraphLayerMountContext
 } from './layers.js'
+
+export {
+  createGraphAnnotations,
+  parseGraphAnnotations,
+  GraphAnnotationPublicationError,
+  GRAPH_ANNOTATION_WORLD_LIMIT,
+  GRAPH_ANNOTATION_OFFSET_LIMIT
+} from './annotations.js'
+export type {
+  GraphAnnotationAnchor,
+  GraphAnnotation,
+  GraphAnnotationsDocument,
+  GraphAnnotationsState,
+  GraphAnnotationLimits,
+  GraphAnnotations
+} from './annotations.js'
+export {
+  resolveGraphAnnotations,
+  createGraphAnnotationLayer
+} from './annotation-layer.js'
+export type {
+  GraphAnnotationView,
+  GraphAnnotationProvenance,
+  GraphAnnotationContext,
+  GraphAnnotationStyle,
+  GraphAnnotationMeasure,
+  GraphAnnotationStatus,
+  ResolvedGraphAnnotation,
+  GraphAnnotationResolution,
+  GraphAnnotationLayer
+} from './annotation-layer.js'
+export type {
+  EdgeFlowSourceContext,
+  EdgeFlowOptions,
+  EdgeFlowDot,
+  EdgeFlowReport
+} from './edge-flow.js'

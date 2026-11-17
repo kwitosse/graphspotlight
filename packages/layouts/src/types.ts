@@ -93,9 +93,12 @@ export interface LayoutOutputRequest {
 export interface LayoutRunContext {
   readonly geometry?: LayoutGeometrySnapshot
   readonly output?: LayoutOutputRequest
+  /** Engine-owned only for opt-in layouts; never serialize to a Worker. */
+  readonly signal?: AbortSignal
 }
 
 export interface LayoutCapabilities {
+  readonly abortSignal?: boolean
   readonly nodeGeometry?: 'ignored' | 'optional' | 'required'
   readonly edgeRoutes?: boolean
   readonly labelPlacements?: boolean

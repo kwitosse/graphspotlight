@@ -117,6 +117,8 @@ import {
   setViewport as updateViewport,
   type FitBoundsOptions,
   type GraphRenderer,
+  type GraphRendererFrameCapability,
+  type GraphRenderFrame,
   type InteractionRenderState,
   type InteractionRenderStateInput,
   type InteractionStyleInput,
@@ -319,8 +321,9 @@ export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {
 export type GraphEngineRenderHandle = number | ReturnType<typeof setTimeout>
 
 export interface GraphEngineRenderScheduler {
-  schedule(callback: () => void): GraphEngineRenderHandle
+  schedule(callback: (timeMs?: number) => void): GraphEngineRenderHandle
   cancel(handle: GraphEngineRenderHandle): void
+  now?(): number
 }
 
 export interface GraphEngineResizeObserver {
@@ -354,6 +357,8 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
 
 interface PendingRender {
   handle: GraphEngineRenderHandle | null
+  assigned: boolean
+  readonly allowFrame: boolean
   readonly reasons: Set<GraphEngineRenderReason>
 }
 
@@ -366,6 +371,7 @@ interface ActiveLayoutRun {
   readonly cancellation: Promise<never>
   readonly rejectCancellation: (error: Error) => void
   terminal: boolean
+  abortController?: AbortController
 }
 
 interface QueuedLifecycleEvent {
@@ -461,6 +467,11 @@ export class GraphEngine<
   private readonly lifecycleEventQueue: QueuedLifecycleEvent[] = []
   private dispatchingLifecycle = false
   private pendingRender: PendingRender | null = null
+  private failedFrameCapability: unknown = Symbol('unfailed-renderer-frame')
+  private frameCandidate: GraphRendererFrameCapability | undefined
+  private handlingFrameFailure = false
+  private frameGetterFailed = false
+  private deferredFrameSuppressed = false
   private readonly deferredRenderReasons = new Set<GraphEngineRenderReason>()
   private resizeObserver: GraphEngineResizeObserver | null = null
   private renderSuppressionDepth = 0
@@ -472,6 +483,7 @@ export class GraphEngine<
   private expectedLayoutPositionVersion: number | null = null
   private readonly activeLayoutRuns = new Map<number, ActiveLayoutRun>()
   private publishingLayoutRun: ActiveLayoutRun | null = null
+  private terminatingLayoutDepth = 0
   private destroyLifecyclePending = false
   private destroyLifecycleFinished = false
   private mounted = false
@@ -594,9 +606,19 @@ export class GraphEngine<
       return
     }
 
-    this.cancelPendingRender()
-    this.disconnectResizeObserver()
-    this.renderer?.unmount()
+    const errors: unknown[] = []
+    for (const cleanup of [
+      () => this.cancelPendingRender(),
+      () => this.disconnectResizeObserver(),
+      () => this.renderer?.unmount()
+    ])
+      try {
+        cleanup()
+      } catch (error) {
+        errors.push(error)
+      }
+    if (errors.length)
+      throw new AggregateError(errors, 'Engine unmount cleanup failed.')
   }
 
   destroy(): void {
@@ -660,7 +682,7 @@ export class GraphEngine<
     this.layoutGeometry = null
     this.renderSnapshotCache = null
 
-    if (this.publishingLayoutRun !== null) {
+    if (this.publishingLayoutRun !== null || this.terminatingLayoutDepth > 0) {
       this.destroyLifecyclePending = true
     } else {
       this.finishDestroyLifecycle()
@@ -1169,12 +1191,14 @@ export class GraphEngine<
 
   invalidateRender(): void {
     this.assertActive()
+    if (this.handlingFrameFailure) return
     this.renderSnapshotCache = null
     this.scheduleRenderIfMounted('manual')
   }
 
   render(): void {
     this.assertActive()
+    if (this.handlingFrameFailure) return
 
     if (this.rendering) {
       return
@@ -1689,17 +1713,32 @@ export class GraphEngine<
         `Layout ${JSON.stringify(this.layout.name)} requires geometry for every active node.`
       )
     }
-    const context: LayoutRunContext = Object.freeze({
-      ...(geometry === undefined || geometry === null ? {} : { geometry }),
-      output: Object.freeze(output)
-    })
+    const abortController =
+      capabilities?.abortSignal === true ? new AbortController() : undefined
+    const context: LayoutRunContext = Object.freeze(
+      abortController === undefined
+        ? {
+            ...(geometry === undefined || geometry === null
+              ? {}
+              : { geometry }),
+            output: Object.freeze(output)
+          }
+        : {
+            ...(geometry === undefined || geometry === null
+              ? {}
+              : { geometry }),
+            output: Object.freeze(output),
+            signal: abortController.signal
+          }
+    )
     const geometryGeneration = this.layoutGeometryGeneration
     const run = this.createActiveLayoutRun(
       runId,
       this.layout.name,
       snapshotVersion,
       geometryGeneration,
-      snapshot.view
+      snapshot.view,
+      abortController
     )
     this.activeLayoutRuns.set(runId, run)
     this.emitLifecycle({
@@ -1709,6 +1748,18 @@ export class GraphEngine<
       snapshotVersion
     })
     this.cancelLayoutRunsBefore(runId)
+
+    if (!run.terminal && abortController !== undefined) {
+      const current = this.viewRuntime.getState()
+      if (snapshotVersion !== this.store.getVersion()) this.staleLayoutRun(run)
+      else if (
+        current.status === 'stale' ||
+        !sameViewIdentity(current.snapshot.view, snapshot.view)
+      )
+        this.staleLayoutRun(run, this.store.getVersion(), 'view-changed')
+      else if (this.layoutGeometryGeneration !== geometryGeneration)
+        this.staleLayoutRun(run, this.store.getVersion(), 'geometry-changed')
+    }
 
     if (run.terminal) {
       return run.cancellation
@@ -1782,15 +1833,18 @@ export class GraphEngine<
         this.publishingLayoutRun = null
       }
 
-      run.terminal = true
-      this.emitLifecycle({
-        type: 'layout:completed',
-        runId,
-        layoutName: run.layoutName,
-        snapshotVersion,
-        appliedVersion: application.appliedVersion,
-        appliedNodeCount: application.appliedNodeCount
-      })
+      this.finishLayoutTerminal(
+        run,
+        {
+          type: 'layout:completed',
+          runId,
+          layoutName: run.layoutName,
+          snapshotVersion,
+          appliedVersion: application.appliedVersion,
+          appliedNodeCount: application.appliedNodeCount
+        },
+        false
+      )
       this.finishPendingDestroyLifecycle()
 
       return Object.freeze({
@@ -1985,9 +2039,59 @@ export class GraphEngine<
     }
   }
 
-  private scheduleRenderIfMounted(reason: GraphEngineRenderReason): void {
+  private rendererFrameCapability(): GraphRendererFrameCapability | undefined {
+    if (this.frameGetterFailed) return undefined
+    this.frameCandidate = undefined
+    let capability: GraphRendererFrameCapability | undefined
+    try {
+      capability = this.renderer?.frame
+    } catch (error) {
+      this.frameGetterFailed = true
+      throw error
+    }
+    this.frameCandidate = capability
+    if (capability === undefined || capability === this.failedFrameCapability)
+      return undefined
+    if (
+      !capability ||
+      typeof capability !== 'object' ||
+      typeof capability.needsFrame !== 'function' ||
+      typeof capability.onError !== 'function'
+    )
+      throw new TypeError(
+        'Renderer frame capability requires needsFrame and onError methods.'
+      )
+    return capability
+  }
+
+  private failRendererFrame(
+    error: unknown,
+    capability: GraphRendererFrameCapability | undefined
+  ): void {
+    if (capability !== undefined && this.failedFrameCapability === capability)
+      return
+    if (capability !== undefined) this.failedFrameCapability = capability
+    const previous = this.handlingFrameFailure
+    this.handlingFrameFailure = true
+    this.deferredRenderReasons.delete('renderer-frame')
+    try {
+      if (capability && typeof capability.onError === 'function')
+        capability.onError(error)
+    } catch {
+      // Preserve the first scheduling/paint failure if the failure hook throws.
+    } finally {
+      this.handlingFrameFailure = previous
+    }
+  }
+
+  private scheduleRenderIfMounted(
+    reason: GraphEngineRenderReason,
+    allowFrame = true
+  ): void {
     if (this.rendering || this.renderSuppressionDepth > 0) {
       this.deferredRenderReasons.add(reason)
+      if (this.handlingFrameFailure || !allowFrame)
+        this.deferredFrameSuppressed = true
       return
     }
 
@@ -2002,11 +2106,23 @@ export class GraphEngine<
 
     const pending: PendingRender = {
       handle: null,
+      assigned: false,
+      allowFrame: allowFrame && !this.handlingFrameFailure,
       reasons: new Set([reason])
     }
     this.pendingRender = pending
+    let capability: GraphRendererFrameCapability | undefined
+    let requesting = true,
+      synchronous = false
     try {
-      pending.handle = this.renderScheduler.schedule(() => {
+      capability = pending.allowFrame
+        ? this.rendererFrameCapability()
+        : undefined
+      pending.handle = this.renderScheduler.schedule((timeMs) => {
+        if (requesting && capability !== undefined) {
+          synchronous = true
+          return
+        }
         if (this.pendingRender !== pending) {
           return
         }
@@ -2017,12 +2133,51 @@ export class GraphEngine<
           return
         }
 
-        this.renderNow('scheduled', [...pending.reasons])
+        let frame: GraphRenderFrame | undefined
+        try {
+          if (pending.allowFrame && capability !== undefined) {
+            const time =
+              timeMs === undefined
+                ? this.renderScheduler.now
+                  ? this.renderScheduler.now()
+                  : typeof performance !== 'undefined'
+                    ? performance.now()
+                    : Date.now()
+                : timeMs
+            if (typeof time !== 'number' || !Number.isFinite(time))
+              throw new TypeError('Renderer frame clock must be finite.')
+            frame = Object.freeze({ timeMs: time })
+          }
+          this.renderNow(
+            'scheduled',
+            [...pending.reasons],
+            frame,
+            pending.allowFrame
+          )
+        } catch (error) {
+          this.failRendererFrame(error, capability)
+          throw error
+        }
       })
+      pending.assigned = true
+      requesting = false
+      if (synchronous) {
+        if (this.pendingRender === pending) this.pendingRender = null
+        try {
+          this.renderScheduler.cancel(pending.handle)
+        } catch {
+          /* The synchronous-callback violation remains the primary failure. */
+        }
+        throw new TypeError(
+          'Renderer frame scheduler callbacks must be asynchronous.'
+        )
+      }
     } catch (error) {
+      requesting = false
       if (this.pendingRender === pending) {
         this.pendingRender = null
       }
+      this.failRendererFrame(error, capability ?? this.frameCandidate)
       throw error
     }
     this.emitLifecycle({
@@ -2039,8 +2194,19 @@ export class GraphEngine<
 
     const pending = this.pendingRender
     this.pendingRender = null
-    if (pending.handle !== null) {
-      this.renderScheduler.cancel(pending.handle)
+    if (pending.assigned) {
+      try {
+        this.renderScheduler.cancel(pending.handle as GraphEngineRenderHandle)
+      } catch (error) {
+        let capability: GraphRendererFrameCapability | undefined
+        try {
+          capability = this.rendererFrameCapability()
+        } catch {
+          /* Capability failure cannot replace the original cancellation error. */
+        }
+        this.failRendererFrame(error, capability)
+        throw error
+      }
     }
 
     return [...pending.reasons]
@@ -2048,7 +2214,9 @@ export class GraphEngine<
 
   private renderNow(
     mode: GraphEngineRenderMode,
-    reasons: readonly GraphEngineRenderReason[]
+    reasons: readonly GraphEngineRenderReason[],
+    frame?: GraphRenderFrame,
+    allowFrame = true
   ): void {
     if (this.renderer === undefined) {
       return
@@ -2059,7 +2227,9 @@ export class GraphEngine<
     const mountedAtStart = this.mounted
     const animationAtStart = this.animation
     const simulationAtStart = this.simulation
+    let capability: GraphRendererFrameCapability | undefined
     this.rendering = true
+    let frameFailed = false
     try {
       // Preserve the lifecycle boundary that verifies source snapshot access
       // before deriving renderer state.
@@ -2080,7 +2250,10 @@ export class GraphEngine<
       if (simulationAtStart !== null && simulationAtStart !== this.simulation)
         return
 
-      this.renderer.render(snapshot)
+      capability = allowFrame ? this.rendererFrameCapability() : undefined
+      if (frame !== undefined && capability !== undefined)
+        this.renderer.render(snapshot, frame)
+      else this.renderer.render(snapshot)
 
       if (this.destroyed) {
         return
@@ -2092,20 +2265,61 @@ export class GraphEngine<
         reasons: renderReasons,
         snapshotVersion
       })
+      if (
+        allowFrame &&
+        capability !== undefined &&
+        this.mounted &&
+        !this.destroyed &&
+        this.renderer.frame === capability
+      ) {
+        const demand = capability.needsFrame()
+        if (typeof demand !== 'boolean')
+          throw new TypeError(
+            'Renderer frame demand must return a boolean synchronously.'
+          )
+        if (demand) {
+          if (
+            this.renderScheduler === defaultRenderScheduler &&
+            typeof globalThis.requestAnimationFrame !== 'function'
+          )
+            throw new Error(
+              'Continuous renderer frames require a browser frame clock or an injected scheduler.'
+            )
+          this.scheduleRenderIfMounted('renderer-frame')
+        }
+      }
     } catch (error) {
+      frameFailed = true
+      this.failRendererFrame(error, capability ?? this.frameCandidate)
       if (!this.destroyed) {
-        this.emitLifecycle({
-          type: 'render:error',
-          mode,
-          reasons: renderReasons,
-          snapshotVersion,
-          error
-        })
+        try {
+          this.emitLifecycle({
+            type: 'render:error',
+            mode,
+            reasons: renderReasons,
+            snapshotVersion,
+            error
+          })
+        } catch {
+          /* Lifecycle observers cannot replace the original frame error. */
+        }
       }
       throw error
     } finally {
-      this.rendering = false
+      this.finishRendererFrame(frameFailed)
+    }
+  }
+
+  private finishRendererFrame(failed: boolean): void {
+    this.rendering = false
+    if (!failed) {
       this.flushDeferredRenderReasons()
+      return
+    }
+    try {
+      this.flushDeferredRenderReasons()
+    } catch {
+      /* Preserve the first failure after cleaning the owned scheduling slot. */
     }
   }
 
@@ -2115,9 +2329,11 @@ export class GraphEngine<
     }
 
     const deferredReasons = [...this.deferredRenderReasons]
+    const allowFrame = !this.deferredFrameSuppressed
+    this.deferredFrameSuppressed = false
     this.deferredRenderReasons.clear()
     for (const reason of deferredReasons) {
-      this.scheduleRenderIfMounted(reason)
+      this.scheduleRenderIfMounted(reason, allowFrame)
     }
   }
 
@@ -2134,7 +2350,8 @@ export class GraphEngine<
     layoutName: string,
     snapshotVersion: number,
     geometryGeneration: number,
-    view?: GraphViewIdentity
+    view?: GraphViewIdentity,
+    abortController?: AbortController
   ): ActiveLayoutRun {
     let rejectCancellation: (error: Error) => void = () => {}
     const cancellation = new Promise<never>((_resolve, reject) => {
@@ -2142,7 +2359,7 @@ export class GraphEngine<
     })
     void cancellation.catch(() => undefined)
 
-    return {
+    const run: ActiveLayoutRun = {
       runId,
       layoutName,
       snapshotVersion,
@@ -2152,6 +2369,8 @@ export class GraphEngine<
       rejectCancellation,
       terminal: false
     }
+    if (abortController !== undefined) run.abortController = abortController
+    return run
   }
 
   private cancelActiveLayoutRuns(reason: 'superseded' | 'destroyed'): void {
@@ -2176,9 +2395,7 @@ export class GraphEngine<
       return
     }
 
-    run.terminal = true
-    this.activeLayoutRuns.delete(run.runId)
-    this.emitLifecycle({
+    this.finishLayoutTerminal(run, {
       type: 'layout:cancelled',
       runId: run.runId,
       layoutName: run.layoutName,
@@ -2268,9 +2485,7 @@ export class GraphEngine<
       return
     }
 
-    run.terminal = true
-    this.activeLayoutRuns.delete(run.runId)
-    this.emitLifecycle({
+    this.finishLayoutTerminal(run, {
       type: 'layout:stale',
       runId: run.runId,
       layoutName: run.layoutName,
@@ -2294,15 +2509,44 @@ export class GraphEngine<
       return
     }
 
-    run.terminal = true
-    this.activeLayoutRuns.delete(run.runId)
-    this.emitLifecycle({
+    this.finishLayoutTerminal(run, {
       type: 'layout:error',
       runId: run.runId,
       layoutName: run.layoutName,
       snapshotVersion: run.snapshotVersion,
       error
     })
+  }
+
+  private finishLayoutTerminal(
+    run: ActiveLayoutRun,
+    event: GraphEngineLifecycleEvent,
+    abort = true
+  ): void {
+    if (run.terminal) return
+    run.terminal = true
+    this.activeLayoutRuns.delete(run.runId)
+    const controller = run.abortController
+    delete run.abortController
+    if (controller === undefined || !abort) {
+      this.emitLifecycle(event)
+      return
+    }
+    // Claim terminal state and release ownership before app-owned abort listeners.
+    // A reentrant destroy must wait for this terminal before engine:destroyed.
+    this.terminatingLayoutDepth++
+    try {
+      try {
+        controller.abort()
+      } catch (error) {
+        this.reportLifecycleObserverError(error, event)
+      } finally {
+        this.emitLifecycle(event)
+      }
+    } finally {
+      this.terminatingLayoutDepth--
+      this.finishPendingDestroyLifecycle()
+    }
   }
 
   private emitLifecycle(event: GraphEngineLifecycleEvent): void {
@@ -2348,6 +2592,7 @@ export class GraphEngine<
       }
     } finally {
       this.dispatchingLifecycle = false
+      this.finishPendingDestroyLifecycle()
     }
   }
 
@@ -2369,7 +2614,12 @@ export class GraphEngine<
   }
 
   private finishPendingDestroyLifecycle(): void {
-    if (!this.destroyLifecyclePending || this.publishingLayoutRun !== null) {
+    if (
+      !this.destroyLifecyclePending ||
+      this.publishingLayoutRun !== null ||
+      this.terminatingLayoutDepth > 0 ||
+      this.dispatchingLifecycle
+    ) {
       return
     }
 

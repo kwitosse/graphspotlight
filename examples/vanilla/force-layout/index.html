@@ -16,6 +16,10 @@
       <section class="simulation" aria-label="Continuous simulation controls">
         <button id="simulate">Start simulation</button>
         <button id="simulate-worker">Start Worker simulation</button>
+        <button id="simulate-weighted">Start weighted simulation</button>
+        <button id="simulate-weighted-worker">
+          Start weighted Worker simulation
+        </button>
         <button id="pause">Pause</button>
         <button id="resume">Resume</button>
         <button id="step">Step</button>
@@ -23,6 +27,13 @@
         <button id="commit">Stop and commit</button>
         <button id="cancel">Cancel preview</button>
         <output id="simulation-status" aria-live="polite">Idle</output>
+        <button id="weighted-cpu">Weighted layout CPU</button>
+        <button id="weighted-worker">Weighted layout Worker</button>
+        <button id="compare-defaults">Compare default backend results</button>
+        <output id="force-status" aria-live="polite"
+          >Choose weighted links to separate service communities around
+          degree-aware hubs.</output
+        >
         <p>
           Drag nodes while neighbors move. Core remains canonical until commit;
           Cancel also restores preview dragging. Gateway is fixed during

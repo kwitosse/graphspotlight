@@ -2,6 +2,13 @@
 
 Package name: `@graphora/layouts`
 
+Force layouts and continuous sessions accept optional `accessors` for per-node
+charge/collision/centering and per-edge distance/strength. Captured degree and
+original endpoint records support application-owned community/hub policies.
+Callbacks are compiled once before numerical allocation, including on the caller
+thread for Worker jobs. Scalar defaults and their existing golden positions stay
+unchanged. See [structural force accessors](../../docs/concepts/structural-force-accessors.md).
+
 `createForceSimulation` and `createBrowserWorkerForceSimulation` expose persistent,
 manually stepped numerical sessions for `engine.startSimulation`. They preserve
 the existing one-shot force path and its defaults. The engine owns scheduling,

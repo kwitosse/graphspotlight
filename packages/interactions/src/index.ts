@@ -1843,3 +1843,5 @@ export type {
   GraphExploration
 } from './exploration.js'
 export { attachGraphCompanion } from './companion.js'
+export { attachGraphAnnotationEditor } from './annotation-editor.js'
+export type { GraphAnnotationEditorOptions } from './annotation-editor.js'

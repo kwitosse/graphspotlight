@@ -391,7 +391,7 @@ export function resolveEdgeCrossings<N, E>(
       continue
     }
     if (!edge.style.visible || edge.style.opacity <= 0) continue
-    if (transparentPaint(edge.style.stroke)) {
+    if (isTransparentEdgePaint(edge.style.stroke)) {
       ignored.transparentEdges++
       continue
     }
@@ -447,7 +447,7 @@ export function resolveEdgeCrossings<N, E>(
       omit('wide-stroke')
       continue
     }
-    const flattened = flatten(geometry, options.maxSegmentsPerEdge)
+    const flattened = flattenEdgePath(geometry, options.maxSegmentsPerEdge)
     if (flattened === null) {
       omit('edge-segments')
       continue
@@ -628,7 +628,7 @@ export function resolveEdgeCrossings<N, E>(
   return finish()
 }
 
-function flatten(
+export function flattenEdgePath(
   geometry: EdgePathGeometry,
   maximum: number
 ): { points: ScreenPoint[]; parameters: number[] } | null {
@@ -1089,7 +1089,7 @@ function opaquePaint(value: string): string | null {
     ? value
     : null
 }
-function transparentPaint(value: string): boolean {
+export function isTransparentEdgePaint(value: string): boolean {
   if (value.length > 256) return false
   const paint = value.trim()
   if (
