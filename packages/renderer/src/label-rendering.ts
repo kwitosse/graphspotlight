@@ -8,6 +8,7 @@ import {
   labelPriority,
   placeLabelsWithGeometry,
   type LabelPlacementOptions,
+  type LabelPlacementContext,
   type LabelPlacementReport
 } from './label-placement.js'
 import {
@@ -39,7 +40,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   options: RenderLabelLayoutOptions = {},
   geometries: ReadonlyMap<string, EdgePathGeometry> = resolveEdgeGeometries(
     snapshot
-  )
+  ),
+  context: LabelPlacementContext = {}
 ): RenderLabelLayouts {
   const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
   const edges = new Map(snapshot.edges.map((edge) => [edge.key, edge]))
@@ -83,7 +85,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       placementSnapshot,
       geometries,
       (label) => layout(byId.get(label.id) ?? label),
-      options
+      options,
+      context
     )
     return Object.freeze({
       labels: Object.freeze(

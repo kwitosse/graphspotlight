@@ -11,6 +11,11 @@ import type {
 } from './custom-visuals.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
 import {
+  traceEdgeCrossingDisplay,
+  type EdgeCrossingDisplay,
+  type EdgeCrossingReport
+} from './edge-crossings.js'
+import {
   resolveEdgeDash,
   resolveEdgeMarkerGeometries
 } from './edge-decorations.js'
@@ -47,6 +52,7 @@ export interface GraphSvgVisualReference {
   readonly ownerId: GraphId
 }
 export interface GraphSvgExport {
+  readonly edgeCrossings?: EdgeCrossingReport
   readonly type: 'image/svg+xml'
   readonly svg: string
   readonly dataUrl: string
@@ -103,6 +109,8 @@ export function paintSvgSnapshot<N, E>(input: {
   offset: number
   labels: readonly SvgResolvedLabel[]
   geometries: ReadonlyMap<string, EdgePathGeometry>
+  crossingDisplays?: ReadonlyMap<string, EdgeCrossingDisplay>
+  edgeCrossings?: EdgeCrossingReport
   visuals: ResolvedCanvasVisuals<N, E> | null
   runtime: CanvasVisualRuntime<N, E>
   layers: CanvasLayerRuntime<N, E>
@@ -213,9 +221,14 @@ export function paintSvgSnapshot<N, E>(input: {
       snapshot.displayDetail?.arrows ?? true
     )
     if (edge.style.strokeWidth <= 0 && markers.length === 0) continue
-    traceEdge(path, geometry)
+    const crossing = input.crossingDisplays?.get(edge.key)
+    if (crossing) traceEdgeCrossingDisplay(path, crossing)
+    else traceEdge(path, geometry)
     writer.append(
-      `<g opacity="${num(edge.style.opacity)}" stroke-linecap="round">`
+      crossing
+        ? `<g opacity="1" stroke-linecap="round"><g opacity="${num(edge.style.opacity)}">`
+        : `<g opacity="${num(edge.style.opacity)}" stroke-linecap="round">`,
+      crossing ? 2 : 1
     )
     if (edge.style.strokeWidth > 0)
       writer.primitives([
@@ -264,6 +277,39 @@ export function paintSvgSnapshot<N, E>(input: {
             strokeWidth: marker.strokeWidth
           }
         ])
+    }
+    if (crossing) {
+      // Keep the existing SVG opacity group for base + markers. The clearance
+      // checks guarantee that the later opaque backing cannot touch markers.
+      writer.append('</g>', 0)
+      for (const bridge of crossing.bridges) {
+        const arc = new SvgPathBuilder()
+        arc.arc(
+          bridge.center.x,
+          bridge.center.y,
+          bridge.radius,
+          bridge.startAngle,
+          bridge.endAngle
+        )
+        writer.primitives([
+          {
+            type: 'path',
+            commands: arc.commands,
+            fill: 'none',
+            stroke: crossing.haloColor,
+            strokeWidth: edge.style.strokeWidth + crossing.haloWidth * 2,
+            opacity: 1
+          },
+          {
+            type: 'path',
+            commands: arc.commands,
+            fill: 'none',
+            stroke: edge.style.stroke,
+            strokeWidth: edge.style.strokeWidth,
+            opacity: edge.style.opacity
+          }
+        ])
+      }
     }
     writer.append('</g>', 0)
   }
@@ -381,6 +427,9 @@ export function paintSvgSnapshot<N, E>(input: {
     omittedVisuals: Object.freeze(omitted),
     rasterVisualIds: Object.freeze(raster),
     containsRasterImages: writer.rasterCount > 0,
+    ...(input.edgeCrossings && input.edgeCrossings.status !== 'disabled'
+      ? { edgeCrossings: input.edgeCrossings }
+      : {}),
     fontFamilies: Object.freeze([...writer.fontFamilies])
   })
 }

@@ -249,7 +249,7 @@ function normalizeForceLayoutOptions(
   })
 }
 
-function fallbackPosition(
+export function fallbackPosition(
   index: number,
   nodeCount: number,
   options: ResolvedForceLayoutOptions
@@ -353,7 +353,7 @@ function validateFiniteNumber(value: number, label: string): void {
   }
 }
 
-function createSeededRandom(seed: number): () => number {
+export function createSeededRandom(seed: number): () => number {
   let state = Math.trunc(seed) >>> 0
 
   if (state === 0) {

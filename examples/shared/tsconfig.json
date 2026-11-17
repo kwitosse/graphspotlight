@@ -8,6 +8,7 @@
   },
   "include": [
     "keyboard-demo.ts",
+    "../vanilla/force-layout/src/main.ts",
     "../react/callbacks/src/main.tsx",
     "../vanilla/interaction/src/main.ts"
   ]

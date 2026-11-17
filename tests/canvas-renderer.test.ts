@@ -1601,6 +1601,8 @@ it('clears placement reports and restores Canvas state when text measurement fai
   )
   renderer.render(createSnapshot())
   expect(renderer.getLabelPlacements()).not.toBeNull()
+  renderer.setInvalidationHandler(() => {})
+  renderer.invalidateLabels()
   context.measureText = () => {
     throw new Error('metrics unavailable')
   }
@@ -1903,6 +1905,172 @@ it('keeps a newer layer session when an older reentrant mount fails', () => {
   expect(cleanups).toEqual([1])
   renderer.destroy()
   expect(cleanups).toEqual([1, 2])
+})
+
+describe('bounded Canvas label metric reuse', () => {
+  const snapshot = (): RenderSnapshot => {
+    const base = createSnapshot()
+    return {
+      ...base,
+      edges: [],
+      labels: [
+        {
+          ...base.labels[0],
+          text: 'العربية\n漢字',
+          style: {
+            ...base.labels[0].style,
+            direction: 'rtl',
+            maxWidth: 48,
+            lineHeight: 18
+          }
+        }
+      ]
+    }
+  }
+  const metrics = (text: string): TextMetrics =>
+    ({
+      width: Array.from(text).length * 8,
+      actualBoundingBoxLeft: 9,
+      actualBoundingBoxRight: Array.from(text).length * 8 + 7,
+      actualBoundingBoxAscent: 14,
+      actualBoundingBoxDescent: 6,
+      fontBoundingBoxAscent: 16,
+      fontBoundingBoxDescent: 9
+    }) as TextMetrics
+
+  it('reuses exact multiline/RTL metrics through pan, zoom and label-pick fallback', () => {
+    const context = new FakeCanvasContext()
+    context.measureText = vi.fn(metrics)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = snapshot()
+    renderer.render(base)
+    const count = vi.mocked(context.measureText).mock.calls.length
+    expect(count).toBeGreaterThan(0)
+    for (const zoom of [2, 3]) {
+      const next = {
+        ...base,
+        viewport: { ...base.viewport, center: { x: 4, y: 3 }, zoom }
+      }
+      renderer.render(next)
+      const expected = resolveRenderLabelLayouts(
+        next,
+        (text) => metrics(text),
+        { mode: 'all' }
+      ).labels[0]
+      const picked = renderer.pickLabel(expected.screenPoint)
+      expect(picked?.label.bounds).toEqual({
+        left: expected.screenPoint.x - expected.textLayout.width / 2,
+        right: expected.screenPoint.x + expected.textLayout.width / 2,
+        top: expected.screenPoint.y - expected.textLayout.height / 2,
+        bottom: expected.screenPoint.y + expected.textLayout.height / 2
+      })
+      expect(
+        renderer.pickLabel(expected.screenPoint, { ...next })?.label.bounds
+      ).toEqual(picked?.label.bounds)
+      expect(context.direction).toBe('rtl')
+      expect(context.measureText).toHaveBeenCalledTimes(count)
+    }
+    renderer.destroy()
+  })
+
+  it('clears font metrics before a public invalidation scheduler throws', () => {
+    const context = new FakeCanvasContext(),
+      renderer = new CanvasGraphRenderer()
+    context.measureText = vi.fn(metrics)
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = snapshot()
+    renderer.render(base)
+    const previous = vi.mocked(context.measureText).mock.calls.length
+    renderer.setInvalidationHandler(() => {
+      throw Error('scheduler failed')
+    })
+    expect(() => renderer.invalidateLabels()).toThrow('scheduler failed')
+    renderer.setInvalidationHandler(null)
+    renderer.render(base)
+    expect(context.measureText).toHaveBeenCalledTimes(previous * 2)
+    renderer.destroy()
+  })
+
+  it('isolates detached bitmap/SVG metrics and keeps live picks/reports unchanged on export failure', () => {
+    const live = new FakeCanvasContext(),
+      renderer = new CanvasGraphRenderer({
+        labels: { mode: 'placement', maxPlacementMs: 1000 }
+      })
+    live.measureText = vi.fn(metrics)
+    const container = new FakeContainer(new FakeCanvas(live))
+    renderer.mount(container as unknown as HTMLElement)
+    const base = snapshot()
+    renderer.render(base)
+    const calls = vi.mocked(live.measureText).mock.calls.length
+    const report = renderer.getLabelPlacements()
+    const point = report!.placements.find(
+      (item) => item.status === 'placed'
+    )!.screenCenter!
+    const picked = renderer.pickLabel(point)
+    const detached: FakeCanvasContext[] = []
+    container.ownerDocument.createElement = () => {
+      const context = new FakeCanvasContext()
+      context.measureText = vi.fn(metrics)
+      detached.push(context)
+      return new FakeCanvas(context)
+    }
+    const svg = renderer.exportSvg({ scope: 'graph' })
+    expect(svg.svg).toContain('direction="rtl"')
+    renderer.exportImage({ scope: 'graph' })
+    expect(() =>
+      renderer.exportSvg({ scope: 'graph', maxElements: 1 })
+    ).toThrow()
+    const again = renderer.exportSvg({ scope: 'graph' })
+    expect(again.svg).toBe(svg.svg)
+    expect(detached).toHaveLength(4)
+    for (const context of detached)
+      expect(context.measureText).toHaveBeenCalledTimes(calls)
+    expect(renderer.getLabelPlacements()).toBe(report)
+    expect(renderer.pickLabel(point)?.label.bounds).toEqual(
+      picked?.label.bounds
+    )
+    renderer.render(base)
+    expect(live.measureText).toHaveBeenCalledTimes(calls)
+    renderer.destroy()
+  })
+
+  it('drops live metrics during failed layer unmount and measures the new mount again', () => {
+    const context = new FakeCanvasContext(),
+      renderer = new CanvasGraphRenderer()
+    context.measureText = vi.fn(metrics)
+    let fail = true
+    renderer.addLayer({
+      id: 'failed-cleanup',
+      type: 'canvas',
+      mount(scope) {
+        scope.onCleanup(() => {
+          if (fail) {
+            fail = false
+            throw Error('cleanup failed')
+          }
+        })
+      },
+      draw() {}
+    })
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = snapshot()
+    renderer.render(base)
+    const calls = vi.mocked(context.measureText).mock.calls.length
+    expect(() => renderer.unmount()).toThrow('Renderer unmount failed')
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    renderer.render(base)
+    expect(context.measureText).toHaveBeenCalledTimes(calls * 2)
+    renderer.destroy()
+  })
 })
 
 function createSnapshot(): RenderSnapshot {

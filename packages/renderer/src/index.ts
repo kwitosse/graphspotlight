@@ -205,6 +205,24 @@ export type {
 } from './custom-visuals.js'
 
 export { placeRenderLabels } from './label-placement.js'
+export {
+  normalizeEdgeCrossingOptions,
+  resolveEdgeCrossings,
+  traceEdgeCrossingDisplay,
+  edgeCrossingContains
+} from './edge-crossings.js'
+export type {
+  EdgeCrossingOptions,
+  ResolvedEdgeCrossingOptions,
+  EdgeCrossingBounds,
+  EdgeCrossingBridge,
+  EdgeCrossingDisplayPart,
+  EdgeCrossingDisplay,
+  EdgeCrossingOmission,
+  EdgeCrossingReport,
+  EdgeCrossingContext,
+  EdgeCrossingPathSink
+} from './edge-crossings.js'
 export { layoutLabelText } from './label-layout.js'
 export {
   normalizeStrokeDash,
@@ -241,6 +259,7 @@ export type {
 } from './label-rendering.js'
 export type {
   LabelPlacementOptions,
+  LabelPlacementContext,
   LabelRectangle,
   LabelBoundsMeasurer,
   RenderLabelPlacement,

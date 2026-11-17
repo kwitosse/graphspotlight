@@ -34,6 +34,7 @@ const allowedFeatures = new Set([
   'runtime-collections',
   'callbacks',
   'canvas-renderer',
+  'continuous-simulation',
   'custom-layers',
   'html-overlay',
   'circular-layout',

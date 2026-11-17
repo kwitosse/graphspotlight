@@ -1,6 +1,23 @@
 import { corePackageName, type PackageInfo } from '@graphora/core'
 
 export const layoutsPackageName = '@graphora/layouts'
+export { createForceSimulation } from './force-simulation.js'
+export { createBrowserWorkerForceSimulation } from './browser-simulation.js'
+export type {
+  BrowserWorkerForceSimulationOptions,
+  ForceSimulationWorkerRequest,
+  ForceSimulationWorkerResponse,
+  SimulationWorkerLike
+} from './browser-simulation.js'
+export type { ForceSimulationOptions } from './force-simulation.js'
+export { validateSimulationFrame } from './simulation.js'
+export type {
+  SimulationFrame,
+  SimulationStep,
+  SimulationContext,
+  SimulationSession,
+  SimulationSource
+} from './simulation.js'
 export { TreeLayout, createTreeLayout } from './tree.js'
 export type {
   TreeLayoutOptions,

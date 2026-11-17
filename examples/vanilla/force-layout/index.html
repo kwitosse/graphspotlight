@@ -13,6 +13,22 @@
         <span>Network layout with fit-to-view</span>
       </div>
       <div id="graph" aria-label="Force-directed Graphora graph"></div>
+      <section class="simulation" aria-label="Continuous simulation controls">
+        <button id="simulate">Start simulation</button>
+        <button id="simulate-worker">Start Worker simulation</button>
+        <button id="pause">Pause</button>
+        <button id="resume">Resume</button>
+        <button id="step">Step</button>
+        <button id="reheat">Reheat</button>
+        <button id="commit">Stop and commit</button>
+        <button id="cancel">Cancel preview</button>
+        <output id="simulation-status" aria-live="polite">Idle</output>
+        <p>
+          Drag nodes while neighbors move. Core remains canonical until commit;
+          Cancel also restores preview dragging. Gateway is fixed during
+          simulation.
+        </p>
+      </section>
     </main>
   </body>
 </html>

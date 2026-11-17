@@ -1,4 +1,30 @@
 import type { GraphViewIdentity, GraphViewRefreshReason } from './view.js'
+import type {
+  GraphSimulationProgress,
+  GraphSimulationResult
+} from './simulation.js'
+
+export type GraphEngineSimulationEvent =
+  | {
+      readonly type: 'simulation:started'
+      readonly runId: number
+      readonly simulationName: string
+      readonly snapshotVersion: number
+    }
+  | {
+      readonly type: 'simulation:progress'
+      readonly runId: number
+      readonly simulationName: string
+      readonly snapshotVersion: number
+      readonly progress: GraphSimulationProgress
+    }
+  | {
+      readonly type: 'simulation:terminal'
+      readonly runId: number
+      readonly simulationName: string
+      readonly snapshotVersion: number
+      readonly result: GraphSimulationResult
+    }
 
 /** Why the engine requested a render. */
 export type GraphEngineRenderReason =
@@ -94,6 +120,7 @@ export interface GraphEngineViewErrorEvent {
 
 /** Engine work events, intentionally separate from core graph mutations. */
 export type GraphEngineLifecycleEvent =
+  | GraphEngineSimulationEvent
   | GraphEngineRenderScheduledEvent
   | GraphEngineRenderBeforeEvent
   | GraphEngineRenderAfterEvent

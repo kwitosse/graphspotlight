@@ -256,8 +256,14 @@
       "id": "vanilla-force-layout",
       "title": "Force Layout",
       "section": "vanilla",
-      "description": "Runs the force layout against a styled relationship graph and fits the resulting graph into view.",
-      "features": ["force-layout", "fit-to-view", "styled-edges"],
+      "description": "One-shot force layout plus explicit CPU/Worker simulation with pause, step, reheat, transactional dragging and commit/cancel.",
+      "features": [
+        "force-layout",
+        "fit-to-view",
+        "styled-edges",
+        "continuous-simulation",
+        "worker-layout"
+      ],
       "path": "examples/vanilla/force-layout",
       "sourcePath": "examples/vanilla/force-layout/src/main.ts",
       "previewPath": "../vanilla/force-layout/index.html",
@@ -266,7 +272,7 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/concepts/continuous-simulation.html"
     },
     {
       "id": "vanilla-grid-layout",

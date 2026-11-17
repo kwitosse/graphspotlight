@@ -23,6 +23,21 @@ import {
   type GraphAnimationHandle,
   type GraphAnimationOptions
 } from './animation.js'
+import {
+  createSimulationController,
+  type SimulationController,
+  type GraphSimulationHandle,
+  type GraphSimulationOptions,
+  type GraphSimulationResult,
+  type GraphSimulationProgress
+} from './simulation.js'
+export type {
+  GraphSimulationHandle,
+  GraphSimulationOptions,
+  GraphSimulationProgress,
+  GraphSimulationResult,
+  GraphSimulationStatus
+} from './simulation.js'
 export type {
   GraphAnimationHandle,
   GraphAnimationOptions,
@@ -81,7 +96,8 @@ import {
   type LayoutOutputRequest,
   type LayoutRunContext,
   type LayoutResult,
-  type LayoutNodePosition
+  type LayoutNodePosition,
+  type SimulationSource
 } from '@graphora/layouts'
 import {
   createViewport,
@@ -183,6 +199,7 @@ export type {
 } from './grouped-view.js'
 
 export type {
+  GraphEngineSimulationEvent,
   GraphEngineDestroyedEvent,
   GraphEngineLayoutCancelledEvent,
   GraphEngineLayoutCompletedEvent,
@@ -356,6 +373,33 @@ interface QueuedLifecycleEvent {
   readonly deliverAfterDestroy: boolean
 }
 
+/** Only effective fill/text geometry; appearance-only interaction remains live. */
+function simulationGeometryToken(snapshot: RenderSnapshot): string {
+  return JSON.stringify([
+    snapshot.nodes.map((node) => [
+      node.key,
+      node.radius,
+      node.size.width,
+      node.size.height,
+      node.style.shape,
+      node.style.visible
+    ]),
+    snapshot.labels.map((label) => [
+      label.id,
+      label.style.fontFamily,
+      label.style.fontSize,
+      label.style.fontWeight,
+      label.style.maxWidth,
+      label.style.maxLines,
+      label.style.lineHeight,
+      label.style.ellipsis,
+      label.style.direction,
+      label.style.backgroundPadding,
+      label.style.visible
+    ])
+  ])
+}
+
 interface RenderSnapshotCache<NodeData, EdgeData> {
   readonly view: GraphViewSnapshot<NodeData, EdgeData>
   readonly viewport: ViewportState
@@ -390,6 +434,16 @@ export class GraphEngine<
   private syntheticInteractionMembership = new Map<string, string>()
   private animation: GraphAnimationHandle | null = null
   private animationPositions: ReadonlyMap<string, Point> | null = null
+  private simulation: SimulationController | null = null
+  private simulationPositions: ReadonlyMap<string, Point> | null = null
+  private simulationCommit: {
+    entered: boolean
+    expected: number | null
+    synthetic: boolean
+    version: number
+  } | null = null
+  private simulationApplyingResult: LayoutResult | null = null
+  private positionOwnerSequence = 0
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
@@ -469,6 +523,11 @@ export class GraphEngine<
           return
         }
 
+        if (
+          event.reason !== 'position:update' ||
+          event.version !== this.simulationCommit?.expected
+        )
+          this.simulation?.cancel('source-changed')
         this.animation?.cancel()
         if (
           (event.reason === 'load' || event.reason === 'clear') &&
@@ -527,12 +586,14 @@ export class GraphEngine<
   }
 
   unmount(): void {
+    const wasMounted = this.mounted
+    this.mounted = false
+    this.simulation?.cancel('unmounted')
     this.animation?.cancel()
-    if (!this.mounted) {
+    if (!wasMounted) {
       return
     }
 
-    this.mounted = false
     this.cancelPendingRender()
     this.disconnectResizeObserver()
     this.renderer?.unmount()
@@ -543,8 +604,9 @@ export class GraphEngine<
       return
     }
 
-    this.animation?.cancel()
     this.destroyed = true
+    this.simulation?.cancel('destroyed')
+    this.animation?.cancel()
     this.motionOwners.clear()
     this.cancelActiveLayoutRuns('destroyed')
     this.layoutGeometry = null
@@ -1075,7 +1137,21 @@ export class GraphEngine<
         this.applyLayoutResult({ positions, bounds: null })
     }
 
+    const previous = this.interaction
+    const geometryBefore = this.simulation
+      ? simulationGeometryToken(this.createRenderSnapshot())
+      : null
     this.interaction = mergeInteractionRenderState(interaction)
+    if (
+      geometryBefore !== null &&
+      geometryBefore !== simulationGeometryToken(this.createRenderSnapshot())
+    )
+      this.simulation?.cancel('interaction-geometry-changed')
+    if (
+      previous.draggingNodeId !== null &&
+      this.interaction.draggingNodeId !== previous.draggingNodeId
+    )
+      this.simulation?.endDrag()
     this.scheduleRenderIfMounted('interaction')
 
     return this.interaction
@@ -1147,9 +1223,13 @@ export class GraphEngine<
     viewport: ViewportState,
     options: GraphEngineLayoutAnimationOptions
   ): GraphAnimationHandle {
+    const owner = ++this.positionOwnerSequence
+    this.simulation?.cancel('animation-started')
     this.animation?.cancel()
     if (target !== null) this.cancelActiveLayoutRuns('superseded')
     this.assertActive()
+    if (owner !== this.positionOwnerSequence)
+      throw new Error('Animation start was superseded reentrantly.')
     const source = this.viewSnapshot()
     const initialViewport = this.viewport
     const starts = new Map(
@@ -1237,12 +1317,231 @@ export class GraphEngine<
     return controller
   }
 
+  /** Start an explicit, version-guarded simulation transaction. Core stays canonical until commit. */
+  startSimulation(
+    source: SimulationSource<NodeData, EdgeData>,
+    options: GraphSimulationOptions = {}
+  ): GraphSimulationHandle {
+    this.assertActive()
+    if (
+      !source ||
+      typeof source.name !== 'string' ||
+      typeof source.createSession !== 'function'
+    )
+      throw new TypeError('Invalid simulation source.')
+    if (options.preview !== undefined && typeof options.preview !== 'boolean')
+      throw new TypeError('Simulation preview must be a boolean.')
+    const preview = options.preview !== false
+    if (preview && (!this.mounted || !this.renderer))
+      throw new Error(
+        'Simulation preview requires a mounted renderer; choose preview:false for headless execution.'
+      )
+    const fixedIds = new Set(
+      [
+        ...(options.fixedNodeIds ?? []),
+        ...(options.controlledNodeIds ?? [])
+      ].map((id) => {
+        if (
+          typeof id !== 'string' &&
+          (typeof id !== 'number' || !Number.isFinite(id))
+        )
+          throw new TypeError(
+            'Simulation pin IDs must be strings or finite numbers.'
+          )
+        return String(id)
+      })
+    )
+    const owner = ++this.positionOwnerSequence
+    this.simulation?.cancel('superseded')
+    this.animation?.cancel()
+    this.cancelActiveLayoutRuns('superseded')
+    this.assertActive()
+    if (owner !== this.positionOwnerSequence)
+      throw new Error('Simulation start was superseded reentrantly.')
+    const snapshot = this.viewSnapshot()
+    const fixedNodes: LayoutNodePosition[] = snapshot.nodes
+      .filter((node) => fixedIds.has(node.key))
+      .map((node) => {
+        if (node.position === null)
+          throw new Error('Fixed simulation nodes require canonical positions.')
+        validateLayoutNodePosition(node.position, node.id)
+        return Object.freeze({
+          id: node.id,
+          key: node.key,
+          position: node.position
+        })
+      })
+    const locked = new Set(fixedNodes.map((node) => node.key))
+    const generation = this.layoutGeometryGeneration
+    const geometry = this.layoutGeometry ?? this.createLayoutGeometry()
+    const runId = ++this.layoutRunSequence
+    const commitState = {
+      entered: false,
+      expected: null as number | null,
+      synthetic: false,
+      version: snapshot.sourceVersion
+    }
+    const readCommit = (): { committed: boolean; appliedVersion?: number } => {
+      const sourcePublished =
+        commitState.entered &&
+        commitState.expected !== null &&
+        this.store.getVersion() >= commitState.expected
+      const committed = sourcePublished || commitState.synthetic
+      return {
+        committed,
+        ...(committed
+          ? {
+              appliedVersion: sourcePublished
+                ? commitState.expected!
+                : commitState.version
+            }
+          : {})
+      }
+    }
+    let releaseMotion: (() => void) | undefined
+    const release = (): void => {
+      const owned = releaseMotion
+      releaseMotion = undefined
+      owned?.()
+    }
+    const controller: SimulationController = createSimulationController(
+      source,
+      snapshot,
+      { geometry, fixedNodes },
+      options,
+      {
+        valid: () => {
+          const state = this.viewRuntime.getState()
+          return (
+            !this.destroyed &&
+            (!preview || this.mounted) &&
+            this.simulation === controller &&
+            this.store.getVersion() === snapshot.sourceVersion &&
+            this.layoutGeometryGeneration === generation &&
+            state.status === 'current' &&
+            sameViewIdentity(state.snapshot.view, snapshot.view)
+          )
+        },
+        publish: (frame, moving) => {
+          if (!preview) return
+          if (moving && !releaseMotion) {
+            const acquired = this.acquireMotion('simulation')
+            if (this.simulation !== controller) {
+              acquired()
+              return
+            }
+            releaseMotion = acquired
+          }
+          if (this.simulation !== controller) return
+          this.simulationPositions = new Map(
+            frame.positions.map((node) => [node.key, node.position])
+          )
+          this.renderSnapshotCache = null
+          if (this.mounted) this.render()
+        },
+        clear: () => {
+          if (this.simulation !== controller) return
+          this.simulationPositions = null
+          // The shared input controller observes this ownership boundary before
+          // accepting another move/up from a pointer held across stop/cancel.
+          if (this.interaction.draggingNodeId !== null)
+            this.interaction = mergeInteractionRenderState({
+              ...this.interaction,
+              draggingNodeId: null
+            })
+          this.renderSnapshotCache = null
+          if (!this.destroyed) this.scheduleRenderIfMounted('layout')
+        },
+        releaseMotion: release,
+        commitState: readCommit,
+        commit: (frame) => {
+          const result: LayoutResult = {
+            positions: frame.positions.filter((node) => !locked.has(node.key)),
+            bounds: null
+          }
+          this.simulationCommit = commitState
+          this.simulationApplyingResult = result
+          try {
+            this.applyLayoutResult(result)
+          } catch (error) {
+            // Core observers run after publication and can prevent graph:changed.
+            // Refresh from actual state; never restore the captured source snapshot.
+            if (
+              !this.destroyed &&
+              this.viewSnapshot().sourceVersion !== this.store.getVersion()
+            ) {
+              this.layoutGeometry = null
+              this.layoutGeometryGeneration++
+              this.clearLayoutArtifacts()
+              const refreshed = this.viewRuntime.refresh(this.store.snapshot())
+              this.finishViewRefresh('source', refreshed)
+            }
+            throw error
+          } finally {
+            if (this.simulationCommit === commitState)
+              this.simulationCommit = null
+            if (this.simulationApplyingResult === result)
+              this.simulationApplyingResult = null
+          }
+        },
+        event: (type, value) => {
+          const base = {
+            runId,
+            simulationName: source.name,
+            snapshotVersion: snapshot.sourceVersion
+          }
+          if (type === 'started')
+            this.emitLifecycle({ type: 'simulation:started', ...base })
+          else if (type === 'progress')
+            this.emitLifecycle({
+              type: 'simulation:progress',
+              ...base,
+              progress: value as GraphSimulationProgress
+            })
+          else {
+            if (this.simulation === controller) this.simulation = null
+            this.emitLifecycle({
+              type: 'simulation:terminal',
+              ...base,
+              result: value as GraphSimulationResult
+            })
+          }
+        }
+      }
+    )
+    this.simulation = controller
+    controller.start()
+    return controller
+  }
+
+  /** Input-host hook: controlled/fixed nodes are rejected before a drag begins. */
+  canDragNode(id: GraphId): boolean {
+    return this.simulation?.canDrag(id) ?? true
+  }
+
+  /** Shared input host writes preview while a simulation owns the position transaction. */
+  updateNodePosition(id: GraphId, position: Point): void {
+    this.assertActive()
+    if (this.simulation) this.simulation.drag(id, position)
+    else this.store.updateNodePosition(id, position)
+  }
+
   applyLayoutResult(
     result: LayoutResult,
     options: GraphEngineLayoutOptions = {}
   ): GraphEngineLayoutApplication {
     this.assertActive()
+    const ownSimulationCommit =
+      this.simulationCommit !== null && this.simulationApplyingResult === result
+    this.simulationApplyingResult = null
+    const owner = ownSimulationCommit
+      ? this.positionOwnerSequence
+      : ++this.positionOwnerSequence
+    if (!ownSimulationCommit) this.simulation?.cancel('layout-applied')
     this.animation?.cancel()
+    this.assertActive()
+    if (owner !== this.positionOwnerSequence)
+      throw new Error('Layout application was superseded reentrantly.')
     const snapshotBefore = this.viewSnapshot()
     const geometryBefore = this.layoutGeometry
     const geometryGeneration = this.layoutGeometryGeneration
@@ -1274,7 +1573,15 @@ export class GraphEngine<
       )
       this.expectedLayoutPositionVersion =
         sourcePositions.length === 0 ? null : snapshotBefore.version + 1
+      if (ownSimulationCommit && this.simulationCommit !== null) {
+        this.simulationCommit.expected = this.expectedLayoutPositionVersion
+        this.simulationCommit.version = snapshotBefore.version
+      }
       this.viewRuntime.applySyntheticPositions(syntheticPositions)
+      if (ownSimulationCommit && this.simulationCommit !== null) {
+        this.simulationCommit.synthetic = syntheticPositions.length > 0
+        this.simulationCommit.entered = sourcePositions.length > 0
+      }
       appliedVersion = this.store.updateNodePositions(sourcePositions).version
       if (sourcePositions.length === 0 && syntheticPositions.length > 0) {
         const refreshed = this.viewRuntime.refresh(this.store.snapshot())
@@ -1330,7 +1637,12 @@ export class GraphEngine<
       await Promise.resolve()
     }
     this.assertActive()
+    const owner = ++this.positionOwnerSequence
+    this.simulation?.cancel('layout-started')
     this.animation?.cancel()
+    this.assertActive()
+    if (owner !== this.positionOwnerSequence)
+      throw new Error('Layout start was superseded reentrantly.')
 
     if (!this.layout) {
       return null
@@ -1746,6 +2058,7 @@ export class GraphEngine<
     const snapshotVersion = this.snapshot().version
     const mountedAtStart = this.mounted
     const animationAtStart = this.animation
+    const simulationAtStart = this.simulation
     this.rendering = true
     try {
       // Preserve the lifecycle boundary that verifies source snapshot access
@@ -1763,6 +2076,8 @@ export class GraphEngine<
         return
       }
       if (animationAtStart !== null && animationAtStart !== this.animation)
+        return
+      if (simulationAtStart !== null && simulationAtStart !== this.simulation)
         return
 
       this.renderer.render(snapshot)
@@ -1889,6 +2204,7 @@ export class GraphEngine<
   }
 
   private invalidateActiveLayoutsForViewChange(): void {
+    this.simulation?.cancel('view-changed')
     const state = this.viewRuntime.getState()
     const currentView =
       state.status === 'current' ? state.snapshot.view : undefined
@@ -1903,6 +2219,7 @@ export class GraphEngine<
   }
 
   private invalidateActiveLayoutsForGeometryChange(): void {
+    this.simulation?.cancel('geometry-changed')
     for (const run of [...this.activeLayoutRuns.values()]) {
       if (run.geometryGeneration !== this.layoutGeometryGeneration) {
         this.staleLayoutRun(run, this.snapshot().version, 'geometry-changed')
@@ -1916,6 +2233,7 @@ export class GraphEngine<
   }
 
   private invalidateLayoutGeometry(): void {
+    this.simulation?.cancel('geometry-changed')
     this.animation?.cancel()
     this.clearLayoutArtifacts()
     if (this.layoutGeometry === null) return
@@ -2196,6 +2514,7 @@ export class GraphEngine<
     const nodePositions = new Map<string, WorldPoint>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
       const position =
+        this.simulationPositions?.get(node.key) ??
         this.animationPositions?.get(node.key) ??
         node.position ??
         Object.freeze({ x: 0, y: 0 })
@@ -2235,12 +2554,12 @@ export class GraphEngine<
       })
     })
     const routes = new Map(
-      this.animationPositions === null
+      this.animationPositions === null && this.simulationPositions === null
         ? this.layoutArtifacts.edgeRoutes?.map((route) => [route.key, route])
         : []
     )
     const placements = new Map(
-      this.animationPositions === null
+      this.animationPositions === null && this.simulationPositions === null
         ? this.layoutArtifacts.labelPlacements?.map((label) => [
             label.id,
             label.center

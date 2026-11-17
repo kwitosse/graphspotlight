@@ -192,6 +192,46 @@ async function main(): Promise<void> {
       picked?.type === 'edge' ? String(picked.edgeId) : ''
   })
 
+  requiredElement<HTMLButtonElement>('#edge-crossings').addEventListener(
+    'click',
+    () => {
+      // Explicitly arrange this small demo fixture; the renderer stage itself never moves nodes.
+      const positions = [
+        ['ingest', -160, -100],
+        ['normalize', 160, 100],
+        ['layout', -160, 100],
+        ['render', 160, -100],
+        ['export', 240, -100]
+      ] as const
+      engine.store.updateNodePositions(
+        positions.map(([id, x, y]) => ({ id, position: { x, y } }))
+      )
+      engine.setStyleRules({
+        edges: [
+          {
+            id: 'crossing-demo',
+            appearance: {
+              edge: {
+                opacity: 0.5,
+                strokeWidth: 2,
+                stroke: '#334155',
+                endMarker: { shape: 'none' }
+              }
+            }
+          }
+        ]
+      })
+      renderer.setEdgeCrossings({ enabled: true, minZoom: 0, radius: 16 })
+      engine.setViewport({ center: { x: 30, y: 0 }, zoom: 1 })
+      engine.render()
+      const report = renderer.getEdgeCrossings()
+      const output = requiredElement<HTMLOutputElement>('#crossing-status')
+      output.value = `${report?.bridges.length ?? 0} crossing jump; ${report?.status ?? 'pending'}. Original relationship paths remain selectable.`
+      output.dataset.report = JSON.stringify(report)
+      output.dataset.sourceVersion = String(engine.snapshot().version)
+    }
+  )
+
   function exportImage(options: GraphImageExportOptions = {}): void {
     const image = renderer.exportImage({ type: 'image/png', ...options })
     status!.value = `${image.type} ${image.width}x${image.height} ${image.backgroundColor}`

@@ -20,6 +20,18 @@ import {
   type PositionedRenderLabel
 } from './label-rendering.js'
 import { pickRenderLabel } from './label-picking.js'
+import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
+import {
+  normalizeEdgeCrossingOptions,
+  resolveEdgeCrossings,
+  traceEdgeCrossingDisplay,
+  edgeCrossingContains,
+  type EdgeCrossingOptions,
+  type ResolvedEdgeCrossingOptions,
+  type EdgeCrossingReport,
+  type EdgeCrossingDisplay,
+  type EdgeCrossingBridge
+} from './edge-crossings.js'
 import {
   resolveEdgeDash,
   resolveEdgeMarkerGeometries,
@@ -75,13 +87,17 @@ export class CanvasGraphRenderer<
   private container: HTMLElement | null = null
   private canvas: HTMLCanvasElement | null = null
   private context: CanvasRenderingContext2D | null = null
+  private labelMetrics: CanvasLabelMetricsCache | null = null
   private size: ViewportSize = DEFAULT_SIZE
   private readonly pixelRatio: () => number
   private readonly labelOptions: ResolvedAutomaticLabelOptions
+  private crossingOptions: ResolvedEdgeCrossingOptions
+  private crossingReport: EdgeCrossingReport | null = null
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private cachedScene: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly scene: SpatialScene
+    readonly crossingPolicy: ResolvedEdgeCrossingOptions
   } | null = null
   private labelPlacements: LabelPlacementReport | null = null
   private lastAssetFallbacks: readonly GraphImageAssetFallback[] =
@@ -89,6 +105,7 @@ export class CanvasGraphRenderer<
   private resolvedLabels: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly labels: readonly PositionedRenderLabel[]
+    readonly crossingPolicy: ResolvedEdgeCrossingOptions
   } | null = null
   private readonly layers = new CanvasLayerRuntime<NodeData, EdgeData>(() =>
     this.invalidateLayers()
@@ -99,13 +116,31 @@ export class CanvasGraphRenderer<
   private destroyed = false
   private readonly visuals = new CanvasVisualRuntime<NodeData, EdgeData>(() => {
     this.cachedScene = null
+    this.crossingReport = null
+    this.resolvedLabels = null
     this.invalidateLayers()
   })
 
   constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
     this.pixelRatio = options.pixelRatio ?? defaultPixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
+    this.crossingOptions = normalizeEdgeCrossingOptions(options.crossings)
     if (options.visuals) this.visuals.configure(options.visuals)
+  }
+
+  /** Configure bounded, presentation-only crossing jumps. */
+  setEdgeCrossings(options: EdgeCrossingOptions): void {
+    this.assertActive()
+    const normalized = normalizeEdgeCrossingOptions(options)
+    this.crossingOptions = normalized
+    this.cachedScene = null
+    this.resolvedLabels = null
+    this.crossingReport = null
+    this.invalidateLayers()
+  }
+
+  getEdgeCrossings(): EdgeCrossingReport | null {
+    return this.crossingReport
   }
 
   /** Replace pure custom Canvas resolvers; omitted resolvers restore built-ins. */
@@ -136,6 +171,7 @@ export class CanvasGraphRenderer<
   /** Remeasure labels after fonts become ready or application font changes. */
   invalidateLabels(): void {
     this.assertActive()
+    this.labelMetrics?.clear()
     this.resolvedLabels = null
     this.invalidateLayers()
   }
@@ -183,6 +219,7 @@ export class CanvasGraphRenderer<
     this.layers.mount(container)
     this.canvas = canvas
     this.context = context
+    this.labelMetrics = new CanvasLabelMetricsCache(context, canvas)
     this.applyCanvasSize()
   }
 
@@ -204,7 +241,10 @@ export class CanvasGraphRenderer<
     this.container = null
     this.canvas = null
     this.context = null
+    this.labelMetrics?.clear()
+    this.labelMetrics = null
     this.lastSnapshot = null
+    this.crossingReport = null
     this.resolvedLabels = null
     this.cachedScene = null
     this.visuals.clearCache()
@@ -241,22 +281,34 @@ export class CanvasGraphRenderer<
     this.size = { width: size.width, height: size.height }
     this.resolvedLabels = null
     this.applyCanvasSize()
+    this.crossingReport = null
   }
 
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
     this.assertActive()
     this.lastSnapshot = snapshot
+    this.crossingReport = null
     this.labelPlacements = null
     this.resolvedLabels = null
     this.lastAssetFallbacks = Object.freeze([])
     if (this.context === null || this.canvas === null) return
+    const metrics = (this.labelMetrics ??= new CanvasLabelMetricsCache(
+      this.context,
+      this.canvas
+    ))
     const painted = this.paintSnapshot(this.context, snapshot, {
       ratio: this.effectivePixelRatio(),
-      includeHtml: true
+      includeHtml: true,
+      metrics
     })
     this.labelPlacements = painted.placements
     this.lastAssetFallbacks = painted.fallbacks
-    this.resolvedLabels = { snapshot, labels: painted.labels }
+    this.resolvedLabels = {
+      snapshot,
+      labels: painted.labels,
+      crossingPolicy: this.crossingOptions
+    }
+    this.crossingReport = painted.crossings
   }
 
   private paintSnapshot(
@@ -264,6 +316,7 @@ export class CanvasGraphRenderer<
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     options: {
       ratio: number
+      metrics: CanvasLabelMetricsCache
       includeHtml?: boolean
       layerIds?: ReadonlySet<string>
       offset?: number
@@ -273,6 +326,7 @@ export class CanvasGraphRenderer<
     placements: LabelPlacementReport | null
     fallbacks: readonly GraphImageAssetFallback[]
     labels: readonly PositionedRenderLabel[]
+    crossings: EdgeCrossingReport | null
   } {
     let report: LabelPlacementReport | null = null
     let paintedLabels: readonly PositionedRenderLabel[] = []
@@ -315,7 +369,8 @@ export class CanvasGraphRenderer<
             geometries.get(edge.key),
             snapshot.displayDetail?.arrows ?? true,
             visuals,
-            scene?.edgeMarkers.get(edge.key)
+            scene?.edgeMarkers.get(edge.key),
+            scene?.crossingDisplays.get(edge.key)
           )
         }
       })
@@ -331,15 +386,10 @@ export class CanvasGraphRenderer<
 
       const resolved = resolveRenderLabelLayouts(
         snapshot,
-        (text, label) => {
-          context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
-          context.textAlign = 'center'
-          context.textBaseline = 'alphabetic'
-          context.direction = label.style.direction ?? 'ltr'
-          return context.measureText(text)
-        },
+        options.metrics.createPass(),
         this.labelOptions,
-        geometries
+        geometries,
+        scene?.labelContext
       )
       report = resolved.placementReport
       paintedLabels = resolved.labels
@@ -360,7 +410,14 @@ export class CanvasGraphRenderer<
       }
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
-      return { placements: report, fallbacks, labels: paintedLabels }
+      return {
+        placements: report,
+        fallbacks,
+        labels: paintedLabels,
+        crossings:
+          scene?.crossings ??
+          resolveEdgeCrossings(snapshot, geometries, this.crossingOptions)
+      }
     } catch (error) {
       report = null
       throw error
@@ -422,7 +479,8 @@ export class CanvasGraphRenderer<
     let canvas = this.canvas,
       displayWidth = this.size.width,
       displayHeight = this.size.height,
-      fallbacks = this.lastAssetFallbacks
+      fallbacks = this.lastAssetFallbacks,
+      edgeCrossings = this.crossingReport
     let empty =
       this.lastSnapshot.nodes.length === 0 &&
       this.lastSnapshot.edges.length === 0
@@ -444,12 +502,13 @@ export class CanvasGraphRenderer<
       const context = scratch.getContext('2d')
       if (context === null)
         throw new Error('Bitmap export requires a detached 2D canvas context.')
+      const metrics = new CanvasLabelMetricsCache(context, scratch)
       const previousScene = this.cachedScene
       try {
         const bounds =
           config.scope === 'viewport'
             ? null
-            : this.imageExportBounds(selected, context)
+            : this.imageExportBounds(selected, metrics)
         const plan = planImageExport(selected, bounds, config)
         scratch.width = plan.width
         scratch.height = plan.height
@@ -473,16 +532,19 @@ export class CanvasGraphRenderer<
             ratio: config.pixelRatio,
             layerIds: new Set(included),
             offset: plan.offset,
-            assets: config.assets
+            assets: config.assets,
+            metrics
           })
         } finally {
           context.restore()
         }
         fallbacks = painted.fallbacks
+        edgeCrossings = painted.crossings
         canvas = scratch
         displayWidth = plan.displayWidth
         displayHeight = plan.displayHeight
       } finally {
+        metrics.clear()
         this.cachedScene = previousScene
       }
     }
@@ -520,7 +582,10 @@ export class CanvasGraphRenderer<
       ...(config.scope !== 'viewport' && included.length
         ? { unboundedLayerIds: Object.freeze(included) }
         : {}),
-      ...(fallbacks.length ? { assetFallbacks: fallbacks } : {})
+      ...(fallbacks.length ? { assetFallbacks: fallbacks } : {}),
+      ...(edgeCrossings && edgeCrossings.status !== 'disabled'
+        ? { edgeCrossings }
+        : {})
     }
   }
 
@@ -546,6 +611,7 @@ export class CanvasGraphRenderer<
     const context = scratch.getContext('2d')
     if (!context)
       throw new Error('SVG export requires Canvas text measurement support.')
+    const metrics = new CanvasLabelMetricsCache(context, scratch)
     const previousScene = this.cachedScene
     let rasterPixels = 0
     try {
@@ -553,23 +619,21 @@ export class CanvasGraphRenderer<
         selected,
         config.scope === 'viewport'
           ? null
-          : this.imageExportBounds(selected, context),
+          : this.imageExportBounds(selected, metrics),
         config
       )
       const snapshot = plan.snapshot,
         geometries = resolveEdgeGeometries(snapshot),
         visuals = this.visuals.prepare(snapshot, geometries)
+      const scene = this.crossingOptions.enabled
+        ? this.spatialScene(snapshot)
+        : null
       const labels = resolveRenderLabelLayouts(
         snapshot,
-        (text, label) => {
-          context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
-          context.textAlign = 'center'
-          context.textBaseline = 'alphabetic'
-          context.direction = label.style.direction ?? 'ltr'
-          return context.measureText(text)
-        },
+        metrics.createPass(),
         this.labelOptions,
-        geometries
+        geometries,
+        scene?.labelContext
       ).labels
       const info = this.layers.exportInfo()
       if (Array.isArray(config.layers))
@@ -595,6 +659,8 @@ export class CanvasGraphRenderer<
         offset: plan.offset,
         labels,
         geometries,
+        crossingDisplays: scene?.crossingDisplays,
+        edgeCrossings: scene?.crossings,
         visuals,
         runtime: this.visuals,
         layers: this.layers,
@@ -647,18 +713,20 @@ export class CanvasGraphRenderer<
         }
       })
     } finally {
+      metrics.clear()
       this.cachedScene = previousScene
     }
   }
 
   private imageExportBounds(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    context: CanvasRenderingContext2D
+    metrics: CanvasLabelMetricsCache
   ): ScreenBounds | null {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
     const scene = createSpatialScene(snapshot, {
       geometries,
+      crossings: this.crossingOptions,
       ...(visuals
         ? {
             nodeBounds: new Map(
@@ -680,21 +748,32 @@ export class CanvasGraphRenderer<
         boxes.push(scene.nodeBounds[index])
     })
     snapshot.edges.forEach((edge, index) => {
-      if (edge.style.visible && edge.style.opacity > 0)
-        boxes.push(scene.edgeBounds[index])
+      if (edge.style.visible && edge.style.opacity > 0) {
+        const bounds = scene.edgeBounds[index]
+        const padding =
+          this.crossingOptions.enabled &&
+          snapshot.viewport.zoom >= this.crossingOptions.minZoom
+            ? this.crossingOptions.radius + this.crossingOptions.haloWidth + 1
+            : 0
+        boxes.push(
+          padding === 0
+            ? bounds
+            : {
+                minX: bounds.minX - padding,
+                minY: bounds.minY - padding,
+                maxX: bounds.maxX + padding,
+                maxY: bounds.maxY + padding
+              }
+        )
+      }
     })
     let labelEnvelope = 0
     for (const label of resolveRenderLabelLayouts(
       snapshot,
-      (text, label) => {
-        context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
-        context.textAlign = 'center'
-        context.textBaseline = 'alphabetic'
-        context.direction = label.style.direction ?? 'ltr'
-        return context.measureText(text)
-      },
+      metrics.createPass(),
       { ...this.labelOptions, mode: 'all' },
-      geometries
+      geometries,
+      scene.labelContext
     ).labels) {
       const halfWidth = label.textLayout.width / 2,
         height = label.textLayout.height
@@ -787,6 +866,10 @@ export class CanvasGraphRenderer<
           continue
         const geometry = geometries.get(edge.key)
         if (geometry === undefined) continue
+        const crossing = scene?.crossingDisplays.get(edge.key)
+        const crossingHit =
+          crossing !== undefined &&
+          edgeCrossingContains(crossing, point, edge.style.strokeWidth)
         const markerHit =
           !custom &&
           (
@@ -801,7 +884,7 @@ export class CanvasGraphRenderer<
           ? this.visuals.hitEdge(custom, point)
             ? 0
             : Infinity
-          : markerHit
+          : markerHit || crossingHit
             ? 0
             : edge.style.strokeWidth > 0
               ? distanceToEdgePath(point, geometry)
@@ -840,7 +923,7 @@ export class CanvasGraphRenderer<
       .lastSnapshot ?? undefined
   ): LabelPickResult<NodeData, EdgeData> | null {
     this.assertActive()
-    if (!snapshot || !this.context) return null
+    if (!snapshot || !this.context || !this.canvas) return null
     if (
       !Number.isFinite(point.x) ||
       !Number.isFinite(point.y) ||
@@ -851,23 +934,25 @@ export class CanvasGraphRenderer<
     )
       return null
     let labels =
-      this.resolvedLabels?.snapshot === snapshot
+      this.resolvedLabels?.snapshot === snapshot &&
+      this.resolvedLabels.crossingPolicy === this.crossingOptions
         ? this.resolvedLabels.labels
         : undefined
     if (!labels) {
       const context = this.context
+      const scene = this.spatialScene(snapshot)
+      const metrics = (this.labelMetrics ??= new CanvasLabelMetricsCache(
+        context,
+        this.canvas
+      ))
       context.save()
       try {
         labels = resolveRenderLabelLayouts(
           snapshot,
-          (text, label) => {
-            context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
-            context.textAlign = 'center'
-            context.textBaseline = 'alphabetic'
-            context.direction = label.style.direction ?? 'ltr'
-            return context.measureText(text)
-          },
-          this.labelOptions
+          metrics.createPass(),
+          this.labelOptions,
+          scene?.geometries,
+          scene?.labelContext
         ).labels
       } finally {
         context.restore()
@@ -879,15 +964,21 @@ export class CanvasGraphRenderer<
   private spatialScene(
     snapshot: RenderSnapshot<NodeData, EdgeData>
   ): SpatialScene | null {
-    if (!isPreparedRenderSnapshot(snapshot)) {
+    const prepared = isPreparedRenderSnapshot(snapshot)
+    if (!prepared) {
       this.cachedScene = null
-      return null
+      if (!this.crossingOptions.enabled) return null
     }
-    if (this.cachedScene?.snapshot === snapshot) return this.cachedScene.scene
+    if (
+      this.cachedScene?.snapshot === snapshot &&
+      this.cachedScene.crossingPolicy === this.crossingOptions
+    )
+      return this.cachedScene.scene
     const geometries = resolveEdgeGeometries(snapshot)
     const visuals = this.visuals.prepare(snapshot, geometries)
     const scene = createSpatialScene(snapshot, {
       geometries,
+      crossings: this.crossingOptions,
       ...(visuals
         ? {
             nodeBounds: new Map(
@@ -903,7 +994,12 @@ export class CanvasGraphRenderer<
           }
         : {})
     })
-    this.cachedScene = { snapshot, scene }
+    if (prepared)
+      this.cachedScene = {
+        snapshot,
+        scene,
+        crossingPolicy: this.crossingOptions
+      }
     return scene
   }
 
@@ -913,7 +1009,8 @@ export class CanvasGraphRenderer<
     geometry: EdgePathGeometry | undefined,
     arrows: boolean,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null,
-    resolvedMarkers?: readonly EdgeMarkerGeometry[]
+    resolvedMarkers?: readonly EdgeMarkerGeometry[],
+    crossing?: EdgeCrossingDisplay
   ): void {
     if (
       !edge.style.visible ||
@@ -945,7 +1042,8 @@ export class CanvasGraphRenderer<
       if (edge.style.strokeDashOffset !== undefined)
         context.lineDashOffset = dash.offset
       context.beginPath()
-      if (geometry.kind === 'loop') {
+      if (crossing !== undefined) traceEdgeCrossingDisplay(context, crossing)
+      else if (geometry.kind === 'loop') {
         context.arc(
           geometry.center.x,
           geometry.center.y,
@@ -974,6 +1072,9 @@ export class CanvasGraphRenderer<
       context.stroke()
     }
     if (edge.style.strokeDash !== undefined) context.setLineDash([])
+    if (crossing !== undefined)
+      for (const bridge of crossing.bridges)
+        this.drawCrossingBridge(context, edge, bridge, crossing)
     context.fillStyle = edge.style.stroke
     for (const marker of markers) this.drawMarker(context, marker)
 
@@ -1101,6 +1202,32 @@ export class CanvasGraphRenderer<
     context.fill()
   }
 
+  private drawCrossingBridge(
+    context: CanvasRenderingContext2D,
+    edge: RenderEdge<EdgeData>,
+    bridge: EdgeCrossingBridge,
+    display: EdgeCrossingDisplay
+  ): void {
+    context.save()
+    context.beginPath()
+    context.arc(
+      bridge.center.x,
+      bridge.center.y,
+      bridge.radius,
+      bridge.startAngle,
+      bridge.endAngle
+    )
+    context.globalAlpha = 1
+    context.strokeStyle = display.haloColor
+    context.lineWidth = edge.style.strokeWidth + display.haloWidth * 2
+    context.stroke()
+    context.globalAlpha = edge.style.opacity
+    context.strokeStyle = edge.style.stroke
+    context.lineWidth = edge.style.strokeWidth
+    context.stroke()
+    context.restore()
+  }
+
   private applyCanvasSize(): void {
     if (this.canvas === null || this.context === null) {
       return
@@ -1137,6 +1264,7 @@ export interface CanvasGraphRendererOptions<
   readonly pixelRatio?: () => number
   readonly labels?: AutomaticLabelOptions
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
+  readonly crossings?: EdgeCrossingOptions
 }
 
 export interface AutomaticLabelOptions extends LabelPlacementOptions {

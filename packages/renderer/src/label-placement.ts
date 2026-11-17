@@ -29,6 +29,11 @@ export interface LabelRectangle {
   readonly top: number
   readonly bottom: number
 }
+/** Bounded renderer-local obstacles, e.g. raised edge crossing arcs. */
+export interface LabelPlacementContext {
+  readonly obstacles?: readonly LabelRectangle[]
+  readonly geometryTolerance?: number
+}
 /** Symmetric text bounds around a middle-baseline center, in CSS pixels. */
 export type LabelBoundsMeasurer = (label: RenderLabel) => RenderSize
 export interface RenderLabelPlacement {
@@ -51,13 +56,15 @@ export interface LabelPlacementReport {
 export function placeRenderLabels<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   measure: LabelBoundsMeasurer,
-  options: LabelPlacementOptions = {}
+  options: LabelPlacementOptions = {},
+  context: LabelPlacementContext = {}
 ): LabelPlacementReport {
   return placeLabelsWithGeometry(
     snapshot,
     resolveEdgeGeometries(snapshot),
     measure,
-    options
+    options,
+    context
   )
 }
 
@@ -65,12 +72,28 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   geometries: ReadonlyMap<string, EdgePathGeometry>,
   measure: LabelBoundsMeasurer,
-  options: LabelPlacementOptions = {}
+  options: LabelPlacementOptions = {},
+  context: LabelPlacementContext = {}
 ): LabelPlacementReport {
   const maxChecks = options.maxPlacementChecks ?? 10000
   const maxMs = options.maxPlacementMs ?? 12
   const gap = options.placementGap ?? 4
   const padding = options.collisionPadding ?? 3
+  const tolerance = context.geometryTolerance ?? 0
+  const obstacles = context.obstacles ?? []
+  if (
+    !Number.isFinite(tolerance) ||
+    tolerance < 0 ||
+    tolerance > 32 ||
+    obstacles.length > 10000 ||
+    obstacles.some(
+      (box) =>
+        ![box.left, box.right, box.top, box.bottom].every(Number.isFinite) ||
+        box.left > box.right ||
+        box.top > box.bottom
+    )
+  )
+    throw new RangeError('Invalid bounded label placement context.')
   if (!Number.isSafeInteger(maxChecks) || maxChecks < 1)
     throw new RangeError('maxPlacementChecks must be a positive safe integer.')
   for (const value of [
@@ -125,7 +148,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     )
     .map((edge) => ({
       geometry: geometries.get(edge.key)!,
-      padding: edge.style.strokeWidth * 5
+      padding: edge.style.strokeWidth * 5 + tolerance
     }))
   const markerBoxes = snapshot.edges.flatMap((edge) =>
     resolveEdgeMarkerGeometries(
@@ -232,7 +255,10 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         : edgeCandidates(
             sampled(geometries.get(label.ownerKey)!),
             size,
-            gap + padding + edges.get(label.ownerKey)!.style.strokeWidth * 5,
+            gap +
+              padding +
+              edges.get(label.ownerKey)!.style.strokeWidth * 5 +
+              tolerance,
             () => {
               if (!checkBudget()) return false
               checks++
@@ -251,7 +277,12 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       )
         continue
       let blocked = false
-      for (const group of [nodeBoxes.values(), markerBoxes, occupied]) {
+      for (const group of [
+        nodeBoxes.values(),
+        markerBoxes,
+        obstacles,
+        occupied
+      ]) {
         for (const box of group) {
           if (!checkBudget()) {
             blocked = true

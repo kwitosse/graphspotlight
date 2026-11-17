@@ -6,6 +6,13 @@ import {
 import { nodeExtent } from './node-shapes.js'
 import { worldToScreen, type ScreenPoint } from './viewport.js'
 import {
+  resolveEdgeCrossings,
+  type EdgeCrossingOptions,
+  type EdgeCrossingReport,
+  type EdgeCrossingDisplay
+} from './edge-crossings.js'
+import type { LabelPlacementContext } from './label-placement.js'
+import {
   resolveEdgeMarkerGeometries,
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
@@ -69,6 +76,9 @@ export class ScreenIndex {
 export interface SpatialScene {
   readonly geometries: ReadonlyMap<string, EdgePathGeometry>
   readonly edgeMarkers: ReadonlyMap<string, readonly EdgeMarkerGeometry[]>
+  readonly crossings: EdgeCrossingReport
+  readonly crossingDisplays: ReadonlyMap<string, EdgeCrossingDisplay>
+  readonly labelContext: LabelPlacementContext
   readonly nodeBounds: readonly ScreenBounds[]
   readonly edgeBounds: readonly ScreenBounds[]
   readonly nodes: ScreenIndex
@@ -81,6 +91,7 @@ export function createSpatialScene<NodeData, EdgeData>(
     readonly geometries?: ReadonlyMap<string, EdgePathGeometry>
     readonly nodeBounds?: ReadonlyMap<string, ScreenBounds>
     readonly edgeBounds?: ReadonlyMap<string, ScreenBounds>
+    readonly crossings?: EdgeCrossingOptions
   } = {}
 ): SpatialScene {
   const geometries = overrides.geometries ?? resolveEdgeGeometries(snapshot)
@@ -154,11 +165,48 @@ export function createSpatialScene<NodeData, EdgeData>(
       maxY: maxY + padding
     })
   })
+  const crossings = resolveEdgeCrossings(
+    snapshot,
+    geometries,
+    overrides.crossings,
+    { nodeBounds, markers: edgeMarkers, excludedEdgeKeys: overrides.edgeBounds }
+  )
+  const crossingDisplays = new Map(
+    crossings.displays.map((display) => [display.edgeKey, display])
+  )
+  for (const display of crossings.displays) {
+    const bounds = edgeBounds[display.edgeIndex]
+    edgeBounds[display.edgeIndex] = {
+      minX: Math.min(bounds.minX, display.bounds.minX),
+      maxX: Math.max(bounds.maxX, display.bounds.maxX),
+      minY: Math.min(bounds.minY, display.bounds.minY),
+      maxY: Math.max(bounds.maxY, display.bounds.maxY)
+    }
+  }
+  const labelContext: LabelPlacementContext =
+    crossings.bridges.length === 0
+      ? Object.freeze({})
+      : Object.freeze({
+          geometryTolerance: crossings.approximationError,
+          obstacles: Object.freeze(
+            crossings.bridges.map((bridge) =>
+              Object.freeze({
+                left: bridge.bounds.minX,
+                right: bridge.bounds.maxX,
+                top: bridge.bounds.minY,
+                bottom: bridge.bounds.maxY
+              })
+            )
+          )
+        })
   let nodes: ScreenIndex | undefined
   let edges: ScreenIndex | undefined
   return {
     geometries,
     edgeMarkers,
+    crossings,
+    crossingDisplays,
+    labelContext,
     nodeBounds,
     edgeBounds,
     get nodes() {

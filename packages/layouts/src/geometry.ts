@@ -212,8 +212,8 @@ function validateGraphId(value: GraphId, label: string): void {
 }
 
 function validateKey(value: InternalGraphId, label: string): void {
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new TypeError(`${label} must be a nonempty string.`)
+  if (typeof value !== 'string') {
+    throw new TypeError(`${label} must be a string.`)
   }
 }
 

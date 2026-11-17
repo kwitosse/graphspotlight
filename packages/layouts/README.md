@@ -2,6 +2,13 @@
 
 Package name: `@graphora/layouts`
 
+`createForceSimulation` and `createBrowserWorkerForceSimulation` expose persistent,
+manually stepped numerical sessions for `engine.startSimulation`. They preserve
+the existing one-shot force path and its defaults. The engine owns scheduling,
+preview, pin/drag ownership and final commit; the layouts package owns the solver
+and optional persistent Worker. See
+[continuous simulation](../../docs/concepts/continuous-simulation.md).
+
 `createRadialLayout` supplies measured BFS rings and `createConcentricLayout`
 groups equal finite metric values. Both return positions only, preserve
 compatible component pins and expose root/radius/unreachable diagnostics. See

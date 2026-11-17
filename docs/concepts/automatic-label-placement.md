@@ -66,8 +66,9 @@ across machines. This is bounded best-effort placement, not a hard frame-time or
 all-labels-visible guarantee. Increase budgets deliberately for your diagram.
 
 Wait for the fonts your application uses before rendering (`document.fonts.ready`
-for already requested document fonts), and rerender after later font loads or
-font changes. Canvas measures the font currently available; it does not download
+for already requested document fonts), and call `renderer.invalidateLabels()`
+after later font loads or font changes. This clears reused metrics before
+requesting a render. Canvas measures the font currently available; it does not download
 fonts or monitor application styles. The
 [routing and label example](../../vanilla/obstacle-routing/index.html) demonstrates
 placement, exact edge picking, rerouting after movement and refresh after zoom.

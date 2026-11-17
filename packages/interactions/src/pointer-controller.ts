@@ -45,6 +45,8 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   getInteractionState(): InteractionRenderState
   setInteractionState(state: InteractionRenderState): unknown
   pick?(point: Readonly<Point>): PickResult<N, E> | null
+  canDragNode?(id: GraphId): boolean
+  updateNodePosition?(id: GraphId, position: Point): unknown
   store: { updateNodePosition(id: GraphId, position: Point): unknown }
   /** Optional owner-scoped display motion; each returned release is independent. */
   acquireMotion?(reason: string): () => void
@@ -298,6 +300,7 @@ export function createGraphInputController<N, E>(
       if (
         picked?.type === 'node' &&
         p.drag &&
+        (host.canDragNode?.(picked.nodeId) ?? true) &&
         (synthetic === undefined || synthetic === 'source')
       ) {
         drag = startNodeDrag({
@@ -309,6 +312,10 @@ export function createGraphInputController<N, E>(
         }).state
         dragData = picked.node.data
         sync({ draggingNodeId: picked.nodeId })
+        if (host.getInteractionState().draggingNodeId !== picked.nodeId) {
+          cancel()
+          return false
+        }
         const event = dragEvent(input, null)
         if (event !== null) options.onDragStart?.(event)
       } else if (p.pan) beginPan(input)
@@ -348,6 +355,14 @@ export function createGraphInputController<N, E>(
       const p = policy(),
         tracked = pointers.has(input.pointerId)
       if (tracked && !canTouch(input, p)) {
+        cancel()
+        return false
+      }
+      if (
+        tracked &&
+        drag.draggingNodeId !== null &&
+        host.getInteractionState().draggingNodeId !== drag.draggingNodeId
+      ) {
         cancel()
         return false
       }
@@ -433,10 +448,16 @@ export function createGraphInputController<N, E>(
               previous.y !== drag.currentNodePosition.y)
           )
             beginGestureMotion('drag')
-          host.store.updateNodePosition(
-            drag.draggingNodeId!,
-            drag.currentNodePosition
-          )
+          if (host.updateNodePosition)
+            host.updateNodePosition(
+              drag.draggingNodeId!,
+              drag.currentNodePosition
+            )
+          else
+            host.store.updateNodePosition(
+              drag.draggingNodeId!,
+              drag.currentNodePosition
+            )
         }
         const event = dragEvent(input, previous)
         if (event !== null) options.onDrag?.(event)
@@ -451,6 +472,13 @@ export function createGraphInputController<N, E>(
     },
     pointerUp(input) {
       if (disposed || !pointers.has(input.pointerId)) return false
+      if (
+        drag.draggingNodeId !== null &&
+        host.getInteractionState().draggingNodeId !== drag.draggingNodeId
+      ) {
+        cancel()
+        return false
+      }
       const p = policy(),
         wasPinch = pinch !== null
       endGestureMotion()

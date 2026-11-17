@@ -103,6 +103,10 @@ export default defineConfig({
             text: 'Rendering and layouts',
             link: '/concepts/rendering-and-layouts.html'
           },
+          {
+            text: 'Continuous simulation',
+            link: '/concepts/continuous-simulation.html'
+          },
           { text: 'Styling', link: '/concepts/styling.html' },
           { text: 'Interactions', link: '/concepts/interactions.html' },
           {

@@ -1,5 +1,6 @@
 import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
+import type { EdgeCrossingReport } from './edge-crossings.js'
 import type { GraphAttributes, GraphId, InternalGraphId } from '@graphora/core'
 
 import type {
@@ -63,6 +64,7 @@ export interface GraphImageAssetFallback {
 }
 
 export interface GraphImageExport {
+  readonly edgeCrossings?: EdgeCrossingReport
   /** Active layers excluded from this bitmap capture (for example HTML). */
   readonly omittedLayerIds?: readonly string[]
   readonly includedLayerIds?: readonly string[]

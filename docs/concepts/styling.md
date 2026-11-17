@@ -4,6 +4,40 @@ Graphora styling is renderer-owned and framework-agnostic. The engine combines
 graph data, theme inputs, explicit item overrides, and interaction state into
 resolved render snapshots.
 
+## Crossing jumps
+
+Crossing jumps are opt-in renderer presentation. They leave source topology,
+positions, route artifacts and owner selection unchanged:
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  crossings: { enabled: true, radius: 6, haloWidth: 2, maxChecks: 50000 }
+})
+// After painting, inspect accepted bridges and any bounded-work omissions.
+const report = renderer.getEdgeCrossings()
+```
+
+Only built-in edge paths participate; custom draw hooks keep their own geometry.
+Higher draw order owns the raised arc. Junctions, tangencies, overlapping paths,
+node bodies and endpoint-marker neighborhoods do not receive jumps. A provably
+opaque halo is required; supply `haloColor` on a transparent background. Unsupported
+halo paints suppress decoration with a partial report. Half-transparent edge
+paint stays half-transparent over the opaque local backing.
+
+Defaults cap 5000 nodes/edges, 50000 input points, 20000 flattened segments,
+50000 work checks and 2000 jumps. Curves approximate within 0.5 CSS pixels;
+insufficient input, geometry or work budgets produce `partial`, never a claim of
+complete graph crossing analysis. `minZoom` defaults to 0.75. Radius and halo,
+like dashes, use CSS pixels regardless of zoom or DPR. Dash phase continues along
+the connected display path; a solid arc keeps the jump visible through dash gaps.
+
+Picking retains the original continuous relationship and also reaches the raised
+arc. Canvas, PNG and SVG share display parts and conservative halo bounds; export
+results carry their own optional `edgeCrossings` report without replacing live
+picking or diagnostics. Replacing policy with `setEdgeCrossings` invalidates the
+display cache. The [PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+includes an explicit crossing fixture and full relationship inspection.
+
 ## Theme And Style Helpers
 
 `@graphora/renderer` exposes pure helpers:
@@ -164,10 +198,20 @@ font metrics. Explicit layout centers anchor the full block.
 
 Wait for `document.fonts.ready` before the initial render. Call
 `renderer.invalidateLabels()` after fonts change; it requests a fresh engine
-render when attached, or schedules a standalone renderer redraw. Every render
-remeasures without changing the cached world scene. No font listeners are
-installed automatically. Unformatted one-line labels keep existing Canvas
-top/middle anchors and require one measurement per render.
+render when attached, or schedules a standalone renderer redraw. It clears reused
+font metrics before scheduling, including when scheduling fails. Layout resolves
+on every render; exact metrics for identical font/text state may be reused without
+changing the cached world scene. No font listeners are installed automatically.
+Unformatted one-line labels keep existing Canvas top/middle anchors.
+
+The live Canvas metric LRU holds at most 2,048 entries and 262,144 serialized-key
+UTF-16 units; individual keys above 4,096 units are measured without caching.
+These are entry/text-unit limits, not a process-memory guarantee. Keys include the
+actual normalized font, direction, spacing and inherited language. Unmount and
+destroy clear the live cache. Bitmap/SVG exports measure in separate detached
+contexts with temporary caches; export measurements cannot alter live label
+reports or picking. Plain-text wrapping, glyph overhang and CSS-pixel bounds are
+unchanged.
 
 Layout work examines at most 65,536 UTF-16 code units per label and displays at
 most 256 lines. Overflow receives a bounded ellipsis (up to 1,024 code units).

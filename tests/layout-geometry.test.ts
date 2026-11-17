@@ -34,6 +34,59 @@ function resultFor(snapshot: GraphSnapshot): LayoutResult {
 }
 
 describe('layout geometry runtime', () => {
+  it('accepts Core empty node/owner keys with measurements while retaining strict identity validation', () => {
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: '', label: 'Empty ID' }] }
+    })
+    engine.updateNodeMeasurements([{ id: '', width: 100, height: 40 }])
+    const base = engine.createLayoutGeometry(),
+      node = base.nodes[0]
+    const geometry = {
+      ...base,
+      labels: [
+        {
+          id: 'node::label',
+          ownerType: 'node' as const,
+          ownerId: '',
+          ownerKey: '',
+          size: { width: 60, height: 15 },
+          padding: { top: 0, right: 0, bottom: 0, left: 0 }
+        }
+      ]
+    }
+    engine.setLayoutGeometry(geometry)
+    expect(engine.getLayoutGeometry()?.nodes[0]).toMatchObject({
+      id: '',
+      key: '',
+      size: { width: 100, height: 40 }
+    })
+    expect(engine.getLayoutGeometry()?.labels[0].ownerKey).toBe('')
+    expect(() =>
+      engine.setLayoutGeometry({ ...base, nodes: [node, node] })
+    ).toThrow(/duplicate/)
+    expect(() =>
+      engine.setLayoutGeometry({
+        ...base,
+        nodes: [{ ...node, key: 7 as unknown as string }]
+      })
+    ).toThrow(/key/)
+    expect(() =>
+      engine.setLayoutGeometry({ ...base, nodes: [{ ...node, key: 'other' }] })
+    ).toThrow(/unknown node/)
+    expect(() =>
+      engine.setLayoutGeometry({
+        ...geometry,
+        labels: [{ ...geometry.labels[0], id: '' }]
+      })
+    ).toThrow()
+    expect(() =>
+      engine.setLayoutGeometry({
+        ...base,
+        provenance: { ...base.provenance, view: { id: '', version: 0 } }
+      })
+    ).toThrow(/view id/)
+    engine.destroy()
+  })
   it('creates stable rendered body sizes without interaction emphasis', () => {
     const engine = createGraphEngine({
       graph: {

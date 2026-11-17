@@ -4,6 +4,13 @@ Package name: `@graphora/engine`
 
 Responsibility: framework-agnostic runtime orchestration for Graphora.
 
+`startSimulation(source, options)` is an explicit preview transaction with
+pause/resume/manual step/reheat, bounded progress and a single final commit.
+Picking, export and shared input dragging follow preview positions while Core
+stays canonical. Cancel also restores preview dragging. See
+[continuous simulation](../../docs/concepts/continuous-simulation.md) for pins,
+headless mode, Worker ownership and honest commit/error results.
+
 Runtime body measurements are engine-owned: `updateNodeMeasurements`,
 `getNodeMeasurements` and owner-scoped `clearNodeMeasurements` coordinate measured
 rectangle drawing/picking/layout without source graph writes. See

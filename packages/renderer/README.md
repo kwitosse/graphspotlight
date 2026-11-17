@@ -390,6 +390,14 @@ remain the fallback. See [styling](../../docs/concepts/styling.md) and the
 [PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
 for limits, precedence and the opt-in control.
 
+`CanvasGraphRenderer({ crossings: { enabled: true } })` adds bounded crossing
+jumps to built-in paths. `setEdgeCrossings` replaces the policy, while
+`getEdgeCrossings` reports the last live paint's accepted bridges and omissions.
+An opaque halo is required; custom edge visuals are excluded. PNG/SVG return
+their own optional `edgeCrossings` diagnostics without changing live picking.
+Reports describe a bounded display policy, not a graph crossing analysis.
+The PNG/SVG example includes a crossing fixture with half-transparent edges.
+
 ## Label formatting
 
 Plain-text labels support explicit breaks, bounded grapheme wrapping/ellipsis,
@@ -398,6 +406,10 @@ line height, backing and explicit LTR/RTL shaping. `layoutLabelText` and
 See [label formatting](../../docs/concepts/styling.md) and the
 [runnable style example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
 Await font readiness and call `renderer.invalidateLabels()` after font changes.
+The internal live metric LRU bounds both entries (2048) and serialized-key UTF-16
+units (262144); oversized keys above 4096 units are measured without caching.
+These are key/entry bounds, not a heap-memory guarantee. Unmount/destroy and
+explicit invalidation clear it; detached exports use separate temporary caches.
 
 Additional presentation labels share this layout and export pipeline. Enable
 `labels.pickable` for owner picks carrying independent `label` hit metadata, or

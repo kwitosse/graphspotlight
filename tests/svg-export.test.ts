@@ -126,6 +126,104 @@ function mounted(placement = false) {
   return { renderer, commands, canvases }
 }
 describe('standalone vector export', () => {
+  it('shares opaque crossing halos and keeps detached reports out of live picking', () => {
+    const { renderer } = mounted()
+    renderer.setEdgeCrossings({ enabled: true, radius: 16 })
+    const base = fixture()
+    const makeEdge = (
+      id: string,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number
+    ) => ({
+      ...base.edges[0],
+      id,
+      key: id,
+      sourceId: `${id}s`,
+      sourceKey: `${id}s`,
+      targetId: `${id}t`,
+      targetKey: `${id}t`,
+      sourcePoint: { x: x1, y: y1 },
+      targetPoint: { x: x2, y: y2 },
+      directed: false,
+      style: {
+        ...base.edges[0].style,
+        stroke: '#123456',
+        strokeWidth: 2,
+        opacity: 0.5,
+        strokeDash: [9, 3],
+        ...(id === 'upper'
+          ? {
+              startMarker: { shape: 'circle' as const, size: 12 },
+              endMarker: { shape: 'diamond' as const, size: 12 }
+            }
+          : {})
+      }
+    })
+    const snapshot = {
+      ...base,
+      nodes: [],
+      labels: [],
+      sourceVersion: 19,
+      edges: [
+        makeEdge('lower', -100, 0, 100, 0),
+        makeEdge('upper', 0, -80, 0, 80)
+      ]
+    }
+    renderer.render(snapshot)
+    const live = renderer.getEdgeCrossings()!
+    expect(() => renderer.setEdgeCrossings({ radius: Infinity })).toThrow()
+    expect(renderer.getEdgeCrossings()).toBe(live)
+    expect(live.bridges).toHaveLength(1)
+    const bridge = live.bridges[0]
+    const angle = bridge.startAngle + Math.PI / 4
+    const hit = {
+      x: bridge.center.x + Math.cos(angle) * bridge.radius,
+      y: bridge.center.y + Math.sin(angle) * bridge.radius
+    }
+    expect(renderer.pick(hit)).toMatchObject({ type: 'edge', edgeId: 'upper' })
+    renderer.setEdgeCrossings({ enabled: false })
+    expect(renderer.getEdgeCrossings()).toBeNull()
+    expect(renderer.pick(hit)).toMatchObject({ type: 'canvas' })
+    renderer.setEdgeCrossings({ enabled: true, radius: 16 })
+    renderer.render(snapshot)
+    const refreshed = renderer.getEdgeCrossings()
+    const vector = renderer.exportSvg({ scope: 'graph', edgeIds: ['upper'] })
+    expect(vector.edgeCrossings?.bridges).toHaveLength(1)
+    expect(vector.svg).toContain('<g opacity="1" stroke-linecap="round">')
+    expect(vector.svg).toContain('opacity="0.5"')
+    expect(vector.svg).toContain('stroke-width="6"')
+    expect(vector.svg).toContain('stroke-dasharray="9 3"')
+    const decorated = vector.svg.slice(
+      vector.svg.indexOf('<g opacity="1" stroke-linecap="round">')
+    )
+    expect(decorated).toContain('<g opacity="0.5"><path')
+    expect(decorated.indexOf('<circle')).toBeLessThan(decorated.indexOf('</g>'))
+    expect(decorated.indexOf('<polygon')).toBeLessThan(
+      decorated.indexOf('</g>')
+    )
+    const selected = renderer.exportSvg({
+      scope: 'selection',
+      edgeIds: ['upper']
+    })
+    expect(selected.edgeCrossings?.bridges).toHaveLength(0)
+    const bitmap = renderer.exportImage({
+      scope: 'selection',
+      edgeIds: ['upper'],
+      pixelRatio: 2
+    })
+    expect(bitmap.edgeCrossings?.bridges).toHaveLength(0)
+    const currentLive = renderer.getEdgeCrossings()
+    expect(currentLive).toBe(refreshed)
+    expect(currentLive).toEqual(live)
+    renderer.exportSvg({ scope: 'selection', edgeIds: ['lower'] })
+    expect(renderer.getEdgeCrossings()).toBe(currentLive)
+    expect(renderer.pick(hit)).toMatchObject({ type: 'edge', edgeId: 'upper' })
+    expect(snapshot.sourceVersion).toBe(19)
+    renderer.destroy()
+    expect(renderer.getEdgeCrossings()).toBeNull()
+  })
   it('serializes the same numeric dash phase and endpoint shapes for every path kind', () => {
     const { renderer } = mounted()
     const base = fixture()
