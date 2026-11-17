@@ -10,7 +10,8 @@
     "packages/react",
     "packages/adapter-graphology",
     "packages/analytics",
-    "packages/adapter-csv"
+    "packages/adapter-csv",
+    "packages/layer-minimap"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",

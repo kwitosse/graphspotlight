@@ -3,6 +3,7 @@ import {
   createGroupBackgroundLayer,
   createSavedViewHistory,
   createSemanticZoomController,
+  installGraphExtension,
   type SemanticZoomController,
   type GraphViewFilter
 } from '@graphora/engine'
@@ -11,6 +12,7 @@ import {
   createCircularLayout,
   createIncrementalLayout
 } from '@graphora/layouts'
+import { createMinimapPlugin } from '@graphora/layer-minimap'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -248,6 +250,11 @@ async function main(): Promise<void> {
   renderer.addLayer(
     createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
   )
+  const minimap = installGraphExtension(
+    engine,
+    createMinimapPlugin({ renderer, label: 'Dependency overview' }),
+    { enabled: false }
+  )
   const groupControls = document.createElement('div')
   for (const [title, collapsedGroupIds] of [
     ['Collapse frontend', ['frontend']],
@@ -358,6 +365,23 @@ async function main(): Promise<void> {
       })
   })
   groupControls.append(focus)
+  const overview = document.createElement('button')
+  overview.textContent = 'Show overview'
+  overview.setAttribute('aria-pressed', 'false')
+  overview.addEventListener('click', () => {
+    if (minimap.enabled) minimap.disable()
+    else minimap.enable()
+    overview.setAttribute('aria-pressed', String(minimap.enabled))
+    overview.textContent = minimap.enabled ? 'Hide overview' : 'Show overview'
+    engine.render()
+  })
+  groupControls.append(overview)
+  engine.onLifecycle('render:after', () => {
+    const viewport = engine.getViewport()
+    container.dataset.viewportX = String(viewport.center.x)
+    container.dataset.viewportY = String(viewport.center.y)
+    container.dataset.viewportZoom = String(viewport.zoom)
+  })
   await engine.runLayout({ fitToView: { padding: 72 } })
   engine.render()
   updateEvidence('All active')

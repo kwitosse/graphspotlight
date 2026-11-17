@@ -7,6 +7,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@graphora/layer-minimap': new URL(
+        './packages/layer-minimap/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/adapter-csv': new URL(
         './packages/adapter-csv/src/index.ts',
         import.meta.url

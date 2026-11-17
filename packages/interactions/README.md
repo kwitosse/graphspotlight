@@ -2,6 +2,41 @@
 
 Package name: `@graphora/interactions`
 
+## Shared pointer and touch controller
+
+`attachGraphInput(surface, engine, renderer, options)` and the React adapter use
+the same `createGraphInputController`. Configure independent hover, click,
+selection, drag, pan and zoom through `options.policy`.
+
+```ts
+const detach = attachGraphInput(surface, engine, renderer, {
+  policy: { touchOwnership: 'graph', longPressMs: 500 },
+  onLongPress: (pick) => showApplicationMenu(pick)
+})
+```
+
+Graph-owned touch uses one finger for node drag/background pan and two fingers
+for anchored pinch/pan. Returning to one finger rebases a fresh pan without
+resuming the old node drag or emitting a ghost click. Capture loss, cancellation
+and disposal release the full gesture and timers. Already-applied positions
+remain; cancellation does not undo graph data. Long press is callback-only;
+movement, another pointer or release disarms it. `longPressMs: 0` disables it.
+Keyboard focus/highlight and selection stay independent; touch creates no hover.
+
+Use `touchOwnership: 'page'` or `touch: false` to leave browser scrolling/pinch
+untouched (`touch-action: auto`). Mouse/pen behavior remains configurable. The
+native attachment owns its initial touch-action policy; detach and reattach when
+changing ownership. It restores only an unchanged owned CSS value. React updates
+ownership through its `interactive` prop.
+
+Only surface/direct renderer-Canvas targets start gestures. Nested forms,
+contenteditable UI and HTML-layer widgets retain pointer/wheel input. Synthetic
+groups pan rather than attempting unsupported source-store writes. Guarded
+engine picking is used when available, including stale-view rejection. Framework
+adapters can propose selection through an external callback rather than applying
+it immediately. Automated Chromium touch/mouse/keyboard regressions are covered;
+physical-device/browser touch behavior remains a separate unverified gate.
+
 Planned responsibility: pan, zoom, hover, click, drag, selection, keyboard handling, and future editing behaviors.
 
 ## DOM Input Binding

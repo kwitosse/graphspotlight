@@ -68,6 +68,15 @@ the existing `relayout` behavior for graph prop changes.
 
 ## Boundary Guardrails
 
+Pointer gestures delegate to the same `@graphora/interactions` controller as
+vanilla DOM: single-touch node drag/pan, anchored two-touch pinch, cancellation
+and optional long press. Use `interactive={{ touchOwnership: 'page' }}` to leave
+browser scrolling/pinch untouched; graph ownership is the default. `onLongPress`
+exposes an application menu/detail intent and renders no UI. Controlled selection
+proposes changes through `onSelectionChange` until the parent supplies a new
+selection. Nested forms/HTML layers retain pointer and wheel ownership. Physical
+touch-device verification remains separate from Chromium emulation.
+
 React must stay an adapter over the engine. Do not implement graph
 normalization, layout algorithms, renderer drawing, style resolution, viewport
 math, or interaction algorithms in this package.

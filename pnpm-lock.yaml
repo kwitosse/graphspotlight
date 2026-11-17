@@ -104,6 +104,18 @@ importers:
         specifier: workspace:*
         version: link:../renderer
 
+  packages/layer-minimap:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphora/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@graphora/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+
   packages/layouts:
     dependencies:
       '@dagrejs/dagre':

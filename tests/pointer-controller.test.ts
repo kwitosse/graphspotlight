@@ -1,0 +1,247 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createGraphInputController,
+  type GraphInputPolicy,
+  type GraphPointerInput
+} from '@graphora/interactions'
+import {
+  createViewport,
+  screenToWorld,
+  DEFAULT_INTERACTION_RENDER_STATE,
+  DEFAULT_RENDER_THEME,
+  type PickResult
+} from '@graphora/renderer'
+
+const touch = (id: number, x: number, y = 150): GraphPointerInput => ({
+  pointerId: id,
+  pointerType: 'touch',
+  isPrimary: id === 1,
+  button: 0,
+  point: { x, y }
+})
+const node: PickResult = {
+  type: 'node',
+  nodeId: 'a',
+  node: {
+    id: 'a',
+    key: 'a',
+    position: { x: 10, y: 20 },
+    size: { width: 24, height: 24 },
+    radius: 12,
+    style: DEFAULT_RENDER_THEME.node,
+    attributes: {},
+    needsLayout: false
+  },
+  screenPoint: { x: 200, y: 150 },
+  worldPoint: { x: 10, y: 20 }
+}
+function setup(
+  policy: GraphInputPolicy = {},
+  picked: PickResult | null = null,
+  guardedPick?: () => PickResult | null
+) {
+  let viewport = createViewport({
+      width: 400,
+      height: 300,
+      zoom: 1,
+      maxZoom: 4
+    }),
+    interaction = { ...DEFAULT_INTERACTION_RENDER_STATE }
+  const writes = vi.fn(),
+    onClick = vi.fn(),
+    onDragEnd = vi.fn(),
+    capture = vi.fn(),
+    long = vi.fn(),
+    onSelectionChange = vi.fn()
+  const renderer = {
+    pick: vi.fn(
+      () =>
+        picked ?? {
+          type: 'canvas' as const,
+          screenPoint: { x: 0, y: 0 },
+          worldPoint: { x: 0, y: 0 }
+        }
+    )
+  }
+  const controller = createGraphInputController(
+    {
+      ...(guardedPick === undefined ? {} : { pick: guardedPick }),
+      getViewport: () => viewport,
+      setViewport: (next) => {
+        viewport = next
+      },
+      getInteractionState: () => interaction,
+      setInteractionState: (next) => {
+        interaction = next
+      },
+      store: { updateNodePosition: writes }
+    },
+    renderer,
+    {
+      policy,
+      onClick,
+      onDragEnd,
+      onCapture: capture,
+      onLongPress: long,
+      onSelectionChange
+    }
+  )
+  return {
+    controller,
+    viewport: () => viewport,
+    interaction: () => interaction,
+    writes,
+    onClick,
+    onDragEnd,
+    capture,
+    long,
+    onSelectionChange,
+    renderer
+  }
+}
+describe('shared pointer gestures', () => {
+  it('respects guarded null picks instead of falling back to stale renderer targets', () => {
+    const input = setup({}, node, () => null)
+    input.controller.pointerDown({ ...touch(1, 200), pointerType: 'mouse' })
+    input.controller.pointerUp({ ...touch(1, 200), pointerType: 'mouse' })
+    expect(input.renderer.pick).not.toHaveBeenCalled()
+    expect(input.writes).not.toHaveBeenCalled()
+    expect(input.onClick).not.toHaveBeenCalled()
+    expect(input.onSelectionChange).not.toHaveBeenCalled()
+    input.controller.dispose()
+  })
+  it('anchors pinch to the original world midpoint, including translation and zoom limits', () => {
+    const input = setup()
+    input.controller.pointerDown(touch(1, 100))
+    input.controller.pointerDown(touch(2, 300))
+    const anchor = screenToWorld(input.viewport(), { x: 200, y: 150 })
+    input.controller.pointerMove(touch(2, 400))
+    expect(input.viewport().zoom).toBe(1.5)
+    expect(screenToWorld(input.viewport(), { x: 250, y: 150 })).toEqual(anchor)
+    input.controller.pointerMove(touch(2, 1500))
+    expect(input.viewport().zoom).toBe(4)
+    expect(screenToWorld(input.viewport(), { x: 800, y: 150 })).toEqual(anchor)
+    input.controller.dispose()
+  })
+  it('rebases one remaining touch to pan after pinch with no jump or ghost click', () => {
+    const input = setup()
+    input.controller.pointerDown(touch(1, 100))
+    input.controller.pointerDown(touch(2, 300))
+    input.controller.pointerMove(touch(2, 400))
+    input.controller.pointerUp(touch(2, 400))
+    const before = input.viewport()
+    input.controller.pointerMove(touch(1, 115))
+    expect(input.viewport().center.x).toBeCloseTo(
+      before.center.x - 15 / before.zoom
+    )
+    input.controller.pointerUp(touch(1, 115))
+    expect(input.onClick).not.toHaveBeenCalled()
+    expect(input.onSelectionChange).not.toHaveBeenCalled()
+    input.controller.dispose()
+  })
+  it('ends node drag once when a second finger starts pinch and never resumes the old drag', () => {
+    const input = setup({}, node)
+    input.controller.pointerDown(touch(1, 200))
+    input.controller.pointerMove(touch(1, 220))
+    expect(input.writes).toHaveBeenLastCalledWith('a', { x: 30, y: 20 })
+    input.controller.pointerDown(touch(2, 300))
+    expect(input.onDragEnd).toHaveBeenCalledOnce()
+    const count = input.writes.mock.calls.length
+    input.controller.pointerMove(touch(2, 350))
+    input.controller.pointerUp(touch(2, 350))
+    input.controller.pointerMove(touch(1, 240))
+    input.controller.pointerUp(touch(1, 240))
+    expect(input.writes).toHaveBeenCalledTimes(count)
+    expect(input.onClick).not.toHaveBeenCalled()
+    input.controller.dispose()
+  })
+  it('leaves page-owned touch and form/layer targets alone while mouse remains configurable', () => {
+    const page = setup({ touchOwnership: 'page' })
+    expect(page.controller.pointerDown(touch(1, 100))).toBe(false)
+    expect(page.capture).not.toHaveBeenCalled()
+    expect(
+      page.controller.pointerDown({
+        ...touch(1, 100),
+        pointerType: 'mouse',
+        allowed: false
+      })
+    ).toBe(false)
+    expect(
+      page.controller.pointerDown({ ...touch(1, 100), pointerType: 'mouse' })
+    ).toBe(true)
+    page.controller.pointerCancel()
+    page.controller.dispose()
+    const disabled = setup({
+      pan: false,
+      drag: false,
+      click: false,
+      selection: false,
+      zoom: false
+    })
+    expect(
+      disabled.controller.pointerDown({
+        ...touch(1, 100),
+        pointerType: 'mouse'
+      })
+    ).toBe(false)
+    disabled.controller.pointerCancel()
+    disabled.controller.dispose()
+  })
+  it('cancels every capture and long-press timer without click after cancellation/lost capture', () => {
+    vi.useFakeTimers()
+    try {
+      const input = setup()
+      input.controller.pointerDown(touch(1, 100))
+      input.controller.pointerDown(touch(2, 300))
+      input.controller.pointerCancel(2)
+      expect(input.capture).toHaveBeenCalledWith(1, false)
+      expect(input.capture).toHaveBeenCalledWith(2, false)
+      input.controller.pointerUp(touch(1, 100))
+      vi.advanceTimersByTime(1000)
+      expect(input.long).not.toHaveBeenCalled()
+      expect(input.onClick).not.toHaveBeenCalled()
+      expect(vi.getTimerCount()).toBe(0)
+      input.controller.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('emits one stationary long press, suppresses tap, and cancels it after movement', () => {
+    vi.useFakeTimers()
+    try {
+      const input = setup({ longPressMs: 400 }, node)
+      input.controller.pointerDown(touch(1, 200))
+      vi.advanceTimersByTime(400)
+      expect(input.long).toHaveBeenCalledOnce()
+      expect(input.onDragEnd).toHaveBeenCalledOnce()
+      input.controller.pointerUp(touch(1, 200))
+      expect(input.onClick).not.toHaveBeenCalled()
+      input.controller.pointerDown(touch(1, 200))
+      input.controller.pointerMove(touch(1, 230))
+      vi.advanceTimersByTime(1000)
+      expect(input.long).toHaveBeenCalledOnce()
+      input.controller.dispose()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('keeps selection externally controlled and ignores extra touch/non-primary mouse pointers', () => {
+    const input = setup({}, node)
+    input.controller.pointerDown(touch(1, 200))
+    input.controller.pointerUp(touch(1, 200))
+    expect(input.onSelectionChange).toHaveBeenCalledWith({
+      selectedNodeIds: ['a'],
+      selectedEdgeIds: []
+    })
+    expect(input.interaction().selectedNodeIds).toEqual([])
+    input.controller.pointerDown(touch(1, 100))
+    input.controller.pointerDown(touch(2, 300))
+    expect(input.controller.pointerDown(touch(3, 320))).toBe(false)
+    input.controller.pointerCancel()
+    expect(
+      input.controller.pointerDown({ ...touch(2, 100), pointerType: 'mouse' })
+    ).toBe(false)
+    input.controller.dispose()
+  })
+})

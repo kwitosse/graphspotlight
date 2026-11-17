@@ -28,6 +28,76 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('shares anchored touch pinch and remaining-finger pan without ghost selection', async () => {
+    const onViewportChange = vi.fn(),
+      onSelectionChange = vi.fn(),
+      onNodeClick = vi.fn()
+    const mounted = await mountGraph({
+      onViewportChange,
+      onSelectionChange,
+      onNodeClick
+    })
+    vi.mocked(mounted.renderer.pick).mockReturnValue({
+      type: 'canvas',
+      screenPoint: { x: 0, y: 0 },
+      worldPoint: { x: 0, y: 0 }
+    })
+    const div = mounted.root.root.findByType('div')
+    const touch = (id: number, x: number) => ({
+      ...pointerEvent(mounted.container, { x, y: 200 }),
+      pointerId: id,
+      pointerType: 'touch',
+      isPrimary: id === 1
+    })
+    await act(async () => {
+      div.props.onPointerDown(touch(1, 200))
+      div.props.onPointerDown(touch(2, 400))
+      div.props.onPointerMove(touch(2, 500))
+    })
+    expect(mounted.ready().getViewport()!.zoom).toBe(1.5)
+    const before = mounted.ready().getViewport()!
+    await act(async () => {
+      div.props.onPointerUp(touch(2, 500))
+      div.props.onPointerMove(touch(1, 215))
+      div.props.onPointerUp(touch(1, 215))
+    })
+    expect(mounted.ready().getViewport()!.center.x).toBeCloseTo(
+      before.center.x - 10
+    )
+    expect(onSelectionChange).not.toHaveBeenCalled()
+    expect(onNodeClick).not.toHaveBeenCalled()
+    expect(onViewportChange).toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+  })
+  it('leaves page-owned touches and descendant form controls outside graph gestures', async () => {
+    const mounted = await mountGraph({
+      interactive: { touchOwnership: 'page' }
+    })
+    const div = mounted.root.root.findByType('div')
+    expect(div.props.style.touchAction).toBe('auto')
+    const touch = {
+      ...pointerEvent(mounted.container, { x: 100, y: 100 }),
+      pointerType: 'touch'
+    }
+    await act(async () => {
+      div.props.onPointerDown(touch)
+      div.props.onPointerMove({ ...touch, clientX: 200 })
+      div.props.onPointerUp(touch)
+    })
+    expect(touch.preventDefault).not.toHaveBeenCalled()
+    vi.mocked(mounted.renderer.pick).mockClear()
+    const form = {
+      ...pointerEvent(mounted.container, { x: 100, y: 100 }),
+      target: { tagName: 'INPUT' }
+    }
+    await act(async () => {
+      div.props.onPointerDown(form)
+      div.props.onPointerMove(form)
+      div.props.onPointerUp(form)
+    })
+    expect(mounted.renderer.pick).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+  })
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -386,7 +456,7 @@ function nodePick(point: {
     distance: 0,
     node: {
       id: 'a',
-      key: 'node:a',
+      key: 'a',
       position: { x: 0, y: 0 },
       radius: 12,
       size: { width: 24, height: 24 },

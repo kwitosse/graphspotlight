@@ -11,6 +11,7 @@ function packageEntry(packagePath: string): string {
 export default defineConfig({
   resolve: {
     alias: {
+      '@graphora/layer-minimap': packageEntry('layer-minimap'),
       '@graphora/adapter-csv': packageEntry('adapter-csv'),
       '@graphora/analytics': packageEntry('analytics'),
       '@graphora/core': packageEntry('core'),

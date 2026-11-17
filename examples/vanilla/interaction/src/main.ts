@@ -87,8 +87,17 @@ async function main(
   const tooltip = createTooltip()
   await engine.runLayout({ fitToView: { padding: 56 } })
   exposeInteractionTestPoint(engine)
+  engine.onLifecycle('render:after', () => exposeInteractionTestPoint(engine))
 
   const disposeInput = attachGraphInput(container, engine, renderer, {
+    onLongPress(pick) {
+      status.textContent =
+        pick?.type === 'node'
+          ? `Long press ${String(pick.nodeId)}`
+          : 'Long press graph'
+      container.dataset.longPress =
+        pick?.type === 'node' ? String(pick.nodeId) : 'canvas'
+    },
     onClick(pick) {
       status.textContent =
         pick?.type === 'node'
@@ -111,6 +120,7 @@ async function main(
     { once: true }
   )
   container.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return
     if (event.buttons) {
       hideTooltip()
       return
@@ -274,6 +284,11 @@ async function main(
   function exposeInteractionTestPoint(
     currentEngine: ReturnType<typeof createGraphEngine>
   ): void {
+    const viewport = currentEngine.getViewport()
+    container.dataset.zoom = String(viewport.zoom)
+    container.dataset.centerX = String(viewport.center.x)
+    container.dataset.centerY = String(viewport.center.y)
+    container.dataset.sourceVersion = String(currentEngine.snapshot().version)
     const planNode = currentEngine
       .snapshot()
       .nodes.find((node) => node.id === 'plan')

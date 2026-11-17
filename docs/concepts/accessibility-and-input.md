@@ -18,6 +18,8 @@ Graphora currently provides:
 - pure hover, selection, drag, pan/zoom, click, lasso, context-menu, and tooltip
   helpers
 - shared opt-in keyboard and focus helpers with editable-target protection
+- a shared Vanilla/React pointer controller with graph/page touch ownership,
+  anchored two-finger pinch, single-touch pan/drag and callback-only long press
 - app-owned vanilla examples that wire DOM events to those helpers
 - status/menu/tooltip DOM in examples where the UI belongs outside the renderer
 
@@ -28,7 +30,8 @@ Applications currently own:
 - screen-reader-friendly summaries or details panels
 - menu and tooltip DOM
 - focus management and announcements
-- touch gesture policy
+- choosing graph-owned versus page-owned touch and verifying the policy on
+  physical devices used by the application
 
 ## Canvas Limitations
 

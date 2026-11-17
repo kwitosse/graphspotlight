@@ -69,6 +69,15 @@ function App(): React.ReactElement {
             graphRef.current = api
             disposeKeyboard.current?.()
             const engine = api.getEngine()
+            engine?.onLifecycle('render:after', () => {
+              if (keyboardHost.current && engine) {
+                const viewport = engine.getViewport()
+                keyboardHost.current.dataset.zoom = String(viewport.zoom)
+                keyboardHost.current.dataset.sourceVersion = String(
+                  engine.snapshot().version
+                )
+              }
+            })
             if (keyboardHost.current && engine)
               disposeKeyboard.current = attachKeyboardDemo(
                 keyboardHost.current,

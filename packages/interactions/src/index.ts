@@ -1778,6 +1778,15 @@ function validateViewportZoom(viewport: ViewportState): void {
 }
 
 export { attachGraphInput } from './dom.js'
+export { isGraphInputTarget } from './dom.js'
+export { createGraphInputController } from './pointer-controller.js'
+export type {
+  GraphInputPolicy,
+  GraphPointerInput,
+  GraphInputController,
+  GraphInputControllerOptions,
+  GraphInputDragEvent
+} from './pointer-controller.js'
 export type { GraphInputHost } from './dom.js'
 
 export {

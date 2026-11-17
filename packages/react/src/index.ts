@@ -18,32 +18,25 @@ import {
   type GraphPositionMemory
 } from '@graphora/engine'
 import {
-  applyNodeDragPosition,
+  createGraphInputController,
+  isGraphInputTarget,
   clickEventFromPick,
-  clearHover,
   clearSelection,
   createHoverState,
   createHighlightState,
   createSelectionState,
-  dragToInteractionRenderState,
-  endNodeDrag,
-  endPan,
   hoverTargetFromPick,
   highlightToInteractionRenderState,
   interactionsPackageName,
-  isClickWithinDragThreshold,
   selectionToInteractionRenderState,
-  startNodeDrag,
-  startPan,
   updateHoverFromPick,
-  updateNodeDrag,
-  updatePan,
-  zoomViewportByWheel,
+  type GraphInputController,
+  type GraphInputDragEvent,
+  type GraphInputPolicy,
+  type GraphPointerInput,
   type HoverState,
   type HoverTarget,
   type HighlightStateInput,
-  type NodeDragState,
-  type PanState,
   type SelectionState,
   type SelectionStateInput
 } from '@graphora/interactions'
@@ -85,14 +78,7 @@ export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
   EdgeData
 >
 
-export interface GraphInteractionOptions {
-  readonly hover?: boolean
-  readonly click?: boolean
-  readonly selection?: boolean
-  readonly drag?: boolean
-  readonly pan?: boolean
-  readonly zoom?: boolean
-}
+export type GraphInteractionOptions = GraphInputPolicy
 
 export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
@@ -160,6 +146,11 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
+  readonly onLongPress?: (
+    event: GraphPointerEventBase & {
+      readonly target: PickResult<NodeData, EdgeData> | null
+    }
+  ) => void
   readonly onError?: (error: unknown) => void
 }
 
@@ -189,20 +180,10 @@ interface Runtime<NodeData, EdgeData> {
   readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
-  drag: NodeDragState
-  pan: PanState
-  pointerId: number | null
-  pointerDownPoint: ScreenPoint | null
+  input: GraphInputController
 }
 
-interface ResolvedInteractionOptions {
-  readonly hover: boolean
-  readonly click: boolean
-  readonly selection: boolean
-  readonly drag: boolean
-  readonly pan: boolean
-  readonly zoom: boolean
-}
+type ResolvedInteractionOptions = Required<GraphInputPolicy>
 
 const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   hover: true,
@@ -210,7 +191,11 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   selection: true,
   drag: true,
   pan: true,
-  zoom: true
+  zoom: true,
+  touch: true,
+  touchOwnership: 'graph',
+  dragThresholdPx: 4,
+  longPressMs: 500
 })
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
@@ -286,10 +271,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
-      drag: defaultNodeDragState(),
-      pan: defaultPanState(),
-      pointerId: null,
-      pointerDownPoint: null
+      input: null as unknown as GraphInputController
     }
     const graphCleanup = engine.onAny((event) => {
       latestPropsRef.current.onGraphEvent?.(event)
@@ -297,6 +279,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     runtimeRef.current = runtime
     graphRuntimeProps.set(runtime, latestPropsRef.current)
+    runtime.input = createRuntimeInput(runtime, container)
     lastGraphRef.current = props.graph
 
     try {
@@ -318,6 +301,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         positionMemory.capture(runtime.engine.snapshot())
         preservedViewportRef.current = runtime.engine.getViewport()
       }
+      runtime.input.dispose()
       graphCleanup()
       runtime.engine.destroy()
       runtimeRef.current = null
@@ -340,6 +324,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     lastGraphRef.current = props.graph
 
     try {
+      runtime.input.pointerCancel()
       if (props.graphUpdatePolicy === 'preserve') {
         runtime.positionMemory.capture(runtime.engine.snapshot())
         runtime.engine.loadGraph(runtime.positionMemory.prepare(props.graph))
@@ -390,232 +375,75 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     )
   }, [props.highlight])
 
-  const handlePointerMove = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      const runtime = runtimeRef.current
-      const options = resolveInteractionOptions(
-        latestPropsRef.current.interactive
-      )
-
-      if (
-        runtime === null ||
-        (runtime.pointerId !== null && runtime.pointerId !== event.pointerId)
-      ) {
-        return
-      }
-
-      const point = screenPointFromEvent(event)
-
-      if (runtime.drag.draggingNodeId !== null && options.drag) {
-        updateRuntimeDrag(runtime, point, event)
-        return
-      }
-
-      if (runtime.pan.startViewport !== null && options.pan) {
-        updateRuntimePan(runtime, point, event)
-        return
-      }
-
-      if (!options.hover) {
-        return
-      }
-
-      updateRuntimeHover(runtime, runtime.renderer.pick(point))
-    },
-    []
-  )
-
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      const runtime = runtimeRef.current
-      const options = resolveInteractionOptions(
-        latestPropsRef.current.interactive
-      )
-
-      if (
-        runtime === null ||
-        !hasAnyPointerInteraction(options) ||
-        event.button !== 0 ||
-        !event.isPrimary ||
-        runtime.pointerId !== null
-      ) {
-        return
-      }
-
-      const point = screenPointFromEvent(event)
-      const pick = runtime.renderer.pick(point)
-
-      runtime.pointerId = event.pointerId
-      runtime.pointerDownPoint = point
-
-      if (pick?.type === 'node' && options.drag) {
-        const update = startNodeDrag({
-          nodeId: pick.nodeId,
-          pointerId: event.pointerId,
-          screenPoint: point,
-          nodePosition: pick.node.position,
-          viewport: runtime.engine.getViewport()
-        })
-
-        runtime.drag = update.state
-        runtime.engine.setInteractionState(
-          dragToInteractionRenderState(
-            runtime.drag,
-            runtime.engine.getInteractionState()
-          )
-        )
-        latestPropsRef.current.onNodeDragStart?.(
-          nodeDragEventFromState(runtime, event, pick.node.data, null)
-        )
-        event.currentTarget.setPointerCapture?.(event.pointerId)
-        event.preventDefault()
-        return
-      }
-
-      if (options.pan) {
-        runtime.pan = startPan({
-          pointerId: event.pointerId,
-          screenPoint: point,
-          viewport: runtime.engine.getViewport()
-        }).state
-        event.currentTarget.setPointerCapture?.(event.pointerId)
-        event.preventDefault()
-      }
-    },
-    []
-  )
-
-  const handlePointerUp = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      const runtime = runtimeRef.current
-      const options = resolveInteractionOptions(
-        latestPropsRef.current.interactive
-      )
-
-      if (runtime === null || runtime.pointerId !== event.pointerId) {
-        return
-      }
-
-      const point = screenPointFromEvent(event)
-      const startPoint = runtime.pointerDownPoint
-      const shouldClick =
-        options.click &&
-        startPoint !== null &&
-        isClickWithinDragThreshold(startPoint, point)
-      const pick = shouldClick ? runtime.renderer.pick(point) : null
-
-      if (runtime.drag.draggingNodeId !== null) {
-        const dragData = dragNodeData(runtime)
-
-        runtime.drag = endNodeDrag(runtime.drag, {
-          pointerId: event.pointerId
-        }).state
-        runtime.engine.setInteractionState(
-          dragToInteractionRenderState(
-            runtime.drag,
-            runtime.engine.getInteractionState()
-          )
-        )
-
-        if (dragData !== null) {
-          latestPropsRef.current.onNodeDragEnd?.(
-            nodeDragEventFromPoint(runtime, event, dragData)
-          )
-        }
-      } else if (runtime.pan.startViewport !== null) {
-        runtime.pan = endPan(runtime.pan, { pointerId: event.pointerId }).state
-      }
-
-      runtime.pointerId = null
-      runtime.pointerDownPoint = null
-      event.currentTarget.releasePointerCapture?.(event.pointerId)
-
-      if (pick !== null) {
-        handleRuntimeClick(runtime, pick, event)
-      }
-    },
-    []
-  )
-
-  const handlePointerLeave = React.useCallback(() => {
-    const runtime = runtimeRef.current
-
-    if (runtime === null) {
-      return
-    }
-
-    const update = clearHover(runtime.hover)
-
-    if (!update.changed) {
-      return
-    }
-
-    runtime.hover = update.state
-    applyHoverToEngine(runtime)
-    latestPropsRef.current.onHoverChange?.(null)
-  }, [])
-
-  const handlePointerCancel = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      const runtime = runtimeRef.current
-      if (!runtime || runtime.pointerId !== event.pointerId) return
-      runtime.pointerId = null
-      runtime.pointerDownPoint = null
-      runtime.drag = defaultNodeDragState()
-      runtime.pan = defaultPanState()
-      runtime.engine.setInteractionState({
-        ...runtime.engine.getInteractionState(),
-        draggingNodeId: null
-      })
-      if (event.currentTarget.hasPointerCapture?.(event.pointerId))
-        event.currentTarget.releasePointerCapture(event.pointerId)
-    },
-    []
-  )
+  const pointerInput = (
+    event: React.PointerEvent<HTMLDivElement>
+  ): GraphPointerInput => ({
+    pointerId: event.pointerId,
+    pointerType: event.pointerType,
+    button: event.button,
+    isPrimary: event.isPrimary,
+    point: screenPointFromEvent(event),
+    allowed: isGraphInputTarget(
+      event.currentTarget,
+      event.target ?? event.currentTarget
+    ),
+    nativeEvent: event.nativeEvent
+  })
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (runtimeRef.current?.input.pointerDown(pointerInput(event)))
+      event.preventDefault()
+  }
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (runtimeRef.current?.input.pointerMove(pointerInput(event)))
+      event.preventDefault()
+  }
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (runtimeRef.current?.input.pointerUp(pointerInput(event)))
+      event.preventDefault()
+  }
+  const handlePointerCancel = (event: React.PointerEvent<HTMLDivElement>) =>
+    runtimeRef.current?.input.pointerCancel(event.pointerId)
+  const handlePointerLeave = () => runtimeRef.current?.input.pointerLeave()
 
   React.useEffect(() => {
     const surface = containerRef.current
     if (!surface) return
     const wheel = (event: WheelEvent) => {
-      const runtime = runtimeRef.current
-      if (
-        !runtime ||
-        runtime.pointerId !== null ||
-        !resolveInteractionOptions(latestPropsRef.current.interactive).zoom
-      )
-        return
-      event.preventDefault()
-      const box = surface.getBoundingClientRect()
-      const deltaY =
+      if (!isGraphInputTarget(surface, event.target)) return
+      const bounds = surface.getBoundingClientRect()
+      const delta =
         event.deltaY *
         (event.deltaMode === 1
           ? 16
           : event.deltaMode === 2
             ? surface.clientHeight
             : 1)
-      const update = zoomViewportByWheel(runtime.engine.getViewport(), {
-        screenPoint: {
-          x: event.clientX - box.left,
-          y: event.clientY - box.top
-        },
-        deltaY
-      })
-      if (update.changed) {
-        const viewport = runtime.engine.setViewport(update.viewport)
-        latestPropsRef.current.onViewportChange?.(viewport)
-      }
+      if (
+        runtimeRef.current?.input.wheel(
+          { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+          delta
+        )
+      )
+        event.preventDefault()
     }
     surface.addEventListener('wheel', wheel, { passive: false })
     return () => surface.removeEventListener('wheel', wheel)
   }, [])
 
+  const inputPolicy = resolveInteractionOptions(props.interactive)
   return React.createElement('div', {
     ref: containerRef,
     role: 'img',
     'aria-label': props.ariaLabel ?? 'Graph visualization',
     tabIndex: 0,
     className: props.className,
-    style: { touchAction: 'none', ...props.style },
+    style: {
+      touchAction:
+        inputPolicy.touch && inputPolicy.touchOwnership === 'graph'
+          ? 'none'
+          : 'auto',
+      ...props.style
+    },
     onPointerMove: handlePointerMove,
     onPointerDown: handlePointerDown,
     onPointerUp: handlePointerUp,
@@ -747,6 +575,54 @@ function layoutOptionsForProps<NodeData, EdgeData>(
   }
 }
 
+function createRuntimeInput<N, E>(
+  runtime: Runtime<N, E>,
+  container: HTMLDivElement
+): GraphInputController {
+  const event = (input: GraphPointerInput): GraphPointerEventBase => ({
+    screenPoint: input.point,
+    worldPoint: screenToWorld(runtime.engine.getViewport(), input.point),
+    viewport: runtime.engine.getViewport(),
+    nativeEvent: input.nativeEvent!
+  })
+  const dragEvent = (drag: GraphInputDragEvent<N>): GraphNodeDragEvent<N> => ({
+    ...event(drag.input),
+    nodeId: drag.nodeId,
+    data: drag.data,
+    position: drag.position,
+    previousPosition: drag.previousPosition
+  })
+  return createGraphInputController(runtime.engine, runtime.renderer, {
+    policy: () => {
+      const props = latestProps(runtime),
+        policy = resolveInteractionOptions(props.interactive)
+      return {
+        ...policy,
+        longPressMs: props.onLongPress === undefined ? 0 : policy.longPressMs
+      }
+    },
+    onCapture(id, active) {
+      if (active) container.setPointerCapture?.(id)
+      else if (!container.hasPointerCapture || container.hasPointerCapture(id))
+        container.releasePointerCapture?.(id)
+    },
+    onViewportChange: (viewport) =>
+      latestProps(runtime).onViewportChange?.(viewport),
+    onHoverChange: (pick) => updateRuntimeHover(runtime, pick),
+    onClick(pick, input) {
+      if (pick !== null) handleRuntimeClick(runtime, pick, input.nativeEvent!)
+    },
+    onSelectionChange: (selection) => selectRuntimeTarget(runtime, selection),
+    onDragStart: (input) =>
+      latestProps(runtime).onNodeDragStart?.(dragEvent(input)),
+    onDrag: (input) => latestProps(runtime).onNodeDrag?.(dragEvent(input)),
+    onDragEnd: (input) =>
+      latestProps(runtime).onNodeDragEnd?.(dragEvent(input)),
+    onLongPress: (pick, input) =>
+      latestProps(runtime).onLongPress?.({ ...event(input), target: pick })
+  })
+}
+
 function setRuntimeSelection<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   selection: GraphSelectionInput,
@@ -779,80 +655,13 @@ function updateRuntimeHover<NodeData, EdgeData>(
   }
 
   runtime.hover = update.state
-  applyHoverToEngine(runtime)
   latestProps(runtime).onHoverChange?.(hoverTargetFromPick(pick))
-}
-
-function applyHoverToEngine<NodeData, EdgeData>(
-  runtime: Runtime<NodeData, EdgeData>
-): void {
-  runtime.engine.setInteractionState({
-    ...runtime.engine.getInteractionState(),
-    hoveredNodeId: runtime.hover.hoveredNodeId,
-    hoveredEdgeId: runtime.hover.hoveredEdgeId
-  })
-}
-
-function updateRuntimeDrag<NodeData, EdgeData>(
-  runtime: Runtime<NodeData, EdgeData>,
-  point: ScreenPoint,
-  event: React.PointerEvent<HTMLDivElement>
-): void {
-  const previousPosition = runtime.drag.currentNodePosition
-  const update = updateNodeDrag(runtime.drag, {
-    pointerId: event.pointerId,
-    screenPoint: point,
-    viewport: runtime.engine.getViewport()
-  })
-
-  if (!update.changed) {
-    return
-  }
-
-  runtime.drag = update.state
-  applyNodeDragPosition(runtime.engine.store, runtime.drag)
-  runtime.engine.setInteractionState(
-    dragToInteractionRenderState(
-      runtime.drag,
-      runtime.engine.getInteractionState()
-    )
-  )
-
-  const dragData = dragNodeData(runtime)
-
-  if (dragData !== null) {
-    latestProps(runtime).onNodeDrag?.(
-      nodeDragEventFromPoint(runtime, event, {
-        ...dragData,
-        previousPosition
-      })
-    )
-  }
-}
-
-function updateRuntimePan<NodeData, EdgeData>(
-  runtime: Runtime<NodeData, EdgeData>,
-  point: ScreenPoint,
-  event: React.PointerEvent<HTMLDivElement>
-): void {
-  const update = updatePan(runtime.pan, {
-    pointerId: event.pointerId,
-    screenPoint: point
-  })
-
-  if (!update.changed || update.viewport === null) {
-    return
-  }
-
-  runtime.pan = update.state
-  const viewport = runtime.engine.setViewport(update.viewport)
-  latestProps(runtime).onViewportChange?.(viewport)
 }
 
 function handleRuntimeClick<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   pick: PickResult<NodeData, EdgeData>,
-  event: React.PointerEvent<HTMLDivElement>
+  event: PointerEvent
 ): void {
   const click = clickEventFromPick(pick, runtime.engine.getViewport())
 
@@ -867,9 +676,8 @@ function handleRuntimeClick<NodeData, EdgeData>(
       screenPoint: click.screenPoint,
       worldPoint: click.worldPoint,
       viewport: click.viewport,
-      nativeEvent: event.nativeEvent
+      nativeEvent: event
     })
-    selectRuntimeTarget(runtime, { selectedNodeIds: [click.nodeId] })
     return
   }
 
@@ -880,9 +688,8 @@ function handleRuntimeClick<NodeData, EdgeData>(
       screenPoint: click.screenPoint,
       worldPoint: click.worldPoint,
       viewport: click.viewport,
-      nativeEvent: event.nativeEvent
+      nativeEvent: event
     })
-    selectRuntimeTarget(runtime, { selectedEdgeIds: [click.edgeId] })
     return
   }
 
@@ -890,9 +697,8 @@ function handleRuntimeClick<NodeData, EdgeData>(
     screenPoint: click.screenPoint,
     worldPoint: click.worldPoint,
     viewport: click.viewport,
-    nativeEvent: event.nativeEvent
+    nativeEvent: event
   })
-  selectRuntimeTarget(runtime, createSelectionState())
 }
 
 function selectRuntimeTarget<NodeData, EdgeData>(
@@ -924,79 +730,19 @@ function screenPointFromEvent(
   }
 }
 
-function nodeDragEventFromState<NodeData, EdgeData>(
-  runtime: Runtime<NodeData, EdgeData>,
-  event: React.PointerEvent<HTMLDivElement>,
-  data: NodeData | undefined,
-  previousPosition: Point | null
-): GraphNodeDragEvent<NodeData> {
-  return nodeDragEventFromPoint(runtime, event, {
-    nodeId: runtime.drag.draggingNodeId ?? '',
-    data,
-    position: runtime.drag.currentNodePosition ?? { x: 0, y: 0 },
-    previousPosition
-  })
-}
-
-function nodeDragEventFromPoint<NodeData, EdgeData>(
-  runtime: Runtime<NodeData, EdgeData>,
-  event: React.PointerEvent<HTMLDivElement>,
-  input: {
-    readonly nodeId: GraphId
-    readonly data: NodeData | undefined
-    readonly position: Point
-    readonly previousPosition: Point | null
-  }
-): GraphNodeDragEvent<NodeData> {
-  const screenPoint = screenPointFromEvent(event)
-  const viewport = runtime.engine.getViewport()
-
-  return {
-    nodeId: input.nodeId,
-    data: input.data,
-    position: input.position,
-    previousPosition: input.previousPosition,
-    screenPoint,
-    worldPoint: screenToWorld(viewport, screenPoint),
-    viewport,
-    nativeEvent: event.nativeEvent
-  }
-}
-
-function dragNodeData<NodeData, EdgeData>(
-  runtime: Runtime<NodeData, EdgeData>
-): {
-  readonly nodeId: GraphId
-  readonly data: NodeData | undefined
-  readonly position: Point
-  readonly previousPosition: Point | null
-} | null {
-  const nodeId = runtime.drag.draggingNodeId
-  const position = runtime.drag.currentNodePosition
-
-  if (nodeId === null || position === null) {
-    return null
-  }
-
-  return {
-    nodeId,
-    data: runtime.engine.store.getNode(nodeId)?.data,
-    position,
-    previousPosition: runtime.drag.startNodePosition
-  }
-}
-
 function resolveInteractionOptions(
   input: GraphProps['interactive']
 ): ResolvedInteractionOptions {
   if (input === false) {
     return {
+      ...DEFAULT_INTERACTION_OPTIONS,
       hover: false,
       click: false,
       selection: false,
       drag: false,
       pan: false,
-      zoom: false
+      zoom: false,
+      touch: false
     }
   }
 
@@ -1008,18 +754,6 @@ function resolveInteractionOptions(
     ...DEFAULT_INTERACTION_OPTIONS,
     ...input
   }
-}
-
-function hasAnyPointerInteraction(
-  options: ResolvedInteractionOptions
-): boolean {
-  return (
-    options.click ||
-    options.selection ||
-    options.drag ||
-    options.pan ||
-    options.hover
-  )
 }
 
 function latestProps<NodeData, EdgeData>(
@@ -1041,27 +775,3 @@ function handleError<NodeData, EdgeData>(
 }
 
 const graphRuntimeProps = new WeakMap<object, unknown>()
-
-function defaultNodeDragState(): NodeDragState {
-  return {
-    draggingNodeId: null,
-    pointerId: null,
-    startScreenPoint: null,
-    currentScreenPoint: null,
-    startNodePosition: null,
-    currentNodePosition: null,
-    delta: { x: 0, y: 0 },
-    viewportZoom: null
-  }
-}
-
-function defaultPanState(): PanState {
-  return {
-    pointerId: null,
-    startScreenPoint: null,
-    currentScreenPoint: null,
-    startViewport: null,
-    currentViewport: null,
-    delta: { x: 0, y: 0 }
-  }
-}

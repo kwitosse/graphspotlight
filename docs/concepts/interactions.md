@@ -1,5 +1,11 @@
 # Interactions
 
+Vanilla `attachGraphInput` and the React wrapper share a pointer controller.
+Graph-owned touch supports one-finger drag/pan, anchored two-finger pinch,
+safe pointer-count transitions and optional long press. Page-owned touch leaves
+scroll/browser pinch to the page. Nested forms and HTML-layer UI retain pointer
+and wheel ownership. Physical-device touch validation remains a separate gate.
+
 The interactions package provides pure helpers for interpreting renderer pick
 results, viewport math, and app-owned pointer workflows. The optional
 `attachGraphInput` binding wires DOM input for vanilla applications. Neither

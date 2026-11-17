@@ -27,6 +27,9 @@
     },
     {
       "path": "./packages/adapter-csv"
+    },
+    {
+      "path": "./packages/layer-minimap"
     }
   ]
 }
