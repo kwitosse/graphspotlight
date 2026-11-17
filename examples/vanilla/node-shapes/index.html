@@ -13,6 +13,30 @@
         <span>Click a shape to inspect precise picking</span>
         <output id="picked" aria-live="polite">No item selected</output>
       </div>
+      <nav aria-label="Visual controls">
+        <button id="custom" type="button" aria-pressed="false">
+          Custom visuals
+        </button>
+        <button id="detail" type="button" aria-pressed="false">
+          Reduce detail
+        </button>
+        <button id="move-badge" type="button">Move edge badge</button>
+        <button id="zoom" type="button">Toggle zoom</button>
+        <button id="export" type="button">Export bitmap</button>
+        <a id="download" download="custom-visuals.png" hidden
+          >Download bitmap</a
+        >
+      </nav>
+      <nav aria-label="Managed image controls">
+        <label
+          >Image URL
+          <input id="image-url" type="text" value="./managed-icon.svg"
+        /></label>
+        <button id="load-image" type="button">Load image</button>
+        <button id="cancel-image" type="button">Cancel image</button>
+        <button id="retry-image" type="button">Retry image</button>
+        <output id="image-status" aria-live="polite">No image loaded</output>
+      </nav>
       <div id="graph" aria-label="Graphora node shapes graph"></div>
     </main>
   </body>

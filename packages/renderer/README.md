@@ -10,6 +10,20 @@ Planned responsibility: renderer interfaces, viewport and camera coordination, d
 element inside the container passed to `mount`, uses Canvas 2D drawing
 primitives, and implements the public `GraphRenderer` lifecycle.
 
+`setVisuals({ node, edge })` installs pure custom bounds/draw/hit callbacks;
+`invalidateVisuals()` refreshes captured application state and picking indexes.
+Node visuals fit the existing measured body envelope; expanded measurements and
+HTML/React cards remain separate work. `distanceToEdgePath` exposes the same
+resolved-path distance used by built-in picking for custom edge hit tests.
+See the [custom Canvas guide](../../docs/concepts/custom-canvas-visuals.md)
+and the Custom visuals toggle in the node shapes example.
+
+`createCanvasImageCache` adds shared, reference-owned image loading with entry
+and retained-pixel budgets, cancellation/retry and CORS/export-readiness checks.
+Reusable image, icon, ring, meter and badge visuals use the same bounded hooks.
+See [managed visual assets](../../docs/concepts/managed-visual-assets.md) for
+ownership, invalidation wiring and deterministic failure/export behavior.
+
 Minimal usage:
 
 ```ts

@@ -29,7 +29,8 @@ export {
 } from './contract.js'
 export {
   CanvasGraphRenderer,
-  resolveVisibleLabelIds
+  resolveVisibleLabelIds,
+  distanceToEdgePath
 } from './canvas-renderer.js'
 export {
   resolveEdgeGeometries,
@@ -133,6 +134,39 @@ export {
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
+
+export { createCanvasImageCache } from './image-assets.js'
+export type {
+  LoadedCanvasImage,
+  CanvasImageState,
+  CanvasImageAsset,
+  CanvasImageCache,
+  CanvasImageCacheOptions
+} from './image-assets.js'
+export {
+  createCanvasRingVisual,
+  createCanvasIconVisual,
+  createCanvasMeterVisual,
+  withCanvasNodeBadge,
+  createCanvasImageVisual
+} from './visual-presets.js'
+export type {
+  CanvasRingVisualOptions,
+  CanvasIconKind,
+  CanvasIconVisualOptions,
+  CanvasMeterVisualOptions,
+  CanvasNodeBadgeOptions,
+  CanvasImageVisualOptions
+} from './visual-presets.js'
+
+export type {
+  CanvasVisualBounds,
+  CanvasNodeVisual,
+  CanvasEdgeVisual,
+  CanvasNodeVisualContext,
+  CanvasEdgeVisualContext,
+  CanvasVisualsOptions
+} from './custom-visuals.js'
 
 export { placeRenderLabels } from './label-placement.js'
 export type {

@@ -26,6 +26,10 @@ Start here when learning how the current Graphora packages fit together.
   overlays, and current styling limits.
 - [Style scales and legends](style-scales.md): numeric, logarithmic, color,
   category and radius mappings with app-owned legend models.
+- [Custom Canvas visuals](custom-canvas-visuals.md): bounded node/edge drawings,
+  matching hit tests, LOD fallbacks and explicit visual-cache invalidation.
+- [Managed visual assets](managed-visual-assets.md): shared image loading,
+  cancellation, CORS/export readiness and reusable icons, rings, badges and meters.
 - `react.md`: React wrapper responsibilities, minimal API, ref behavior, and
   current limits.
 

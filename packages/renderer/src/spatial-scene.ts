@@ -71,10 +71,17 @@ export interface SpatialScene {
 }
 
 export function createSpatialScene<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  overrides: {
+    readonly geometries?: ReadonlyMap<string, EdgePathGeometry>
+    readonly nodeBounds?: ReadonlyMap<string, ScreenBounds>
+    readonly edgeBounds?: ReadonlyMap<string, ScreenBounds>
+  } = {}
 ): SpatialScene {
-  const geometries = resolveEdgeGeometries(snapshot)
+  const geometries = overrides.geometries ?? resolveEdgeGeometries(snapshot)
   const nodeBounds = snapshot.nodes.map((node) => {
+    const custom = overrides.nodeBounds?.get(node.key)
+    if (custom) return custom
     const center = worldToScreen(snapshot.viewport, node.position)
     const extent = nodeExtent(node)
     const padding =
@@ -89,6 +96,8 @@ export function createSpatialScene<NodeData, EdgeData>(
     }
   })
   const edgeBounds = snapshot.edges.map((edge) => {
+    const custom = overrides.edgeBounds?.get(edge.key)
+    if (custom) return custom
     const geometry = geometries.get(edge.key)!
     const padding =
       Math.max(6, edge.style.strokeWidth * 5, edge.style.arrow.size) + 1

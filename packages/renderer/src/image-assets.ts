@@ -1,0 +1,407 @@
+export interface LoadedCanvasImage {
+  readonly source: CanvasImageSource
+  readonly width: number
+  readonly height: number
+  /** Loader attestation: drawing this source must preserve origin-clean export. */
+  readonly exportReady: boolean
+  dispose?(): void
+}
+
+export type CanvasImageState =
+  | {
+      readonly status: 'loading'
+      readonly url: string
+      readonly exportReady: false
+    }
+  | {
+      readonly status: 'ready'
+      readonly url: string
+      readonly exportReady: true
+      readonly source: CanvasImageSource
+      readonly width: number
+      readonly height: number
+    }
+  | {
+      readonly status: 'error'
+      readonly url: string
+      readonly exportReady: false
+      readonly error: Error
+    }
+  | {
+      readonly status: 'cancelled' | 'disposed'
+      readonly url: string
+      readonly exportReady: false
+    }
+
+export interface CanvasImageAsset {
+  readonly url: string
+  getState(): CanvasImageState
+  subscribe(listener: (state: CanvasImageState) => void): () => void
+  /** Retry a failed shared entry; a concurrent retry coalesces with its load. */
+  retry(): void
+  cancel(): void
+  dispose(): void
+}
+
+export interface CanvasImageCacheOptions {
+  readonly maxEntries?: number
+  readonly maxImagePixels?: number
+  readonly maxTotalPixels?: number
+  readonly load?: (
+    url: string,
+    signal: AbortSignal
+  ) => Promise<LoadedCanvasImage>
+  /** Observer/cleanup failures are isolated from resource state transitions. */
+  readonly onObserverError?: (error: unknown) => void
+}
+
+export interface CanvasImageCache {
+  readonly size: number
+  readonly retainedPixels: number
+  acquire(url: string): CanvasImageAsset
+  dispose(): void
+}
+
+interface Consumer {
+  notify(state: CanvasImageState): void
+  close(): void
+}
+interface Entry {
+  readonly url: string
+  state: CanvasImageState
+  readonly consumers: Set<Consumer>
+  controller: AbortController
+  generation: number
+  touched: number
+  loaded?: LoadedCanvasImage
+}
+
+/** A bounded, reference-owned browser image cache with no engine dependency. */
+export function createCanvasImageCache(
+  options: CanvasImageCacheOptions = {}
+): CanvasImageCache {
+  const maxEntries = limit(options.maxEntries ?? 32, 'maxEntries')
+  const maxImagePixels = limit(
+    options.maxImagePixels ?? 4_000_000,
+    'maxImagePixels'
+  )
+  const maxTotalPixels = limit(
+    options.maxTotalPixels ?? 8_000_000,
+    'maxTotalPixels'
+  )
+  const load = options.load ?? loadBrowserImage
+  const entries = new Map<string, Entry>()
+  let disposed = false
+  let clock = 0
+  let pixels = 0
+
+  function report(error: unknown) {
+    try {
+      options.onObserverError?.(error)
+    } catch {
+      /* Error observers do not own cleanup. */
+    }
+  }
+  function releaseLoaded(entry: Entry) {
+    if (!entry.loaded) return
+    const loaded = entry.loaded
+    entry.loaded = undefined
+    pixels -= loaded.width * loaded.height
+    try {
+      loaded.dispose?.()
+    } catch (error) {
+      report(error)
+    }
+  }
+  function discard(entry: Entry) {
+    entries.delete(entry.url)
+    entry.generation++
+    entry.controller.abort()
+    releaseLoaded(entry)
+  }
+  function evictOne(except?: Entry): boolean {
+    const candidate = [...entries.values()]
+      .filter((entry) => entry !== except && entry.consumers.size === 0)
+      .sort((a, b) => a.touched - b.touched)[0]
+    if (!candidate) return false
+    discard(candidate)
+    return true
+  }
+  function notify(entry: Entry) {
+    for (const consumer of [...entry.consumers]) consumer.notify(entry.state)
+  }
+  function start(entry: Entry) {
+    entry.controller.abort()
+    entry.controller = new AbortController()
+    const generation = ++entry.generation
+    const current = () =>
+      !disposed &&
+      entries.get(entry.url) === entry &&
+      entry.generation === generation &&
+      !entry.controller.signal.aborted
+    const signal = entry.controller.signal
+    entry.state = Object.freeze({
+      status: 'loading',
+      url: entry.url,
+      exportReady: false
+    })
+    notify(entry)
+    void Promise.resolve()
+      .then(() => (current() ? load(entry.url, signal) : undefined))
+      .then((loaded) => {
+        if (!loaded) return
+        if (!current()) {
+          try {
+            loaded.dispose?.()
+          } catch (error) {
+            report(error)
+          }
+          return
+        }
+        try {
+          const width = loaded.width,
+            height = loaded.height
+          if (
+            !Number.isSafeInteger(width) ||
+            !Number.isSafeInteger(height) ||
+            width < 1 ||
+            height < 1
+          )
+            throw new RangeError(
+              'Image dimensions must be positive safe integers.'
+            )
+          const imagePixels = width * height
+          if (
+            !Number.isSafeInteger(imagePixels) ||
+            imagePixels > maxImagePixels ||
+            imagePixels > maxTotalPixels
+          )
+            throw new RangeError(
+              'Image exceeds the configured decoded pixel limit.'
+            )
+          if (loaded.exportReady !== true)
+            throw new Error(
+              'Image is not approved for origin-clean Canvas export.'
+            )
+          while (pixels + imagePixels > maxTotalPixels && evictOne(entry)) {
+            /* Make room only from unowned resources. */
+          }
+          if (pixels + imagePixels > maxTotalPixels)
+            throw new RangeError(
+              'Active image resources exhaust the total pixel budget.'
+            )
+          entry.loaded = Object.freeze({
+            source: loaded.source,
+            width,
+            height,
+            exportReady: true,
+            dispose: loaded.dispose?.bind(loaded)
+          })
+          pixels += imagePixels
+          entry.state = Object.freeze({
+            status: 'ready',
+            url: entry.url,
+            exportReady: true,
+            source: loaded.source,
+            width,
+            height
+          })
+        } catch (error) {
+          try {
+            loaded.dispose?.()
+          } catch (cleanupError) {
+            report(cleanupError)
+          }
+          throw error
+        }
+        notify(entry)
+      })
+      .catch((error: unknown) => {
+        if (!current()) return
+        entry.state = Object.freeze({
+          status: 'error',
+          url: entry.url,
+          exportReady: false,
+          error: error instanceof Error ? error : new Error(String(error))
+        })
+        notify(entry)
+      })
+  }
+
+  return {
+    get size() {
+      return entries.size
+    },
+    get retainedPixels() {
+      return pixels
+    },
+    acquire(source) {
+      if (disposed) throw new Error('Canvas image cache has been disposed.')
+      if (typeof source !== 'string' || !source.trim())
+        throw new TypeError('Image URL must be a nonempty string.')
+      const url = source.trim()
+      let entry = entries.get(url)
+      if (!entry) {
+        while (entries.size >= maxEntries && evictOne()) {
+          /* Enforce retained entry budget. */
+        }
+        if (entries.size >= maxEntries)
+          throw new RangeError(
+            'Active image resources exhaust the entry limit.'
+          )
+        entry = {
+          url,
+          state: Object.freeze({ status: 'loading', url, exportReady: false }),
+          consumers: new Set(),
+          controller: new AbortController(),
+          generation: 0,
+          touched: ++clock
+        }
+        entries.set(url, entry)
+        start(entry)
+      }
+      entry.touched = ++clock
+      const owned = entry
+      let terminal: CanvasImageState | null = null
+      const listeners = new Set<(state: CanvasImageState) => void>()
+      function emit(state: CanvasImageState) {
+        for (const listener of [...listeners]) {
+          if (!listeners.has(listener)) continue
+          try {
+            listener(state)
+          } catch (error) {
+            report(error)
+          }
+        }
+      }
+      function close(status: 'cancelled' | 'disposed') {
+        if (terminal !== null) return
+        terminal = Object.freeze({ status, url, exportReady: false })
+        owned.consumers.delete(consumer)
+        owned.touched = ++clock
+        if (owned.consumers.size === 0 && owned.state.status === 'loading')
+          discard(owned)
+        emit(terminal)
+        listeners.clear()
+      }
+      const consumer: Consumer = {
+        notify(state) {
+          if (terminal === null) emit(state)
+        },
+        close() {
+          close('disposed')
+        }
+      }
+      owned.consumers.add(consumer)
+      return {
+        url,
+        getState: () => terminal ?? owned.state,
+        subscribe(listener) {
+          if (terminal !== null)
+            throw new Error('Canvas image asset has been released.')
+          listeners.add(listener)
+          return () => {
+            listeners.delete(listener)
+          }
+        },
+        retry() {
+          if (terminal !== null || disposed)
+            throw new Error('Canvas image asset has been released.')
+          if (owned.state.status === 'error') start(owned)
+        },
+        cancel() {
+          close('cancelled')
+        },
+        dispose() {
+          close('disposed')
+        }
+      }
+    },
+    dispose() {
+      if (disposed) return
+      disposed = true
+      for (const entry of [...entries.values()]) {
+        discard(entry)
+        for (const consumer of [...entry.consumers]) consumer.close()
+      }
+    }
+  }
+}
+
+function limit(value: number, label: string): number {
+  if (!Number.isSafeInteger(value) || value < 1)
+    throw new RangeError(`${label} must be a positive safe integer.`)
+  return value
+}
+
+/** Browser loader: anonymous CORS is set before src, never a no-CORS fallback. */
+function loadBrowserImage(
+  url: string,
+  signal: AbortSignal
+): Promise<LoadedCanvasImage> {
+  return new Promise((resolve, reject) => {
+    if (typeof globalThis.Image !== 'function') {
+      reject(
+        new Error(
+          'Image loading requires a browser Image constructor or a custom loader.'
+        )
+      )
+      return
+    }
+    const image = new Image()
+    let settled = false
+    const cleanup = () => {
+      image.onload = null
+      image.onerror = null
+      signal.removeEventListener('abort', abort)
+    }
+    const abort = () => {
+      if (settled) return
+      settled = true
+      cleanup()
+      image.removeAttribute('src')
+      reject(new Error('Image load cancelled.'))
+    }
+    image.onload = () => {
+      if (settled) return
+      settled = true
+      cleanup()
+      try {
+        const probe = document.createElement('canvas')
+        probe.width = probe.height = 1
+        try {
+          const context = probe.getContext('2d')
+          if (!context)
+            throw new Error(
+              'Canvas image export-readiness verification requires a 2D context.'
+            )
+          context.drawImage(image, 0, 0, 1, 1)
+          context.getImageData(0, 0, 1, 1)
+        } finally {
+          probe.width = probe.height = 0
+        }
+        resolve({
+          source: image,
+          width: image.naturalWidth,
+          height: image.naturalHeight,
+          exportReady: true,
+          dispose: () => image.removeAttribute('src')
+        })
+      } catch (error) {
+        image.removeAttribute('src')
+        reject(error)
+      }
+    }
+    image.onerror = () => {
+      if (settled) return
+      settled = true
+      cleanup()
+      image.removeAttribute('src')
+      reject(new Error(`Image failed to load with anonymous CORS: ${url}`))
+    }
+    image.crossOrigin = 'anonymous'
+    signal.addEventListener('abort', abort, { once: true })
+    if (signal.aborted) abort()
+    else image.src = url
+  })
+}

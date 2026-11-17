@@ -1,0 +1,381 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  CanvasGraphRenderer,
+  DEFAULT_INTERACTION_RENDER_STATE,
+  DEFAULT_RENDER_THEME,
+  createViewport,
+  freezeRenderSnapshot,
+  resolveDisplayDetail,
+  type CanvasNodeVisual,
+  type CanvasEdgeVisual,
+  type RenderSnapshot
+} from '@graphora/renderer'
+
+function fixture(): RenderSnapshot {
+  const node = (id: string, x: number) => ({
+    id,
+    key: id,
+    position: { x, y: 0 },
+    radius: 20,
+    size: { width: 40, height: 40 },
+    attributes: {},
+    needsLayout: false,
+    style: { ...DEFAULT_RENDER_THEME.node, radius: 20 }
+  })
+  return {
+    viewport: createViewport({ width: 300, height: 200 }),
+    theme: DEFAULT_RENDER_THEME,
+    interaction: DEFAULT_INTERACTION_RENDER_STATE,
+    nodes: [node('a', -50), node('b', 50)],
+    edges: [
+      {
+        id: 'ab',
+        key: 'ab',
+        sourceId: 'a',
+        targetId: 'b',
+        sourceKey: 'a',
+        targetKey: 'b',
+        sourcePoint: { x: -50, y: 0 },
+        targetPoint: { x: 50, y: 0 },
+        attributes: {},
+        directed: false,
+        style: DEFAULT_RENDER_THEME.edge
+      }
+    ],
+    labels: []
+  }
+}
+const donut: CanvasNodeVisual = {
+  bounds: () => ({ minX: -18, minY: -18, maxX: 18, maxY: 18 }),
+  draw: () => {},
+  hitTest: (point) =>
+    Math.hypot(point.x, point.y) >= 8 && Math.hypot(point.x, point.y) <= 16
+}
+function mounted(renderer: CanvasGraphRenderer) {
+  const context = {
+    save: vi.fn(),
+    restore: vi.fn(),
+    transform: vi.fn(),
+    setTransform: vi.fn(),
+    beginPath: vi.fn(),
+    rect: vi.fn(),
+    clip: vi.fn(),
+    clearRect: vi.fn(),
+    fillRect: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    quadraticCurveTo: vi.fn(),
+    measureText: () => ({ width: 10 }),
+    fillText: vi.fn(),
+    strokeText: vi.fn()
+  }
+  const canvas = {
+    style: {},
+    width: 0,
+    height: 0,
+    parentNode: null,
+    setAttribute() {},
+    getContext: () => context,
+    toDataURL: () => 'data:image/png;base64,test'
+  }
+  const container = {
+    ownerDocument: { createElement: () => canvas },
+    appendChild() {},
+    removeChild() {}
+  }
+  renderer.mount(container as unknown as HTMLElement)
+  renderer.resize({ width: 300, height: 200 })
+  return context
+}
+
+describe('custom Canvas visuals', () => {
+  it('captures prototype methods while retaining their application-owned receiver', () => {
+    class Visual implements CanvasNodeVisual {
+      private readonly radius = 10
+      bounds() {
+        return {
+          minX: -this.radius,
+          minY: -this.radius,
+          maxX: this.radius,
+          maxY: this.radius
+        }
+      }
+      draw() {}
+      hitTest(point: { x: number; y: number }) {
+        return Math.hypot(point.x, point.y) <= this.radius
+      }
+    }
+    const renderer = new CanvasGraphRenderer({
+      visuals: { node: () => new Visual() }
+    })
+    expect(
+      renderer.pick({ x: 100, y: 100 }, freezeRenderSnapshot(fixture())).type
+    ).toBe('node')
+    renderer.destroy()
+  })
+  it('uses custom edge bounds for viewport culling instead of the distant source path', () => {
+    const draw = vi.fn()
+    const renderer = new CanvasGraphRenderer({
+      visuals: {
+        edge: () => ({
+          bounds: () => ({ minX: 40, minY: 40, maxX: 60, maxY: 60 }),
+          draw,
+          hitTest: () => true
+        })
+      }
+    })
+    mounted(renderer)
+    const base = fixture()
+    const snapshot = freezeRenderSnapshot({
+      ...base,
+      nodes: base.nodes.map((node) => ({
+        ...node,
+        position: { x: node.position.x - 1000, y: 0 }
+      })),
+      edges: base.edges.map((edge) => ({
+        ...edge,
+        sourcePoint: { x: -1050, y: 0 },
+        targetPoint: { x: -950, y: 0 }
+      }))
+    })
+    renderer.render(snapshot)
+    expect(draw).toHaveBeenCalledOnce()
+    expect(renderer.pick({ x: 50, y: 50 }, snapshot).type).toBe('edge')
+    renderer.destroy()
+  })
+
+  it('restores Canvas state after rejecting asynchronous draw callbacks', () => {
+    const renderer = new CanvasGraphRenderer({
+      visuals: { node: () => ({ ...donut, draw: async () => {} }) }
+    })
+    const context = mounted(renderer)
+    expect(() => renderer.render(fixture())).toThrow('must be synchronous')
+    expect(context.save.mock.calls.length).toBe(
+      context.restore.mock.calls.length
+    )
+    renderer.destroy()
+  })
+  it.each([false, true])(
+    'uses precise node holes and bounded custom edge hits (prepared=%s)',
+    (prepared) => {
+      const renderer = new CanvasGraphRenderer({
+        visuals: {
+          node: (node) => (node.id === 'a' ? donut : null),
+          edge: () => ({
+            bounds: () => ({ minX: 140, minY: 110, maxX: 160, maxY: 130 }),
+            draw() {},
+            hitTest: (point) => point.y >= 115
+          })
+        }
+      })
+      const snapshot = prepared ? freezeRenderSnapshot(fixture()) : fixture()
+      expect(renderer.pick({ x: 100, y: 100 }, snapshot).type).toBe('canvas')
+      expect(renderer.pick({ x: 114, y: 100 }, snapshot)).toMatchObject({
+        type: 'node',
+        nodeId: 'a'
+      })
+      expect(renderer.pick({ x: 119, y: 100 }, snapshot).type).toBe('canvas')
+      expect(renderer.pick({ x: 150, y: 120 }, snapshot)).toMatchObject({
+        type: 'edge',
+        edgeId: 'ab'
+      })
+      expect(renderer.pick({ x: 150, y: 100 }, snapshot).type).toBe('canvas')
+      expect(renderer.pick({ x: 150, y: 132 }, snapshot).type).toBe('canvas')
+      renderer.destroy()
+    }
+  )
+
+  it('invalidates captured bounds and spatial indexes even for the identical immutable snapshot', () => {
+    let left = 130
+    const resolve = vi.fn((): CanvasEdgeVisual => ({
+      bounds: () => ({ minX: left, minY: 120, maxX: left + 10, maxY: 130 }),
+      draw() {},
+      hitTest: () => true
+    }))
+    const renderer = new CanvasGraphRenderer({ visuals: { edge: resolve } })
+    const snapshot = freezeRenderSnapshot(fixture())
+    expect(renderer.pick({ x: 135, y: 125 }, snapshot).type).toBe('edge')
+    expect(renderer.pick({ x: 135, y: 125 }, snapshot).type).toBe('edge')
+    expect(resolve).toHaveBeenCalledOnce()
+    left = 160
+    renderer.invalidateVisuals()
+    expect(renderer.pick({ x: 135, y: 125 }, snapshot).type).toBe('canvas')
+    expect(renderer.pick({ x: 165, y: 125 }, snapshot).type).toBe('edge')
+    expect(resolve).toHaveBeenCalledTimes(2)
+    renderer.setVisuals({})
+    expect(renderer.pick({ x: 165, y: 125 }, snapshot).type).toBe('canvas')
+    expect(renderer.pick({ x: 150, y: 100 }, snapshot).type).toBe('edge')
+    renderer.destroy()
+  })
+
+  it('snapshots configuration and definition functions until explicit invalidation', () => {
+    const definition = { ...donut }
+    const config = { node: () => definition as CanvasNodeVisual | null }
+    const renderer = new CanvasGraphRenderer({ visuals: config })
+    const snapshot = freezeRenderSnapshot(fixture())
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot).type).toBe('canvas')
+    config.node = () => null
+    definition.hitTest = () => true
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot).type).toBe('canvas')
+    renderer.invalidateVisuals()
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot).type).toBe('node')
+    renderer.destroy()
+  })
+
+  it.each([
+    { minX: NaN, minY: 0, maxX: 1, maxY: 1 },
+    { minX: 0, minY: 0, maxX: Infinity, maxY: 1 },
+    { minX: 2, minY: 0, maxX: 1, maxY: 1 },
+    { minX: 0, minY: 0, maxX: 0, maxY: 1 }
+  ])('rejects invalid visual bounds before picking: %o', (bounds) => {
+    const renderer = new CanvasGraphRenderer({
+      visuals: { node: () => ({ ...donut, bounds: () => bounds }) }
+    })
+    expect(() => renderer.pick({ x: 100, y: 100 }, fixture())).toThrow(
+      'finite with positive'
+    )
+    renderer.destroy()
+  })
+
+  it('rejects node bounds expansion instead of silently mismatching layout obstacles', () => {
+    const renderer = new CanvasGraphRenderer({
+      visuals: {
+        node: () => ({
+          ...donut,
+          bounds: () => ({ minX: -21, minY: -20, maxX: 20, maxY: 20 })
+        })
+      }
+    })
+    expect(() => renderer.pick({ x: 100, y: 100 }, fixture())).toThrow(
+      'measured body envelope'
+    )
+    renderer.destroy()
+  })
+
+  it('uses identical LOD fallback for drawing and picking, retaining important full details', () => {
+    const full = vi.fn()
+    const simple = vi.fn()
+    const renderer = new CanvasGraphRenderer({
+      visuals: {
+        node: (node) =>
+          node.id === 'a'
+            ? {
+                ...donut,
+                draw: full,
+                simplified: { ...donut, draw: simple, hitTest: () => true }
+              }
+            : null
+      }
+    })
+    mounted(renderer)
+    const snapshot = fixture()
+    const minimal = {
+      ...snapshot,
+      displayDetail: resolveDisplayDetail(
+        { mode: 'minimal' },
+        { zoom: 1, visibleNodeCount: 2, visibleEdgeCount: 1 }
+      )
+    }
+    renderer.render(minimal)
+    expect(simple).toHaveBeenCalledOnce()
+    expect(full).not.toHaveBeenCalled()
+    expect(renderer.pick({ x: 100, y: 100 }, minimal).type).toBe('node')
+    const selected = {
+      ...minimal,
+      interaction: { ...snapshot.interaction, selectedNodeIds: ['a'] }
+    }
+    renderer.render(selected)
+    expect(full).toHaveBeenCalledOnce()
+    expect(renderer.pick({ x: 100, y: 100 }, selected).type).toBe('canvas')
+    renderer.destroy()
+  })
+
+  it('falls back to built-in geometry when no simplified custom definition exists', () => {
+    const renderer = new CanvasGraphRenderer({ visuals: { node: () => donut } })
+    const snapshot = {
+      ...fixture(),
+      displayDetail: resolveDisplayDetail(
+        { mode: 'structure-only' },
+        { zoom: 1, visibleNodeCount: 2, visibleEdgeCount: 1 }
+      )
+    }
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot)).toMatchObject({
+      type: 'node',
+      nodeId: 'a'
+    })
+    renderer.destroy()
+  })
+
+  it('clips custom painting, retains Canvas state on throw and rejects synchronous invalidation', () => {
+    const renderer = new CanvasGraphRenderer()
+    const context = mounted(renderer)
+    renderer.setVisuals({
+      node: () => ({
+        ...donut,
+        draw() {
+          throw new Error('draw failed')
+        }
+      })
+    })
+    expect(() => renderer.render(fixture())).toThrow('draw failed')
+    expect(context.rect).toHaveBeenCalledWith(-18, -18, 36, 36)
+    expect(context.clip).toHaveBeenCalled()
+    expect(context.save.mock.calls.length).toBe(
+      context.restore.mock.calls.length
+    )
+    renderer.setVisuals({
+      node: () => ({
+        ...donut,
+        draw() {
+          renderer.invalidateVisuals()
+        }
+      })
+    })
+    expect(() => renderer.render(fixture())).toThrow(
+      'must not configure or invalidate'
+    )
+    expect(context.save.mock.calls.length).toBe(
+      context.restore.mock.calls.length
+    )
+    renderer.setVisuals({})
+    expect(() => renderer.render(fixture())).not.toThrow()
+    expect(renderer.exportImage().dataUrl).toContain('data:image/png')
+    renderer.destroy()
+  })
+
+  it('validates runtime callback definitions, hit booleans and zero-width custom edge fills', () => {
+    const renderer = new CanvasGraphRenderer({
+      visuals: {
+        node: () => ({ ...donut, hitTest: () => 'yes' as unknown as boolean })
+      }
+    })
+    expect(() => renderer.pick({ x: 100, y: 100 }, fixture())).toThrow(
+      'boolean'
+    )
+    renderer.setVisuals({
+      edge: () => ({
+        bounds: () => ({ minX: 140, minY: 110, maxX: 160, maxY: 130 }),
+        draw() {},
+        hitTest: () => true
+      })
+    })
+    const snapshot = fixture()
+    expect(
+      renderer.pick(
+        { x: 150, y: 120 },
+        {
+          ...snapshot,
+          edges: snapshot.edges.map((edge) => ({
+            ...edge,
+            style: { ...edge.style, strokeWidth: 0 }
+          }))
+        }
+      ).type
+    ).toBe('edge')
+    renderer.destroy()
+  })
+})

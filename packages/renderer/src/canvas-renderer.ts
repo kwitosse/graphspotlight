@@ -5,6 +5,11 @@ import {
 } from './layers.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
+  CanvasVisualRuntime,
+  type CanvasVisualsOptions,
+  type ResolvedCanvasVisuals
+} from './custom-visuals.js'
+import {
   labelPriority,
   placeLabelsWithGeometry,
   type LabelPlacementOptions,
@@ -64,10 +69,27 @@ export class CanvasGraphRenderer<
   private invalidationVersion = 0
   private invalidationPending = false
   private destroyed = false
+  private readonly visuals = new CanvasVisualRuntime<NodeData, EdgeData>(() => {
+    this.cachedScene = null
+    this.invalidateLayers()
+  })
 
-  constructor(options: CanvasGraphRendererOptions = {}) {
+  constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
     this.pixelRatio = options.pixelRatio ?? defaultPixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
+    if (options.visuals) this.visuals.configure(options.visuals)
+  }
+
+  /** Replace pure custom Canvas resolvers; omitted resolvers restore built-ins. */
+  setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void {
+    this.assertActive()
+    this.visuals.configure(options)
+  }
+
+  /** Rebuild visual geometry and picking after captured state or assets change. */
+  invalidateVisuals(): void {
+    this.assertActive()
+    this.visuals.invalidate()
   }
 
   addLayer(
@@ -149,6 +171,7 @@ export class CanvasGraphRenderer<
     this.context = null
     this.lastSnapshot = null
     this.cachedScene = null
+    this.visuals.clearCache()
     this.labelPlacements = null
     if (errors.length)
       throw new AggregateError(errors, 'Renderer unmount failed.')
@@ -213,6 +236,7 @@ export class CanvasGraphRenderer<
       this.layers.drawCanvas('background', context, snapshot)
       const scene = this.spatialScene(snapshot)
       const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+      const visuals = this.visuals.prepare(snapshot, geometries)
       snapshot.edges.forEach((edge, index) => {
         if (
           scene === null ||
@@ -222,7 +246,8 @@ export class CanvasGraphRenderer<
             context,
             edge,
             geometries.get(edge.key),
-            snapshot.displayDetail?.arrows ?? true
+            snapshot.displayDetail?.arrows ?? true,
+            visuals
           )
         }
       })
@@ -233,7 +258,7 @@ export class CanvasGraphRenderer<
           scene === null ||
           inViewport(scene.nodeBounds[index], width, height)
         )
-          this.drawNode(context, snapshot, node)
+          this.drawNode(context, snapshot, node, visuals)
       })
 
       let labels: readonly PositionedLabel[]
@@ -346,11 +371,18 @@ export class CanvasGraphRenderer<
 
     if (snapshot !== undefined) {
       const scene = this.spatialScene(snapshot)
+      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+      const visuals = this.visuals.prepare(snapshot, geometries)
       const nodeCandidates =
         scene === null
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index])
-      const node = findPickedNode(nodeCandidates, worldPoint)
+      const node = findPickedNode(nodeCandidates, worldPoint, (node, point) => {
+        const custom = visuals?.nodes.get(node.key)
+        return custom
+          ? this.visuals.hitNode(custom, point)
+          : nodeContains(node, point)
+      })
 
       if (node !== null) {
         return {
@@ -364,21 +396,25 @@ export class CanvasGraphRenderer<
       }
       let picked: RenderEdge<EdgeData> | null = null
       let distance = Number.POSITIVE_INFINITY
-      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
       const edgeCandidates =
         scene === null
           ? snapshot.edges
           : scene.edges.query(point).map((index) => snapshot.edges[index])
       for (const edge of edgeCandidates) {
+        const custom = visuals?.edges.get(edge.key)
         if (
           !edge.style.visible ||
           edge.style.opacity <= 0 ||
-          edge.style.strokeWidth <= 0
+          (edge.style.strokeWidth <= 0 && !custom)
         )
           continue
         const geometry = geometries.get(edge.key)
         if (geometry === undefined) continue
-        const next = geometryDistance(point, geometry)
+        const next = custom
+          ? this.visuals.hitEdge(custom, point)
+            ? 0
+            : Infinity
+          : distanceToEdgePath(point, geometry)
         if (
           next <= Math.max(6, edge.style.strokeWidth / 2) &&
           next <= distance
@@ -414,7 +450,24 @@ export class CanvasGraphRenderer<
       return null
     }
     if (this.cachedScene?.snapshot === snapshot) return this.cachedScene.scene
-    const scene = createSpatialScene(snapshot)
+    const geometries = resolveEdgeGeometries(snapshot)
+    const visuals = this.visuals.prepare(snapshot, geometries)
+    const scene = createSpatialScene(snapshot, {
+      geometries,
+      ...(visuals
+        ? {
+            nodeBounds: new Map(
+              [...visuals.nodes].map(([key, entry]) => [
+                key,
+                entry.screenBounds
+              ])
+            ),
+            edgeBounds: new Map(
+              [...visuals.edges].map(([key, entry]) => [key, entry.bounds])
+            )
+          }
+        : {})
+    })
     this.cachedScene = { snapshot, scene }
     return scene
   }
@@ -423,13 +476,20 @@ export class CanvasGraphRenderer<
     context: CanvasRenderingContext2D,
     edge: RenderEdge<EdgeData>,
     geometry: EdgePathGeometry | undefined,
-    arrows: boolean
+    arrows: boolean,
+    visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
   ): void {
     if (
       !edge.style.visible ||
       edge.style.opacity <= 0 ||
       geometry === undefined
     ) {
+      return
+    }
+
+    const custom = visuals?.edges.get(edge.key)
+    if (custom) {
+      this.visuals.drawEdge(context, custom)
       return
     }
 
@@ -483,9 +543,16 @@ export class CanvasGraphRenderer<
   private drawNode(
     context: CanvasRenderingContext2D,
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    node: RenderNode<NodeData>
+    node: RenderNode<NodeData>,
+    visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
   ): void {
     if (!node.style.visible || node.style.opacity <= 0) {
+      return
+    }
+
+    const custom = visuals?.nodes.get(node.key)
+    if (custom) {
+      this.visuals.drawNode(context, custom)
       return
     }
 
@@ -591,9 +658,13 @@ export class CanvasGraphRenderer<
   }
 }
 
-export interface CanvasGraphRendererOptions {
+export interface CanvasGraphRendererOptions<
+  NodeData = unknown,
+  EdgeData = unknown
+> {
   readonly pixelRatio?: () => number
   readonly labels?: AutomaticLabelOptions
+  readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
 }
 
 export interface AutomaticLabelOptions extends LabelPlacementOptions {
@@ -701,7 +772,11 @@ function detectExportType(
 
 function findPickedNode<NodeData>(
   nodes: readonly RenderNode<NodeData>[],
-  worldPoint: ScreenPoint
+  worldPoint: ScreenPoint,
+  contains: (
+    node: RenderNode<NodeData>,
+    point: ScreenPoint
+  ) => boolean = nodeContains
 ): { readonly node: RenderNode<NodeData>; readonly distance: number } | null {
   let pickedNode: RenderNode<NodeData> | null = null
   let pickedDistance = Number.POSITIVE_INFINITY
@@ -717,7 +792,7 @@ function findPickedNode<NodeData>(
     )
 
     if (
-      nodeContains(node, {
+      contains(node, {
         x: worldPoint.x - node.position.x,
         y: worldPoint.y - node.position.y
       }) &&
@@ -895,7 +970,8 @@ function finiteNonNegative(
     : value
 }
 
-function geometryDistance(
+/** CSS-pixel distance to the resolved path used by built-in and custom picking. */
+export function distanceToEdgePath(
   point: ScreenPoint,
   geometry: EdgePathGeometry
 ): number {

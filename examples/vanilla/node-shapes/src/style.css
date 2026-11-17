@@ -19,7 +19,7 @@ body {
 main {
   min-height: 100vh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
 }
 
 .toolbar {
@@ -44,4 +44,26 @@ h1 {
 
 #graph {
   min-height: 520px;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px;
+}
+button {
+  padding: 8px;
+  font: inherit;
+  border: 1px solid #a8a29e;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  background: #dbeafe;
+}
+button:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }

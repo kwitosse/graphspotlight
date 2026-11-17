@@ -1,0 +1,360 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  createCanvasImageCache,
+  type LoadedCanvasImage
+} from '@graphora/renderer'
+
+async function settle() {
+  for (let i = 0; i < 8; i++) await Promise.resolve()
+}
+function deferred() {
+  let resolve!: (image: LoadedCanvasImage) => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<LoadedCanvasImage>((yes, no) => {
+    resolve = yes
+    reject = no
+  })
+  return { promise, resolve, reject }
+}
+function resource(width = 10, height = 10) {
+  return {
+    source: {} as CanvasImageSource,
+    width,
+    height,
+    exportReady: true,
+    dispose: vi.fn()
+  }
+}
+afterEach(() => vi.unstubAllGlobals())
+
+describe('bounded reference-owned image cache', () => {
+  it('rejects invalid cache budgets and empty sources without starting loads', () => {
+    expect(() => createCanvasImageCache({ maxEntries: 0 })).toThrow(
+      'positive safe integer'
+    )
+    expect(() => createCanvasImageCache({ maxImagePixels: Infinity })).toThrow(
+      'positive safe integer'
+    )
+    expect(() => createCanvasImageCache({ maxTotalPixels: -1 })).toThrow(
+      'positive safe integer'
+    )
+    const cache = createCanvasImageCache()
+    expect(() => cache.acquire('   ')).toThrow('nonempty')
+    cache.dispose()
+  })
+
+  it('cache disposal aborts all active consumers and disposes ignored-abort completions', async () => {
+    const pending = deferred()
+    let signal: AbortSignal | undefined
+    const cache = createCanvasImageCache({
+      load: (_url, next) => {
+        signal = next
+        return pending.promise
+      }
+    })
+    const first = cache.acquire('shared'),
+      second = cache.acquire('shared')
+    await settle()
+    cache.dispose()
+    expect(signal?.aborted).toBe(true)
+    expect(first.getState().status).toBe('disposed')
+    expect(second.getState().status).toBe('disposed')
+    const late = resource()
+    pending.resolve(late)
+    await settle()
+    expect(late.dispose).toHaveBeenCalledOnce()
+    expect(cache.size).toBe(0)
+    expect(cache.retainedPixels).toBe(0)
+  })
+  it('coalesces shared loads; cancellation releases only its consumer', async () => {
+    const pending = deferred()
+    const loader = vi.fn(() => pending.promise)
+    const cache = createCanvasImageCache({ load: loader })
+    const first = cache.acquire(' image.png '),
+      second = cache.acquire('image.png')
+    const events = vi.fn()
+    first.subscribe(events)
+    await settle()
+    first.cancel()
+    expect(first.getState().status).toBe('cancelled')
+    expect(loader).toHaveBeenCalledOnce()
+    expect(loader.mock.calls[0]).toHaveLength(2)
+    const image = resource()
+    pending.resolve(image)
+    await settle()
+    expect(second.getState()).toMatchObject({
+      status: 'ready',
+      width: 10,
+      exportReady: true
+    })
+    expect(first.getState().status).toBe('cancelled')
+    expect(events).toHaveBeenCalledOnce()
+    expect(image.dispose).not.toHaveBeenCalled()
+    second.dispose()
+    expect(cache.retainedPixels).toBe(100)
+    cache.dispose()
+    expect(cache.retainedPixels).toBe(0)
+    expect(image.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('aborts the last pending consumer and disposes late completion without resurrecting its URL', async () => {
+    const old = deferred(),
+      next = deferred()
+    const signals: AbortSignal[] = []
+    let calls = 0
+    const cache = createCanvasImageCache({
+      load: (_url, signal) => {
+        signals.push(signal)
+        return ++calls === 1 ? old.promise : next.promise
+      }
+    })
+    const cancelled = cache.acquire('same')
+    await settle()
+    cancelled.dispose()
+    expect(signals[0].aborted).toBe(true)
+    expect(cache.size).toBe(0)
+    const replacement = cache.acquire('same')
+    await settle()
+    const late = resource()
+    old.resolve(late)
+    await settle()
+    expect(late.dispose).toHaveBeenCalledOnce()
+    expect(replacement.getState().status).toBe('loading')
+    next.resolve(resource())
+    await settle()
+    expect(replacement.getState().status).toBe('ready')
+    cache.dispose()
+    expect(replacement.getState().status).toBe('disposed')
+    expect(() => replacement.retry()).toThrow('released')
+  })
+
+  it('does not call a loader cancelled before its first microtask', async () => {
+    const loader = vi.fn(async () => resource())
+    const cache = createCanvasImageCache({ load: loader })
+    cache.acquire('early').cancel()
+    await settle()
+    expect(loader).not.toHaveBeenCalled()
+    cache.dispose()
+  })
+
+  it('enforces entry LRU without evicting active consumers', async () => {
+    const resources = new Map<string, ReturnType<typeof resource>>()
+    const cache = createCanvasImageCache({
+      maxEntries: 2,
+      load: async (url) => {
+        const image = resource()
+        resources.set(url, image)
+        return image
+      }
+    })
+    const a = cache.acquire('a'),
+      b = cache.acquire('b')
+    await settle()
+    expect(() => cache.acquire('blocked')).toThrow('entry limit')
+    a.dispose()
+    b.dispose()
+    const touchA = cache.acquire('a')
+    touchA.dispose()
+    cache.acquire('c')
+    await settle()
+    expect(resources.get('b')!.dispose).toHaveBeenCalledOnce()
+    expect(resources.get('a')!.dispose).not.toHaveBeenCalled()
+    expect(cache.size).toBe(2)
+    cache.dispose()
+  })
+
+  it('enforces decoded pixel budgets and evicts unowned images before rejecting new loads', async () => {
+    const images: ReturnType<typeof resource>[] = []
+    const cache = createCanvasImageCache({
+      maxImagePixels: 100,
+      maxTotalPixels: 100,
+      load: async () => {
+        const image = resource()
+        images.push(image)
+        return image
+      }
+    })
+    const a = cache.acquire('a')
+    await settle()
+    const b = cache.acquire('b')
+    await settle()
+    expect(b.getState()).toMatchObject({
+      status: 'error',
+      error: expect.objectContaining({
+        message: expect.stringContaining('pixel budget')
+      })
+    })
+    expect(images[1].dispose).toHaveBeenCalledOnce()
+    expect(cache.retainedPixels).toBe(100)
+    a.dispose()
+    b.retry()
+    await settle()
+    expect(b.getState().status).toBe('ready')
+    expect(images[0].dispose).toHaveBeenCalledOnce()
+    expect(cache.retainedPixels).toBe(100)
+    cache.dispose()
+  })
+
+  it.each([
+    { width: 0, height: 10, exportReady: true },
+    { width: Infinity, height: 1, exportReady: true },
+    { width: 11, height: 10, exportReady: true },
+    { width: 10, height: 10, exportReady: false }
+  ])(
+    'rejects unsafe or oversized decoded resources and releases them: %o',
+    async (fields) => {
+      const image = { ...resource(), ...fields }
+      const cache = createCanvasImageCache({
+        maxImagePixels: 100,
+        load: async () => image
+      })
+      const asset = cache.acquire('invalid')
+      await settle()
+      expect(asset.getState()).toMatchObject({
+        status: 'error',
+        exportReady: false
+      })
+      expect(image.dispose).toHaveBeenCalledOnce()
+      expect(cache.retainedPixels).toBe(0)
+      cache.dispose()
+    }
+  )
+
+  it('snapshots admitted dimensions and cleanup methods for exact accounting', async () => {
+    const image = resource()
+    const cache = createCanvasImageCache({ load: async () => image })
+    const asset = cache.acquire('mutable')
+    await settle()
+    const cleanup = image.dispose
+    image.width = 999
+    image.dispose = vi.fn()
+    expect(asset.getState()).toMatchObject({ width: 10 })
+    cache.dispose()
+    expect(cache.retainedPixels).toBe(0)
+    expect(cleanup).toHaveBeenCalledOnce()
+    expect(image.dispose).not.toHaveBeenCalled()
+  })
+
+  it('retries failures, isolates observers and releases terminal subscriptions exactly once', async () => {
+    let count = 0
+    const observed = vi.fn()
+    const loader = vi.fn(async () => {
+      if (++count === 1) throw new Error('network')
+      return resource()
+    })
+    const cache = createCanvasImageCache({
+      load: loader,
+      onObserverError: observed
+    })
+    const asset = cache.acquire('retry')
+    asset.subscribe(() => {
+      throw new Error('observer')
+    })
+    const events: string[] = []
+    asset.subscribe((state) => events.push(state.status))
+    await settle()
+    expect(events).toEqual(['error'])
+    asset.retry()
+    asset.retry()
+    await settle()
+    expect(loader).toHaveBeenCalledTimes(2)
+    expect(events).toEqual(['error', 'loading', 'ready'])
+    cache.dispose()
+    cache.dispose()
+    asset.dispose()
+    expect(events).toEqual(['error', 'loading', 'ready', 'disposed'])
+    expect(observed).toHaveBeenCalledTimes(4)
+    expect(() => cache.acquire('after')).toThrow('disposed')
+    expect(() => asset.subscribe(() => {})).toThrow('released')
+  })
+})
+
+describe('default browser image loader', () => {
+  const images: FakeImage[] = []
+  class FakeImage {
+    crossOrigin: string | null = null
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
+    naturalWidth = 4
+    naturalHeight = 3
+    order: string[] = []
+    removeAttribute = vi.fn()
+    constructor() {
+      images.push(this)
+    }
+    set src(value: string) {
+      this.order.push(`${this.crossOrigin}:${value}`)
+    }
+  }
+  function setup(probeError?: Error) {
+    images.length = 0
+    vi.stubGlobal('Image', FakeImage)
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          drawImage() {},
+          getImageData() {
+            if (probeError) throw probeError
+            return {}
+          }
+        })
+      })
+    })
+  }
+  it('requests anonymous CORS before src, verifies origin-clean pixels and clears listeners/resources', async () => {
+    setup()
+    const cache = createCanvasImageCache()
+    const asset = cache.acquire('https://images.test/service.png')
+    await settle()
+    const image = images[0]
+    expect(image.order).toEqual(['anonymous:https://images.test/service.png'])
+    image.onload!()
+    await settle()
+    expect(asset.getState()).toMatchObject({
+      status: 'ready',
+      width: 4,
+      height: 3,
+      exportReady: true
+    })
+    expect(image.onload).toBeNull()
+    expect(image.onerror).toBeNull()
+    cache.dispose()
+    expect(image.removeAttribute).toHaveBeenCalledWith('src')
+  })
+  it('treats a tainted probe as an error and releases the image source', async () => {
+    setup(new Error('SecurityError'))
+    const cache = createCanvasImageCache()
+    const asset = cache.acquire('tainted')
+    await settle()
+    images[0].onload!()
+    await settle()
+    expect(asset.getState()).toMatchObject({
+      status: 'error',
+      exportReady: false
+    })
+    expect(images[0].removeAttribute).toHaveBeenCalledWith('src')
+    cache.dispose()
+  })
+  it('clears event handlers on pending cancellation and rejects load failures without no-CORS retry', async () => {
+    setup()
+    const cache = createCanvasImageCache()
+    const cancelled = cache.acquire('cancel')
+    await settle()
+    const lateOnload = images[0].onload!
+    cancelled.cancel()
+    expect(images[0].onload).toBeNull()
+    expect(images[0].onerror).toBeNull()
+    lateOnload()
+    await settle()
+    expect(cancelled.getState().status).toBe('cancelled')
+    const failed = cache.acquire('failure')
+    await settle()
+    images[1].onerror!()
+    await settle()
+    expect(failed.getState()).toMatchObject({ status: 'error' })
+    expect(images[1].order).toHaveLength(1)
+    cache.dispose()
+  })
+})

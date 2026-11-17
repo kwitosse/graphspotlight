@@ -1,0 +1,330 @@
+import type { RenderNode } from './contract.js'
+import type { CanvasImageAsset } from './image-assets.js'
+import type {
+  CanvasNodeVisual,
+  CanvasNodeVisualContext,
+  CanvasVisualBounds
+} from './custom-visuals.js'
+
+export interface CanvasRingVisualOptions {
+  readonly radius: number
+  readonly innerRadius?: number
+}
+
+/** A pickable ring with an empty center; inherits resolved node fill and stroke. */
+export function createCanvasRingVisual<N = unknown, E = unknown>(
+  options: CanvasRingVisualOptions
+): CanvasNodeVisual<N, E> {
+  const radius = positive(options.radius, 'Ring radius')
+  const inner = options.innerRadius ?? radius / 2
+  if (!Number.isFinite(inner) || inner < 0 || inner >= radius)
+    throw new RangeError(
+      'Inner radius must be nonnegative and smaller than the radius.'
+    )
+  const bounds = rectangle(radius * 2, radius * 2)
+  return Object.freeze<CanvasNodeVisual<N, E>>({
+    bounds: () => bounds,
+    draw(context: CanvasRenderingContext2D, visual) {
+      context.beginPath()
+      context.arc(0, 0, radius, 0, Math.PI * 2)
+      if (inner > 0) context.arc(0, 0, inner, 0, Math.PI * 2)
+      context.fill('evenodd')
+      if (visual.node.style.strokeWidth <= 0) return
+      context.strokeStyle = visual.node.style.stroke
+      context.lineWidth =
+        visual.node.style.strokeWidth / visual.snapshot.viewport.zoom
+      context.beginPath()
+      context.arc(0, 0, radius, 0, Math.PI * 2)
+      context.stroke()
+      if (inner > 0) {
+        context.beginPath()
+        context.arc(0, 0, inner, 0, Math.PI * 2)
+        context.stroke()
+      }
+    },
+    hitTest(point: { x: number; y: number }) {
+      const distance = Math.hypot(point.x, point.y)
+      return distance >= inner && distance <= radius
+    }
+  })
+}
+
+export type CanvasIconKind = 'server' | 'document' | 'image'
+export interface CanvasIconVisualOptions {
+  readonly size: number
+  readonly icon: CanvasIconKind
+  readonly foreground?: string
+}
+
+/** Small deterministic vector icons; no network, fonts or asset resources. */
+export function createCanvasIconVisual<N = unknown, E = unknown>(
+  options: CanvasIconVisualOptions
+): CanvasNodeVisual<N, E> {
+  const size = positive(options.size, 'Icon size')
+  if (!['server', 'document', 'image'].includes(options.icon))
+    throw new TypeError('Unknown Canvas icon.')
+  const kind = options.icon
+  const foreground = options.foreground ?? '#ffffff'
+  const bounds = rectangle(size, size)
+  return Object.freeze<CanvasNodeVisual<N, E>>({
+    bounds: () => bounds,
+    draw(context: CanvasRenderingContext2D, visual) {
+      context.fillRect(bounds.minX, bounds.minY, size, size)
+      context.save()
+      try {
+        context.strokeStyle = foreground
+        context.fillStyle = foreground
+        context.lineWidth = Math.max(size / 18, 0.5)
+        const left = -size * 0.3,
+          right = size * 0.3,
+          top = -size * 0.3,
+          bottom = size * 0.3
+        context.beginPath()
+        if (kind === 'server') {
+          context.rect(left, top, right - left, bottom - top)
+          for (const y of [-size * 0.1, size * 0.1]) {
+            context.moveTo(left, y)
+            context.lineTo(right, y)
+          }
+        } else if (kind === 'document') {
+          context.rect(left, top, right - left, bottom - top)
+          for (const y of [-size * 0.1, size * 0.08]) {
+            context.moveTo(-size * 0.15, y)
+            context.lineTo(size * 0.15, y)
+          }
+        } else {
+          context.rect(left, top, right - left, bottom - top)
+          context.moveTo(left, bottom)
+          context.lineTo(0, -size * 0.05)
+          context.lineTo(right, bottom)
+        }
+        context.stroke()
+      } finally {
+        context.restore()
+      }
+      outline(context, bounds, visual)
+    },
+    hitTest: (point: { x: number; y: number }) => contains(bounds, point)
+  })
+}
+
+export interface CanvasMeterVisualOptions<N = unknown> {
+  readonly width: number
+  readonly height: number
+  readonly value: (node: RenderNode<N>) => number
+  readonly min?: number
+  readonly max?: number
+  readonly trackColor?: string
+  readonly fillColor?: string
+}
+
+/** A bounded rectangular metric; finite values are clamped to the chosen range. */
+export function createCanvasMeterVisual<N = unknown, E = unknown>(
+  options: CanvasMeterVisualOptions<N>
+): CanvasNodeVisual<N, E> {
+  const bounds = rectangle(options.width, options.height)
+  const width = bounds.maxX - bounds.minX,
+    height = bounds.maxY - bounds.minY
+  const min = options.min ?? 0,
+    max = options.max ?? 1
+  if (
+    !Number.isFinite(min) ||
+    !Number.isFinite(max) ||
+    max <= min ||
+    !Number.isFinite(max - min)
+  )
+    throw new RangeError('Meter range must have finite min < max.')
+  const { value, trackColor = '#e2e8f0', fillColor = '#0f766e' } = options
+  if (typeof value !== 'function')
+    throw new TypeError('Meter value must be a function.')
+  return Object.freeze<CanvasNodeVisual<N, E>>({
+    bounds: () => bounds,
+    draw(context, visual) {
+      const current = value(visual.node)
+      if (!Number.isFinite(current))
+        throw new TypeError('Meter value must be finite.')
+      const ratio = Math.max(0, Math.min(1, (current - min) / (max - min)))
+      context.fillStyle = trackColor
+      context.fillRect(bounds.minX, bounds.minY, width, height)
+      context.fillStyle = fillColor
+      context.fillRect(bounds.minX, bounds.minY, width * ratio, height)
+      outline(context, bounds, visual)
+    },
+    hitTest: (point) => contains(bounds, point)
+  })
+}
+
+export interface CanvasNodeBadgeOptions {
+  readonly x: number
+  readonly y: number
+  readonly radius: number
+  readonly text?: string
+  readonly fill?: string
+  readonly textColor?: string
+}
+
+/** Decorate a visual; union bounds must still fit the node's measured envelope. */
+export function withCanvasNodeBadge<N = unknown, E = unknown>(
+  base: CanvasNodeVisual<N, E>,
+  options: CanvasNodeBadgeOptions
+): CanvasNodeVisual<N, E> {
+  const radius = positive(options.radius, 'Badge radius')
+  const { x, y, text = '', fill = '#be123c', textColor = '#ffffff' } = options
+  if (!Number.isFinite(x) || !Number.isFinite(y))
+    throw new RangeError('Badge center must be finite.')
+  const baseBounds = base.bounds.bind(base),
+    baseDraw = base.draw.bind(base),
+    baseHit = base.hitTest.bind(base)
+  return Object.freeze<CanvasNodeVisual<N, E>>({
+    bounds(node) {
+      const bounds = baseBounds(node)
+      return {
+        minX: Math.min(bounds.minX, x - radius),
+        minY: Math.min(bounds.minY, y - radius),
+        maxX: Math.max(bounds.maxX, x + radius),
+        maxY: Math.max(bounds.maxY, y + radius)
+      }
+    },
+    draw(context, visual) {
+      baseDraw(context, { ...visual, bounds: baseBounds(visual.node) })
+      context.save()
+      try {
+        context.fillStyle = fill
+        context.beginPath()
+        context.arc(x, y, radius, 0, Math.PI * 2)
+        context.fill()
+        if (text) {
+          context.fillStyle = textColor
+          context.font = `600 ${radius}px system-ui`
+          context.textAlign = 'center'
+          context.textBaseline = 'middle'
+          context.fillText(text, x, y, radius * 1.6)
+        }
+      } finally {
+        context.restore()
+      }
+    },
+    hitTest(point, visual) {
+      const bounds = baseBounds(visual.node)
+      return (
+        Math.hypot(point.x - x, point.y - y) <= radius ||
+        (contains(bounds, point) && baseHit(point, { ...visual, bounds }))
+      )
+    },
+    ...(base.simplified ? { simplified: base.simplified } : {})
+  })
+}
+
+export interface CanvasImageVisualOptions {
+  readonly width: number
+  readonly height: number
+  readonly fit?: 'contain' | 'cover'
+  readonly background?: string
+}
+
+/** Paint only export-approved ready assets; otherwise draw a deterministic icon. */
+export function createCanvasImageVisual<N = unknown, E = unknown>(
+  asset: CanvasImageAsset,
+  options: CanvasImageVisualOptions
+): CanvasNodeVisual<N, E> {
+  const bounds = rectangle(options.width, options.height)
+  const width = bounds.maxX - bounds.minX,
+    height = bounds.maxY - bounds.minY
+  const fit = options.fit ?? 'contain'
+  if (fit !== 'contain' && fit !== 'cover')
+    throw new TypeError('Image fit must be contain or cover.')
+  const background = options.background ?? '#e2e8f0'
+  const fallback = createCanvasIconVisual<N, E>({
+    size: Math.min(width, height),
+    icon: 'image'
+  })
+  return Object.freeze<CanvasNodeVisual<N, E>>({
+    bounds: () => bounds,
+    draw(context, visual) {
+      context.fillStyle = background
+      context.fillRect(bounds.minX, bounds.minY, width, height)
+      const state = asset.getState()
+      if (state.status !== 'ready' || state.exportReady !== true) {
+        context.fillStyle = state.status === 'loading' ? '#64748b' : '#be123c'
+        fallback.draw(context, visual)
+        outline(context, bounds, visual)
+        return
+      }
+      if (fit === 'contain') {
+        const scale = Math.min(width / state.width, height / state.height)
+        const drawWidth = state.width * scale,
+          drawHeight = state.height * scale
+        context.drawImage(
+          state.source,
+          -drawWidth / 2,
+          -drawHeight / 2,
+          drawWidth,
+          drawHeight
+        )
+      } else {
+        const scale = Math.max(width / state.width, height / state.height)
+        const sourceWidth = width / scale,
+          sourceHeight = height / scale
+        context.drawImage(
+          state.source,
+          (state.width - sourceWidth) / 2,
+          (state.height - sourceHeight) / 2,
+          sourceWidth,
+          sourceHeight,
+          bounds.minX,
+          bounds.minY,
+          width,
+          height
+        )
+      }
+      outline(context, bounds, visual)
+    },
+    hitTest: (point) => contains(bounds, point)
+  })
+}
+
+function outline(
+  context: CanvasRenderingContext2D,
+  bounds: CanvasVisualBounds,
+  visual: CanvasNodeVisualContext
+): void {
+  if (visual.node.style.strokeWidth <= 0) return
+  context.strokeStyle = visual.node.style.stroke
+  context.lineWidth =
+    visual.node.style.strokeWidth / visual.snapshot.viewport.zoom
+  context.beginPath()
+  context.rect(
+    bounds.minX,
+    bounds.minY,
+    bounds.maxX - bounds.minX,
+    bounds.maxY - bounds.minY
+  )
+  context.stroke()
+}
+
+function positive(value: number, name: string): number {
+  if (!Number.isFinite(value) || value <= 0)
+    throw new RangeError(`${name} must be positive and finite.`)
+  return value
+}
+function rectangle(width: number, height: number): CanvasVisualBounds {
+  positive(width, 'Visual width')
+  positive(height, 'Visual height')
+  return Object.freeze({
+    minX: -width / 2,
+    minY: -height / 2,
+    maxX: width / 2,
+    maxY: height / 2
+  })
+}
+function contains(
+  bounds: CanvasVisualBounds,
+  point: { x: number; y: number }
+): boolean {
+  return (
+    point.x >= bounds.minX &&
+    point.x <= bounds.maxX &&
+    point.y >= bounds.minY &&
+    point.y <= bounds.maxY
+  )
+}
