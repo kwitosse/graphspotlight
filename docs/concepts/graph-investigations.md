@@ -1,0 +1,89 @@
+# Graph investigations
+
+`investigateGraph` from analytics dispatches existing weighted paths, dependency
+cycles, undirected critical connections, bounded communities and PageRank. It
+retains exact algorithm IDs: a weighted path never infers additional parallel
+edges from its returned node sequence.
+
+```ts
+import {
+  investigateGraph,
+  projectGraphInvestigation
+} from '@graphora/analytics'
+
+const result = investigateGraph(engine.snapshot(), engine.viewSnapshot(), {
+  kind: 'weighted-path',
+  scope: 'source',
+  source: 'web',
+  target: 'archive',
+  options: { weight: (edge) => edge.data.cost }
+})
+const display = projectGraphInvestigation(
+  result,
+  engine.snapshot(),
+  engine.viewSnapshot()
+)
+engine.setInteractionState({
+  ...engine.getInteractionState(),
+  highlightedNodeIds: display.highlightedNodeIds,
+  highlightedEdgeIds: display.highlightedEdgeIds
+})
+```
+
+Requests use `scope: 'source' | 'visible'`. Other kinds are `cycles`,
+`critical-connections` (requires `projection: 'undirected'`), `communities`
+(requires `options: { projection: 'undirected' }`, optional `containingNode`),
+and `ranking` (existing PageRank options and positive integer `topK`, default10).
+Equal ranking scores retain graph order. Communities/ranking invent no edge
+results. Native `details` retain full algorithm diagnostics, including budget
+and convergence status. Weight callback/configuration errors propagate; they
+must be presented separately from successful empty results. No worker is implied.
+
+Projection retains historical result rows, labels and unavailable explanations.
+Source-scope filter changes yield `filtered` and highlight only exact visible
+original IDs. Synthetic group aggregates are never substituted. Inspect aggregate
+provenance separately if desired. A changed source version yields
+`staleReason: 'source'`; visible-scope membership changes yield `'view'`. Stale
+results clear projected highlights until recomputed. Projection never reruns an
+algorithm or changes source data, selection, focus or camera. Position-only source
+edits conservatively require recomputation. Supply snapshots from the same source
+lineage: store versions are local, not global identifiers for unrelated graphs.
+
+## Native and React result lists
+
+Visible-scope analysis can explicitly return synthetic group IDs. Their rows
+carry `origin: 'visible'` and a visible-only description; projected highlights
+retain those exact computed IDs. They never claim to be original source edges.
+
+```ts
+import { attachGraphResultList } from '@graphora/interactions'
+const list = attachGraphResultList(container, {
+  onActivate(target) {
+    exploration.focus(target)
+    exploration.select(target)
+  }
+})
+list.update(display)
+// Before removing the UI:
+list.dispose()
+```
+
+The optional presenter accepts structural state without an analytics dependency.
+It uses ordered lists, literal text, native buttons and status/error announcements.
+Unavailable rows keep their explanations. Keyed updates retain focus; removing or
+disabling a focused row moves focus to the result group. Unrelated focus is never
+captured. Dispose removes owned DOM/listeners, leaving engine/application state
+alone. Applications own explicit `pending`, `error` and `idle` states.
+
+`GraphResultList` from React binds that same native presenter:
+
+```tsx
+<GraphResultList state={display} onActivate={(target) => inspect(target)} />
+```
+
+Computing a result does not select it. Activating a row is an explicit application
+action. The [Vanilla example](../../vanilla/investigations/index.html) includes
+unequal-cost parallel edges, a cycle, a bridge and a disconnected sandbox. The
+[React Explorer](../../react/explorer/index.html) uses unit edge costs and preserves
+its existing search/path/neighborhood controls. Physical screen-reader testing
+remains separate from automated DOM and browser semantics checks.

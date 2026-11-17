@@ -1,5 +1,11 @@
 # Interactions Package
 
+`attachGraphResultList` is an optional native ordered result presenter with
+keyed focus retention, literal text, unavailable explanations and explicit
+pending/error states. Structural rows and callbacks keep it independent from
+analytics; it never computes or selects. See [graph investigations](../../docs/concepts/graph-investigations.md)
+and the [example](https://graphora.194.164.194.141.sslip.io/vanilla/investigations/).
+
 Package name: `@graphora/interactions`
 
 ## Shared pointer and touch controller

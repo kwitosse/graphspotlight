@@ -202,6 +202,38 @@ afterEach(() => {
 })
 
 describe('CanvasGraphRenderer', () => {
+  it('keeps all differently identified labels of a selected edge by owner key', () => {
+    const base = createSnapshot(),
+      label = base.labels.find((label) => label.ownerType === 'edge')!
+    const snapshot = {
+      ...base,
+      edges: [
+        ...base.edges,
+        { ...base.edges[0], id: 'foreign', key: 'foreign' }
+      ],
+      labels: [
+        { ...label, id: 'additional-first' },
+        { ...label, id: 'different-extra-id' },
+        {
+          ...label,
+          id: 'unselected-extra',
+          ownerId: 'foreign',
+          ownerKey: 'foreign'
+        }
+      ]
+    }
+    const selected = selectImageExportSnapshot(
+      snapshot,
+      resolveImageExportOptions(
+        { scope: 'selection', nodeIds: [], edgeIds: ['ab'] },
+        1
+      )
+    )
+    expect(selected.labels.map((label) => label.id)).toEqual([
+      'additional-first',
+      'different-extra-id'
+    ])
+  })
   it('induces visible edges for node selection and only endpoints for explicit edge selection', () => {
     const base = createSnapshot(),
       a = base.nodes[0],

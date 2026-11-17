@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora Inspectable Edge Corridors</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Inspectable edge corridors</h1>
+        <p>
+          Routes share a corridor; edges keep their IDs. Focus restores the
+          original connection.
+        </p>
+        <div class="controls">
+          <button id="toggle">Use individual edges</button
+          ><button id="inspect">Inspect largest corridor</button
+          ><button id="clear">Clear focus</button
+          ><button id="filter">Keep branch 0</button
+          ><button id="zoom">Zoom 2×</button><button id="small">80 nodes</button
+          ><button id="medium">1,000 nodes</button
+          ><button id="large">5,000 nodes</button
+          ><button id="budget">Allow 15,000 edges (costly opt-in)</button
+          ><button id="export">Export routed SVG</button>
+        </div>
+      </header>
+      <div class="workspace">
+        <div
+          id="graph"
+          aria-label="Bundled graph; drag to pan, wheel to zoom"
+        ></div>
+        <aside>
+          <h2>Corridor inspection</h2>
+          <output id="inspection" aria-live="polite"
+            >Inspect a corridor or click its shared stem.</output
+          >
+          <ol id="members"></ol>
+          <div class="controls">
+            <button id="previous">Previous 100</button
+            ><button id="next">Next 100</button>
+          </div>
+          <p id="focus" aria-live="polite">No focused edge.</p>
+          <p>
+            Normal edge picking uses a deterministic tie-break on overlaps. This
+            list identifies the corridor's represented connections.
+          </p>
+        </aside>
+      </div>
+      <output id="status" aria-live="polite"></output>
+    </main>
+  </body>
+</html>

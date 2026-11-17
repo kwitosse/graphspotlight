@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Investigations</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Dependency investigations</h1>
+      <p>
+        Compute exact results independently from selection. Source scope retains
+        hidden results; visible scope follows the current membership.
+      </p>
+      <form id="controls">
+        <label
+          >Analysis scope
+          <select id="scope">
+            <option value="source">Source graph</option>
+            <option value="visible">Visible graph</option>
+          </select></label
+        ><label
+          >Path source / community member
+          <select id="from"></select></label
+        ><label
+          >Path target
+          <select id="to"></select
+        ></label>
+        <button type="button" data-analysis="weighted-path">
+          Weighted path</button
+        ><button type="button" data-analysis="cycles">Dependency cycles</button
+        ><button type="button" data-analysis="critical-connections">
+          Undirected critical connections</button
+        ><button type="button" data-analysis="communities">
+          Community containing source</button
+        ><button type="button" data-analysis="ranking">Top 5 PageRank</button
+        ><button type="button" id="clear">Clear analysis</button>
+      </form>
+      <nav aria-label="View and source controls">
+        <button id="filter" type="button" aria-pressed="false">
+          Hide Commerce team</button
+        ><button id="remove" type="button">Remove fast connection</button
+        ><button id="reset" type="button">Restore source graph</button
+        ><button id="invalid" type="button">
+          Demonstrate invalid edge cost
+        </button>
+      </nav>
+      <div class="workspace">
+        <div id="graph" aria-label="Service dependency graph"></div>
+        <aside id="results" aria-label="Analysis output"></aside>
+      </div>
+      <output id="state" aria-live="off"></output>
+    </main>
+  </body>
+</html>

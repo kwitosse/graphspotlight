@@ -43,6 +43,7 @@ const allowedFeatures = new Set([
   'controlled-selection',
   'derived-graph',
   'directed-graph',
+  'edge-bundling',
   'business-data-builder',
   'dag-layout',
   'expand-collapse',
@@ -135,7 +136,10 @@ describe('examples manifest', () => {
 
       for (const feature of example.features) {
         expect(feature).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-        expect(allowedFeatures.has(feature)).toBe(true)
+        expect(
+          allowedFeatures.has(feature),
+          `Unknown example feature: ${feature}`
+        ).toBe(true)
       }
 
       if (example.sourcePath) {

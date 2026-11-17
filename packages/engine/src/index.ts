@@ -2247,6 +2247,16 @@ export class GraphEngine<
           ])
         : []
     )
+    const edgeProvenance = new Map(
+      snapshot.provenance.edges
+        .filter((item) => item.kind === 'aggregate')
+        .map((item) => [item.visibleKey, item.sourceEdgeKeys])
+    )
+    const originalEdges = new Map(
+      edgeProvenance.size
+        ? this.store.snapshot().edges.map((edge) => [edge.key, edge] as const)
+        : []
+    )
     const edges = snapshot.edges.map((edge): RenderEdge<EdgeData> => {
       const style = resolveEdgeStyle({
         id: edge.id,
@@ -2270,6 +2280,22 @@ export class GraphEngine<
         data: edge.data,
         attributes: edge.attributes,
         directed: edge.directed,
+        ...(edgeProvenance.has(edge.key)
+          ? {
+              provenance: Object.freeze({
+                sourceEdges: Object.freeze(
+                  edgeProvenance.get(edge.key)!.map((key) => {
+                    const source = originalEdges.get(key)
+                    if (!source)
+                      throw new Error(
+                        'Visible edge provenance references a missing source edge.'
+                      )
+                    return Object.freeze({ id: source.id, key: source.key })
+                  })
+                )
+              })
+            }
+          : {}),
         ...(routes.has(edge.key)
           ? { route: routes.get(edge.key)!.points }
           : {}),

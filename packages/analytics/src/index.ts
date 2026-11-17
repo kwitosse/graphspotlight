@@ -7,6 +7,18 @@ import type {
 
 export const analyticsPackageName = '@graphora/analytics'
 
+export {
+  investigateGraph,
+  projectGraphInvestigation
+} from './investigations.js'
+export type {
+  InvestigationScope,
+  GraphInvestigationRequest,
+  GraphInvestigationRow,
+  GraphInvestigationResult,
+  GraphInvestigationProjection
+} from './investigations.js'
+
 export const analyticsPackageArea = 'analytics'
 
 export const analyticsPackageDependencies = ['@graphora/core'] as const

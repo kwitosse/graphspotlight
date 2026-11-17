@@ -3,6 +3,50 @@
   "schemaVersion": 1,
   "examples": [
     {
+      "id": "vanilla-investigations",
+      "title": "Exact Dependency Investigations",
+      "section": "vanilla",
+      "description": "Weighted paths, cycles, critical connections, communities and PageRank with exact edge IDs, source/visible scope and accessible result lists.",
+      "features": [
+        "canvas-renderer",
+        "directed-graph",
+        "interaction-state",
+        "selection",
+        "composable-filters"
+      ],
+      "path": "examples/vanilla/investigations",
+      "sourcePath": "examples/vanilla/investigations/src/main.ts",
+      "previewPath": "../vanilla/investigations/index.html",
+      "buildScript": "examples:build:investigations",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/graph-investigations.html"
+    },
+    {
+      "id": "vanilla-edge-bundling",
+      "title": "Inspectable Edge Corridors",
+      "section": "vanilla",
+      "description": "Inspect original edge identity in optional shared corridors, restore focused connections, compare dense fixtures and export routed vectors.",
+      "features": [
+        "canvas-renderer",
+        "edge-bundling",
+        "selection",
+        "composable-filters",
+        "image-export"
+      ],
+      "path": "examples/vanilla/edge-bundling",
+      "sourcePath": "examples/vanilla/edge-bundling/src/main.ts",
+      "previewPath": "../vanilla/edge-bundling/index.html",
+      "buildScript": "examples:build:edge-bundling",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/edge-bundling.html"
+    },
+    {
       "id": "vanilla-exploration",
       "title": "Accessible Exploration",
       "section": "vanilla",
@@ -17,7 +61,10 @@
       "sourcePath": "examples/vanilla/exploration/src/main.ts",
       "previewPath": "../vanilla/exploration/index.html",
       "buildScript": "examples:build:exploration",
-      "qa": { "canvas": true, "interaction": true },
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
       "guidePath": "/docs/concepts/reusable-exploration.html"
     },
     {
@@ -37,7 +84,10 @@
       "sourcePath": "examples/react/html-nodes/src/main.tsx",
       "previewPath": "../react/html-nodes/index.html",
       "buildScript": "examples:build:html-nodes",
-      "qa": { "canvas": true, "interaction": true },
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
       "guidePath": "/docs/concepts/measured-html-nodes.html"
     },
     {

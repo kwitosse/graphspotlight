@@ -1,0 +1,87 @@
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui;
+  color: #13232c;
+  background: #f6f8fa;
+}
+main {
+  max-width: 1400px;
+  margin: auto;
+  padding: 20px;
+}
+h1 {
+  margin: 0;
+}
+form,
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin: 16px 0;
+}
+label {
+  display: grid;
+  gap: 3px;
+}
+button,
+select {
+  font: inherit;
+  padding: 7px;
+  border: 1px solid #75818a;
+  border-radius: 4px;
+  background: white;
+  color: inherit;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid #0369a1;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.65;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 16px;
+}
+#graph {
+  height: 540px;
+  position: relative;
+  background: white;
+  border: 1px solid #cbd5e1;
+}
+#results {
+  max-height: 540px;
+  overflow: auto;
+  border: 1px solid #cbd5e1;
+  padding: 14px;
+  background: white;
+}
+.graphora-result-list li {
+  margin: 10px 0;
+}
+.graphora-result-list span {
+  display: block;
+  font-size: 0.875rem;
+}
+#state {
+  display: block;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  main {
+    padding: 12px;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  #graph {
+    height: 390px;
+  }
+  #results {
+    max-height: none;
+  }
+}

@@ -1,4 +1,6 @@
 import * as React from 'react'
+export { GraphResultList } from './result-list.js'
+export type { GraphResultListProps } from './result-list.js'
 
 export { createReactHtmlNodeLayer } from './html-nodes.js'
 export type {

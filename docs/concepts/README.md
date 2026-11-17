@@ -2,6 +2,10 @@
 
 Start here when learning how the current Graphora packages fit together.
 
+- [Edge corridors](edge-bundling.md): bounded routing bundles, original source
+  identity, focus, inspection, export and measured dense-fixture tradeoffs.
+- `graph-investigations.md`: exact analysis results, source/visible provenance and reusable accessible result lists.
+
 - `layout-animation.md`: layout/camera interpolation, reduced motion, picking and interruption semantics.
 
 - `incremental-layout.md`: local refinement, hard and controlled pins, soft positional stability and group bounds.

@@ -115,6 +115,8 @@ export interface RenderNode<NodeData = unknown> {
 }
 
 export interface RenderEdge<EdgeData = unknown> {
+  /** Original source-edge identity, including grouped aggregate provenance. */
+  readonly provenance?: { readonly sourceEdges: readonly RenderEdgeSource[] }
   readonly id: GraphId
   readonly key: InternalGraphId
   readonly sourceId: GraphId
@@ -130,6 +132,11 @@ export interface RenderEdge<EdgeData = unknown> {
   readonly attributes: Readonly<GraphAttributes>
   readonly directed: boolean
   readonly style: ResolvedEdgeStyle
+}
+
+export interface RenderEdgeSource {
+  readonly id: GraphId
+  readonly key: InternalGraphId
 }
 
 export interface RenderLabel {

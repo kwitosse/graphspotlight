@@ -270,6 +270,30 @@ ul {
   gap: 8px;
   font-size: 12px;
 }
+.investigation-tools {
+  padding: 14px 18px;
+  border-top: 1px solid #d8d8cf;
+}
+.investigation-tools summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.investigation-tools button {
+  margin: 6px 6px 0 0;
+}
+.investigation-tools ol {
+  max-height: 320px;
+  overflow: auto;
+  padding-left: 24px;
+}
+.investigation-tools li {
+  margin: 8px 0;
+}
+.investigation-tools li span {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 .highlight-result ol {
   display: flex;
   align-items: center;

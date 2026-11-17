@@ -1,6 +1,19 @@
 import { corePackageName, type PackageInfo } from '@graphora/core'
 
 export const rendererPackageName = '@graphora/renderer'
+export {
+  createEdgeBundles,
+  createEdgeBundlingRenderer
+} from './edge-bundling.js'
+export type {
+  EdgeBundlingOptions,
+  EdgeBundlingReport,
+  EdgeBundlingResult,
+  EdgeBundle,
+  EdgeBundleMember,
+  EdgeBundlePick,
+  EdgeBundlingController
+} from './edge-bundling.js'
 
 export {
   createNumericStyleScale,
@@ -79,6 +92,7 @@ export type {
   PickResultBase,
   RenderArrowStyle,
   RenderEdge,
+  RenderEdgeSource,
   RenderItemKind,
   RenderLabel,
   RenderNode,

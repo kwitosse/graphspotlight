@@ -406,6 +406,16 @@ modes, zoom/count hysteresis and direct renderer policy decisions.
 mount resources and enable/disable/dispose handles. See [custom layers](../../docs/concepts/custom-layers.md)
 for coordinates, ordering, input ownership, invalidation and export omissions.
 
+## Optional edge corridors
+
+Optional `createEdgeBundlingRenderer(base, options)` derives inspectable shared
+route corridors while preserving original edge identity, direction and source
+provenance. It forwards existing renderer capabilities, applies the same routes
+to picking/export and restores original connections for focus. The conservative
+default edge budget avoids expensive large cold derivations. See
+[edge bundling](../../docs/concepts/edge-bundling.md) for raw dense measurements,
+bounded fallbacks and the explicit overlap-picking policy.
+
 ## Bounded bitmap export
 
 `exportImage()` preserves the live viewport capture. Pass `scope: 'graph'` or

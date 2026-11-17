@@ -52,6 +52,10 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
       ? snapshot.edges
       : Object.freeze(
           snapshot.edges.map((edge) =>
+            (edge.provenance === undefined ||
+              (Object.isFrozen(edge.provenance) &&
+                Object.isFrozen(edge.provenance.sourceEdges) &&
+                edge.provenance.sourceEdges.every(Object.isFrozen))) &&
             Object.isFrozen(edge) &&
             Object.isFrozen(edge.sourcePoint) &&
             Object.isFrozen(edge.targetPoint) &&
@@ -63,6 +67,17 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
               ? edge
               : Object.freeze({
                   ...edge,
+                  ...(edge.provenance
+                    ? {
+                        provenance: Object.freeze({
+                          sourceEdges: Object.freeze(
+                            edge.provenance.sourceEdges.map((source) =>
+                              Object.freeze({ ...source })
+                            )
+                          )
+                        })
+                      }
+                    : {}),
                   sourcePoint: point(edge.sourcePoint),
                   targetPoint: point(edge.targetPoint),
                   ...(edge.route === undefined

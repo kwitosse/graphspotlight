@@ -14,6 +14,9 @@ Public entrypoint:
 
 Included helpers:
 
+- `investigateGraph` and `projectGraphInvestigation`: exact algorithm IDs,
+  source/visible scope, stale and filtered explanations
+
 - deterministic degree metrics
 - weakly connected components
 - breadth-first traversal
@@ -30,6 +33,10 @@ Results are plain node IDs or metrics that applications can feed into styling,
 sizing, highlighting, path tracing, labels, or examples.
 
 Examples:
+
+- [Exact dependency investigations](https://graphora.194.164.194.141.sslip.io/vanilla/investigations/)
+  and [React Explorer](https://graphora.194.164.194.141.sslip.io/react/explorer/)
+  share public analysis/result contracts; see [the guide](../../docs/concepts/graph-investigations.md).
 
 - `examples/vanilla/bounded-traversal/`: direction, hop/result limits, path table
   and Canvas highlights with explicit partial-result explanations

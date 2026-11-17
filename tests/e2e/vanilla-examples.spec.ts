@@ -59,6 +59,8 @@ test.describe('vanilla browser examples', () => {
 
   test('manifest entries are covered by browser smoke tests', () => {
     expect(examples.map((example) => example.id)).toEqual([
+      'vanilla-investigations',
+      'vanilla-edge-bundling',
       'vanilla-exploration',
       'vanilla-basic',
       'vanilla-data-roundtrip',

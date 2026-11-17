@@ -1,5 +1,10 @@
 # React Package
 
+`GraphResultList` binds the same framework-independent native presenter from
+interactions. It accepts structural result state and an activation callback;
+computation and selection stay outside. See [graph investigations](../../docs/concepts/graph-investigations.md)
+and the [React Explorer](https://graphora.194.164.194.141.sslip.io/react/explorer/).
+
 Package name: `@graphora/react`
 
 Planned responsibility: a thin React binding over the graph engine, focused on lifecycle, props, refs, and ergonomic event callbacks.

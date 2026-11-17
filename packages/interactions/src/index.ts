@@ -1796,6 +1796,13 @@ function validateViewportZoom(viewport: ViewportState): void {
 }
 
 export { attachGraphInput } from './dom.js'
+export { attachGraphResultList } from './result-list.js'
+export type {
+  GraphResultListRow,
+  GraphResultListState,
+  GraphResultListOptions,
+  GraphResultListHandle
+} from './result-list.js'
 export { isGraphInputTarget } from './dom.js'
 export { createGraphInputController } from './pointer-controller.js'
 export type {

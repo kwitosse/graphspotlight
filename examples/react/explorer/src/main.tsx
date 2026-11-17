@@ -2,6 +2,12 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { createGraphStore } from '@graphora/core'
 import {
+  projectGraphInvestigation,
+  type GraphInvestigationResult
+} from '@graphora/analytics'
+import { createHighlightState } from '@graphora/interactions'
+import { ExplorerInvestigations } from './investigations.js'
+import {
   createCircularLayout,
   createForceLayout,
   createGridLayout,
@@ -47,6 +53,7 @@ const rendererFactory = () =>
   })
 type Selected = { kind: 'node' | 'edge'; id: string } | null
 const initialPath = { source: 'storefront', target: 'postgres' }
+const investigationSource = createGraphStore(sourceGraph).snapshot()
 
 function App(): React.ReactElement {
   const api = React.useRef<GraphRef<ComponentData, ConnectionData> | null>(null)
@@ -57,6 +64,8 @@ function App(): React.ReactElement {
   const [error, setError] = React.useState('')
   const [zoom, setZoom] = React.useState(1)
   const [pathEndpoints, setPathEndpoints] = React.useState(initialPath)
+  const [investigation, setInvestigation] =
+    React.useState<GraphInvestigationResult | null>(null)
   const [highlightResult, setHighlightResult] = React.useState(
     emptyExplorerHighlight()
   )
@@ -92,6 +101,21 @@ function App(): React.ReactElement {
       )
     }
   }, [types])
+  const investigationVisible = React.useMemo(
+    () => createGraphStore(graph).snapshot(),
+    [graph]
+  )
+  const investigationProjection = React.useMemo(
+    () =>
+      investigation
+        ? projectGraphInvestigation(
+            investigation,
+            investigationSource,
+            investigationVisible
+          )
+        : null,
+    [investigation, investigationVisible]
+  )
   const selectedNode =
     selected?.kind === 'node'
       ? graph.nodes.find((node) => node.id === selected.id)
@@ -148,6 +172,7 @@ function App(): React.ReactElement {
     setLayoutName('force')
     setPathEndpoints(initialPath)
     setHighlightResult(emptyExplorerHighlight())
+    setInvestigation(null)
     setError('')
     requestAnimationFrame(() => {
       void api.current
@@ -181,7 +206,8 @@ function App(): React.ReactElement {
           edge.source === selectedNode.id || edge.target === selectedNode.id
       )
     : []
-  const tracePath = () =>
+  const tracePath = () => {
+    setInvestigation(null)
     setHighlightResult(
       createDirectedPathHighlight(
         createGraphStore(sourceGraph).snapshot(),
@@ -190,7 +216,9 @@ function App(): React.ReactElement {
         pathEndpoints.target
       )
     )
+  }
   const highlightNeighborhood = () => {
+    setInvestigation(null)
     if (selectedNode) {
       setHighlightResult(
         createDirectNeighborhoodHighlight(
@@ -373,7 +401,17 @@ function App(): React.ReactElement {
               rendererFactory={rendererFactory}
               theme={theme}
               interactionStyles={interactionStyles}
-              highlight={highlightResult.highlight}
+              highlight={
+                investigationProjection
+                  ? createHighlightState({
+                      highlightedNodeIds:
+                        investigationProjection.highlightedNodeIds,
+                      highlightedEdgeIds:
+                        investigationProjection.highlightedEdgeIds,
+                      source: 'programmatic'
+                    })
+                  : highlightResult.highlight
+              }
               fitToViewOnLayout={fitOptions}
               className="graph-surface"
               ariaLabel="Commerce dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view."
@@ -429,6 +467,18 @@ function App(): React.ReactElement {
               </button>
             )}
           </div>
+          <ExplorerInvestigations
+            source={investigationSource}
+            visible={investigationVisible}
+            endpoints={pathEndpoints}
+            projection={investigationProjection}
+            onResult={setInvestigation}
+            onActivate={(target) =>
+              target.type === 'node'
+                ? setSelected({ kind: 'node', id: String(target.nodeId) })
+                : setSelected({ kind: 'edge', id: String(target.edgeId) })
+            }
+          />
           {error && (
             <p role="alert">
               {error} <button onClick={reset}>Reset view</button>
