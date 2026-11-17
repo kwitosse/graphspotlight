@@ -86,6 +86,10 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: 'Graph data', link: '/concepts/graph-data.html' },
+          {
+            text: 'Compare revisions',
+            link: '/concepts/version-comparison.html'
+          },
           { text: 'Semantic zoom', link: '/concepts/semantic-zoom.html' },
           {
             text: 'Saved views and navigation',

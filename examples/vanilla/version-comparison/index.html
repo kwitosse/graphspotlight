@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora Source Revision Comparison</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Source revision comparison</h1>
+      <p>
+        Compare retained application revisions. Green: added; red: removed;
+        amber: changed; blue: moved only. Position changes are independent of
+        business changes.
+      </p>
+      <p>
+        Both revisions use explicit stable edge IDs. Their runtime counters are
+        local and do not identify these application revisions.
+      </p>
+      <div class="graphs">
+        <section>
+          <h2>Release 1 — before</h2>
+          <div
+            id="graph"
+            class="graph"
+            aria-label="Before revision graph"
+          ></div>
+        </section>
+        <section>
+          <h2>Release 2 — after</h2>
+          <div id="after" class="graph" aria-label="After revision graph"></div>
+        </section>
+      </div>
+      <output id="summary" aria-live="polite"></output>
+      <p>
+        <label
+          ><input id="unchanged" type="checkbox" /> Include unchanged
+          items</label
+        >
+        <button id="compare">Compare again</button>
+      </p>
+      <p>
+        Choose a change to focus its source item in each revision where it
+        exists.
+      </p>
+      <ul id="changes" aria-label="Source revision changes"></ul>
+      <output id="focused" aria-live="polite">No change focused</output>
+      <p>
+        Snapshot records are readonly; arbitrary application data is retained by
+        reference. Applications must keep revision data immutable or save
+        independent serialized copies.
+      </p>
+    </main>
+  </body>
+</html>

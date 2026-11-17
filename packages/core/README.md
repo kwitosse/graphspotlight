@@ -6,6 +6,14 @@ Responsibility: graph data model types, raw graph validation, normalization,
 JSON interchange, business-record mapping, read selectors, snapshots,
 runtime collections, mutations, and graph events.
 
+`compareGraphSnapshots(before, after)` compares independently retained source
+revisions without mutation. Semantic field changes and node-position changes
+are reported separately, with exact before/after provenance. Explicit stable
+edge IDs are required; arbitrary business data uses identity equality unless
+the application supplies a comparator. Historical data retention belongs to the
+application. Both item count and attribute traversal have explicit work limits.
+See [source revision comparison](https://graphora.194.164.194.141.sslip.io/docs/concepts/version-comparison.html).
+
 ## Creating A Store
 
 ```ts

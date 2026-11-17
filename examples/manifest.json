@@ -3,6 +3,27 @@
   "schemaVersion": 1,
   "examples": [
     {
+      "id": "vanilla-version-comparison",
+      "title": "Source Revision Comparison",
+      "section": "vanilla",
+      "description": "Compare retained source snapshots with exact provenance, semantic field changes, independent position changes and an accessible change list.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "source-provenance",
+        "selection"
+      ],
+      "path": "examples/vanilla/version-comparison",
+      "sourcePath": "examples/vanilla/version-comparison/src/main.ts",
+      "previewPath": "../vanilla/version-comparison/index.html",
+      "buildScript": "examples:build:version-comparison",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/version-comparison.html"
+    },
+    {
       "id": "vanilla-structural-layouts",
       "title": "Measured Structural Layouts",
       "section": "vanilla",

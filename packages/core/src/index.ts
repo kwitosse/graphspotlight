@@ -21,6 +21,17 @@ export {
 } from './data-interchange.js'
 export { createRawGraphFromRecords } from './record-builder.js'
 export { reconcileGraph } from './reconciliation.js'
+export { compareGraphSnapshots } from './comparison.js'
+export type {
+  GraphComparisonStatus,
+  GraphNodeChangeField,
+  GraphEdgeChangeField,
+  GraphComparisonOptions,
+  GraphNodeComparison,
+  GraphEdgeComparison,
+  GraphComparisonSummary,
+  GraphSnapshotComparison
+} from './comparison.js'
 export { createNeighborLoader } from './neighbor-loader.js'
 export type {
   NeighborRequestContext,
