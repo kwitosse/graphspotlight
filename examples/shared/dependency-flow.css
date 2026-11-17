@@ -1,0 +1,181 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f8fa;
+  color: #152832;
+  font: 15px/1.5 system-ui;
+}
+main {
+  max-width: 1600px;
+  margin: auto;
+  padding: 20px;
+}
+h1,
+h2 {
+  margin: 0 0 8px;
+}
+h2 {
+  font-size: 18px;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+select {
+  border: 1px solid #6b7d88;
+  border-radius: 4px;
+  padding: 7px;
+  background: white;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 2px;
+}
+.dependency-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.dependency-controls label {
+  display: grid;
+  gap: 3px;
+}
+#journey-status {
+  padding: 10px;
+  background: #e0f2fe;
+}
+.dependency-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 16px;
+}
+.dependency-graph-column {
+  min-width: 0;
+}
+#graph,
+.dependency-graph {
+  height: 540px;
+  position: relative;
+  background: white;
+  border: 1px solid #b8c8d1;
+  overflow: hidden;
+}
+#source-items,
+#cycle-results {
+  border: 1px solid #b8c8d1;
+  background: white;
+  padding: 12px;
+  max-height: 400px;
+  overflow: auto;
+}
+#source-items {
+  max-height: 540px;
+}
+#source-items input[type='search'] {
+  max-width: 100%;
+  width: 100%;
+  padding: 6px;
+}
+.graphora-companion ul,
+.graphora-result-list ol {
+  padding-left: 20px;
+}
+.graphora-companion li,
+.graphora-result-list li {
+  margin: 9px 0;
+}
+.graphora-companion label {
+  display: block;
+}
+.graphora-result-list span {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.dependency-card {
+  width: 184px;
+  height: 112px;
+  padding: 8px;
+  border: 1px solid #315c77;
+  background: #fff;
+  overflow: hidden;
+  font: 13px/18px system-ui;
+}
+.dependency-card strong,
+.dependency-card small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.dependency-card input {
+  display: block;
+  width: 100%;
+  height: 24px;
+  padding: 1px 4px;
+  margin: 3px 0;
+  border: 1px solid #789;
+}
+.dependency-card button {
+  font-size: 12px;
+  line-height: 16px;
+  padding: 2px 5px;
+  height: 22px;
+}
+.dependency-overview-row {
+  display: flex;
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+#minimap {
+  flex: none;
+  width: 202px;
+  min-height: 130px;
+}
+#evidence {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+@media (max-width: 700px) {
+  main {
+    padding: 12px;
+  }
+  .dependency-workspace {
+    grid-template-columns: 1fr;
+  }
+  #graph,
+  .dependency-graph {
+    height: 390px;
+  }
+  #source-items {
+    max-height: 420px;
+  }
+  .dependency-overview-row {
+    display: block;
+  }
+  #minimap {
+    margin-bottom: 14px;
+  }
+  .dependency-controls button {
+    max-width: 100%;
+  }
+}

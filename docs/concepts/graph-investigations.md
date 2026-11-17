@@ -1,5 +1,9 @@
 # Graph investigations
 
+The [integrated dependency journey](https://graphora.194.164.194.141.sslip.io/docs/concepts/dependency-flow.html) combines these result
+contracts with loading, incremental animation, rich nodes, semantic grouping,
+minimap and view history in both Vanilla and React.
+
 `investigateGraph` from analytics dispatches existing weighted paths, dependency
 cycles, undirected critical connections, bounded communities and PageRank. It
 retains exact algorithm IDs: a weighted path never infers additional parallel

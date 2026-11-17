@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora Dependency Flow · Vanilla</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Dependency investigation journey</h1>
+      <p>
+        Vanilla public APIs: search → load neighbors → animate locally → inspect
+        cycles → group teams → semantic zoom → save, navigate and restore.
+      </p>
+      <p>
+        The paginated API is simulated by a static fixture catalog. Requests use
+        real asynchronous fetch and cancellation; no external backend is
+        connected.
+      </p>
+      <div id="journey-controls"></div>
+      <div class="dependency-workspace">
+        <div class="dependency-graph-column">
+          <div id="graph" aria-label="Dependency journey graph"></div>
+          <div class="dependency-overview-row">
+            <div id="minimap"></div>
+            <section>
+              <h2>Exact analysis</h2>
+              <div id="cycle-results"></div>
+            </section>
+          </div>
+        </div>
+        <aside>
+          <h2>Accessible source exploration</h2>
+          <div id="source-items"></div>
+        </aside>
+      </div>
+      <output id="evidence" aria-live="off"></output>
+    </main>
+  </body>
+</html>

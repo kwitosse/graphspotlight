@@ -4,6 +4,8 @@ Start here when learning how the current Graphora packages fit together.
 
 - [Edge corridors](edge-bundling.md): bounded routing bundles, original source
   identity, focus, inspection, export and measured dense-fixture tradeoffs.
+- `dependency-flow.md`: integrated public-API investigation journey in Vanilla and React, including asynchronous neighbor loading, local animation, semantic grouping and view restoration.
+
 - `graph-investigations.md`: exact analysis results, source/visible provenance and reusable accessible result lists.
 
 - `layout-animation.md`: layout/camera interpolation, reduced motion, picking and interruption semantics.

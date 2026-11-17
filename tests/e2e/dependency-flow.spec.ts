@@ -1,0 +1,366 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+interface FlowState {
+  phase: string
+  sourceVersion: number
+  sourceNodeIds: string[]
+  sourcePositions: { id: string; position: { x: number; y: number } }[]
+  visibleNodeIds: string[]
+  selectedNodeIds: string[]
+  viewport: { center: { x: number; y: number }; zoom: number }
+  groups: { collapsedGroupIds: string[] }
+  semantic: { status: string }
+  analysis: {
+    edgeIds: string[]
+    highlightedEdgeIds: string[]
+    status: string
+  } | null
+  lastLoad: {
+    status: string
+    reason?: string
+    dataCommitted: boolean
+    phase?: string
+  } | null
+  bookmark: {
+    camera: FlowState['viewport']
+    grouping: FlowState['groups']
+    interaction: { selectedNodeIds: string[] }
+  } | null
+  measurements: { width: number; height: number }[]
+  disposed: boolean
+}
+const apiPattern = /\/dependency-api-[^/]+\.json\?/
+const fixture = readFileSync(
+  new URL('../../examples/shared/dependency-api.json', import.meta.url),
+  'utf8'
+)
+async function state(page: Page): Promise<FlowState> {
+  return JSON.parse(
+    (await page.locator('#evidence').getAttribute('data-state'))!
+  )
+}
+async function load(page: Page, node: string) {
+  await page
+    .getByRole('combobox', { name: 'Load source service', exact: true })
+    .selectOption(node)
+  await page
+    .getByRole('button', { name: 'Load next neighbor page', exact: true })
+    .click()
+  await expect
+    .poll(async () => (await state(page)).phase, { timeout: 10000 })
+    .toBe('success')
+}
+test.use({ reducedMotion: 'no-preference' })
+
+for (const adapter of ['vanilla', 'react'] as const)
+  for (const width of [1280, 390]) {
+    test(`${adapter} complete dependency journey at ${width}px preserves local pins and restores the canonical view`, async ({
+      page
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      const errors: string[] = [],
+        requests: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      page.on('request', (request) => {
+        if (apiPattern.test(request.url())) requests.push(request.url())
+      })
+      await page.goto(`/${adapter}/dependency-flow/`)
+      await expect(page.locator('#evidence')).toHaveAttribute(
+        'data-state',
+        /sourceNodeIds/
+      )
+      const search = page.getByRole('searchbox', {
+        name: 'Search source services and connections',
+        exact: true
+      })
+      await search.fill('API gateway')
+      const gateway = page.locator(
+        '#source-items [data-graphora-item="node:gateway"]'
+      )
+      await gateway.getByRole('button').click()
+      await gateway.getByRole('checkbox').check()
+      const note = page.getByRole('textbox', {
+        name: 'Private note for API gateway',
+        exact: true
+      })
+      const beforeNote = await state(page)
+      await note.fill('Investigate timeout budget')
+      expect((await state(page)).sourceVersion).toBe(beforeNote.sourceVersion)
+      expect((await state(page)).viewport).toEqual(beforeNote.viewport)
+      const initial = (await state(page)).sourcePositions
+      await page
+        .getByRole('button', { name: 'Load next neighbor page', exact: true })
+        .click()
+      await expect
+        .poll(async () => (await state(page)).phase, { intervals: [5, 10, 20] })
+        .toBe('animating')
+      const intermediate = await state(page)
+      for (const position of initial)
+        expect(
+          intermediate.sourcePositions.find((node) => node.id === position.id)
+            ?.position
+        ).toEqual(position.position)
+      await expect
+        .poll(async () => (await state(page)).phase, { timeout: 10000 })
+        .toBe('success')
+      expect((await state(page)).sourceNodeIds).toContain('orders')
+      await load(page, 'gateway')
+      expect((await state(page)).sourceNodeIds).toContain('queue')
+      const pinned = (await state(page)).sourcePositions
+      await load(page, 'orders')
+      for (const position of pinned)
+        expect(
+          (await state(page)).sourcePositions.find(
+            (node) => node.id === position.id
+          )?.position
+        ).toEqual(position.position)
+      await load(page, 'ledger')
+      await page
+        .getByRole('button', {
+          name: 'Mark exact dependency cycles',
+          exact: true
+        })
+        .click()
+      await expect
+        .poll(async () => (await state(page)).analysis?.edgeIds)
+        .toEqual(['orders-payments', 'payments-ledger', 'ledger-orders'])
+      expect((await state(page)).analysis!.highlightedEdgeIds).toEqual([
+        'orders-payments',
+        'payments-ledger',
+        'ledger-orders'
+      ])
+      await expect(
+        page.getByRole('list', {
+          name: 'Dependency cycle results',
+          exact: true
+        })
+      ).toContainText('exact edge ledger-orders')
+      await search.fill('')
+      await page
+        .getByRole('button', { name: 'Group by teams', exact: true })
+        .click()
+      await page
+        .getByRole('button', { name: 'Semantic overview', exact: true })
+        .click()
+      await expect
+        .poll(async () => (await state(page)).groups.collapsedGroupIds.length)
+        .toBeGreaterThan(0)
+      expect((await state(page)).visibleNodeIds.length).toBeLessThan(
+        (await state(page)).sourceNodeIds.length
+      )
+      await search.fill('Payments')
+      await expect(
+        page.locator('#source-items [data-graphora-item="node:payments"]')
+      ).toContainText('Payments')
+      await expect(
+        page.locator(
+          '#source-items [data-graphora-item="node:payments"] button'
+        )
+      ).toBeDisabled()
+      await page
+        .getByRole('button', { name: 'Save investigation view', exact: true })
+        .click()
+      await expect
+        .poll(async () => (await state(page)).bookmark !== null)
+        .toBe(true)
+      const saved = (await state(page)).bookmark!
+      await page
+        .getByRole('button', { name: 'Semantic detail', exact: true })
+        .click()
+      await expect.poll(async () => (await state(page)).viewport.zoom).toBe(1)
+      await page
+        .getByRole('button', { name: 'Back in view history', exact: true })
+        .click()
+      await expect
+        .poll(async () => (await state(page)).viewport.zoom)
+        .toBe(saved.camera.zoom)
+      await page
+        .getByRole('button', { name: 'Semantic detail', exact: true })
+        .click()
+      await page
+        .locator('#source-items [data-graphora-item="node:payments"] button')
+        .click()
+      await page
+        .locator('#source-items [data-graphora-item="node:payments"]')
+        .getByRole('checkbox')
+        .check()
+      await page
+        .getByRole('button', {
+          name: 'Restore investigation view',
+          exact: true
+        })
+        .click()
+      await expect
+        .poll(async () => (await state(page)).viewport.zoom)
+        .toBe(saved.camera.zoom)
+      expect((await state(page)).viewport.center).toEqual(saved.camera.center)
+      expect((await state(page)).groups).toEqual(saved.grouping)
+      expect((await state(page)).selectedNodeIds).toEqual(
+        saved.interaction.selectedNodeIds
+      )
+      expect((await state(page)).semantic.status).toBe('suspended')
+      expect(
+        (await state(page)).measurements.every(
+          (size) => size.width === 184 && size.height === 112
+        )
+      ).toBe(true)
+      await expect(
+        page.getByRole('group', {
+          name: 'Dependency overview navigation',
+          exact: true
+        })
+      ).toBeVisible()
+      expect(
+        requests.some(
+          (url) =>
+            new URL(url).searchParams.get('node') === 'gateway' &&
+            new URL(url).searchParams.get('cursor') === '1'
+        )
+      ).toBe(true)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true)
+      await page
+        .getByRole('button', { name: 'Dispose journey session', exact: true })
+        .click()
+      await expect(page.locator('#evidence')).toHaveAttribute(
+        'data-state',
+        '{"disposed":true}'
+      )
+      await expect(
+        page.locator('#source-items .graphora-companion')
+      ).toHaveCount(0)
+      await expect(page.locator('#minimap canvas')).toHaveCount(0)
+      await expect(page.locator('.dependency-card')).toHaveCount(0)
+      await expect(
+        page.locator('#graph canvas, .dependency-graph canvas')
+      ).toHaveCount(0)
+      expect(errors).toEqual([])
+    })
+  }
+
+for (const mode of ['cancel', 'stale', 'dispose'] as const)
+  test(`delayed real fetch ${mode} never publishes a late page`, async ({
+    page
+  }) => {
+    let release!: () => void,
+      requests = 0
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(apiPattern, async (route) => {
+      requests++
+      await gate
+      await route
+        .fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: fixture
+        })
+        .catch(() => {})
+    })
+    await page.goto('/vanilla/dependency-flow/')
+    await page
+      .getByRole('button', { name: 'Load next neighbor page', exact: true })
+      .click()
+    await expect.poll(() => requests).toBe(1)
+    if (mode === 'cancel')
+      await page
+        .getByRole('button', { name: 'Cancel current loading', exact: true })
+        .click()
+    if (mode === 'stale')
+      await page
+        .getByRole('button', {
+          name: 'Change selected source while loading',
+          exact: true
+        })
+        .click()
+    if (mode === 'dispose')
+      await page
+        .getByRole('button', { name: 'Dispose journey session', exact: true })
+        .click()
+    if (mode !== 'dispose') {
+      await expect.poll(async () => (await state(page)).phase).toBe('cancelled')
+      expect((await state(page)).lastLoad).toMatchObject({
+        dataCommitted: false,
+        reason: mode === 'stale' ? 'source-changed' : 'cancelled'
+      })
+    }
+    release()
+    await page.waitForTimeout(100)
+    if (mode === 'dispose')
+      await expect(page.locator('#evidence')).toHaveAttribute(
+        'data-state',
+        '{"disposed":true}'
+      )
+    else expect((await state(page)).sourceNodeIds).toEqual(['web', 'gateway'])
+  })
+
+test('a failed simulated API request retains its cursor and retries through the public loader', async ({
+  page
+}) => {
+  let first = true
+  await page.route(apiPattern, (route) => {
+    if (first) {
+      first = false
+      return route.fulfill({ status: 503, body: 'temporarily unavailable' })
+    }
+    return route.continue()
+  })
+  await page.goto('/react/dependency-flow/')
+  await page
+    .getByRole('button', { name: 'Load next neighbor page', exact: true })
+    .click()
+  await expect.poll(async () => (await state(page)).phase).toBe('error')
+  await expect(page.locator('#journey-status')).toHaveAttribute('role', 'alert')
+  expect((await state(page)).lastLoad).toMatchObject({
+    phase: 'transport',
+    dataCommitted: false
+  })
+  await page
+    .getByRole('button', { name: 'Retry uncommitted request', exact: true })
+    .click()
+  await expect
+    .poll(async () => (await state(page)).phase, { timeout: 10000 })
+    .toBe('success')
+  expect((await state(page)).sourceNodeIds).toEqual([
+    'web',
+    'gateway',
+    'orders'
+  ])
+})
+
+test('cancelling committed local animation retains data/cursor and prevents a late positional commit', async ({
+  page
+}) => {
+  await page.goto('/vanilla/dependency-flow/')
+  await page
+    .getByRole('button', { name: 'Load next neighbor page', exact: true })
+    .click()
+  await expect
+    .poll(async () => (await state(page)).phase, { intervals: [5, 10, 20] })
+    .toBe('animating')
+  await page
+    .getByRole('button', { name: 'Cancel current loading', exact: true })
+    .click()
+  await expect.poll(async () => (await state(page)).phase).toBe('cancelled')
+  const cancelled = await state(page)
+  expect(cancelled.lastLoad).toMatchObject({
+    status: 'cancelled',
+    dataCommitted: true
+  })
+  expect(cancelled.sourceNodeIds).toContain('orders')
+  await page.waitForTimeout(380)
+  expect((await state(page)).sourcePositions).toEqual(cancelled.sourcePositions)
+  expect((await state(page)).sourceVersion).toBe(cancelled.sourceVersion)
+  await load(page, 'gateway')
+  expect((await state(page)).sourceNodeIds).toEqual([
+    'web',
+    'gateway',
+    'orders',
+    'queue'
+  ])
+})

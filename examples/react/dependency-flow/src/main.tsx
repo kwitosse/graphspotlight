@@ -1,0 +1,103 @@
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Graph, type GraphRef } from '@graphora/react'
+import { CanvasGraphRenderer } from '@graphora/renderer'
+import {
+  initialDependencyGraph,
+  dependencyFlowTheme,
+  type FlowNode,
+  type FlowEdge
+} from '../../../shared/dependency-flow-data.js'
+import {
+  createDependencyFlowSession,
+  type DependencyFlowSession
+} from '../../../shared/dependency-flow-session.js'
+import '../../../shared/dependency-flow.css'
+
+function App(): React.ReactElement {
+  const controls = React.useRef<HTMLDivElement>(null),
+    source = React.useRef<HTMLDivElement>(null),
+    results = React.useRef<HTMLDivElement>(null),
+    minimap = React.useRef<HTMLDivElement>(null),
+    evidence = React.useRef<HTMLOutputElement>(null)
+  const renderer = React.useRef<CanvasGraphRenderer<FlowNode, FlowEdge> | null>(
+    null
+  )
+  const session = React.useRef<DependencyFlowSession | null>(null)
+  const [mounted, setMounted] = React.useState(true)
+  const rendererFactory = React.useCallback(() => {
+    const next = new CanvasGraphRenderer<FlowNode, FlowEdge>()
+    renderer.current = next
+    return next
+  }, [])
+  const ready = React.useCallback((api: GraphRef<FlowNode, FlowEdge>) => {
+    session.current?.dispose()
+    const engine = api.getEngine()!
+    session.current = createDependencyFlowSession(
+      engine,
+      renderer.current!,
+      {
+        controls: controls.current!,
+        source: source.current!,
+        results: results.current!,
+        minimap: minimap.current!,
+        evidence: evidence.current!
+      },
+      () => setMounted(false)
+    )
+  }, [])
+  React.useEffect(
+    () => () => {
+      session.current?.dispose()
+      session.current = null
+    },
+    []
+  )
+  return (
+    <main>
+      <h1>Dependency investigation journey</h1>
+      <p>
+        Thin React adapter: the same public session, source companion, HTML
+        cards and result presenter as Vanilla.
+      </p>
+      <p>
+        The paginated API is simulated by a static fixture catalog. Requests use
+        real asynchronous fetch and cancellation; no external backend is
+        connected.
+      </p>
+      <div id="journey-controls" ref={controls} />
+      <div className="dependency-workspace">
+        <div className="dependency-graph-column">
+          {mounted ? (
+            <Graph<FlowNode, FlowEdge>
+              graph={initialDependencyGraph}
+              graphUpdatePolicy="preserve"
+              rendererFactory={rendererFactory}
+              theme={dependencyFlowTheme}
+              className="dependency-graph"
+              ariaLabel="Dependency journey graph"
+              onReady={ready}
+            />
+          ) : (
+            <p>Graph disposed.</p>
+          )}
+          <div className="dependency-overview-row">
+            <div id="minimap" ref={minimap} />
+            <section>
+              <h2>Exact analysis</h2>
+              <div id="cycle-results" ref={results} />
+            </section>
+          </div>
+        </div>
+        <aside>
+          <h2>Accessible source exploration</h2>
+          <div id="source-items" ref={source} />
+        </aside>
+      </div>
+      <output id="evidence" ref={evidence} aria-live="off" />
+    </main>
+  )
+}
+const root = createRoot(document.querySelector('#root')!)
+root.render(<App />)
+window.addEventListener('pagehide', () => root.unmount(), { once: true })

@@ -1,6 +1,30 @@
 {
   "examples": [
     {
+      "id": "vanilla-dependency-flow",
+      "title": "Dependency Investigation Journey",
+      "section": "vanilla",
+      "description": "Search, paginated simulated neighbor loading, measured incremental animation, exact cycles, team grouping, semantic zoom, saved views, rich cards and minimap through shared public APIs.",
+      "features": [
+        "canvas-renderer",
+        "selection",
+        "interaction-state",
+        "composable-filters",
+        "custom-layers",
+        "html-overlay",
+        "measured-layout"
+      ],
+      "path": "examples/vanilla/dependency-flow",
+      "sourcePath": "examples/vanilla/dependency-flow/src/main.ts",
+      "previewPath": "../vanilla/dependency-flow/index.html",
+      "buildScript": "examples:build:dependency-flow",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/dependency-flow.html"
+    },
+    {
       "id": "vanilla-investigations",
       "title": "Exact Dependency Investigations",
       "section": "vanilla",

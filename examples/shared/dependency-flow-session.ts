@@ -1,0 +1,684 @@
+import {
+  createNeighborLoader,
+  type GraphId,
+  type RawGraph,
+  type NeighborLoadState
+} from '@graphora/core'
+import {
+  createGroupBackgroundLayer,
+  createSemanticZoomController,
+  createSavedViewHistory,
+  installGraphExtension,
+  type GraphEngine,
+  type GraphAnimationHandle,
+  type SavedView,
+  type GraphViewGroup
+} from '@graphora/engine'
+import { createIncrementalLayout } from '@graphora/layouts'
+import { createMinimapPlugin } from '@graphora/layer-minimap'
+import {
+  createGraphExploration,
+  attachGraphCompanion,
+  attachGraphResultList
+} from '@graphora/interactions'
+import {
+  createHtmlNodeLayer,
+  fitBounds,
+  type CanvasGraphRenderer
+} from '@graphora/renderer'
+import {
+  investigateGraph,
+  projectGraphInvestigation,
+  type GraphInvestigationResult
+} from '@graphora/analytics'
+import type { FlowNode, FlowEdge } from './dependency-flow-data.js'
+import { waitForAnimationFrame } from './abortable-frame.js'
+
+export interface DependencyFlowSlots {
+  readonly controls: HTMLElement
+  readonly source: HTMLElement
+  readonly results: HTMLElement
+  readonly minimap: HTMLElement
+  readonly evidence: HTMLElement
+}
+export interface DependencyFlowSession {
+  dispose(): void
+}
+interface ApiCatalog {
+  readonly pages: Readonly<
+    Record<
+      string,
+      readonly {
+        readonly graph: RawGraph<FlowNode, FlowEdge>
+        readonly nextCursor: number | null
+      }[]
+    >
+  >
+}
+const fixtureApi = new URL('./dependency-api.json', import.meta.url).href
+const body = Object.freeze({ width: 184, height: 112 })
+const abortError = () =>
+  new DOMException('Dependency operation aborted.', 'AbortError')
+
+/** Example application orchestration only: every graph operation uses a public library API. */
+export function createDependencyFlowSession(
+  engine: GraphEngine<FlowNode, FlowEdge>,
+  renderer: CanvasGraphRenderer<FlowNode, FlowEdge>,
+  slots: DependencyFlowSlots,
+  onDispose?: () => void
+): DependencyFlowSession {
+  let disposed = false,
+    queued = false,
+    grouped = false
+  let message =
+    'Search a loaded source service, select it and load a simulated API page.'
+  let phase = 'idle'
+  let animation: GraphAnimationHandle | null = null
+  let pendingLoad: Promise<NeighborLoadState> | null = null
+  let lastLoad: NeighborLoadState | null = null
+  let analysis: GraphInvestigationResult | null = null
+  let bookmark: SavedView | null = null
+  const measurementOwner = {}
+  const notes = new Map<string, string>()
+  const cursors = new Map<string, number | null>()
+  const candidateCursors = new Map<number, number | null>()
+  const cleanups: Array<() => void> = []
+  const incremental = createIncrementalLayout<FlowNode, FlowEdge>()
+  const semantic = createSemanticZoomController(engine, {
+    groups: [],
+    overviewBelow: 0.5,
+    detailAbove: 0.8
+  })
+  semantic.suspend()
+  const history = createSavedViewHistory(engine, {
+    maxEntries: 20,
+    maxBookmarks: 3,
+    layoutIds: ['incremental']
+  })
+  const schedule = () => {
+    if (disposed || queued) return
+    queued = true
+    queueMicrotask(() => {
+      queued = false
+      if (!disposed) refresh()
+    })
+  }
+  const exploration = createGraphExploration(engine, {
+    nodeText: (node) => `${node.data?.team ?? ''} ${notes.get(node.key) ?? ''}`,
+    subscribe(callback) {
+      const source = engine.onAny(callback)
+      const lifecycle = engine.onAnyLifecycle((event) => {
+        if (event.type === 'render:after' || event.type === 'view:changed')
+          callback()
+      })
+      return () => {
+        lifecycle()
+        source()
+      }
+    }
+  })
+  cleanups.push(
+    attachGraphCompanion(slots.source, exploration, {
+      label: 'All loaded source services and connections',
+      searchLabel: 'Search source services and connections'
+    })
+  )
+  const resultList = attachGraphResultList(slots.results, {
+    label: 'Dependency cycle results',
+    onActivate(target) {
+      exploration.focus(target)
+      exploration.select(target)
+      schedule()
+    }
+  })
+  cleanups.push(() => resultList.dispose())
+  const reserveMeasurements = (ids: readonly GraphId[]) => {
+    const known = new Set(
+      engine.getNodeMeasurements().map((entry) => String(entry.id))
+    )
+    const missing = ids.filter((id) => !known.has(String(id)))
+    if (missing.length)
+      engine.updateNodeMeasurements(
+        missing.map((id) => ({ id, ...body })),
+        { owner: measurementOwner }
+      )
+  }
+  reserveMeasurements(engine.snapshot().nodes.map((node) => node.id))
+  const cardLayer = renderer.addLayer(
+    createHtmlNodeLayer({
+      id: 'dependency-rich-nodes',
+      measurements: engine,
+      minZoom: 0.5,
+      maxMounted: 12,
+      maxCardSize: body,
+      estimatedSize: body,
+      shouldRender: (node) => engine.store.getNode(node.id) !== undefined,
+      mountCard(content, context) {
+        const card = content.ownerDocument.createElement('article')
+        card.className = 'dependency-card'
+        const name = content.ownerDocument.createElement('strong')
+        const team = content.ownerDocument.createElement('small')
+        const input = content.ownerDocument.createElement('input')
+        input.type = 'text'
+        input.setAttribute(
+          'aria-label',
+          `Private note for ${context.node.label ?? context.node.id}`
+        )
+        input.value = notes.get(context.node.key) ?? ''
+        const button = content.ownerDocument.createElement('button')
+        button.type = 'button'
+        button.textContent = 'Inspect service'
+        let current = context
+        const update = (next: typeof context) => {
+          current = next
+          name.textContent = next.node.label ?? String(next.node.id)
+          team.textContent = next.node.data?.team ?? ''
+        }
+        const inspect = () => {
+          exploration.focus({ type: 'node', nodeId: current.node.id })
+          exploration.select({ type: 'node', nodeId: current.node.id })
+          schedule()
+        }
+        const note = () => {
+          notes.set(current.node.key, input.value)
+        }
+        button.addEventListener('click', inspect)
+        input.addEventListener('input', note)
+        context.onCleanup(() => {
+          button.removeEventListener('click', inspect)
+          input.removeEventListener('input', note)
+        })
+        update(context)
+        card.append(name, team, input, button)
+        content.append(card)
+        return { update }
+      }
+    })
+  )
+  cleanups.push(() => cardLayer.dispose())
+  const backgrounds = renderer.addLayer(
+    createGroupBackgroundLayer({
+      id: 'dependency-team-backgrounds',
+      snapshot: () => engine.viewSnapshot(),
+      padding: 20
+    })
+  )
+  cleanups.push(() => backgrounds.dispose())
+  const minimap = installGraphExtension(
+    engine,
+    createMinimapPlugin({
+      renderer,
+      container: slots.minimap,
+      label: 'Dependency overview',
+      width: 200,
+      height: 130
+    })
+  )
+  cleanups.push(() => minimap.dispose())
+
+  const controls = slots.controls.ownerDocument.createElement('div')
+  controls.className = 'dependency-controls'
+  const label = slots.controls.ownerDocument.createElement('label')
+  label.textContent = 'Load source service '
+  const rootSelect = slots.controls.ownerDocument.createElement('select')
+  rootSelect.setAttribute('aria-label', 'Load source service')
+  label.append(rootSelect)
+  controls.append(label)
+  const buttons = new Map<string, HTMLButtonElement>()
+  const command = (
+    id: string,
+    title: string,
+    action: () => void | Promise<unknown>
+  ) => {
+    const button = slots.controls.ownerDocument.createElement('button')
+    button.type = 'button'
+    button.id = id
+    button.textContent = title
+    const listener = () => {
+      try {
+        if (disposed) return
+        status.setAttribute('role', 'status')
+        void Promise.resolve(action()).catch(report)
+      } catch (error) {
+        report(error)
+      }
+    }
+    button.addEventListener('click', listener)
+    cleanups.push(() => button.removeEventListener('click', listener))
+    buttons.set(id, button)
+    controls.append(button)
+  }
+  slots.controls.append(controls)
+  cleanups.push(() => controls.remove())
+  const status = slots.controls.ownerDocument.createElement('p')
+  status.id = 'journey-status'
+  status.setAttribute('role', 'status')
+  status.setAttribute('aria-live', 'polite')
+  slots.controls.append(status)
+  cleanups.push(() => status.remove())
+  const report = (error: unknown) => {
+    if (!disposed) {
+      phase = 'error'
+      message = error instanceof Error ? error.message : String(error)
+      status.setAttribute('role', 'alert')
+      schedule()
+    }
+  }
+  const guard = () => {
+    if (disposed) throw abortError()
+  }
+  async function settle() {
+    if (pendingLoad) await pendingLoad
+    if (animation) await animation.finished
+    guard()
+  }
+  function groups(): readonly GraphViewGroup[] {
+    const teams = new Map<string, GraphId[]>()
+    for (const node of engine.snapshot().nodes) {
+      const team = node.data?.team ?? 'Other'
+      teams.set(team, [...(teams.get(team) ?? []), node.id])
+    }
+    return [
+      { id: 'organization', label: 'Dependency organization' },
+      ...[...teams].map(([team, nodeIds]) => ({
+        id: `team:${team}`,
+        label: team,
+        parentId: 'organization',
+        nodeIds
+      }))
+    ]
+  }
+  const updateGroups = () => {
+    const next = groups()
+    const state = semantic.setGroups(
+      next,
+      next
+        .filter((group) => group.parentId !== undefined)
+        .map((group) => group.id)
+    )
+    if (state.status === 'error') throw state.error
+  }
+  const loader = createNeighborLoader<FlowNode, FlowEdge>({
+    store: engine.store,
+    maxConcurrent: 1,
+    maxStates: 20,
+    maxResponseNodes: 8,
+    maxResponseEdges: 12,
+    async transport(context) {
+      const cursor = cursors.get(String(context.nodeId)) ?? 0
+      const url = new URL(fixtureApi, document.baseURI)
+      url.searchParams.set('node', String(context.nodeId))
+      url.searchParams.set('cursor', String(cursor))
+      const response = await fetch(url, {
+        signal: context.signal,
+        cache: 'no-store'
+      })
+      if (!response.ok) throw new Error(`Simulated API HTTP ${response.status}`)
+      const catalog = (await response.json()) as ApiCatalog
+      if (context.signal.aborted || disposed) throw abortError()
+      const page = catalog.pages[String(context.nodeId)]?.[cursor] ?? {
+        graph: { nodes: [], edges: [] },
+        nextCursor: null
+      }
+      candidateCursors.set(context.requestId, page.nextCursor)
+      return page.graph
+    },
+    async place(context) {
+      if (!context.isCurrent() || context.signal.aborted || disposed)
+        throw abortError()
+      reserveMeasurements(context.addedNodeIds)
+      phase = 'arranging'
+      message =
+        'Arranging only the new services; previous coordinates remain fixed.'
+      schedule()
+      await waitForAnimationFrame(context.signal)
+      if (!context.isCurrent() || context.signal.aborted || disposed)
+        throw abortError()
+      const snapshot = engine.viewSnapshot()
+      const added = new Set(context.addedNodeIds.map(String))
+      incremental.setOptions({
+        movableNodeKeys: [...added],
+        fixedNodeKeys: snapshot.nodes
+          .filter((node) => !added.has(node.key))
+          .map((node) => node.key),
+        iterations: 48,
+        linkDistance: 260,
+        collisionRadius: 70,
+        stabilityStrength: 0.3
+      })
+      const geometry = engine.createLayoutGeometry({ padding: 8 })
+      engine.setLayoutGeometry(geometry)
+      const result = await incremental.run(snapshot, { geometry })
+      if (!context.isCurrent() || context.signal.aborted || disposed)
+        throw abortError()
+      phase = 'animating'
+      message = 'Animating measured local placement.'
+      const handle = engine.animateLayoutResult(result, {
+        durationMs: 320,
+        fitToView: { padding: 54 }
+      })
+      animation = handle
+      const cancel = () => handle.cancel()
+      context.signal.addEventListener('abort', cancel, { once: true })
+      schedule()
+      try {
+        const terminal = await handle.finished
+        if (terminal.status !== 'completed' && !context.signal.aborted)
+          throw new Error(
+            'Local placement was interrupted; committed data remains available.'
+          )
+      } finally {
+        context.signal.removeEventListener('abort', cancel)
+        if (animation === handle) animation = null
+      }
+    }
+  })
+  async function load(retry = false) {
+    guard()
+    if (pendingLoad) return pendingLoad
+    if (
+      engine
+        .viewSnapshot()
+        .provenance.nodes.some((node) => node.kind === 'group')
+    )
+      throw new Error(
+        'Return to detail before loading and locally placing source services.'
+      )
+    const id = retry && lastLoad ? String(lastLoad.nodeId) : rootSelect.value
+    if (cursors.get(id) === null) {
+      message = 'No more simulated API pages for this service.'
+      schedule()
+      return
+    }
+    phase = 'loading'
+    message = `Fetching simulated API page for ${id}.`
+    status.setAttribute('role', 'status')
+    schedule()
+    const pending = (retry ? loader.retry(id) : loader.load(id))
+      .then((state) => {
+        if (disposed) return state
+        lastLoad = state
+        if (state.dataCommitted && candidateCursors.has(state.requestId))
+          cursors.set(id, candidateCursors.get(state.requestId)!)
+        candidateCursors.delete(state.requestId)
+        phase = state.status
+        message =
+          state.status === 'success'
+            ? `Loaded page for ${id}; ${state.result?.addedNodeIds.length ?? 0} services added, canonical positions committed.`
+            : `${state.status}: ${state.reason ?? state.phase ?? ''}. Data committed: ${state.dataCommitted}.${state.error instanceof Error ? ` ${state.error.message}` : ''}`
+        if (state.status === 'error') status.setAttribute('role', 'alert')
+        if (state.status === 'success') {
+          if (grouped) updateGroups()
+          history.record({ layoutId: 'incremental' })
+        }
+        return state
+      })
+      .finally(() => {
+        if (pendingLoad === pending) pendingLoad = null
+        schedule()
+      })
+    pendingLoad = pending
+    return pending
+  }
+  command('load-neighbors', 'Load next neighbor page', load)
+  command('retry-loading', 'Retry uncommitted request', () => load(true))
+  command('cancel-loading', 'Cancel current loading', () => {
+    if (pendingLoad) {
+      for (const node of engine.snapshot().nodes) loader.cancel(node.id)
+    }
+  })
+  command('edit-source', 'Change selected source while loading', () => {
+    const node = engine.store.getNode(rootSelect.value)
+    if (node)
+      engine.store.updateNodeData(node.id, {
+        team: `${node.data?.team ?? 'Other'} updated`
+      })
+  })
+  command('mark-cycles', 'Mark exact dependency cycles', async () => {
+    await settle()
+    analysis = investigateGraph(engine.snapshot(), engine.viewSnapshot(), {
+      kind: 'cycles',
+      scope: 'source'
+    })
+    message = analysis.message
+    schedule()
+  })
+  command('group-teams', 'Group by teams', async () => {
+    await settle()
+    grouped = true
+    updateGroups()
+    history.record({ layoutId: 'incremental' })
+    message = 'Team grouping active; source results remain available.'
+    schedule()
+  })
+  command('zoom-overview', 'Semantic overview', async () => {
+    await settle()
+    engine.setViewport({ zoom: 0.35 })
+    if (grouped) semantic.refresh()
+    history.record({ layoutId: 'incremental' })
+    message =
+      'Overview hides detail, retaining all source text in the companion.'
+    schedule()
+  })
+  command('zoom-detail', 'Semantic detail', async () => {
+    await settle()
+    engine.setViewport({ zoom: 1 })
+    if (grouped) semantic.refresh()
+    history.record({ layoutId: 'incremental' })
+    schedule()
+  })
+  command('save-view', 'Save investigation view', async () => {
+    await settle()
+    bookmark = history.bookmark('investigation', { layoutId: 'incremental' })
+    history.record({ layoutId: 'incremental' })
+    message =
+      'Saved canonical view; source data and DOM metrics are not serialized.'
+    schedule()
+  })
+  command('history-back', 'Back in view history', async () => {
+    await settle()
+    semantic.suspend()
+    history.back()
+    message =
+      'Previous canonical view restored. Automatic semantic updates are suspended.'
+    schedule()
+  })
+  command('restore-view', 'Restore investigation view', async () => {
+    await settle()
+    semantic.suspend()
+    history.restoreBookmark('investigation')
+    message =
+      'Saved camera, grouping and selection restored. Resume automatic semantics explicitly.'
+    schedule()
+  })
+  command('resume-semantic', 'Resume automatic semantic zoom', () => {
+    if (grouped) {
+      updateGroups()
+      semantic.resume()
+      message = 'Automatic semantic zoom resumed.'
+      schedule()
+    }
+  })
+  command('dispose-session', 'Dispose journey session', () => {
+    session.dispose()
+    onDispose?.()
+  })
+  const choose = () => {
+    exploration.focus({ type: 'node', nodeId: rootSelect.value })
+    schedule()
+  }
+  rootSelect.addEventListener('change', choose)
+  cleanups.push(() => rootSelect.removeEventListener('change', choose))
+  function refresh() {
+    if (disposed) return
+    const source = engine.snapshot(),
+      view = engine.viewSnapshot(),
+      interaction = engine.getInteractionState()
+    const projection = analysis
+      ? projectGraphInvestigation(analysis, source, view)
+      : null
+    const nodes = projection?.highlightedNodeIds ?? [],
+      edges = projection?.highlightedEdgeIds ?? []
+    if (
+      JSON.stringify([
+        interaction.highlightedNodeIds,
+        interaction.highlightedEdgeIds
+      ]) !== JSON.stringify([nodes, edges])
+    )
+      engine.setInteractionState({
+        ...interaction,
+        highlightedNodeIds: nodes,
+        highlightedEdgeIds: edges
+      })
+    resultList.update(
+      projection ?? {
+        status: 'idle',
+        message:
+          'Cycle results will appear here, independently from selection.',
+        rows: []
+      }
+    )
+    const wanted = source.nodes.map((node) => String(node.id)),
+      previous = rootSelect.value
+    if (
+      JSON.stringify(
+        Array.from(rootSelect.options).map((option) => option.value)
+      ) !== JSON.stringify(wanted)
+    ) {
+      rootSelect.replaceChildren(
+        ...source.nodes.map((node) => {
+          const option = rootSelect.ownerDocument.createElement('option')
+          option.value = String(node.id)
+          option.textContent = node.label ?? String(node.id)
+          return option
+        })
+      )
+      rootSelect.value = wanted.includes(previous)
+        ? previous
+        : wanted.includes('gateway')
+          ? 'gateway'
+          : (wanted[0] ?? '')
+    }
+    if (
+      interaction.focusedNodeId !== null &&
+      engine.store.getNode(interaction.focusedNodeId)
+    )
+      rootSelect.value = String(interaction.focusedNodeId)
+    buttons.get('load-neighbors')!.disabled = pendingLoad !== null
+    buttons.get('cancel-loading')!.disabled = pendingLoad === null
+    buttons.get('retry-loading')!.disabled =
+      pendingLoad !== null ||
+      lastLoad?.dataCommitted === true ||
+      (lastLoad?.status !== 'error' && lastLoad?.status !== 'cancelled')
+    buttons.get('restore-view')!.disabled = bookmark === null
+    buttons.get('history-back')!.disabled = !history.getState().canBack
+    if (status.textContent !== message) status.textContent = message
+    slots.evidence.dataset.state = JSON.stringify({
+      phase,
+      sourceVersion: source.version,
+      sourceNodeIds: source.nodes.map((node) => node.id),
+      sourcePositions: source.nodes.map((node) => ({
+        id: node.id,
+        position: node.position
+      })),
+      visibleNodeIds: view.nodes.map((node) => node.id),
+      visibleEdgeIds: view.edges.map((edge) => edge.id),
+      selectedNodeIds: interaction.selectedNodeIds,
+      selectedEdgeIds: interaction.selectedEdgeIds,
+      focusedNodeId: interaction.focusedNodeId,
+      viewport: engine.getViewport(),
+      groups: engine.getViewConfiguration().grouping ?? null,
+      semantic: semantic.getState(),
+      analysis: projection
+        ? {
+            status: projection.status,
+            edgeIds: analysis!.edgeIds,
+            highlightedEdgeIds: edges
+          }
+        : null,
+      lastLoad: lastLoad
+        ? {
+            status: lastLoad.status,
+            reason: lastLoad.reason,
+            dataCommitted: lastLoad.dataCommitted,
+            phase: lastLoad.phase
+          }
+        : null,
+      cursors: [...cursors],
+      history: history.getState(),
+      bookmark,
+      measurements: engine.getNodeMeasurements(),
+      disposed: false
+    })
+    slots.evidence.textContent = `${source.nodes.length} loaded services · ${view.nodes.length} visible nodes · ${phase}`
+  }
+  const unsubscribe = engine.onAny(schedule),
+    lifecycle = engine.onAnyLifecycle((event) => {
+      if (event.type === 'render:after' || event.type === 'view:changed')
+        schedule()
+    })
+  cleanups.push(unsubscribe, lifecycle)
+  engine.setDisplayDetail({ mode: 'auto' })
+  const palette: Readonly<Record<string, string>> = {
+    Experience: '#2563eb',
+    Platform: '#7c3aed',
+    Commerce: '#0f766e',
+    Data: '#b45309'
+  }
+  engine.setStyleRules({
+    nodes: [
+      {
+        id: 'dependency-team-colors',
+        appearance: (node) => ({
+          node: { fill: palette[node.data?.team ?? ''] ?? '#475569' }
+        })
+      }
+    ]
+  })
+  const bounds = engine.snapshot().bounds
+  if (bounds)
+    engine.setViewport(
+      fitBounds(
+        engine.getViewport(),
+        {
+          minX: bounds.minX - body.width / 2,
+          maxX: bounds.maxX + body.width / 2,
+          minY: bounds.minY - body.height / 2,
+          maxY: bounds.maxY + body.height / 2,
+          width: bounds.width + body.width,
+          height: bounds.height + body.height
+        },
+        { padding: 28 }
+      )
+    )
+  history.record({ layoutId: 'incremental' })
+  const session: DependencyFlowSession = {
+    dispose() {
+      if (disposed) return
+      disposed = true
+      loader.dispose()
+      animation?.cancel()
+      animation = null
+      incremental.dispose()
+      semantic.dispose()
+      for (const cleanup of cleanups.reverse()) cleanup()
+      cleanups.length = 0
+      exploration.destroy()
+      engine.clearNodeMeasurements(undefined, { owner: measurementOwner })
+      candidateCursors.clear()
+      cursors.clear()
+      notes.clear()
+      analysis = null
+      bookmark = null
+      lastLoad = null
+      slots.evidence.dataset.state = JSON.stringify({ disposed: true })
+      slots.evidence.textContent = 'Journey session disposed.'
+    }
+  }
+  const destroy = engine.onLifecycle('engine:destroyed', () =>
+    session.dispose()
+  )
+  cleanups.push(destroy)
+  refresh()
+  return session
+}
