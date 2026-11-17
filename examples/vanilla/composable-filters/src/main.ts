@@ -5,6 +5,7 @@ import {
 } from '@graphora/engine'
 import {
   createBrowserWorkerForceLayout,
+  createCircularLayout,
   createIncrementalLayout
 } from '@graphora/layouts'
 import {
@@ -217,6 +218,48 @@ async function main(): Promise<void> {
       })
   })
   groupControls.append(arrange)
+  const animate = document.createElement('button')
+  animate.textContent = 'Animate visible layout'
+  animate.addEventListener('click', () => {
+    const target = createCircularLayout({ radius: 160 }).run(
+      engine.viewSnapshot()
+    )
+    const handle = engine.animateLayoutResult(target, {
+      durationMs: 1000,
+      fitToView: { padding: 72 }
+    })
+    void handle.finished
+      .then((result) => {
+        if (result.status === 'completed') {
+          container.dataset.layoutAnimation = 'complete'
+          updateEvidence('Animated visible layout')
+        }
+      })
+      .catch((error) => {
+        status.value = String(error)
+      })
+  })
+  groupControls.append(animate)
+  const focus = document.createElement('button')
+  focus.textContent = 'Animate camera focus'
+  focus.addEventListener('click', () => {
+    const nodes = engine.viewSnapshot().nodes
+    const node = nodes.find((node) => node.key === 'web') ?? nodes[0]
+    if (node?.position === null || node === undefined) return
+    const handle = engine.animateViewport(
+      { center: node.position, zoom: 1.8 },
+      { durationMs: 300 }
+    )
+    void handle.finished
+      .then((result) => {
+        if (result.status === 'completed')
+          container.dataset.cameraAnimation = 'complete'
+      })
+      .catch((error) => {
+        status.value = String(error)
+      })
+  })
+  groupControls.append(focus)
   await engine.runLayout({ fitToView: { padding: 72 } })
   engine.render()
   updateEvidence('All active')

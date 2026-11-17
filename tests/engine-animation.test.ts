@@ -1,0 +1,496 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createGraphEngine,
+  groupViewNodeId,
+  type GraphAnimationScheduler,
+  type GraphEngineRenderer
+} from '@graphora/engine'
+import { startNodeDrag, updateNodeDrag } from '@graphora/interactions'
+import {
+  createViewport,
+  screenToWorld,
+  worldToScreen,
+  type RenderSnapshot
+} from '@graphora/renderer'
+
+function clock() {
+  let now = 0,
+    next = 0
+  const callbacks = new Map<number, (time: number) => void>()
+  const scheduler: GraphAnimationScheduler = {
+    now: () => now,
+    requestFrame(callback) {
+      const id = ++next
+      callbacks.set(id, callback)
+      return id
+    },
+    cancelFrame(handle) {
+      callbacks.delete(handle as number)
+    }
+  }
+  return {
+    scheduler,
+    pending: () => callbacks.size,
+    advance(ms: number) {
+      now += ms
+      const batch = [...callbacks.values()]
+      callbacks.clear()
+      batch.forEach((callback) => callback(now))
+    }
+  }
+}
+function renderer() {
+  let painted: RenderSnapshot | null = null
+  const renderer: GraphEngineRenderer = {
+    mount: vi.fn(),
+    unmount: vi.fn(),
+    resize: vi.fn(),
+    render(snapshot) {
+      painted = snapshot
+    },
+    pick(point, snapshot = painted ?? undefined) {
+      if (snapshot === undefined) return null
+      const world = screenToWorld(snapshot.viewport, point)
+      const node = snapshot.nodes.find(
+        (n) =>
+          Math.hypot(n.position.x - world.x, n.position.y - world.y) <= n.radius
+      )
+      return node === undefined
+        ? { type: 'miss', worldPoint: world, screenPoint: point }
+        : {
+            type: 'node',
+            nodeId: node.id,
+            node,
+            worldPoint: world,
+            screenPoint: point
+          }
+    }
+  }
+  return { renderer, painted: () => painted! }
+}
+const graph = {
+  nodes: [
+    { id: 'a', label: 'A', position: { x: 0, y: 0 } },
+    { id: 'b', position: { x: 200, y: 0 } }
+  ],
+  edges: [{ id: 'ab', source: 'a', target: 'b' }]
+}
+const target = {
+  positions: [{ id: 'a', key: 'a', position: { x: 100, y: 100 } }],
+  bounds: null
+}
+const container = { clientWidth: 600, clientHeight: 400 } as HTMLElement
+function setup() {
+  const drawing = renderer()
+  const engine = createGraphEngine({
+    graph,
+    renderer: drawing.renderer,
+    viewport: createViewport({ width: 600, height: 400 }),
+    resizeObserverFactory: null,
+    renderScheduler: { schedule: () => 1, cancel: () => {} }
+  })
+  engine.mount(container)
+  engine.render()
+  return { engine, drawing }
+}
+
+describe('engine layout and camera animation', () => {
+  it.each([
+    'throwing clock',
+    'nonfinite clock',
+    'throwing request',
+    'synchronous frame'
+  ])('settles and releases an animation after a %s', async (failure) => {
+    const { engine } = setup()
+    const scheduler: GraphAnimationScheduler = {
+      now() {
+        if (failure === 'throwing clock') throw new Error('bad clock')
+        return failure === 'nonfinite clock' ? NaN : 0
+      },
+      requestFrame(callback) {
+        if (failure === 'throwing request') throw new Error('bad request')
+        if (failure === 'synchronous frame') callback(1)
+        return null
+      },
+      cancelFrame() {}
+    }
+    const animation = engine.animateLayoutResult(target, { scheduler })
+    await expect(animation.finished).rejects.toThrow(
+      /clock|finite|request|asynchronous/
+    )
+    expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+    await expect(
+      engine.animateLayoutResult(target, { reducedMotion: true }).finished
+    ).resolves.toEqual({ status: 'completed' })
+    engine.destroy()
+  })
+
+  it.each([null, undefined])(
+    'cancels valid %s frame handles and clears intermediate geometry',
+    async (handle) => {
+      const { engine, drawing } = setup()
+      let frame!: (time: number) => void
+      const cancelFrame = vi.fn()
+      const animation = engine.animateLayoutResult(target, {
+        durationMs: 100,
+        easing: 'linear',
+        scheduler: {
+          now: () => 0,
+          requestFrame(callback) {
+            frame = callback
+            return handle
+          },
+          cancelFrame
+        }
+      })
+      frame(50)
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 50, y: 50 })
+      animation.cancel()
+      await expect(animation.finished).resolves.toEqual({ status: 'cancelled' })
+      expect(cancelFrame).toHaveBeenCalledTimes(1)
+      expect(cancelFrame).toHaveBeenCalledWith(handle)
+      engine.render()
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 0, y: 0 })
+      engine.destroy()
+    }
+  )
+
+  it('still clears overlays and settles when the custom cancel method throws', async () => {
+    const { engine, drawing } = setup()
+    let frame!: (time: number) => void
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      scheduler: {
+        now: () => 0,
+        requestFrame(callback) {
+          frame = callback
+          return 1
+        },
+        cancelFrame() {
+          throw new Error('cancel failed')
+        }
+      }
+    })
+    frame(50)
+    expect(() => animation.cancel()).not.toThrow()
+    await expect(animation.finished).rejects.toThrow('cancel failed')
+    engine.render()
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 0, y: 0 })
+    engine.destroy()
+  })
+
+  it('rejects nonfinite frame timestamps without publishing invalid positions', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    const animation = engine.animateLayoutResult(target, {
+      scheduler: time.scheduler
+    })
+    time.advance(NaN)
+    await expect(animation.finished).rejects.toThrow('finite')
+    expect(time.pending()).toBe(0)
+    engine.render()
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 0, y: 0 })
+    engine.destroy()
+  })
+  it('does not paint an old animation frame after a render observer mutates source', async () => {
+    const { engine, drawing } = setup(),
+      time = clock()
+    const before = drawing.painted()
+    const unsubscribe = engine.onLifecycle('render:before', () => {
+      engine.store.updateNodePosition('a', { x: 7, y: 8 })
+    })
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      scheduler: time.scheduler
+    })
+    expect(await animation.finished).toEqual({ status: 'cancelled' })
+    expect(drawing.painted()).toBe(before)
+    unsubscribe()
+    engine.render()
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 7, y: 8 })
+    expect(time.pending()).toBe(0)
+    engine.destroy()
+  })
+  it('suppresses old routes during movement and restores them after explicit cancel', async () => {
+    const { engine, drawing } = setup(),
+      time = clock()
+    engine.setLayoutGeometry(engine.createLayoutGeometry())
+    engine.applyLayoutResult({
+      positions: [],
+      bounds: engine.snapshot().bounds,
+      provenance: engine.getLayoutGeometry()!.provenance,
+      edgeRoutes: {
+        mode: 'replace',
+        items: [
+          {
+            id: 'ab',
+            key: 'ab',
+            kind: 'polyline',
+            points: [
+              { x: 0, y: 0 },
+              { x: 0, y: 100 },
+              { x: 200, y: 0 }
+            ]
+          }
+        ]
+      }
+    })
+    engine.render()
+    expect(drawing.painted().edges[0].route).toHaveLength(3)
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      scheduler: time.scheduler
+    })
+    time.advance(50)
+    expect(drawing.painted().edges[0].route).toBeUndefined()
+    expect(drawing.painted().edges[0].sourcePoint).toEqual({ x: 50, y: 50 })
+    animation.cancel()
+    engine.render()
+    expect(await animation.finished).toEqual({ status: 'cancelled' })
+    expect(drawing.painted().edges[0].route).toHaveLength(3)
+    engine.destroy()
+  })
+  it('honors browser Reduced Motion and a newer animation cancels the old target', async () => {
+    const { engine } = setup(),
+      time = clock()
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true }))
+    )
+    try {
+      expect(
+        await engine.animateLayoutResult(target, { scheduler: time.scheduler })
+          .finished
+      ).toEqual({ status: 'completed' })
+      expect(time.pending()).toBe(0)
+      const old = engine.animateLayoutResult(
+        {
+          positions: [{ id: 'a', key: 'a', position: { x: 999, y: 999 } }],
+          bounds: null
+        },
+        { reducedMotion: false, durationMs: 100, scheduler: time.scheduler }
+      )
+      const newer = engine.animateViewport(
+        { zoom: 2 },
+        { durationMs: 100, reducedMotion: false, scheduler: time.scheduler }
+      )
+      expect(await old.finished).toEqual({ status: 'cancelled' })
+      time.advance(100)
+      await newer.finished
+      expect(engine.store.getNode('a')!.position).toEqual({ x: 100, y: 100 })
+    } finally {
+      vi.unstubAllGlobals()
+      engine.destroy()
+    }
+  })
+  it('renders/picks intermediate geometry without source writes and commits exactly once', async () => {
+    const { engine, drawing } = setup(),
+      time = clock(),
+      version = engine.snapshot().version
+    const mutation = vi.fn()
+    engine.on('node:positions-updated', mutation)
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      easing: 'linear',
+      scheduler: time.scheduler
+    })
+    time.advance(50)
+    expect(engine.snapshot().version).toBe(version)
+    expect(engine.store.getNode('a')!.position).toEqual({ x: 0, y: 0 })
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 50, y: 50 })
+    expect(drawing.painted().edges[0].sourcePoint).toEqual({ x: 50, y: 50 })
+    const picked = engine.pick(
+      worldToScreen(engine.getViewport(), { x: 50, y: 50 })
+    )
+    expect(picked?.type).toBe('node')
+    if (picked?.type === 'node')
+      expect(picked.node.position).toEqual({ x: 50, y: 50 })
+    time.advance(50)
+    expect(await animation.finished).toEqual({ status: 'completed' })
+    expect(engine.store.getNode('a')!.position).toEqual({ x: 100, y: 100 })
+    expect(engine.snapshot().version).toBe(version + 1)
+    expect(mutation).toHaveBeenCalledOnce()
+    expect(time.pending()).toBe(0)
+    engine.destroy()
+  })
+  it('explicit cancel restores source positions and camera freezes at its current frame', async () => {
+    const { engine, drawing } = setup(),
+      time = clock()
+    const layout = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      scheduler: time.scheduler
+    })
+    time.advance(50)
+    layout.cancel()
+    engine.render()
+    expect(await layout.finished).toEqual({ status: 'cancelled' })
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 0, y: 0 })
+    const camera = engine.animateViewport(
+      { center: { x: 100, y: 60 }, zoom: 3 },
+      { durationMs: 100, easing: 'linear', scheduler: time.scheduler }
+    )
+    time.advance(50)
+    camera.cancel()
+    expect(engine.getViewport().center).toEqual({ x: 50, y: 30 })
+    expect(engine.getViewport().zoom).toBe(2)
+    expect(await camera.finished).toEqual({ status: 'cancelled' })
+    expect(time.pending()).toBe(0)
+    engine.destroy()
+  })
+  it('commits the interpolated grab point once before a drag, with no snap to old coordinates', async () => {
+    const { engine } = setup(),
+      time = clock()
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      easing: 'linear',
+      scheduler: time.scheduler
+    })
+    time.advance(50)
+    const grabbed = engine.pick(
+      worldToScreen(engine.getViewport(), { x: 50, y: 50 })
+    )
+    expect(grabbed?.type).toBe('node')
+    if (grabbed?.type !== 'node') throw new Error('Expected interpolated node.')
+    const start = worldToScreen(engine.getViewport(), grabbed.node.position)
+    const drag = startNodeDrag({
+      nodeId: grabbed.nodeId,
+      nodePosition: grabbed.node.position,
+      screenPoint: start,
+      viewport: engine.getViewport(),
+      pointerId: 1
+    }).state
+    engine.setInteractionState({ draggingNodeId: grabbed.nodeId })
+    expect(engine.store.getNode('a')!.position).toEqual({ x: 50, y: 50 })
+    const moved = updateNodeDrag(drag, {
+      screenPoint: { x: start.x + 10, y: start.y },
+      viewport: engine.getViewport(),
+      pointerId: 1
+    }).state
+    engine.store.updateNodePosition('a', moved.currentNodePosition!)
+    time.advance(100)
+    expect(await animation.finished).toEqual({ status: 'cancelled' })
+    expect(engine.store.getNode('a')!.position).toEqual({ x: 60, y: 50 })
+    engine.destroy()
+  })
+  it('never overwrites source changes, filter changes or newer layouts with an old target', async () => {
+    for (const change of ['source', 'filter', 'layout'] as const) {
+      const { engine } = setup(),
+        time = clock()
+      const animation = engine.animateLayoutResult(target, {
+        durationMs: 100,
+        scheduler: time.scheduler
+      })
+      time.advance(20)
+      if (change === 'source')
+        engine.store.updateNodePosition('a', { x: 7, y: 8 })
+      else if (change === 'filter')
+        engine.setViewFilters([
+          { id: 'hide', kind: 'node-filter', predicate: (n) => n.id !== 'a' }
+        ])
+      else
+        engine.applyLayoutResult({
+          positions: [{ id: 'a', key: 'a', position: { x: 9, y: 10 } }],
+          bounds: null
+        })
+      time.advance(200)
+      expect(await animation.finished).toEqual({ status: 'cancelled' })
+      expect(engine.store.getNode('a')!.position).toEqual(
+        change === 'source'
+          ? { x: 7, y: 8 }
+          : change === 'layout'
+            ? { x: 9, y: 10 }
+            : { x: 0, y: 0 }
+      )
+      expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  })
+  it('supports Reduced Motion, zero duration and target defensive copying', async () => {
+    const { engine } = setup(),
+      time = clock()
+    const immediate = engine.animateLayoutResult(target, {
+      reducedMotion: true,
+      scheduler: time.scheduler
+    })
+    expect(await immediate.finished).toEqual({ status: 'completed' })
+    expect(time.pending()).toBe(0)
+    const mutable = {
+      positions: [{ id: 'a', key: 'a', position: { x: 10, y: 20 } }],
+      bounds: null
+    }
+    const delayed = engine.animateLayoutResult(mutable, {
+      durationMs: 100,
+      scheduler: time.scheduler
+    })
+    mutable.positions[0].position.x = 999
+    time.advance(100)
+    await delayed.finished
+    expect(engine.store.getNode('a')!.position).toEqual({ x: 10, y: 20 })
+    const camera = engine.animateViewport(
+      { zoom: 2 },
+      { durationMs: 0, scheduler: time.scheduler }
+    )
+    expect(await camera.finished).toEqual({ status: 'completed' })
+    expect(engine.getViewport().zoom).toBe(2)
+    engine.destroy()
+  })
+  it('cancels on unmount/destroy and ignores callbacks from a cancelled clock', async () => {
+    for (const operation of ['unmount', 'destroy'] as const) {
+      const { engine } = setup(),
+        time = clock(),
+        version = engine.snapshot().version
+      const animation = engine.animateLayoutResult(target, {
+        scheduler: time.scheduler
+      })
+      engine[operation]()
+      time.advance(1000)
+      expect(await animation.finished).toEqual({ status: 'cancelled' })
+      expect(time.pending()).toBe(0)
+      expect(engine.store.getVersion()).toBe(version)
+      engine.destroy()
+    }
+  })
+  it('animates newly expanded members from their group center and keeps synthetic positions view-owned', async () => {
+    const time = clock(),
+      groups = [{ id: 'team', nodeIds: ['a', 'b'] }]
+    const drawing = renderer()
+    const engine = createGraphEngine({
+      graph,
+      renderer: drawing.renderer,
+      resizeObserverFactory: null,
+      renderScheduler: { schedule: () => 1, cancel: () => {} },
+      viewGroups: { groups, collapsedGroupIds: ['team'] }
+    })
+    engine.mount(container)
+    const key = groupViewNodeId('team'),
+      version = engine.snapshot().version
+    const groupAnimation = engine.animateLayoutResult(
+      {
+        positions: [{ id: key, key, position: { x: 300, y: 300 } }],
+        bounds: null
+      },
+      { durationMs: 100, scheduler: time.scheduler }
+    )
+    time.advance(100)
+    await groupAnimation.finished
+    expect(engine.snapshot().version).toBe(version)
+    expect(engine.viewSnapshot().nodes[0].position).toEqual({ x: 300, y: 300 })
+    engine.setViewGroups({ groups, collapsedGroupIds: [] })
+    const expanded = engine.animateLayoutResult(target, {
+      fromPositions: [{ id: 'a', key: 'a', position: { x: 300, y: 300 } }],
+      durationMs: 100,
+      scheduler: time.scheduler
+    })
+    expect(
+      drawing.painted().nodes.find((n) => n.key === 'a')!.position
+    ).toEqual({ x: 300, y: 300 })
+    time.advance(50)
+    expect(
+      drawing.painted().nodes.find((n) => n.key === 'a')!.position
+    ).toEqual({ x: 200, y: 200 })
+    time.advance(50)
+    await expanded.finished
+    expect(engine.store.getNode('a')!.position).toEqual({ x: 100, y: 100 })
+    engine.destroy()
+  })
+})

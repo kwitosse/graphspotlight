@@ -8,6 +8,17 @@ import {
   type GraphStyleRules,
   type ResolvedGraphStyleRules
 } from './style-rules.js'
+import {
+  createAnimationController,
+  type GraphAnimationHandle,
+  type GraphAnimationOptions
+} from './animation.js'
+export type {
+  GraphAnimationHandle,
+  GraphAnimationOptions,
+  GraphAnimationResult,
+  GraphAnimationScheduler
+} from './animation.js'
 export { GraphStyleEvaluationError } from './style-rules.js'
 export type {
   NodeAppearance,
@@ -47,7 +58,8 @@ import {
   type LayoutGeometrySnapshot,
   type LayoutOutputRequest,
   type LayoutRunContext,
-  type LayoutResult
+  type LayoutResult,
+  type LayoutNodePosition
 } from '@graphora/layouts'
 import {
   createViewport,
@@ -218,6 +230,12 @@ export interface GraphEngineLayoutOptions {
   readonly output?: LayoutOutputRequest
 }
 
+export interface GraphEngineLayoutAnimationOptions
+  extends GraphAnimationOptions, GraphEngineLayoutOptions {
+  /** Explicit starts for newly visible members, e.g. their former group center. */
+  readonly fromPositions?: readonly LayoutNodePosition[]
+}
+
 export interface GraphEngineLayoutApplication {
   readonly result: LayoutResult
   readonly appliedNodeCount: number
@@ -316,6 +334,8 @@ export class GraphEngine<
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
   private syntheticInteractionMembership = new Map<string, string>()
+  private animation: GraphAnimationHandle | null = null
+  private animationPositions: ReadonlyMap<string, Point> | null = null
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
@@ -391,6 +411,8 @@ export class GraphEngine<
           return
         }
 
+        this.animation?.cancel()
+
         this.invalidateActiveLayoutsForGraphChange()
         if (this.destroyed) {
           return
@@ -442,6 +464,7 @@ export class GraphEngine<
   }
 
   unmount(): void {
+    this.animation?.cancel()
     if (!this.mounted) {
       return
     }
@@ -457,6 +480,7 @@ export class GraphEngine<
       return
     }
 
+    this.animation?.cancel()
     this.destroyed = true
     this.cancelActiveLayoutRuns('destroyed')
     this.layoutGeometry = null
@@ -542,6 +566,7 @@ export class GraphEngine<
     filters: readonly GraphViewFilter<NodeData, EdgeData>[]
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
+    this.animation?.cancel()
     const previousView = currentViewIdentity(this.viewRuntime.getState())
     const result = this.viewRuntime.setFilters(this.store.snapshot(), filters)
     if (result.ok) {
@@ -556,6 +581,7 @@ export class GraphEngine<
     grouping: GraphViewGrouping | undefined
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
+    this.animation?.cancel()
     const previous = this.viewRuntime.getState()
     const snapshot =
       previous.status === 'current'
@@ -575,6 +601,7 @@ export class GraphEngine<
     replacement: GraphViewFilter<NodeData, EdgeData>
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
+    this.animation?.cancel()
     const previousView = currentViewIdentity(this.viewRuntime.getState())
     const result = this.viewRuntime.updateFilter(
       this.store.snapshot(),
@@ -594,6 +621,7 @@ export class GraphEngine<
     enabled: boolean
   ): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
+    this.animation?.cancel()
     const previousView = currentViewIdentity(this.viewRuntime.getState())
     const result = this.viewRuntime.setFilterEnabled(
       this.store.snapshot(),
@@ -610,6 +638,7 @@ export class GraphEngine<
 
   refreshView(): GraphViewRefreshResult<NodeData, EdgeData> {
     this.assertActive()
+    this.animation?.cancel()
     const previousView = currentViewIdentity(this.viewRuntime.getState())
     const result = this.viewRuntime.refresh(this.store.snapshot())
     if (result.ok) {
@@ -704,6 +733,7 @@ export class GraphEngine<
   /** Install caller-owned layout measurements for the current graph version. */
   setLayoutGeometry(geometry: LayoutGeometrySnapshot | null): void {
     this.assertActive()
+    this.animation?.cancel()
     const viewSnapshot = this.viewSnapshot()
     const snapshot =
       viewSnapshot.view === undefined ? this.snapshot() : viewSnapshot
@@ -755,6 +785,7 @@ export class GraphEngine<
 
   setViewport(viewport: ViewportPartial): ViewportState {
     this.assertActive()
+    this.animation?.cancel()
 
     const previousViewport = this.viewport
     this.viewport = updateViewport(this.viewport, viewport)
@@ -776,6 +807,23 @@ export class GraphEngine<
   ): InteractionRenderState {
     this.assertActive()
 
+    if (
+      interaction.draggingNodeId !== undefined &&
+      interaction.draggingNodeId !== null &&
+      this.animation !== null
+    ) {
+      const view = this.viewSnapshot()
+      const positions = view.nodes.flatMap((node) => {
+        const position = this.animationPositions?.get(node.key)
+        return position === undefined
+          ? []
+          : [{ id: node.id, key: node.key, position }]
+      })
+      this.animation?.cancel()
+      if (positions.length > 0)
+        this.applyLayoutResult({ positions, bounds: null })
+    }
+
     this.interaction = mergeInteractionRenderState(interaction)
     this.scheduleRenderIfMounted('interaction')
 
@@ -784,6 +832,7 @@ export class GraphEngine<
 
   resize(size: ViewportSize): ViewportState {
     this.assertActive()
+    this.animation?.cancel()
 
     this.resizeRenderer(size)
     this.scheduleRenderIfMounted('resize')
@@ -809,11 +858,123 @@ export class GraphEngine<
     this.renderNow('immediate', [...pendingReasons, 'manual'])
   }
 
+  /** Animate visible positions without publishing source changes on each frame. */
+  animateLayoutResult(
+    result: LayoutResult,
+    options: GraphEngineLayoutAnimationOptions = {}
+  ): GraphAnimationHandle {
+    this.assertActive()
+    const target = structuredClone(result)
+    validateLayoutResultForView(target, this.viewSnapshot())
+    validateLayoutArtifacts(target, this.viewSnapshot(), this.layoutGeometry)
+    validateResultProvenance(target, this.layoutGeometry)
+    validateGeometryAwareBounds(target, this.viewSnapshot())
+    if (options.fromPositions !== undefined)
+      validateLayoutResultForView(
+        { positions: options.fromPositions, bounds: null },
+        this.viewSnapshot()
+      )
+    const viewport = fitViewportAfterLayout(this.viewport, target, options)
+    return this.startAnimation(target, viewport, options)
+  }
+
+  /** Animate camera focus/zoom; viewport size and zoom limits stay authoritative. */
+  animateViewport(
+    target: Pick<ViewportPartial, 'center' | 'zoom'>,
+    options: GraphAnimationOptions = {}
+  ): GraphAnimationHandle {
+    this.assertActive()
+    return this.startAnimation(
+      null,
+      updateViewport(this.viewport, target),
+      options
+    )
+  }
+
+  private startAnimation(
+    target: LayoutResult | null,
+    viewport: ViewportState,
+    options: GraphEngineLayoutAnimationOptions
+  ): GraphAnimationHandle {
+    this.animation?.cancel()
+    if (target !== null) this.cancelActiveLayoutRuns('superseded')
+    this.assertActive()
+    const source = this.viewSnapshot()
+    const initialViewport = this.viewport
+    const starts = new Map(
+      source.nodes.map((node) => [node.key, node.position ?? { x: 0, y: 0 }])
+    )
+    for (const position of options.fromPositions ?? [])
+      starts.set(position.key, { ...position.position })
+    const interpolate = (a: number, b: number, progress: number): number =>
+      a * (1 - progress) + b * progress
+    const clear = (schedule = true): void => {
+      if (this.animation !== controller) return
+      this.animation = null
+      this.animationPositions = null
+      this.renderSnapshotCache = null
+      if (!this.destroyed && schedule) this.scheduleRenderIfMounted('layout')
+    }
+    const controller = createAnimationController(options, {
+      frame: (progress) => {
+        const state = this.viewRuntime.getState()
+        if (
+          this.destroyed ||
+          state.status !== 'current' ||
+          state.snapshot.sourceVersion !== source.sourceVersion ||
+          !sameViewIdentity(state.snapshot.view, source.view)
+        ) {
+          controller.cancel()
+          return
+        }
+        if (target !== null) {
+          this.animationPositions = new Map(
+            target.positions.map((position) => {
+              const from = starts.get(position.key)!
+              const point = Object.freeze({
+                x: interpolate(from.x, position.position.x, progress),
+                y: interpolate(from.y, position.position.y, progress)
+              })
+              validateLayoutNodePosition(point, position.id)
+              return [position.key, point]
+            })
+          )
+        }
+        this.viewport = updateViewport(this.viewport, {
+          center: {
+            x: interpolate(
+              initialViewport.center.x,
+              viewport.center.x,
+              progress
+            ),
+            y: interpolate(
+              initialViewport.center.y,
+              viewport.center.y,
+              progress
+            )
+          },
+          zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
+        })
+        this.renderSnapshotCache = null
+        if (this.mounted) this.render()
+      },
+      complete: () => {
+        clear(false)
+        if (target !== null) this.applyLayoutResult(target)
+      },
+      cancel: () => clear()
+    })
+    this.animation = controller
+    controller.start()
+    return controller
+  }
+
   applyLayoutResult(
     result: LayoutResult,
     options: GraphEngineLayoutOptions = {}
   ): GraphEngineLayoutApplication {
     this.assertActive()
+    this.animation?.cancel()
     const snapshotBefore = this.viewSnapshot()
     const geometryBefore = this.layoutGeometry
     const geometryGeneration = this.layoutGeometryGeneration
@@ -901,6 +1062,7 @@ export class GraphEngine<
       await Promise.resolve()
     }
     this.assertActive()
+    this.animation?.cancel()
 
     if (!this.layout) {
       return null
@@ -1288,6 +1450,7 @@ export class GraphEngine<
     const renderReasons = Object.freeze([...new Set(reasons)])
     const snapshotVersion = this.snapshot().version
     const mountedAtStart = this.mounted
+    const animationAtStart = this.animation
     this.rendering = true
     try {
       // Preserve the lifecycle boundary that verifies source snapshot access
@@ -1304,6 +1467,8 @@ export class GraphEngine<
       if (this.destroyed || (mountedAtStart && !this.mounted)) {
         return
       }
+      if (animationAtStart !== null && animationAtStart !== this.animation)
+        return
 
       this.renderer.render(snapshot)
 
@@ -1456,6 +1621,7 @@ export class GraphEngine<
   }
 
   private invalidateLayoutGeometry(): void {
+    this.animation?.cancel()
     this.clearLayoutArtifacts()
     if (this.layoutGeometry === null) return
     this.layoutGeometry = null
@@ -1725,7 +1891,10 @@ export class GraphEngine<
     const styles = this.getEvaluatedStyles(snapshot)
     const nodePositions = new Map<string, WorldPoint>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
-      const position = node.position ?? Object.freeze({ x: 0, y: 0 })
+      const position =
+        this.animationPositions?.get(node.key) ??
+        node.position ??
+        Object.freeze({ x: 0, y: 0 })
       const style = resolveNodeStyle({
         id: node.id,
         theme: this.theme,
@@ -1754,13 +1923,17 @@ export class GraphEngine<
       })
     })
     const routes = new Map(
-      this.layoutArtifacts.edgeRoutes?.map((route) => [route.key, route])
+      this.animationPositions === null
+        ? this.layoutArtifacts.edgeRoutes?.map((route) => [route.key, route])
+        : []
     )
     const placements = new Map(
-      this.layoutArtifacts.labelPlacements?.map((label) => [
-        label.id,
-        label.center
-      ])
+      this.animationPositions === null
+        ? this.layoutArtifacts.labelPlacements?.map((label) => [
+            label.id,
+            label.center
+          ])
+        : []
     )
     const edges = snapshot.edges.map((edge): RenderEdge<EdgeData> => {
       const style = resolveEdgeStyle({

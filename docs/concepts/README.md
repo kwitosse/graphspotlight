@@ -2,6 +2,8 @@
 
 Start here when learning how the current Graphora packages fit together.
 
+- `layout-animation.md`: layout/camera interpolation, reduced motion, picking and interruption semantics.
+
 - `incremental-layout.md`: local refinement, hard and controlled pins, soft positional stability and group bounds.
 
 - `graph-data.md`: raw graph shape, JSON interchange, business-record mapping,
