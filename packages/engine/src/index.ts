@@ -110,6 +110,14 @@ import {
   type GraphViewSnapshot,
   type GraphViewState
 } from './view.js'
+import type { GraphViewGrouping } from './grouped-view.js'
+export { groupViewNodeId } from './grouped-view.js'
+export { createGroupBackgroundLayer } from './group-layer.js'
+export type {
+  GraphViewGrouping,
+  GraphViewGroup,
+  GraphViewGroupSnapshot
+} from './grouped-view.js'
 
 export type {
   GraphEngineDestroyedEvent,
@@ -146,7 +154,9 @@ export type {
   GraphViewSnapshot,
   GraphViewState,
   SourceViewEdgeProvenance,
-  SourceViewNodeProvenance
+  SourceViewNodeProvenance,
+  ViewNodeProvenance,
+  ViewEdgeProvenance
 } from './view.js'
 
 export const enginePackageName = '@graphora/engine'
@@ -252,6 +262,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
   viewId?: string
   viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+  viewGroups?: GraphViewGrouping
 }
 
 interface PendingRender {
@@ -304,6 +315,7 @@ export class GraphEngine<
   private styleGeometryRevision = 0
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
+  private syntheticInteractionMembership = new Map<string, string>()
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
@@ -361,8 +373,17 @@ export class GraphEngine<
 
     this.viewRuntime = new GraphViewRuntime(this.store.snapshot(), {
       viewId: options.viewId,
-      filters: options.viewFilters
+      filters: options.viewFilters,
+      grouping: options.viewGroups
     })
+    this.syntheticInteractionMembership = new Map(
+      [
+        ...this.viewRuntime.snapshot().provenance.nodes,
+        ...this.viewRuntime.snapshot().provenance.edges
+      ]
+        .filter((p) => p.kind !== 'source')
+        .map((p) => [p.visibleKey, JSON.stringify(p)])
+    )
 
     this.trackCleanup(
       this.store.on('graph:changed', (event) => {
@@ -525,6 +546,24 @@ export class GraphEngine<
     const result = this.viewRuntime.setFilters(this.store.snapshot(), filters)
     if (result.ok) {
       this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+      this.invalidateActiveLayoutsForViewChange()
+    }
+    this.finishViewRefresh('filters', result)
+    return result
+  }
+
+  setViewGroups(
+    grouping: GraphViewGrouping | undefined
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    const previous = this.viewRuntime.getState()
+    const snapshot =
+      previous.status === 'current'
+        ? previous.snapshot
+        : previous.lastCommittedSnapshot
+    const result = this.viewRuntime.setGrouping(this.store.snapshot(), grouping)
+    if (result.ok) {
+      this.invalidateGeometryForViewChange(snapshot.view, result.snapshot.view)
       this.invalidateActiveLayoutsForViewChange()
     }
     this.finishViewRefresh('filters', result)
@@ -793,9 +832,25 @@ export class GraphEngine<
     this.viewport = nextViewport
     if (result.positions.length > 0) this.clearLayoutArtifacts()
     try {
+      const syntheticKeys = new Set(
+        snapshotBefore.provenance.nodes
+          .filter((p) => p.kind === 'group')
+          .map((p) => p.visibleKey)
+      )
+      const sourcePositions = result.positions.filter(
+        (p) => !syntheticKeys.has(String(p.id))
+      )
+      const syntheticPositions = result.positions.filter((p) =>
+        syntheticKeys.has(String(p.id))
+      )
       this.expectedLayoutPositionVersion =
-        result.positions.length === 0 ? null : snapshotBefore.version + 1
-      appliedVersion = this.store.updateNodePositions(result.positions).version
+        sourcePositions.length === 0 ? null : snapshotBefore.version + 1
+      this.viewRuntime.applySyntheticPositions(syntheticPositions)
+      appliedVersion = this.store.updateNodePositions(sourcePositions).version
+      if (sourcePositions.length === 0 && syntheticPositions.length > 0) {
+        const refreshed = this.viewRuntime.refresh(this.store.snapshot())
+        this.finishViewRefresh('source', refreshed)
+      }
 
       if (
         geometryBefore !== null &&
@@ -1054,6 +1109,43 @@ export class GraphEngine<
     result: GraphViewRefreshResult<NodeData, EdgeData>
   ): void {
     if (result.ok) {
+      const previous = this.syntheticInteractionMembership
+      const next = new Map(
+        [
+          ...result.snapshot.provenance.nodes,
+          ...result.snapshot.provenance.edges
+        ]
+          .filter((p) => p.kind !== 'source')
+          .map((p) => [p.visibleKey, JSON.stringify(p)])
+      )
+      const keep = (id: GraphId | null): boolean =>
+        id === null ||
+        !previous.has(String(id)) ||
+        previous.get(String(id)) === next.get(String(id))
+      this.syntheticInteractionMembership = next
+      if ([...previous].some(([key, value]) => next.get(key) !== value))
+        this.interaction = mergeInteractionRenderState({
+          ...this.interaction,
+          selectedNodeIds: this.interaction.selectedNodeIds.filter(keep),
+          selectedEdgeIds: this.interaction.selectedEdgeIds.filter(keep),
+          highlightedNodeIds: this.interaction.highlightedNodeIds.filter(keep),
+          highlightedEdgeIds: this.interaction.highlightedEdgeIds.filter(keep),
+          focusedNodeId: keep(this.interaction.focusedNodeId)
+            ? this.interaction.focusedNodeId
+            : null,
+          focusedEdgeId: keep(this.interaction.focusedEdgeId)
+            ? this.interaction.focusedEdgeId
+            : null,
+          hoveredNodeId: keep(this.interaction.hoveredNodeId)
+            ? this.interaction.hoveredNodeId
+            : null,
+          hoveredEdgeId: keep(this.interaction.hoveredEdgeId)
+            ? this.interaction.hoveredEdgeId
+            : null,
+          draggingNodeId: keep(this.interaction.draggingNodeId)
+            ? this.interaction.draggingNodeId
+            : null
+        })
       if (reason !== 'source' || result.snapshot.view !== undefined) {
         this.emitLifecycle({
           type: 'view:changed',

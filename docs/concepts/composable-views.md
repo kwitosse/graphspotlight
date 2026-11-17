@@ -61,11 +61,12 @@ them visible.
 
 ## Current Boundary
 
-This first slice supports node and edge filters only. Grouping, collapse and
-expand, synthetic nodes and edges, many-source provenance, and synthetic
-position storage remain separate runtime work. The existing clustering and
-collapse helpers still produce app-owned `RawGraph` values rather than joining
-this filter pipeline.
+Source-only node and edge filters can now precede one [nested group
+forest](nested-groups.md). Grouping adds collapse/expand, synthetic nodes and
+edges, many-source provenance and view-owned synthetic positions. Existing
+standalone clustering/collapse helpers remain compatible app-owned utilities.
+Filters after grouping, arbitrary transform callbacks and asynchronous
+transforms are outside this contract.
 
 See `examples/vanilla/composable-filters/` for a Canvas example that sends a
 filtered snapshot through the browser Worker layout, changes the rendered view,

@@ -1,4 +1,8 @@
-import { createGraphEngine, type GraphViewFilter } from '@graphora/engine'
+import {
+  createGraphEngine,
+  createGroupBackgroundLayer,
+  type GraphViewFilter
+} from '@graphora/engine'
 import { createBrowserWorkerForceLayout } from '@graphora/layouts'
 import {
   CanvasGraphRenderer,
@@ -140,6 +144,40 @@ async function main(): Promise<void> {
   })
 
   engine.mount(container)
+  const groups = [
+    { id: 'organization', label: 'Organization' },
+    { id: 'platform', label: 'Platform', parentId: 'organization' },
+    {
+      id: 'frontend',
+      label: 'Frontend',
+      parentId: 'platform',
+      nodeIds: ['web', 'docs']
+    }
+  ]
+  engine.setViewGroups({ groups })
+  renderer.addLayer(
+    createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
+  )
+  const groupControls = document.createElement('div')
+  for (const [title, collapsedGroupIds] of [
+    ['Collapse frontend', ['frontend']],
+    ['Collapse organization', ['organization']],
+    ['Expand groups', []]
+  ] as const) {
+    const button = document.createElement('button')
+    button.textContent = title
+    button.addEventListener('click', () => {
+      const result = engine.setViewGroups({ groups, collapsedGroupIds })
+      if (!result.ok) {
+        status.value = String(result.error)
+        return
+      }
+      engine.render()
+      updateEvidence(title)
+    })
+    groupControls.append(button)
+  }
+  container.before(groupControls)
   await engine.runLayout({ fitToView: { padding: 72 } })
   engine.render()
   updateEvidence('All active')
@@ -161,6 +199,8 @@ async function main(): Promise<void> {
       return
     }
     const sourceIds = picked.provenance.sourceNodeKeys.join(', ')
+    engine.setInteractionState({ selectedNodeIds: [picked.nodeId] })
+    engine.render()
     status.value = `Picked ${String(picked.nodeId)} from source ${sourceIds}`
     container.dataset.pickedNode = String(picked.nodeId)
     container.dataset.pickedSourceKeys = sourceIds
@@ -203,6 +243,16 @@ async function main(): Promise<void> {
       .join(',')
     container.dataset.sourceVersion = String(source.version)
     container.dataset.viewVersion = String(view.view?.version ?? 0)
+    const group = view.nodes.find((node) =>
+      view.provenance.nodes.some(
+        (p) => p.kind === 'group' && p.visibleKey === node.key
+      )
+    )
+    if (group?.position) {
+      const point = worldToScreen(engine.getViewport(), group.position)
+      container.dataset.groupX = String(point.x)
+      container.dataset.groupY = String(point.y)
+    }
     const web = view.nodes.find((node) => node.id === 'web')
     if (web?.position !== null && web?.position !== undefined) {
       const point = worldToScreen(engine.getViewport(), web.position)
