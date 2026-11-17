@@ -329,3 +329,18 @@ selection toggling, fit focused/selected items, and independent focus clearing.
 They remap node-navigation defaults to item-navigation commands. Edge fitting uses
 positioned endpoints. Canvas remains a visual surface; applications own semantic
 companion UI and screen-reader validation.
+
+## Reusable search and semantic companion
+
+`searchGraph(snapshot, query, options)` searches source IDs, labels and edge
+endpoints with optional domain text/predicate callbacks. `createGraphExploration`
+coordinates search, hidden-match explanations and independent logical
+focus/selection over a structural engine host. Wire source/view/interaction
+notifications to its `refresh` callback, or call it explicitly after changes.
+
+`attachGraphCompanion(container, controller)` optionally renders native node and
+edge lists, labeled search, focus buttons, selection checkboxes and a polite
+status region. Dispose the companion before destroying the controller. Importing
+either API installs no listeners. See the
+[guide](../../docs/concepts/reusable-exploration.md) and
+[runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).

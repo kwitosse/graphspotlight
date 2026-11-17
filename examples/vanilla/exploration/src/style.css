@@ -1,0 +1,89 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #172033;
+  background: #f8fafc;
+  font-family: system-ui, sans-serif;
+}
+h1 {
+  font-size: 22px;
+}
+h1,
+main > p,
+nav {
+  margin: 16px;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button {
+  padding: 8px 12px;
+  border: 1px solid #bcc8d6;
+  border-radius: 6px;
+  background: white;
+  color: #172033;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+#graph {
+  height: 560px;
+  min-width: 0;
+}
+#companion {
+  padding: 16px;
+  background: white;
+  border-left: 1px solid #d7dee8;
+}
+.graphora-companion > label {
+  display: grid;
+  gap: 8px;
+}
+.graphora-companion input[type='search'] {
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+}
+.graphora-companion h2 {
+  font-size: 16px;
+}
+.graphora-companion ul {
+  list-style: none;
+  padding: 0;
+}
+.graphora-companion li {
+  padding: 8px 0;
+  border-bottom: 1px solid #d7dee8;
+}
+.graphora-companion li[data-focused='true'] {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.graphora-companion li label {
+  margin-left: 8px;
+}
+.graphora-companion li span {
+  display: block;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}

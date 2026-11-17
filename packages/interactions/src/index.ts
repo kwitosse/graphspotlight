@@ -1796,3 +1796,16 @@ export type {
   KeyboardShortcut,
   KeyboardMatchOptions
 } from './keyboard.js'
+
+export { searchGraph, createGraphExploration } from './exploration.js'
+export type {
+  ExplorationTarget,
+  GraphSearchOptions,
+  GraphSearchResult,
+  ExplorationHost,
+  ExplorationItem,
+  ExplorationState,
+  GraphExplorationOptions,
+  GraphExploration
+} from './exploration.js'
+export { attachGraphCompanion } from './companion.js'

@@ -16,6 +16,8 @@ Start here when learning how the current Graphora packages fit together.
 - `accessibility-and-input.md`: Canvas accessibility limits, app-owned
   companion UI, keyboard/focus boundaries, touch notes, and interaction quality
   bar.
+- [Reusable exploration](reusable-exploration.md): source-aware search, domain
+  filters, synchronized semantic node/edge lists and polite status announcements.
 - `styling.md`: theme defaults, explicit item style overrides, interaction
   overlays, and current styling limits.
 - [Style scales and legends](style-scales.md): numeric, logarithmic, color,

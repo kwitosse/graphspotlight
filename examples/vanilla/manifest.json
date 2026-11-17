@@ -1,6 +1,24 @@
 {
   "examples": [
     {
+      "id": "vanilla-exploration",
+      "title": "Accessible Exploration",
+      "section": "vanilla",
+      "description": "Search source nodes and edges, explain hidden matches, and synchronize focus and selection with a semantic companion list.",
+      "features": [
+        "canvas-renderer",
+        "selection",
+        "interaction-state",
+        "composable-filters"
+      ],
+      "path": "examples/vanilla/exploration",
+      "sourcePath": "examples/vanilla/exploration/src/main.ts",
+      "previewPath": "../vanilla/exploration/index.html",
+      "buildScript": "examples:build:exploration",
+      "qa": { "canvas": true, "interaction": true },
+      "guidePath": "/docs/concepts/reusable-exploration.html"
+    },
+    {
       "id": "vanilla-basic",
       "title": "Basic Vanilla Graph",
       "section": "vanilla",

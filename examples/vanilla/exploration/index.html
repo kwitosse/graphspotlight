@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Accessible Exploration</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Explore the same graph through Canvas and semantic lists</h1>
+      <p>
+        Search includes hidden source items. Focusing and selecting are separate
+        actions.
+      </p>
+      <nav aria-label="Graph controls">
+        <button id="filter" type="button" aria-pressed="false">
+          Hide backend
+        </button>
+        <button id="remove" type="button">Remove API</button>
+        <button id="remount" type="button">Remount companion</button>
+        <button id="reorder" type="button">Reverse item order</button>
+      </nav>
+      <div class="workspace">
+        <div id="graph" aria-label="Service dependency graph"></div>
+        <aside id="companion" aria-label="Graph exploration companion"></aside>
+      </div>
+    </main>
+  </body>
+</html>

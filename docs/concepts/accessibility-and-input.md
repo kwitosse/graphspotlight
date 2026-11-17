@@ -7,6 +7,11 @@ the Canvas can solve alone.
 
 ## Current Responsibilities
 
+The [reusable exploration helpers](reusable-exploration.md) provide source-aware
+search and an optional semantic companion list with independent focus/selection,
+hidden-result explanations and status announcements. Applications still own
+screen-reader validation and their surrounding product UI.
+
 Graphora currently provides:
 
 - renderer picking for graph targets
