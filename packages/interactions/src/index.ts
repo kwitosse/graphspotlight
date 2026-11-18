@@ -1869,3 +1869,4 @@ export type {
 export { attachGraphCompanion } from './companion.js'
 export { attachGraphAnnotationEditor } from './annotation-editor.js'
 export type { GraphAnnotationEditorOptions } from './annotation-editor.js'
+export { sameLabelHit } from './label-hit.js'
