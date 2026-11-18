@@ -1836,6 +1836,52 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().reason).toBe('world-copies')
     f.close()
   })
+  it.each(['single', 'nearest'] as const)(
+    'roundtrips canonical Geo/topology state and rejects foreign whole-world movement under %s policy',
+    (worldPolicy) => {
+      const f = fixture({ worldPolicy }),
+        bridge = f.geo.attachSavedMode(savedModeOptions())
+      f.map.center = { lng: worldPolicy === 'nearest' ? 541 : 179, lat: 0 }
+      f.map.emit('move')
+      f.map.emit('render')
+      const source = JSON.stringify(f.engine.snapshot()),
+        viewport = f.engine.getViewport()
+      const saved = captureSavedView(f.engine, {
+        presentationCodec: bridge.codec
+      })
+      const guard = bridge.captureWorkGuard()
+      bridge.setMode('topology')
+      f.timer.flush()
+      expect(guard.isCurrent()).toBe(false)
+      expect(bridge.getMode()).toBe('topology')
+      restoreSavedView(f.engine, saved, { presentationCodec: bridge.codec })
+      f.timer.flush()
+      expect(bridge.getMode()).toBe('geo')
+      expect(f.map.center.lng).toBe(worldPolicy === 'nearest' ? -179 : 179)
+      expect(f.engine.getViewport()).toEqual(viewport)
+      expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+      f.map.jumpHook = () => {
+        f.map.jumpHook = null
+        f.map.center = { ...f.map.center, lng: f.map.center.lng + 360 }
+        f.map.emit('move')
+      }
+      expect(() =>
+        restoreSavedView(f.engine, saved, { presentationCodec: bridge.codec })
+      ).toThrow(SavedViewRestoreError)
+      expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+      f.close()
+    }
+  )
+  it('does not reject a local high-zoom view because the unused world seam is far offscreen', () => {
+    const f = fixture()
+    const project = f.map.project.bind(f.map)
+    f.map.project = (p) =>
+      Math.abs(p.lng) === 180 ? { x: p.lng * 10000000, y: 300 } : project(p)
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
   it('maps cut hits back to the original edge and rejects reentrant invalidation', () => {
     const f = fixture()
     f.engine.loadGraph({

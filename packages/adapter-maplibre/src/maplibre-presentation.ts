@@ -171,7 +171,7 @@ export function createGeoPresentation<N, E>(
   guard()
   const east = map.project({ lng: center + 180, lat: 0 })
   guard()
-  if (![west.x, east.x].every((x) => Number.isFinite(x) && Math.abs(x) <= 1e9))
+  if (![west.x, east.x].every(Number.isFinite))
     throw new GeoAdapterError('unsupported', 'projection-range')
   let cutSequence = 0
   const cutKey = () => {
