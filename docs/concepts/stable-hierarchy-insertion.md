@@ -34,6 +34,16 @@ history. Removed/recreated nodes or changed visible-view identity require a fres
 baseline. Added nodes need no baseline record. Graph versions may advance as
 nodes are inserted; node IDs/active keys and view identity must still match.
 
+A visible-view membership version change rejects the baseline, even if some old
+nodes remain visible. This first profile primarily supports source-snapshot
+insertion without a changing visible-view stamp. It does not automatically
+transfer old order through filtered/grouped view membership changes.
+
+Matching ID/key pairs do not identify a node incarnation: removing and readding
+the same public ID can reuse its active key and cannot be detected here. Callers
+**must recapture** after removal/recreation; the baseline identity check is not
+an automatic lifecycle fence.
+
 `prefer` retains prior ranks where feasible. Added dependency stages raise only
 required descendants. An explicit downstream stage may force upstream preferred
 ranks lower. `exact` fixes every old ordinal rank and rejects an insertion that
