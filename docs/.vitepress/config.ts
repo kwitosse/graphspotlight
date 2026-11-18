@@ -132,6 +132,7 @@ export default defineConfig({
             text: 'Stable hierarchy insertion',
             link: '/concepts/stable-hierarchy-insertion.html'
           },
+          { text: 'Preview an arrangement', link: '/layout-preview.html' },
           {
             text: 'Atomic layout pipeline',
             link: '/concepts/layout-pipeline.html'

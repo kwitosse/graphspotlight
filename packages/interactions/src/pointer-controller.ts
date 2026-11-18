@@ -1125,6 +1125,7 @@ export function createGraphInputController<N, E>(
       if (longPressed) return true
       if (input.pointerType === 'touch' && !moved) return true
       if (drag.draggingNodeId !== null && p.drag) {
+        if (!moved && !suppressClick) return true
         const previous = drag.currentNodePosition
         if (group) {
           const captured = group
