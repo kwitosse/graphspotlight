@@ -19,7 +19,12 @@ builds current node-body geometry after admission; geometry-aware layouts return
 that context's provenance. Set `fitToView:false` to preserve the current camera.
 Cancellation after atomic position publication cannot roll it back; callback
 supersession prevents old remaining geometry/artifact work. No automatic update
-policy is installed by these APIs; the LAY-01 controller remains a separate slice.
+policy is installed by these APIs. `createLayoutUpdateController(engine)` is a
+separate explicit owner, defaulting to manual mode. Its new-nodes/local policies
+coalesce bounded additions through scoped jobs; `place` joins the existing
+neighbor-loader placement phase. Pins, offered positions and current camera win.
+`disable`/`dispose` cancel owned work; applications disable before visual unmount.
+The controller kernel has unit coverage; integrated workflow evidence follows.
 
 `getDiagnostics()` reads frozen scalar state without renderer work.
 `createGraphDiagnostics(engine)` is a default-disabled, bounded lifecycle recorder;

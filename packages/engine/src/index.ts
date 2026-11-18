@@ -47,6 +47,18 @@ export type {
   GraphNodeDragGroupMove,
   GraphNodeDragGroupMember
 } from '@graphora/renderer'
+export { createLayoutUpdateController } from './layout-updates.js'
+export type {
+  LayoutUpdateMode,
+  LayoutUpdateLimits,
+  LayoutUpdatePolicy,
+  LayoutUpdateOptions,
+  LayoutUpdateRequest,
+  LayoutUpdateStatus,
+  LayoutUpdateState,
+  LayoutUpdateJob,
+  LayoutUpdateController
+} from './layout-updates.js'
 import {
   createSimulationController,
   type SimulationController,
