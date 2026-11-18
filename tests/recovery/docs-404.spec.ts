@@ -42,7 +42,7 @@ for (const missing of [
     await expect(page).toHaveURL(/releases.html#compatibility-expectations$/)
     await expect(
       page.getByRole('heading', {
-        name: 'Compatibility expectations',
+        name: 'Compatibility expectations Permalink to "Compatibility expectations"',
         exact: true
       })
     ).toBeVisible()

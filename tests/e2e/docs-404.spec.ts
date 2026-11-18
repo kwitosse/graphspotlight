@@ -23,7 +23,7 @@ test('Docs 404 offers task search, current API and preview help', async ({
   )
   await expect(
     page.getByRole('heading', {
-      name: 'Compatibility expectations',
+      name: 'Compatibility expectations Permalink to "Compatibility expectations"',
       exact: true
     })
   ).toBeVisible()
