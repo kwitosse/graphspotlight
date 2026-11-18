@@ -8,7 +8,8 @@ import {
 } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
+import { log } from 'node:console'
 import path from 'node:path'
 import process from 'node:process'
 import { withPackedConsumer } from './packed-consumer.mjs'
@@ -53,7 +54,7 @@ await withPackedConsumer(
       run(process.execPath, ['build/pipeline.js'], consumer)
     )
     const probe =
-      "import {realpathSync} from 'node:fs'; import {fileURLToPath} from 'node:url'; const names=JSON.parse(process.argv[1]); for(const name of names){const p=realpathSync(fileURLToPath(import.meta.resolve(name)));if(!p.startsWith(process.cwd()+'/node_modules/')||p.includes('/packages/'))throw new Error(p);await import(name)} console.log(JSON.stringify(names))"
+      "import {realpathSync} from 'node:fs'; import {fileURLToPath} from 'node:url'; const names=JSON.parse(process.argv[1]); for(const name of names){const p=realpathSync(fileURLToPath(import.meta.resolve(name)));if(!p.startsWith(process.cwd()+'/node_modules/')||p.includes('/packages/'))throw new Error(p);await import(name)} log(JSON.stringify(names))"
     const imports = JSON.parse(
       run(
         process.execPath,
@@ -67,7 +68,7 @@ await withPackedConsumer(
       )
     )
     assert.equal(imports.length, packages.length)
-    assert.equal((await realpath(consumer)).includes('/tmp/'), true)
+    assert.equal((await realpath(consumer)).startsWith(root), false)
     const report = {
       revision: execFileSync('git', ['rev-parse', 'HEAD'], {
         cwd: root,
@@ -86,7 +87,7 @@ await withPackedConsumer(
       path.join(root, 'docs/evidence/layout-pipeline-consumer-2026-11-18.json'),
       JSON.stringify(report, null, 2) + '\n'
     )
-    console.log(
+    log(
       JSON.stringify({
         revision: report.revision,
         imports: imports.length,

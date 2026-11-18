@@ -26,7 +26,7 @@ function host() {
     ...geometry,
     labels: [
       {
-        id: 'ab-label',
+        id: 'edge:ab:label',
         ownerType: 'edge',
         ownerId: 'ab',
         ownerKey: 'ab',
@@ -59,7 +59,7 @@ const labels: GraphLayout = {
         mode: 'replace',
         items: [
           {
-            id: 'ab-label',
+            id: 'edge:ab:label',
             ownerType: 'edge',
             ownerId: 'ab',
             ownerKey: 'ab',
