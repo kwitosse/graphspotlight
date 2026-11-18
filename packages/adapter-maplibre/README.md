@@ -47,8 +47,8 @@ errors become fixed diagnostic reasons without retaining private error objects.
 list. `eligibleEdgeKeys` contains original edges with two valid anchors, including
 self-loops and parallel IDs. Nothing is removed from the source, topology
 positions or selection. The result contains frozen detached scalars and retains
-no source snapshot, opaque data or binding function. Geographic routes, dateline,
-world copies and synthetic group anchors require their separate contracts.
+no source snapshot, opaque data or binding function. Geographic routes and synthetic group anchors require separate contracts;
+the scoped presentation below defines dateline and world policies.
 
 Diagnostic samples alone may truncate explicitly; totals and node outcomes remain
 complete. Work limits reject the whole result. Defaults/hard ceilings: 20k/100k
@@ -78,10 +78,32 @@ geo.dispose()
 ```
 
 The map must be exactly 6.19.0, north-up Mercator, pitch/bearing/roll 0, without
-terrain/world copies. Unsupported capabilities hide the owned overlay and
+terrain. Default `worldPolicy:'single'` requires world copies disabled. Unsupported capabilities hide the owned overlay and
 invalidate picks without rewriting the host state. The source and its topology
 camera stay canonical; only real host resizing updates ordinary engine viewport
 dimensions. Projected body/marker/label sizes are CSS pixels, with shared DPR.
+
+GEO-07 relationships use straight projected Mercator geometry, with an eastward
+180° direction tie and deterministic seam cuts. These are schematic business
+relationships, not roads or geodesics. Both rendered cut pieces recover the
+original edge ID/key when picked; self-loops and coincident relationships use
+schematic loops. Parallel paths can overlap: expose each original ID in an
+app-owned source list, as the relationships fixture does for three coincident
+nodes. No presentation offset changes anchors or source positions.
+
+For compact dateline fit, explicitly create the adapter with
+`worldPolicy:'nearest'` and the app-owned MapLibre map with
+`renderWorldCopies:true`. The adapter never changes the host setting. It
+projects anchors into the world nearest the camera, so bounds
+`{west:179,east:-179,south:-1,north:2}` fit around180 with a short179→181 line.
+Default single-world mode rejects those crossing bounds without moving the
+camera. Presentation edge limits count emitted segments; identity limits also
+count generated segment/cut keys. A crossing edge consumes two segment slots. Both modes reject spans>=180; a whole-world fit is not inferred.
+Nearest mode permits normal panning across180, bounded to absolute camera
+longitude1e6. `unprojectGeo` returns canonical longitude, while picked source
+anchors/endpoints preserve original coordinates. Saved-mode v1 captures a
+canonical equivalent camera; native event/work guards still detect actual
+whole-world movements. Restoring may choose the canonical equivalent world.
 
 The root declaration/runtime graph stays provider-free. Public root consumers
 are checked with NodeNext, ES2022 plus Node types, skipLibCheck false and no
@@ -110,8 +132,8 @@ required; recovery does not assume a new style.load for an intact style.
 Cleanup removes owned listeners/DOM/observers and never calls map.remove.
 
 Disabled mode paints current topology; no historical source rollback. Existing
-topology routes/curves/layout label centers suspend Geo. Synthetic items and
-dateline/coincident relationship shapes are explicitly omitted, with evidence;
+topology routes/curves/layout label centers suspend Geo. Synthetic items are
+explicitly omitted with reasons;
 no arbitrary group anchor is inferred. Layers must be explicitly authorized for
 presentation CSS coordinates through geoLayerIds. Missing optional renderer
 capabilities remain missing, and dynamic functions preserve their real receivers.
@@ -124,7 +146,6 @@ at `/controller.html`. Build the library, then use that workspace's
 `pnpm typecheck` and `pnpm test:controller`. After building the package,
 `pnpm --filter @graphora/adapter-maplibre check:consumer` verifies the isolated
 root/provider ownership claims. The saved-mode slice below is implemented;
-dateline/location semantics,
 providers/CSP, complete product-level Vanilla/React integration,
 performance/native retention/devices and composite export remain separate Geo cards.
 
@@ -202,5 +223,5 @@ Store writes remain authoritative. Guards retain scalar/weak identity tokens,
 not graph/view snapshots, and remain safely false after bridge disposal.
 Optional `motion:true` uses existing Engine motion ownership during native map
 movement. Dispose releases only owned resources and never removes the Map.
-Synthetic/group omissions, world-layer admission, dateline and active-Geo export
+Synthetic/group omissions, world-layer admission and active-Geo export
 restrictions remain unchanged; no group centroid or composite export is added.

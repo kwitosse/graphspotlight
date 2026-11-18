@@ -289,7 +289,10 @@ class ReceiverRenderer implements GraphRenderer<Data> {
     this.assert()
     this.invalidator = callback
   }
-  pick(point: ScreenPoint, snapshot?: RenderSnapshot<Data>) {
+  pick(
+    point: ScreenPoint,
+    snapshot?: RenderSnapshot<Data>
+  ): ReturnType<GraphRenderer<Data>['pick']> {
     this.assert()
     const node = snapshot?.nodes.find(
       (n) =>
@@ -402,6 +405,7 @@ const savedModeOptions = () => ({
 function fixture(
   options: {
     mount?: boolean
+    worldPolicy?: 'single' | 'nearest'
     attach?: boolean
     loaded?: boolean
     renderer?: ReceiverRenderer
@@ -421,6 +425,7 @@ function fixture(
     read = vi.fn(options.read ?? ((node) => node.data)),
     geo = createMapLibreAdapter<Data, unknown, ReceiverRenderer>({
       binding: { id: 'locations', read },
+      worldPolicy: options.worldPolicy,
       presentationLimits: options.presentationLimits,
       createRenderer: () => target
     }),
@@ -432,6 +437,7 @@ function fixture(
       renderScheduler: timer.scheduler,
       viewport: createViewport({ center: { x: 12, y: 34 }, zoom: 2 })
     })
+  map.copies = options.worldPolicy === 'nearest'
   map.loaded = options.loaded ?? true
   const handle = options.attach === false ? null : geo.attach(engine, map)
   if (options.mount !== false) {
@@ -1769,7 +1775,7 @@ describe('scoped MapLibre facade', () => {
     })
     f.close()
   })
-  it('omits dateline, self/coincident relationship shapes explicitly while keeping original nodes and source records', () => {
+  it('segments dateline and retains self/coincident relationships without source writes', () => {
     const f = fixture()
     f.engine.loadGraph({
       nodes: [
@@ -1789,10 +1795,186 @@ describe('scoped MapLibre facade', () => {
         .getState()
         .omissions.filter((o) => o.ownerType === 'edge')
         .map((o) => o.reason)
-    ).toEqual(['dateline', 'relationship-shape', 'relationship-shape'])
+    ).toEqual([])
     expect(f.target.snapshots.at(-1)!.nodes).toHaveLength(3)
-    expect(f.target.snapshots.at(-1)!.edges).toHaveLength(0)
+    expect(f.target.snapshots.at(-1)!.edges).toHaveLength(4)
+    const segments = f.target.snapshots
+      .at(-1)!
+      .edges.filter((e) => e.id === 'date')
+    expect(segments).toHaveLength(2)
+    expect(
+      segments.every((e) => Math.abs(e.sourcePoint.x - e.targetPoint.x) < 20)
+    ).toBe(true)
+    expect(new Set(segments.map((e) => e.key)).size).toBe(2)
     expect(f.engine.snapshot().edges).toHaveLength(3)
+    f.close()
+  })
+  it('opts into nearest world explicitly and keeps pan181, projection and saved capture canonical', () => {
+    const f = fixture({ worldPolicy: 'nearest' })
+    const bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.center = { lng: 181, lat: 0 }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.geo.projectGeo({ longitude: -179, latitude: 0 })).toEqual({
+      x: 400,
+      y: 300
+    })
+    expect(f.geo.unprojectGeo({ x: 400, y: 300 })).toEqual({
+      longitude: -179,
+      latitude: 0
+    })
+    expect(
+      (bridge.codec.capture() as { camera: { center: { longitude: number } } })
+        .camera.center.longitude
+    ).toBe(-179)
+    f.geo.fitGeoBounds({ west: 179, east: -179, south: -1, north: 1 })
+    expect(f.map.calls.fit).toBe(1)
+    f.map.copies = false
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().reason).toBe('world-copies')
+    f.close()
+  })
+  it.each(['single', 'nearest'] as const)(
+    'roundtrips canonical Geo/topology state and rejects foreign whole-world movement under %s policy',
+    (worldPolicy) => {
+      const f = fixture({ worldPolicy }),
+        bridge = f.geo.attachSavedMode(savedModeOptions())
+      f.map.center = { lng: worldPolicy === 'nearest' ? 541 : 179, lat: 0 }
+      f.map.emit('move')
+      f.map.emit('render')
+      const source = JSON.stringify(f.engine.snapshot()),
+        viewport = f.engine.getViewport()
+      const saved = captureSavedView(f.engine, {
+        presentationCodec: bridge.codec
+      })
+      const guard = bridge.captureWorkGuard()
+      bridge.setMode('topology')
+      f.timer.flush()
+      expect(guard.isCurrent()).toBe(false)
+      expect(bridge.getMode()).toBe('topology')
+      restoreSavedView(f.engine, saved, { presentationCodec: bridge.codec })
+      f.timer.flush()
+      expect(bridge.getMode()).toBe('geo')
+      expect(f.map.center.lng).toBe(worldPolicy === 'nearest' ? -179 : 179)
+      expect(f.engine.getViewport()).toEqual(viewport)
+      expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+      f.map.jumpHook = () => {
+        f.map.jumpHook = null
+        f.map.center = { ...f.map.center, lng: f.map.center.lng + 360 }
+        f.map.emit('move')
+      }
+      expect(() =>
+        restoreSavedView(f.engine, saved, { presentationCodec: bridge.codec })
+      ).toThrow(SavedViewRestoreError)
+      expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+      f.close()
+    }
+  )
+  it('does not reject a local high-zoom view because the unused world seam is far offscreen', () => {
+    const f = fixture()
+    const project = f.map.project.bind(f.map)
+    f.map.project = (p) =>
+      Math.abs(p.lng) === 180 ? { x: p.lng * 10000000, y: 300 } : project(p)
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it.each([-180, 180])(
+    'preserves native signed seam camera%s while storing canonical DTO',
+    (longitude) => {
+      const f = fixture({ worldPolicy: 'nearest' }),
+        options = savedModeOptions()
+      options.initialCamera.center.longitude = longitude
+      const bridge = f.geo.attachSavedMode(options)
+      expect(() => bridge.resetGeo()).not.toThrow()
+      f.timer.flush()
+      expect(f.map.center.lng).toBe(longitude)
+      expect(
+        (
+          bridge.codec.capture() as {
+            camera: { center: { longitude: number } }
+          }
+        ).camera.center.longitude
+      ).toBe(-180)
+      f.map.jumpHook = () => {
+        f.map.jumpHook = null
+        f.map.center = { ...f.map.center, lng: f.map.center.lng + 360 }
+      }
+      expect(() => bridge.resetGeo()).toThrow()
+      f.close()
+    }
+  )
+  it('applies the existing edge and retained-identity budgets to generated segments', () => {
+    const f = fixture({ presentationLimits: { maxEdges: 1 } })
+    f.engine.loadGraph({
+      nodes: [
+        { id: 'east', data: { longitude: 179, latitude: 0 } },
+        { id: 'west', data: { longitude: -179, latitude: 0 } }
+      ],
+      edges: [{ id: 'date', source: 'east', target: 'west' }]
+    })
+    f.timer.flush()
+    expect(f.geo.getState().reason).toBe('presentation-budget')
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+    f.close()
+    const g = fixture({ presentationLimits: { maxIdentityUnits: 20 } })
+    g.timer.flush()
+    expect(g.geo.getState().reason).toBe('presentation-identity-budget')
+    g.close()
+  })
+  it('maps cut hits back to the original edge and rejects reentrant invalidation', () => {
+    const f = fixture()
+    f.engine.loadGraph({
+      nodes: [
+        { id: 'east', data: { longitude: 179, latitude: 0 } },
+        { id: 'west', data: { longitude: -179, latitude: 0 } }
+      ],
+      edges: [{ id: 'date', source: 'east', target: 'west' }]
+    })
+    f.timer.flush()
+    f.target.pick = ((point: ScreenPoint, snapshot: RenderSnapshot<Data>) => ({
+      type: 'edge',
+      edgeId: 'date',
+      edge: snapshot.edges[0],
+      screenPoint: point,
+      worldPoint: point
+    })) as typeof f.target.pick
+    const picked = f.geo.pickGeo({ x: 400, y: 300 })
+    expect(picked?.hit.type).toBe('edge')
+    if (picked?.hit.type === 'edge') {
+      expect(picked.hit.edge.key).toBe('date')
+      expect(picked.hit.edge.sourceKey).toBe('east')
+      expect(picked.hit.edge.targetKey).toBe('west')
+    }
+    expect(picked?.endpoints).toEqual([
+      { longitude: 179, latitude: 0 },
+      { longitude: -179, latitude: 0 }
+    ])
+    const pick = f.target.pick.bind(f.target)
+    f.target.pick = ((point: ScreenPoint, snapshot: RenderSnapshot<Data>) => {
+      const hit = pick(point, snapshot)
+      f.map.emit('move')
+      return hit
+    }) as typeof f.target.pick
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+    f.close()
+  })
+  it('invalidates nearest saved-work on a whole-world pan and rejects precision overflow', () => {
+    const f = fixture({ worldPolicy: 'nearest' }),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const guard = bridge.captureWorkGuard()
+    f.map.center = { lng: 360, lat: 0 }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(guard.isCurrent()).toBe(false)
+    expect(f.geo.getState().status).toBe('ready')
+    f.map.center = { lng: 1000001, lat: 0 }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().reason).toBe('wrapped-camera')
     f.close()
   })
   it('retains offscreen endpoints for relationship segments crossing the viewport', () => {

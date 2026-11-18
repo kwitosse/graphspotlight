@@ -5,6 +5,7 @@ import {
   type SavedViewJson,
   type SavedViewPresentationCodec
 } from '@graphora/engine'
+import { canonicalLongitude } from './relationships.js'
 import { GeoScope } from './maplibre-scope.js'
 import { hostCapability, surface } from './maplibre-presentation.js'
 import { ownRecord } from './maplibre-validation.js'
@@ -37,6 +38,7 @@ export interface GeoModeStamp {
 }
 /** Adapter-internal capability: it cannot attach a different Engine/Map pair. */
 export interface GeoModeOwner {
+  readonly worldPolicy: 'single' | 'nearest'
   owns(): boolean
   stamp(): GeoModeStamp
   bindingId(): string | null
@@ -54,6 +56,7 @@ export function attachGeoSavedMode<N, E>(
   configuration: GeoSavedModeOptions,
   onDispose: () => void
 ): GeoSavedModeHandle<N, E> {
+  const worldPolicy = hooks.worldPolicy
   const options = ownRecord(configuration, [
     'sourceScopeId',
     'providerId',
@@ -161,21 +164,30 @@ export function attachGeoSavedMode<N, E>(
       sourceVersion: requireOwner().owner.store.getVersion(),
       ready: requireOwner().parent.state().status === 'ready'
     })
-  const readCamera = () => {
+  const readCamera = (native = false) => {
     const { host: h } = requireOwner()
     const center = h.getCenter(),
       padding = h.getPadding()
-    return parseGeoSavedCamera({
-      center: { longitude: center.lng, latitude: center.lat },
+    const parsed = parseGeoSavedCamera({
+      center: {
+        longitude:
+          worldPolicy === 'nearest'
+            ? canonicalLongitude(center.lng)
+            : center.lng,
+        latitude: center.lat
+      },
       zoom: h.getZoom(),
       padding
     })
+    return native && worldPolicy === 'nearest'
+      ? { ...parsed, center: { ...parsed.center, longitude: center.lng } }
+      : parsed
   }
   const admit = (camera: GeoSavedCamera) => {
     const { host: h, parent: p, owner: e } = requireOwner()
     if (!e.getDiagnostics().runtime.mounted)
       throw new GeoAdapterError('state', 'saved-mode-engine-unmounted')
-    const unsupported = hostCapability(h)
+    const unsupported = hostCapability(h, worldPolicy)
     if (p.stamp().contextLost)
       throw new GeoAdapterError('unsupported', 'context-lost')
     if (unsupported || h.isStyleLoaded() !== true)
@@ -326,14 +338,14 @@ export function attachGeoSavedMode<N, E>(
     admit(camera)
     baseGuard(c)
     const { host: h } = requireOwner()
-    const before = readCamera()
+    const before = readCamera(true)
     const stop = h.stop
     baseGuard(c)
     if (typeof stop !== 'function')
       throw new GeoAdapterError('unsupported', 'saved-camera-capability')
     Reflect.apply(stop, h, [])
     baseGuard(c)
-    if (!sameCamera(readCamera(), before))
+    if (!sameCamera(readCamera(true), before))
       throw new GeoAdapterError('stale', 'saved-stop-camera-superseded')
     baseGuard(c)
     c.targetCamera = camera
@@ -352,7 +364,7 @@ export function attachGeoSavedMode<N, E>(
     baseGuard(c)
     if (c.ownMoves !== 1)
       throw new GeoAdapterError('stale', 'saved-native-move-ack-missing')
-    if (!sameCamera(readCamera(), camera))
+    if (!sameCamera(readCamera(true), camera))
       throw new GeoAdapterError('unsupported', 'saved-camera-policy-changed')
     baseGuard(c)
     admit(camera)
@@ -610,7 +622,7 @@ export function attachGeoSavedMode<N, E>(
           }
           const next = parent!.stamp(),
             previous = c.native
-          const actual = readCamera()
+          const actual = readCamera(true)
           if (
             next.activation !== previous.activation ||
             next.binding !== previous.binding ||

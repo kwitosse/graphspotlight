@@ -170,6 +170,7 @@ export interface GeoRendererFactoryContext {
   readonly pixelRatio: () => number
 }
 export interface MapLibreAdapterOptions<N, E, T extends GraphRenderer<N, E>> {
+  readonly worldPolicy?: 'single' | 'nearest'
   readonly binding: GeoAnchorBinding<N>
   readonly anchorLimits?: GeoAnchorLimits
   readonly presentationLimits?: GeoPresentationLimits

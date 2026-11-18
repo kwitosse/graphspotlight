@@ -19,6 +19,7 @@ import {
   GeoAnchorError,
   type GeoAnchorSnapshot
 } from './anchors.js'
+import { canonicalLongitude } from './relationships.js'
 import { GeoScope } from './maplibre-scope.js'
 import { attachGeoInput } from './maplibre-input.js'
 import type { GeoInputHandle } from './maplibre-input-types.js'
@@ -62,6 +63,7 @@ export function createMapLibreAdapter<
 >(configuration: MapLibreAdapterOptions<N, E, T>): MapLibreAdapter<N, E, T> {
   const config = ownRecord(configuration, [
       'binding',
+      'worldPolicy',
       'anchorLimits',
       'presentationLimits',
       'createRenderer',
@@ -78,6 +80,11 @@ export function createMapLibreAdapter<
       >['presentationLimits']
     ),
     geoLayers = layerConfig(config.geoLayerIds as readonly string[] | undefined)
+  const configuredWorldPolicy =
+    config.worldPolicy === undefined ? 'single' : config.worldPolicy
+  if (configuredWorldPolicy !== 'single' && configuredWorldPolicy !== 'nearest')
+    throw new GeoAdapterError('options', 'Invalid geographic world policy.')
+  const worldPolicy: 'single' | 'nearest' = configuredWorldPolicy
   let binding = bindingConfig(
     config.binding as MapLibreAdapterOptions<N, E, T>['binding']
   ) as MapLibreAdapterOptions<N, E, T>['binding'] | null
@@ -363,7 +370,7 @@ export function createMapLibreAdapter<
     guard()
     if (contextLost) return suspended('context-lost')
     if (host.isStyleLoaded() !== true) return suspended('style-not-loaded')
-    const capability = hostCapability(host)
+    const capability = hostCapability(host, worldPolicy)
     if (capability) return suspended(capability)
     if ((cameraDirty || awaitingHostRender) && !fromMap)
       return setState('waiting', 'host-frame')
@@ -389,7 +396,8 @@ export function createMapLibreAdapter<
       host,
       size,
       limits,
-      guard
+      guard,
+      worldPolicy
     )
     const revision = Object.freeze({
       sequence: ++publicationSequence,
@@ -904,7 +912,29 @@ export function createMapLibreAdapter<
           ? Reflect.apply(target.pick, target, [point, snapshot])
           : null
       if (!isPublishedCurrent(snapshot)) return null
-      return Reflect.apply(target.pick, target, [point, published!.snapshot])
+      const publication = published!
+      const hit = Reflect.apply(target.pick, target, [
+        point,
+        publication.snapshot
+      ])
+      if (published !== publication || !isPublishedCurrent(snapshot))
+        return null
+      if (hit?.type !== 'edge') return hit
+      const original = publication.input.edges.find((e) => e.id === hit.edgeId)
+      return original
+        ? {
+            ...hit,
+            edge: {
+              ...hit.edge,
+              key: original.key,
+              sourceKey: original.sourceKey,
+              targetKey: original.targetKey
+            },
+            ...(hit.label
+              ? { label: { ...hit.label, ownerKey: original.key } }
+              : {})
+          }
+        : null
     },
     pickLabel: (point: ScreenPoint, snapshot?: RenderSnapshot<N, E>) => {
       if (!enabled || disposed)
@@ -912,10 +942,27 @@ export function createMapLibreAdapter<
           ? Reflect.apply(target.pickLabel!, target, [point, snapshot])
           : null
       if (!isPublishedCurrent(snapshot)) return null
-      return Reflect.apply(target.pickLabel!, target, [
+      const publication = published!
+      const hit = Reflect.apply(target.pickLabel!, target, [
         point,
-        published!.snapshot
+        publication.snapshot
       ])
+      if (published !== publication || !isPublishedCurrent(snapshot))
+        return null
+      if (hit?.type !== 'edge') return hit
+      const original = publication.input.edges.find((e) => e.id === hit.edgeId)
+      return original
+        ? {
+            ...hit,
+            edge: {
+              ...hit.edge,
+              key: original.key,
+              sourceKey: original.sourceKey,
+              targetKey: original.targetKey
+            },
+            label: { ...hit.label, ownerKey: original.key }
+          }
+        : null
     },
     setInvalidationHandler: (next: (() => void) | null) => {
       invalidator = next
@@ -1068,7 +1115,7 @@ export function createMapLibreAdapter<
         published.stamp === epoch &&
         engine.snapshot().version === published.revision.sourceVersion &&
         engine.viewSnapshot() === published.view &&
-        !hostCapability(map) &&
+        !hostCapability(map, worldPolicy) &&
         !contextLost &&
         map.isStyleLoaded() === true &&
         cameraStamp(map) === published.camera
@@ -1384,6 +1431,7 @@ export function createMapLibreAdapter<
           host,
           {
             owns,
+            worldPolicy,
             stamp: () =>
               Object.freeze({
                 activation,
@@ -1491,7 +1539,13 @@ export function createMapLibreAdapter<
     projectGeo: (point) => {
       const p = coordinate(point),
         { host, stamp } = requireCurrent(),
-        out = host.project({ lng: p.longitude, lat: p.latitude })
+        out = host.project({
+          lng: canonicalLongitude(
+            p.longitude,
+            worldPolicy === 'nearest' ? host.getCenter().lng : 0
+          ),
+          lat: p.latitude
+        })
       if (stamp !== epoch || !isPublishedCurrent())
         throw new GeoAdapterError('stale', 'Projection superseded.')
       if (!Number.isFinite(out.x) || !Number.isFinite(out.y))
@@ -1504,7 +1558,14 @@ export function createMapLibreAdapter<
         out = host.unproject([p.x, p.y])
       if (stamp !== epoch || !isPublishedCurrent())
         throw new GeoAdapterError('stale', 'Projection superseded.')
-      return coordinate({ longitude: out.lng, latitude: out.lat }, false)
+      return coordinate(
+        {
+          longitude:
+            worldPolicy === 'nearest' ? canonicalLongitude(out.lng) : out.lng,
+          latitude: out.lat
+        },
+        false
+      )
     },
     pickGeo: (point) => {
       const p = ensurePoint(point)
@@ -1547,10 +1608,14 @@ export function createMapLibreAdapter<
         beforeCamera = cameraStamp(host),
         beforeStyle = styleRevision,
         beforeContext = contextRevision
+      const east =
+        worldPolicy === 'nearest' && a.longitude > b.longitude
+          ? b.longitude + 360
+          : b.longitude
       if (
-        a.longitude > b.longitude ||
+        a.longitude > east ||
         a.latitude > b.latitude ||
-        b.longitude - a.longitude >= 180
+        east - a.longitude >= 180
       )
         throw new GeoAdapterError('unsupported', 'dateline-or-reversed-bounds')
       beginCameraAction()
@@ -1559,7 +1624,7 @@ export function createMapLibreAdapter<
       host.fitBounds(
         [
           [a.longitude, a.latitude],
-          [b.longitude, b.latitude]
+          [east, b.latitude]
         ],
         opts
       )
