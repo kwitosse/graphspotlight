@@ -27,6 +27,8 @@ type ExampleMetadata = {
 
 const allowedSections = new Set(['vanilla', 'react', 'performance'])
 const allowedFeatures = new Set([
+  'geo-maplibre',
+  'saved-views',
   'runtime-diagnostics',
   'batch-mutations',
   'bounded-traversal',

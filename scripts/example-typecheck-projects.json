@@ -26,5 +26,8 @@
   "examples/vanilla/graphml/tsconfig.json",
   "examples/vanilla/gexf/tsconfig.json",
   "examples/vanilla/layout-updates/tsconfig.json",
-  "examples/react/layout-updates/tsconfig.json"
+  "examples/react/layout-updates/tsconfig.json",
+  "examples/geo-maplibre/tsconfig.json",
+  "examples/vanilla/local-groups/tsconfig.json",
+  "examples/react/local-groups/tsconfig.json"
 ]

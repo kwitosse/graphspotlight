@@ -51,14 +51,21 @@ test.describe('vanilla browser examples', () => {
 
       await expect(page).toHaveTitle(/Graphora/)
       await expect(page.getByRole('heading').first()).toBeVisible()
-      await expect(page.locator('#graph')).toBeVisible()
-      await expectNonBlankGraphCanvas(page)
+      const canvases = page.locator(
+        'canvas[data-graphora-renderer="canvas-2d"]'
+      )
+      await expect(canvases.first()).toBeVisible()
+      for (const canvas of await canvases.all()) {
+        await expectNonBlankGraphCanvas(page, canvas)
+      }
       expect(runtimeErrors).toEqual([])
     })
   }
 
   test('manifest entries are covered by browser smoke tests', () => {
     expect(examples.map((example) => example.id)).toEqual([
+      'vanilla-geographic-infrastructure',
+      'vanilla-local-groups',
       'vanilla-layout-updates',
       'vanilla-version-comparison',
       'vanilla-structural-layouts',
@@ -384,10 +391,12 @@ function watchRuntimeErrors(page: Page): string[] {
   return errors
 }
 
-async function expectNonBlankGraphCanvas(page: Page): Promise<Locator> {
-  const canvas = page.locator(
+async function expectNonBlankGraphCanvas(
+  page: Page,
+  canvas: Locator = page.locator(
     '#graph canvas[data-graphora-renderer="canvas-2d"]'
   )
+): Promise<Locator> {
   await expect(canvas).toBeVisible()
 
   await expect

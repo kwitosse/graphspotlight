@@ -1,0 +1,5 @@
+minimumReleaseAgeExclude:
+  # GEO-01 explicitly verifies this exact artifact; no broad version exception.
+  - maplibre-gl@6.19.0
+allowBuilds:
+  esbuild: true

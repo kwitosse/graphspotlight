@@ -1,0 +1,654 @@
+import { Map as NativeMap, NavigationControl, setWorkerUrl } from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import {
+  createSavedViewHistory,
+  type GraphEngine,
+  type SavedViewHistory
+} from '@graphora/engine'
+import { CanvasGraphRenderer } from '@graphora/renderer'
+import {
+  createSelectionState,
+  type FocusTarget,
+  type GraphResultListState,
+  type SelectionState
+} from '@graphora/interactions'
+import {
+  createMapLibreAdapter,
+  type MapLibreAdapter,
+  type GeoInputHandle,
+  type GeoSavedModeHandle
+} from '@graphora/adapter-maplibre/maplibre'
+import {
+  catalog,
+  nestedLocation,
+  admitJson,
+  admitCsv,
+  ownJson,
+  csvNodes,
+  csvEdges,
+  type ServiceData
+} from './data'
+import vanillaRecipe from '../recipes/vanilla/main.ts?raw'
+import reactRecipe from '../recipes/react/main.tsx?raw'
+import vanillaHtml from '../recipes/vanilla/index.html?raw'
+import reactHtml from '../recipes/react/index.html?raw'
+import recipeConfig from '../recipes/vite.config.ts?raw'
+import recipePackage from '../recipes/package.json?raw'
+import recipeNotices from '../recipes/THIRD_PARTY_NOTICES.txt?raw'
+import recipeLicense from '../recipes/GRAPHORA-LICENSE.txt?raw'
+import './style.css'
+
+export const theme = {
+  node: { radius: 10, fill: '#126b86' },
+  edge: { stroke: '#57798b', strokeWidth: 3 },
+  label: { fontSize: 13 }
+}
+const defaultCamera = {
+  center: { longitude: 6, latitude: 51 },
+  zoom: 4,
+  padding: { top: 0, right: 0, bottom: 0, left: 0 }
+}
+export function createVisitorApp(
+  root: HTMLElement,
+  framework: 'Vanilla' | 'React'
+) {
+  root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Find Berlin, inspect its original dependencies, then compare their locations with the same topology. Seven fictional services; map lines show relationships, not routes or real incidents.</p></header>
+  <div class="toolbar" aria-label="Presentation"><button id="mode">Show topology</button><button id="fit">Fit locations</button><button id="reset">Reset map</button><button id="record">Record view</button><button id="bookmark">Bookmark</button><button id="restore">Restore bookmark</button><button id="back">Back</button><button id="forward">Forward</button></div>
+  <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><button id="focus">Focus location</button> <button id="close">Close details</button></section></section>
+  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><div id="attribution">Local synthetic reference grid · Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). No tiles or geocoding. Geographic lines are schematic.</div><p id="status" role="status">Preparing local map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
+  <nav aria-label="Learn and reuse"><a href="../../docs/guides/geographic-infrastructure.html">Task & own-data guide</a><a href="../../docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html">Public adapter API</a><a href="../../vanilla/csv-import/index.html">Import your JSON / CSV / TSV</a><a href="../source.tar" download>Download complete example workspace</a></nav>
+  <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Create every file below at its shown path, then install dependencies and run npm run build. The SDK version placeholders identify this repository artifact; use matching published versions or locally packed Graphora packages. Supply your own public/graph.json (Vanilla) or public/nodes.csv and public/edges.csv (React). Keep the complete emitted worker, CSS and license assets. Source files contain no business data or credentials.</p><label for="recipe-file">Complete consumer files</label><select id="recipe-file"></select><button id="copy-recipe">Copy selected file</button><button id="copy-bundle">Copy complete file bundle (JSON)</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
+  const element = <T extends HTMLElement = HTMLElement>(id: string) =>
+    root.querySelector<T>(`#${id}`)!
+  const initialCamera = {
+    ...defaultCamera,
+    zoom: element('scene').clientWidth < 500 ? 3 : 4
+  }
+  const events = new AbortController()
+  const listen = (id: string, type: string, callback: EventListener) =>
+    element(id).addEventListener(type, callback, { signal: events.signal })
+  let map: NativeMap | null = null
+  let mapFailed = false
+  setWorkerUrl(workerUrl)
+  try {
+    map = new NativeMap({
+      container: element('scene'),
+      center: [6, 51],
+      zoom: initialCamera.zoom,
+      renderWorldCopies: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      attributionControl: false,
+      style: {
+        version: 8,
+        projection: { type: 'mercator' },
+        sources: {
+          grid: {
+            type: 'geojson',
+            data: {
+              type: 'FeatureCollection',
+              features: [
+                ...[-10, 0, 10, 20, 30].map((x) => ({
+                  type: 'Feature' as const,
+                  properties: {},
+                  geometry: {
+                    type: 'LineString' as const,
+                    coordinates: [
+                      [x, 35],
+                      [x, 65]
+                    ]
+                  }
+                })),
+                ...[40, 45, 50, 55, 60].map((y) => ({
+                  type: 'Feature' as const,
+                  properties: {},
+                  geometry: {
+                    type: 'LineString' as const,
+                    coordinates: [
+                      [-20, y],
+                      [35, y]
+                    ]
+                  }
+                }))
+              ]
+            }
+          }
+        },
+        layers: [
+          {
+            id: 'background',
+            type: 'background',
+            paint: { 'background-color': '#edf1ea' }
+          },
+          {
+            id: 'reference-grid',
+            type: 'line',
+            source: 'grid',
+            paint: { 'line-color': '#c4d4cd', 'line-width': 1 }
+          }
+        ]
+      }
+    })
+    map.touchZoomRotate.disableRotation()
+    map.keyboard.disableRotation()
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    map.on('error', () => {
+      element('status').textContent =
+        'Local map resources unavailable. Use source results or Show topology.'
+    })
+  } catch {
+    mapFailed = true
+    element('status').textContent =
+      'Map unavailable. Source results and topology remain available.'
+  }
+  // Append after MapLibre establishes its native surfaces; all forms stay outside them.
+  const overlay = element('overlay')
+  element('scene').append(overlay)
+  let current: {
+    engine: GraphEngine<ServiceData>
+    geo: MapLibreAdapter<ServiceData> | null
+    input: GeoInputHandle<ServiceData> | null
+    mode: GeoSavedModeHandle<ServiceData> | null
+    history: SavedViewHistory
+    dispose(): void
+  } | null = null
+  let selection = createSelectionState(),
+    target: FocusTarget = null,
+    invoker: HTMLElement | null = null
+  let pending: MapLibreAdapter<ServiceData> | null = null
+  let presentRows: (value: GraphResultListState) => void = () => {}
+  let presentSelection: (value: SelectionState) => void = () => {}
+  let publishGraph: ((value: typeof catalog) => void) | null = null
+  let pendingSave: {
+    owner: GraphEngine<ServiceData>
+    action: (history: SavedViewHistory) => unknown
+  } | null = null
+  function updateControls() {
+    const geoMode = current?.mode?.getMode() === 'geo'
+    element('scene').classList.toggle('topology', !geoMode)
+    element('scene-title').textContent = geoMode
+      ? 'Service locations'
+      : 'Same source topology'
+    element('mode').textContent = geoMode ? 'Show topology' : 'Show map'
+    element<HTMLButtonElement>('mode').disabled =
+      mapFailed || (!geoMode && !map?.isStyleLoaded())
+    for (const id of ['fit', 'reset'])
+      element<HTMLButtonElement>(id).disabled =
+        !geoMode || !map?.isStyleLoaded()
+    const selectedTarget = target
+    const anchor =
+      selectedTarget?.type === 'node'
+        ? current?.geo
+            ?.getState()
+            .anchors?.nodes.find(
+              (item) => item.key === String(selectedTarget.nodeId)
+            )
+        : null
+    element<HTMLButtonElement>('focus').disabled =
+      !geoMode || anchor?.status !== 'valid'
+    element('location-status').textContent =
+      target?.type === 'edge'
+        ? 'Relationship endpoints retain their original identities. Lines are schematic, not geographic routes.'
+        : anchor?.status === 'valid'
+          ? 'Usable location. Focus explicitly moves the map.'
+          : `Location unavailable: ${anchor?.status ?? 'map unavailable'}. Source and topology remain reachable.`
+    const canCapture = !geoMode || map?.isStyleLoaded() === true
+    for (const id of ['record', 'bookmark'])
+      element<HTMLButtonElement>(id).disabled = !canCapture
+    const history = current?.history.getState()
+    element<HTMLButtonElement>('back').disabled = !history?.canBack
+    element<HTMLButtonElement>('forward').disabled = !history?.canForward
+    element<HTMLButtonElement>('restore').disabled =
+      !current?.history.getBookmarks().length
+  }
+  function showDetails(value: Exclude<FocusTarget, null>) {
+    if (!current) return
+    target = value
+    if (!element('details').contains(document.activeElement))
+      invoker =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
+    const store = current.engine.store
+    if (value.type === 'node') {
+      const node = store.getNode(value.nodeId)
+      const relationships = store
+        .snapshot()
+        .edges.filter(
+          (edge) =>
+            String(edge.source) === String(value.nodeId) ||
+            String(edge.target) === String(value.nodeId)
+        )
+      element('detail-content').textContent =
+        `${node?.label ?? 'Service'} · original ID ${JSON.stringify(node?.id)}\n${node?.data?.service ?? ''}\n${relationships.map((edge) => `${edge.label ?? 'Relationship'} [${JSON.stringify(edge.id)}]: ${store.getNode(edge.source)?.label} → ${store.getNode(edge.target)?.label}`).join('\n')}`
+    } else {
+      const edge = store.getEdge(value.edgeId)
+      element('detail-content').textContent =
+        `${edge?.label ?? 'Relationship'} · original ID ${JSON.stringify(edge?.id)}\n${edge ? `${store.getNode(edge.source)?.label} [${JSON.stringify(edge.source)}] → ${store.getNode(edge.target)?.label} [${JSON.stringify(edge.target)}]` : ''}`
+    }
+    element('details').hidden = false
+    updateControls()
+  }
+  function select(value: SelectionState) {
+    selection = value
+    presentSelection(value)
+    element('selection').textContent =
+      `Source selection · nodes ${JSON.stringify(value.selectedNodeIds)} · relationships ${JSON.stringify(value.selectedEdgeIds)}`
+  }
+  function activate(value: Exclude<FocusTarget, null>) {
+    if (current?.input && current.mode?.getMode() === 'geo')
+      current.input.activate(value, { origin: 'companion' })
+    else {
+      select(
+        createSelectionState(
+          value.type === 'node'
+            ? { selectedNodeIds: [value.nodeId] }
+            : { selectedEdgeIds: [value.edgeId] }
+        )
+      )
+      if (current)
+        current.engine.setInteractionState({
+          ...current.engine.getInteractionState(),
+          ...selection
+        })
+      showDetails(value)
+    }
+  }
+  function refreshRows() {
+    if (!current || current.engine.getDiagnostics().runtime.destroyed) return
+    if (current.input)
+      presentRows(
+        current.input.getResults({
+          query: element<HTMLInputElement>('search').value,
+          nodeText: (node) => node.data?.service ?? ''
+        })
+      )
+    else {
+      const query = element<HTMLInputElement>('search').value.toLowerCase()
+      const rows: {
+        key: string
+        target: Exclude<FocusTarget, null>
+        label: string
+        description: string
+        available: boolean
+        unavailableReason: null
+      }[] = current.engine.store
+        .snapshot()
+        .nodes.filter((node) =>
+          `${node.label} ${node.id}`.toLowerCase().includes(query)
+        )
+        .map((node) => ({
+          key: String(node.id),
+          target: { type: 'node' as const, nodeId: node.id },
+          label: node.label ?? String(node.id),
+          description: `Source ID ${JSON.stringify(node.id)} · map unavailable`,
+          available: true,
+          unavailableReason: null
+        }))
+      for (const edge of current.engine.store.snapshot().edges) {
+        if (`${edge.label} ${edge.id}`.toLowerCase().includes(query))
+          rows.push({
+            key: 'edge:' + String(edge.id),
+            target: { type: 'edge', edgeId: edge.id },
+            label: edge.label ?? String(edge.id),
+            description: 'Original relationship · map unavailable',
+            available: true,
+            unavailableReason: null
+          })
+      }
+      presentRows({
+        status: rows.length ? 'ready' : 'empty',
+        message: `${rows.length} source services`,
+        rows
+      })
+    }
+  }
+  function rendererFactory() {
+    pending = map
+      ? createMapLibreAdapter<ServiceData>({
+          binding: { id: 'service-location-v1', read: nestedLocation }
+        })
+      : null
+    return pending?.renderer ?? new CanvasGraphRenderer<ServiceData>()
+  }
+  function install(engine: GraphEngine<ServiceData>, surface: HTMLElement) {
+    current?.dispose()
+    engine.setStyleRules({
+      edges: [
+        {
+          id: 'source-relationship-labels',
+          appearance: { label: { visible: false } }
+        }
+      ]
+    })
+    const geo = pending,
+      attachment = map && geo ? geo.attach(engine, map) : null
+    const input =
+      geo?.attachInput({
+        surface,
+        ...(framework === 'React' ? { selection: () => selection } : {}),
+        callbacks: () => ({
+          onSelectionChange: select,
+          onActivate: showDetails,
+          onError: () => {
+            element('status').textContent =
+              'Map input unavailable. Source results remain available.'
+          }
+        })
+      }) ?? null
+    const mode =
+      geo?.attachSavedMode({
+        sourceScopeId: 'visitor-catalog',
+        providerId: 'local-synthetic-grid',
+        styleId: 'grid-v1',
+        bindingId: 'service-location-v1',
+        initialCamera
+      }) ?? null
+    const history = createSavedViewHistory(
+      engine,
+      mode ? { presentationCodec: mode.codec } : {}
+    )
+    const offGeo = geo?.subscribe((state) => {
+      if (current?.engine !== engine) return
+      element('status').textContent =
+        mode?.getMode() === 'geo'
+          ? `Map ${state.status}. Search includes all original services, including unavailable locations.`
+          : 'Topology: original source coordinates and selection.'
+      refreshRows()
+      updateControls()
+      const requested = pendingSave
+      if (state.status === 'ready' && requested?.owner === engine)
+        queueMicrotask(() => {
+          if (pendingSave !== requested || current?.engine !== requested.owner)
+            return
+          pendingSave = null
+          saved(requested.action)
+        })
+    })
+    const offGraph = engine.on('graph:changed', refreshRows)
+    const offView = engine.onLifecycle('view:changed', refreshRows)
+    current = {
+      engine,
+      geo,
+      input,
+      mode,
+      history,
+      dispose() {
+        offGeo?.()
+        offGraph()
+        offView()
+        mode?.dispose()
+        input?.dispose()
+        attachment?.dispose()
+        geo?.dispose()
+      }
+    }
+    refreshRows()
+    updateControls()
+  }
+  function saved(action: (history: SavedViewHistory) => unknown) {
+    if (!current) return
+    if (
+      current.mode?.getMode() === 'geo' &&
+      current.geo?.getState().status !== 'ready'
+    ) {
+      pendingSave = { owner: current.engine, action }
+      element('saved-status').textContent =
+        'Waiting for the local map frame to settle for this requested view action.'
+      return
+    }
+    try {
+      const result = action(current.history)
+      if (result && typeof result === 'object' && 'state' in result) {
+        const state = current.engine.getInteractionState()
+        select(
+          createSelectionState({
+            selectedNodeIds: state.selectedNodeIds,
+            selectedEdgeIds: state.selectedEdgeIds
+          })
+        )
+        target = state.selectedNodeIds.length
+          ? { type: 'node', nodeId: state.selectedNodeIds[0] }
+          : state.selectedEdgeIds.length
+            ? { type: 'edge', edgeId: state.selectedEdgeIds[0] }
+            : null
+        if (target) showDetails(target)
+        else element('details').hidden = true
+      }
+      element('saved-status').textContent =
+        `View action complete. ${current.history.getState().entries.length} recorded checkpoints preserve source selection, mode and camera.`
+      updateControls()
+      refreshRows()
+    } catch {
+      element('saved-status').textContent =
+        'View action unavailable for the current source or camera. Record a ready view and retry.'
+    }
+  }
+  listen('search', 'input', refreshRows)
+  listen('mode', 'click', () => {
+    if (!current?.mode) return
+    pendingSave = null
+    try {
+      current.mode.setMode(
+        current.mode.getMode() === 'geo' ? 'topology' : 'geo'
+      )
+    } catch {
+      element('status').textContent =
+        'Map is preparing its local style. Source and topology remain available.'
+    }
+    updateControls()
+    refreshRows()
+  })
+  function cameraAction(action: () => void) {
+    if (!current || current.mode?.getMode() !== 'geo') return
+    if (!map?.isStyleLoaded()) {
+      element('status').textContent =
+        'Map is preparing its local style. Source and topology remain available.'
+      return
+    }
+    try {
+      action()
+    } catch {
+      element('status').textContent =
+        'Camera action unavailable for this geographic view. Source and topology remain unchanged; try a usable source location.'
+    }
+  }
+  listen('fit', 'click', () =>
+    cameraAction(() => {
+      const anchors =
+        current?.geo
+          ?.getState()
+          .anchors?.nodes.filter((item) => item.status === 'valid') ?? []
+      const coords = anchors.flatMap((item) =>
+        item.status === 'valid' ? [item] : []
+      )
+      if (
+        coords.length &&
+        Math.max(...coords.map((x) => x.longitude)) -
+          Math.min(...coords.map((x) => x.longitude)) >=
+          180
+      ) {
+        element('status').textContent =
+          'Fit unavailable: these locations span a dateline or half-world boundary. Focus an individual location; source and camera remain unchanged.'
+        return
+      }
+      if (coords.length)
+        current?.geo?.fitGeoBounds(
+          {
+            west: Math.min(...coords.map((x) => x.longitude)),
+            east: Math.max(...coords.map((x) => x.longitude)),
+            south: Math.min(...coords.map((x) => x.latitude)),
+            north: Math.max(...coords.map((x) => x.latitude))
+          },
+          { padding: 55, duration: 0 }
+        )
+    })
+  )
+  listen('reset', 'click', () =>
+    cameraAction(() => {
+      current?.mode?.resetGeo()
+    })
+  )
+  listen('focus', 'click', () =>
+    cameraAction(() => {
+      if (target?.type === 'node')
+        current?.geo?.focusGeo({ nodeId: target.nodeId }, { duration: 0 })
+    })
+  )
+  listen('close', 'click', () => {
+    const owned = element('details').contains(document.activeElement)
+    element('details').hidden = true
+    if (owned && invoker?.isConnected) invoker.focus()
+  })
+  listen('record', 'click', () => saved((history) => history.record()))
+  listen('bookmark', 'click', () =>
+    saved((history) => history.bookmark('service-view'))
+  )
+  listen('restore', 'click', () =>
+    saved((history) => history.restoreBookmark('service-view'))
+  )
+  listen('back', 'click', () => saved((history) => history.back()))
+  listen('forward', 'click', () => saved((history) => history.forward()))
+  const fill = () => {
+    const csv = element<HTMLSelectElement>('preset').value === 'csv'
+    element<HTMLTextAreaElement>('nodes').value = csv ? csvNodes : ownJson
+    element<HTMLTextAreaElement>('edges').value = csv ? csvEdges : ''
+  }
+  listen('fill', 'click', fill)
+  listen('preset', 'change', fill)
+  fill()
+  function publish(graph: typeof catalog) {
+    if (!current) return
+    pendingSave = null
+    // Parsers and coordinate conversion complete before any engine or React state publication.
+    if (publishGraph) publishGraph(graph)
+    else current.engine.loadGraph(graph)
+    current.history = createSavedViewHistory(
+      current.engine,
+      current.mode ? { presentationCodec: current.mode.codec } : {}
+    )
+    element('saved-status').textContent =
+      'New source published. Previous checkpoints and bookmarks cleared.'
+    select(createSelectionState())
+    current.engine.setInteractionState({
+      ...current.engine.getInteractionState(),
+      ...selection
+    })
+    target = null
+    element('details').hidden = true
+    element('admission').textContent =
+      `Published ${graph.nodes.length} original services atomically. Map camera retained; use Fit locations explicitly.`
+    refreshRows()
+    updateControls()
+  }
+  listen('load', 'click', () => {
+    try {
+      publish(
+        element<HTMLSelectElement>('preset').value === 'csv'
+          ? admitCsv(
+              element<HTMLTextAreaElement>('nodes').value,
+              element<HTMLTextAreaElement>('edges').value
+            )
+          : admitJson(element<HTMLTextAreaElement>('nodes').value)
+      )
+    } catch (error) {
+      element('admission').textContent =
+        `Rejected; current view retained. ${error instanceof Error ? error.message.slice(0, 1000) : 'Invalid input.'}`
+    }
+  })
+  listen('catalog', 'click', () => publish(catalog))
+  const recipeFiles: Record<string, string> = {
+    'package.json': recipePackage,
+    'vite.config.ts': recipeConfig,
+    'index.html': framework === 'React' ? reactHtml : vanillaHtml,
+    [framework === 'React' ? 'main.tsx' : 'main.ts']:
+      framework === 'React' ? reactRecipe : vanillaRecipe,
+    'public/THIRD_PARTY_NOTICES.txt': recipeNotices,
+    'public/GRAPHORA-LICENSE.txt': recipeLicense
+  }
+  const selector = element<HTMLSelectElement>('recipe-file')
+  for (const filename of Object.keys(recipeFiles)) {
+    const option = document.createElement('option')
+    option.value = filename
+    option.textContent = filename
+    selector.append(option)
+  }
+  const showRecipe = () => {
+    element('recipe-source').textContent = recipeFiles[selector.value]
+  }
+  selector.value = framework === 'React' ? 'main.tsx' : 'main.ts'
+  showRecipe()
+  listen('recipe-file', 'change', showRecipe)
+  listen('copy-bundle', 'click', () => {
+    void navigator.clipboard
+      .writeText(JSON.stringify(recipeFiles, null, 2))
+      .then(
+        () => {
+          element('recipe-status').textContent =
+            'Copied complete file bundle. Create files at these paths and supply local data before building.'
+        },
+        () => {
+          element('recipe-status').textContent =
+            'Clipboard unavailable. Copy each file from the source selector.'
+        }
+      )
+  })
+  listen('copy-recipe', 'click', () => {
+    void navigator.clipboard.writeText(recipeFiles[selector.value]).then(
+      () => {
+        element('recipe-status').textContent =
+          'Copied selected consumer file. Create every file shown before building.'
+      },
+      () => {
+        element('recipe-status').textContent =
+          'Select and copy the source below; clipboard access is unavailable.'
+      }
+    )
+  })
+  map?.on('styledata', updateControls)
+  map?.on('load', updateControls)
+  return {
+    overlay,
+    results: element('results'),
+    graph: catalog,
+    theme,
+    rendererFactory,
+    install,
+    activate,
+    select,
+    setPresenters(
+      rows: typeof presentRows,
+      selected: typeof presentSelection,
+      graph?: typeof publishGraph
+    ) {
+      presentRows = rows
+      presentSelection = selected
+      publishGraph = graph ?? null
+      refreshRows()
+    },
+    retire() {
+      pendingSave = null
+      current?.dispose()
+      current = null
+    },
+    inspect() {
+      return {
+        engine: current?.engine,
+        geo: current?.geo,
+        map,
+        selection,
+        mode: current?.mode?.getMode()
+      }
+    },
+    dispose() {
+      pendingSave = null
+      events.abort()
+      current?.dispose()
+      current = null
+      map?.remove()
+      root.replaceChildren()
+    }
+  }
+}

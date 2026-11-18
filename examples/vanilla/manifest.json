@@ -1,6 +1,44 @@
 {
   "examples": [
     {
+      "id": "vanilla-geographic-infrastructure",
+      "title": "Geographic Infrastructure",
+      "section": "vanilla",
+      "description": "Explore original service locations and relationships, unavailable anchors, map/topology and explicit saved views with local synthetic data.",
+      "features": ["geo-maplibre", "selection", "saved-views", "graph-input"],
+      "path": "examples/geo-maplibre/vanilla",
+      "sourcePath": "examples/geo-maplibre/vanilla/src/main.ts",
+      "previewPath": "../geo-maplibre/vanilla/index.html",
+      "buildScript": "examples:build:geo-infrastructure",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/geographic-infrastructure.html"
+    },
+    {
+      "id": "vanilla-local-groups",
+      "title": "Local Group Layouts",
+      "section": "vanilla",
+      "description": "Open nested groups explicitly, preserve known positions and repair measured card growth within bounded world-space regions.",
+      "features": [
+        "expand-collapse",
+        "measured-layout",
+        "html-overlay",
+        "source-provenance",
+        "selection"
+      ],
+      "path": "examples/vanilla/local-groups",
+      "sourcePath": "examples/vanilla/local-groups/src/main.ts",
+      "previewPath": "../vanilla/local-groups/index.html",
+      "buildScript": "examples:build:local-groups",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/local-groups.html"
+    },
+    {
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
@@ -180,7 +218,12 @@
       "path": "examples/vanilla/basic",
       "sourcePath": "examples/vanilla/basic/src/main.ts",
       "previewPath": "../vanilla/basic/index.html",
-      "buildScript": "examples:build:basic"
+      "buildScript": "examples:build:basic",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/getting-started/vanilla.html"
     },
     {
       "id": "vanilla-data-roundtrip",
@@ -198,7 +241,12 @@
       "path": "examples/vanilla/data-roundtrip",
       "sourcePath": "examples/vanilla/data-roundtrip/src/main.ts",
       "previewPath": "../vanilla/data-roundtrip/index.html",
-      "buildScript": "examples:build:data-roundtrip"
+      "buildScript": "examples:build:data-roundtrip",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/data.html"
     },
     {
       "id": "vanilla-force-layout",
@@ -233,7 +281,12 @@
       "path": "examples/vanilla/grid-layout",
       "sourcePath": "examples/vanilla/grid-layout/src/main.ts",
       "previewPath": "../vanilla/grid-layout/index.html",
-      "buildScript": "examples:build:grid-layout"
+      "buildScript": "examples:build:grid-layout",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/guides/layouts.html"
     },
     {
       "id": "vanilla-layout-geometry",
@@ -251,7 +304,12 @@
       "path": "examples/vanilla/layout-geometry",
       "sourcePath": "examples/vanilla/layout-geometry/src/main.ts",
       "previewPath": "../vanilla/layout-geometry/index.html",
-      "buildScript": "examples:build:layout-geometry"
+      "buildScript": "examples:build:layout-geometry",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/layouts.html"
     },
     {
       "id": "vanilla-interaction",
@@ -269,7 +327,12 @@
       "path": "examples/vanilla/interaction",
       "sourcePath": "examples/vanilla/interaction/src/main.ts",
       "previewPath": "../vanilla/interaction/index.html",
-      "buildScript": "examples:build:interaction"
+      "buildScript": "examples:build:interaction",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/interactions.html"
     },
     {
       "id": "vanilla-custom-styles",
@@ -280,7 +343,12 @@
       "path": "examples/vanilla/custom-styles",
       "sourcePath": "examples/vanilla/custom-styles/src/main.ts",
       "previewPath": "../vanilla/custom-styles/index.html",
-      "buildScript": "examples:build:custom-styles"
+      "buildScript": "examples:build:custom-styles",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/styling.html"
     },
     {
       "id": "vanilla-composable-filters",
@@ -297,7 +365,12 @@
       "path": "examples/vanilla/composable-filters",
       "sourcePath": "examples/vanilla/composable-filters/src/main.ts",
       "previewPath": "../vanilla/composable-filters/index.html",
-      "buildScript": "examples:build:composable-filters"
+      "buildScript": "examples:build:composable-filters",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/composable-views.html"
     },
     {
       "id": "vanilla-clustering",
@@ -314,7 +387,12 @@
       "path": "examples/vanilla/clustering",
       "sourcePath": "examples/vanilla/clustering/src/main.ts",
       "previewPath": "../vanilla/clustering/index.html",
-      "buildScript": "examples:build:clustering"
+      "buildScript": "examples:build:clustering",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/concepts/graph-data.html"
     },
     {
       "id": "vanilla-expand-collapse",
@@ -331,7 +409,12 @@
       "path": "examples/vanilla/expand-collapse",
       "sourcePath": "examples/vanilla/expand-collapse/src/main.ts",
       "previewPath": "../vanilla/expand-collapse/index.html",
-      "buildScript": "examples:build:expand-collapse"
+      "buildScript": "examples:build:expand-collapse",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/concepts/graph-data.html"
     },
     {
       "id": "vanilla-image-export",
@@ -347,7 +430,12 @@
       "path": "examples/vanilla/image-export",
       "sourcePath": "examples/vanilla/image-export/src/main.ts",
       "previewPath": "../vanilla/image-export/index.html",
-      "buildScript": "examples:build:image-export"
+      "buildScript": "examples:build:image-export",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/concepts/rendering-and-layouts.html"
     },
     {
       "id": "vanilla-node-shapes",
@@ -358,7 +446,12 @@
       "path": "examples/vanilla/node-shapes",
       "sourcePath": "examples/vanilla/node-shapes/src/main.ts",
       "previewPath": "../vanilla/node-shapes/index.html",
-      "buildScript": "examples:build:node-shapes"
+      "buildScript": "examples:build:node-shapes",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/styling.html"
     },
     {
       "id": "vanilla-batch-mutations",
@@ -374,7 +467,12 @@
       "path": "examples/vanilla/batch-mutations",
       "sourcePath": "examples/vanilla/batch-mutations/src/main.ts",
       "previewPath": "../vanilla/batch-mutations/index.html",
-      "buildScript": "examples:build:batch-mutations"
+      "buildScript": "examples:build:batch-mutations",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/graph-data.html"
     },
     {
       "id": "vanilla-first-graph",
@@ -391,7 +489,12 @@
       "path": "examples/vanilla/first-graph",
       "sourcePath": "examples/vanilla/first-graph/src/main.ts",
       "previewPath": "../vanilla/first-graph/index.html",
-      "buildScript": "examples:build:vanilla-first-graph"
+      "buildScript": "examples:build:vanilla-first-graph",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/getting-started/vanilla.html"
     },
     {
       "id": "vanilla-obstacle-routing",
@@ -409,7 +512,12 @@
       "path": "examples/vanilla/obstacle-routing",
       "sourcePath": "examples/vanilla/obstacle-routing/src/main.ts",
       "previewPath": "../vanilla/obstacle-routing/index.html",
-      "buildScript": "examples:build:obstacle-routing"
+      "buildScript": "examples:build:obstacle-routing",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/layouts.html"
     },
     {
       "id": "vanilla-bounded-traversal",
@@ -425,7 +533,12 @@
       "path": "examples/vanilla/bounded-traversal",
       "sourcePath": "examples/vanilla/bounded-traversal/src/main.ts",
       "previewPath": "../vanilla/bounded-traversal/index.html",
-      "buildScript": "examples:build:bounded-traversal"
+      "buildScript": "examples:build:bounded-traversal",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/analytics.html"
     },
     {
       "id": "vanilla-layers",
@@ -442,7 +555,11 @@
       "path": "examples/vanilla/layers",
       "sourcePath": "examples/vanilla/layers/src/main.ts",
       "previewPath": "../vanilla/layers/index.html",
-      "buildScript": "examples:build:layers"
+      "buildScript": "examples:build:layers",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      }
     },
     {
       "id": "vanilla-csv-import",
@@ -453,7 +570,12 @@
       "path": "examples/vanilla/csv-import",
       "sourcePath": "examples/vanilla/csv-import/src/main.ts",
       "previewPath": "../vanilla/csv-import/index.html",
-      "buildScript": "examples:build:csv-import"
+      "buildScript": "examples:build:csv-import",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/csv-import.html"
     },
     {
       "id": "vanilla-graphml",

@@ -1,0 +1,25 @@
+{
+  "name": "geographic-infrastructure-consumer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@graphora/core": "0.0.0",
+    "@graphora/engine": "0.0.0",
+    "@graphora/adapter-maplibre": "0.0.0",
+    "@graphora/adapter-csv": "0.0.0",
+    "@graphora/react": "0.0.0",
+    "maplibre-gl": "6.19.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "vite": "5.4.21",
+    "typescript": "5.9.3",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7"
+  }
+}
