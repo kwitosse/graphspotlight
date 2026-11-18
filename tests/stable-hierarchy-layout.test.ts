@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createGraphStore } from '@graphora/core'
+import { createGraphEngine } from '@graphora/engine'
 import {
   captureHierarchyBaseline,
   createConstrainedDagLayout,
@@ -128,6 +129,44 @@ describe('stable hierarchy insertion', () => {
       }).run(after)
     ).toThrow(/Incompatible exact/)
   })
+  it('rejects impossible fixed stages through Engine without a partial commit', async () => {
+    const { baseline } = initial()
+    const source = input(
+      ['root', 'z', 'b', 'leaf', 'other', 'stage'],
+      [
+        ['root', 'z'],
+        ['root', 'stage'],
+        ['stage', 'b'],
+        ['b', 'leaf']
+      ]
+    )
+    const engine = createGraphEngine({
+      store: createGraphStore({
+        nodes: source.nodes.map((n, i) => ({
+          id: n.id,
+          position: { x: i * 17, y: 41 }
+        })),
+        edges: source.edges.map((e) => ({
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          directed: true
+        }))
+      })
+    })
+    const before = engine.snapshot()
+    try {
+      await expect(
+        engine.startLayout(
+          createStableHierarchyLayout({ baseline, rankPolicy: 'exact' }),
+          { fitToView: false }
+        ).finished
+      ).rejects.toMatchObject({ kind: 'conflict' })
+      expect(engine.snapshot()).toEqual(before)
+    } finally {
+      engine.destroy()
+    }
+  })
   it('gives explicit hard order precedence and rejects cyclic hard order', () => {
     const { baseline, snapshot } = initial()
     const layout = createStableHierarchyLayout({
@@ -180,7 +219,16 @@ describe('stable hierarchy insertion', () => {
   it.each(['TB', 'BT', 'LR', 'RL'] as const)(
     'packs variable measured padded bodies in %s',
     (direction) => {
-      const { baseline, snapshot } = initial()
+      const { baseline } = initial()
+      const snapshot = input(
+        ['root', 'z', 'b', 'leaf', 'other', 'new'],
+        [
+          ['root', 'z'],
+          ['root', 'b'],
+          ['b', 'leaf'],
+          ['b', 'new']
+        ]
+      )
       const geometry: LayoutGeometrySnapshot = {
         units: 'world',
         labels: [],
