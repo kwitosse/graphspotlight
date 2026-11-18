@@ -244,3 +244,14 @@ export type {
   StableIncrementalBaseline,
   StableIncrementalReport
 } from './stable-incremental.js'
+
+export {
+  StableHierarchyLayout,
+  createStableHierarchyLayout,
+  captureHierarchyBaseline
+} from './stable-hierarchy.js'
+export type {
+  HierarchyBaseline,
+  HierarchyStabilityOptions,
+  StableHierarchyLayoutOptions
+} from './stable-hierarchy.js'

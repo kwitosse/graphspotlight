@@ -1,4 +1,5 @@
 import type { GraphId, Point } from '@graphora/core'
+import type { HierarchyStabilityOptions } from './stable-hierarchy.js'
 import type {
   GraphLayout,
   LayoutInput,
@@ -31,6 +32,7 @@ export interface DagConstraints {
   }[]
 }
 export interface ConstrainedDagLayoutOptions {
+  readonly stability?: HierarchyStabilityOptions
   readonly direction?: 'TB' | 'BT' | 'LR' | 'RL'
   readonly rankSpacing?: number
   readonly nodeSpacing?: number
@@ -84,7 +86,8 @@ function budget(value: number, hard: number, name: string): number {
 /** Deterministic bounded Kahn pass; binary heap avoids quadratic ready queues. */
 function ordered(
   keys: readonly string[],
-  arcs: ReadonlyMap<string, readonly string[]>
+  arcs: ReadonlyMap<string, readonly string[]>,
+  compare: (a: string, b: string) => number = compareKeys
 ): string[] {
   const degree = new Map(keys.map((key) => [key, 0]))
   for (const key of keys)
@@ -96,7 +99,7 @@ function ordered(
     heap.push(key)
     while (i > 0) {
       const p = (i - 1) >>> 1
-      if (compareKeys(heap[p], key) <= 0) break
+      if (compare(heap[p], key) <= 0) break
       heap[i] = heap[p]
       i = p
     }
@@ -113,10 +116,10 @@ function ordered(
         let child = i * 2 + 1
         if (
           child + 1 < heap.length &&
-          compareKeys(heap[child + 1], heap[child]) < 0
+          compare(heap[child + 1], heap[child]) < 0
         )
           child++
-        if (compareKeys(last, heap[child]) <= 0) break
+        if (compare(last, heap[child]) <= 0) break
         heap[i] = heap[child]
         i = child
       }
@@ -147,6 +150,7 @@ export class ConstrainedDagLayout<
   private readonly rankSpacing
   private readonly maxLayers
   private readonly constraints
+  private readonly stability
   private diagnostics: ConstrainedDagDiagnostics | null = null
   constructor(options: ConstrainedDagLayoutOptions = {}) {
     this.direction = options.direction ?? 'TB'
@@ -208,6 +212,56 @@ export class ConstrainedDagLayout<
     }
     if (count > maxConstraints)
       throw new RangeError('DAG constraint budget exceeded.')
+    const stability = options.stability
+    if (stability) {
+      const baseline = stability.baseline
+      const entries = baseline.nodes
+      if (!Array.isArray(entries) || entries.length > this.common.maxNodes)
+        throw new RangeError('Hierarchy baseline node budget exceeded.')
+      count += entries.length
+      if (count > maxConstraints)
+        throw new RangeError('DAG constraint budget exceeded.')
+      const rankPolicy = stability.rankPolicy ?? 'prefer'
+      if (rankPolicy !== 'prefer' && rankPolicy !== 'exact')
+        throw new TypeError('Invalid hierarchy rank policy.')
+      const baselineView = baseline.view
+      const view = baselineView && {
+        id: baselineView.id,
+        version: baselineView.version
+      }
+      if (
+        view &&
+        (typeof view.id !== 'string' ||
+          !Number.isSafeInteger(view.version) ||
+          view.version < 0)
+      )
+        throw new TypeError('Invalid hierarchy baseline view.')
+      const seen = new Set<string>()
+      this.stability = Object.freeze({
+        rankPolicy,
+        view: view && Object.freeze(view),
+        nodes: Object.freeze(
+          entries.map((entry) => {
+            const nodeId = id(entry.id)
+            if (typeof entry.key !== 'string' || seen.has(entry.key))
+              throw new TypeError(
+                'Invalid or duplicate hierarchy baseline key.'
+              )
+            seen.add(entry.key)
+            return Object.freeze({
+              id: nodeId,
+              key: entry.key,
+              layer:
+                budget(
+                  entry.layer + 1,
+                  this.maxLayers,
+                  'Hierarchy layer plus one'
+                ) - 1
+            })
+          })
+        )
+      })
+    }
     this.constraints = Object.freeze({
       layers: Object.freeze(
         (constraints.layers ?? []).map((c) =>
@@ -251,6 +305,24 @@ export class ConstrainedDagLayout<
     const nodes = new Map(
       graph.nodes.map((n) => [id(n.source.id), n.source.key])
     )
+    if (this.stability) {
+      const view = 'view' in snapshot ? snapshot.view : undefined
+      if (
+        this.stability.view?.id !== view?.id ||
+        this.stability.view?.version !== view?.version
+      )
+        throw new DagConstraintError(
+          'conflict',
+          'Hierarchy baseline view mismatch.'
+        )
+      for (const entry of this.stability.nodes)
+        if (nodes.get(entry.id) !== entry.key)
+          throw new DagConstraintError(
+            'conflict',
+            'Hierarchy baseline identity mismatch.',
+            [entry.key]
+          )
+    }
     const edges = new Map(snapshot.edges.map((e) => [id(e.id), e]))
     const nodeKey = (value: string) => {
       const key = nodes.get(value)
@@ -336,6 +408,24 @@ export class ConstrainedDagLayout<
           'Explicit DAG sink has outgoing edges.',
           [key]
         )
+    const hints = new Map(
+      this.stability?.nodes.map((entry) => [entry.key, entry.layer])
+    )
+    if (this.stability?.rankPolicy === 'exact')
+      for (const [key, layer] of hints) anchor(key, layer)
+    // Only the opt-in path needs reverse feasibility bounds for soft hints.
+    const upper = new Map<string, number>()
+    if (this.stability)
+      for (let index = topological.length - 1; index >= 0; index--) {
+        const key = topological[index]
+        let maximum = anchors.get(key) ?? this.maxLayers - 1
+        for (const arc of graph.outgoing.get(key)!)
+          maximum = Math.min(
+            maximum,
+            upper.get(arc.nodeKey)! - (spans.get(arc.edgeKey) ?? 1)
+          )
+        upper.set(key, maximum)
+      }
     const ranks = new Map<string, number>()
     for (const key of topological) {
       let minimum = 0
@@ -344,7 +434,12 @@ export class ConstrainedDagLayout<
           minimum,
           ranks.get(arc.nodeKey)! + (spans.get(arc.edgeKey) ?? 1)
         )
-      const rank = anchors.get(key) ?? minimum
+      const preferred = hints.get(key)
+      const rank =
+        anchors.get(key) ??
+        (preferred === undefined
+          ? minimum
+          : Math.max(minimum, Math.min(preferred, upper.get(key)!)))
       if (rank < minimum)
         throw new DagConstraintError(
           'conflict',
@@ -383,7 +478,16 @@ export class ConstrainedDagLayout<
         )
       orderArcs.get(before)!.push(after)
     }
-    const rowOrder = ordered(keys, orderArcs)
+    const priorOrder = new Map(
+      this.stability?.nodes.map((entry, index) => [entry.key, index])
+    )
+    const rowOrder = ordered(
+      keys,
+      orderArcs,
+      (a, b) =>
+        (priorOrder.get(a) ?? Number.MAX_SAFE_INTEGER) -
+          (priorOrder.get(b) ?? Number.MAX_SAFE_INTEGER) || compareKeys(a, b)
+    )
     if (rowOrder.length !== keys.length) {
       const visited = new Set(rowOrder)
       throw new DagConstraintError(
