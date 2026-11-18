@@ -57,6 +57,7 @@ interface Batch {
   viewVersion?: number | null
 }
 let controllerSequence = 0
+const noCancel = () => {}
 
 /** Explicit opt-in placement policy; configured/manual engine layouts are unchanged. */
 export function createLayoutUpdateController<N = unknown, E = unknown>(
@@ -631,6 +632,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     request(input) {
       if (!input || typeof input !== 'object')
         throw new TypeError('Expected placement request.')
+      if (!host || !enabled || disposed)
+        throw new Error('Layout update controller is disabled or disposed.')
       const {
         addedNodeIds,
         anchorNodeId,
@@ -640,7 +643,6 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       } = input
       if (!Array.isArray(addedNodeIds))
         throw new TypeError('Expected addedNodeIds array.')
-      const added = ids(addedNodeIds, policy.limits.pendingNodes)
       if (anchorNodeId !== undefined) ids([anchorNodeId], 1)
       const kind =
         requestedKind ?? (policy.mode === 'local' ? 'local' : 'new-nodes')
@@ -650,6 +652,35 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         throw new TypeError('Expected AbortSignal.')
       if (isCurrent !== undefined && typeof isCurrent !== 'function')
         throw new TypeError('isCurrent must be a function.')
+      if (addedNodeIds.length > policy.limits.pendingNodes) {
+        // Admission only: do not inspect/copy/retain the oversized array or
+        // interrupt an already-admitted pending/active placement.
+        const patch: Partial<LayoutUpdateState> = {
+          status: 'limited',
+          reason: 'request-node-capacity',
+          mode: policy.mode,
+          policyRevision,
+          message: `${addedNodeIds.length} requested IDs exceed capacity ${policy.limits.pendingNodes}; no IDs were inspected.`,
+          sourceVersion: host.snapshot().version,
+          viewVersion: null,
+          addedCount: 0,
+          addedNodeIds: Object.freeze([]),
+          movedCount: 0,
+          movedNodeIds: Object.freeze([]),
+          authoritativeCount: 0,
+          hiddenCount: 0,
+          outsideCount: null
+        }
+        const result =
+          pending || active
+            ? Object.freeze({ ...state, ...patch })
+            : publish(patch)
+        return Object.freeze({
+          finished: Promise.resolve(result),
+          cancel: noCancel
+        })
+      }
+      const added = ids(addedNodeIds, policy.limits.pendingNodes)
       let resolve!: Waiting['resolve'], reject!: Waiting['reject']
       const finished = new Promise<LayoutUpdateState>((yes, no) => {
         resolve = yes

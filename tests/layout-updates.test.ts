@@ -45,6 +45,59 @@ function setup(options: LayoutUpdateOptions = {}) {
 const settle = () => vi.runAllTimersAsync()
 
 describe('explicit bounded layout update policy', () => {
+  it('returns limited for a valid oversized workload without disturbing admitted pending work', async () => {
+    const { updates, engine, start, add } = setup()
+    add()
+    const valid = updates.request({ addedNodeIds: ['c'] })
+    const source = engine.snapshot(),
+      camera = engine.getViewport(),
+      pending = updates.getState()
+    const mutations = vi.fn()
+    engine.onAny(mutations)
+    const signal = new AbortController(),
+      listen = vi.spyOn(signal.signal, 'addEventListener')
+    const isCurrent = vi.fn(() => true)
+    const tooLarge = updates.request({
+      addedNodeIds: Array.from({ length: 257 }, (_, i) => `candidate-${i}`),
+      signal: signal.signal,
+      isCurrent
+    })
+    expect(await tooLarge.finished).toMatchObject({
+      status: 'limited',
+      reason: 'request-node-capacity',
+      addedCount: 0,
+      addedNodeIds: []
+    })
+    expect((await tooLarge.finished).message).toContain('257 requested IDs')
+    expect(updates.getState()).toBe(pending)
+    expect(engine.snapshot()).toEqual(source)
+    expect(mutations).not.toHaveBeenCalled()
+    expect(engine.getViewport()).toBe(camera)
+    expect(listen).not.toHaveBeenCalled()
+    expect(isCurrent).not.toHaveBeenCalled()
+    await settle()
+    expect((await valid.finished).status).toBe('applied')
+    expect(start).toHaveBeenCalledTimes(1)
+    expect(mutations).toHaveBeenCalled()
+    expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+    expect(engine.getViewport()).toEqual(camera)
+  })
+  it('does not access oversized array elements before the admission limit', async () => {
+    const { updates, start } = setup()
+    const values = new Array<string>(257)
+    const read = vi.fn(() => {
+      throw new Error('oversized element inspected')
+    })
+    Object.defineProperty(values, 0, { get: read })
+    const job = updates.request({ addedNodeIds: values })
+    expect(await job.finished).toMatchObject({
+      status: 'limited',
+      reason: 'request-node-capacity'
+    })
+    expect(read).not.toHaveBeenCalled()
+    expect(start).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
   it.each(['', 0] as const)(
     'preserves Core-supported inserted ID %j through automatic and explicit placement',
     async (id) => {
