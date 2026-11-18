@@ -508,6 +508,50 @@ describe('explicit bounded layout update policy', () => {
     await settle()
     expect(start).not.toHaveBeenCalled()
   })
+  it('classifies a valid context becoming false during acquisition as stale without applying', async () => {
+    const { updates, engine, add } = setup()
+    add()
+    let current = true
+    engine.onAnyLifecycle((event) => {
+      if (event.type === 'layout:started') current = false
+    })
+    const camera = engine.getViewport()
+    const job = updates.request({
+      addedNodeIds: ['c'],
+      isCurrent: () => current
+    })
+    await settle()
+    expect(await job.finished).toMatchObject({
+      status: 'stale',
+      reason: 'placement-context-changed'
+    })
+    expect(engine.store.getNode('c')?.position).toBeNull()
+    expect(engine.getViewport()).toBe(camera)
+  })
+  it('places an isolated addition finitely without moving held source nodes or the camera', async () => {
+    const { updates, engine, start } = setup({ mode: 'new-nodes' })
+    const held = engine
+      .snapshot()
+      .nodes.map((node) => ({ id: node.id, position: node.position }))
+    const camera = engine.getViewport()
+    engine.store.addNode({ id: 'isolated' })
+    const job = updates.request({
+      addedNodeIds: ['isolated'],
+      anchorNodeId: 'a'
+    })
+    await settle()
+    expect((await job.finished).status).toBe('applied')
+    expect(Number.isFinite(engine.store.getNode('isolated')?.position?.x)).toBe(
+      true
+    )
+    expect(Number.isFinite(engine.store.getNode('isolated')?.position?.y)).toBe(
+      true
+    )
+    for (const node of held)
+      expect(engine.store.getNode(node.id)?.position).toEqual(node.position)
+    expect(engine.getViewport()).toEqual(camera)
+    expect(start).toHaveBeenCalledTimes(1)
+  })
   it('preserves original placement callback failures including thrown undefined', async () => {
     const { updates, add } = setup()
     add()

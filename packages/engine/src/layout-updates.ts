@@ -275,6 +275,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     active = batch
     delete batch.queue
     const target = host
+    const stalePlacement = new Error('Layout update placement became stale.')
     try {
       if (!currentRequests(batch)) {
         finish(batch, 'stale', 'placement-context-changed')
@@ -452,10 +453,10 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
                 context?.signal?.aborted ||
                 !currentRequests(batch)
               )
-                throw new Error('Layout update placement became stale.')
+                throw stalePlacement
               const result = await solver.run(snapshot, context)
               if (!currentRequests(batch) || context?.signal?.aborted)
-                throw new Error('Layout update placement became stale.')
+                throw stalePlacement
               return result
             } finally {
               context?.signal?.removeEventListener('abort', abort)
@@ -535,6 +536,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       batch.acquiring = false
       if (!batch.settled) {
         if (batch.stop) finish(batch, batch.stop.status, batch.stop.reason)
+        else if (error === stalePlacement)
+          finish(batch, 'stale', 'placement-context-changed')
         else if (fresh(batch)) {
           let message = 'Placement callback or algorithm failed.'
           try {
