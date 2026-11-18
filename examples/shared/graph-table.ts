@@ -1,5 +1,5 @@
 import type { GraphId } from '@graphora/core'
-import type { GraphEngine } from '@graphora/engine'
+import type { GraphEngine, GraphViewFilter } from '@graphora/engine'
 import {
   createGraphExploration,
   searchGraph,
@@ -62,6 +62,55 @@ export function tableRows(
 
 const sameTarget = (a: ExplorationTarget, b: ExplorationTarget | null) =>
   b !== null && a.type === b.type && sourceId(a) === sourceId(b)
+
+export function createTableSearchFilters<N, E>(
+  engine: GraphEngine<N, E>,
+  appliedQuery: string
+): GraphViewFilter<N, E>[] {
+  let cachedVersion: number | undefined
+  let nodes: Set<string>
+  let edges: Set<string>
+  let matchingNodes: Set<string>
+  const refreshMatches = (version: number) => {
+    if (cachedVersion === version) return
+    const source = engine.snapshot()
+    nodes = new Set()
+    edges = new Set()
+    // Public IDs retain their types; membership follows the core string keys.
+    for (const { target } of searchGraph(source, appliedQuery))
+      (target.type === 'node' ? nodes : edges).add(String(sourceId(target)))
+    // Keep endpoint context for matching edges and edges between matching nodes.
+    matchingNodes = new Set(nodes)
+    for (const edge of source.edges) {
+      if (!edges.has(edge.key)) continue
+      nodes.add(edge.sourceKey)
+      nodes.add(edge.targetKey)
+    }
+    cachedVersion = version
+  }
+  return [
+    {
+      id: nodeFilter,
+      kind: 'node-filter',
+      predicate: (node, context) => {
+        refreshMatches(context.sourceVersion)
+        return nodes.has(node.key)
+      }
+    },
+    {
+      id: edgeFilter,
+      kind: 'edge-filter',
+      predicate: (edge, context) => {
+        refreshMatches(context.sourceVersion)
+        return (
+          edges.has(edge.key) ||
+          (matchingNodes.has(edge.sourceKey) &&
+            matchingNodes.has(edge.targetKey))
+        )
+      }
+    }
+  ]
+}
 
 /** App-owned table shared by the existing Vanilla and React examples. */
 export function attachInvestigationTable<N, E>(
@@ -281,48 +330,7 @@ export function attachInvestigationTable<N, E>(
         (filter) => filter.id !== nodeFilter && filter.id !== edgeFilter
       )
     if (enabled) {
-      const appliedQuery = search.value
-      let cachedVersion: number | undefined
-      let nodes: Set<GraphId>
-      let edges: Set<GraphId>
-      let matchingNodes: Set<GraphId>
-      const refreshMatches = (version: number) => {
-        if (cachedVersion === version) return
-        const source = engine.snapshot()
-        nodes = new Set()
-        edges = new Set()
-        for (const { target } of searchGraph(source, appliedQuery))
-          (target.type === 'node' ? nodes : edges).add(sourceId(target))
-        // Keep endpoint context for matching edges and edges between matching nodes.
-        matchingNodes = new Set(nodes)
-        for (const edge of source.edges) {
-          if (!edges.has(edge.id)) continue
-          nodes.add(edge.source)
-          nodes.add(edge.target)
-        }
-        cachedVersion = version
-      }
-      filters.push(
-        {
-          id: nodeFilter,
-          kind: 'node-filter',
-          predicate: (node, context) => {
-            refreshMatches(context.sourceVersion)
-            return nodes.has(node.id)
-          }
-        },
-        {
-          id: edgeFilter,
-          kind: 'edge-filter',
-          predicate: (edge, context) => {
-            refreshMatches(context.sourceVersion)
-            return (
-              edges.has(edge.id) ||
-              (matchingNodes.has(edge.source) && matchingNodes.has(edge.target))
-            )
-          }
-        }
-      )
+      filters.push(...createTableSearchFilters(engine, search.value))
     }
     const outcome = engine.setViewFilters(filters)
     error.hidden = outcome.ok
