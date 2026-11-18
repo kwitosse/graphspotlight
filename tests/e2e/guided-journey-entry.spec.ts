@@ -135,8 +135,9 @@ for (const width of [1440, 390, 320]) {
       .getByRole('button', { name: 'Restore investigation view', exact: true })
       .click()
     await expect
-      .poll(async () => (await state(page)).viewport)
-      .toEqual(saved.camera)
+      .poll(async () => (await state(page)).viewport.center)
+      .toEqual(saved.camera.center)
+    expect((await state(page)).viewport.zoom).toBe(saved.camera.zoom)
     expect((await state(page)).groups).toEqual(saved.grouping)
     expect((await state(page)).selectedNodeIds).toEqual(
       saved.interaction.selectedNodeIds
