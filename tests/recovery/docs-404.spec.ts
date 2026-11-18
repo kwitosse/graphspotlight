@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test'
 // The fixture models static-file 404 delivery. It does not validate Nginx.
 for (const missing of [
   '/missing-page',
+  '/foo',
+  '/a',
+  '/abcdeapi/tasks.html',
   '/docs/guides/missing-page.html',
   '/docs/api/reference/functions/__missing_symbol__.html'
 ]) {

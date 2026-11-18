@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { applySiteMetadata } from './site-metadata.mjs'
+import { createRootRecoveryPage } from './recovery-page.mjs'
 import { fileURLToPath, URL } from 'node:url'
 import {
   copyEvidenceArchives,
@@ -35,9 +36,13 @@ await cp(
   path.join(output, 'docs/api/reference'),
   { recursive: true }
 )
-// Reuse the themed Docs error page for missing URLs throughout the static site.
-// Its asset and recovery URLs are rooted at /docs/, including nested requests.
-await cp(path.join(docsBuild, '404.html'), path.join(output, '404.html'))
+// Outside /docs/, never start its base-specific router on a missing URL.
+await writeFile(
+  path.join(output, '404.html'),
+  createRootRecoveryPage(
+    await readFile(path.join(docsBuild, '404.html'), 'utf8')
+  )
+)
 await copyDocumentationSources(docsSource)
 await copyEvidenceArchives(docsSource, path.join(output, 'docs'))
 const manifest = JSON.parse(
