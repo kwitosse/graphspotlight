@@ -116,8 +116,8 @@ it('preserves every original project and the admitted layout examples', async ()
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(32)
-  expect(new Set(projects).size).toBe(32)
+  expect(projects).toHaveLength(34)
+  expect(new Set(projects).size).toBe(34)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
     await readFile(
