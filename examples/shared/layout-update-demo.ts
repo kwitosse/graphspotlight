@@ -1,3 +1,4 @@
+import { attachLayoutPreviewDemo } from './layout-preview-demo.js'
 import { createNeighborLoader, type RawGraph } from '@graphora/core'
 import {
   createLayoutUpdateController,
@@ -351,6 +352,7 @@ export function createLayoutUpdateDemo(
       }
     )
   )
+  cleanups.push(attachLayoutPreviewDemo(engine, renderer, controls, surface))
   function render() {
     if (disposed || engine.getDiagnostics().runtime.destroyed) return
     const state = updates.getState(),

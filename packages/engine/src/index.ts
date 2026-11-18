@@ -1,4 +1,14 @@
 import {
+  createLayoutPreviewGate,
+  type LayoutPreviewGate
+} from './layout-preview.js'
+export type {
+  GraphLayoutPreviewHandle,
+  GraphLayoutPreviewState,
+  GraphLayoutPreviewStatus
+} from './layout-preview.js'
+import type { GraphLayoutPreviewHandle } from './layout-preview.js'
+import {
   EMPTY_EVALUATED_STYLES,
   GraphStyleEvaluationError,
   equalStyleGeometry,
@@ -427,6 +437,7 @@ interface ScopedLayoutRequest {
   readonly runId: number
   cancelled: boolean
   run?: ActiveLayoutRun
+  preview?: LayoutPreviewGate
 }
 
 export type GraphEngineRenderHandle = number | ReturnType<typeof setTimeout>
@@ -488,6 +499,7 @@ interface ActiveLayoutRun {
   readonly cancellation: Promise<never>
   readonly rejectCancellation: (error: Error) => void
   terminal: boolean
+  preview?: LayoutPreviewGate
   abortController?: AbortController
 }
 
@@ -601,6 +613,8 @@ export class GraphEngine<
   private animation: GraphAnimationHandle | null = null
   private positionWorkCancellation = 0
   private animationPositions: ReadonlyMap<string, Point> | null = null
+  private previewRun: ActiveLayoutRun | null = null
+  private previewPositions: ReadonlyMap<string, Point> | null = null
   private simulation: SimulationController | null = null
   private simulationPreview = false
   private simulationPositions: ReadonlyMap<string, Point> | null = null
@@ -829,6 +843,7 @@ export class GraphEngine<
     } catch (error) {
       errors.push(error)
     }
+    this.cancelLayoutPreviews('cancelled')
     this.simulation?.cancel('unmounted')
     this.animation?.cancel()
     if (!wasMounted) {
@@ -1580,7 +1595,8 @@ export class GraphEngine<
     this.interaction = mergeInteractionRenderState(interaction)
     if (
       this.interaction.draggingNodeId !== null &&
-      this.interaction.draggingNodeId !== previous.draggingNodeId
+      this.interaction.draggingNodeId !== previous.draggingNodeId &&
+      this.previewRun === null
     ) {
       this.positionOwnerSequence++
       this.cancelActiveLayoutRuns('superseded')
@@ -1682,14 +1698,20 @@ export class GraphEngine<
     viewport: ViewportState,
     options: GraphEngineLayoutAnimationOptions
   ): GraphAnimationHandle {
-    this.viewportGeneration++
+    const cameraIntent = ++this.viewportGeneration
     viewport = this.constrainCamera(viewport)
-    const owner = ++this.positionOwnerSequence
+    const owner =
+      target === null
+        ? this.positionOwnerSequence
+        : ++this.positionOwnerSequence
     this.simulation?.cancel('animation-started')
     this.animation?.cancel()
     if (target !== null) this.cancelActiveLayoutRuns('superseded')
     this.assertActive()
-    if (owner !== this.positionOwnerSequence)
+    if (
+      owner !== this.positionOwnerSequence ||
+      cameraIntent !== this.viewportGeneration
+    )
       throw new Error('Animation start was superseded reentrantly.')
     const source = this.viewSnapshot()
     const initialViewport = this.viewport
@@ -1726,6 +1748,8 @@ export class GraphEngine<
         const state = this.viewRuntime.getState()
         if (
           this.destroyed ||
+          this.animation !== controller ||
+          cameraIntent !== this.viewportGeneration ||
           state.status !== 'current' ||
           state.snapshot.sourceVersion !== source.sourceVersion ||
           !sameViewIdentity(state.snapshot.view, source.view)
@@ -1737,6 +1761,19 @@ export class GraphEngine<
           releaseMotion = this.acquireMotion(
             target === null ? 'camera-animation' : 'layout-animation'
           )
+        if (
+          this.animation !== controller ||
+          cameraIntent !== this.viewportGeneration
+        ) {
+          const release = releaseMotion
+          releaseMotion = undefined
+          try {
+            release?.()
+          } finally {
+            controller.cancel()
+          }
+          return
+        }
         if (target !== null) {
           this.animationPositions = new Map(
             target.positions.map((position) => {
@@ -2271,6 +2308,7 @@ export class GraphEngine<
     options: GraphEngineLayoutOptions = {}
   ): GraphEngineLayoutApplication {
     this.assertActive()
+    this.cancelLayoutPreviews('superseded')
     const ownSimulationCommit =
       this.simulationCommit !== null && this.simulationApplyingResult === result
     const ownLayout =
@@ -2440,9 +2478,33 @@ export class GraphEngine<
     return owner
   }
 
+  /** Compute and hold a position-only presentation until explicit Apply/Discard. */
+  startLayoutPreview(
+    layout: GraphEngineLayout<NodeData, EdgeData>,
+    options: GraphEngineScopedLayoutOptions = {}
+  ): GraphLayoutPreviewHandle {
+    const preview = createLayoutPreviewGate()
+    const job = this.startScopedLayout(layout, options, preview)
+    void job.finished.catch((error: unknown) => {
+      preview.terminate(
+        'error',
+        error instanceof Error ? error.message : 'Layout preview failed.'
+      )
+    })
+    return preview.handle(job.runId, job.finished, job.cancel)
+  }
+
   startLayout(
     layout: GraphEngineLayout<NodeData, EdgeData>,
     options: GraphEngineScopedLayoutOptions = {}
+  ): GraphEngineLayoutHandle {
+    return this.startScopedLayout(layout, options)
+  }
+
+  private startScopedLayout(
+    layout: GraphEngineLayout<NodeData, EdgeData>,
+    options: GraphEngineScopedLayoutOptions = {},
+    preview?: LayoutPreviewGate
   ): GraphEngineLayoutHandle {
     this.assertActive()
     if (
@@ -2521,7 +2583,8 @@ export class GraphEngine<
       throw new GraphLayoutOwnershipError(expected, this.positionOwnerSequence)
     const request: ScopedLayoutRequest = {
       runId: ++this.layoutRunSequence,
-      cancelled: false
+      cancelled: false,
+      ...(preview ? { preview } : {})
     }
     const binding: { engine: GraphEngine<NodeData, EdgeData> | null } = {
       engine: this
@@ -2682,6 +2745,7 @@ export class GraphEngine<
       abortController
     )
     if (request) request.run = run
+    if (request?.preview) run.preview = request.preview
     this.activeLayoutRuns.set(runId, run)
     try {
       this.emitLifecycle({
@@ -2725,7 +2789,7 @@ export class GraphEngine<
     }
 
     try {
-      const result = await Promise.race([layoutPromise, run.cancellation])
+      let result = await Promise.race([layoutPromise, run.cancellation])
       if (!run.terminal && owner !== this.positionOwnerSequence)
         this.cancelLayoutRun(run, 'superseded')
 
@@ -2772,6 +2836,53 @@ export class GraphEngine<
 
       validateRequestedArtifactUpdates(result, capabilities, output)
 
+      let restorePositions: LayoutNodePosition[] | null = null
+      if (run.preview) {
+        result = structuredClone(result)
+        validateLayoutResultForView(result, snapshot)
+        validateLayoutArtifacts(result, snapshot, this.layoutGeometry)
+        validateResultProvenance(result, this.layoutGeometry)
+        validateGeometryAwareBounds(result, snapshot)
+        const previous = new Map(snapshot.nodes.map((node) => [node.key, node]))
+        restorePositions = []
+        for (const target of result.positions) {
+          const node = previous.get(target.key)!
+          if (!node.position) {
+            restorePositions = null
+            break
+          }
+          restorePositions.push({
+            id: node.id,
+            key: node.key,
+            position: { ...node.position }
+          })
+        }
+        this.previewRun = run
+        this.previewPositions = new Map(
+          result.positions.map((p) => [p.key, Object.freeze({ ...p.position })])
+        )
+        this.renderSnapshotCache = null
+        this.invalidateRegion('positions-changed')
+        if (run.terminal || this.positionOwnerSequence !== owner) {
+          if (!run.terminal) this.cancelLayoutRun(run, 'superseded')
+          return run.cancellation
+        }
+        run.preview.present(snapshotVersion, result.positions, snapshot.view)
+        this.scheduleRenderIfMounted('layout')
+        await Promise.race([run.preview.decision, run.cancellation])
+        this.assertActive()
+        if (
+          run.terminal ||
+          this.positionOwnerSequence !== owner ||
+          this.store.getVersion() !== snapshotVersion ||
+          this.layoutGeometryGeneration !== geometryGeneration ||
+          !isCurrentViewIdentity(this.viewRuntime.getState(), run.view)
+        ) {
+          if (!run.terminal) this.cancelLayoutRun(run, 'superseded')
+          return run.cancellation
+        }
+      }
+
       // This is the commit boundary. Core position events occur inside the
       // publication below and describe an already-applied atomic update.
       this.activeLayoutRuns.delete(runId)
@@ -2788,6 +2899,30 @@ export class GraphEngine<
         this.publishingLayoutRun = null
       }
 
+      if (run.preview) {
+        const restoreOwner = run.positionOwner
+        const restoreVersion = application.appliedVersion
+        const restoreView = run.view
+        const restoreGeometry = geometryGeneration
+        const positions = restorePositions
+        run.preview.applied(() => {
+          this.assertActive()
+          if (positions === null)
+            throw new Error(
+              'Cannot restore: a previewed node had no previous position.'
+            )
+          if (
+            this.positionOwnerSequence !== restoreOwner ||
+            this.store.getVersion() !== restoreVersion ||
+            this.layoutGeometryGeneration !== restoreGeometry ||
+            !isCurrentViewIdentity(this.viewRuntime.getState(), restoreView)
+          )
+            throw new Error(
+              'Cannot restore: the source, view, geometry or position owner changed.'
+            )
+          this.applyLayoutResult({ positions, bounds: null })
+        })
+      }
       this.finishLayoutTerminal(
         run,
         {
@@ -3345,6 +3480,12 @@ export class GraphEngine<
     return run
   }
 
+  private cancelLayoutPreviews(reason: 'superseded' | 'cancelled'): void {
+    for (const run of [...this.activeLayoutRuns.values()]) {
+      if (run.preview) this.cancelLayoutRun(run, reason)
+    }
+  }
+
   private cancelActiveLayoutRuns(reason: 'superseded' | 'destroyed'): void {
     for (const run of [...this.activeLayoutRuns.values()]) {
       this.cancelLayoutRun(run, reason)
@@ -3367,22 +3508,25 @@ export class GraphEngine<
       return
     }
 
-    this.finishLayoutTerminal(run, {
-      type: 'layout:cancelled',
-      runId: run.runId,
-      layoutName: run.layoutName,
-      snapshotVersion: run.snapshotVersion,
-      reason
-    })
-    run.rejectCancellation(
-      new Error(
-        reason === 'superseded'
-          ? 'Layout run was superseded by a newer layout run.'
-          : reason === 'cancelled'
-            ? 'Layout run was cancelled.'
-            : 'GraphEngine has been destroyed.'
+    try {
+      this.finishLayoutTerminal(run, {
+        type: 'layout:cancelled',
+        runId: run.runId,
+        layoutName: run.layoutName,
+        snapshotVersion: run.snapshotVersion,
+        reason
+      })
+    } finally {
+      run.rejectCancellation(
+        new Error(
+          reason === 'superseded'
+            ? 'Layout run was superseded by a newer layout run.'
+            : reason === 'cancelled'
+              ? 'Layout run was cancelled.'
+              : 'GraphEngine has been destroyed.'
+        )
       )
-    )
+    }
   }
 
   private invalidateActiveLayoutsForGraphChange(): void {
@@ -3424,6 +3568,10 @@ export class GraphEngine<
   }
 
   private invalidateLayoutGeometry(): void {
+    for (const run of [...this.activeLayoutRuns.values()]) {
+      if (run.preview)
+        this.staleLayoutRun(run, this.store.getVersion(), 'geometry-changed')
+    }
     this.simulation?.cancel('geometry-changed')
     this.animation?.cancel()
     this.clearLayoutArtifacts()
@@ -3459,23 +3607,26 @@ export class GraphEngine<
       return
     }
 
-    this.finishLayoutTerminal(run, {
-      type: 'layout:stale',
-      runId: run.runId,
-      layoutName: run.layoutName,
-      snapshotVersion: run.snapshotVersion,
-      currentVersion,
-      reason
-    })
-    run.rejectCancellation(
-      new Error(
-        reason === 'graph-changed'
-          ? 'Layout run was superseded by a graph change.'
-          : reason === 'view-changed'
-            ? 'Layout run was superseded by a graph view change.'
-            : 'Layout run was superseded by a layout geometry change.'
+    try {
+      this.finishLayoutTerminal(run, {
+        type: 'layout:stale',
+        runId: run.runId,
+        layoutName: run.layoutName,
+        snapshotVersion: run.snapshotVersion,
+        currentVersion,
+        reason
+      })
+    } finally {
+      run.rejectCancellation(
+        new Error(
+          reason === 'graph-changed'
+            ? 'Layout run was superseded by a graph change.'
+            : reason === 'view-changed'
+              ? 'Layout run was superseded by a graph view change.'
+              : 'Layout run was superseded by a layout geometry change.'
+        )
       )
-    )
+    }
   }
 
   private finishLayoutError(run: ActiveLayoutRun, error: unknown): void {
@@ -3500,10 +3651,33 @@ export class GraphEngine<
     if (run.terminal) return
     run.terminal = true
     this.activeLayoutRuns.delete(run.runId)
+    const clearPreview = this.previewRun === run
+    if (clearPreview) {
+      this.previewRun = null
+      this.previewPositions = null
+      this.renderSnapshotCache = null
+    }
+    if (run.preview && event.type !== 'layout:completed')
+      run.preview.terminate(
+        event.type === 'layout:error' ? 'error' : 'stale',
+        event.type === 'layout:stale'
+          ? `Layout preview was superseded: ${event.reason}.`
+          : event.type === 'layout:error' && event.error instanceof Error
+            ? event.error.message
+            : 'Layout preview was retired.'
+      )
+    const schedulePreview = () => {
+      if (clearPreview && !this.destroyed)
+        this.scheduleRenderIfMounted('layout')
+    }
     const controller = run.abortController
     delete run.abortController
     if (controller === undefined || !abort) {
-      this.emitLifecycle(event)
+      try {
+        this.emitLifecycle(event)
+      } finally {
+        schedulePreview()
+      }
       return
     }
     // Claim terminal state and release ownership before app-owned abort listeners.
@@ -3519,7 +3693,11 @@ export class GraphEngine<
       }
     } finally {
       this.terminatingLayoutDepth--
-      this.finishPendingDestroyLifecycle()
+      try {
+        this.finishPendingDestroyLifecycle()
+      } finally {
+        schedulePreview()
+      }
     }
   }
 
@@ -3738,6 +3916,7 @@ export class GraphEngine<
     const nodePositions = new Map<string, WorldPoint>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
       const position =
+        this.previewPositions?.get(node.key) ??
         this.simulationPositions?.get(node.key) ??
         this.animationPositions?.get(node.key) ??
         node.position ??
@@ -3778,12 +3957,16 @@ export class GraphEngine<
       })
     })
     const routes = new Map(
-      this.animationPositions === null && this.simulationPositions === null
+      this.previewPositions === null &&
+        this.animationPositions === null &&
+        this.simulationPositions === null
         ? this.layoutArtifacts.edgeRoutes?.map((route) => [route.key, route])
         : []
     )
     const placements = new Map(
-      this.animationPositions === null && this.simulationPositions === null
+      this.previewPositions === null &&
+        this.animationPositions === null &&
+        this.simulationPositions === null
         ? this.layoutArtifacts.labelPlacements?.map((label) => [
             label.id,
             label.center
