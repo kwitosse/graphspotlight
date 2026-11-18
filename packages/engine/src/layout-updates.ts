@@ -506,7 +506,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         },
         {
           expectedPositionRevision: batch.expectedPosition,
-          measureNodes: { padding: 8 },
+          measureNodes: policy.measureNodes,
           fitToView: false
         }
       )

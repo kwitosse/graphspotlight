@@ -188,7 +188,7 @@ export function hasCompleteNodeGeometry<NodeData, EdgeData>(
   return snapshot.nodes.every((node) => keys.has(node.key))
 }
 
-function normalizePadding(
+export function normalizePadding(
   padding: number | LayoutPadding | undefined
 ): LayoutPadding {
   if (padding === undefined) return ZERO_PADDING

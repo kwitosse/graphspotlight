@@ -11,6 +11,10 @@ import {
   type LocalInsertionReport,
   type IncrementalLayoutOptions
 } from '@graphora/layouts'
+import {
+  normalizePadding,
+  type CreateLayoutGeometryOptions
+} from './layout-geometry.js'
 
 export type LayoutUpdateMode = 'manual' | 'new-nodes' | 'local'
 export type LayoutUpdateInsertionOptions = Pick<
@@ -38,6 +42,7 @@ export interface LayoutUpdatePolicy {
   readonly origin?: IncrementalLayoutOptions['origin']
   readonly limits?: LayoutUpdateLimits
   readonly insertion?: LayoutUpdateInsertionOptions
+  readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
 }
 export interface LayoutUpdateOptions extends LayoutUpdatePolicy {
   readonly id?: string
@@ -203,6 +208,19 @@ export function normalize(input: LayoutUpdatePolicy = {}) {
     iterations: limits.iterations
   })
   validation.dispose()
+  if (
+    input.measureNodes !== undefined &&
+    (!input.measureNodes ||
+      typeof input.measureNodes !== 'object' ||
+      Array.isArray(input.measureNodes) ||
+      Object.keys(input.measureNodes).some((key) => key !== 'padding'))
+  )
+    throw new TypeError('Expected measureNodes.padding.')
+  const measureNodes = Object.freeze({
+    padding: normalizePadding(
+      input.measureNodes?.padding === undefined ? 8 : input.measureNodes.padding
+    )
+  })
   let insertion: LayoutUpdateInsertionOptions | undefined
   if (input.insertion !== undefined) {
     if (
@@ -245,7 +263,8 @@ export function normalize(input: LayoutUpdatePolicy = {}) {
     release: ids(input.releaseNodeIds, 256),
     regions,
     origin,
-    insertion
+    insertion,
+    measureNodes
   })
 }
 export function equalPolicy(a: Policy, b: Policy): boolean {
@@ -254,6 +273,9 @@ export function equalPolicy(a: Policy, b: Policy): boolean {
   return (
     a.mode === b.mode &&
     a.maxHops === b.maxHops &&
+    (['top', 'right', 'bottom', 'left'] as const).every(
+      (side) => a.measureNodes.padding[side] === b.measureNodes.padding[side]
+    ) &&
     (a.insertion === undefined) === (b.insertion === undefined) &&
     a.insertion?.candidateStep === b.insertion?.candidateStep &&
     a.insertion?.maxLocalDisplacement === b.insertion?.maxLocalDisplacement &&

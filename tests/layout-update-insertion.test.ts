@@ -51,6 +51,55 @@ function setup(
   return { engine, updates, positions, start }
 }
 describe('opt-in bounded insertion controller', () => {
+  it('reuses copied asymmetric measurement padding in the scoped geometry producer', async () => {
+    const padding = { top: 3, right: 17, bottom: 5, left: 11 },
+      { updates, engine } = setup(
+        { insertion: {}, measureNodes: { padding } },
+        {
+          nodes: [
+            { id: 'old', position: { x: 0, y: 0 } },
+            { id: 'new', position: { x: 300, y: 200 } }
+          ]
+        }
+      )
+    padding.right = 999
+    const job = updates.request({ addedNodeIds: ['new'] })
+    await vi.runAllTimersAsync()
+    expect((await job.finished).status).toBe('no-op')
+    expect(
+      engine
+        .getLayoutGeometry()!
+        .nodes.every(
+          (node) =>
+            JSON.stringify(node.padding) ===
+            JSON.stringify({ top: 3, right: 17, bottom: 5, left: 11 })
+        )
+    ).toBe(true)
+  })
+  it('keeps equivalent default padding inert and validates invalid padding before policy replacement', async () => {
+    const { updates } = setup({ insertion: {} })
+    const job = updates.request({ addedNodeIds: ['new'] }),
+      pending = updates.getState()
+    updates.setPolicy({ insertion: {}, measureNodes: { padding: 8 } })
+    expect(updates.getState()).toBe(pending)
+    expect(() =>
+      updates.setPolicy({ insertion: {}, measureNodes: { padding: -1 } })
+    ).toThrow()
+    expect(() =>
+      updates.setPolicy({
+        insertion: {},
+        measureNodes: { padding: (() => 8) as never }
+      })
+    ).toThrow()
+    expect(updates.getState()).toBe(pending)
+    await vi.runAllTimersAsync()
+    expect((await job.finished).status).toBe('conflict')
+    updates.setPolicy({
+      insertion: {},
+      measureNodes: { padding: { top: 8, right: 20, bottom: 12, left: 4 } }
+    })
+    expect(updates.getState().policyRevision).toBe(1)
+  })
   it('keeps the legacy offered-position shortcut and zero insertion work by default', async () => {
     const insertion = vi.spyOn(LocalInsertionLayout.prototype, 'run'),
       { updates, start } = setup()
