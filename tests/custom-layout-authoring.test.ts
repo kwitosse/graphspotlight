@@ -242,6 +242,28 @@ describe('public custom-layout author modules', () => {
     })
     engine.destroy()
   })
+  it('arranges the current synthetic owner without moving its hidden source members', async () => {
+    const author = createMeasuredLaneLayout<Deployment>({
+      ...options,
+      lane: (node) => node.data?.lane ?? 'group',
+      order: (node) => node.data?.order ?? 0
+    })
+    const engine = engineFor(author),
+      source = engine.snapshot()
+    engine.setViewGroups({
+      groups: [{ id: 'deployments', nodeIds: [7, ''] }],
+      collapsedGroupIds: ['deployments']
+    })
+    engine.setLayoutGeometry(engine.createLayoutGeometry())
+    const group = engine.viewSnapshot().nodes.find((node) => node.id !== 'ops')!
+    const applied = await engine.runLayout()
+    expect(applied!.result.positions.map((node) => node.id)).toEqual([group.id])
+    expect(engine.snapshot()).toStrictEqual(source)
+    expect(
+      engine.viewSnapshot().nodes.find((node) => node.id === group.id)!.position
+    ).toEqual(applied!.result.positions[0].position)
+    engine.destroy()
+  })
 })
 
 describe('existing Engine conformance boundary', () => {
