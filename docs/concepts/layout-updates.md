@@ -85,6 +85,52 @@ data batches for node/edge additions. Measurements invalidate stale results,
 without a ResizeObserver/layout feedback loop. Explicit local resize repair is
 possible; a general group/resize policy is outside this slice.
 
+## Optional measured insertion
+
+`insertion:{}` opts this controller into bounded rectangle-aware insertion.
+Absent settings retain its existing incremental behavior. The insertion layout
+first tries complete new components around unchanged obstacles. A local request
+may create space only in the same explicit release/hop allowlist, additionally
+bounded by `insertion.maxLocalDisplacement` and existing regions. Fixed and
+controlled keys still win. Offered new coordinates also stay fixed and are
+verified, even if no new node needs numerical placement.
+
+```ts
+updates.setPolicy({
+  mode: 'manual',
+  fixedNodeIds: ['gateway'],
+  controlledNodeIds: ['database'],
+  releaseNodeIds: ['cache'],
+  maxHops: 1,
+  insertion: { maxLocalDisplacement: 160 }
+})
+const result = await updates.request({
+  addedNodeIds: ['new-worker'],
+  anchorNodeId: 'cache',
+  kind: 'local'
+}).finished
+console.log(result.status, result.insertion)
+```
+
+`result.insertion` is optional frozen diagnostics, not a second result/apply
+path. `inserted` preserves all old coordinates; `space-created` moves permitted
+old nodes; `no-op` can mean verified authoritative new coordinates. A valid
+conflict/work limit maps to the controller's existing terminal status with no
+position patch. Unexpected callback/algorithm errors retain their original cause.
+Hidden-only and empty insertion requests start no solver or Engine layout job.
+
+Successful affected-pair verification covers every requested new or actually
+moved old body against the visible arrangement. Stationary old-old overlaps are
+separate: their count can be null after the independent diagnostic budget ends.
+No global no-overlap, optimal packing or general hard-drift guarantee is implied.
+Full measurements are required; missing node-body boxes are not treated as free
+points. Existing Engine measurement, source/view/geometry and ownership guards
+remain authoritative. The controller and standalone layout keep their current
+camera; the surrounding application still chooses explicit focus or larger layout.
+
+This is staged implementation documentation. The isolated layout kernel has
+focused unit evidence; controller/example integration acceptance remains separate.
+
 ## Ownership, cancellation and camera
 
 The controller uses Engine `startLayout`, not its own apply path. Source/view/

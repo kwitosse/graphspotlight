@@ -5,10 +5,18 @@ import type {
 } from '@graphora/core'
 import {
   createIncrementalLayout,
+  createLocalInsertionLayout,
+  DEFAULT_LOCAL_INSERTION_LIMITS,
+  type LocalInsertionOptions,
+  type LocalInsertionReport,
   type IncrementalLayoutOptions
 } from '@graphora/layouts'
 
 export type LayoutUpdateMode = 'manual' | 'new-nodes' | 'local'
+export type LayoutUpdateInsertionOptions = Pick<
+  LocalInsertionOptions,
+  'candidateStep' | 'maxLocalDisplacement' | 'limits'
+>
 export interface LayoutUpdateLimits {
   readonly nodes?: number
   readonly edges?: number
@@ -29,6 +37,7 @@ export interface LayoutUpdatePolicy {
   readonly regions?: IncrementalLayoutOptions['regions']
   readonly origin?: IncrementalLayoutOptions['origin']
   readonly limits?: LayoutUpdateLimits
+  readonly insertion?: LayoutUpdateInsertionOptions
 }
 export interface LayoutUpdateOptions extends LayoutUpdatePolicy {
   readonly id?: string
@@ -72,6 +81,8 @@ export interface LayoutUpdateState {
   readonly outsideCount: number | null
   readonly addedNodeIds: readonly GraphId[]
   readonly movedNodeIds: readonly GraphId[]
+  /** Present only for explicitly enabled measured insertion jobs. */
+  readonly insertion?: LocalInsertionReport
 }
 export interface LayoutUpdateJob {
   readonly finished: Promise<LayoutUpdateState>
@@ -192,6 +203,39 @@ export function normalize(input: LayoutUpdatePolicy = {}) {
     iterations: limits.iterations
   })
   validation.dispose()
+  let insertion: LayoutUpdateInsertionOptions | undefined
+  if (input.insertion !== undefined) {
+    if (
+      !input.insertion ||
+      typeof input.insertion !== 'object' ||
+      Array.isArray(input.insertion) ||
+      Object.keys(input.insertion).some(
+        (key) =>
+          !['candidateStep', 'maxLocalDisplacement', 'limits'].includes(key)
+      )
+    )
+      throw new TypeError('Expected bounded insertion settings.')
+    if (
+      input.insertion.limits !== undefined &&
+      (!input.insertion.limits ||
+        typeof input.insertion.limits !== 'object' ||
+        Array.isArray(input.insertion.limits))
+    )
+      throw new TypeError('Expected bounded insertion limits.')
+    insertion = Object.freeze({
+      candidateStep: input.insertion.candidateStep ?? 32,
+      maxLocalDisplacement: input.insertion.maxLocalDisplacement ?? 0,
+      limits: Object.freeze({
+        ...DEFAULT_LOCAL_INSERTION_LIMITS,
+        ...input.insertion.limits
+      })
+    })
+    createLocalInsertionLayout({
+      ...insertion,
+      addedNodeKeys: [],
+      iterations: limits.iterations
+    }).dispose()
+  }
   return Object.freeze({
     mode,
     limits: Object.freeze(limits),
@@ -200,7 +244,8 @@ export function normalize(input: LayoutUpdatePolicy = {}) {
     controlled: ids(input.controlledNodeIds),
     release: ids(input.releaseNodeIds, 256),
     regions,
-    origin
+    origin,
+    insertion
   })
 }
 export function equalPolicy(a: Policy, b: Policy): boolean {
@@ -209,6 +254,18 @@ export function equalPolicy(a: Policy, b: Policy): boolean {
   return (
     a.mode === b.mode &&
     a.maxHops === b.maxHops &&
+    (a.insertion === undefined) === (b.insertion === undefined) &&
+    a.insertion?.candidateStep === b.insertion?.candidateStep &&
+    a.insertion?.maxLocalDisplacement === b.insertion?.maxLocalDisplacement &&
+    Object.keys(DEFAULT_LOCAL_INSERTION_LIMITS).every(
+      (key) =>
+        a.insertion?.limits?.[
+          key as keyof typeof DEFAULT_LOCAL_INSERTION_LIMITS
+        ] ===
+        b.insertion?.limits?.[
+          key as keyof typeof DEFAULT_LOCAL_INSERTION_LIMITS
+        ]
+    ) &&
     Object.keys(defaults).every(
       (key) =>
         a.limits[key as keyof typeof defaults] ===

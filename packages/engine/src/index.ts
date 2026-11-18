@@ -51,6 +51,7 @@ export { createLayoutUpdateController } from './layout-updates.js'
 export type {
   LayoutUpdateMode,
   LayoutUpdateLimits,
+  LayoutUpdateInsertionOptions,
   LayoutUpdatePolicy,
   LayoutUpdateOptions,
   LayoutUpdateRequest,

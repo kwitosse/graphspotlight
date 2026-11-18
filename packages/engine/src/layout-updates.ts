@@ -1,5 +1,9 @@
 import type { GraphId } from '@graphora/core'
-import { createIncrementalLayout } from '@graphora/layouts'
+import {
+  createIncrementalLayout,
+  createLocalInsertionLayout,
+  LocalInsertionFailure
+} from '@graphora/layouts'
 import { worldToScreen } from '@graphora/renderer'
 import {
   installGraphExtension,
@@ -18,6 +22,7 @@ import type {
 export type {
   LayoutUpdateMode,
   LayoutUpdateLimits,
+  LayoutUpdateInsertionOptions,
   LayoutUpdatePolicy,
   LayoutUpdateOptions,
   LayoutUpdateRequest,
@@ -47,7 +52,9 @@ interface Batch {
   queue?: ReturnType<typeof setTimeout>
   deadline?: ReturnType<typeof setTimeout>
   handle?: GraphEngineLayoutHandle
-  solver?: ReturnType<typeof createIncrementalLayout>
+  solver?:
+    | ReturnType<typeof createIncrementalLayout>
+    | ReturnType<typeof createLocalInsertionLayout>
   ownRunId?: number
   layoutName: string
   acquiring?: boolean
@@ -172,6 +179,10 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     const waiting = batch.waiting.splice(0)
     const handle = batch.handle,
       solver = batch.solver
+    const candidateReport =
+      solver && 'getReport' in solver ? solver.getReport() : undefined
+    const insertion =
+      candidateReport?.status === 'unrun' ? undefined : candidateReport
     delete batch.handle
     delete batch.solver
     const addedNodeIds = Object.freeze(
@@ -201,10 +212,11 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       outsideCount: null,
       sourceVersion: batch.sourceVersion ?? null,
       viewVersion: batch.viewVersion ?? null,
+      insertion,
       ...patch
     }
     const terminal =
-      stateBatch === batch.id && !disposed
+      stateBatch === batch.id && !disposed && batch.generation === generation
         ? publish(data, batch)
         : Object.freeze({ ...state, ...data })
     batch.terminal = terminal
@@ -276,6 +288,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     delete batch.queue
     const target = host
     const stalePlacement = new Error('Layout update placement became stale.')
+    let authoritative = 0,
+      hidden = 0
     try {
       if (!currentRequests(batch)) {
         finish(batch, 'stale', 'placement-context-changed')
@@ -310,8 +324,6 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       )
       const fixed = new Set([...policy.fixed, ...policy.controlled].map(String))
       const movable = new Set<string>()
-      let authoritative = 0,
-        hidden = 0
       for (const [key] of batch.additions) {
         const sourceNode = source.nodes.find((node) => node.key === key)
         if (!sourceNode) {
@@ -373,11 +385,18 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         finish(batch, 'conflict', 'unpositioned-protected')
         return
       }
-      if (!movable.size) {
+      const insertionAdded = policy.insertion
+        ? [...batch.additions.keys()].filter((key) => visibleSource.has(key))
+        : []
+      if (policy.insertion ? !insertionAdded.length : !movable.size) {
         finish(
           batch,
           'no-op',
-          hidden ? 'hidden-additions' : 'authoritative-or-fixed',
+          hidden
+            ? 'hidden-additions'
+            : policy.insertion
+              ? 'no-additions'
+              : 'authoritative-or-fixed',
           undefined,
           {
             authoritativeCount: authoritative,
@@ -424,7 +443,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         anchors.size === 1
           ? source.nodes.find((node) => node.key === [...anchors][0])?.position
           : undefined
-      const solver = createIncrementalLayout<N, E>({
+      const solverOptions = {
         movableNodeKeys: [...movable],
         fixedNodeKeys: view.nodes
           .filter((node) => !movable.has(node.key))
@@ -433,7 +452,29 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         regions: policy.regions,
         origin: policy.origin ?? anchor ?? undefined,
         iterations: policy.limits.iterations
-      })
+      }
+      const solver = policy.insertion
+        ? createLocalInsertionLayout<N, E>({
+            ...solverOptions,
+            ...policy.insertion,
+            addedNodeKeys: insertionAdded,
+            limits: {
+              ...policy.insertion.limits,
+              nodes: Math.min(
+                policy.limits.nodes,
+                policy.insertion.limits!.nodes!
+              ),
+              edges: Math.min(
+                policy.limits.edges,
+                policy.insertion.limits!.edges!
+              ),
+              movableNodes: Math.min(
+                policy.limits.movableNodes,
+                policy.insertion.limits!.movableNodes!
+              )
+            }
+          })
+        : createIncrementalLayout<N, E>(solverOptions)
       batch.solver = solver
       batch.deadline = setTimeout(
         () => stop(batch, 'cancelled', 'timeout'),
@@ -514,12 +555,16 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
               outside++
           }
       }
+      const insertionReport =
+        'getReport' in solver ? solver.getReport() : undefined
       finish(
         batch,
-        'applied',
-        applied.appliedVersion === target.snapshot().version
-          ? 'placed'
-          : 'superseded-after-apply',
+        insertionReport?.status === 'no-op' ? 'no-op' : 'applied',
+        insertionReport?.status === 'no-op'
+          ? 'verified-no-movement'
+          : applied.appliedVersion === target.snapshot().version
+            ? 'placed'
+            : 'superseded-after-apply',
         undefined,
         {
           sourceVersion: applied.appliedVersion,
@@ -538,6 +583,22 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         if (batch.stop) finish(batch, batch.stop.status, batch.stop.reason)
         else if (error === stalePlacement)
           finish(batch, 'stale', 'placement-context-changed')
+        else if (
+          fresh(batch) &&
+          error instanceof LocalInsertionFailure &&
+          ['conflict', 'limited', 'cancelled'].includes(error.report.status)
+        )
+          finish(
+            batch,
+            error.report.status as 'conflict' | 'limited' | 'cancelled',
+            error.report.reason ?? 'insertion-failed',
+            undefined,
+            {
+              insertion: error.report,
+              authoritativeCount: authoritative,
+              hiddenCount: hidden
+            }
+          )
         else if (fresh(batch)) {
           let message = 'Placement callback or algorithm failed.'
           try {
@@ -608,7 +669,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         movedNodeIds: Object.freeze([]),
         authoritativeCount: 0,
         hiddenCount: 0,
-        outsideCount: null
+        outsideCount: null,
+        insertion: undefined
       },
       batch
     )
