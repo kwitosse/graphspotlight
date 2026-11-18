@@ -137,7 +137,9 @@ it('preserves every original project and the admitted layout examples', async ()
     'examples/geo-maplibre/tsconfig.json',
     'examples/vanilla/local-groups/tsconfig.json',
     'examples/react/local-groups/tsconfig.json',
-    'examples/vanilla/layout-lab/tsconfig.json'
+    'examples/vanilla/layout-lab/tsconfig.json',
+    'examples/vanilla/saved-queries/tsconfig.json',
+    'examples/react/saved-queries/tsconfig.json'
   ])
   for (const config of projects) {
     const parsed = ts.getParsedCommandLineOfConfigFile(
