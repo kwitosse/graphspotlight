@@ -53,6 +53,12 @@ restarts a failed shared entry; concurrent retries coalesce. Terminal handles
 cannot retry or subscribe again. Cache disposal is terminal, releases all owned
 sources and listener references, and leaves existing handles in disposed state.
 Call it before destroying the renderer, after unsubscribing invalidation hooks.
+The default loader releases ready HTML image ownership by dropping library
+references, without mutating the ready element's src. Abort/error paths still
+clear src; custom loaders' explicit disposal hooks still run. A saved ready
+state.source held by application code is an additional application-owned image
+reference. Browser decoder caches may outlive the library's references; zero
+cache counters do not guarantee synchronous native/decoded-memory release.
 Release consumers when nodes disappear or application ownership ends; the cache
 does not infer data ownership from engine visibility or LOD.
 
