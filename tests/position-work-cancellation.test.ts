@@ -39,6 +39,28 @@ function sharedLayout() {
 const graph = () => ({ nodes: [{ id: 0, position: { x: 1, y: 2 } }] })
 
 describe('Engine-owned position work cancellation', () => {
+  it.each(['legacy', 'scoped'] as const)('yields to a %s successor requested during cancelled-event fanout', async (kind) => {
+    const layout = sharedLayout()
+    const engine = createGraphEngine({ graph: graph(), layout })
+    const old = engine.runLayout()
+    const rejected = expect(old).rejects.toThrow(/cancelled/)
+    let successor: Promise<unknown> | undefined
+    const off = engine.onLifecycle('layout:cancelled', () => {
+      successor = kind === 'legacy' ? engine.runLayout() : engine.startLayout(layout).finished
+    })
+    expect(() => engine.cancelPositionWork()).toThrow(/newer layout request/)
+    expect(engine.snapshot().version).toBe(1)
+    await rejected
+    for (let i = 0; i < 4; i++) await Promise.resolve()
+    expect(layout.pending).toHaveLength(2)
+    layout.pending[1].finish(result(layout.pending[1].input, 88))
+    await successor
+    expect(engine.store.getNode(0)?.position?.x).toBe(88)
+    layout.pending[0].finish(result(layout.pending[0].input, 99))
+    await Promise.resolve()
+    expect(engine.store.getNode(0)?.position?.x).toBe(88)
+    off(); engine.destroy()
+  })
   it('cancels owned animation clocks and simulation sessions without a commit', async () => {
     const callbacks = new Map<unknown, (time: number) => void>()
     let next = 0

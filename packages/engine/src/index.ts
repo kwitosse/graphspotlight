@@ -648,6 +648,7 @@ export class GraphEngine<
   private renderSuppressionDepth = 0
   private rendering = false
   private layoutRunSequence = 0
+  private layoutRequestIntent = 0
   private layoutArtifacts: GraphLayoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   private layoutGeometry: LayoutGeometrySnapshot | null = null
   private layoutGeometryGeneration = 0
@@ -2406,6 +2407,7 @@ export class GraphEngine<
     this.assertActive()
     this.positionWorkCancellation++
     const owner = ++this.positionOwnerSequence
+    const layoutIntent = this.layoutRequestIntent
     const runs = [...this.activeLayoutRuns.values()]
     const simulation = this.simulation
     const animation = this.animation
@@ -2429,6 +2431,8 @@ export class GraphEngine<
     this.assertActive()
     if (this.positionOwnerSequence !== owner)
       throw new GraphLayoutOwnershipError(owner, this.positionOwnerSequence)
+    if (this.layoutRequestIntent !== layoutIntent)
+      throw new Error('Position work cancellation was superseded by a newer layout request.')
     return owner
   }
 
@@ -2551,6 +2555,7 @@ export class GraphEngine<
     options: GraphEngineScopedLayoutOptions,
     request?: ScopedLayoutRequest
   ): Promise<GraphEngineLayoutRun | null> {
+    this.layoutRequestIntent++
     const cancellation = this.positionWorkCancellation
     if (this.dispatchingLifecycle) {
       await Promise.resolve()
