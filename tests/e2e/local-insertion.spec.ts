@@ -11,6 +11,33 @@ type SourceNode = {
 }
 const data = async <T>(page: Page, key: string): Promise<T> =>
   JSON.parse((await page.locator('#graph').getAttribute(`data-${key}`))!)
+test.afterEach(async ({ page, browser }, info) => {
+  if (page.isClosed() || !(await page.locator('#graph').count())) return
+  const state = await page
+    .locator('#graph')
+    .evaluate((element) => ({ ...(element as HTMLElement).dataset }))
+  const fixture = page.locator('[data-insertion-fixture-status]')
+  await info.attach('final-public-state.json', {
+    body: JSON.stringify({
+      browser: browser.version(),
+      state,
+      status: await page.locator('#status').textContent(),
+      fixture: (await fixture.count()) ? await fixture.textContent() : null
+    }),
+    contentType: 'application/json'
+  })
+  if (await page.locator('#graph canvas').count()) {
+    const png = await page
+      .locator('#graph canvas')
+      .evaluate(
+        (element) => (element as HTMLCanvasElement).toDataURL().split(',')[1]
+      )
+    await info.attach('canonical-canvas.png', {
+      body: Buffer.from(png, 'base64'),
+      contentType: 'image/png'
+    })
+  }
+})
 function verify(
   nodes: SourceNode[],
   geometry: LayoutGeometrySnapshot,
@@ -211,38 +238,25 @@ for (const kind of ['vanilla', 'react'] as const)
         new Set(measurements.map((item) => `${item.width}/${item.height}`)).size
       ).toBeGreaterThan(1)
       expect(errors).toEqual([])
-      await test
-        .info()
-        .attach('insertion-public-state.json', {
-          body: JSON.stringify({
-            browser: browser.version(),
-            kind,
-            scenario,
-            before,
-            after,
-            camera,
-            afterCamera,
-            geometry,
-            report,
-            measurements,
-            domCards
-          }),
-          contentType: 'application/json'
-        })
-      const png = await canvas.evaluate(
-        (element) => (element as HTMLCanvasElement).toDataURL().split(',')[1]
-      )
-      await test
-        .info()
-        .attach('canonical-canvas.png', {
-          body: Buffer.from(png, 'base64'),
-          contentType: 'image/png'
-        })
-      await test
-        .info()
-        .attach('html-card-scene.png', {
-          body: await page.locator('#graph').screenshot(),
-          contentType: 'image/png'
-        })
+      await test.info().attach('insertion-public-state.json', {
+        body: JSON.stringify({
+          browser: browser.version(),
+          kind,
+          scenario,
+          before,
+          after,
+          camera,
+          afterCamera,
+          geometry,
+          report,
+          measurements,
+          domCards
+        }),
+        contentType: 'application/json'
+      })
+      await test.info().attach('html-card-scene.png', {
+        body: await page.locator('#graph').screenshot(),
+        contentType: 'image/png'
+      })
     })
   }
