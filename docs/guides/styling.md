@@ -7,8 +7,6 @@ feedback for hover, focus, selection, highlight, dimming, and drag.
 [Open the live custom styles example](../../vanilla/custom-styles/index.html) or
 [view its deployed source](../../source/examples/vanilla/custom-styles/src/main.ts).
 
-[Compare visual recipes and overrides](/docs/guides/layout-lab.html#choose-and-override-a-visual-recipe).
-
 ## Set the base theme
 
 Pass the theme when the engine is created or through the React `Graph` prop:

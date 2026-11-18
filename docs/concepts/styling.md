@@ -4,6 +4,8 @@ Graphora styling is renderer-owned and framework-agnostic. The engine combines
 graph data, theme inputs, explicit item overrides, and interaction state into
 resolved render snapshots.
 
+[Compare visual recipes and overrides](../guides/layout-lab.md#choose-and-override-a-visual-recipe).
+
 ## Crossing jumps
 
 Crossing jumps are opt-in renderer presentation. They leave source topology,
