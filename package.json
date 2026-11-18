@@ -42,7 +42,7 @@
     "measured-no-overlap:diagnostic": "pnpm build && node scripts/measured-no-overlap-diagnostic.mjs",
     "perf:manual": "pnpm build && pnpm examples:build:performance-medium && node scripts/performance-benchmark.mjs",
     "perf:smoke": "pnpm perf:manual -- --nodes 1000 --density 1.8 --runs 1",
-    "release:check": "pnpm build && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm test:deploy && pnpm site:build && pnpm test:e2e:built && pnpm test:e2e:recovery && pnpm site:archive",
+    "release:check": "pnpm release:policy:check && pnpm build && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm test:deploy && pnpm site:build && pnpm test:e2e:built && pnpm test:e2e:recovery && pnpm site:archive",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:built": "GRAPHORA_SKIP_BUILD=1 playwright test",
@@ -89,7 +89,9 @@
     "examples:build:visual-recipes": "vite build examples/vanilla/visual-recipes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/visual-recipes --emptyOutDir --base ./",
     "examples:build:documentation-references": "node examples/vanilla/documentation-references/scripts/dataset.mjs --check && node --test examples/vanilla/documentation-references/tests/dataset.test.mjs && vite build examples/vanilla/documentation-references --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/documentation-references --emptyOutDir --base ./",
     "test:recovery:unit": "node --test scripts/recovery-page.test.mjs",
-    "test:e2e:recovery": "GRAPHORA_RECOVERY_ROOT=dist/site playwright test --config playwright.recovery.config.ts"
+    "test:e2e:recovery": "GRAPHORA_RECOVERY_ROOT=dist/site playwright test --config playwright.recovery.config.ts",
+    "release:policy:check": "node scripts/check-release-policy.mjs",
+    "consumer:migration:check": "node scripts/migration-consumer-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

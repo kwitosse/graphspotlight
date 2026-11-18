@@ -92,3 +92,8 @@ read the [current capability status](./project-status.html),
 [API reference](./api/reference/index.html) and example sources together.
 Scoped optional packages keep browser/provider dependencies separate; consult
 the individual entrypoint's environment requirements.
+
+The [version and API policy](./versioning.html) defines the fixed family,
+compatibility classification and remaining release infrastructure. The
+[atomic-batch migration](./migrations/atomic-batches.html) demonstrates an actual
+additive API adoption with an executable installed-artifact check.
