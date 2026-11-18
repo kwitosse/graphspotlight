@@ -39,6 +39,36 @@ contract; they do not expand layout measurements or change edge attachments.
 Their coordinates are world-local, and they use the same clipping, zoom and
 picking as other [custom Canvas visuals](custom-canvas-visuals.md).
 
+## Reuse static SVG icons
+
+For many Canvas nodes that share the same static SVGs, enable bitmap decoding
+on the managed cache and reuse one image visual per icon.
+
+```ts
+const cache = createCanvasImageCache({ rasterize: true, maxEntries: 32 })
+const asset = cache.acquire('/icons/service.svg')
+const service = createCanvasImageVisual(asset, { width: 32, height: 32 })
+const stop = asset.subscribe(() => renderer.invalidateVisuals())
+renderer.setVisuals({ node: () => service })
+
+function dispose() {
+  stop()
+  asset.dispose()
+  cache.dispose()
+}
+```
+
+The default loader creates one bitmap per shared URL at the asset's intrinsic
+pixel dimensions. Give SVG icons explicit dimensions that cover their largest
+expected on-screen size in device pixels. Rasterized images use a single frame,
+and some antialiasing can change when the Canvas scales them. For animated images
+or vector detail at arbitrary zoom, use the default cache configuration.
+
+The option uses the same anonymous CORS check and retained-pixel budgets as
+other managed images. If conversion is unavailable or rejected, the verified
+native image remains usable. The cache closes owned bitmaps on eviction and
+disposal. Custom loaders continue to control their own image source.
+
 ## Resource ownership
 
 Exact trimmed URL strings are cache keys. Two consumers acquiring the same URL

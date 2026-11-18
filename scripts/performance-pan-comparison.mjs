@@ -6,6 +6,7 @@ import { createServer } from 'node:http'
 import os from 'node:os'
 import { resolve, relative, extname, sep } from 'node:path'
 import process from 'node:process'
+import { URL } from 'node:url'
 import { chromium } from '@playwright/test'
 
 const [baselineDirectory, candidateDirectory, count = '3', variant = 'both'] =

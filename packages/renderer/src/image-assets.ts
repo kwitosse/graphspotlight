@@ -47,6 +47,8 @@ export interface CanvasImageCacheOptions {
   readonly maxEntries?: number
   readonly maxImagePixels?: number
   readonly maxTotalPixels?: number
+  /** Decode static images once at their intrinsic pixel size in the default loader. */
+  readonly rasterize?: boolean
   readonly load?: (
     url: string,
     signal: AbortSignal
@@ -198,7 +200,13 @@ export function createCanvasImageCache(
     options.maxTotalPixels ?? 8_000_000,
     'maxTotalPixels'
   )
-  const load = options.load ?? loadBrowserImage
+  const maxEntryPixels = Math.min(maxImagePixels, maxTotalPixels)
+  const load =
+    options.load ??
+    (options.rasterize === true
+      ? (url: string, signal: AbortSignal) =>
+          loadRasterizedBrowserImage(url, signal, maxEntryPixels)
+      : loadBrowserImage)
   const entries = new Map<string, Entry>()
   let disposed = false
   let clock = 0
@@ -403,6 +411,45 @@ function limit(value: number, label: string): number {
   if (!Number.isSafeInteger(value) || value < 1)
     throw new RangeError(`${label} must be a positive safe integer.`)
   return value
+}
+
+async function loadRasterizedBrowserImage(
+  url: string,
+  signal: AbortSignal,
+  maxPixels: number
+): Promise<LoadedCanvasImage> {
+  const loaded = await loadBrowserImage(url, signal)
+  if (signal.aborted) throw new Error('Image load cancelled.')
+  if (
+    typeof globalThis.createImageBitmap !== 'function' ||
+    loaded.width * loaded.height > maxPixels
+  )
+    return loaded
+
+  // Anonymous CORS and a Canvas readback already proved the source origin-clean.
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await globalThis.createImageBitmap(loaded.source)
+  } catch (error) {
+    if (signal.aborted) throw error
+    // Some browsers cannot convert every image format to an ImageBitmap.
+    return loaded
+  }
+  if (signal.aborted) {
+    bitmap.close()
+    throw new Error('Image load cancelled.')
+  }
+  if (bitmap.width !== loaded.width || bitmap.height !== loaded.height) {
+    bitmap.close()
+    return loaded
+  }
+  return {
+    source: bitmap,
+    width: loaded.width,
+    height: loaded.height,
+    exportReady: true,
+    dispose: () => bitmap.close()
+  }
 }
 
 /** Browser loader: anonymous CORS is set before src, never a no-CORS fallback. */

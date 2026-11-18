@@ -100,6 +100,7 @@ if (
 async function main(): Promise<void> {
   const query = new URLSearchParams(location.search)
   const displayDetail = (query.get('detail') ?? 'off') as DisplayDetailMode
+  const readable = query.get('appearance') === 'readable'
   const labeled = query.get('labels') === 'all'
   const nodeCount = readPositiveInteger(query, 'nodes', 180)
   const density = readPositiveNumber(query, 'density', 290 / 180)
@@ -122,6 +123,7 @@ async function main(): Promise<void> {
     edgeCount,
     shape,
     seed: fixtureSeed,
+    readableEdges: readable,
     ...(labeled ? { labelEvery: 1 } : {})
   })
   if (labeled)
@@ -131,7 +133,11 @@ async function main(): Promise<void> {
   const fixtureGenerationMs = performance.now() - fixtureStartedAt
   const panDiagnostics =
     query.get('diagnostics') === 'pan' ? new PanRenderDiagnostics() : undefined
-  const renderer = new MeasuredCanvasGraphRenderer()
+  const renderer = new MeasuredCanvasGraphRenderer(
+    readable
+      ? { labels: { mode: 'placement', minZoom: 0, edgeMinZoom: 1.35 } }
+      : undefined
+  )
   const engineStartedAt = performance.now()
   const engine = createGraphEngine({
     graph,
@@ -348,10 +354,14 @@ class MeasuredCanvasGraphRenderer extends CanvasGraphRenderer {
   private workloadSnapshot?: RenderSnapshot
   get labelWorkload(): { sourceLabels: number; drawnLabels: number } {
     const snapshot = this.workloadSnapshot
+    const placements = this.getLabelPlacements()
     return snapshot
       ? {
           sourceLabels: snapshot.labels.length,
-          drawnLabels: resolveVisibleLabelIds(snapshot, { mode: 'all' }).length
+          drawnLabels: placements
+            ? placements.placements.filter((label) => label.status === 'placed')
+                .length
+            : resolveVisibleLabelIds(snapshot, { mode: 'all' }).length
         }
       : { sourceLabels: 0, drawnLabels: 0 }
   }

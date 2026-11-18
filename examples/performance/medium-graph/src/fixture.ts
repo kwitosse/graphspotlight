@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { GraphAttributes, RawGraph } from '@graphora/core'
 import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
 
 export interface PerformanceNodeData {
@@ -18,6 +18,7 @@ export interface PerformanceFixtureOptions {
   readonly edgeCount: number
   readonly clusterCount?: number
   readonly labelEvery?: number
+  readonly readableEdges?: boolean
   readonly shape?: PerformanceFixtureShape
   readonly seed?: number
   readonly hubCount?: number
@@ -108,6 +109,20 @@ export function createPerformanceGraph(
     addClusteredEdges(edges, nodeCount, edgeCount, clusterCount)
   }
 
+  if (options.readableEdges) {
+    for (const edge of edges) {
+      const style = edge.attributes?.[
+        GRAPHORA_STYLE_ATTRIBUTE
+      ] as GraphAttributes
+      edge.attributes = {
+        ...edge.attributes,
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          ...style,
+          strokeWidth: edge.data?.kind === 'ring' ? 1.05 : 0.85
+        }
+      }
+    }
+  }
   return { nodes, edges }
 }
 

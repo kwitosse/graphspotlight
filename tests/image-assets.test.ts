@@ -356,6 +356,79 @@ describe('default browser image loader', () => {
       })
     })
   }
+  it('shares one decoded bitmap and closes it once on eviction', async () => {
+    setup()
+    const bitmap = { width: 4, height: 3, close: vi.fn() }
+    const decode = vi.fn(async () => bitmap)
+    vi.stubGlobal('createImageBitmap', decode)
+    const cache = createCanvasImageCache({ rasterize: true, maxEntries: 1 })
+    const first = cache.acquire('icon.svg')
+    const second = cache.acquire('icon.svg')
+    await settle()
+    images[0].onload!()
+    await settle()
+
+    expect(decode).toHaveBeenCalledOnce()
+    expect(decode).toHaveBeenCalledWith(images[0])
+    expect(first.getState()).toMatchObject({ status: 'ready', source: bitmap })
+    expect(second.getState()).toBe(first.getState())
+    expect(cache.retainedPixels).toBe(12)
+    first.dispose()
+    second.dispose()
+    expect(bitmap.close).not.toHaveBeenCalled()
+    cache.acquire('other.svg')
+    expect(bitmap.close).toHaveBeenCalledOnce()
+    expect(cache.retainedPixels).toBe(0)
+    cache.dispose()
+    expect(bitmap.close).toHaveBeenCalledOnce()
+  })
+
+  it('closes a bitmap that completes after the last consumer cancels', async () => {
+    setup()
+    const bitmap = { width: 4, height: 3, close: vi.fn() }
+    let finish!: (result: typeof bitmap) => void
+    vi.stubGlobal(
+      'createImageBitmap',
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const cache = createCanvasImageCache({ rasterize: true })
+    const asset = cache.acquire('icon.svg')
+    await settle()
+    images[0].onload!()
+    await settle()
+    asset.cancel()
+    finish(bitmap)
+    await settle()
+
+    expect(asset.getState().status).toBe('cancelled')
+    expect(bitmap.close).toHaveBeenCalledOnce()
+    expect(cache.retainedPixels).toBe(0)
+    expect(cache.size).toBe(0)
+    cache.dispose()
+  })
+
+  it('keeps the native source when the browser declines bitmap conversion', async () => {
+    setup()
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockRejectedValue(new Error('Unsupported format'))
+    )
+    const cache = createCanvasImageCache({ rasterize: true })
+    const asset = cache.acquire('icon.svg')
+    await settle()
+    images[0].onload!()
+    await settle()
+
+    expect(asset.getState()).toMatchObject({
+      status: 'ready',
+      source: images[0]
+    })
+    cache.dispose()
+  })
+
   it('verifies ready pixels and releases cache ownership without mutating a ready image src', async () => {
     setup()
     const cache = createCanvasImageCache()
