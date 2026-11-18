@@ -27,6 +27,7 @@ type Candidate = {
   contributions: ('blue' | 'amber')[]
 }
 type Terminal = {
+  startedObserved: boolean
   correlated: boolean
   run: number
   generation: number
@@ -93,6 +94,7 @@ export function createIntegrationInspector(initialEngine: GraphEngine) {
       let row = terminals.find((entry) => entry.run === event.runId)
       if (!row) {
         row = {
+          startedObserved: event.type === 'layout:started',
           correlated: false,
           run: event.runId,
           generation,
@@ -105,6 +107,10 @@ export function createIntegrationInspector(initialEngine: GraphEngine) {
           terminals.shift()
           evicted++
         }
+      }
+      if (row.generation !== generation) {
+        row.correlated = false
+        row.startedObserved = false
       }
       if (event.type === 'layout:completed') row.status = 'completed'
       if (event.type === 'layout:stale') {
@@ -208,6 +214,7 @@ export function createIntegrationInspector(initialEngine: GraphEngine) {
             ? ('current' as const)
             : ('historical' as const)
           : ('unavailable' as const),
+        callbacksSinceCommit: item ? epoch[kind] - item.stamp.epoch : null,
         attempt: attempts[kind],
         evidence: item
           ? {
@@ -258,7 +265,8 @@ export function createIntegrationInspector(initialEngine: GraphEngine) {
     read,
     correlate(run: number) {
       const row = terminals.find((item) => item.run === run)
-      if (row) row.correlated = true
+      if (enabled && row?.startedObserved && row.generation === generation)
+        row.correlated = true
     },
     dispose() {
       if (disposed) return

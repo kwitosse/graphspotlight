@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createInspectorFixture } from '../examples/vanilla/integration-inspector/src/fixture.js'
+import { createReproductionGate } from '../examples/vanilla/integration-inspector/src/reproduction.js'
 import { exportInspector } from '../examples/vanilla/integration-inspector/src/inspector.js'
 
 describe('application-owned integration inspector', () => {
@@ -179,6 +180,187 @@ describe('application-owned integration inspector', () => {
     expect(exportInspector(f.inspector).runtime?.destroyed).toBe(true)
     expect(exportInspector(f.inspector).source).toBeNull()
     f.inspector.dispose()
+  })
+  it('returns isolated proof/history/export copies and invalidates refreshed callbacks without version changes', async () => {
+    const f = createInspectorFixture()
+    f.inspector.enable()
+    try {
+      f.filter()
+      f.fill()
+      await f.layout('completed')
+      const before = f.inspector.read()
+      const exportedBefore = exportInspector(f.inspector)
+      const copy = f.inspector.read()
+      copy.fill.evidence!.contributions.push('blue')
+      copy.filter.evidence!.decision = true
+      copy.terminals[0]!.reason = 'cancelled'
+      copy.terminals.length = 0
+      Reflect.set(copy.diagnostics.state!.runtime, 'destroyed', true)
+      const exported = exportInspector(f.inspector)
+      exported.fill.evidence!.contributions.length = 0
+      exported.filter.evidence!.decision = true
+      exported.source!.nodes = 900
+      exported.layouts[0]!.reason = 'cancelled'
+      exported.layouts.length = 0
+      expect(f.inspector.read()).toEqual(before)
+      expect(exportInspector(f.inspector)).toEqual(exportedBefore)
+      const source = f.engine.snapshot().version
+      const view = f.engine.viewSnapshot()
+      const rules = f.engine.getStyleRules()
+      const calls = f.calls.fill
+      f.engine.refreshStyles()
+      expect(f.calls.fill).toBeGreaterThan(calls)
+      expect(f.engine.snapshot().version).toBe(source)
+      expect(f.engine.viewSnapshot()).toBe(view)
+      expect(f.engine.getStyleRules().nodes.map((rule) => rule.id)).toEqual(
+        rules.nodes.map((rule) => rule.id)
+      )
+      expect(f.inspector.read().fill).toMatchObject({
+        validity: 'historical',
+        callbacksSinceCommit: 2,
+        evidence: before.fill.evidence
+      })
+    } finally {
+      f.inspector.dispose()
+      f.engine.destroy()
+    }
+  })
+  it('observes real view and geometry stale terminals without inventing missed handle correlation', async () => {
+    const f = createInspectorFixture()
+    f.inspector.enable()
+    try {
+      const viewJob = f.pending()
+      f.filter()
+      expect(await viewJob.settled).toBe('rejected')
+      expect(
+        f.inspector
+          .read()
+          .terminals.find((row) => row.run === viewJob.handle.runId)
+      ).toMatchObject({
+        status: 'stale',
+        reason: 'view-changed',
+        correlated: true
+      })
+      viewJob.resolve()
+      f.engine.setLayoutGeometry(f.engine.createLayoutGeometry())
+      const geometryJob = f.pending()
+      f.engine.setLayoutGeometry(
+        f.engine.createLayoutGeometry({ metricsRevision: 'fixture-remeasured' })
+      )
+      expect(await geometryJob.settled).toBe('rejected')
+      expect(
+        f.inspector
+          .read()
+          .terminals.find((row) => row.run === geometryJob.handle.runId)
+      ).toMatchObject({
+        status: 'stale',
+        reason: 'geometry-changed',
+        correlated: true
+      })
+      geometryJob.resolve()
+      const resetJob = f.pending()
+      f.inspector.reset()
+      resetJob.resolve()
+      expect(await resetJob.settled).toBe('resolved')
+      expect(
+        f.inspector
+          .read()
+          .terminals.find((row) => row.run === resetJob.handle.runId)
+      ).toMatchObject({ status: 'completed', correlated: false })
+      f.inspector.disable()
+      const missedJob = f.pending()
+      f.inspector.enable()
+      missedJob.resolve()
+      expect(await missedJob.settled).toBe('resolved')
+      f.inspector.correlate(missedJob.handle.runId)
+      expect(
+        f.inspector
+          .read()
+          .terminals.find((row) => row.run === missedJob.handle.runId)
+      ).toMatchObject({ status: 'completed', correlated: false })
+      const disabledJob = f.pending()
+      f.inspector.disable()
+      f.inspector.enable()
+      disabledJob.resolve()
+      expect(await disabledJob.settled).toBe('resolved')
+      // The start was seen in an older generation. It cannot validate the new observation.
+      expect(
+        f.inspector
+          .read()
+          .terminals.find((row) => row.run === disabledJob.handle.runId)
+      ).toMatchObject({ status: 'completed', correlated: false })
+    } finally {
+      f.inspector.dispose()
+      f.engine.destroy()
+    }
+  })
+  it('disposes with history and keeps only historical copies without host reads', async () => {
+    const f = createInspectorFixture()
+    f.inspector.enable()
+    f.filter()
+    f.fill()
+    await f.layout('completed')
+    f.inspector.dispose()
+    const original = exportInspector(f.inspector)
+    expect(original.layouts).toHaveLength(1)
+    expect(original.fill.evidence?.contributions).toEqual(['blue', 'amber'])
+    expect(original.scalarFreshness).toBe('historical')
+    expect(original.fill.validity).toBe('historical')
+    const getters = [
+      'getDiagnostics',
+      'snapshot',
+      'getViewState',
+      'getStyleRules',
+      'getViewConfiguration',
+      'getViewport',
+      'viewSnapshot'
+    ] as const
+    const spies = getters.map((method) =>
+      vi.spyOn(f.engine, method).mockImplementation(() => {
+        throw new Error('disposed host read')
+      })
+    )
+    const copy = exportInspector(f.inspector)
+    copy.fill.evidence!.contributions.length = 0
+    copy.layouts.length = 0
+    expect(exportInspector(f.inspector)).toEqual(original)
+    expect(f.inspector.read().terminals).toHaveLength(1)
+    expect(spies.every((spy) => spy.mock.calls.length === 0)).toBe(true)
+    spies.forEach((spy) => spy.mockRestore())
+    f.engine.destroy()
+  })
+  it('reports a rejected reproduction as failed and ignores late completion after teardown', async () => {
+    const secret = 'PRIVATE-SENTINEL-reproduction-error'
+    const states: unknown[] = []
+    const failed = createReproductionGate(
+      async () => {
+        throw new Error(secret)
+      },
+      (state) => states.push(state)
+    )
+    await failed.run()
+    expect(states).toEqual([{ status: 'pending' }, { status: 'failed' }])
+    expect(JSON.stringify(states)).not.toContain(secret)
+    failed.dispose()
+    let complete!: (value: string) => void
+    const runner = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          complete = resolve
+        })
+    )
+    const publish = vi.fn()
+    const late = createReproductionGate(runner, publish)
+    const pending = late.run()
+    expect(publish).toHaveBeenCalledTimes(1)
+    expect(publish).toHaveBeenCalledWith({ status: 'pending' })
+    late.dispose()
+    late.dispose()
+    complete(secret)
+    await pending
+    await late.run()
+    expect(publish).toHaveBeenCalledTimes(1)
+    expect(runner).toHaveBeenCalledTimes(1)
   })
   it('exports explicit scalars without sentinel labels, item/rule/job IDs, URLs or errors', async () => {
     const f = createInspectorFixture()

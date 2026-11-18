@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 // GRAPHORA_INSPECTOR_DIRECT=1 supports a direct Vite preview without a site build.
 const path =
@@ -51,15 +52,23 @@ test('live inspector explains actions, preserves failed view semantics and previ
     'completed; five correlated scenarios'
   )
   await page.getByRole('button', { name: 'Preview local JSON' }).click()
-  const packet = JSON.parse(await page.locator('#packet').innerText())
+  const visiblePreview = await page.locator('#packet').innerText()
+  const packet = JSON.parse(visiblePreview)
   expect(packet.inspector.schema).toBe('graphora-integration-inspector/v1')
   expect(packet.separateReproduction.scenarios).toHaveLength(5)
   expect(JSON.stringify(packet)).not.toContain('PRIVATE-SENTINEL')
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download previewed JSON' }).click()
-  expect((await downloadPromise).suggestedFilename()).toBe(
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe(
     'graphora-integration-inspector.json'
   )
+  const downloadedPath = await download.path()
+  expect(downloadedPath).not.toBeNull()
+  const downloadedBytes = await readFile(downloadedPath!, 'utf8')
+  expect(downloadedBytes).toBe(visiblePreview)
+  expect(downloadedBytes).not.toContain('PRIVATE-SENTINEL')
+  expect(downloadedBytes).not.toContain('user:password')
   await page
     .getByRole('button', { name: 'Destroy engine', exact: true })
     .click()
@@ -87,4 +96,16 @@ test('fits mobile width and inspector disposal leaves the live engine usable', a
   expect(
     await page.locator('#graph').evaluate((element) => element.clientWidth)
   ).toBeLessThanOrEqual(390)
+  await page
+    .getByRole('button', { name: 'Destroy engine', exact: true })
+    .click()
+  await expect(page.locator('#summary')).toContainText('Scalars historical')
+  await expect(page.locator('#summary')).toContainText('Engine destroyed now')
+  await expect(
+    page.getByRole('button', { name: 'Apply filter', exact: true })
+  ).toBeDisabled()
+  await page.getByRole('button', { name: 'Read once' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Apply filter', exact: true })
+  ).toBeDisabled()
 })

@@ -14,7 +14,8 @@ disabled, with no inspector listeners, timers, clocks or polling. Own callbacks
 keep no evidence while disabled. Reads and exports never invoke predicates,
 appearances, rendering, picking or refresh. Evidence records its recording
 generation, source/view versions, internal committed view identity and fixture
-configuration revision. A later unrelated evaluation invalidates the old trace;
+configuration revision. A later unrelated evaluation invalidates the old trace (the scalar callback change
+count remains visible in the packet);
 only a successfully completed normal action promotes a candidate. A failed style
 attempt retains historical evidence. A failed filter candidate can leave the old
 view current: the displayed view status comes from the public view state, never
@@ -24,7 +25,8 @@ Use **Start pending layout**, then a scenario or explicit completion/cancellatio
 The bounded local lifecycle history correlates public event run IDs with returned
 handles. It separates completed, graph/view/geometry stale reasons, superseded,
 explicitly cancelled, destroyed and failed; failure comes from a real rejected
-layout, never error text parsing. Missing observations cannot explain a job.
+layout, never error text parsing. Missing starts and observation across recording generations cannot establish a
+new handle correlation. Missing observations cannot explain a job.
 At most sixteen lifecycle job records and sixteen diagnostic history entries
 are retained, with visible eviction counts. No internal layout phases or worker
 execution are claimed.
@@ -32,13 +34,16 @@ execution are claimed.
 Disable removes listeners and invalidates unfinished candidates; re-enable uses
 a fresh generation. Reset clears evidence without cancelling jobs. Inspector
 dispose is idempotent and leaves the engine and pending jobs alone. Its copied
-scalars remain historical; it cannot reactivate. Engine destroy is separate:
+scalars remain historical; it cannot reactivate. Normal action availability uses
+the current safe engine diagnostic boundary separately, so destroying the engine
+after inspector disposal still disables its actions. Engine destroy is separate:
 afterward only the safe diagnostics boundary and copied evidence are read.
 
 **Run separate support reproduction** imports the existing
 [synthetic support recipe](../support-reproduction.md), with browser runtime and
 recording disabled. This is not replay of the current engine. Failures remain
-failed/incomplete, and completion after page teardown cannot update the UI.
+failed/incomplete, and an app-owned async gate prevents completion after page teardown from updating
+the UI.
 **Preview local JSON** creates an explicit scalar allowlist and fixed synthetic
 scenario summaries; **Download previewed JSON** downloads exactly that preview.
 There are no source graphs, labels, item/rule/job IDs, callback source, asset

@@ -2,6 +2,7 @@ import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 import { runSupportReproduction } from '../../../../scripts/support-reproduction/fixture.js'
 import { createInspectorFixture } from './fixture.js'
 import { exportInspector } from './inspector.js'
+import { createReproductionGate } from './reproduction.js'
 import './style.css'
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T
@@ -43,9 +44,10 @@ function invalidatePreview() {
 function render() {
   if (!active) return
   const value = inspector.read(),
-    packet = exportInspector(inspector)
+    packet = exportInspector(inspector),
+    engineDestroyed = engine.getDiagnostics().runtime.destroyed
   $('summary').textContent =
-    `Scalars ${packet.scalarFreshness}; recording ${value.enabled ? 'enabled' : 'disabled'}; inspector ${value.disposed ? 'disposed' : 'active'}; generation ${value.generation}; evicted ${value.evicted}. Source ${packet.source?.nodes ?? 'unavailable'} nodes / ${packet.source?.edges ?? 'unavailable'} edges, version ${packet.source?.version ?? 'unavailable'}. View ${packet.view?.status ?? 'unavailable'}: ${packet.view?.nodes ?? 'unavailable'} nodes / ${packet.view?.edges ?? 'unavailable'} edges, version ${packet.view?.version ?? 'unavailable'}. Engine ${packet.runtime?.destroyed ? 'destroyed' : 'live'}, mounted ${packet.runtime?.mounted ?? false}.`
+    `Scalars ${packet.scalarFreshness}; recording ${value.enabled ? 'enabled' : 'disabled'}; inspector ${value.disposed ? 'disposed' : 'active'}; generation ${value.generation}; evicted ${value.evicted}. Source ${packet.source?.nodes ?? 'unavailable'} nodes / ${packet.source?.edges ?? 'unavailable'} edges, version ${packet.source?.version ?? 'unavailable'}. View ${packet.view?.status ?? 'unavailable'}: ${packet.view?.nodes ?? 'unavailable'} nodes / ${packet.view?.edges ?? 'unavailable'} edges, version ${packet.view?.version ?? 'unavailable'}. Engine ${engineDestroyed ? 'destroyed' : 'live'} now; last observed scalar engine ${packet.runtime?.destroyed ? 'destroyed' : 'live'}, mounted ${packet.runtime?.mounted ?? false}.`
   $('filter-proof').textContent =
     `${value.filter.validity}. Last attempt: ${value.filter.attempt}. ${value.filter.evidence ? `Own fixture filter returned ${value.filter.evidence.decision} for the missing service. At commit: present in source, absent in view; incident edge excluded through its endpoint. Source v${value.filter.evidence.sourceVersion}, view v${value.filter.evidence.viewVersion}, configuration ${value.filter.evidence.configuration}, generation ${value.filter.evidence.generation}.` : 'Repeat Apply filter while recording. Unknown causes: unavailable.'}`
   $('fill-proof').textContent =
@@ -58,10 +60,9 @@ function render() {
     })
   )
   $('scalars').textContent = JSON.stringify(packet, null, 2)
-  ;($('actions') as HTMLFieldSetElement).disabled =
-    packet.runtime?.destroyed === true
+  ;($('actions') as HTMLFieldSetElement).disabled = engineDestroyed
   ;($('enable') as HTMLButtonElement).disabled =
-    value.disposed || packet.runtime?.destroyed === true
+    value.disposed || engineDestroyed
   invalidatePreview()
 }
 function action(id: string, run: () => unknown | Promise<unknown>) {
@@ -143,31 +144,26 @@ $('download').addEventListener('click', () => {
   anchor.click()
   URL.revokeObjectURL(url)
 })
+const reproductionGate = createReproductionGate(
+  () => runSupportReproduction({ runtime: 'browser', record: false }),
+  (state) => {
+    invalidatePreview()
+    ;($('repro') as HTMLButtonElement).disabled = state.status === 'pending'
+    if (state.status === 'completed') {
+      reproduction = summarizeReproduction(state.value)
+      $('repro-status').textContent =
+        'Separate reproduction: completed; five correlated scenarios.'
+    } else {
+      reproduction = null
+      $('repro-status').textContent =
+        state.status === 'pending'
+          ? 'Separate reproduction: pending.'
+          : 'Separate reproduction: failed or incomplete.'
+    }
+  }
+)
 $('repro').addEventListener('click', () => {
-  ;($('repro') as HTMLButtonElement).disabled = true
-  $('repro-status').textContent = 'Separate reproduction: pending.'
-  invalidatePreview()
-  void runSupportReproduction({ runtime: 'browser', record: false })
-    .then(
-      (packet) => {
-        if (active) {
-          reproduction = summarizeReproduction(packet)
-          invalidatePreview()
-          $('repro-status').textContent =
-            'Separate reproduction: completed; five correlated scenarios.'
-        }
-      },
-      () => {
-        if (active) {
-          reproduction = null
-          $('repro-status').textContent =
-            'Separate reproduction: failed or incomplete.'
-        }
-      }
-    )
-    .finally(() => {
-      if (active) ($('repro') as HTMLButtonElement).disabled = false
-    })
+  void reproductionGate.run()
 })
 const resize = new ResizeObserver(() => {
   if (active && !engine.getDiagnostics().runtime.destroyed)
@@ -178,6 +174,7 @@ window.addEventListener(
   'pagehide',
   () => {
     active = false
+    reproductionGate.dispose()
     resize.disconnect()
     inspector.dispose()
     engine.destroy()
