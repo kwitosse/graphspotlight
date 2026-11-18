@@ -51,6 +51,10 @@ const deadline = 10_000
 const files: { nodes?: File; edges?: File } = {}
 let lastAttempt: Job['action'] = 'import'
 let config: Presentation = { ...defaultPresentation }
+// Keep field choices local to their format; changing format must not reuse
+// another parser's mapping or discard the user's choices on a return visit.
+const formatMappings = new Map<Format, Mapping>()
+let mappingFormat = separator.value as Format
 let preview: Preview | undefined
 let active: { worker: Worker; timeout: number } | undefined
 
@@ -174,6 +178,18 @@ function readMapping(): Mapping {
     'edge-target': select('edge-target').value,
     'edge-id': select('edge-id').value,
     'edge-label': select('edge-label').value
+  }
+}
+
+function restoreMapping(mapping: Mapping): void {
+  for (const field of Object.keys(defaultMapping) as (keyof Mapping)[]) {
+    const value = mapping[field]
+    const optional = !['node-id', 'edge-source', 'edge-target'].includes(field)
+    select(field).replaceChildren(
+      new Option(optional ? 'None' : 'Choose a field', ''),
+      ...(value ? [new Option(value, value)] : [])
+    )
+    select(field).value = value
   }
 }
 
@@ -346,7 +362,23 @@ function clearPreview(): void {
 }
 
 function formatChanged(): void {
-  const json = separator.value === 'json'
+  const format = separator.value as Format
+  if (format !== mappingFormat) {
+    formatMappings.set(mappingFormat, readMapping())
+    const saved = formatMappings.get(format)
+    restoreMapping(
+      saved ??
+        (format === 'json'
+          ? defaultMapping
+          : { ...defaultMapping, 'edge-id': '', 'edge-label': '' })
+    )
+    mappingFormat = format
+    clearIssues()
+    status.value = saved
+      ? 'Saved field mappings restored for this format. Read columns to review the current input before importing.'
+      : 'Default field mappings selected for this format. Read columns to review custom fields before importing.'
+  }
+  const json = format === 'json'
   required<HTMLElement>('#edge-input').hidden = json
   required('#node-heading').textContent = json ? 'Graph data' : 'Nodes'
   required('#node-text-label').textContent = json ? 'Graph JSON' : 'Node table'
@@ -436,11 +468,8 @@ function example(): void {
   edges.value = ['source,target', 'api,worker', 'worker,db']
     .join('\n')
     .replaceAll(',', delimiter)
-  for (const [field, column] of Object.entries(defaultMapping)) {
-    const value = field === 'edge-id' || field === 'edge-label' ? '' : column
-    select(field).replaceChildren(new Option(value || 'None', value))
-  }
   formatChanged()
+  restoreMapping({ ...defaultMapping, 'edge-id': '', 'edge-label': '' })
 }
 
 function reset(): void {
@@ -450,6 +479,7 @@ function reset(): void {
   select('radius').value = String(defaultPresentation.nodeRadius)
   labels.checked = defaultPresentation.showLabels
   example()
+  formatMappings.clear()
   run('import')
 }
 
