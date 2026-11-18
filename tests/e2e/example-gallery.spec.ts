@@ -1,0 +1,194 @@
+import { existsSync, readFileSync } from 'node:fs'
+
+import { expect, test } from '@playwright/test'
+
+const manifest = JSON.parse(
+  readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
+) as {
+  examples: {
+    id: string
+    title: string
+    previewPath: string
+    sourcePath: string
+    guidePath?: string
+    features: string[]
+  }[]
+}
+
+test('combines search, platform and feature, with reset and history', async ({
+  page
+}) => {
+  await page.goto('/gallery/?campaign=docs#examples')
+  const search = page.getByRole('searchbox', { name: 'Search examples' })
+  const platform = page.getByRole('button', { name: 'React', exact: true })
+  const feature = page.getByLabel('Feature', { exact: true })
+  const status = page.getByRole('search').getByRole('status')
+  const cards = page.locator('[data-example-id]')
+
+  await search.focus()
+  await page.keyboard.type('dependency')
+  await expect(search).toBeFocused()
+  await page.keyboard.press('Tab') // All examples
+  await page.keyboard.press('Tab') // Vanilla JavaScript
+  await page.keyboard.press('Tab') // React
+  await expect(platform).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(platform).toBeFocused()
+  await expect(platform).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    await platform.evaluate((button) => getComputedStyle(button).outlineStyle)
+  ).toBe('solid')
+
+  await page.keyboard.press('Tab') // Performance
+  await page.keyboard.press('Tab')
+  await expect(feature).toBeFocused()
+  await page.keyboard.press('m')
+  await page.keyboard.press('Enter')
+  await expect(feature).toHaveValue('measured-layout')
+  await expect(feature).toBeFocused()
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toHaveAttribute(
+    'data-example-id',
+    'react-dependency-flow'
+  )
+  await expect(status).toHaveText('1 example')
+  await expect(page).toHaveURL(
+    /campaign=docs&q=dependency&section=react&feature=measured-layout#examples$/
+  )
+
+  const directLink = page.url()
+  await search.fill('absent-example-xyz')
+  await expect(status).toHaveText('0 examples')
+  await expect(page.getByText(/Try a shorter search/)).toBeVisible()
+  await expect(cards).toHaveCount(0)
+  const reset = page.getByRole('button', { name: 'Reset filters' })
+  await reset.focus()
+  await page.keyboard.press('Enter')
+  await expect(reset).toBeFocused()
+  await expect(status).toHaveText(`${manifest.examples.length} examples`)
+  await expect(page).toHaveURL(/\?campaign=docs#examples$/)
+
+  await page.goBack()
+  await expect(search).toHaveValue('absent-example-xyz')
+  await page.goBack()
+  await expect(page).toHaveURL(directLink)
+  await expect(cards).toHaveCount(1)
+  await page.reload()
+  await expect(platform).toHaveAttribute('aria-pressed', 'true')
+  await expect(feature).toHaveValue('measured-layout')
+  await expect(search).toHaveValue('dependency')
+  await page.goForward()
+  await expect(status).toHaveText('0 examples')
+  await page.goto(directLink)
+  await expect(status).toHaveText('1 example')
+})
+
+test('derives catalogue entries and filters from the manifest', async ({
+  page
+}) => {
+  await page.goto('/gallery/?section=unknown&feature=unknown&q=%20#examples')
+  await expect(page).toHaveURL(/\/gallery\/#examples$/)
+  await expect(
+    page.getByRole('button', { name: 'All examples', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true')
+  const ids = await page
+    .locator('[data-example-id]')
+    .evaluateAll((cards) =>
+      cards.map((card) => card.getAttribute('data-example-id')).sort()
+    )
+  expect(ids).toEqual(manifest.examples.map(({ id }) => id).sort())
+  const expectedFeatures = [
+    ...new Set(manifest.examples.flatMap(({ features }) => features))
+  ].sort()
+  expect(
+    await page
+      .locator('#example-feature option')
+      .evaluateAll((options: HTMLOptionElement[]) =>
+        options
+          .map(({ value }) => value)
+          .filter(Boolean)
+          .sort()
+      )
+  ).toEqual(expectedFeatures)
+  await expect(page.getByRole('search').getByRole('status')).toHaveText(
+    `${ids.length} examples`
+  )
+
+  for (const example of manifest.examples) {
+    const row = page.locator(`[data-example-id="${example.id}"]`)
+    const previewFile = new URL(
+      `../../examples/gallery/previews/${example.id}.webp`,
+      import.meta.url
+    )
+    if (existsSync(previewFile)) {
+      const image = row.getByRole('img')
+      await expect(image).toHaveAttribute('loading', 'lazy')
+      const src = await image.getAttribute('src')
+      expect(src).toMatch(/\.webp$/)
+      const response = await page.request.get(new URL(src!, page.url()).href)
+      expect(response.ok(), src!).toBe(true)
+      expect(await response.body()).toEqual(readFileSync(previewFile))
+      await response.dispose()
+    } else {
+      await expect(row.getByText(/Preview unavailable/)).toBeVisible()
+    }
+    for (const [name, path] of [
+      ['Open example', example.previewPath],
+      ['View source', `../source/${example.sourcePath}`],
+      ['Read guide', example.guidePath ?? '../docs/examples/']
+    ] as const) {
+      const link = row.getByRole('link', { name: `${name}: ${example.title}` })
+      await expect(link).toHaveAttribute('href', path)
+      const response = await page.request.get(new URL(path, page.url()).href)
+      expect(response.ok(), path).toBe(true)
+      if (name === 'View source') {
+        expect(await response.body()).toEqual(
+          readFileSync(new URL(`../../${example.sourcePath}`, import.meta.url))
+        )
+      } else {
+        expect(await response.text(), path).toMatch(/<title>[^<]+<\/title>/i)
+      }
+      await response.dispose()
+    }
+  }
+})
+
+test('loads static previews at narrow and wide sizes and recovers a broken image', async ({
+  page
+}) => {
+  const url = '/gallery/?q=Basic+Vanilla+Graph#examples'
+  await page.goto(url)
+  const card = page.locator('[data-example-id="vanilla-basic"]')
+  const image = card.getByRole('img', { name: /Basic Vanilla Graph/ })
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await image.scrollIntoViewIfNeeded()
+    await expect(image).toHaveAttribute('loading', 'lazy')
+    await expect
+      .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBe(640)
+    const size = await image.evaluate((node: HTMLImageElement) => ({
+      ratio: node.clientWidth / node.clientHeight,
+      naturalRatio: node.naturalWidth / node.naturalHeight,
+      fit: getComputedStyle(node).objectFit
+    }))
+    expect(size.ratio).toBeCloseTo(size.naturalRatio, 1)
+    expect(size.fit).toBe('contain')
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width)
+  }
+  await expect(
+    page.locator('#examples-list canvas, #examples-list iframe')
+  ).toHaveCount(0)
+
+  const imageUrl = await image.evaluate(
+    (node: HTMLImageElement) => node.currentSrc
+  )
+  await page.route(imageUrl, (route) => route.abort())
+  await page.reload()
+  await card.scrollIntoViewIfNeeded()
+  await expect(card.getByText(/Preview unavailable/)).toBeVisible()
+  await expect(image).toHaveCount(0)
+  await expect(card.getByRole('link', { name: /Open example/ })).toBeVisible()
+})
