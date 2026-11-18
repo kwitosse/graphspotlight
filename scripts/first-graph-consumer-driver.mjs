@@ -81,6 +81,10 @@ try {
       viewport: { width: 1000, height: 850 }
     })
     const errors = []
+    const consoleMessages = []
+    page.on('console', (message) =>
+      consoleMessages.push({ type: message.type(), text: message.text() })
+    )
     page.on('pageerror', (error) => errors.push(error.message))
     const origin = `http://127.0.0.1:${server.address().port}`
     const external = []
@@ -307,6 +311,38 @@ try {
         errors,
         external
       })
+      await writeFile(
+        path.join(output, 'completed-cases.json'),
+        JSON.stringify(cases, null, 2) + '\n'
+      )
+    } catch (error) {
+      await writeFile(
+        path.join(output, `${variant}-failure.json`),
+        JSON.stringify(
+          {
+            status: 'failed',
+            framework,
+            mode,
+            error: String(error),
+            errors,
+            consoleMessages,
+            completedCases: cases,
+            state: await page.evaluate(() => ({
+              lifecycle: window.canonicalLifecycle ?? null,
+              status: document.querySelector('#status')?.textContent ?? null,
+              clicked: document.querySelector('#clicked')?.textContent ?? null,
+              canvasCount: document.querySelectorAll('canvas').length,
+              html: document.body.innerHTML
+            }))
+          },
+          null,
+          2
+        ) + '\n'
+      )
+      await page.screenshot({
+        path: path.join(output, `${variant}-failure.png`)
+      })
+      throw error
     } finally {
       await page.close()
       await new Promise((resolve) => server.close(resolve))

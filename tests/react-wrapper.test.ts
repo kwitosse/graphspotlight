@@ -32,6 +32,52 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('keeps errors from a retired pending layout out of the replacement runtime', async () => {
+    const onError = vi.fn()
+    let rejectRetired!: (error: Error) => void
+    const pending: GraphLayout<TestNodeData> = {
+      name: 'retired-pending',
+      run: () =>
+        new Promise((_resolve, reject) => {
+          rejectRetired = reject
+        })
+    }
+    const mounted = await mountGraph({ layout: pending, onError })
+    const replacementFailure = new Error('Current layout failed')
+    const current: GraphLayout<TestNodeData> = {
+      name: 'current-failure',
+      run: () => {
+        throw replacementFailure
+      }
+    }
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: { nodes: [{ id: 'a', data: { label: 'Alpha' } }] },
+          rendererFactory: mounted.rendererFactory,
+          layout: current,
+          onError
+        })
+      )
+    })
+    // The replacement's real failure is reported; retiring the old engine is not.
+    expect(onError.mock.calls).toEqual([[replacementFailure]])
+    await act(async () => rejectRetired(new Error('Late retired result')))
+    expect(onError.mock.calls).toEqual([[replacementFailure]])
+    await act(async () => mounted.root.unmount())
+  })
+
+  it('does not report pending automatic layout cancellation after React unmounts', async () => {
+    const onError = vi.fn()
+    const pending: GraphLayout<TestNodeData> = {
+      name: 'unmount-pending',
+      run: () => new Promise(() => {})
+    }
+    const mounted = await mountGraph({ layout: pending, onError })
+    await act(async () => mounted.root.unmount())
+    expect(onError).not.toHaveBeenCalled()
+  })
+
   it('guards a genuinely pending controlled region proposal against newer accepted React selection', async () => {
     const graph = {
       nodes: [{ id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }]

@@ -199,6 +199,7 @@ export type GraphComponent = <NodeData = unknown, EdgeData = unknown>(
 ) => React.ReactElement | null
 
 interface Runtime<NodeData, EdgeData> {
+  active: boolean
   readonly engine: GraphEngine<NodeData, EdgeData>
   readonly renderer: GraphRenderer<NodeData, EdgeData>
   readonly positionMemory: GraphPositionMemory
@@ -295,6 +296,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       interactionStyles: props.interactionStyles
     })
     const runtime: Runtime<NodeData, EdgeData> = {
+      active: true,
       engine,
       renderer,
       positionMemory,
@@ -326,6 +328,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     return () => {
+      runtime.active = false
       if (latestPropsRef.current.graphUpdatePolicy === 'preserve') {
         positionMemory.capture(runtime.engine.snapshot())
         preservedViewportRef.current = runtime.engine.getViewport()
@@ -598,9 +601,10 @@ async function runLayoutForProps<NodeData, EdgeData>(
 
   try {
     await runtime.engine.runLayout(layoutOptionsForProps(props))
+    if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
   } catch (error) {
-    handleError(error, props)
+    if (runtime.active) handleError(error, props)
   }
 }
 
