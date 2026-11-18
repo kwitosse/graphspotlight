@@ -455,8 +455,7 @@ function loadBrowserImage(
           source: image,
           width: image.naturalWidth,
           height: image.naturalHeight,
-          exportReady: true,
-          dispose: () => image.removeAttribute('src')
+          exportReady: true
         })
       } catch (error) {
         image.removeAttribute('src')
