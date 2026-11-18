@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 export default defineConfig({
   plugins: [bundleNotices()],
+  worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: Object.fromEntries(
       [
