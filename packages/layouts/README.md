@@ -2,6 +2,24 @@
 
 Package name: `@graphora/layouts`
 
+`createLocalInsertionLayout` is an optional measured insertion layout. It first
+places new components around unchanged padded obstacles, then may create space
+only through explicit old `movableNodeKeys` with a positive
+`maxLocalDisplacement`. Fixed, controlled and offered new coordinates win. Full
+current body measurements are required; a fresh affected-pair verification gates
+success. Execute through Engine `startLayout` with current geometry and
+`fitToView:false`, preserving the camera.
+
+`getReport()` separates verified new/moved-body conflicts from unchanged old-old
+overlaps (possibly unknown after the separate diagnostic budget). A
+`LocalInsertionFailure` returns no successful result, so conflict/limit cannot
+partially apply. Search is deterministic and bounded, not optimal packing or a
+global no-overlap guarantee. Defaults cap input at 2,000 nodes/6,000 edges,
+new/released keys at 256, candidate attempts at 1,024 and relevant pair work at
+100,000, including final verification. Legacy Incremental/NoOverlap defaults are
+unchanged. The isolated kernel is implemented; LAY-01 controller opt-in and
+integrated example acceptance remain separate work.
+
 Force layouts and continuous sessions accept optional `accessors` for per-node
 charge/collision/centering and per-edge distance/strength. Captured degree and
 original endpoint records support application-owned community/hub policies.

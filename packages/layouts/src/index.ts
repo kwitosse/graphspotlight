@@ -66,6 +66,19 @@ export const layoutsPackageInfo: PackageInfo = {
 
 export const layoutsPackageDependencies = [corePackageName] as const
 
+export {
+  LocalInsertionLayout,
+  LocalInsertionFailure,
+  createLocalInsertionLayout
+} from './local-insertion.js'
+export type {
+  LocalInsertionOptions,
+  LocalInsertionLimits,
+  LocalInsertionReport,
+  LocalInsertionStatus,
+  LocalInsertionComponentReport
+} from './local-insertion.js'
+
 export { IncrementalLayout, createIncrementalLayout } from './incremental.js'
 export type {
   IncrementalLayoutOptions,
