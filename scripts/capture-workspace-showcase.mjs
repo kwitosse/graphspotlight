@@ -55,6 +55,10 @@ const page = await context.newPage()
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 const dwell = () => page.waitForTimeout(4000)
+const showWorkspace = () =>
+  page
+    .locator('.workspace')
+    .evaluate((element) => element.scrollIntoView({ block: 'start' }))
 const video = page.video()
 const filename = path.join(directory, 'workspace-showcase.webm')
 let capturePassed = false
@@ -72,6 +76,7 @@ try {
     .locator('.component-list')
     .getByRole('button', { name: '@graphora/react Package', exact: true })
     .click()
+  await showWorkspace()
   await dwell()
   await page
     .getByRole('button', {
@@ -82,12 +87,14 @@ try {
   await expect(page.getByLabel('Selection details')).toContainText(
     '@graphora/react declares @graphora/engine in dependencies.'
   )
+  await showWorkspace()
   await dwell()
   await page
     .getByRole('button', { name: 'Inspect @graphora/engine', exact: true })
     .click()
   await expect(page.getByLabel('Selection details')).toContainText('MIT')
   await expect(page.getByLabel('Selection details')).toContainText('0.0.0')
+  await showWorkspace()
   await dwell()
   await page.getByText('Trace a path', { exact: true }).click()
   await page.getByRole('button', { name: 'Show directed path' }).click()
@@ -96,9 +103,11 @@ try {
     '@graphora/core'
   ])
   await page.getByText('Trace a path', { exact: true }).click()
+  await showWorkspace()
   await dwell()
   await page.getByLabel('Layout', { exact: true }).selectOption('hierarchical')
   await page.getByRole('button', { name: 'Fit graph', exact: true }).click()
+  await showWorkspace()
   await dwell()
   await page.getByRole('button', { name: 'Reset view', exact: true }).click()
   await expect(
@@ -108,10 +117,12 @@ try {
   await expect(page.locator('.canvas-footer')).toContainText(
     '14 components · 28 connections'
   )
+  await showWorkspace()
   await dwell()
   await page
     .getByRole('button', { name: 'Explore @graphora/react', exact: true })
     .click()
+  await showWorkspace()
   await dwell()
   await expect(
     page.getByRole('heading', { name: '@graphora/react', exact: true })
