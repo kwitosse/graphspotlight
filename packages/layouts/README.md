@@ -19,7 +19,9 @@ new/released keys at 256, candidate attempts at 1,024 and relevant pair work at
 100,000, including final verification. Legacy Incremental/NoOverlap defaults are
 unchanged. The LAY-01 controller exposes this path through optional `insertion`
 settings and forwards optional `measureNodes.padding` through Engine's existing
-producer. Integrated example/browser acceptance remains separate staged work.
+producer. See [focused insertion evidence](../../docs/local-insertion-evidence.md)
+for actual shared Vanilla/React workflow checks and their exact source limits;
+Root integration/full CI remains separate.
 
 Force layouts and continuous sessions accept optional `accessors` for per-node
 charge/collision/centering and per-edge distance/strength. Captured degree and

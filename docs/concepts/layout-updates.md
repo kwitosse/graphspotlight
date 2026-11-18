@@ -150,8 +150,10 @@ are deliberately constant under focus/selection so interaction colors do not
 resize these measured HTML fixtures. Bitmap rendering keeps the existing
 canonical Canvas rectangle fallback; HTML rasterization parity is not implied.
 
-This remains staged implementation documentation until focused workflow evidence
-is recorded; no release or performance acceptance follows from these examples.
+The [focused insertion evidence](../local-insertion-evidence.md) preserves the
+original greedy failure and its bounded correction, public-state JSON and actual
+Canvas/HTML PNGs. Integrated CI is separate; no release or performance acceptance
+follows from these examples.
 
 ## Ownership, cancellation and camera
 
