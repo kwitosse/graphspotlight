@@ -143,9 +143,14 @@ const graph = {
 ```
 
 Built-in node shapes are `circle`, `square`, `diamond`, and `rounded-rect`.
-Edges support `line` and `curve`. Node size is currently radius-based; arbitrary
-width and height, images, icons, and custom visual callbacks are outside the
-current renderer surface.
+Edges support `line` and `curve`. Built-in node styles use `radius` for size.
+For application-owned drawing and hit regions, use
+[custom Canvas visuals](../concepts/custom-canvas-visuals.md);
+[managed visual assets](../concepts/managed-visual-assets.md) provide image and
+icon helpers within the configured node body.
+[Measured HTML nodes](../concepts/measured-html-nodes.md) provide explicit
+rectangular width and height. Arbitrary custom outer attachment geometry remains
+outside these contracts.
 
 ## Make interaction feedback visible
 
