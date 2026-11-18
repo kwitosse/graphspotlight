@@ -7,6 +7,7 @@ export interface LabRecipeInput {
   readonly settings: LabSettings
   readonly mode: LabMode
   readonly grow: boolean
+  readonly dark: boolean
 }
 
 type Framework = 'vanilla' | 'react'
@@ -27,7 +28,7 @@ import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'`
     framework === 'react'
       ? `const root = createRoot(container)
 root.render(createElement(Graph, {
-  graph, theme: labTheme, defaultViewport: { zoom: 0.6 },
+  graph, theme: consumerTheme, defaultViewport: { zoom: 0.6 },
   style: { width: '100%', height: '100%' },
   onReady: (ref: GraphRef) => connect(ref.getEngine()!)
 }))
@@ -36,7 +37,7 @@ window.addEventListener('pagehide', (event) => {
 })`
       : `const dimensions = { width: container.clientWidth, height: container.clientHeight }
 const engine = createGraphEngine({
-  graph, theme: labTheme, renderer: new CanvasGraphRenderer(),
+  graph, theme: consumerTheme, renderer: new CanvasGraphRenderer(),
   viewport: createViewport({ ...dimensions, zoom: 0.6 })
 })
 engine.mount(container)
@@ -47,7 +48,8 @@ window.addEventListener('pagehide', (event) => {
   return `// Layout Lab · place this entry in a Graphora consumer with a #graph container.
 ${imports}
 ${recipeSource}
-const { graph, settings, mode, grow }: { graph: RawGraph, settings: LabSettings, mode: LabMode, grow: boolean } = ${JSON.stringify(input, null, 2)}
+const { graph, settings, mode, grow, dark }: { graph: RawGraph, settings: LabSettings, mode: LabMode, grow: boolean, dark: boolean } = ${JSON.stringify(input, null, 2)}
+const consumerTheme = dark ? { ...labTheme, backgroundColor: '#11110f' } : labTheme
 const container = document.querySelector<HTMLElement>('#graph')!
 const controls = document.createElement('div')
 const status = document.createElement('p')
@@ -62,7 +64,7 @@ function button(label: string, action: () => void) {
   return control
 }
 function connect(engine: GraphEngine) {
-  engine.setStyleRules(labCardStyles(settings.pins, grow))
+  engine.setStyleRules(labCardStyles(settings.pins, grow, dark))
   let job: ReturnType<GraphEngine['startLayoutPreview']> | undefined
   function setTerminal(text: string) {
     status.textContent = text

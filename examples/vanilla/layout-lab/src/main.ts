@@ -1,3 +1,7 @@
+import {
+  createExampleStateLayer,
+  exampleInteractionStyles
+} from '../../../shared/graph-state-recipe.js'
 import { createNeighborLoader, snapshotToRawGraph } from '@graphora/core'
 import {
   createGraphEngine,
@@ -30,6 +34,9 @@ const graph = element('graph')
 const status = element('status')
 const comparison = element('comparison')
 const anchor = element<HTMLSelectElement>('anchor')
+const theme = element<HTMLSelectElement>('lab-theme')
+const note = element('anchor-connections')
+const dark = () => theme.value === 'dark'
 const mode = element<HTMLSelectElement>('mode')
 const pin = element<HTMLInputElement>('pin')
 const grow = element<HTMLInputElement>('grow')
@@ -45,7 +52,8 @@ const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph: initialLabGraph(),
   renderer,
-  theme: labTheme,
+  theme: { ...labTheme, backgroundColor: 'transparent' },
+  interactionStyles: exampleInteractionStyles,
   viewport: createViewport({
     width: graph.clientWidth,
     height: graph.clientHeight,
@@ -53,6 +61,7 @@ const engine = createGraphEngine({
   })
 })
 engine.mount(graph)
+const outlines = renderer.addLayer(createExampleStateLayer(dark))
 const detachInput = attachGraphInput(graph, engine, renderer, {
   policy: { drag: false },
   onClick(pick) {
@@ -131,7 +140,7 @@ function clearPreview(message: string) {
 }
 
 function updateCards() {
-  engine.setStyleRules(labCardStyles([...pins], grow.checked))
+  engine.setStyleRules(labCardStyles([...pins], grow.checked, dark()))
 }
 
 function sourceInput(): LabRecipeInput {
@@ -139,7 +148,8 @@ function sourceInput(): LabRecipeInput {
     graph: snapshotToRawGraph(engine.snapshot()),
     settings: settings(),
     mode: mode.value as LabMode,
-    grow: grow.checked
+    grow: grow.checked,
+    dark: dark()
   }
 }
 let sourceBasis: LabRecipeInput | undefined
@@ -148,6 +158,69 @@ const refreshSource = attachLabSource(
   lifetime.signal
 )
 
+theme.addEventListener(
+  'change',
+  () => {
+    document.documentElement.dataset.theme = theme.value
+    clearPreview('Theme changed. Run the comparison again.')
+    updateCards()
+  },
+  listeners
+)
+
+const focusAnchor = (focused: boolean) =>
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    focusedNodeId: focused ? anchor.value : null
+  })
+anchor.addEventListener('focus', () => focusAnchor(true), listeners)
+anchor.addEventListener('blur', () => focusAnchor(false), listeners)
+anchor.addEventListener(
+  'change',
+  () => focusAnchor(document.activeElement === anchor),
+  listeners
+)
+
+element('highlight-anchor').addEventListener(
+  'click',
+  () => {
+    const snapshot = engine.snapshot()
+    const selected = anchor.value
+    const incident = snapshot.edges.filter(
+      (edge) => edge.sourceKey === selected || edge.targetKey === selected
+    )
+    const linked = new Set([
+      selected,
+      ...incident.flatMap((edge) => [edge.sourceKey, edge.targetKey])
+    ])
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      highlightedNodeIds: [...linked],
+      highlightedEdgeIds: incident.map((edge) => edge.id)
+    })
+    note.textContent = incident.length
+      ? incident
+          .map(
+            (edge) =>
+              `${engine.store.getNode(edge.source)?.label} → ${engine.store.getNode(edge.target)?.label}`
+          )
+          .join(' · ')
+      : 'This anchor has no connections.'
+  },
+  listeners
+)
+element('clear-anchor-highlight').addEventListener(
+  'click',
+  () => {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      highlightedNodeIds: [],
+      highlightedEdgeIds: []
+    })
+    note.textContent = ''
+  },
+  listeners
+)
 element('settings').addEventListener(
   'change',
   (event) => {
@@ -201,6 +274,8 @@ reset.addEventListener(
     clearPreview('Fixture reset. Camera retained.')
     loaded = false
     pins.clear()
+    note.textContent = ''
+    engine.setInteractionState({})
     grow.checked = false
     element<HTMLSelectElement>('region').value = '0'
     element<HTMLSelectElement>('axes').value = 'xy'
@@ -333,5 +408,6 @@ window.addEventListener('pagehide', (event) => {
   loader.dispose()
   offRender()
   detachInput()
+  outlines.dispose()
   engine.destroy()
 })

@@ -232,7 +232,8 @@ export const labTheme = {
 
 export function labCardStyles(
   pins: readonly string[],
-  grow: boolean
+  grow: boolean,
+  dark = false
 ): GraphStyleRules {
   return {
     nodes: [
@@ -240,11 +241,13 @@ export function labCardStyles(
         id: 'lab-card-settings',
         appearance: (node) => ({
           node: {
+            ...(dark ? { fill: '#79c8a6', stroke: '#e6e6dd' } : {}),
             ...(pins.includes(node.key)
-              ? { stroke: '#a62f19', strokeWidth: 4 }
+              ? { stroke: dark ? '#ffae93' : '#a62f19', strokeWidth: 4 }
               : {}),
             ...(grow && node.key === 'cache' ? { radius: 59 } : {})
-          }
+          },
+          label: dark ? { fill: '#f4f4f1', backgroundFill: '#11110f' } : {}
         })
       }
     ]
