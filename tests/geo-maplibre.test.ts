@@ -844,6 +844,26 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().status).toBe('ready')
     f.close()
   })
+  it('preserves visible current topology after partial attach rolls back', () => {
+    const f = fixture({ attach: false }),
+      off = f.map.on,
+      source = JSON.stringify(f.engine.snapshot())
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    f.map.on = function (...args) {
+      off.apply(this, args)
+      throw Error('attach failed')
+    }
+    expect(() => f.geo.attach(f.engine, f.map)).toThrow()
+    expect(f.geo.getState().status).toBe('detached')
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    expect(f.target.snapshots.at(-1)!.nodes[0].position).toEqual(
+      f.engine.snapshot().nodes[0].position
+    )
+    expect(f.map.listenerCount()).toBe(0)
+    expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+    expect(f.map.calls.remove).toBe(0)
+    f.close()
+  })
   it('removes a late registered callback when on reentrantly disposes before registering', () => {
     const f = fixture({ attach: false }),
       on = f.map.on
@@ -933,6 +953,48 @@ describe('scoped MapLibre facade', () => {
       expect(f.timer.pending.size).toBe(0)
     }
     expect(Observer.active.size).toBe(0)
+  })
+  it.each(['fit', 'focus'] as const)(
+    'does not perform %s after camera-action subscribers dispose, disable or refresh',
+    (action) => {
+      for (const interrupt of ['dispose', 'disable', 'refresh'] as const) {
+        const f = fixture(),
+          off = f.geo.subscribe((state) => {
+            if (state.reason !== 'camera-action') return
+            if (interrupt === 'disable') f.handle!.disable()
+            else f.geo[interrupt]()
+          })
+        expect(() =>
+          action === 'fit'
+            ? f.geo.fitGeoBounds({ west: -1, south: -1, east: 1, north: 1 })
+            : f.geo.focusGeo({ nodeId: 'a' })
+        ).toThrow(/camera-action-superseded/)
+        expect(f.map.calls.fit).toBe(0)
+        expect(f.map.calls.focus).toBe(0)
+        off()
+        f.close()
+      }
+    }
+  )
+  it('keeps a newer reentrant ready publication visible when the older paint becomes stale', () => {
+    const f = fixture()
+    let reenter = true,
+      nestedSequence: number | undefined
+    f.target.renderHook = () => {
+      if (!reenter) return
+      reenter = false
+      f.engine.render()
+      nestedSequence = f.geo.getState().revision?.sequence
+    }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.geo.getState().revision).not.toBeNull()
+    expect(nestedSequence).toBeDefined()
+    expect(f.geo.getState().revision!.sequence).toBe(nestedSequence)
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit.type).toBe('node')
+    f.close()
   })
   it('validates explicit camera actions atomically and uses only the map camera', () => {
     const f = fixture(),

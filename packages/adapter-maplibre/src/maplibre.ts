@@ -92,6 +92,7 @@ export function createMapLibreAdapter<
     enabled = false,
     epoch = 0,
     activation = 0,
+    attachAttempt = 0,
     inputOrdinal = 0,
     bindingRevision = 0,
     mapRevision = 0,
@@ -424,7 +425,14 @@ export function createMapLibreAdapter<
       guard()
     } catch (error) {
       if (published?.revision === revision) hide()
-      if (root === ownedRoot && enabled) ownedRoot.style.visibility = 'hidden'
+      if (
+        root === ownedRoot &&
+        enabled &&
+        activeScope === scope &&
+        epoch === stamp &&
+        !published
+      )
+        ownedRoot.style.visibility = 'hidden'
       throw error
     }
   }
@@ -1061,6 +1069,24 @@ export function createMapLibreAdapter<
       throw new GeoAdapterError('state', 'geo-frame-not-current')
     return { host: map!, owner: engine!, publication: published!, stamp: epoch }
   }
+  const beginCameraAction = () => {
+    const session = current(),
+      stamp = epoch
+    markDirty('camera-action')
+    if (
+      epoch !== stamp + 1 ||
+      activeScope !== session.scope ||
+      session.scope.closed ||
+      !enabled ||
+      disposed ||
+      rendererDestroyed ||
+      !mounted ||
+      engine !== session.owner ||
+      map !== session.host ||
+      root !== session.surface
+    )
+      throw new GeoAdapterError('stale', 'camera-action-superseded')
+  }
   const ensurePoint = (point: ScreenPoint) => {
     // Native MapLibre events carry Point instances, not plain records.
     if (!point || typeof point !== 'object' || Array.isArray(point))
@@ -1163,6 +1189,7 @@ export function createMapLibreAdapter<
       }
       if (host.version !== '6.19.0')
         throw new GeoAdapterError('unsupported', 'map-version')
+      const attempt = ++attachAttempt
       engine = owner
       map = host
       try {
@@ -1235,11 +1262,14 @@ export function createMapLibreAdapter<
         attachment = handle
         return handle
       } catch (error) {
-        engine = null
-        map = null
-        attachment = null
-        enabled = false
-        hide()
+        if (attachAttempt === attempt) {
+          engine = null
+          map = null
+          attachment = null
+          enabled = false
+          // Extension rollback may already have painted current topology.
+          if (!topologyReady) hide()
+        }
         throw error
       }
     },
@@ -1344,7 +1374,7 @@ export function createMapLibreAdapter<
         b.longitude - a.longitude >= 180
       )
         throw new GeoAdapterError('unsupported', 'dateline-or-reversed-bounds')
-      markDirty('camera-action')
+      beginCameraAction()
       cameraDirty = true
       mapRevision++
       host.fitBounds(
@@ -1406,7 +1436,7 @@ export function createMapLibreAdapter<
       const beforeCamera = cameraStamp(host),
         beforeStyle = styleRevision,
         beforeContext = contextRevision
-      markDirty('camera-action')
+      beginCameraAction()
       cameraDirty = true
       mapRevision++
       host.easeTo({
