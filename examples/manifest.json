@@ -592,7 +592,7 @@
       "buildScript": "examples:build:clustering",
       "qa": {
         "canvas": true,
-        "interaction": false
+        "interaction": true
       },
       "guidePath": "/docs/concepts/graph-data.html",
       "prompt": "Choose Show all services to see the original links behind the thicker arrow from ingest to model."

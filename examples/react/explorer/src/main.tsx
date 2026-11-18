@@ -454,6 +454,78 @@ function App(): React.ReactElement {
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
+          <div className="toolbar">
+            <label>
+              Layout{' '}
+              <select
+                aria-label="Layout"
+                value={layoutName}
+                onChange={(event) => setLayoutName(event.target.value)}
+              >
+                <option value="force">Force</option>
+                <option value="hierarchical">Hierarchical</option>
+                <option value="circular">Circular</option>
+                <option value="grid">Grid</option>
+              </select>
+            </label>
+            <details className="path-tools">
+              <summary>Trace a path</summary>
+              <div className="path-tools-popover">
+                <label>
+                  From
+                  <select
+                    aria-label="Path source"
+                    value={pathEndpoints.source}
+                    onChange={(event) =>
+                      setPathEndpoints({
+                        ...pathEndpoints,
+                        source: event.target.value
+                      })
+                    }
+                  >
+                    {sourceGraph.nodes.map((node) => (
+                      <option key={node.id} value={String(node.id)}>
+                        {node.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  To
+                  <select
+                    aria-label="Path target"
+                    value={pathEndpoints.target}
+                    onChange={(event) =>
+                      setPathEndpoints({
+                        ...pathEndpoints,
+                        target: event.target.value
+                      })
+                    }
+                  >
+                    {sourceGraph.nodes.map((node) => (
+                      <option key={node.id} value={String(node.id)}>
+                        {node.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="primary" onClick={tracePath}>
+                  Show directed path
+                </button>
+              </div>
+            </details>
+            <div className="view-controls">
+              <button onClick={() => changeZoom(1.2)} aria-label="Zoom in">
+                +
+              </button>
+              <output aria-label="Zoom level">{Math.round(zoom * 100)}%</output>
+              <button onClick={() => changeZoom(1 / 1.2)} aria-label="Zoom out">
+                −
+              </button>
+              <button onClick={fit}>Fit graph</button>
+              <button onClick={reset}>Reset view</button>
+            </div>
+          </div>
           <div
             className="graph-frame"
             onKeyDown={(event) => {
@@ -566,78 +638,6 @@ function App(): React.ReactElement {
               setSelected({ kind: target.type, id: sourceId(target) })
             }
           />
-          <div className="toolbar">
-            <label>
-              Layout{' '}
-              <select
-                aria-label="Layout"
-                value={layoutName}
-                onChange={(event) => setLayoutName(event.target.value)}
-              >
-                <option value="force">Force</option>
-                <option value="hierarchical">Hierarchical</option>
-                <option value="circular">Circular</option>
-                <option value="grid">Grid</option>
-              </select>
-            </label>
-            <details className="path-tools">
-              <summary>Trace a path</summary>
-              <div className="path-tools-popover">
-                <label>
-                  From
-                  <select
-                    aria-label="Path source"
-                    value={pathEndpoints.source}
-                    onChange={(event) =>
-                      setPathEndpoints({
-                        ...pathEndpoints,
-                        source: event.target.value
-                      })
-                    }
-                  >
-                    {sourceGraph.nodes.map((node) => (
-                      <option key={node.id} value={String(node.id)}>
-                        {node.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  To
-                  <select
-                    aria-label="Path target"
-                    value={pathEndpoints.target}
-                    onChange={(event) =>
-                      setPathEndpoints({
-                        ...pathEndpoints,
-                        target: event.target.value
-                      })
-                    }
-                  >
-                    {sourceGraph.nodes.map((node) => (
-                      <option key={node.id} value={String(node.id)}>
-                        {node.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button className="primary" onClick={tracePath}>
-                  Show directed path
-                </button>
-              </div>
-            </details>
-            <div className="view-controls">
-              <button onClick={() => changeZoom(1.2)} aria-label="Zoom in">
-                +
-              </button>
-              <output aria-label="Zoom level">{Math.round(zoom * 100)}%</output>
-              <button onClick={() => changeZoom(1 / 1.2)} aria-label="Zoom out">
-                −
-              </button>
-              <button onClick={fit}>Fit graph</button>
-              <button onClick={reset}>Reset view</button>
-            </div>
-          </div>
           {error && (
             <p role="alert">
               {error} <button onClick={reset}>Reset view</button>

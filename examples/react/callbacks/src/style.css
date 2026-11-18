@@ -66,6 +66,8 @@ h1 {
 
 .status-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
   align-content: start;
   border: 1px solid #d7dde2;

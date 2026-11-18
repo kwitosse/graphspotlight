@@ -422,7 +422,7 @@
       "buildScript": "examples:build:clustering",
       "qa": {
         "canvas": true,
-        "interaction": false
+        "interaction": true
       },
       "guidePath": "/docs/concepts/graph-data.html"
     },
