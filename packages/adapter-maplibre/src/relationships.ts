@@ -28,11 +28,9 @@ export function relationshipSegments(
     y = source.y + (target.y - source.y) * fraction,
     outgoing = { x: seam === center + 180 ? eastX : westX, y },
     incoming = { x: seam === center + 180 ? westX : eastX, y }
-  return [
+  const segments: (readonly [ScreenPoint, ScreenPoint])[] = [
     [source, outgoing],
     [incoming, target]
-  ].filter(([p, q]) => p.x !== q.x || p.y !== q.y) as readonly (readonly [
-    ScreenPoint,
-    ScreenPoint
-  ])[]
+  ]
+  return segments.filter(([p, q]) => p.x !== q.x || p.y !== q.y)
 }

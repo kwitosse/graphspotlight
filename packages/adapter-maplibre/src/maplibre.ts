@@ -80,10 +80,11 @@ export function createMapLibreAdapter<
       >['presentationLimits']
     ),
     geoLayers = layerConfig(config.geoLayerIds as readonly string[] | undefined)
-  const worldPolicy =
+  const configuredWorldPolicy =
     config.worldPolicy === undefined ? 'single' : config.worldPolicy
-  if (worldPolicy !== 'single' && worldPolicy !== 'nearest')
+  if (configuredWorldPolicy !== 'single' && configuredWorldPolicy !== 'nearest')
     throw new GeoAdapterError('options', 'Invalid geographic world policy.')
+  const worldPolicy: 'single' | 'nearest' = configuredWorldPolicy
   let binding = bindingConfig(
     config.binding as MapLibreAdapterOptions<N, E, T>['binding']
   ) as MapLibreAdapterOptions<N, E, T>['binding'] | null
