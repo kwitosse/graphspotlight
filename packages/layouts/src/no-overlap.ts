@@ -63,7 +63,7 @@ export interface MeasuredNoOverlapResult {
   readonly diagnostics: MeasuredNoOverlapDiagnostics
 }
 
-interface MutableMeasuredNode extends MutableLayoutNodePosition {
+export interface MutableMeasuredNode extends MutableLayoutNodePosition {
   readonly index: number
   readonly size: LayoutNodeGeometry['size']
   readonly padding: LayoutNodeGeometry['padding']
@@ -326,10 +326,11 @@ export function resolveMeasuredNodes<NodeData, EdgeData>(
   return nodes
 }
 
-function scanOverlaps(
+/** Shared deterministic broad phase; optional affected scope is insertion-only. */
+export function* measuredCandidatePairs(
   nodes: readonly MutableMeasuredNode[],
-  remainingPairChecks: number
-): OverlapScan {
+  affected?: ReadonlySet<number>
+): Generator<readonly [MutableMeasuredNode, MutableMeasuredNode]> {
   const entries = nodes
     .map((node) => ({ node, bounds: obstacleBounds(node) }))
     .filter((entry) => entry.bounds.hasArea)
@@ -339,26 +340,51 @@ function scanOverlaps(
         first.bounds.right - second.bounds.right ||
         first.node.index - second.node.index
     )
-  const pairs: [number, number][] = []
-  let pairChecks = 0
-
+  if (affected !== undefined) {
+    for (const first of entries.filter((entry) =>
+      affected.has(entry.node.index)
+    )) {
+      for (const second of entries) {
+        if (
+          first.node.index === second.node.index ||
+          (affected.has(second.node.index) &&
+            second.node.index < first.node.index)
+        )
+          continue
+        if (
+          first.bounds.left < second.bounds.right &&
+          first.bounds.right > second.bounds.left
+        )
+          yield [first.node, second.node]
+      }
+    }
+    return
+  }
   for (let first = 0; first < entries.length; first += 1) {
     for (let second = first + 1; second < entries.length; second += 1) {
       if (entries[second].bounds.left >= entries[first].bounds.right) break
-      if (pairChecks >= remainingPairChecks) {
-        return { complete: false, pairs, pairChecks }
-      }
-      pairChecks += 1
-      if (
-        entries[second].bounds.top < entries[first].bounds.bottom &&
-        entries[second].bounds.bottom > entries[first].bounds.top
-      ) {
-        pairs.push(
-          entries[first].node.index < entries[second].node.index
-            ? [entries[first].node.index, entries[second].node.index]
-            : [entries[second].node.index, entries[first].node.index]
-        )
-      }
+      yield [entries[first].node, entries[second].node]
+    }
+  }
+}
+
+function scanOverlaps(
+  nodes: readonly MutableMeasuredNode[],
+  remainingPairChecks: number
+): OverlapScan {
+  const pairs: [number, number][] = []
+  let pairChecks = 0
+  for (const [first, second] of measuredCandidatePairs(nodes)) {
+    if (pairChecks >= remainingPairChecks) {
+      return { complete: false, pairs, pairChecks }
+    }
+    pairChecks += 1
+    if (rectanglesOverlap(obstacleBounds(first), obstacleBounds(second))) {
+      pairs.push(
+        first.index < second.index
+          ? [first.index, second.index]
+          : [second.index, first.index]
+      )
     }
   }
 
@@ -366,7 +392,7 @@ function scanOverlaps(
   return { complete: true, pairs, pairChecks }
 }
 
-function separateMeasuredPair(
+export function separateMeasuredPair(
   first: MutableMeasuredNode,
   second: MutableMeasuredNode,
   fixed: ReadonlySet<string>
@@ -424,7 +450,7 @@ function separateMeasuredPair(
   return true
 }
 
-function obstacleBounds(node: MutableMeasuredNode): ObstacleBounds {
+export function obstacleBounds(node: MutableMeasuredNode): ObstacleBounds {
   const left = node.position.x - node.size.width / 2 - node.padding.left
   const right = node.position.x + node.size.width / 2 + node.padding.right
   const top = node.position.y - node.size.height / 2 - node.padding.top
@@ -454,7 +480,7 @@ function obstacleBounds(node: MutableMeasuredNode): ObstacleBounds {
   }
 }
 
-function rectanglesOverlap(
+export function rectanglesOverlap(
   first: ObstacleBounds,
   second: ObstacleBounds
 ): boolean {
