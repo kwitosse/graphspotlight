@@ -308,13 +308,11 @@ element('reset').addEventListener(
     topic.value = initialTopic
     engine.setInteractionState({})
     engine.applyLayoutResult({
-      positions: engine
-        .snapshot()
-        .nodes.map((node) => ({
-          id: node.id,
-          key: node.key,
-          position: documentPositions.get(String(node.id))!
-        })),
+      positions: engine.snapshot().nodes.map((node) => ({
+        id: node.id,
+        key: node.key,
+        position: documentPositions.get(String(node.id))!
+      })),
       bounds: null
     })
     fit()

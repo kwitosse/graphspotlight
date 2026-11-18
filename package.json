@@ -42,7 +42,7 @@
     "measured-no-overlap:diagnostic": "pnpm build && node scripts/measured-no-overlap-diagnostic.mjs",
     "perf:manual": "pnpm build && pnpm examples:build:performance-medium && node scripts/performance-benchmark.mjs",
     "perf:smoke": "pnpm perf:manual -- --nodes 1000 --density 1.8 --runs 1",
-    "release:check": "pnpm build && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm test:deploy && pnpm site:build && pnpm test:e2e:built && pnpm site:archive",
+    "release:check": "pnpm build && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm test:deploy && pnpm site:build && pnpm test:e2e:built && pnpm test:e2e:recovery && pnpm site:archive",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:built": "GRAPHORA_SKIP_BUILD=1 playwright test",
@@ -50,7 +50,7 @@
     "site:archive": "python3 deploy/package_site.py",
     "test:e2e:headed": "playwright test --headed",
     "typecheck": "tsc -b --pretty false && node scripts/typecheck-examples-cli.mjs",
-    "site:build": "pnpm examples:build && pnpm docs:build && node scripts/assemble-site.mjs && pnpm site:check",
+    "site:build": "pnpm examples:build && pnpm docs:build && pnpm test:recovery:unit && node scripts/assemble-site.mjs && pnpm site:check",
     "site:check": "node --test scripts/site-metadata.test.mjs && node scripts/check-site.mjs",
     "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./",
     "examples:build:node-shapes": "vite build examples/vanilla/node-shapes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/node-shapes --emptyOutDir --base ./",
@@ -87,7 +87,9 @@
     "examples:build:saved-queries": "vite build examples/vanilla/saved-queries --config examples/shared/saved-queries.vite.config.ts --outDir ../../../dist/examples/vanilla/saved-queries --emptyOutDir --base ./",
     "examples:build:react-saved-queries": "vite build examples/react/saved-queries --config examples/shared/saved-queries.vite.config.ts --outDir ../../../dist/examples/react/saved-queries --emptyOutDir --base ./",
     "examples:build:visual-recipes": "vite build examples/vanilla/visual-recipes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/visual-recipes --emptyOutDir --base ./",
-    "examples:build:documentation-references": "node examples/vanilla/documentation-references/scripts/dataset.mjs --check && node --test examples/vanilla/documentation-references/tests/dataset.test.mjs && vite build examples/vanilla/documentation-references --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/documentation-references --emptyOutDir --base ./"
+    "examples:build:documentation-references": "node examples/vanilla/documentation-references/scripts/dataset.mjs --check && node --test examples/vanilla/documentation-references/tests/dataset.test.mjs && vite build examples/vanilla/documentation-references --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/documentation-references --emptyOutDir --base ./",
+    "test:recovery:unit": "node --test scripts/recovery-page.test.mjs",
+    "test:e2e:recovery": "GRAPHORA_RECOVERY_ROOT=dist/site playwright test --config playwright.recovery.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
