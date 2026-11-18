@@ -50,8 +50,12 @@ if (process.argv[2]) {
 }
 const { createGraphStore } = await import('@graphora/core')
 const { shortestPath } = await import('@graphora/analytics')
-const { createForceLayout, IncrementalLayout, createLocalInsertionLayout } =
-  await import('@graphora/layouts')
+const {
+  createForceLayout,
+  IncrementalLayout,
+  createLocalInsertionLayout,
+  diagnoseLayout
+} = await import('@graphora/layouts')
 const store = createGraphStore({
   nodes: [{ id: 'a', position: { x: 10, y: 20 } }, { id: 'b' }, { id: 'c' }],
   edges: [
@@ -125,6 +129,43 @@ try {
 } finally {
   insertion.dispose()
 }
+const diagnosticPositions = [
+  { id: 'fixed-api', key: 'fixed-api', position: { x: 0, y: 0 } },
+  { id: 'new-service', key: 'new-service', position: { x: 5, y: 0 } }
+]
+const diagnosticProvenance = {
+  graphVersion: 0,
+  styleRevision: 0,
+  metricsRevision: 0
+}
+const diagnosticInput = {
+  positions: diagnosticPositions,
+  baseline: diagnosticPositions,
+  hardPinKeys: diagnosticPositions.map(({ key }) => key),
+  expectedProvenance: diagnosticProvenance,
+  geometry: {
+    units: 'world',
+    provenance: diagnosticProvenance,
+    nodes: diagnosticPositions.map(({ id, key }) => ({
+      id,
+      key,
+      size: { width: 10, height: 10 },
+      padding: { top: 0, right: 0, bottom: 0, left: 0 }
+    })),
+    labels: []
+  }
+}
+const diagnosticOriginal = JSON.stringify(diagnosticInput)
+const diagnosticReport = diagnoseLayout(diagnosticInput)
+assert.equal(diagnosticReport.pins.status, 'satisfied')
+assert.equal(diagnosticReport.overlaps.status, 'conflicting')
+assert.equal(diagnosticReport.overlaps.area, 50)
+assert.equal(diagnosticReport.edgeBody.status, 'unsupported')
+assert.equal(
+  diagnoseLayout(diagnosticInput, { maxChecks: 0 }).overlaps.status,
+  'unknown'
+)
+assert.equal(JSON.stringify(diagnosticInput), diagnosticOriginal)
 const { runCustomLayoutConsumer } = await import('./layout-author-consumer.mjs')
 const customLayoutAuthoring = await runCustomLayoutConsumer()
 const React = await import('react')
@@ -155,6 +196,7 @@ log(
       'seeded-force',
       'fixed-incremental',
       'measured-local-insertion',
+      'bounded-layout-diagnostics',
       'immutable-snapshot',
       'installed-custom-layout-authoring',
       'react-server-container'
