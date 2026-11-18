@@ -1,5 +1,11 @@
 export const packageName = '@graphora/adapter-maplibre'
 export const packageArea = 'adapter'
+export {
+  parseGeoSavedState,
+  parseGeoSavedCamera,
+  GeoSavedStateError
+} from './saved-state.js'
+export type { GeoSavedState, GeoSavedCamera } from './saved-state.js'
 
 export {
   resolveGeoAnchors,

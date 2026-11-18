@@ -29,6 +29,8 @@ for (const binding of ['vanilla', 'react'] as const) {
         ? host
         : page.getByRole('img', { name: 'React callback graph example' })
     await surface.focus()
+    // Positions and zoom must belong to the completed group-drag render.
+    await expect(host).toHaveAttribute('data-zoom', '1.6')
     const initial = JSON.parse(
       (await host.getAttribute('data-positions'))!
     ) as NodePosition[]

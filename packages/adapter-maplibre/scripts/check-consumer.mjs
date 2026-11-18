@@ -47,10 +47,12 @@ try {
   })
   await writeFile(
     path.join(root, 'consumer.mts'),
-    `import { resolveGeoAnchors, type GeoAnchorSnapshot } from '@graphora/adapter-maplibre';
+    `import { resolveGeoAnchors, parseGeoSavedState, type GeoSavedState, type GeoAnchorSnapshot } from '@graphora/adapter-maplibre';
 declare const source: Parameters<typeof resolveGeoAnchors>[0];
 const result: GeoAnchorSnapshot = resolveGeoAnchors(source, {id:'node-types', read:()=>({longitude:0,latitude:0})});
 console.log(result.sourceVersion);
+const checkpoint: GeoSavedState = parseGeoSavedState({version:1,sourceScopeId:'services',providerId:'local',styleId:'day',bindingId:'locations',mode:'geo',camera:{center:{longitude:0,latitude:0},zoom:0,padding:{top:0,right:0,bottom:0,left:0}}});
+console.log(checkpoint.camera.zoom);
 `
   )
   run(
@@ -76,9 +78,10 @@ console.log(result.sourceVersion);
   )
   await writeFile(
     path.join(root, 'consumer.mjs'),
-    `import assert from 'node:assert/strict';import {resolveGeoAnchors} from '@graphora/adapter-maplibre';
+    `import assert from 'node:assert/strict';import {resolveGeoAnchors,parseGeoSavedState} from '@graphora/adapter-maplibre';
 assert.equal(typeof globalThis.window,'undefined');assert.equal(typeof globalThis.document,'undefined');
 const value=resolveGeoAnchors({version:0,nodes:[],edges:[]},{id:'node-root',read:()=>undefined});assert.equal(value.sourceVersion,0);
+const saved=parseGeoSavedState({version:1,sourceScopeId:'services',providerId:'local',styleId:'day',bindingId:'locations',mode:'geo',camera:{center:{longitude:0,latitude:0},zoom:0,padding:{top:0,right:0,bottom:0,left:0}}});assert.equal(saved.camera.zoom,0);assert.equal(Object.isFrozen(saved.camera),true);
 console.log('root data import without DOM or MapLibre');`
   )
   run(['consumer.mjs'], root)
