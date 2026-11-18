@@ -7,8 +7,12 @@ import type {
   Point
 } from '@graphora/core'
 
-export type LayoutInput<NodeData = unknown, EdgeData = unknown> =
+export type LayoutInput<NodeData = unknown, EdgeData = unknown> = (
   GraphSnapshot<NodeData, EdgeData> | LayoutGraphSnapshot<NodeData, EdgeData>
+) & {
+  /** Engine-visible view identity; absent on ordinary Core snapshots. */
+  readonly view?: LayoutViewIdentity
+}
 
 export interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
   readonly name: string
