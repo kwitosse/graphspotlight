@@ -22,10 +22,16 @@ import {
 export async function withPackedConsumer(
   root,
   use,
-  { extraDependencies = [], packageManager = 'pnpm' } = {}
+  {
+    extraDependencies = [],
+    packageManager = 'pnpm',
+    externalPackageManager = 'pnpm'
+  } = {}
 ) {
   if (packageManager !== 'pnpm' && packageManager !== 'npm')
     throw new TypeError('Consumer packageManager must be npm or pnpm.')
+  if (externalPackageManager !== 'pnpm' && externalPackageManager !== 'npm')
+    throw new TypeError('External packing must use npm or pnpm.')
   const work = await mkdtemp(path.join(tmpdir(), 'graphora-artifact-'))
   const run = (command, args, cwd = root) =>
     execFileSync(command, args, {
@@ -87,8 +93,23 @@ export async function withPackedConsumer(
       if (seen.has(identity)) return
       seen.add(identity)
       run(
-        'pnpm',
-        ['--config.ignore-scripts=true', 'pack', '--pack-destination', packs],
+        externalPackageManager,
+        externalPackageManager === 'pnpm'
+          ? [
+              '--config.ignore-scripts=true',
+              'pack',
+              '--pack-destination',
+              packs
+            ]
+          : [
+              'pack',
+              '--offline',
+              '--ignore-scripts',
+              '--pack-destination',
+              packs,
+              '--cache',
+              path.join(work, 'npm-pack-cache')
+            ],
         source
       )
       externalSources.push({
@@ -168,6 +189,10 @@ export async function withPackedConsumer(
       version: run(packageManager, ['--version']).trim(),
       args: installArgs
     }
+    const externalPacking = {
+      packageManager: externalPackageManager,
+      version: run(externalPackageManager, ['--version']).trim()
+    }
     run(packageManager, installArgs, consumer)
 
     return await use({
@@ -177,7 +202,8 @@ export async function withPackedConsumer(
       artifacts,
       externalSources,
       versionChecks,
-      installation
+      installation,
+      externalPacking
     })
   } finally {
     await rm(work, { recursive: true, force: true })

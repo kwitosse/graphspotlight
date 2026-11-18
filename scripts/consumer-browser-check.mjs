@@ -44,7 +44,8 @@ for (const packageManager of selected === 'both'
       installation,
       artifacts,
       versionChecks,
-      externalSources
+      externalSources,
+      externalPacking
     }) => {
       await cp(path.join(root, 'scripts/consumer-fixtures'), consumer, {
         recursive: true
@@ -62,6 +63,7 @@ for (const packageManager of selected === 'both'
               run('git', ['status', '--porcelain']).trim().length > 0,
             node: process.version,
             installation,
+            externalPacking,
             artifacts,
             versionChecks,
             externalSources,
@@ -95,6 +97,10 @@ for (const packageManager of selected === 'both'
         consumer
       )
       const ssr = JSON.parse(run(process.execPath, ['ssr-probe.mjs'], consumer))
+      await writeFile(
+        path.join(destination, 'recipe-ssr.json'),
+        JSON.stringify(ssr, null, 2) + '\n'
+      )
       run(process.execPath, ['browser-driver.mjs', destination], consumer)
       const matrix = JSON.parse(
         await readFile(path.join(destination, 'matrix.json'), 'utf8')
@@ -105,6 +111,7 @@ for (const packageManager of selected === 'both'
         node: process.version,
         platform: `${process.platform}-${process.arch}-${libc}`,
         installation,
+        externalPacking,
         artifacts,
         externalSources,
         versionChecks,
@@ -128,6 +135,7 @@ for (const packageManager of selected === 'both'
     },
     {
       packageManager,
+      externalPackageManager: 'npm',
       extraDependencies: [
         { name: 'vite', from: root },
         { name: '@esbuild/linux-x64', from: esbuildSource },
