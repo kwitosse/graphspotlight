@@ -77,3 +77,10 @@ change camera fitting; fit a complete scene bound explicitly when needed.
 
 See the **Apply routed view** and **Move gateway** actions in the measured-layout
 example for stage application, Canvas picking and automatic invalidation.
+
+## Optional read-only diagnostics
+
+Use [bounded layout diagnostics](../layout-diagnostics.md) to inspect explicit
+current positions and measured geometry without changing the graph. Its separate
+rule reports distinguish proved conflicts, missing/stale evidence and unchecked
+remainders after a finite work budget. Stage-specific reports remain authoritative.

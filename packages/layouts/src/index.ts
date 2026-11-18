@@ -220,3 +220,14 @@ export type {
   ObstacleEdgeDiagnostic,
   ObstacleRoutingDiagnostics
 } from './obstacle-router.js'
+
+export { diagnoseLayout } from './diagnostics.js'
+export type {
+  LayoutDiagnosticsOptions,
+  LayoutDiagnosticsInput,
+  LayoutDiagnosticStatus,
+  LayoutDiagnosticExample,
+  LayoutDiagnosticRule,
+  LayoutDisplacementDiagnostic,
+  LayoutDiagnosticsReport
+} from './diagnostics.js'
