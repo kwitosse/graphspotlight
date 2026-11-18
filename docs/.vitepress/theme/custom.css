@@ -266,8 +266,8 @@
 .tutorial-preview iframe {
   display: block;
   width: 100%;
-  /* Keep the records form, feedback and 360px graph visible together. */
-  height: 800px;
+  /* Include the shared introduction, records and feedback at narrow widths. */
+  height: 960px;
   border: 0;
   border-radius: 4px;
   background: #f8fafc;
