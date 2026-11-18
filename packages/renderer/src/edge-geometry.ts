@@ -41,27 +41,28 @@ export type EdgePathGeometry =
 export function resolveEdgeGeometries<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>
 ): ReadonlyMap<string, EdgePathGeometry> {
-  const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
+  const nodes = new Map<string, RenderNode<NodeData>>()
+  for (const node of snapshot.nodes) nodes.set(node.key, node)
+
   const groups = new Map<string, RenderEdge<EdgeData>[]>()
   for (const edge of snapshot.edges) {
-    const key =
-      edge.sourceKey === edge.targetKey
-        ? JSON.stringify(['loop', edge.sourceKey])
-        : JSON.stringify([
-            'pair',
-            ...[edge.sourceKey, edge.targetKey].sort(compareKeys)
-          ])
-    const group = groups.get(key) ?? []
-    group.push(edge)
-    groups.set(key, group)
+    const forward = edge.sourceKey <= edge.targetKey
+    const first = forward ? edge.sourceKey : edge.targetKey
+    const second = forward ? edge.targetKey : edge.sourceKey
+    // Length-prefix the first endpoint so arbitrary IDs cannot alias a pair.
+    const key = `${first.length}:${first}${second}`
+    const group = groups.get(key)
+    if (group === undefined) groups.set(key, [edge])
+    else group.push(edge)
   }
 
   const result = new Map<string, EdgePathGeometry>()
   for (const group of groups.values()) {
-    group.sort((a, b) => compareKeys(a.key, b.key))
-    group.forEach((edge, index) => {
+    if (group.length > 1) group.sort((a, b) => compareKeys(a.key, b.key))
+    for (let index = 0; index < group.length; index += 1) {
+      const edge = group[index]
       result.set(edge.key, edgePath(snapshot, edge, nodes, index, group.length))
-    })
+    }
   }
   return result
 }

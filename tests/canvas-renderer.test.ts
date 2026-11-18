@@ -1184,6 +1184,28 @@ describe('CanvasGraphRenderer', () => {
     })
   })
 
+  it('keeps edge pairs distinct when their IDs contain separators', () => {
+    const base = createSnapshot()
+    const edges = [
+      { key: 'first', sourceKey: 'a', targetKey: 'b:c' },
+      { key: 'second', sourceKey: 'a:b', targetKey: 'c' },
+      { key: 'reciprocal', sourceKey: 'b:c', targetKey: 'a' }
+    ].map(({ key, sourceKey, targetKey }) => ({
+      ...base.edges[0],
+      id: key,
+      key,
+      sourceId: sourceKey,
+      targetId: targetKey,
+      sourceKey,
+      targetKey
+    }))
+    const geometries = resolveEdgeGeometries({ ...base, edges })
+    expect([...geometries.keys()]).toEqual(['first', 'reciprocal', 'second'])
+    expect(geometries.get('first')?.kind).toBe('quadratic')
+    expect(geometries.get('reciprocal')?.kind).toBe('quadratic')
+    expect(geometries.get('second')?.kind).toBe('line')
+  })
+
   it('keeps multiple self-loop arcs connected at far zoom', () => {
     const base = createSnapshot()
     const loops = Array.from({ length: 10 }, (_, index) => ({
