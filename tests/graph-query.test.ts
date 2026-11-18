@@ -206,8 +206,11 @@ describe('bounded saved graph queries', () => {
     expect(
       projectGraphQuery(result, source, source).highlightedEdgeIds
     ).toEqual(result.edgeIds)
+    expect(
+      projectGraphQuery(result, { ...source }, source).highlightedEdgeIds
+    ).toEqual(result.edgeIds)
     for (const projected of [
-      projectGraphQuery(result, { ...source }, source),
+      projectGraphQuery(result, fixture(), source),
       projectGraphQuery(result, source, { ...source }),
       projectGraphQuery(result, source, null)
     ])

@@ -14,7 +14,7 @@ for (const flavor of ['vanilla', 'react']) {
       .getByRole('button', { name: 'Preview query', exact: true })
       .focus()
     await page.keyboard.press('Enter')
-    const status = builder.locator('[data-status]')
+    const status = builder.locator('[data-query-status]')
     await expect(status).toContainText('explained matches')
     await expect(builder.locator('[data-matches]')).toContainText(
       'Exact edges:'

@@ -4,7 +4,12 @@ import {
   captureSavedView,
   restoreSavedView
 } from '@graphora/engine'
-import { validateGraphQuery, type GraphQueryRecipe } from '@graphora/analytics'
+import {
+  validateGraphQuery,
+  queryGraph,
+  projectGraphQuery,
+  type GraphQueryRecipe
+} from '@graphora/analytics'
 import {
   captureSavedQueryView,
   parseSavedQueryView,
@@ -26,6 +31,22 @@ const create = () =>
     }
   })
 describe('full saved query/view envelope over existing SavedView', () => {
+  it('keeps repeated public engine source reads fresh and detects a real source mutation', () => {
+    const engine = create(),
+      visible = engine.viewSnapshot()
+    const result = queryGraph(engine.snapshot(), visible, recipe)
+    expect(engine.snapshot()).not.toBe(result.source)
+    expect(
+      projectGraphQuery(result, engine.snapshot(), engine.viewSnapshot())
+        .highlightedNodeIds
+    ).toEqual([7])
+    engine.loadGraph({ nodes: [{ id: 7, attributes: { team: 'Changed' } }] })
+    expect(
+      projectGraphQuery(result, engine.snapshot(), engine.viewSnapshot())
+        .highlightedNodeIds
+    ).toEqual([])
+    engine.destroy()
+  })
   it('restores immediately while query highlights are still active without mutating protected codec phases', () => {
     const engine = create()
     engine.setInteractionState({ highlightedNodeIds: [7] })

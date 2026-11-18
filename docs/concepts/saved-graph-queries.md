@@ -71,8 +71,9 @@ Visible scope intersects source identities with visible membership and queries
 canonical source attributes. It excludes synthetic groups and summary edges.
 Source scope can return hidden originals; projection only highlights currently
 visible originals. A view error supplies `null` to projection and clears
-highlights. Source or view snapshot replacement invalidates a result even if
-version numbers happen to match. Abort signals invalidate publication too.
+highlights. Source version or canonical node/edge array replacement invalidates a result,
+including equal versions from independent stores. Ordinary source snapshot
+wrapper reads stay fresh. Visible snapshot replacement invalidates a result. Abort signals invalidate publication too.
 Applications must refresh the projection when those states change and clear
 highlights on reset, supersede and disposal.
 

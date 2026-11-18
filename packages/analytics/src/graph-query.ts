@@ -400,7 +400,7 @@ export function queryGraph<N, E>(
         : 'No matches in the chosen scope.')
   })
 }
-/** Source/view identity guards also catch versions reused by independent stores. */
+/** Stable canonical arrays identify source reads; view snapshots have their own identity. */
 export function projectGraphQuery(
   result: GraphQueryResult,
   source: GraphSnapshot,
@@ -409,7 +409,9 @@ export function projectGraphQuery(
 ) {
   const staleReason = signal?.aborted
     ? 'cancelled'
-    : result.source !== source || result.source.version !== source.version
+    : result.source.version !== source.version ||
+        result.source.nodes !== source.nodes ||
+        result.source.edges !== source.edges
       ? 'source'
       : visible !== result.visible
         ? 'view'

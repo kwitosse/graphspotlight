@@ -61,7 +61,7 @@ export function attachGraphQueryBuilder<N, E>(
     <label>Minimum hops <input name="min" type="number" min="0" max="8" value="1"></label><label>Maximum hops <input name="max" type="number" min="0" max="8" value="2"></label></fieldset></form>
     <h3>Active conditions</h3><pre data-conditions></pre>
     <button data-preview>Preview query</button><button data-cancel>Cancel</button><button data-reset>Reset</button>
-    <p role="status" aria-live="polite" data-status>No preview yet.</p><div data-matches></div>
+    <p role="status" aria-live="polite" data-query-status>No preview yet.</p><div data-matches></div>
     <label>Local query recipe JSON <textarea rows="10" data-json></textarea></label>
     <button data-save>Save recipe</button><button data-restore>Restore recipe</button>
     <label>Local view and query JSON <textarea rows="8" data-view-json></textarea></label>
@@ -70,7 +70,7 @@ export function attachGraphQueryBuilder<N, E>(
   const find = <T extends HTMLElement>(selector: string) =>
     container.querySelector<T>(selector)!
   const form = find<HTMLFormElement>('form'),
-    status = find<HTMLElement>('[data-status]'),
+    status = find<HTMLElement>('[data-query-status]'),
     json = find<HTMLTextAreaElement>('[data-json]'),
     viewJson = find<HTMLTextAreaElement>('[data-view-json]')
   const control = (name: string) =>
