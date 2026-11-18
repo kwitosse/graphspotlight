@@ -347,3 +347,18 @@ export type {
   TraversalLimitReason,
   TraversalPath
 } from './neighborhood.js'
+
+export {
+  validateGraphQuery,
+  parseGraphQuery,
+  stringifyGraphQuery,
+  queryGraph,
+  projectGraphQuery
+} from './graph-query.js'
+export type {
+  GraphQueryScalar,
+  GraphQueryCondition,
+  GraphQueryRecipe,
+  GraphQueryBudget,
+  GraphQueryResult
+} from './graph-query.js'
