@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora · Visual recipes</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Graph visual recipes</h1>
+      <div class="controls">
+        <label
+          >Recipe
+          <select id="recipe">
+            <option value="network">Compact network</option>
+            <option value="dependencies">Directed dependencies</option>
+            <option value="cards">Detail cards</option>
+          </select>
+        </label>
+        <label
+          >Scene
+          <select id="scene">
+            <option value="small">Small</option>
+            <option value="medium">Medium</option>
+            <option value="dense">Dense</option>
+            <option value="long">Long labels</option>
+          </select>
+        </label>
+        <label
+          ><input id="override" type="checkbox" /> Stronger edge lines</label
+        >
+        <button id="reset">Reset appearance</button>
+        <button id="fit">Fit graph</button>
+      </div>
+      <p id="encoding"></p>
+      <div id="graph" aria-label="Service graph" tabindex="0"></div>
+      <p id="selection" role="status">
+        Select a service to read its full label and values.
+      </p>
+      <details>
+        <summary>Service data</summary>
+        <label
+          >Read a service
+          <select id="read-service"></select
+        ></label>
+        <p id="service-data"></p>
+      </details>
+      <p>
+        Contours, typography and surface colors decorate the marks. Choose a
+        different scene to test the same recipe at a different density.
+      </p>
+    </main>
+  </body>
+</html>
