@@ -685,6 +685,51 @@ describe('scoped MapLibre facade', () => {
     expect(handle.enabled).toBe(true)
     f.close()
   })
+  it('keeps replacement layer tracking and its budget when an old handle is disposed twice', () => {
+    const f = fixture(),
+      layer: GraphLayer<Data> = { id: 'reused', type: 'canvas', draw() {} },
+      old = f.geo.renderer.addLayer(layer)
+    old.dispose()
+    const replacement = f.geo.renderer.addLayer(layer)
+    old.dispose()
+    f.timer.flush()
+    expect(replacement.disposed).toBe(false)
+    expect(f.geo.getState().reason).toBe('unlisted-layer')
+    for (let i = 0; i < 255; i++)
+      f.geo.renderer.addLayer({ ...layer, id: `layer-${i}` })
+    expect(() => f.geo.renderer.addLayer({ ...layer, id: 'overflow' })).toThrow(
+      /tracked layers/
+    )
+    f.close()
+  })
+  it('keeps a layer replacing itself reentrantly during the old native disposal', () => {
+    const f = fixture(),
+      add = f.target.addLayer,
+      layer: GraphLayer<Data> = { id: 'reentrant', type: 'canvas', draw() {} }
+    let replacement: GraphLayerHandle | undefined
+    f.target.addLayer = function (...args) {
+      const handle = add.apply(this, args)
+      return {
+        ...handle,
+        get enabled() {
+          return handle.enabled
+        },
+        get disposed() {
+          return handle.disposed
+        },
+        dispose() {
+          handle.dispose()
+          if (!replacement) replacement = f.geo.renderer.addLayer(layer)
+        }
+      }
+    }
+    const old = f.geo.renderer.addLayer(layer)
+    old.dispose()
+    f.timer.flush()
+    expect(replacement?.disposed).toBe(false)
+    expect(f.geo.getState().reason).toBe('unlisted-layer')
+    f.close()
+  })
   it('cleans on unmount/remount and app map removal without destroying the foreign map', () => {
     const f = fixture()
     f.engine.unmount()

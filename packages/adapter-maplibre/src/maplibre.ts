@@ -956,10 +956,12 @@ export function createMapLibreAdapter<
           try {
             Reflect.apply(handle.dispose, handle, [])
           } finally {
-            layers.delete(layer.id)
-            if (enabled) {
-              markDirty('layer')
-              requestRender()
+            if (layers.get(layer.id) === handle) {
+              layers.delete(layer.id)
+              if (enabled) {
+                markDirty('layer')
+                requestRender()
+              }
             }
           }
         }
