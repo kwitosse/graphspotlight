@@ -125,6 +125,9 @@ export function attachGeoInput<N, E>(
     ownedFocus: FocusTarget = null,
     focusView: ReturnType<typeof engine.viewSnapshot> | null = null,
     ownWrite = 0,
+    visibilityEpoch = 0,
+    flushing = false,
+    pendingPointer: number | null = null,
     cancelled = false,
     input: GeoInputHandle<N, E> | null = null,
     retireBeforePublish = false,
@@ -146,6 +149,36 @@ export function attachGeoInput<N, E>(
     }
   }
   type Token = ReturnType<typeof base>
+  const visualInputs = () => ({
+    rules: engine.getStyleRules(),
+    measurements: engine.getNodeMeasurements(),
+    labels: engine.getAdditionalLabels(),
+    viewport: engine.getViewport(),
+    geometry: engine.getLayoutGeometry(),
+    artifacts: engine.getLayoutArtifacts(),
+    detail: engine.getDisplayDetail(),
+    anchors: geo.getState().anchors,
+    motionOwners: engine.getDiagnostics().runtime.motionOwners
+  })
+  type VisualInputs = ReturnType<typeof visualInputs>
+  const sameInputs = (a: VisualInputs, b: VisualInputs) =>
+    a.rules === b.rules &&
+    a.labels === b.labels &&
+    a.viewport === b.viewport &&
+    a.geometry === b.geometry &&
+    a.artifacts === b.artifacts &&
+    a.detail === b.detail &&
+    a.anchors === b.anchors &&
+    a.motionOwners === b.motionOwners &&
+    a.measurements.length === b.measurements.length &&
+    a.measurements.every((item, i) => item === b.measurements[i])
+  let pendingPaint: {
+    token: Token
+    interaction: InteractionRenderState
+    inputs: VisualInputs
+    epoch: number
+    revision: NonNullable<ReturnType<typeof geo.getState>['revision']>
+  } | null = null
   const current = (token: Token, interaction = token.interaction) =>
     !disposed &&
     ownsAttachment() &&
@@ -196,7 +229,11 @@ export function attachGeoInput<N, E>(
           )
       }
     }
-    const expected = mergeInteractionRenderState(next)
+    const inputs = visualInputs(),
+      beforeRevision = geo.getState().revision,
+      beforeEpoch = visibilityEpoch,
+      expected = mergeInteractionRenderState(next)
+    pendingPaint = null
     ownWrite++
     let result: InteractionRenderState
     try {
@@ -206,7 +243,56 @@ export function attachGeoInput<N, E>(
     }
     // Core publication is already linearized. Only its exact expected state is ours.
     if (!current(token, result) || !sameState(result, expected)) return null
+    if (
+      beforeRevision &&
+      visibilityEpoch === beforeEpoch &&
+      sameInputs(inputs, visualInputs())
+    )
+      pendingPaint = {
+        token,
+        interaction: result,
+        inputs,
+        epoch: beforeEpoch,
+        revision: beforeRevision
+      }
     return result
+  }
+  const ensureVisible = () => {
+    if (geo.getState().revision) return true
+    const pending = pendingPaint
+    if (
+      !pending ||
+      flushing ||
+      engine.getDiagnostics().runtime.rendering ||
+      !['engine-input', 'resize'].includes(geo.getState().reason) ||
+      pending.epoch !== visibilityEpoch ||
+      !current(pending.token, pending.interaction) ||
+      !sameInputs(pending.inputs, visualInputs())
+    )
+      return false
+    pendingPaint = null
+    flushing = true
+    try {
+      engine.render()
+    } finally {
+      flushing = false
+    }
+    const revision = geo.getState().revision,
+      before = pending.revision
+    return (
+      !!revision &&
+      pending.epoch === visibilityEpoch &&
+      current(pending.token, pending.interaction) &&
+      sameInputs(pending.inputs, visualInputs()) &&
+      revision.activation === before.activation &&
+      revision.map === before.map &&
+      revision.style === before.style &&
+      revision.context === before.context &&
+      revision.binding === before.binding &&
+      revision.width === before.width &&
+      revision.height === before.height &&
+      revision.pixelRatio === before.pixelRatio
+    )
   }
   const canonical = (target: GeoInputTarget): GeoInputTarget => {
     const shape = ownRecord(target, ['type', 'nodeId', 'edgeId']),
@@ -389,6 +475,8 @@ export function attachGeoInput<N, E>(
   const close = () => {
     const old = active
     active = null
+    pendingPaint = null
+    pendingPointer = null
     generation++
     old?.close()
   }
@@ -456,6 +544,7 @@ export function attachGeoInput<N, E>(
       !pathAllowed(native)
     )
       return
+    if (!ensureVisible()) return
     const initial = geo.getState().revision
     if (!initial) return
     generation++
@@ -553,6 +642,7 @@ export function attachGeoInput<N, E>(
           event.originalEvent.buttons !== 0
         )
           return
+        if (!ensureVisible()) return
         const before = geo.getState().revision
         if (!before) return
         const picked = geo.pickGeo(event.point)
@@ -570,11 +660,25 @@ export function attachGeoInput<N, E>(
         clearOwnedHover()
       })
       const canvas = map.getCanvas(),
-        reset = () => {
+        reset = (event: Event) => {
           cancelled = false
+          if (
+            event.type === 'pointerdown' &&
+            typeof (event as PointerEvent).pointerId === 'number'
+          )
+            pendingPointer = (event as PointerEvent).pointerId
+        },
+        end = (event: Event) => {
+          if (pendingPointer === (event as PointerEvent).pointerId)
+            pendingPointer = null
+        },
+        lost = (event: Event) => {
+          // Touch implicitly captures; normal pointerup releases it before click.
+          if (pendingPointer === (event as PointerEvent).pointerId) cancel()
         },
         cancel = () => {
           cancelled = true
+          pendingPointer = null
           generation++
           try {
             clearOwnedHover()
@@ -584,10 +688,11 @@ export function attachGeoInput<N, E>(
         }
       for (const [type, callback] of [
         ['pointerdown', reset],
+        ['pointerup', end],
         ['touchstart', reset],
         ['mousedown', reset],
         ['pointercancel', cancel],
-        ['lostpointercapture', cancel]
+        ['lostpointercapture', lost]
       ] as const) {
         scope.own(() => canvas.removeEventListener(type, callback))
         canvas.addEventListener(type, callback, { passive: true })
@@ -608,6 +713,8 @@ export function attachGeoInput<N, E>(
     activate(context) {
       failed = false
       const reconcile = () => {
+        visibilityEpoch++
+        pendingPaint = null
         if (
           disposed ||
           !ownsAttachment() ||
@@ -623,6 +730,14 @@ export function attachGeoInput<N, E>(
       }
       context.onCleanup(engine.onLifecycle('view:changed', reconcile))
       context.onCleanup(engine.on('graph:changed', reconcile))
+      context.onCleanup(
+        engine.onLifecycle('render:scheduled', (event) => {
+          if (event.reason !== 'interaction' || !ownWrite) {
+            visibilityEpoch++
+            pendingPaint = null
+          }
+        })
+      )
       context.onCleanup(() => {
         try {
           close()
@@ -657,16 +772,22 @@ export function attachGeoInput<N, E>(
               return
             }
             if (
-              !ownWrite &&
               [
                 'host-frame',
                 'style',
                 'style-frame',
                 'context-lost',
                 'context-frame',
-                'capability'
+                'capability',
+                'renderer-input',
+                'binding',
+                'refresh',
+                'camera-action',
+                'layer'
               ].includes(state.reason)
             ) {
+              visibilityEpoch++
+              pendingPaint = null
               generation++
               clearOwnedHover()
               close()

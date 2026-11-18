@@ -1310,6 +1310,116 @@ function inputFixture(options: Omit<GeoInputOptions<Data>, 'surface'> = {}) {
   }
 }
 describe('native MapLibre input composition', () => {
+  it('paints one unchanged own hover publication before an immediate native click and never repaints unchanged hover', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      render = vi.spyOn(f.engine, 'render'),
+      event = {
+        point: { x: 400, y: 300 },
+        originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+      }
+    f.map.emit('mousemove', event)
+    expect(f.geo.getState().revision).toBeNull()
+    f.click()
+    expect(render).toHaveBeenCalledOnce()
+    expect(clicked).toHaveBeenCalledOnce()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    f.timer.flush()
+    render.mockClear()
+    f.map.emit('mousemove', event)
+    expect(render).not.toHaveBeenCalled()
+    f.close()
+  })
+  it.each([
+    'styles',
+    'measurements',
+    'source',
+    'view',
+    'map',
+    'style',
+    'context',
+    'intent'
+  ] as const)(
+    'retires visibility permission after foreign %s changes even when interaction is unchanged',
+    (change) => {
+      const clicked = vi.fn(),
+        f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+        render = vi.spyOn(f.engine, 'render')
+      f.map.emit('mousemove', {
+        point: { x: 400, y: 300 },
+        originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+      })
+      if (change === 'styles') f.engine.refreshStyles()
+      if (change === 'measurements')
+        f.engine.updateNodeMeasurements([{ id: 'a', width: 41, height: 31 }])
+      if (change === 'source') f.engine.store.addNode({ id: 'later' })
+      if (change === 'view')
+        f.engine.setViewFilters([
+          { id: 'all', kind: 'node-filter', predicate: () => true }
+        ])
+      if (change === 'map') f.map.emit('move')
+      if (change === 'style') f.map.emit('styledata')
+      if (change === 'context') f.map.emit('webglcontextlost')
+      if (change === 'intent') f.input.activate({ type: 'node', nodeId: 'b' })
+      f.click()
+      expect(render).not.toHaveBeenCalled()
+      expect(clicked).not.toHaveBeenCalled()
+      expect(f.engine.getInteractionState().selectedNodeIds).toEqual(
+        change === 'intent' ? ['b'] : []
+      )
+      f.close()
+    }
+  )
+  it('does not pick or clear when a foreign style update reenters the visibility paint', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) })
+    f.map.emit('mousemove', {
+      point: { x: 400, y: 300 },
+      originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+    })
+    let once = true
+    f.target.renderHook = () => {
+      if (once) {
+        once = false
+        f.engine.refreshStyles()
+      }
+    }
+    f.click()
+    expect(clicked).not.toHaveBeenCalled()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual([])
+    f.close()
+  })
+  it('does not recursively force a frame while the engine is already rendering', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      render = vi.spyOn(f.engine, 'render')
+    f.map.emit('mousemove', {
+      point: { x: 400, y: 300 },
+      originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+    })
+    f.target.renderHook = () => f.click()
+    f.engine.render()
+    expect(render).toHaveBeenCalledOnce()
+    expect(clicked).not.toHaveBeenCalled()
+    f.close()
+  })
+  it('distinguishes normal implicit capture release after pointerup from unexpected active capture loss', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      pointer = (type: string) =>
+        Object.assign(new Event(type), { pointerId: 7 })
+    f.map.canvas.dispatchEvent(pointer('pointerdown'))
+    f.map.canvas.dispatchEvent(pointer('pointerup'))
+    f.map.canvas.dispatchEvent(pointer('lostpointercapture'))
+    f.click()
+    expect(clicked).toHaveBeenCalledOnce()
+    f.timer.flush()
+    f.map.canvas.dispatchEvent(pointer('pointerdown'))
+    f.map.canvas.dispatchEvent(pointer('lostpointercapture'))
+    f.click()
+    expect(clicked).toHaveBeenCalledOnce()
+    f.close()
+  })
   it('orders native click then own selection notification despite the self-induced Geo revision change', () => {
     const calls: string[] = [],
       selection = vi.fn(() => calls.push('selection')),
