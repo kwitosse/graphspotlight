@@ -16,6 +16,15 @@ Check that committed generated docs are current:
 pnpm docs:api:check
 ```
 
+## Find an API by task
+
+Use [Find an API by task](./tasks.html) to connect selected public functions
+to practical guides through the documentation search. This is a limited
+workflow bridge; the generated reference has the full API search.
+
+After regenerating TypeDoc, refresh the bridge with `pnpm docs:search`.
+`pnpm docs:search:check` validates its function targets and generated content.
+
 ## Package Entrypoints
 
 - `@graphora/core`: graph data types, `GraphStore`, `createGraphStore`, errors,

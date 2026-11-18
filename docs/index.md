@@ -42,3 +42,6 @@ capabilities and current limits, or [browse the examples](/examples/).
 For local package consumers, see [Node, SSR and artifact adoption](/headless-artifacts.html).
 
 For machine-readable integration, use the [JSON contracts and executable recipe](/concepts/machine-readable-docs.html) and [agent discovery index](/agents.html).
+
+Looking for a function? [Find an API by task](/api/tasks.html) connects selected
+public symbols with guides and exact signatures.
