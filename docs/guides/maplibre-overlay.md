@@ -112,3 +112,104 @@ run pnpm dev and open `/controller.html`. The earlier `/` page remains GEO-01's
 separate spike. Physical input/devices, full accessibility composition, provider/
 CSP validation, complete product demos and independent performance gates remain
 GEO-05/07/08/09/10; this slice does not close them.
+
+## Compose native map input and source exploration
+
+GEO-05 adds an explicit input extension on a completed geographic attachment:
+
+```ts
+import { attachGraphResultList } from '@graphora/interactions'
+
+// App-owned CSS. Keep the overlay pass-through even when input is disabled.
+overlayHost.style.pointerEvents = 'none'
+const input = geo.attachInput({
+  surface: overlayHost,
+  callbacks: () => ({
+    onNodeClick: ({ nodeId, geo }) => inspectPointer(nodeId, geo),
+    onSelectionChange: (selection) => showSelection(selection),
+    onActivate: (target) => showSourceDetails(target)
+  })
+})
+const list = attachGraphResultList(resultsHost, {
+  label: 'Source services',
+  onActivate: (target) => input.activate(target, { origin: 'companion' })
+})
+list.update(input.getResults({ query: searchText }))
+// On teardown, dispose the presenter and input before their application hosts.
+list.dispose()
+input.dispose()
+```
+
+There is one input owner per attachment. The extension uses native MapLibre click
+and hover events with `geo.pickGeo`; native pan, wheel, pinch and inertia remain
+MapLibre's work. Graphora installs no second tap/pinch recognizer, graph drag,
+pointer capture or touch-action/map-handler settings. Configure north-up native
+rotation policy in the application. The topology source/camera stay unchanged.
+An invalidated geographic frame is unavailable, not a background click that
+clears selection. Programmatic/list activation never fabricates a native click.
+An unchanged own interaction invalidation can request one synchronous public
+render before the next native pick, outside an engine frame. Public geometry/
+style/measurement inputs and source/view/map/attachment/intent ownership must
+still match, and the new painted revision is validated again. Foreign changes
+never gain this permission, and unchanged hover performs no extra write/frame.
+This is not a repaint loop or a queue of stale clicks. Normal implicit touch
+capture release after pointerup is distinguished from unexpected active loss;
+the helper acquires no capture itself.
+
+Pointer callback fields match ordinary Graph callbacks: original ID/data, label
+metadata, native MouseEvent and CSS points. The optional `geo` field carries the
+explicit geographic context/revision. Its viewport is the identity CSS
+presentation viewport, not the engine topology camera. Selection callbacks occur
+after pointer click callbacks. Own style invalidation does not suppress the
+notification for an accepted write; newer source/view/attachment/input work wins
+over remaining old work, and no applied selection is described as rolled back.
+
+`input.focus(target)` changes logical focus without selecting or moving the map.
+It requires a visible original owner and reconciles its own focus when that owner
+is filtered/removed. Source selection and foreign focus are independent.
+Explicitly call `geo.focusGeo`/`fitGeoBounds` only for available geographic
+targets. Missing/invalid/unsupported/filtered source rows remain inspectable and
+selectable through `getResults`; geographic availability is not row availability.
+Do not assign fake coordinates to make a source service reachable.
+
+`getResults` reuses `searchGraph` and returns `GraphResultListState` for the existing
+native/React presenters. Refresh after source/view/binding or query changes; one
+source/view/anchor/query/text-reader configuration is cached. Default/hard limits
+are 5k/20k source candidates, 200/1000 output rows, 256/1024 query units,
+256/4096 label units and 1Mi/8Mi total text units. Candidate overflow is an explicit
+unavailable result; a row slice reports its total and asks for a narrower query.
+Custom nodeText/edgeText readers must return bounded plain text and stay pure;
+arbitrary domain objects are not recursively searched. Interaction publication
+also caps selected/highlighted arrays at 100k IDs and 8Mi identity units.
+
+For controlled selection, supply `selection: () => currentSelection` and an
+`onSelectionChange` callback. Input emits a proposal without writing selection;
+the application accepts or rejects it. Numeric aliases normalize to canonical
+source IDs, with empty IDs and separate node/edge namespaces preserved. In React,
+use the existing `Graph` with `interactive={false}`, controlled `selection`, a
+fresh Geo renderer factory and `onReady(...getEngine())`. Bind the same callback
+functions to Graph and `attachInput`, using refs for current values; use
+`GraphResultList` for the companion. No private Graph controller is called.
+
+Keep map keyboard navigation on the native canvas. Scope optional graph shortcuts
+to a separate companion command region, using the existing keyboard matcher and
+composed-path editable detection. Tab leaves normally; native buttons provide
+selection, explicit Fit/Focus, zoom, reset and return alternatives. Returning here
+is a topology preview, not GEO-06 saved/reversible mode persistence.
+
+Place app-owned HTML forms outside the native canvas container when they need
+normal page scrolling: MapLibre's own canvas-container touch-action CSS cannot
+be undone by a child. A sibling overlay under `map.getContainer()` can share the
+same CSS box while leaving its interactive panels outside that touch-action
+ancestry. Use exclusive HTML layers, with a pass-through root and interactive
+children. The shared layer stops necessary native mouse/touch, pointer, wheel and
+keyboard propagation without preventing browser defaults. Keep visible details
+below the map on narrow screens; missing-location details must not be hover-only.
+
+The separate `/input.html` companion in the isolated MapLibre workspace runs
+Vanilla by default and actual React StrictMode with `?framework=react`. It contains
+search, source result buttons, independent keyboard focus, controlled rejection,
+HTML forms and visible zoom/reset/return controls. Run `pnpm test:input` in that
+workspace for its dedicated emulated-touch/keyboard cases. Automation is not a
+physical device, screen-reader, native memory or performance acceptance; those
+remain explicit external gates.

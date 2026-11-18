@@ -123,6 +123,26 @@ and isolated [actual companion](https://github.com/kwitosse/graph-tool-research/
 at `/controller.html`. Build the library, then use that workspace's
 `pnpm typecheck` and `pnpm test:controller`. After building the package,
 `pnpm --filter @graphora/adapter-maplibre check:consumer` verifies the isolated
-root/provider ownership claims. Full input composition, map saved views,
-dateline/location semantics, providers/CSP, complete Vanilla/React integration,
+root/provider ownership claims. Map saved views, dateline/location semantics,
+providers/CSP, complete product-level Vanilla/React integration,
 performance/native retention/devices and composite export remain separate Geo cards.
+
+## Native map input
+
+After attaching, `geo.attachInput({ surface, callbacks?, selection? })` composes
+native MapLibre events with the same projected picking geometry. The app-owned
+overlay surface declares `pointer-events:none`; MapLibre alone owns pan, wheel,
+pinch and native handler configuration. No geographic source dragging is enabled.
+One input handle per attachment exposes enable/disable/dispose, explicit
+source-target activation, separate logical focus and bounded `getResults` for the
+existing native/React result presenters. Controlled selection emits proposals.
+Original numeric/empty IDs and node/edge namespaces are preserved.
+Own unchanged hover/focus/selection invalidation can cross one guarded public
+render barrier before a native pick; foreign geometry/map/source changes retire
+that permission. Normal implicit touch capture release after pointerup is not
+treated as cancellation. No RAF, repaint loop or gesture recognizer is added.
+
+Use the [input integration recipe](https://kwitosse.github.io/graph-tool-research/guides/maplibre-overlay.html#compose-native-map-input-and-source-exploration)
+and actual `/input.html` Vanilla/React companion. Keep keyboard/form ownership
+separate from the map's native canvas. Browser emulation does not certify physical
+touch devices, screen readers or complete map-mode persistence.
