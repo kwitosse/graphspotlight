@@ -20,6 +20,8 @@ import {
   type GeoAnchorSnapshot
 } from './anchors.js'
 import { GeoScope } from './maplibre-scope.js'
+import { attachGeoInput } from './maplibre-input.js'
+import type { GeoInputHandle } from './maplibre-input-types.js'
 import {
   createGeoPresentation,
   surface,
@@ -45,6 +47,7 @@ import {
   type GeoCoordinate
 } from './maplibre-types.js'
 export * from './maplibre-types.js'
+export * from './maplibre-input-types.js'
 
 let sequence = 0
 const wrappedRenderers = new WeakSet<object>()
@@ -83,6 +86,8 @@ export function createMapLibreAdapter<
   let engine: GraphEngine<N, E> | null = null,
     map: MapLibreHost | null = null,
     attachment: GraphExtensionHandle | null = null,
+    inputHandle: GeoInputHandle<N, E> | null = null,
+    attachingInput = false,
     activeScope: GeoScope | null = null,
     root: HTMLElement | null = null,
     mounted = false,
@@ -1246,6 +1251,12 @@ export function createMapLibreAdapter<
               requestRender()
             },
             dispose: () => {
+              const errors: unknown[] = []
+              try {
+                inputHandle?.dispose()
+              } catch (error) {
+                errors.push(error)
+              }
               enabled = false
               epoch++
               published = null
@@ -1253,7 +1264,16 @@ export function createMapLibreAdapter<
               engine = null
               map = null
               attachment = null
-              if (!disposed) setState('detached', 'detached')
+              try {
+                if (!disposed) setState('detached', 'detached')
+              } catch (error) {
+                errors.push(error)
+              }
+              if (errors.length)
+                throw new AggregateError(
+                  errors,
+                  'Geo attachment disposal failed.'
+                )
             }
           },
           { enabled: opts.enabled as boolean | undefined }
@@ -1276,6 +1296,47 @@ export function createMapLibreAdapter<
         throw error
       } finally {
         attaching = false
+      }
+    },
+    attachInput: (options) => {
+      if (
+        disposed ||
+        rendererDestroyed ||
+        !attachment ||
+        attachment.disposed ||
+        !engine ||
+        !map ||
+        attachingInput ||
+        (inputHandle && !inputHandle.disposed)
+      )
+        throw new GeoAdapterError(
+          'state',
+          'One input owner requires a completed live Geo attachment.'
+        )
+      const owner = engine,
+        host = map,
+        parent = attachment
+      attachingInput = true
+      let candidate: GeoInputHandle<N, E> | null = null
+      const owns = () =>
+        !disposed &&
+        !rendererDestroyed &&
+        engine === owner &&
+        map === host &&
+        attachment === parent &&
+        !parent.disposed
+      try {
+        candidate = attachGeoInput(owner, host, api, options, owns, () => {
+          if (inputHandle === candidate) inputHandle = null
+        })
+        if (!owns() || candidate.disposed) {
+          candidate.dispose()
+          throw new GeoAdapterError('stale', 'Input attachment superseded.')
+        }
+        inputHandle = candidate
+        return candidate
+      } finally {
+        attachingInput = false
       }
     },
     getState: state,

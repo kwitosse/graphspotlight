@@ -1,0 +1,34 @@
+{
+  "nodes": [
+    {
+      "id": "cache",
+      "label": "Cache service — full source name remains available",
+      "data": { "role": "cache" }
+    },
+    {
+      "id": "worker",
+      "label": "Background worker / 非同期処理",
+      "data": { "role": "worker" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "gateway-cache",
+      "source": "gateway",
+      "target": "cache",
+      "directed": true
+    },
+    {
+      "id": "cache-worker",
+      "source": "cache",
+      "target": "worker",
+      "directed": true
+    },
+    {
+      "id": "worker-database",
+      "source": "worker",
+      "target": "database",
+      "directed": true
+    }
+  ]
+}

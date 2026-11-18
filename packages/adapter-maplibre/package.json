@@ -26,6 +26,7 @@
   "dependencies": {
     "@graphora/core": "workspace:*",
     "@graphora/engine": "workspace:*",
+    "@graphora/interactions": "workspace:*",
     "@graphora/renderer": "workspace:*"
   },
   "license": "MIT",

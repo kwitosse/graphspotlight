@@ -1,0 +1,29 @@
+{
+  "nodes": [
+    {
+      "id": "tracer",
+      "label": "Trace collector",
+      "data": { "role": "observability" }
+    },
+    {
+      "id": "monitor",
+      "label": "Monitor with authoritative offered coordinates",
+      "position": { "x": 1000, "y": 700 },
+      "data": { "role": "observability" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "cache-tracer",
+      "source": "cache",
+      "target": "tracer",
+      "directed": true
+    },
+    {
+      "id": "gateway-monitor",
+      "source": "gateway",
+      "target": "monitor",
+      "directed": true
+    }
+  ]
+}

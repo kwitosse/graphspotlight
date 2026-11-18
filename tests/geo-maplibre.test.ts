@@ -14,6 +14,7 @@ import { createViewport } from '@graphora/renderer'
 import {
   createMapLibreAdapter,
   GeoAdapterError,
+  type GeoInputOptions,
   type MapLibreHost,
   type GeoMapEvent
 } from '@graphora/adapter-maplibre/maplibre'
@@ -33,8 +34,15 @@ class Observer {
 }
 class HostWindow extends EventTarget {
   ResizeObserver = Observer
+  getComputedStyle(element: Element) {
+    return {
+      transform: 'none',
+      zoom: 'normal',
+      pointerEvents: element.style.pointerEvents ?? 'auto'
+    }
+  }
 }
-class Element {
+class Element extends EventTarget {
   style: Record<string, string> = {}
   dataset: Record<string, string> = {}
   children: Element[] = []
@@ -47,10 +55,17 @@ class Element {
   nodeType = 1
   ownerDocument: { defaultView: HostWindow; createElement: () => Element }
   constructor(document?: Element['ownerDocument']) {
+    super()
     this.ownerDocument = document ?? {
       defaultView: new HostWindow(),
       createElement: () => new Element(this.ownerDocument)
     }
+  }
+  get parentElement() {
+    return this.parent
+  }
+  contains(child: Element): boolean {
+    return child === this || this.children.some((node) => node.contains(child))
   }
   get clientWidth(): number {
     return this.parent?.clientWidth ?? this.width
@@ -121,8 +136,9 @@ class HostMap implements MapLibreHost {
     this.listeners.get(type)?.delete(listener)
     return undefined
   }
-  emit(type: GeoMapEvent) {
-    for (const listener of [...(this.listeners.get(type) ?? [])]) listener()
+  emit(type: GeoMapEvent, event?: unknown) {
+    for (const listener of [...(this.listeners.get(type) ?? [])])
+      Reflect.apply(listener, undefined, [event])
   }
   listenerCount() {
     return [...this.listeners.values()].reduce((n, set) => n + set.size, 0)
@@ -1256,6 +1272,606 @@ describe('scoped MapLibre facade', () => {
     Object.defineProperty(bad, 'x', { get: getter })
     expect(() => f.geo.pickGeo(bad as ScreenPoint)).toThrow(GeoAdapterError)
     expect(getter).not.toHaveBeenCalled()
+    f.close()
+  })
+})
+
+function inputFixture(options: Omit<GeoInputOptions<Data>, 'surface'> = {}) {
+  const f = fixture(),
+    surface = new Element(f.host.ownerDocument)
+  surface.style.pointerEvents = 'none'
+  f.host.appendChild(surface)
+  const input = f.geo.attachInput({
+    ...options,
+    surface: surface as unknown as HTMLElement
+  })
+  const click = (
+    point = { x: 400, y: 300 },
+    settings: Partial<MouseEvent> = {}
+  ) => {
+    const event = new Event('click', { cancelable: true })
+    Object.assign(
+      event,
+      { button: 0, buttons: 0, ctrlKey: false, metaKey: false },
+      settings
+    )
+    f.map.emit('click', { originalEvent: event, point })
+  }
+  return {
+    ...f,
+    surface,
+    input,
+    click,
+    close: () => {
+      input.dispose()
+      surface.remove()
+      f.close()
+    }
+  }
+}
+describe('native MapLibre input composition', () => {
+  it('keeps a completed visibility barrier valid when the renderer requests its next animation sample', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) })
+    Reflect.set(f.target, 'frame', { needsFrame: () => true, onError() {} })
+    f.map.emit('mousemove', {
+      point: { x: 400, y: 300 },
+      originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+    })
+    f.click()
+    expect(clicked).toHaveBeenCalledOnce()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    f.close()
+  })
+  it('paints one unchanged own hover publication before an immediate native click and never repaints unchanged hover', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      render = vi.spyOn(f.engine, 'render'),
+      event = {
+        point: { x: 400, y: 300 },
+        originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+      }
+    f.map.emit('mousemove', event)
+    expect(f.geo.getState().revision).toBeNull()
+    f.click()
+    expect(render).toHaveBeenCalledOnce()
+    expect(clicked).toHaveBeenCalledOnce()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    f.timer.flush()
+    render.mockClear()
+    f.map.emit('mousemove', event)
+    expect(render).not.toHaveBeenCalled()
+    f.close()
+  })
+  it.each([
+    'styles',
+    'measurements',
+    'source',
+    'view',
+    'map',
+    'style',
+    'context',
+    'intent'
+  ] as const)(
+    'retires visibility permission after foreign %s changes even when interaction is unchanged',
+    (change) => {
+      const clicked = vi.fn(),
+        f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+        render = vi.spyOn(f.engine, 'render')
+      f.map.emit('mousemove', {
+        point: { x: 400, y: 300 },
+        originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+      })
+      if (change === 'styles') f.engine.refreshStyles()
+      if (change === 'measurements')
+        f.engine.updateNodeMeasurements([{ id: 'a', width: 41, height: 31 }])
+      if (change === 'source') f.engine.store.addNode({ id: 'later' })
+      if (change === 'view')
+        f.engine.setViewFilters([
+          { id: 'all', kind: 'node-filter', predicate: () => true }
+        ])
+      if (change === 'map') f.map.emit('move')
+      if (change === 'style') f.map.emit('styledata')
+      if (change === 'context') f.map.emit('webglcontextlost')
+      if (change === 'intent') f.input.activate({ type: 'node', nodeId: 'b' })
+      f.click()
+      expect(render).not.toHaveBeenCalled()
+      expect(clicked).not.toHaveBeenCalled()
+      expect(f.engine.getInteractionState().selectedNodeIds).toEqual(
+        change === 'intent' ? ['b'] : []
+      )
+      f.close()
+    }
+  )
+  it('does not pick or clear when a foreign style update reenters the visibility paint', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) })
+    f.map.emit('mousemove', {
+      point: { x: 400, y: 300 },
+      originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+    })
+    let once = true
+    f.target.renderHook = () => {
+      if (once) {
+        once = false
+        f.engine.refreshStyles()
+      }
+    }
+    f.click()
+    expect(clicked).not.toHaveBeenCalled()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual([])
+    f.close()
+  })
+  it('does not recursively force a frame while the engine is already rendering', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      render = vi.spyOn(f.engine, 'render')
+    f.map.emit('mousemove', {
+      point: { x: 400, y: 300 },
+      originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+    })
+    f.target.renderHook = () => f.click()
+    f.engine.render()
+    expect(render).toHaveBeenCalledOnce()
+    expect(clicked).not.toHaveBeenCalled()
+    f.close()
+  })
+  it('distinguishes normal implicit capture release after pointerup from unexpected active capture loss', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      pointer = (type: string) =>
+        Object.assign(new Event(type), { pointerId: 7 })
+    f.map.canvas.dispatchEvent(pointer('pointerdown'))
+    f.map.canvas.dispatchEvent(pointer('pointerup'))
+    f.map.canvas.dispatchEvent(pointer('lostpointercapture'))
+    f.click()
+    expect(clicked).toHaveBeenCalledOnce()
+    f.timer.flush()
+    f.map.canvas.dispatchEvent(pointer('pointerdown'))
+    f.map.canvas.dispatchEvent(pointer('lostpointercapture'))
+    f.click()
+    expect(clicked).toHaveBeenCalledOnce()
+    f.close()
+  })
+  it('orders native click then own selection notification despite the self-induced Geo revision change', () => {
+    const calls: string[] = [],
+      selection = vi.fn(() => calls.push('selection')),
+      f = inputFixture({
+        callbacks: () => ({
+          onNodeClick: () => calls.push('click'),
+          onSelectionChange: selection,
+          onActivate: () => calls.push('activate')
+        })
+      }),
+      source = JSON.stringify(f.engine.snapshot()),
+      camera = f.engine.getViewport()
+    f.click()
+    expect(calls).toEqual(['click', 'selection', 'activate'])
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    expect(f.geo.getState().revision).toBeNull()
+    f.timer.flush()
+    f.click()
+    expect(selection).toHaveBeenCalledOnce()
+    expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+    expect(f.engine.getViewport()).toBe(camera)
+    f.close()
+  })
+  it('does not treat an invalidated Geo frame as a background selection-clearing click', () => {
+    const f = inputFixture()
+    f.input.activate({ type: 'node', nodeId: 'a' })
+    f.timer.flush()
+    f.map.emit('move')
+    f.click({ x: 799, y: 599 })
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    f.close()
+  })
+  it('keeps controlled selection as a proposal and canonicalizes companion identities', () => {
+    const proposal = vi.fn(),
+      current = { selectedNodeIds: [], selectedEdgeIds: [] },
+      f = inputFixture({
+        selection: () => current,
+        callbacks: () => ({ onSelectionChange: proposal })
+      })
+    f.click()
+    expect(proposal).toHaveBeenCalledWith({
+      selectedNodeIds: ['a'],
+      selectedEdgeIds: []
+    })
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual([])
+    f.engine.loadGraph({
+      nodes: [{ id: 0 }, { id: '' }],
+      edges: [{ id: 0, source: 0, target: '' }]
+    })
+    f.input.activate({ type: 'node', nodeId: '0' })
+    expect(proposal).toHaveBeenLastCalledWith({
+      selectedNodeIds: [0],
+      selectedEdgeIds: []
+    })
+    f.input.activate({ type: 'edge', edgeId: '0' })
+    expect(proposal).toHaveBeenLastCalledWith({
+      selectedNodeIds: [],
+      selectedEdgeIds: [0]
+    })
+    f.input.activate({ type: 'node', nodeId: '' })
+    expect(proposal).toHaveBeenLastCalledWith({
+      selectedNodeIds: [''],
+      selectedEdgeIds: []
+    })
+    f.close()
+  })
+  it('lets newer source changes from click callbacks win before any old selection publication', () => {
+    const changed = vi.fn()
+    const f = inputFixture({
+      callbacks: () => ({
+        onNodeClick() {
+          f.engine.store.removeNode('a')
+        },
+        onSelectionChange: changed
+      })
+    })
+    f.click()
+    expect(changed).not.toHaveBeenCalled()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual([])
+    f.close()
+  })
+  it('publishes hover once, keeps focus separate and clears only its own hover on map navigation', () => {
+    const changed = vi.fn(),
+      focused = vi.fn(),
+      f = inputFixture({
+        callbacks: () => ({ onHoverChange: changed, onFocusChange: focused })
+      }),
+      event = {
+        point: { x: 400, y: 300 },
+        originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+      }
+    f.map.emit('mousemove', event)
+    expect(changed).toHaveBeenCalledWith({ type: 'node', nodeId: 'a' })
+    expect(f.engine.getInteractionState().hoveredNodeId).toBe('a')
+    expect(f.engine.getInteractionState().focusedNodeId).toBeNull()
+    f.timer.flush()
+    f.map.emit('mousemove', event)
+    expect(changed).toHaveBeenCalledOnce()
+    f.input.focus({ type: 'node', nodeId: 'b' })
+    expect(focused).toHaveBeenCalledWith({ type: 'node', nodeId: 'b' })
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual([])
+    f.engine.setInteractionState({
+      ...f.engine.getInteractionState(),
+      hoveredNodeId: 'b'
+    })
+    f.map.emit('move')
+    expect(f.engine.getInteractionState().hoveredNodeId).toBe('b')
+    f.close()
+  })
+  it('uses existing cancel intent guards without capturing pointers or changing map settings', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      before = { ...f.map.calls }
+    f.map.canvas.dispatchEvent(new Event('pointercancel'))
+    f.click()
+    expect(clicked).not.toHaveBeenCalled()
+    f.map.canvas.dispatchEvent(new Event('pointerdown'))
+    f.click()
+    expect(clicked).toHaveBeenCalledOnce()
+    expect(f.map.calls).toEqual(before)
+    f.close()
+  })
+  it('does not own form paths, handlers, touch-action or overlay styles', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),
+      event = Object.assign(new Event('click'), { button: 0 })
+    Object.defineProperty(event, 'composedPath', {
+      value: () => [{ nodeType: 1, matches: () => true }]
+    })
+    f.map.emit('click', { originalEvent: event, point: { x: 400, y: 300 } })
+    expect(clicked).not.toHaveBeenCalled()
+    f.input.disable()
+    expect(f.surface.style.pointerEvents).toBe('none')
+    expect(f.surface.style.touchAction).toBeUndefined()
+    f.input.enable()
+    f.close()
+    expect(f.surface.style.pointerEvents).toBe('none')
+  })
+  it('rejects a second input owner and restores the sole slot after disposal', () => {
+    const f = inputFixture(),
+      options = { surface: f.surface as unknown as HTMLElement }
+    expect(() => f.geo.attachInput(options)).toThrow(/One input owner/)
+    f.input.dispose()
+    const replacement = f.geo.attachInput(options)
+    replacement.dispose()
+    f.close()
+  })
+  it('leaves callbacks and source selection untouched after Geo disposal', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) })
+    f.geo.dispose()
+    f.click()
+    expect(clicked).not.toHaveBeenCalled()
+    expect(f.input.disposed).toBe(true)
+    expect(f.map.listenerCount()).toBe(0)
+    f.close()
+  })
+  it('retires old click work when a callback starts a newer companion intent', () => {
+    const changed = vi.fn()
+    const f = inputFixture({
+      callbacks: () => ({
+        onNodeClick() {
+          f.input.activate({ type: 'node', nodeId: 'b' })
+        },
+        onSelectionChange: changed
+      })
+    })
+    f.click()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['b'])
+    expect(changed).toHaveBeenCalledOnce()
+    f.close()
+  })
+  it('reports a callback failure after a committed selection without rolling it back or retaining input listeners', () => {
+    const failed = vi.fn(),
+      f = inputFixture({
+        callbacks: () => ({
+          onSelectionChange() {
+            throw Error('private details')
+          },
+          onError: failed
+        })
+      }),
+      baseline = f.map.listenerCount() - 5
+    f.click()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    expect(failed).toHaveBeenCalledOnce()
+    expect(String(failed.mock.calls[0][0])).not.toContain('private details')
+    expect(f.input.enabled).toBe(false)
+    expect(f.map.listenerCount()).toBe(baseline)
+    f.close()
+  })
+  it('clears owned hover when its source owner is filtered and releases it on input disposal', () => {
+    const changed = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onHoverChange: changed }) }),
+      event = {
+        point: { x: 400, y: 300 },
+        originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+      }
+    f.map.emit('mousemove', event)
+    f.timer.flush()
+    f.engine.setViewFilters([
+      { id: 'no-a', kind: 'node-filter', predicate: (node) => node.id !== 'a' }
+    ])
+    expect(f.engine.getInteractionState().hoveredNodeId).toBeNull()
+    expect(changed).toHaveBeenLastCalledWith(null)
+    f.engine.setViewFilters([])
+    f.timer.flush()
+    f.map.emit('mousemove', event)
+    f.input.dispose()
+    expect(f.engine.getInteractionState().hoveredNodeId).toBeNull()
+    f.close()
+  })
+  it('cleans input during actual engine destruction without calling dead engine APIs', () => {
+    const f = inputFixture()
+    f.map.emit('mousemove', {
+      point: { x: 400, y: 300 },
+      originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+    })
+    expect(() => f.engine.destroy()).not.toThrow()
+    expect(f.input.disposed).toBe(true)
+    expect(f.map.listenerCount()).toBe(0)
+    f.close()
+  })
+  it('cleans partial native input registration and releases the input slot for retry', () => {
+    const f = fixture(),
+      surface = new Element(f.host.ownerDocument),
+      on = f.map.on
+    surface.style.pointerEvents = 'none'
+    f.host.appendChild(surface)
+    const before = f.map.listenerCount()
+    f.map.on = function (...args) {
+      on.apply(this, args)
+      if (args[0] === 'mousemove')
+        throw Error('native partial input registration')
+    }
+    expect(() =>
+      f.geo.attachInput({ surface: surface as unknown as HTMLElement })
+    ).toThrow()
+    expect(f.map.listenerCount()).toBe(before)
+    f.map.on = on
+    const input = f.geo.attachInput({
+      surface: surface as unknown as HTMLElement
+    })
+    input.dispose()
+    surface.remove()
+    f.close()
+  })
+  it('never allocates a second input owner when callbacks reenter construction', () => {
+    const f = fixture(),
+      surface = new Element(f.host.ownerDocument)
+    surface.style.pointerEvents = 'none'
+    const input = f.geo.attachInput({
+      surface: surface as unknown as HTMLElement,
+      callbacks: () => {
+        expect(() =>
+          f.geo.attachInput({ surface: surface as unknown as HTMLElement })
+        ).toThrow(/One input owner/)
+        return {}
+      }
+    })
+    input.dispose()
+    f.close()
+  })
+  it('returns bounded cached source results including non-geographic and filtered owners', () => {
+    const f = inputFixture(),
+      nodeText = vi.fn((node: { id: string | number }) => `service ${node.id}`),
+      before = JSON.stringify(f.engine.snapshot())
+    const first = f.input.getResults({ query: 'service', nodeText })
+    expect(first.rows.map((row) => row.key)).toEqual([
+      'node:a',
+      'node:b',
+      'node:missing'
+    ])
+    expect(first.rows.find((row) => row.key === 'node:missing')).toMatchObject({
+      available: true,
+      description: 'missing'
+    })
+    expect(nodeText).toHaveBeenCalledTimes(3)
+    expect(f.input.getResults({ query: 'service', nodeText })).toBe(first)
+    expect(nodeText).toHaveBeenCalledTimes(3)
+    f.engine.setViewFilters([
+      {
+        id: 'hide-a',
+        kind: 'node-filter',
+        predicate: (node) => node.id !== 'a'
+      }
+    ])
+    f.timer.flush()
+    expect(
+      f.input
+        .getResults({ query: 'a' })
+        .rows.find((row) => row.key === 'node:a')
+    ).toMatchObject({
+      available: true,
+      description: 'filtered from the graph view'
+    })
+    const limited = f.input.getResults({ maxRows: 1 })
+    expect(limited.rows).toHaveLength(1)
+    expect(limited.message).toContain('Showing the first 1')
+    expect(limited.status).toBe('filtered')
+    expect(JSON.stringify(f.engine.snapshot())).toBe(before)
+    f.close()
+  })
+  it('admits search budgets before callbacks and rejects reentrant stale text without publishing a result', () => {
+    const f = inputFixture(),
+      text = vi.fn(() => 'text')
+    expect(
+      f.input.getResults({ maxCandidates: 1, nodeText: text })
+    ).toMatchObject({ status: 'error', rows: [] })
+    expect(text).not.toHaveBeenCalled()
+    expect(() => f.input.getResults({ query: 'x'.repeat(1025) })).toThrow(
+      /budget/
+    )
+    expect(() => f.input.getResults({ maxCandidates: 20001 })).toThrow(
+      /hard ceiling/
+    )
+    const reentrant = vi.fn(() => {
+      f.engine.store.addNode({ id: 'new' })
+      return 'text'
+    })
+    expect(() => f.input.getResults({ nodeText: reentrant })).toThrow(
+      /source or attachment changed/
+    )
+    expect(reentrant).toHaveBeenCalledOnce()
+    expect(
+      f.input.getResults().rows.some((row) => row.key === 'node:new')
+    ).toBe(true)
+    expect(() =>
+      f.input.getResults({ nodeText: () => 'x'.repeat(257) })
+    ).toThrow(/budget/)
+    f.close()
+  })
+  it('emits source edge click and selection callbacks through the same native intent path', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onEdgeClick: clicked }) })
+    Reflect.set(
+      f.target,
+      'pick',
+      (point: ScreenPoint, snapshot: RenderSnapshot<Data>) => {
+        const edge = snapshot.edges[0]
+        return {
+          type: 'edge',
+          edgeId: edge.id,
+          edge,
+          screenPoint: point,
+          worldPoint: point
+        }
+      }
+    )
+    f.click({ x: 450, y: 250 })
+    expect(clicked).toHaveBeenCalledOnce()
+    expect(clicked.mock.calls[0][0]).toMatchObject({
+      edgeId: 'ab',
+      geo: { hit: { provenance: { kind: 'source' } } }
+    })
+    expect(f.engine.getInteractionState().selectedEdgeIds).toEqual(['ab'])
+    f.close()
+  })
+  it('disposes input even when an earlier Geo state observer supersedes the disposal notification', () => {
+    const f = fixture(),
+      surface = new Element(f.host.ownerDocument)
+    surface.style.pointerEvents = 'none'
+    const off = f.geo.subscribe((state) => {
+      if (state.status === 'disabled') f.engine.render()
+    })
+    const input = f.geo.attachInput({
+      surface: surface as unknown as HTMLElement
+    })
+    f.handle!.dispose()
+    expect(input.disposed).toBe(true)
+    expect(f.map.listenerCount()).toBe(0)
+    off()
+    f.close()
+  })
+  it('does not exempt a reentrant foreign interaction write as its own selection publication', () => {
+    const changed = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onSelectionChange: changed }) })
+    let once = true
+    const off = f.engine.onLifecycle('render:scheduled', () => {
+      if (!once) return
+      once = false
+      f.engine.setInteractionState({
+        ...f.engine.getInteractionState(),
+        selectedNodeIds: ['b']
+      })
+    })
+    f.click()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['b'])
+    expect(changed).not.toHaveBeenCalled()
+    off()
+    f.close()
+  })
+  it('validates result and activation options without accepting null defaults or retiring the input owner', () => {
+    const f = inputFixture()
+    expect(() =>
+      f.input.getResults({ query: null as unknown as string })
+    ).toThrow()
+    expect(() =>
+      f.input.getResults({ maxRows: null as unknown as number })
+    ).toThrow()
+    expect(() =>
+      f.input.activate(
+        { type: 'node', nodeId: 'a' },
+        { selection: null as unknown as 'replace' }
+      )
+    ).toThrow()
+    expect(() =>
+      f.input.activate({ type: 'node', nodeId: 'unknown' })
+    ).toThrow()
+    expect(f.input.enabled).toBe(true)
+    expect(f.input.getResults().rows.length).toBe(5)
+    f.close()
+  })
+  it('reconciles only its owned logical focus after visible membership changes, preserving source selection and foreign focus', () => {
+    const focused = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onFocusChange: focused }) })
+    f.input.activate({ type: 'node', nodeId: 'a' })
+    f.input.focus({ type: 'node', nodeId: 'a' })
+    f.timer.flush()
+    f.engine.setViewFilters([
+      {
+        id: 'hide-a',
+        kind: 'node-filter',
+        predicate: (node) => node.id !== 'a'
+      }
+    ])
+    expect(f.engine.getInteractionState().focusedNodeId).toBeNull()
+    expect(focused).toHaveBeenLastCalledWith(null)
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    expect(() => f.input.focus({ type: 'node', nodeId: 'a' })).toThrow(
+      /visible original owner/
+    )
+    f.input.focus({ type: 'node', nodeId: 'b' })
+    f.engine.setInteractionState({
+      ...f.engine.getInteractionState(),
+      focusedNodeId: 'missing'
+    })
+    f.engine.setViewFilters([])
+    expect(f.engine.getInteractionState().focusedNodeId).toBe('missing')
     f.close()
   })
 })

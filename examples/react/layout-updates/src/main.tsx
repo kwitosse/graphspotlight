@@ -1,0 +1,131 @@
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Graph, type GraphRef } from '@graphora/react'
+import { CanvasGraphRenderer } from '@graphora/renderer'
+import {
+  createLayoutUpdateDemo,
+  initialLayoutDemoGraph,
+  layoutDemoTheme,
+  type LayoutDemoNode
+} from '../../../shared/layout-update-demo.js'
+import '../../../shared/layout-update-demo.css'
+function App() {
+  const elements = React.useRef({} as Record<string, HTMLElement | null>)
+  const renderer = React.useRef<CanvasGraphRenderer<LayoutDemoNode> | null>(
+    null
+  )
+  const session = React.useRef<ReturnType<
+    typeof createLayoutUpdateDemo
+  > | null>(null)
+  const [mounted, setMounted] = React.useState(true)
+  const graph = React.useMemo(initialLayoutDemoGraph, [])
+  const rendererFactory = React.useCallback(() => {
+    renderer.current = new CanvasGraphRenderer<LayoutDemoNode>()
+    return renderer.current
+  }, [])
+  const ready = React.useCallback((api: GraphRef<LayoutDemoNode>) => {
+    session.current?.dispose()
+    const el = (id: string) => elements.current[id]!
+    session.current = createLayoutUpdateDemo(
+      api.getEngine()!,
+      renderer.current!,
+      {
+        surface: el('graph'),
+        controls: el('controls'),
+        companion: el('companion'),
+        status: el('status'),
+        evidence: el('evidence')
+      },
+      () => setMounted(false)
+    )
+  }, [])
+  React.useEffect(
+    () => () => {
+      session.current?.dispose()
+      session.current = null
+    },
+    []
+  )
+  return (
+    <main>
+      <h1>Layout updates with thin React</h1>
+      <p>
+        The same public controller, real asynchronous local fixture fetch,
+        source companion and input session as Vanilla. This is a simulated
+        paginated API, not an external backend. React creates no second
+        layout/selection store.
+      </p>
+      <p>
+        Manual is the default. Gateway is a layout pin; Database is
+        application-controlled. Local mode releases Cache only. Camera focus and
+        full unpinned arrangement remain explicit actions.
+      </p>
+      <div
+        id="controls"
+        ref={(node) => {
+          elements.current.controls = node
+        }}
+      />
+      <p
+        id="status"
+        role="status"
+        aria-live="polite"
+        ref={(node) => {
+          elements.current.status = node
+        }}
+      />
+      <div className="workspace">
+        <div
+          id="graph"
+          ref={(node) => {
+            elements.current.graph = node
+          }}
+        >
+          {mounted ? (
+            <Graph<LayoutDemoNode>
+              graph={graph}
+              graphUpdatePolicy="preserve"
+              theme={layoutDemoTheme}
+              defaultViewport={{ zoom: 0.65 }}
+              interactive={false}
+              rendererFactory={rendererFactory}
+              onReady={ready}
+              className="react-graph"
+              ariaLabel="Layout update graph"
+            />
+          ) : (
+            <p>Graph unmounted.</p>
+          )}
+        </div>
+        <div
+          id="companion"
+          ref={(node) => {
+            elements.current.companion = node
+          }}
+        />
+      </div>
+      <details>
+        <summary>Placement evidence</summary>
+        <pre
+          id="evidence"
+          ref={(node) => {
+            elements.current.evidence = node
+          }}
+        />
+      </details>
+      {!mounted && (
+        <button onClick={() => setMounted(true)}>Remount demo</button>
+      )}
+      <p>
+        <a href="/docs/concepts/layout-updates.html">
+          Public controller contract and limits
+        </a>
+      </p>
+    </main>
+  )
+}
+createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)

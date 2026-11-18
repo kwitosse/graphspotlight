@@ -1066,7 +1066,7 @@ it('updates display detail atomically, uses view counts and retains camera world
 it('releases subscriptions if renderer invalidation setup fails', () => {
   const store = createGraphStore()
   const unsubscribe = vi.fn()
-  vi.spyOn(store, 'on').mockReturnValue(unsubscribe)
+  const subscribe = vi.spyOn(store, 'on').mockReturnValue(unsubscribe)
   const destroy = vi.fn()
   const hook = vi.fn((handler: (() => void) | null) => {
     if (handler !== null) throw new Error('hook setup failed')
@@ -1085,7 +1085,8 @@ it('releases subscriptions if renderer invalidation setup fails', () => {
       }
     })
   ).toThrow('hook setup failed')
-  expect(unsubscribe).toHaveBeenCalledOnce()
+  expect(subscribe).toHaveBeenCalled()
+  expect(unsubscribe).toHaveBeenCalledTimes(subscribe.mock.calls.length)
   expect(destroy).toHaveBeenCalledOnce()
   expect(hook).toHaveBeenLastCalledWith(null)
 })

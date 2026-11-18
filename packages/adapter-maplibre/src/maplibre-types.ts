@@ -6,6 +6,7 @@ import type {
 } from '@graphora/engine'
 import type { GraphRenderer, ScreenPoint } from '@graphora/renderer'
 import type { CanvasGraphRenderer } from '@graphora/renderer'
+import type { GeoInputOptions, GeoInputHandle } from './maplibre-input-types.js'
 import type {
   GeoAnchorBinding,
   GeoAnchorLimits,
@@ -58,6 +59,10 @@ export interface MapLibreHost {
   }): unknown
 }
 export type GeoMapEvent =
+  | 'click'
+  | 'mousemove'
+  | 'mouseout'
+  | 'touchcancel'
   | 'move'
   | 'resize'
   | 'render'
@@ -168,6 +173,7 @@ export interface MapLibreAdapter<
     options?: { readonly enabled?: boolean }
   ): GraphExtensionHandle
   getState(): GeoAdapterState
+  attachInput(options: GeoInputOptions<N, E>): GeoInputHandle<N, E>
   subscribe(listener: (state: GeoAdapterState) => void): () => void
   setBinding(binding: GeoAnchorBinding<N>): void
   refresh(): void

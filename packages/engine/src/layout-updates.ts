@@ -1,0 +1,892 @@
+import type { GraphId } from '@graphora/core'
+import { createIncrementalLayout } from '@graphora/layouts'
+import { worldToScreen } from '@graphora/renderer'
+import {
+  installGraphExtension,
+  type GraphExtensionHandle
+} from './extensions.js'
+import type { GraphEngine, GraphEngineLayoutHandle } from './index.js'
+
+import { normalize, equalPolicy, ids } from './layout-update-policy.js'
+import type {
+  LayoutUpdateOptions,
+  LayoutUpdateRequest,
+  LayoutUpdateStatus,
+  LayoutUpdateState,
+  LayoutUpdateController
+} from './layout-update-policy.js'
+export type {
+  LayoutUpdateMode,
+  LayoutUpdateLimits,
+  LayoutUpdatePolicy,
+  LayoutUpdateOptions,
+  LayoutUpdateRequest,
+  LayoutUpdateStatus,
+  LayoutUpdateState,
+  LayoutUpdateJob,
+  LayoutUpdateController
+} from './layout-update-policy.js'
+
+interface Waiting {
+  input: LayoutUpdateRequest | null
+  readonly resolve: (state: LayoutUpdateState) => void
+  readonly reject: (error: unknown) => void
+  readonly binding: { cancel: (() => void) | null }
+  cleanup?: () => void
+}
+interface Batch {
+  readonly id: number
+  readonly generation: number
+  readonly policyRevision: number
+  readonly mode: LayoutUpdateState['mode']
+  readonly expectedPosition: number
+  readonly additions: Map<string, GraphId>
+  readonly waiting: Waiting[]
+  kind: 'new-nodes' | 'local'
+  settled: boolean
+  queue?: ReturnType<typeof setTimeout>
+  deadline?: ReturnType<typeof setTimeout>
+  handle?: GraphEngineLayoutHandle
+  solver?: ReturnType<typeof createIncrementalLayout>
+  ownRunId?: number
+  layoutName: string
+  acquiring?: boolean
+  stop?: { status: LayoutUpdateStatus; reason: string }
+  terminal?: LayoutUpdateState
+  sourceVersion?: number
+  viewVersion?: number | null
+}
+let controllerSequence = 0
+const noCancel = () => {}
+
+/** Explicit opt-in placement policy; configured/manual engine layouts are unchanged. */
+export function createLayoutUpdateController<N = unknown, E = unknown>(
+  engine: GraphEngine<N, E>,
+  options: LayoutUpdateOptions = {}
+): LayoutUpdateController {
+  let policy = normalize(options)
+  const automatic = () => policy.mode !== 'manual'
+  const id = options.id ?? `layout-updates:${++controllerSequence}`
+  if (typeof id !== 'string' || !id.trim() || id.length > 128)
+    throw new TypeError('Expected a bounded extension ID.')
+  if (
+    options.onObserverError !== undefined &&
+    typeof options.onObserverError !== 'function'
+  )
+    throw new TypeError('onObserverError must be a function.')
+  let observerError = options.onObserverError
+  let host: GraphEngine<N, E> | null = engine
+  let enabled = false,
+    disposed = false,
+    generation = 0,
+    sequence = 0,
+    notifying = false
+  let policyRevision = 0
+  let pending: Batch | null = null,
+    active: Batch | null = null
+  let baseline = new Set<string>(),
+    baselineReady = false
+  let batchVersion = -1,
+    batchReasons: readonly string[] = []
+  const listeners = new Set<(state: LayoutUpdateState) => void>()
+  let stateBatch: number | null = null
+  let state: LayoutUpdateState = Object.freeze({
+    revision: 0,
+    policyRevision,
+    mode: policy.mode,
+    status: 'idle',
+    reason: null,
+    message: null,
+    sourceVersion: null,
+    viewVersion: null,
+    addedCount: 0,
+    movedCount: 0,
+    authoritativeCount: 0,
+    hiddenCount: 0,
+    outsideCount: null,
+    addedNodeIds: Object.freeze([]),
+    movedNodeIds: Object.freeze([])
+  })
+  const report = (error: unknown) => {
+    try {
+      if (observerError) observerError(error)
+      else if (typeof globalThis.reportError === 'function')
+        globalThis.reportError(error)
+      else globalThis.console?.error(error)
+    } catch {
+      /* Observer reporting cannot revive or strand work. */
+    }
+  }
+  const publish = (
+    patch: Partial<LayoutUpdateState>,
+    batch?: Batch
+  ): LayoutUpdateState => {
+    state = Object.freeze({
+      ...state,
+      mode: policy.mode,
+      policyRevision,
+      ...patch,
+      revision: state.revision + 1
+    })
+    stateBatch = batch?.id ?? null
+    const event = state
+    if (notifying) return event
+    notifying = true
+    try {
+      for (const listener of [...listeners]) {
+        if (state !== event) break
+        if (!listeners.has(listener)) continue
+        try {
+          listener(event)
+        } catch (error) {
+          report(error)
+        }
+      }
+    } finally {
+      notifying = false
+    }
+    return event
+  }
+  const fresh = (batch: Batch) =>
+    !disposed &&
+    enabled &&
+    host !== null &&
+    !batch.settled &&
+    !batch.stop &&
+    batch.generation === generation
+  const finish = (
+    batch: Batch,
+    status: LayoutUpdateStatus,
+    reason: string,
+    failure?: { cause: unknown },
+    patch: Partial<LayoutUpdateState> = {}
+  ) => {
+    if (batch.settled) return
+    batch.settled = true
+    if (pending === batch) pending = null
+    if (active === batch) active = null
+    clearTimeout(batch.queue)
+    clearTimeout(batch.deadline)
+    delete batch.queue
+    delete batch.deadline
+    const waiting = batch.waiting.splice(0)
+    const handle = batch.handle,
+      solver = batch.solver
+    delete batch.handle
+    delete batch.solver
+    const addedNodeIds = Object.freeze(
+      [...batch.additions.values()].slice(0, 256)
+    )
+    batch.additions.clear()
+    // Clear externally captured contexts before any observer/abort can reenter.
+    const cleanups: Array<() => void> = []
+    for (const request of waiting) {
+      request.input = null
+      request.binding.cancel = null
+      if (request.cleanup) cleanups.push(request.cleanup)
+      delete request.cleanup
+    }
+    const data = {
+      status,
+      reason,
+      mode: batch.mode,
+      policyRevision: batch.policyRevision,
+      message: null,
+      addedNodeIds,
+      addedCount: addedNodeIds.length,
+      movedCount: 0,
+      movedNodeIds: Object.freeze([]),
+      authoritativeCount: 0,
+      hiddenCount: 0,
+      outsideCount: null,
+      sourceVersion: batch.sourceVersion ?? null,
+      viewVersion: batch.viewVersion ?? null,
+      ...patch
+    }
+    const terminal =
+      stateBatch === batch.id && !disposed
+        ? publish(data, batch)
+        : Object.freeze({ ...state, ...data })
+    batch.terminal = terminal
+    for (const cleanup of cleanups) {
+      try {
+        cleanup()
+      } catch (caught) {
+        report(caught)
+      }
+    }
+    if (status !== 'applied' && status !== 'no-op') {
+      try {
+        handle?.cancel()
+      } catch (caught) {
+        report(caught)
+      }
+    }
+    solver?.dispose()
+    for (const request of waiting) {
+      if (failure) request.reject(failure.cause)
+      else request.resolve(terminal)
+    }
+  }
+  const stop = (batch: Batch, status: LayoutUpdateStatus, reason: string) => {
+    if (batch.settled || batch.stop) return
+    if (!batch.handle && !batch.acquiring) {
+      finish(batch, status, reason)
+      return
+    }
+    batch.stop = { status, reason }
+    if (active === batch) active = null
+    clearTimeout(batch.deadline)
+    delete batch.deadline
+    // Await the Engine terminal: cancellation after publication is an applied
+    // result, not a falsely reported rollback. The own handle settles promptly.
+    try {
+      batch.handle?.cancel()
+    } catch (error) {
+      report(error)
+    }
+  }
+  const cancelAll = (
+    reason: string,
+    status: LayoutUpdateStatus = 'cancelled'
+  ) => {
+    const oldPending = pending,
+      oldActive = active
+    if (oldPending) stop(oldPending, status, reason)
+    if (oldActive && oldActive !== oldPending) stop(oldActive, status, reason)
+  }
+  const currentRequests = (batch: Batch) => {
+    for (const waiting of [...batch.waiting]) {
+      const input = waiting.input
+      if (!input || input.signal?.aborted) return false
+      if (input.isCurrent !== undefined) {
+        const valid = input.isCurrent()
+        if (typeof valid !== 'boolean')
+          throw new TypeError('isCurrent must return a boolean synchronously.')
+        if (!valid) return false
+      }
+      if (!fresh(batch)) return false
+    }
+    return fresh(batch)
+  }
+  const flush = async (batch: Batch) => {
+    if (!fresh(batch) || pending !== batch || host === null) return
+    pending = null
+    active = batch
+    delete batch.queue
+    const target = host
+    const stalePlacement = new Error('Layout update placement became stale.')
+    try {
+      if (!currentRequests(batch)) {
+        finish(batch, 'stale', 'placement-context-changed')
+        return
+      }
+      if (batch.expectedPosition !== target.getPositionRevision()) {
+        finish(batch, 'stale', 'position-owner-changed')
+        return
+      }
+      const source = target.snapshot(),
+        viewState = target.getViewState()
+      if (viewState.status !== 'current') {
+        finish(batch, 'stale', 'view-stale')
+        return
+      }
+      const view = viewState.snapshot
+      batch.sourceVersion = source.version
+      batch.viewVersion = view.view?.version ?? null
+      if (
+        source.nodes.length > policy.limits.nodes ||
+        source.edges.length > policy.limits.edges ||
+        view.nodes.length > policy.limits.nodes ||
+        view.edges.length > policy.limits.edges
+      ) {
+        finish(batch, 'limited', 'graph-admission')
+        return
+      }
+      const visibleSource = new Set(
+        view.provenance.nodes
+          .filter((node) => node.kind === 'source')
+          .map((node) => node.visibleKey)
+      )
+      const fixed = new Set([...policy.fixed, ...policy.controlled].map(String))
+      const movable = new Set<string>()
+      let authoritative = 0,
+        hidden = 0
+      for (const [key] of batch.additions) {
+        const sourceNode = source.nodes.find((node) => node.key === key)
+        if (!sourceNode) {
+          finish(batch, 'stale', 'addition-deleted')
+          return
+        }
+        if (!visibleSource.has(key)) {
+          hidden++
+          continue
+        }
+        if (sourceNode.position !== null) authoritative++
+        else if (!fixed.has(key)) movable.add(key)
+      }
+      if (batch.kind === 'local') {
+        const allowed = new Set(policy.release.map(String))
+        const adjacency = new Map(
+          view.nodes.map((node) => [node.key, [] as string[]])
+        )
+        for (const edge of view.edges) {
+          adjacency.get(edge.sourceKey)?.push(edge.targetKey)
+          adjacency.get(edge.targetKey)?.push(edge.sourceKey)
+        }
+        const queue = [...batch.additions.keys()]
+          .filter((key) => visibleSource.has(key))
+          .map((key) => ({ key, hop: 0 }))
+        for (const request of batch.waiting)
+          if (request.input?.anchorNodeId !== undefined)
+            queue.push({ key: String(request.input.anchorNodeId), hop: 0 })
+        const visited = new Set<string>()
+        for (let i = 0; i < queue.length; i++) {
+          const { key, hop } = queue[i]
+          if (visited.has(key)) continue
+          if (visited.size >= policy.limits.visits) {
+            finish(batch, 'limited', 'neighborhood-visits')
+            return
+          }
+          visited.add(key)
+          if (
+            allowed.has(key) &&
+            visibleSource.has(key) &&
+            !batch.additions.has(key) &&
+            !fixed.has(key)
+          )
+            movable.add(key)
+          if (hop < policy.maxHops)
+            for (const neighbor of adjacency.get(key) ?? [])
+              queue.push({ key: neighbor, hop: hop + 1 })
+        }
+      }
+      if (movable.size > policy.limits.movableNodes) {
+        finish(batch, 'limited', 'movable-capacity')
+        return
+      }
+      if (
+        view.nodes.some(
+          (node) => !movable.has(node.key) && node.position === null
+        )
+      ) {
+        finish(batch, 'conflict', 'unpositioned-protected')
+        return
+      }
+      if (!movable.size) {
+        finish(
+          batch,
+          'no-op',
+          hidden ? 'hidden-additions' : 'authoritative-or-fixed',
+          undefined,
+          {
+            authoritativeCount: authoritative,
+            hiddenCount: hidden,
+            movedCount: 0,
+            movedNodeIds: Object.freeze([]),
+            sourceVersion: source.version,
+            viewVersion: view.view?.version ?? null
+          }
+        )
+        return
+      }
+      publish(
+        {
+          status: 'running',
+          reason: null,
+          sourceVersion: source.version,
+          viewVersion: view.view?.version ?? null,
+          movedCount: 0,
+          movedNodeIds: Object.freeze([]),
+          authoritativeCount: authoritative,
+          hiddenCount: hidden,
+          outsideCount: null
+        },
+        batch
+      )
+      if (!fresh(batch)) return
+      if (!currentRequests(batch)) {
+        finish(batch, 'stale', 'placement-context-changed')
+        return
+      }
+      if (batch.expectedPosition !== target.getPositionRevision()) {
+        finish(batch, 'stale', 'position-owner-changed')
+        return
+      }
+      const anchors = new Set(
+        batch.waiting.flatMap((request) =>
+          request.input?.anchorNodeId === undefined
+            ? []
+            : [String(request.input.anchorNodeId)]
+        )
+      )
+      const anchor =
+        anchors.size === 1
+          ? source.nodes.find((node) => node.key === [...anchors][0])?.position
+          : undefined
+      const solver = createIncrementalLayout<N, E>({
+        movableNodeKeys: [...movable],
+        fixedNodeKeys: view.nodes
+          .filter((node) => !movable.has(node.key))
+          .map((node) => node.key),
+        controlledNodeKeys: policy.controlled.map(String),
+        regions: policy.regions,
+        origin: policy.origin ?? anchor ?? undefined,
+        iterations: policy.limits.iterations
+      })
+      batch.solver = solver
+      batch.deadline = setTimeout(
+        () => stop(batch, 'cancelled', 'timeout'),
+        policy.limits.timeoutMs
+      )
+      batch.acquiring = true
+      batch.handle = target.startLayout(
+        {
+          name: batch.layoutName,
+          capabilities: { nodeGeometry: 'required', abortSignal: true },
+          async run(snapshot, context) {
+            const abort = () => solver.cancel()
+            context?.signal?.addEventListener('abort', abort, { once: true })
+            try {
+              if (
+                !fresh(batch) ||
+                context?.signal?.aborted ||
+                !currentRequests(batch)
+              )
+                throw stalePlacement
+              const result = await solver.run(snapshot, context)
+              if (!currentRequests(batch) || context?.signal?.aborted)
+                throw stalePlacement
+              return result
+            } finally {
+              context?.signal?.removeEventListener('abort', abort)
+            }
+          }
+        },
+        {
+          expectedPositionRevision: batch.expectedPosition,
+          measureNodes: { padding: 8 },
+          fitToView: false
+        }
+      )
+      batch.acquiring = false
+      if (!fresh(batch)) batch.handle.cancel()
+      const applied = await batch.handle.finished
+      if (batch.settled) return
+      if (!fresh(batch)) {
+        finish(batch, 'applied', 'superseded-after-apply', undefined, {
+          sourceVersion: applied.appliedVersion,
+          movedCount: applied.appliedNodeCount,
+          movedNodeIds: Object.freeze(
+            applied.result.positions.map((node) => node.id)
+          ),
+          authoritativeCount: authoritative,
+          hiddenCount: hidden
+        })
+        return
+      }
+      const geometry = target.getLayoutGeometry(),
+        current = target.getViewState(),
+        viewport = target.getViewport()
+      let outside: number | null = null
+      if (
+        current.status === 'current' &&
+        geometry?.provenance.graphVersion === target.snapshot().version
+      ) {
+        const sizes = new Map(
+          geometry.nodes.map((node) => [node.key, node.size])
+        )
+        outside = 0
+        for (const node of current.snapshot.nodes)
+          if (batch.additions.has(node.key) && node.position) {
+            const size = sizes.get(node.key)
+            if (!size) {
+              outside = null
+              break
+            }
+            const center = worldToScreen(viewport, node.position)
+            if (
+              center.x + (size.width * viewport.zoom) / 2 < 0 ||
+              center.x - (size.width * viewport.zoom) / 2 > viewport.width ||
+              center.y + (size.height * viewport.zoom) / 2 < 0 ||
+              center.y - (size.height * viewport.zoom) / 2 > viewport.height
+            )
+              outside++
+          }
+      }
+      finish(
+        batch,
+        'applied',
+        applied.appliedVersion === target.snapshot().version
+          ? 'placed'
+          : 'superseded-after-apply',
+        undefined,
+        {
+          sourceVersion: applied.appliedVersion,
+          movedCount: applied.appliedNodeCount,
+          movedNodeIds: Object.freeze(
+            applied.result.positions.map((node) => node.id)
+          ),
+          authoritativeCount: authoritative,
+          hiddenCount: hidden,
+          outsideCount: outside
+        }
+      )
+    } catch (error) {
+      batch.acquiring = false
+      if (!batch.settled) {
+        if (batch.stop) finish(batch, batch.stop.status, batch.stop.reason)
+        else if (error === stalePlacement)
+          finish(batch, 'stale', 'placement-context-changed')
+        else if (fresh(batch)) {
+          let message = 'Placement callback or algorithm failed.'
+          try {
+            if (error instanceof Error) message = error.message.slice(0, 256)
+          } catch {
+            /* Preserve the original failure. */
+          }
+          finish(
+            batch,
+            'error',
+            'placement-failed',
+            { cause: error },
+            { message }
+          )
+        } else finish(batch, 'stale', 'placement-context-changed')
+      }
+    }
+  }
+  const enqueue = (added: readonly GraphId[], kind: 'new-nodes' | 'local') => {
+    if (!host || !enabled || disposed)
+      throw new Error('Layout update controller is disabled or disposed.')
+    if (active) stop(active, 'stale', 'new-placement-request')
+    if (!host || !enabled || disposed)
+      throw new Error('Layout update controller changed during cancellation.')
+    let batch = pending
+    if (!batch) {
+      batch = {
+        id: ++sequence,
+        generation,
+        policyRevision,
+        mode: policy.mode,
+        expectedPosition: host.getPositionRevision(),
+        additions: new Map(),
+        waiting: [],
+        kind,
+        settled: false,
+        layoutName: `${id}:job:${sequence}`
+      }
+      pending = batch
+      stateBatch = batch.id
+      batch.queue = setTimeout(() => {
+        void flush(batch!)
+      }, policy.limits.queueMs)
+    }
+    if (kind === 'local') batch.kind = kind
+    for (const node of added) {
+      if (typeof node === 'string' && node.length > 4096) {
+        finish(batch, 'limited', 'id-length')
+        return batch
+      }
+      if (
+        !batch.additions.has(String(node)) &&
+        batch.additions.size >= policy.limits.pendingNodes
+      ) {
+        finish(batch, 'limited', 'pending-capacity')
+        return batch
+      }
+      batch.additions.set(String(node), node)
+    }
+    publish(
+      {
+        status: 'pending',
+        reason: null,
+        message: null,
+        addedCount: batch.additions.size,
+        addedNodeIds: Object.freeze([...batch.additions.values()]),
+        movedCount: 0,
+        movedNodeIds: Object.freeze([]),
+        authoritativeCount: 0,
+        hiddenCount: 0,
+        outsideCount: null
+      },
+      batch
+    )
+    return batch
+  }
+  const baselineFromSource = () => {
+    if (!host) return false
+    const source = host.snapshot()
+    if (
+      source.nodes.length > policy.limits.nodes ||
+      source.edges.length > policy.limits.edges
+    ) {
+      baseline.clear()
+      baselineReady = false
+      publish({ status: 'limited', reason: 'graph-admission' })
+      return false
+    }
+    baseline = new Set(source.nodes.map((node) => node.key))
+    baselineReady = true
+    return true
+  }
+  let extension: GraphExtensionHandle | null = null
+  const controller: LayoutUpdateController = {
+    request(input) {
+      if (!input || typeof input !== 'object')
+        throw new TypeError('Expected placement request.')
+      if (!host || !enabled || disposed)
+        throw new Error('Layout update controller is disabled or disposed.')
+      const {
+        addedNodeIds,
+        anchorNodeId,
+        signal,
+        isCurrent,
+        kind: requestedKind
+      } = input
+      if (!Array.isArray(addedNodeIds))
+        throw new TypeError('Expected addedNodeIds array.')
+      if (anchorNodeId !== undefined) ids([anchorNodeId], 1)
+      const kind =
+        requestedKind ?? (policy.mode === 'local' ? 'local' : 'new-nodes')
+      if (!['new-nodes', 'local'].includes(kind))
+        throw new TypeError('Unknown placement kind.')
+      if (signal !== undefined && !(signal instanceof AbortSignal))
+        throw new TypeError('Expected AbortSignal.')
+      if (isCurrent !== undefined && typeof isCurrent !== 'function')
+        throw new TypeError('isCurrent must be a function.')
+      if (addedNodeIds.length > policy.limits.pendingNodes) {
+        // Admission only: do not inspect/copy/retain the oversized array or
+        // interrupt an already-admitted pending/active placement.
+        const patch: Partial<LayoutUpdateState> = {
+          status: 'limited',
+          reason: 'request-node-capacity',
+          mode: policy.mode,
+          policyRevision,
+          message: `${addedNodeIds.length} requested IDs exceed capacity ${policy.limits.pendingNodes}; no IDs were inspected.`,
+          sourceVersion: host.snapshot().version,
+          viewVersion: null,
+          addedCount: 0,
+          addedNodeIds: Object.freeze([]),
+          movedCount: 0,
+          movedNodeIds: Object.freeze([]),
+          authoritativeCount: 0,
+          hiddenCount: 0,
+          outsideCount: null
+        }
+        const result =
+          pending || active
+            ? Object.freeze({ ...state, ...patch })
+            : publish(patch)
+        return Object.freeze({
+          finished: Promise.resolve(result),
+          cancel: noCancel
+        })
+      }
+      const added = ids(addedNodeIds, policy.limits.pendingNodes)
+      let resolve!: Waiting['resolve'], reject!: Waiting['reject']
+      const finished = new Promise<LayoutUpdateState>((yes, no) => {
+        resolve = yes
+        reject = no
+      })
+      void finished.catch(() => undefined)
+      const binding = { cancel: null as (() => void) | null }
+      const request: Waiting = {
+        input: { addedNodeIds: added, anchorNodeId, signal, isCurrent, kind },
+        resolve,
+        reject,
+        binding
+      }
+      const batch = enqueue(added, kind)
+      if (batch.settled) {
+        request.input = null
+        resolve(batch.terminal!)
+        return { finished, cancel() {} }
+      }
+      if (batch.waiting.length >= policy.limits.requests) {
+        request.input = null
+        finish(batch, 'limited', 'request-capacity')
+        resolve(batch.terminal!)
+        return { finished, cancel() {} }
+      }
+      batch.waiting.push(request)
+      binding.cancel = () =>
+        stop(batch, 'cancelled', 'placement-request-cancelled')
+      if (signal) {
+        const abort = () => binding.cancel?.()
+        request.cleanup = () => signal.removeEventListener('abort', abort)
+        try {
+          signal.addEventListener('abort', abort, { once: true })
+          if (signal.aborted) abort()
+        } catch (error) {
+          finish(batch, 'error', 'abort-listener-failed', { cause: error })
+        }
+      }
+      return Object.freeze({ finished, cancel: () => binding.cancel?.() })
+    },
+    async place(context) {
+      const result = await controller.request({
+        addedNodeIds: context.addedNodeIds,
+        anchorNodeId: context.nodeId,
+        signal: context.signal,
+        isCurrent: context.isCurrent
+      }).finished
+      if (!['applied', 'no-op'].includes(result.status))
+        throw new Error(`Neighbor placement ${result.status}: ${result.reason}`)
+    },
+    setPolicy(input) {
+      const next = normalize(input)
+      if (disposed) throw new Error('Layout update controller is disposed.')
+      if (equalPolicy(policy, next)) return
+      const ownGeneration = ++generation
+      policy = next
+      policyRevision++
+      baseline.clear()
+      baselineReady = false
+      cancelAll('policy-changed')
+      if (disposed || generation !== ownGeneration) return
+      if (enabled && policy.mode !== 'manual') baselineFromSource()
+      if (generation === ownGeneration && !pending && !active)
+        publish({ status: enabled ? 'idle' : 'disabled', reason: null })
+    },
+    getState: () => state,
+    subscribe(listener) {
+      if (disposed) throw new Error('Layout update controller is disposed.')
+      if (typeof listener !== 'function')
+        throw new TypeError('Expected placement listener.')
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    cancel: () => cancelAll('cancelled'),
+    enable: () => {
+      if (!extension) throw new Error('Layout update controller is disposed.')
+      extension.enable()
+    },
+    disable: () => extension?.disable(),
+    dispose: () => {
+      const previous = extension
+      extension = null
+      previous?.dispose()
+    }
+  }
+  extension = installGraphExtension(engine, {
+    id,
+    category: 'behavior',
+    activate(scope) {
+      const target = host
+      if (!target) throw new Error('Layout update controller is disposed.')
+      generation++
+      enabled = true
+      const admitted = !automatic() || baselineFromSource()
+      scope.onCleanup(() => {
+        enabled = false
+        const ownGeneration = ++generation
+        cancelAll('disabled')
+        if (generation !== ownGeneration) return
+        baseline.clear()
+        baselineReady = false
+        if (!disposed) publish({ status: 'disabled', reason: null })
+      })
+      scope.onCleanup(
+        target.onAny((event) => {
+          if (event.type === 'graph:batch-applied') {
+            batchVersion = event.version
+            batchReasons = [...event.reasons]
+            return
+          }
+          if (event.type !== 'graph:changed' || disposed || !enabled) return
+          const ownGeneration = generation
+          const reasons =
+            event.reason === 'batch' && batchVersion === event.version
+              ? batchReasons
+              : [event.reason]
+          if (reasons.every((reason) => reason === 'position:update')) return
+          if (policy.mode === 'manual') {
+            cancelAll('source-changed', 'stale')
+            return
+          }
+          const old = baseline,
+            ready = baselineReady
+          const source = target.snapshot()
+          const added = source.nodes
+            .filter((node) => !old.has(node.key))
+            .map((node) => node.id)
+          if (!baselineFromSource()) {
+            if (
+              generation !== ownGeneration ||
+              target.snapshot().version !== source.version
+            )
+              return
+            cancelAll('graph-admission', 'limited')
+            return
+          }
+          const removal = reasons.some((reason) =>
+            ['load', 'clear', 'node:remove'].includes(reason)
+          )
+          if (removal || !reasons.includes('node:add')) {
+            cancelAll('source-changed', 'stale')
+            return
+          }
+          const retry = active ? [...active.additions.values()] : []
+          if (active) stop(active, 'stale', 'source-changed')
+          if (
+            ready &&
+            added.length &&
+            host &&
+            enabled &&
+            !disposed &&
+            generation === ownGeneration &&
+            automatic()
+          )
+            enqueue(
+              [...retry, ...added],
+              policy.mode === 'local' ? 'local' : 'new-nodes'
+            )
+        })
+      )
+      scope.onCleanup(
+        target.onAnyLifecycle((event) => {
+          if (disposed || !enabled) return
+          if (
+            (event.type === 'view:changed' && event.reason !== 'source') ||
+            event.type === 'view:error'
+          )
+            cancelAll('view-changed', 'stale')
+          if (event.type === 'layout:started') {
+            if (active && event.layoutName === active.layoutName)
+              active.ownRunId = event.runId
+            else cancelAll('manual-layout-started', 'stale')
+          }
+          if (
+            (event.type === 'layout:stale' ||
+              event.type === 'layout:cancelled') &&
+            active?.ownRunId === event.runId
+          )
+            stop(
+              active,
+              event.type === 'layout:stale' ? 'stale' : 'cancelled',
+              event.reason
+            )
+          if (event.type === 'simulation:started')
+            cancelAll('simulation-started', 'stale')
+        })
+      )
+      if (admitted && enabled) publish({ status: 'idle', reason: null })
+    },
+    dispose() {
+      disposed = true
+      enabled = false
+      generation++
+      cancelAll('disposed')
+      host = null
+      extension = null
+      observerError = undefined
+      baseline.clear()
+      listeners.clear()
+      publish({ status: 'disposed', reason: null })
+    }
+  })
+  return Object.freeze(controller)
+}

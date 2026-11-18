@@ -117,6 +117,10 @@ export default defineConfig({
             link: '/concepts/rendering-and-layouts.html'
           },
           {
+            text: 'Explicit layout update policy',
+            link: '/concepts/layout-updates.html'
+          },
+          {
             text: 'Continuous simulation',
             link: '/concepts/continuous-simulation.html'
           },
