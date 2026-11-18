@@ -4,6 +4,39 @@ Graphora remains a development preview at `0.0.0`. The source repository is
 private. Hosted documentation/examples and locally verified tarballs do not
 constitute an npm release or an API stability commitment.
 
+## Identify the preview you are using
+
+The package version `0.0.0` identifies the unreleased SDK family, not a unique
+site build. Read the deployed [revision.txt](https://graphora.194.164.194.141.sslip.io/revision.txt)
+for its Git commit. In an authorized checkout, compare that value with
+`git rev-parse HEAD`; a newer main commit or local validation does not prove
+that the hosted site has been updated.
+
+The same complete site archive contains the docs, generated API reference,
+[example manifest](https://graphora.194.164.194.141.sslip.io/manifest.json) and
+example source files. Each manifest record names `sourcePath` and `path`, with
+an optional `guidePath` (otherwise the examples index); its source entrypoint
+is served under `/source/<sourcePath>` on that site. The entrypoint may import
+shared files; use the guide's complete source archive where offered. These public source excerpts do not grant access
+to the private repository or provide an independently installable SDK.
+
+A local release check validates a checkout. Hosted CI acceptance validates its
+named candidate. Deployment acceptance additionally requires activation and
+public revision/browser verification. A queued, skipped or billing-blocked job
+provides no deployment acceptance. Use the repository's
+[Actions history](https://github.com/kwitosse/graph-tool-research/actions)
+(existing collaborators only) together with the public revision; test counts
+and old evidence reports describe their particular revisions.
+
+For current contracts, read [project status](./project-status.html), the
+[API reference](./api/reference/index.html) and the guides together. The
+[unreleased changelog](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/RELEASE_NOTES.md)
+requires repository access. There is no published-version migration guarantee;
+pin a checkout and compare API/guide changes before upgrading. Use the
+[contribution and support paths](./contributing.html) or the
+[synthetic reproduction guide](./support-reproduction.html) to report a problem;
+a public support contact and response-time promise are not established.
+
 ## Validate a candidate
 
 Use the repository's Node 22/pnpm toolchain in an authorized checkout:
@@ -15,9 +48,11 @@ pnpm release:check
 
 The release gate builds packages, runs units/types/lint/format, verifies
 generated API drift, builds the complete site and checks its browser workflows
-and deployable archive. Pull requests and main run the hosted gate. Successful
-main builds additionally pass their verified archive to the separate deployment
-job, which checks eligibility, activates it and verifies public HTTPS/Chromium.
+and deployable archive. Pull requests and main are configured to run the hosted
+gate. Eligible successful main builds pass their verified archive to the
+separate deployment job, which checks eligibility, activates it and verifies
+public HTTPS/Chromium. Workflow configuration alone does not establish that
+a particular run started or completed.
 This does not publish packages or change repository visibility.
 
 The explicit package checks serve different purposes:
