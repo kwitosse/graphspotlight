@@ -82,6 +82,10 @@ try {
           .length === 2
     )
     const initial = await inspect()
+    assert.equal(
+      initial.source.nodes.find((n) => n.key === 'new').position,
+      null
+    )
     await page
       .getByRole('button', { name: 'Open services', exact: true })
       .click()
@@ -115,10 +119,7 @@ try {
       .click()
     await wait()
     const nested = await inspect()
-    assert.ok(
-      ['applied', 'no-op'].includes(nested.state.status),
-      JSON.stringify(nested.state)
-    )
+    assert.equal(nested.state.status, 'applied', JSON.stringify(nested.state))
     assert.ok(nested.source.nodes.find((n) => n.key === 'new').position)
     assert.equal(
       nested.source.nodes.find((n) => n.key === 'a').attributes.businessX,

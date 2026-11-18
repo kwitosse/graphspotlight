@@ -91,7 +91,6 @@ function App() {
       >
         <Graph
           graph={graph}
-          graphUpdatePolicy="preserve"
           theme={localGroupTheme}
           defaultViewport={{ zoom: 0.8 }}
           rendererFactory={factory}
