@@ -13,7 +13,7 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { build } from 'esbuild'
-import { chromium } from 'playwright'
+import { chromium } from '@playwright/test'
 import { inspectGraphoraArtifact } from './artifact-inspection.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
