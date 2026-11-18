@@ -33,5 +33,6 @@
   "examples/vanilla/layout-lab/tsconfig.json",
   "examples/vanilla/saved-queries/tsconfig.json",
   "examples/react/saved-queries/tsconfig.json",
-  "examples/vanilla/visual-recipes/tsconfig.json"
+  "examples/vanilla/visual-recipes/tsconfig.json",
+  "examples/vanilla/documentation-references/tsconfig.json"
 ]

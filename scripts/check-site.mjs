@@ -233,7 +233,14 @@ for (const sourcePath of [
   'examples/shared/graph-query-builder.ts',
   'examples/shared/saved-query-view.ts',
   'examples/shared/investigation-data.ts',
-  'examples/shared/saved-queries.vite.config.ts'
+  'examples/shared/saved-queries.vite.config.ts',
+  'examples/vanilla/documentation-references/src/data.ts',
+  'examples/vanilla/documentation-references/src/dataset.json',
+  'examples/vanilla/documentation-references/src/style.css',
+  'examples/vanilla/documentation-references/scripts/dataset.mjs',
+  'examples/vanilla/documentation-references/README.md',
+  'examples/shared/graph-table.ts',
+  'examples/shared/graph-table.css'
 ]) {
   await checkResource(`source/${sourcePath}`)
   if (!remote) {
