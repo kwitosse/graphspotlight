@@ -46,7 +46,7 @@ a temporary project outside the checkout, compiles the **unchanged recipe** with
 strict NodeNext declarations and executes it. Only core and TypeScript are direct
 consumer dependencies. It verifies installed core resolution, successful graph
 equivalence, three versus one change events, version advancement, immutable input,
-missing-endpoint rollback, legacy partial commit, empty-batch identity and
+missing-endpoint rollback, legacy partial commit, empty-batch data/version and node/edge-array identity and
 rejected duplicate input. The output records the exact source revision, recipe
 hash, artifact hashes and installation/check results. Temporary consumers are
 removed after the run. The regular documentation consumer gate executes the same

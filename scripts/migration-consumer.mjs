@@ -46,15 +46,22 @@ assert.equal(atomicEvents.length, 1)
 assert.equal(atomic.getVersion(), beforeVersion + 1)
 assert.equal(JSON.stringify(chunk), unchangedInput)
 const committed = atomic.snapshot()
+function assertUnchanged() {
+  const actual = atomic.snapshot()
+  assert.deepEqual(actual, committed)
+  assert.equal(actual.nodes, committed.nodes)
+  assert.equal(actual.edges, committed.edges)
+  assert.equal(actual.version, committed.version)
+}
 importAtomically(atomic, { nodes: [], edges: [] })
-assert.equal(atomic.snapshot(), committed)
+assertUnchanged()
 assert.equal(atomicEvents.length, 1)
 const invalid = {
   nodes: [{ id: 'partial' }],
   edges: [{ id: 'broken', source: 'partial', target: 'missing' }]
 }
 assert.throws(() => importAtomically(atomic, invalid), GraphError)
-assert.equal(atomic.snapshot(), committed)
+assertUnchanged()
 assert.equal(atomicEvents.length, 1)
 assert.equal(atomic.getNode('partial'), undefined)
 assert.throws(() => importIndividually(legacy, invalid), GraphError)
@@ -64,7 +71,7 @@ assert.throws(
   () => importAtomically(atomic, { nodes: [{ id: 'orders' }], edges: [] }),
   GraphError
 )
-assert.equal(atomic.snapshot(), committed)
+assertUnchanged()
 assert.equal(atomicEvents.length, 1)
 offLegacy()
 offAtomic()
