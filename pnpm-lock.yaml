@@ -78,6 +78,15 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/adapter-gexf:
+    dependencies:
+      '@federicocarboni/saxe':
+        specifier: 0.8.0
+        version: 0.8.0
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/adapter-graphml:
     dependencies:
       '@federicocarboni/saxe':
@@ -88,6 +97,12 @@ importers:
         version: link:../core
 
   packages/adapter-graphology:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/adapter-maplibre:
     dependencies:
       '@graphora/core':
         specifier: workspace:*

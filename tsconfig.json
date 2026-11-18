@@ -33,6 +33,12 @@
     },
     {
       "path": "./packages/adapter-graphml"
+    },
+    {
+      "path": "./packages/adapter-gexf"
+    },
+    {
+      "path": "./packages/adapter-maplibre"
     }
   ]
 }

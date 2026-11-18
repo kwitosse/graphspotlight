@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora GEXF Service Exchange</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Exchange a typed GEXF service graph</h1>
+      <p>
+        Original IDs, mixed edge directions, explicit parallel kinds and
+        declared scalar values roundtrip. Labels and circular positions belong
+        to this display; they are not added to the exchange file.
+      </p>
+      <label for="xml">GEXF source</label
+      ><textarea id="xml" rows="10" spellcheck="false"></textarea>
+      <nav aria-label="Exchange controls">
+        <button id="import">Validate and import</button
+        ><button id="export">Export declared graph</button
+        ><button id="invalid">Try unsupported hierarchy fixture</button
+        ><label
+          >Open UTF-8 GEXF file
+          <input id="file" type="file" accept=".gexf,.xml" /></label
+        ><a id="download" download="services.gexf" hidden>Download GEXF</a>
+      </nav>
+      <output id="status" aria-live="polite">Preparing service graph</output>
+      <div id="graph" aria-label="Imported service multigraph"></div>
+      <details>
+        <summary>Exchange evidence and diagnostics</summary>
+        <pre id="evidence"></pre>
+      </details>
+      <label for="exported">Exported GEXF</label
+      ><textarea id="exported" rows="5" readonly></textarea>
+      <p><a href="./saxe-LICENSE.txt">XML parser third-party license</a></p>
+    </main>
+  </body>
+</html>

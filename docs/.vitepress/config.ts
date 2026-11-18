@@ -72,6 +72,7 @@ export default defineConfig({
           { text: 'Load your data', link: '/guides/data.html' },
           { text: 'Import CSV and TSV', link: '/guides/csv-import.html' },
           { text: 'Exchange GraphML', link: '/guides/graphml-exchange.html' },
+          { text: 'Exchange GEXF', link: '/guides/gexf-exchange.html' },
           { text: 'Choose a layout', link: '/guides/layouts.html' },
           { text: 'Style nodes and edges', link: '/guides/styling.html' },
           { text: 'Add interactions', link: '/guides/interactions.html' },

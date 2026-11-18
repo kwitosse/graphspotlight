@@ -83,7 +83,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-bounded-traversal',
       'vanilla-layers',
       'vanilla-csv-import',
-      'vanilla-graphml'
+      'vanilla-graphml',
+      'vanilla-gexf'
     ])
   })
 

@@ -727,6 +727,28 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/graphml-exchange.html"
+    },
+    {
+      "id": "vanilla-gexf",
+      "title": "GEXF Service Exchange",
+      "section": "vanilla",
+      "description": "Exchange a bounded static GEXF service multigraph with original IDs, explicit parallel kinds, finite weights and typed scalar data; unsupported inputs retain the Canvas.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "directed-graph",
+        "gexf-import",
+        "gexf-export"
+      ],
+      "path": "examples/vanilla/gexf",
+      "sourcePath": "examples/vanilla/gexf/src/main.ts",
+      "previewPath": "../vanilla/gexf/index.html",
+      "buildScript": "examples:build:gexf",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/gexf-exchange.html"
     }
   ]
 }

@@ -51,6 +51,8 @@ pnpm docs:api:check
   [API reference](./reference/modules/_graphora_adapter-csv.html).
 - `@graphora/adapter-graphml`: optional bounded scalar GraphML multigraph exchange.
   [API reference](./reference/modules/_graphora_adapter-graphml.html).
+- `@graphora/adapter-gexf`: optional bounded static GEXF service multigraph exchange.
+  [API reference](./reference/modules/_graphora_adapter-gexf.html).
 
 ## Core API Groups
 

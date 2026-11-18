@@ -1,5 +1,15 @@
 # Node, server rendering and local package adoption
 
+The clean `e5e471f5` check includes GEXF and the provider-free geographic anchor
+entrypoint: thirteen Graphora packages, seventeen external tarballs, 39 validated
+dependency/peer ranges and thirteen fresh Node imports. CPU, SSR-container and
+installed NodeNext checks pass. Its
+[raw manifest](./evidence/headless-artifacts-xml-geo-2026-11-18/manifest.json)
+preserves the report and stdout unchanged. A subsequent inline public-type
+documentation cleanup passes package TypeScript and emits byte-identical
+JavaScript. The geographic entrypoint here resolves anchor diagnostics; map
+attachment and rendering have their own contracts.
+
 The integrated check at `1b01c3dc` also includes the GraphML adapter: eleven
 Graphora packages, seventeen external packages, 36 validated dependency/peer
 ranges and eleven fresh Node imports. Its

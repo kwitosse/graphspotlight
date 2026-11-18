@@ -12,7 +12,9 @@
     "packages/analytics",
     "packages/adapter-csv",
     "packages/layer-minimap",
-    "packages/adapter-graphml"
+    "packages/adapter-graphml",
+    "packages/adapter-gexf",
+    "packages/adapter-maplibre"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",

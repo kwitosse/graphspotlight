@@ -63,6 +63,8 @@ const allowedFeatures = new Set([
   'graph-input',
   'graphml-import',
   'graphml-export',
+  'gexf-import',
+  'gexf-export',
   'json-roundtrip',
   'graph-ref',
   'grid-layout',

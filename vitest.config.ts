@@ -7,6 +7,14 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@graphora/adapter-gexf': new URL(
+        './packages/adapter-gexf/src/index.ts',
+        import.meta.url
+      ).pathname,
+      '@graphora/adapter-maplibre': new URL(
+        './packages/adapter-maplibre/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/adapter-graphml': new URL(
         './packages/adapter-graphml/src/index.ts',
         import.meta.url
