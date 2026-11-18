@@ -33,6 +33,10 @@ export interface LabelRectangle {
 export interface LabelPlacementContext {
   readonly obstacles?: readonly LabelRectangle[]
   readonly geometryTolerance?: number
+  /** Repair hints only: each candidate still passes current collision checks. */
+  readonly preferredCenters?: ReadonlyMap<GraphId, WorldPoint>
+  /** Disable screen clipping only for a caller-owned world-space stage. */
+  readonly clipToViewport?: boolean
 }
 /** Symmetric text bounds around a middle-baseline center, in CSS pixels. */
 export type LabelBoundsMeasurer = (label: RenderLabel) => RenderSize
@@ -248,7 +252,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       throw new RangeError(
         'Measured label bounds must be finite and nonnegative.'
       )
-    const candidates = label.layoutCenter
+    const generated = label.layoutCenter
       ? [worldToScreen(snapshot.viewport, label.layoutCenter)]
       : label.ownerType === 'node'
         ? nodeCandidates(nodeBoxes.get(label.ownerKey)!, size, gap + padding)
@@ -265,15 +269,23 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
               return true
             }
           )
+    const preferred = context.preferredCenters?.get(label.id)
+    if (preferred && ![preferred.x, preferred.y].every(Number.isFinite))
+      throw new RangeError('Preferred label centers must be finite.')
+    const candidates =
+      preferred && !label.layoutCenter
+        ? [worldToScreen(snapshot.viewport, preferred), ...generated]
+        : generated
     let placed = false
     for (const center of candidates) {
       if (!checkBudget()) break
       const bounds = rectangle(center, size, padding)
       if (
-        bounds.left < 0 ||
-        bounds.top < 0 ||
-        bounds.right > snapshot.viewport.width ||
-        bounds.bottom > snapshot.viewport.height
+        context.clipToViewport !== false &&
+        (bounds.left < 0 ||
+          bounds.top < 0 ||
+          bounds.right > snapshot.viewport.width ||
+          bounds.bottom > snapshot.viewport.height)
       )
         continue
       let blocked = false
