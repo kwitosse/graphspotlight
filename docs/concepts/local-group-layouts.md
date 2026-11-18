@@ -90,7 +90,7 @@ Observe `getState()`/`subscribe` or await a job's `finished`. `cancel()` cancels
 that batch only; cancelling one coalesced request cancels the coalesced batch.
 Close, a newer active request, or disposal cancels owned jobs. Source, filter/view,
 geometry, drag/manual-position and Engine destruction guards reject late work.
-New measurement dimensions supersede an active job and schedule a fresh batch;
+New measurement dimensions supersede an active job and schedule a fresh batch; still-owned outstanding changed bodies and groups remain part of that batch, so an unresolved resized card cannot silently become a movable sibling or an ignored stationary overlap. Source/view/position changes drop stale scope.
 the previous job reports cancellation. A queued job never applies to a newer
 source/view or position owner. Disposal does not cancel another application's
 layout algorithm.

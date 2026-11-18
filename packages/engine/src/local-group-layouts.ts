@@ -68,6 +68,7 @@ interface Batch {
   affected: Set<string>
   origin?: Point
   stamp: string
+  activeStamp?: string
   started: number
   timer?: ReturnType<typeof setTimeout>
   handle?: GraphEngineLayoutHandle
@@ -303,7 +304,14 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
         measureNodes: {},
         fitToView: false
       })
+      // startLayout publishes lifecycle events synchronously. A listener can
+      // retire this batch before the handle is returned; never revive it.
+      if (disposed || b.settled || batch !== b) {
+        handle.cancel()
+        return
+      }
       b.handle = handle
+      b.activeStamp = stamp()
       publish('running', null, b)
       const result = await handle.finished
       if (!b.settled)
@@ -338,8 +346,32 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
     assertActive()
     let b = batch
     if (b?.handle) {
-      origin ??= b.origin
+      // A new measured body supersedes computation, not the outstanding repair
+      // scope. Keep authoritative affected bodies until a successful result,
+      // provided their source/view/position owner still belongs to this job.
+      if (b.activeStamp === stamp()) {
+        const view = engine.viewSnapshot()
+        const visibleGroups = (view.groups ?? []).filter(
+          (g) => b!.groups.has(g.id) && !g.collapsed && g.visibleNodeKeys.length
+        )
+        const visibleKeys = new Set(
+          visibleGroups.flatMap((g) => g.visibleNodeKeys)
+        )
+        groupIds = [
+          ...new Set([...groupIds, ...visibleGroups.map((g) => g.id)])
+        ]
+        affected = [
+          ...new Set([
+            ...affected,
+            ...[...b.affected].filter((key) => visibleKeys.has(key))
+          ])
+        ]
+        origin ??= b.origin
+      }
       cancel('new-measurement-or-request')
+      // A cancellation observer may have installed a newer operation.
+      if (disposed || batch !== null)
+        return { finished: Promise.resolve(state), cancel() {} }
       b = null
     }
     if (!b) {

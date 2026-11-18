@@ -1,3 +1,4 @@
+import { LocalInsertionLayout } from '@graphora/layouts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createGraphEngine,
@@ -8,6 +9,7 @@ import {
 const cleanups: Array<() => void> = []
 afterEach(() => {
   for (const c of cleanups.splice(0).reverse()) c()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 function setup(extra: Record<string, unknown> = {}) {
@@ -305,5 +307,155 @@ describe('explicit local world-space group regions', () => {
     await settle()
     expect((await job.finished).status).toBe('no-op')
     expect(engine.store.getNode('b')!.position).toEqual({ x: 42, y: 99 })
+  })
+  it.each(['unchanged', 'filter', 'delete'] as const)(
+    'retains outstanding measured anchors across cooperative supersession (%s)',
+    async (change) => {
+      vi.useFakeTimers()
+      const engine = createGraphEngine({
+        graph: {
+          nodes: [
+            { id: 'a', position: { x: 0, y: 0 } },
+            { id: 'b', position: { x: 160, y: 0 } },
+            { id: 'c', position: { x: 800, y: 0 } },
+            { id: 'd', position: { x: 960, y: 0 } }
+          ]
+        },
+        viewGroups: {
+          groups: [
+            { id: 'left', nodeIds: ['a', 'b'] },
+            { id: 'right', nodeIds: ['c', 'd'] }
+          ]
+        }
+      })
+      const controller = createLocalGroupLayoutController(engine, {
+        groups: [
+          {
+            groupId: 'left',
+            bounds: { minX: -400, minY: -300, maxX: 400, maxY: 300 },
+            releaseNodeIds: ['a']
+          },
+          {
+            groupId: 'right',
+            bounds: { minX: 400, minY: -300, maxX: 1200, maxY: 300 },
+            releaseNodeIds: ['d']
+          }
+        ],
+        fixedNodeIds: ['b'],
+        queueMs: 0,
+        insertion: { maxLocalDisplacement: 100 }
+      })
+      cleanups.push(
+        () => engine.destroy(),
+        () => controller.dispose()
+      )
+      engine.updateNodeMeasurements(
+        engine
+          .snapshot()
+          .nodes.map((n) => ({ id: n.id, width: 60, height: 40 }))
+      )
+      const actualRun = LocalInsertionLayout.prototype.run
+      let entered = false,
+        aborted = false
+      vi.spyOn(LocalInsertionLayout.prototype, 'run').mockImplementationOnce(
+        async function (snapshot, context) {
+          entered = true
+          // Hold an actual scoped solver invocation until its cooperative signal
+          // retires it. The replacement runs the real measured solver below.
+          await new Promise<void>((_resolve, reject) => {
+            context!.signal!.addEventListener(
+              'abort',
+              () => {
+                aborted = true
+                reject(new Error('Held measurement computation aborted'))
+              },
+              { once: true }
+            )
+          })
+          return actualRun.call(this, snapshot, context)
+        }
+      )
+      controller.measurements.updateNodeMeasurements([
+        { id: 'a', width: 300, height: 40 }
+      ])
+      await settle()
+      expect(entered).toBe(true)
+      if (change === 'filter')
+        engine.setViewFilters([
+          { id: 'hide-a', kind: 'node-filter', predicate: (n) => n.id !== 'a' }
+        ])
+      if (change === 'delete') engine.store.removeNode('a')
+      const before = engine.snapshot()
+      controller.measurements.updateNodeMeasurements([
+        { id: 'c', width: 300, height: 40 }
+      ])
+      await settle()
+      expect(aborted).toBe(true)
+      const result = controller.getState()
+      if (change === 'unchanged') {
+        expect(result.status).toBe('conflict')
+        expect(result.groupIds).toEqual(['right', 'left'])
+        expect(result.report).toMatchObject({
+          newCount: 2,
+          authoritativeCount: 2
+        })
+        expect(result.report!.blockerPairs).toContainEqual(['a', 'b'])
+        expect(engine.snapshot()).toEqual(before)
+      } else {
+        expect(result.status).toBe('applied')
+        expect(result.groupIds).toEqual(['right'])
+        expect(engine.viewSnapshot().nodes.some((n) => n.key === 'a')).toBe(
+          false
+        )
+        expect(engine.store.getNode('b')!.position).toEqual({ x: 160, y: 0 })
+      }
+    }
+  )
+  it.each(['dispose', 'close'] as const)(
+    'does not revive a batch retired by a public layout:started %s observer',
+    async (action) => {
+      vi.useFakeTimers()
+      const { engine, controller } = setup()
+      const states: string[] = []
+      controller.subscribe((s) => states.push(s.status))
+      const before = engine.snapshot()
+      const off = engine.onLifecycle('layout:started', () => {
+        if (action === 'dispose') controller.dispose()
+        else controller.close('parent')
+      })
+      const job = controller.open('parent')
+      await settle()
+      off()
+      expect((await job.finished).status).toBe('cancelled')
+      expect(controller.getState().status).toBe(
+        action === 'dispose' ? 'disposed' : 'cancelled'
+      )
+      expect(states).not.toContain('running')
+      expect(engine.snapshot()).toEqual(before)
+    }
+  )
+  it('does not overwrite a newer nested open installed by a real layout:started observer', async () => {
+    vi.useFakeTimers()
+    const { engine, controller } = setup()
+    const running: string[][] = []
+    controller.subscribe((s) => {
+      if (s.status === 'running') running.push([...s.groupIds])
+    })
+    let newer: ReturnType<typeof controller.open> | undefined
+    const off = engine.onLifecycle('layout:started', () => {
+      if (newer) return
+      off()
+      newer = controller.open('child')
+    })
+    const original = controller.open('parent')
+    await settle()
+    expect((await original.finished).status).toBe('cancelled')
+    expect((await newer!.finished).status).toBe('applied')
+    expect(controller.getState()).toMatchObject({
+      status: 'applied',
+      groupIds: ['child']
+    })
+    expect(running).toEqual([['child']])
+    expect(engine.store.getNode('new')!.position).not.toBeNull()
   })
 })
