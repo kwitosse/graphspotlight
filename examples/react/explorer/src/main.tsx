@@ -353,13 +353,13 @@ function App(): React.ReactElement {
           </a>
         </nav>
       </header>
-      <p className="journey-entry">
+      <section className="journey-entry" aria-label="Continue exploring">
         <a href="../../vanilla/dependency-flow/index.html">
-          Sample investigation journey
+          Open the sample investigation journey
         </a>
-        {' — '}separate SAMPLE data, simulated neighbors, team groups and saved
+        {' — '}its own SAMPLE dataset; simulated neighbors, groups and saved
         views.
-      </p>
+      </section>
       {realWorkspace && (
         <section
           className="panel dataset-provenance"
