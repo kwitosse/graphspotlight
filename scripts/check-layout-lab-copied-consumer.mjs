@@ -122,7 +122,7 @@ try {
           try {
             const page = await context.newPage()
             await page.goto(origin)
-            await page.getByLabel('Theme', { exact: true }).selectOption('dark')
+            await page.locator('#lab-theme').selectOption('dark')
             await page.getByLabel('Hold anchor in place').check()
             await page.getByLabel('Enlarge Cache card').check()
             await page.getByLabel('Link distance').selectOption('185')
