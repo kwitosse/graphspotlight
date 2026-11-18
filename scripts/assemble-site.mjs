@@ -58,28 +58,31 @@ for (const example of manifest.examples) {
   if (!/^\/docs\/[a-z0-9/.-]+(?:\.html|\/)$/.test(guidePath)) {
     throw new Error(`Invalid example guide path: ${guidePath}`)
   }
-  const previewHtml = await readFile(previewFile, 'utf8')
-  const sourceHref = '/source/' + example.sourcePath
-  const introduction =
-    '<div class="example-introduction">' +
-    '<nav aria-label="Example documentation">' +
-    '<a href="/gallery/#examples" target="_top">Gallery</a>' +
-    `<a href="${guidePath}" target="_top">Read the guide</a>` +
-    `<a href="${sourceHref}" target="_top">View source</a>` +
-    '<a href="/docs/examples/" target="_top">All examples</a></nav>' +
-    `<p>${escapeHtml(example.description)} <strong>${escapeHtml(example.prompt)}</strong></p></div>`
-  await writeFile(
-    previewFile,
-    previewHtml
-      .replace(
-        '</head>',
-        '<link rel="stylesheet" href="/demo-page.css"></head>'
-      )
-      .replace('<body>', () => '<body>' + introduction)
-  )
+  await addDemoIntroduction(previewFile, {
+    description: example.description,
+    prompt: example.prompt,
+    guidePath,
+    sourceHref: '/source/' + example.sourcePath
+  })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
+}
+// Linked standalone consumers ship inside the geographic example build.
+for (const framework of ['vanilla', 'react']) {
+  await addDemoIntroduction(
+    path.join(output, 'geo-maplibre/recipes', framework, 'index.html'),
+    {
+      description:
+        framework === 'vanilla'
+          ? 'Plot service locations from the nested JSON consumer recipe.'
+          : 'Plot service locations from the mapped CSV consumer recipe.',
+      prompt:
+        'Select a location or a connection to see which original item was picked.',
+      guidePath: '/docs/guides/geographic-infrastructure.html',
+      sourceHref: '/geo-maplibre/source.tar'
+    }
+  )
 }
 // Public provenance includes the showcase facts and shared query implementation.
 for (const sourcePath of [
@@ -143,6 +146,30 @@ async function copyDocumentationSources(directory, relative = '') {
       await cp(source, destination)
     }
   }
+}
+
+async function addDemoIntroduction(
+  previewFile,
+  { description, prompt, guidePath, sourceHref }
+) {
+  const previewHtml = await readFile(previewFile, 'utf8')
+  const introduction =
+    '<div class="example-introduction">' +
+    '<nav aria-label="Example documentation">' +
+    '<a href="/gallery/#examples" target="_top">Gallery</a>' +
+    `<a href="${guidePath}" target="_top">Read the guide</a>` +
+    `<a href="${sourceHref}" target="_top">View source</a>` +
+    '<a href="/docs/examples/" target="_top">All examples</a></nav>' +
+    `<p>${escapeHtml(description)} <strong>${escapeHtml(prompt)}</strong></p></div>`
+  await writeFile(
+    previewFile,
+    previewHtml
+      .replace(
+        '</head>',
+        '<link rel="stylesheet" href="/demo-page.css"></head>'
+      )
+      .replace('<body>', () => '<body>' + introduction)
+  )
 }
 
 function escapeHtml(value) {
