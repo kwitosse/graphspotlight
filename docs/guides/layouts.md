@@ -132,3 +132,17 @@ to produce orthogonal connections without moving the graph. The
 [routing example](../../vanilla/obstacle-routing/index.html) demonstrates detours,
 parallel lanes, loops and reuse of valid paths after dragging. Inspect per-edge
 diagnostics: impossible or budget-limited routes retain the renderer fallback.
+
+## Preview before applying
+
+Use `engine.startLayoutPreview(layout)` to inspect a candidate without changing
+committed positions. Await `ready`, then offer Apply or Discard. The Engine keeps
+the camera and source data intact, and picking/rendered exports use the shown
+candidate. A guarded, one-shot Restore returns to prior positions only while the
+source/view/geometry basis still matches.
+
+[Read the preview workflow and limits](../layout-preview.md), including
+camera-only animation, drag/pin supersession, source versus rendered exports and
+fallback routes/labels. The same Engine workflow powers both the
+[Vanilla](../../vanilla/layout-updates/index.html) and
+[thin React](../../react/layout-updates/index.html) examples.
