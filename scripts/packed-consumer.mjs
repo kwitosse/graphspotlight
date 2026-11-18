@@ -22,8 +22,10 @@ import {
 export async function withPackedConsumer(
   root,
   use,
-  { extraDependencies = [] } = {}
+  { extraDependencies = [], packageManager = 'pnpm' } = {}
 ) {
+  if (packageManager !== 'pnpm' && packageManager !== 'npm')
+    throw new TypeError('Consumer packageManager must be npm or pnpm.')
   const work = await mkdtemp(path.join(tmpdir(), 'graphora-artifact-'))
   const run = (command, args, cwd = root) =>
     execFileSync(command, args, {
@@ -143,11 +145,30 @@ export async function withPackedConsumer(
         dependencies
       })
     )
-    await writeFile(
-      path.join(consumer, 'pnpm-workspace.yaml'),
-      JSON.stringify({ packages: ['.'], overrides })
-    )
-    run('pnpm', ['install', '--offline', '--ignore-scripts'], consumer)
+    let installArgs
+    if (packageManager === 'pnpm') {
+      await writeFile(
+        path.join(consumer, 'pnpm-workspace.yaml'),
+        JSON.stringify({ packages: ['.'], overrides })
+      )
+      installArgs = ['install', '--offline', '--ignore-scripts']
+    } else {
+      installArgs = [
+        'install',
+        '--offline',
+        '--ignore-scripts',
+        '--no-audit',
+        '--no-fund',
+        '--cache',
+        path.join(work, 'npm-cache')
+      ]
+    }
+    const installation = {
+      packageManager,
+      version: run(packageManager, ['--version']).trim(),
+      args: installArgs
+    }
+    run(packageManager, installArgs, consumer)
 
     return await use({
       consumer,
@@ -155,7 +176,8 @@ export async function withPackedConsumer(
       packages,
       artifacts,
       externalSources,
-      versionChecks
+      versionChecks,
+      installation
     })
   } finally {
     await rm(work, { recursive: true, force: true })
