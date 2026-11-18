@@ -461,10 +461,16 @@ export function createVisitorApp(
       current.mode.setMode(
         current.mode.getMode() === 'geo' ? 'topology' : 'geo'
       )
-      if (current.mode.getMode() === 'topology') fitTopology(current.engine)
     } catch {
       element('status').textContent =
         'Map is preparing its local style. Source and topology remain available.'
+    }
+    if (current.mode.getMode() === 'topology') {
+      // Geo owns renderer sizing until its first native frame. Switching
+      // earlier must still size the topology canvas from the Engine viewport.
+      const { width, height } = current.engine.getViewport()
+      current.engine.resize({ width, height })
+      fitTopology(current.engine)
     }
     updateControls()
     refreshRows()

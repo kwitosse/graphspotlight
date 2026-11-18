@@ -165,12 +165,17 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
     .selectOption('to')
 
   let release!: () => void
+  let intercepted!: () => void
   const blocked = new Promise<void>((done) => {
     release = done
+  })
+  const workerRequested = new Promise<void>((done) => {
+    intercepted = done
   })
   await page.route(
     '**/import-worker-*.js',
     async (route) => {
+      intercepted()
       await blocked
       await route.abort().catch(() => {})
     },
@@ -178,6 +183,7 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
   )
   try {
     await importGraph(page).click()
+    await workerRequested
     await expect(status(page)).toHaveText('Processing locally…')
     const cancel = page.getByRole('button', { name: 'Cancel' })
     await cancel.focus()

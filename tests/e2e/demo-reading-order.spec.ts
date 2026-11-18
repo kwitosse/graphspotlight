@@ -46,21 +46,24 @@ for (const example of manifest.examples) {
       for (const width of [390, 320, 1440, 390]) {
         await page.setViewportSize({ width, height: 844 })
         await expect
-          .poll(async () => {
-            const graph = await canvas.boundingBox()
-            const documentWidth = await page.evaluate(
-              () => document.documentElement.scrollWidth
-            )
-            return Boolean(
-              graph &&
-              graph.x >= -1 &&
-              graph.x + graph.width <= width + 1 &&
-              graph.width >= Math.min(width - 75, 280) &&
-              graph.y < 650 &&
-              documentWidth <= width + 1
-            )
-          })
-          .toBe(true)
+          .poll(
+            async () => {
+              const graph = await canvas.boundingBox()
+              const documentWidth = await page.evaluate(
+                () => document.documentElement.scrollWidth
+              )
+              const fits =
+                graph &&
+                graph.x >= -1 &&
+                graph.x + graph.width <= width + 1 &&
+                graph.width >= Math.min(width - 75, 280) &&
+                graph.y < 650 &&
+                documentWidth <= width + 1
+              return fits ? 'fits' : { graph, documentWidth }
+            },
+            { message: `Graph starts in view at ${width} × 844` }
+          )
+          .toBe('fits')
       }
     } finally {
       await context.close()
@@ -207,9 +210,14 @@ test('switches between clusters and the original service network', async ({
 test('keeps all seven topology nodes painted inside the geographic example on resize', async ({
   page
 }) => {
+  // Hold geographic startup so the visitor can switch before the map paints.
+  await page.route('**/maplibre-gl-worker-*.mjs', (route) => route.abort())
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/geo-maplibre/vanilla/')
   await page.getByRole('button', { name: 'Show topology' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Same source topology' })
+  ).toBeVisible()
   const canvas = page.locator(
     '#overlay canvas[data-graphora-renderer="canvas-2d"]'
   )

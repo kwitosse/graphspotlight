@@ -428,14 +428,29 @@ dd {
     flex-wrap: wrap;
     gap: 14px;
   }
+  .toolbar {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px;
+  }
+  .path-tools {
+    justify-self: start;
+  }
   .path-tools[open] {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
+    justify-self: stretch;
   }
   .path-tools-popover {
     position: static;
     width: 100%;
     margin-top: 8px;
     box-shadow: none;
+  }
+  .view-controls {
+    grid-column: 1 / -1;
+  }
+  .view-controls button {
+    padding-inline: 7px;
   }
   .explorer-header > div {
     order: 3;
