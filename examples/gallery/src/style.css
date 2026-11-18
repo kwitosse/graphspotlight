@@ -120,6 +120,10 @@ button:focus-visible {
   min-width: 0;
 }
 
+.hero-copy {
+  container-type: inline-size;
+}
+
 .eyebrow,
 .doc-label {
   margin: 0 0 var(--space-3);
@@ -140,9 +144,12 @@ button:focus-visible {
 
 .hero h1 {
   max-width: 760px;
-  overflow-wrap: anywhere;
-  font-size: clamp(48px, 7vw, 92px);
+  font-size: clamp(2rem, 13cqi, 5.75rem);
   line-height: 0.95;
+}
+
+.hero h1 span {
+  white-space: nowrap;
 }
 
 .hero-lede {
@@ -737,7 +744,7 @@ button:focus-visible {
   }
 
   .hero h1 {
-    font-size: clamp(36px, 11.5vw, 64px);
+    font-size: clamp(2rem, 13cqi, 4rem);
   }
 
   .hero-lede {

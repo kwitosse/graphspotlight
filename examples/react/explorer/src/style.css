@@ -382,7 +382,20 @@ dd {
   gap: 8px;
   flex-wrap: wrap;
 }
+.compact-inspector-link {
+  display: none;
+}
 @media (max-width: 1150px) {
+  .compact-inspector-link {
+    display: inline-block;
+    margin: 8px 0;
+    padding: 8px 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .canvas-inspector-link {
+    margin-inline: 12px;
+  }
   .workspace {
     grid-template-columns: 210px minmax(0, 1fr);
   }
@@ -403,9 +416,14 @@ dd {
     flex-wrap: wrap;
     gap: 14px;
   }
+  .path-tools[open] {
+    flex-basis: 100%;
+  }
   .path-tools-popover {
-    left: auto;
-    right: 0;
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    box-shadow: none;
   }
   .explorer-header > div {
     order: 3;
