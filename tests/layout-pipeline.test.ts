@@ -826,12 +826,10 @@ describe('atomic opt-in layout pipeline', () => {
     const engine = host(),
       input = {
         ...engine.snapshot(),
-        nodes: engine
-          .snapshot()
-          .nodes.map((n) => ({
-            ...n,
-            position: { ...n.position!, x: n.key === 'a' ? -0 : n.position!.x }
-          }))
+        nodes: engine.snapshot().nodes.map((n) => ({
+          ...n,
+          position: { ...n.position!, x: n.key === 'a' ? -0 : n.position!.x }
+        }))
       }
     const layout: GraphLayout = {
       name: 'signed-zero-change',
