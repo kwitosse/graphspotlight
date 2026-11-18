@@ -3,6 +3,89 @@
   "schemaVersion": 1,
   "examples": [
     {
+      "id": "react-geographic-infrastructure",
+      "title": "Geographic Infrastructure with Thin React",
+      "section": "react",
+      "description": "Explore original service locations and relationships, unavailable anchors, map/topology and explicit saved views with local synthetic data.",
+      "features": [
+        "geo-maplibre",
+        "selection",
+        "saved-views",
+        "graph-input",
+        "react-wrapper"
+      ],
+      "path": "examples/geo-maplibre/react",
+      "sourcePath": "examples/geo-maplibre/react/src/main.tsx",
+      "previewPath": "../geo-maplibre/react/index.html",
+      "buildScript": "examples:build:geo-infrastructure",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/geographic-infrastructure.html"
+    },
+    {
+      "id": "vanilla-geographic-infrastructure",
+      "title": "Geographic Infrastructure",
+      "section": "vanilla",
+      "description": "Explore original service locations and relationships, unavailable anchors, map/topology and explicit saved views with local synthetic data.",
+      "features": ["geo-maplibre", "selection", "saved-views", "graph-input"],
+      "path": "examples/geo-maplibre/vanilla",
+      "sourcePath": "examples/geo-maplibre/vanilla/src/main.ts",
+      "previewPath": "../geo-maplibre/vanilla/index.html",
+      "buildScript": "examples:build:geo-infrastructure",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/geographic-infrastructure.html"
+    },
+    {
+      "id": "react-local-groups",
+      "title": "Local Group Layouts with React Cards",
+      "section": "react",
+      "description": "Open nested groups explicitly, preserve known positions and repair measured card growth within bounded world-space regions.",
+      "features": [
+        "expand-collapse",
+        "measured-layout",
+        "html-overlay",
+        "source-provenance",
+        "selection",
+        "react-wrapper"
+      ],
+      "path": "examples/react/local-groups",
+      "sourcePath": "examples/react/local-groups/src/main.tsx",
+      "previewPath": "../react/local-groups/index.html",
+      "buildScript": "examples:build:react-local-groups",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/local-groups.html"
+    },
+    {
+      "id": "vanilla-local-groups",
+      "title": "Local Group Layouts",
+      "section": "vanilla",
+      "description": "Open nested groups explicitly, preserve known positions and repair measured card growth within bounded world-space regions.",
+      "features": [
+        "expand-collapse",
+        "measured-layout",
+        "html-overlay",
+        "source-provenance",
+        "selection"
+      ],
+      "path": "examples/vanilla/local-groups",
+      "sourcePath": "examples/vanilla/local-groups/src/main.ts",
+      "previewPath": "../vanilla/local-groups/index.html",
+      "buildScript": "examples:build:local-groups",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/local-groups.html"
+    },
+    {
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",

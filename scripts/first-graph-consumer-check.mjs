@@ -8,9 +8,7 @@ import { createHash } from 'node:crypto'
 import { withPackedConsumer } from './packed-consumer.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const output = path.resolve(
-  process.argv[2] ?? 'docs/evidence/first-own-graph-2026-11-18'
-)
+const output = path.resolve(process.argv[2] ?? 'dist/first-graph-consumer')
 const require = createRequire(path.join(root, 'package.json'))
 const esbuildSource = path.dirname(require.resolve('esbuild/package.json'))
 const viteSource = path.dirname(require.resolve('vite/package.json'))
