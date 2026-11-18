@@ -110,11 +110,18 @@ disconnected components, self-loops, and parallel edges receive complete finite
 positions, although a cycle necessarily prevents every edge from following the
 selected rank direction.
 
+For insertion into an existing acyclic dependency graph, use
+[stable hierarchy insertion](stable-hierarchy-insertion.md) to retain preferred
+or exact ranks and prior within-rank order through an explicit baseline.
+Measured body packing can still move node centers.
+
 The engine applies layout results when callers use `runLayout()` or
 `applyLayoutResult()`.
 
 See [layout artifact stages](layout-artifacts.md) for custom polylines and measured
-label centers, including stage invalidation and renderer support.
+label centers, including stage invalidation and renderer support. For one atomic
+position → optional repair/packing → routing → labels computation, see
+[layout composition](layout-pipeline.md).
 
 ## Examples
 

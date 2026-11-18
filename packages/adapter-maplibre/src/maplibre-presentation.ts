@@ -1,3 +1,4 @@
+import { canonicalLongitude, relationshipSegments } from './relationships.js'
 import type { GraphViewSnapshot } from '@graphora/engine'
 import {
   createViewport,
@@ -66,21 +67,25 @@ export function surface(map: MapLibreHost, root: HTMLElement): GeoSurface {
     throw new GeoAdapterError('unsupported', 'pixel-ratio-clamped')
   return { width, height, pixelRatio: ratio }
 }
-export function hostCapability(map: MapLibreHost): string | null {
+export function hostCapability(
+  map: MapLibreHost,
+  worldPolicy: 'single' | 'nearest' = 'single'
+): string | null {
   if (map.version !== '6.19.0') return 'map-version'
   if (map.getProjection()?.type !== 'mercator') return 'projection'
   if (map.getBearing() !== 0) return 'bearing'
   if (map.getPitch() !== 0) return 'pitch'
   if (map.getRoll() !== 0) return 'roll'
   if (map.getTerrain() != null) return 'terrain'
-  if (map.getRenderWorldCopies() !== false) return 'world-copies'
+  if (map.getRenderWorldCopies() !== (worldPolicy === 'nearest'))
+    return 'world-copies'
   const center = map.getCenter(),
     zoom = map.getZoom()
   if (
     !Number.isFinite(center.lng) ||
     !Number.isFinite(center.lat) ||
     !Number.isFinite(zoom) ||
-    Math.abs(center.lng) > 180
+    Math.abs(center.lng) > (worldPolicy === 'single' ? 180 : 1e6)
   )
     return 'wrapped-camera'
   return null
@@ -92,7 +97,8 @@ export function createGeoPresentation<N, E>(
   map: MapLibreHost,
   size: GeoSurface,
   limits: Required<GeoPresentationLimits>,
-  guard: () => void
+  guard: () => void,
+  worldPolicy: 'single' | 'nearest' = 'single'
 ) {
   guard()
   if (
@@ -133,6 +139,7 @@ export function createGeoPresentation<N, E>(
     if (omissions.length < 100)
       omissions.push(Object.freeze({ ownerType, id, key, reason }))
   }
+  const center = worldPolicy === 'nearest' ? map.getCenter().lng : 0
   const nodes = []
   for (const node of input.nodes) {
     reserve(node.key)
@@ -143,7 +150,10 @@ export function createGeoPresentation<N, E>(
     const anchor = anchorByKey.get(node.key)
     if (anchor?.status !== 'valid') continue // Complete per-ID anchor outcomes remain in controller state.
     guard()
-    const p = map.project({ lng: anchor.longitude, lat: anchor.latitude })
+    const p = map.project({
+      lng: canonicalLongitude(anchor.longitude, center),
+      lat: anchor.latitude
+    })
     guard()
     if (
       !Number.isFinite(p.x) ||
@@ -156,8 +166,36 @@ export function createGeoPresentation<N, E>(
     points.set(node.key, position)
     nodes.push({ ...node, position, needsLayout: false })
   }
+  guard()
+  const west = map.project({ lng: center - 180, lat: 0 })
+  guard()
+  const east = map.project({ lng: center + 180, lat: 0 })
+  guard()
+  if (![west.x, east.x].every(Number.isFinite))
+    throw new GeoAdapterError('unsupported', 'projection-range')
+  const segmentKeys = new Set(input.edges.map((edge) => edge.key))
+  let segmentSequence = 0
+  const extraSegmentKey = () => {
+    let key: string
+    do {
+      key = JSON.stringify(['geo-segment', segmentSequence++])
+    } while (segmentKeys.has(key))
+    reserve(key)
+    segmentKeys.add(key)
+    return key
+  }
+  let cutSequence = 0
+  const cutKey = () => {
+    let key: string
+    do {
+      key = JSON.stringify(['geo-cut', cutSequence++])
+    } while (points.has(key))
+    reserve(key)
+    return key
+  }
   const edges = [],
-    edgePoints = new Map<string, ScreenPoint>()
+    edgePoints = new Map<string, ScreenPoint>(),
+    firstSegmentKeys = new Map<string, string>()
   for (const edge of input.edges) {
     reserve(edge.key)
     if (!edgeSource.has(edge.key)) {
@@ -180,20 +218,80 @@ export function createGeoPresentation<N, E>(
       b = anchorByKey.get(edge.targetKey)!
     if (a.status !== 'valid' || b.status !== 'valid')
       throw new GeoAdapterError('stale', 'endpoint-anchor')
-    if (Math.abs(a.longitude - b.longitude) >= 180) {
-      omit('edge', edge.id, edge.key, 'dateline')
-      continue
+    const segments = relationshipSegments(
+      a.longitude,
+      b.longitude,
+      sourcePoint,
+      targetPoint,
+      west.x,
+      east.x,
+      center
+    )
+    for (const [index, [start, end]] of segments.entries()) {
+      if (edges.length >= limits.maxEdges)
+        throw new GeoAdapterError('limit', 'presentation-budget')
+      const coincident = start.x === end.x && start.y === end.y,
+        loop = coincident && edge.sourceKey !== edge.targetKey,
+        route = loop
+          ? [
+              start,
+              { x: start.x + 24, y: start.y - 24 },
+              { x: start.x - 24, y: start.y - 24 },
+              end
+            ]
+          : edge.sourceKey === edge.targetKey
+            ? undefined
+            : [start, end],
+        key = index === 0 ? edge.key : extraSegmentKey()
+      if (!firstSegmentKeys.has(edge.key)) firstSegmentKeys.set(edge.key, key)
+      if (
+        ![start, end, ...(route ?? [])].every(
+          (p) =>
+            Number.isFinite(p.x) &&
+            Number.isFinite(p.y) &&
+            Math.abs(p.x) <= 1e9 &&
+            Math.abs(p.y) <= 1e9
+        )
+      )
+        throw new GeoAdapterError('unsupported', 'projection-range')
+      edges.push({
+        ...edge,
+        key,
+        sourcePoint: start,
+        targetPoint: end,
+        sourceKey:
+          start.x === sourcePoint.x && start.y === sourcePoint.y
+            ? edge.sourceKey
+            : cutKey(),
+        targetKey:
+          end.x === targetPoint.x && end.y === targetPoint.y
+            ? edge.targetKey
+            : cutKey(),
+        ...(route ? { route } : {}),
+        style: {
+          ...edge.style,
+          ...(start.x !== sourcePoint.x || start.y !== sourcePoint.y
+            ? { startMarker: { shape: 'none' as const, size: 0 } }
+            : {}),
+          ...(end.x !== targetPoint.x || end.y !== targetPoint.y
+            ? { endMarker: { shape: 'none' as const, size: 0 } }
+            : {}),
+          arrow: {
+            ...edge.style.arrow,
+
+            end:
+              edge.style.arrow.end &&
+              end.x === targetPoint.x &&
+              end.y === targetPoint.y
+          }
+        }
+      })
     }
-    if (a.longitude === b.longitude && a.latitude === b.latitude) {
-      omit('edge', edge.id, edge.key, 'relationship-shape')
-      continue
-    }
-    edges.push({ ...edge, sourcePoint, targetPoint })
     edgePoints.set(
       edge.key,
       Object.freeze({
-        x: sourcePoint.x / 2 + targetPoint.x / 2,
-        y: sourcePoint.y / 2 + targetPoint.y / 2
+        x: segments[0][0].x / 2 + segments[0][1].x / 2,
+        y: segments[0][0].y / 2 + segments[0][1].y / 2
       })
     )
   }
@@ -209,7 +307,13 @@ export function createGeoPresentation<N, E>(
     }
     if (label.layoutCenter !== undefined)
       throw new GeoAdapterError('unsupported', 'topology-label-artifact')
-    labels.push({ ...label, position })
+    labels.push({
+      ...label,
+      position,
+      ...(label.ownerType === 'edge'
+        ? { ownerKey: firstSegmentKeys.get(label.ownerKey)! }
+        : {})
+    })
   }
   guard()
   const snapshot = freezeRenderSnapshot({

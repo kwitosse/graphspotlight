@@ -244,3 +244,28 @@ export type {
   StableIncrementalBaseline,
   StableIncrementalReport
 } from './stable-incremental.js'
+
+export {
+  LayoutPipeline,
+  LayoutPipelineFailure,
+  createLayoutPipeline
+} from './pipeline.js'
+export type {
+  PipelineConstraintKind,
+  LayoutPipelineConstraints,
+  LayoutPipelineContext,
+  LayoutPipelineStage,
+  LayoutPipelineOptions,
+  LayoutPipelineStageDiagnostic,
+  LayoutPipelineResult
+} from './pipeline.js'
+export {
+  StableHierarchyLayout,
+  createStableHierarchyLayout,
+  captureHierarchyBaseline
+} from './stable-hierarchy.js'
+export type {
+  HierarchyBaseline,
+  HierarchyStabilityOptions,
+  StableHierarchyLayoutOptions
+} from './stable-hierarchy.js'

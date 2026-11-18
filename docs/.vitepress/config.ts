@@ -129,6 +129,14 @@ export default defineConfig({
             link: '/concepts/stable-incremental-layout.html'
           },
           {
+            text: 'Stable hierarchy insertion',
+            link: '/concepts/stable-hierarchy-insertion.html'
+          },
+          {
+            text: 'Atomic layout pipeline',
+            link: '/concepts/layout-pipeline.html'
+          },
+          {
             text: 'Continuous simulation',
             link: '/concepts/continuous-simulation.html'
           },

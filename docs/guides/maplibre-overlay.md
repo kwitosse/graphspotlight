@@ -51,12 +51,15 @@ custom renderer factory receives pixelRatio(); use it for the backing store.
 The default Canvas renderer already does this. Clamped/mismatched native ratios
 are unsupported rather than treated as exact parity.
 
-Only literal flat Mercator, zero pitch/bearing/roll, no terrain/world copies and
-an unwrapped camera are admitted. Resolved node bodies, markers and multiline
+Only literal flat Mercator, zero pitch/bearing/roll, no terrain and
+a finite bounded camera are admitted. Resolved node bodies, markers and multiline
 labels keep CSS sizes. Measured rectangles and authorized HTML details reuse
 normal Canvas geometry. Topology routes/curves/layout label centers suspend
-without deleting canonical artifacts. Synthetic groups, aggregate/virtual edges,
-dateline-crossing and self/coincident relationship shapes are omitted with reasons.
+without deleting canonical artifacts. Synthetic groups and aggregate/virtual
+edges remain omitted with reasons. Dateline relationships are cut at the world seam and self/coincident relationships
+use schematic loops. Default single-world mode requires world copies disabled;
+explicit `worldPolicy: 'nearest'` requires the application to enable MapLibre
+world copies for compact dateline fit. See the package README for the contract.
 There is no geographic clustering, jitter, routing or member-anchor inference.
 
 Map movement does not alter source positions or engine camera center/zoom.
