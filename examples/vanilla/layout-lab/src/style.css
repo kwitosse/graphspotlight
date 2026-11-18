@@ -56,3 +56,18 @@ select {
 #comparison {
   padding-inline-start: 1.4rem;
 }
+
+#lab-source pre {
+  max-height: 28rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  border: 1px solid #aebfc4;
+  border-radius: 0.5rem;
+  background: #f1f6f6;
+}
+
+#source-status {
+  min-width: 0;
+}

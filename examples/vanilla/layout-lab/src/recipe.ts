@@ -1,3 +1,4 @@
+import type { GraphStyleRules } from '@graphora/engine'
 import type { GraphBounds, RawGraph } from '@graphora/core'
 import {
   createStableIncrementalLayout,
@@ -208,5 +209,44 @@ export function createLabComparison(
       if (!selected.result) throw new Error(selected.message)
       return selected.result
     }
+  }
+}
+
+export const labPreviewOptions = {
+  fitToView: false,
+  measureNodes: { padding: 4 }
+} as const
+
+export const labTheme = {
+  node: {
+    shape: 'rounded-rect',
+    radius: 23,
+    fill: '#14756b',
+    stroke: '#12463d',
+    strokeWidth: 2
+  },
+  edge: { stroke: '#607784', strokeWidth: 2 },
+  label: { fontSize: 14 },
+  backgroundColor: '#f1f6f6'
+} as const
+
+export function labCardStyles(
+  pins: readonly string[],
+  grow: boolean
+): GraphStyleRules {
+  return {
+    nodes: [
+      {
+        id: 'lab-card-settings',
+        appearance: (node) => ({
+          node: {
+            ...(pins.includes(node.key)
+              ? { stroke: '#a62f19', strokeWidth: 4 }
+              : {}),
+            ...(grow && node.key === 'cache' ? { radius: 59 } : {})
+          }
+        })
+      }
+    ]
   }
 }
