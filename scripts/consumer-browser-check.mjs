@@ -54,6 +54,13 @@ for (const packageManager of selected === 'both'
         path.join(root, 'scripts/consumer-browser-driver.mjs'),
         path.join(consumer, 'browser-driver.mjs')
       )
+      for (const filename of packageManager === 'npm'
+        ? ['package.json', 'package-lock.json']
+        : ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'])
+        await cp(
+          path.join(consumer, filename),
+          path.join(destination, `consumer-${filename}`)
+        )
       await writeFile(
         path.join(destination, 'preparation.json'),
         JSON.stringify(
@@ -135,7 +142,23 @@ for (const packageManager of selected === 'both'
     },
     {
       packageManager,
-      externalPackageManager: 'npm',
+      npmPackedDependencies: ['@esbuild/linux-x64'],
+      consumerDependencies: [
+        '@graphora/core',
+        '@graphora/engine',
+        '@graphora/renderer',
+        '@graphora/layouts',
+        '@graphora/react',
+        'react',
+        'react-dom',
+        '@types/react',
+        '@types/react-dom',
+        'typescript',
+        'vite',
+        'playwright',
+        '@esbuild/linux-x64',
+        `@rollup/rollup-linux-x64-${libc}`
+      ],
       extraDependencies: [
         { name: 'vite', from: root },
         { name: '@esbuild/linux-x64', from: esbuildSource },

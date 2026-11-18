@@ -25,13 +25,18 @@ export async function withPackedConsumer(
   {
     extraDependencies = [],
     packageManager = 'pnpm',
-    externalPackageManager = 'pnpm'
+    npmPackedDependencies = [],
+    consumerDependencies
   } = {}
 ) {
   if (packageManager !== 'pnpm' && packageManager !== 'npm')
     throw new TypeError('Consumer packageManager must be npm or pnpm.')
-  if (externalPackageManager !== 'pnpm' && externalPackageManager !== 'npm')
-    throw new TypeError('External packing must use npm or pnpm.')
+  if (
+    !Array.isArray(npmPackedDependencies) ||
+    npmPackedDependencies.some((name) => typeof name !== 'string')
+  )
+    throw new TypeError('npmPackedDependencies must contain package names.')
+  const npmPacked = new Set(npmPackedDependencies)
   const work = await mkdtemp(path.join(tmpdir(), 'graphora-artifact-'))
   const run = (command, args, cwd = root) =>
     execFileSync(command, args, {
@@ -92,6 +97,9 @@ export async function withPackedConsumer(
       const identity = `${manifest.name}@${manifest.version}`
       if (seen.has(identity)) return
       seen.add(identity)
+      const externalPackageManager = npmPacked.has(manifest.name)
+        ? 'npm'
+        : 'pnpm'
       run(
         externalPackageManager,
         externalPackageManager === 'pnpm'
@@ -116,6 +124,7 @@ export async function withPackedConsumer(
         name,
         version: manifest.version,
         source,
+        packing: externalPackageManager,
         packageJsonSha256: createHash('sha256')
           .update(await readFile(path.join(source, 'package.json')))
           .digest('hex')
@@ -158,12 +167,32 @@ export async function withPackedConsumer(
       })
     }
     const versionChecks = validateArtifactVersions(packedManifests)
+    if (
+      consumerDependencies !== undefined &&
+      (!Array.isArray(consumerDependencies) ||
+        consumerDependencies.some(
+          (name) =>
+            typeof name !== 'string' || !Object.hasOwn(dependencies, name)
+        ))
+    )
+      throw new TypeError(
+        'Consumer dependencies must name available packed artifacts.'
+      )
+    const directDependencies =
+      consumerDependencies === undefined
+        ? dependencies
+        : Object.fromEntries(
+            consumerDependencies.map((name) => [name, dependencies[name]])
+          )
     await writeFile(
       path.join(consumer, 'package.json'),
       JSON.stringify({
         private: true,
         type: 'module',
-        dependencies
+        dependencies: directDependencies,
+        ...(packageManager === 'npm' && consumerDependencies !== undefined
+          ? { overrides }
+          : {})
       })
     )
     let installArgs
@@ -190,8 +219,13 @@ export async function withPackedConsumer(
       args: installArgs
     }
     const externalPacking = {
-      packageManager: externalPackageManager,
-      version: run(externalPackageManager, ['--version']).trim()
+      npmPackedDependencies: [...npmPacked],
+      versions: {
+        pnpm: run('pnpm', ['--version']).trim(),
+        ...(npmPacked.size === 0
+          ? {}
+          : { npm: run('npm', ['--version']).trim() })
+      }
     }
     run(packageManager, installArgs, consumer)
 

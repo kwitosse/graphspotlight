@@ -12,6 +12,11 @@ import { chromium } from 'playwright'
 
 const destination = path.resolve(process.argv[2])
 const resolutions = {}
+const directDependencies = Object.keys(
+  JSON.parse(await readFile('package.json', 'utf8')).dependencies
+)
+assert.ok(!directDependencies.includes('@graphora/adapter-csv'))
+assert.throws(() => import.meta.resolve('@graphora/adapter-csv'))
 for (const name of [
   '@graphora/core',
   '@graphora/engine',
@@ -274,6 +279,7 @@ try {
         browser: browser.version(),
         csp,
         resolutions,
+        directDependencies,
         assets,
         cases
       },
