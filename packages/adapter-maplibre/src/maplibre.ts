@@ -93,6 +93,7 @@ export function createMapLibreAdapter<
     epoch = 0,
     activation = 0,
     attachAttempt = 0,
+    attaching = false,
     inputOrdinal = 0,
     bindingRevision = 0,
     mapRevision = 0,
@@ -1177,6 +1178,7 @@ export function createMapLibreAdapter<
     attach: (owner, host, options = {}) => {
       if (disposed || rendererDestroyed)
         throw new GeoAdapterError('state', 'Geo adapter disposed.')
+      if (attaching) throw new GeoAdapterError('state', 'attach-in-progress')
       const opts = ownRecord(options, ['enabled'])
       if (opts.enabled !== undefined && typeof opts.enabled !== 'boolean')
         throw new GeoAdapterError('options', 'enabled must be boolean.')
@@ -1190,6 +1192,7 @@ export function createMapLibreAdapter<
       if (host.version !== '6.19.0')
         throw new GeoAdapterError('unsupported', 'map-version')
       const attempt = ++attachAttempt
+      attaching = true
       engine = owner
       map = host
       try {
@@ -1271,6 +1274,8 @@ export function createMapLibreAdapter<
           if (!topologyReady) hide()
         }
         throw error
+      } finally {
+        attaching = false
       }
     },
     getState: state,

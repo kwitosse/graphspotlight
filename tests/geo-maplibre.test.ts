@@ -776,6 +776,28 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().status).toBe('ready')
     f.close()
   })
+  it('rejects nested attach before a real handle exists and keeps later attach idempotent', () => {
+    const f = fixture({ attach: false, mount: false }),
+      nested = vi.fn(),
+      off = f.geo.subscribe((state) => {
+        if (state.status !== 'waiting') return
+        nested()
+        expect(() => f.geo.attach(f.engine, f.map)).toThrow(
+          /attach-in-progress/
+        )
+      })
+    const handle = f.geo.attach(f.engine, f.map)
+    expect(nested).toHaveBeenCalledOnce()
+    expect(f.geo.attach(f.engine, f.map)).toBe(handle)
+    off()
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    handle.dispose()
+    expect(f.map.listenerCount()).toBe(0)
+    expect(f.geo.getState().resources.engineListeners).toBe(0)
+    f.close()
+  })
   it('continues every inverse after transient host removal and renderer unmount errors', () => {
     const f = fixture(),
       off = f.map.off
