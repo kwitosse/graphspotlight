@@ -19,8 +19,8 @@ async function start() {
   setWorkerUrl(workerUrl)
   const map = new Map({
     container: host,
-    center: [6, 51],
-    zoom: 4,
+    center: [8, 51],
+    zoom: 3.25,
     renderWorldCopies: false,
     dragRotate: false,
     pitchWithRotate: false,

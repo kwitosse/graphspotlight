@@ -32,7 +32,10 @@ export function mountSavedQueryDemo(container: HTMLElement) {
       center: { x: 0, y: 50 },
       zoom: 0.8
     }),
-    theme: { node: { radius: 20 }, label: { fontSize: 12 } }
+    theme: {
+      node: { radius: 20 },
+      label: { fontSize: 12, maxWidth: 90, maxLines: 2 }
+    }
   })
   engine.setStyleRules({
     edges: [
@@ -127,16 +130,14 @@ export function mountSavedQueryDemo(container: HTMLElement) {
       }))
     })
   }
-  const stopFit = observeDemoFit(surface, engine, () => {
-    const bounds = engine.store.getBounds()
-    if (!bounds) return null
-    return {
-      minX: bounds.minX - 48,
-      minY: bounds.minY - 48,
-      maxX: bounds.maxX + 48,
-      maxY: bounds.maxY + 48
+  const stopFit = observeDemoFit(
+    surface,
+    engine,
+    () => engine.store.getBounds(),
+    {
+      padding: { top: 30, bottom: 34, left: 52, right: 52 }
     }
-  })
+  )
   return () => {
     stopFit()
     builder.dispose()

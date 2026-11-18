@@ -42,7 +42,7 @@ import './style.css'
 export const theme = {
   node: { radius: 10, fill: '#126b86' },
   edge: { stroke: '#57798b', strokeWidth: 3 },
-  label: { fontSize: 13 }
+  label: { fontSize: 12, maxWidth: 74, maxLines: 2 }
 }
 const defaultCamera = {
   center: { longitude: 6, latitude: 51 },

@@ -83,16 +83,21 @@ async function main(): Promise<void> {
 
   engine.mount(container)
   await engine.runLayout()
-  const stopFit = observeDemoFit(container, engine, () => {
-    const bounds = engine.store.getBounds()
-    if (!bounds) return null
-    return {
-      minX: bounds.minX - nodeRadius,
-      minY: bounds.minY - nodeRadius,
-      maxX: bounds.maxX + nodeRadius,
-      maxY: bounds.maxY + nodeRadius
-    }
-  })
+  const stopFit = observeDemoFit(
+    container,
+    engine,
+    () => {
+      const bounds = engine.store.getBounds()
+      if (!bounds) return null
+      return {
+        minX: bounds.minX - nodeRadius,
+        minY: bounds.minY - nodeRadius,
+        maxX: bounds.maxX + nodeRadius,
+        maxY: bounds.maxY + nodeRadius
+      }
+    },
+    { padding: { top: 16, bottom: 22, left: 25, right: 42 } }
+  )
 
   // Managed image resources use the same visual for live and detached painting.
   const swatch = document.createElement('canvas')

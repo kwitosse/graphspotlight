@@ -3,6 +3,7 @@ import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,
+  layoutDemoStartingZoom,
   layoutDemoTheme,
   layoutDemoInteractionStyles,
   type LayoutDemoNode
@@ -19,7 +20,7 @@ const engine = createGraphEngine({
   viewport: createViewport({
     width: surface.clientWidth,
     height: surface.clientHeight,
-    zoom: 0.65
+    zoom: layoutDemoStartingZoom
   })
 })
 engine.mount(surface)

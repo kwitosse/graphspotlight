@@ -1,12 +1,12 @@
 import type { GraphEngine } from '@graphora/engine'
-import type { WorldRectangle } from '@graphora/renderer'
+import type { FitBoundsOptions, WorldRectangle } from '@graphora/renderer'
 
 /** Reframe an opt-in demo when its drawing surface changes size. */
 export function observeDemoFit<N, E>(
   surface: HTMLElement,
   engine: GraphEngine<N, E>,
   bounds: () => WorldRectangle | null,
-  afterFit?: () => void
+  options: Pick<FitBoundsOptions, 'padding'> & { afterFit?: () => void } = {}
 ): () => void {
   let previousWidth = 0
   let previousHeight = 0
@@ -21,8 +21,8 @@ export function observeDemoFit<N, E>(
 
     previousWidth = width
     previousHeight = height
-    engine.zoomToRectangle(rectangle, { padding: 16 })
-    afterFit?.()
+    engine.zoomToRectangle(rectangle, { padding: options.padding ?? 16 })
+    options.afterFit?.()
   }
   const observer = new ResizeObserver(() => {
     cancelAnimationFrame(frame)

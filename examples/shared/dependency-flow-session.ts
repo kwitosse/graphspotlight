@@ -618,7 +618,7 @@ export function createDependencyFlowSession(
         schedule()
     })
   cleanups.push(unsubscribe, lifecycle)
-  engine.setDisplayDetail({ mode: 'auto' })
+  engine.setDisplayDetail({ mode: 'auto', nodeMinZoom: 0.3 })
   const palette: Readonly<Record<string, string>> = {
     Experience: '#2563eb',
     Platform: '#7c3aed',
@@ -636,21 +636,42 @@ export function createDependencyFlowSession(
     ]
   })
   const bounds = engine.snapshot().bounds
-  if (bounds)
-    engine.setViewport(
-      fitBounds(
-        engine.getViewport(),
-        {
-          minX: bounds.minX - body.width / 2,
-          maxX: bounds.maxX + body.width / 2,
-          minY: bounds.minY - body.height / 2,
-          maxY: bounds.maxY + body.height / 2,
-          width: bounds.width + body.width,
-          height: bounds.height + body.height
-        },
-        { padding: 28 }
+  if (bounds) {
+    const frame = () =>
+      engine.setViewport(
+        fitBounds(
+          engine.getViewport(),
+          {
+            minX: bounds.minX - body.width / 2,
+            maxX: bounds.maxX + body.width / 2,
+            minY: bounds.minY - body.height / 2,
+            maxY: bounds.maxY + body.height / 2,
+            width: bounds.width + body.width,
+            height: bounds.height + body.height
+          },
+          { padding: 28 }
+        )
       )
+    const version = engine.store.getVersion()
+    let startingView = frame()
+    cleanups.push(
+      engine.onLifecycle('render:after', () => {
+        const view = engine.getViewport()
+        if (
+          (view.width === startingView.width &&
+            view.height === startingView.height) ||
+          view.width <= 56 ||
+          view.height <= 56 ||
+          view.zoom !== startingView.zoom ||
+          view.center.x !== startingView.center.x ||
+          view.center.y !== startingView.center.y ||
+          engine.store.getVersion() !== version
+        )
+          return
+        startingView = frame()
+      })
     )
+  }
   history.record({ layoutId: 'incremental' })
   const session: DependencyFlowSession = {
     dispose() {
