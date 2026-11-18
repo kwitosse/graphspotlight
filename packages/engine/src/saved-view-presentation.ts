@@ -23,11 +23,20 @@ export function copyPresentationJson(input: unknown): SavedViewJson {
     }
     if (typeof value !== 'object' || ancestors.has(value)) invalid()
     const list = Array.isArray(value)
-    const lengthDescriptor = list ? Object.getOwnPropertyDescriptor(value, 'length') : undefined
-    const length: unknown = lengthDescriptor && 'value' in lengthDescriptor ? lengthDescriptor.value : undefined
+    const lengthDescriptor = list
+      ? Object.getOwnPropertyDescriptor(value, 'length')
+      : undefined
+    const length: unknown =
+      lengthDescriptor && 'value' in lengthDescriptor
+        ? lengthDescriptor.value
+        : undefined
     if (
       list
-        ? typeof length !== 'number' || !Number.isSafeInteger(length) || length < 0 || length > 128 || Object.getPrototypeOf(value) !== Array.prototype
+        ? typeof length !== 'number' ||
+          !Number.isSafeInteger(length) ||
+          length < 0 ||
+          length > 128 ||
+          Object.getPrototypeOf(value) !== Array.prototype
         : ![null, Object.prototype].includes(Object.getPrototypeOf(value))
     )
       invalid()
