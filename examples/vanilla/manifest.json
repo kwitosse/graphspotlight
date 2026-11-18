@@ -65,6 +65,22 @@
       "guidePath": "/docs/concepts/layout-updates.html"
     },
     {
+      "id": "vanilla-layout-lab",
+      "title": "Layout Lab",
+      "section": "vanilla",
+      "description": "Compare full relayout, new-node placement, and local release on the same graph. Preview constraints before committing an arrangement.",
+      "features": ["canvas-renderer", "measured-layout", "graph-input"],
+      "path": "examples/vanilla/layout-lab",
+      "sourcePath": "examples/vanilla/layout-lab/src/main.ts",
+      "previewPath": "../vanilla/layout-lab/index.html",
+      "buildScript": "examples:build:layout-lab",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/layout-updates.html"
+    },
+    {
       "id": "vanilla-version-comparison",
       "title": "Source Revision Comparison",
       "section": "vanilla",
