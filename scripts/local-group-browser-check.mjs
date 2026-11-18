@@ -1,3 +1,6 @@
+import process from 'node:process'
+import console from 'node:console'
+import { URL } from 'node:url'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -67,13 +70,16 @@ try {
       await page.waitForFunction(
         () =>
           !['pending', 'running', 'idle'].includes(
-            JSON.parse(document.querySelector('#evidence').textContent).state
-              .status
+            JSON.parse(
+              globalThis.document.querySelector('#evidence').textContent
+            ).state.status
           )
       )
     }
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-graphora-html-node]').length === 2
+      () =>
+        globalThis.document.querySelectorAll('[data-graphora-html-node]')
+          .length === 2
     )
     const initial = await inspect()
     await page
@@ -123,7 +129,7 @@ try {
       .click()
     await page.waitForFunction(() =>
       JSON.parse(
-        document.querySelector('#evidence').textContent
+        globalThis.document.querySelector('#evidence').textContent
       ).measurements.some((n) => n.id === 'a' && n.width >= 330)
     )
     await wait()
@@ -134,8 +140,8 @@ try {
       .click()
     await page.waitForFunction(
       () =>
-        JSON.parse(document.querySelector('#evidence').textContent).state
-          .reason === 'region-too-small'
+        JSON.parse(globalThis.document.querySelector('#evidence').textContent)
+          .state.reason === 'region-too-small'
     )
     const conflict = await inspect()
     assert.equal(conflict.state.status, 'conflict')
