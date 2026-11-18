@@ -7,7 +7,7 @@ const manifest = JSON.parse(
 const journey = manifest.examples.find(
   (example) => example.id === 'vanilla-dependency-flow'
 )!
-const journeyPath = journey.previewPath.slice(2)
+const journeyPath = '/' + journey.previewPath.slice(3)
 const linkName = 'Open the sample investigation journey'
 
 async function keyboardOpen(page: Page, link: Locator) {
@@ -23,6 +23,24 @@ async function keyboardOpen(page: Page, link: Locator) {
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(
     page.viewportSize()!.width
   )
+  const outline = await link.evaluate((node) => {
+    const style = getComputedStyle(node)
+    return { width: parseFloat(style.outlineWidth), style: style.outlineStyle }
+  })
+  expect(outline.width).toBeGreaterThan(0)
+  expect(outline.style).not.toBe('none')
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true)
+  await page.screenshot({
+    path: test
+      .info()
+      .outputPath(
+        `focused-entry-${new URL(page.url()).pathname.replaceAll('/', '_')}-${await link.getAttribute('href').then((href) => href!.replaceAll('/', '_'))}.png`
+      )
+  })
   await page.keyboard.press('Enter')
 }
 
@@ -56,7 +74,7 @@ for (const width of [1440, 390, 320]) {
     await expect(heroLink).toHaveAttribute('href', journey.previewPath)
     await expect(page.locator('.hero-copy')).toContainText('SAMPLE dataset')
     await keyboardOpen(page, heroLink)
-    await expect(page).toHaveURL(new RegExp(`/${journeyPath}$`))
+    await expect(page).toHaveURL((url) => url.pathname === journeyPath)
     await expect(
       page.getByRole('heading', { name: 'Dependency investigation journey' })
     ).toBeVisible()
@@ -78,7 +96,7 @@ for (const width of [1440, 390, 320]) {
       `../${journey.previewPath}`
     )
     await keyboardOpen(page, explorerLink)
-    await expect(page).toHaveURL(new RegExp(`/${journeyPath}$`))
+    await expect(page).toHaveURL((url) => url.pathname === journeyPath)
     await expect(page.locator('#evidence')).toHaveAttribute(
       'data-state',
       /sourceNodeIds/
