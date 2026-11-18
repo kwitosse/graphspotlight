@@ -205,7 +205,9 @@
           </div>
           <p>
             Every example below comes from the same manifest used to build the
-            runnable demos. Search by a task, feature, framework, or title.
+            runnable demos.
+            <a href="#example-search">Search all examples</a> by task, feature,
+            framework, or title.
           </p>
         </div>
 
@@ -228,11 +230,16 @@
             class="example-filters"
             aria-label="Filter examples by platform"
           ></div>
-          <p
-            id="examples-result-count"
-            class="result-count"
-            aria-live="polite"
-          ></p>
+          <div class="catalog-feature">
+            <label for="example-feature">Feature</label>
+            <select id="example-feature">
+              <option value="">All features</option>
+            </select>
+          </div>
+          <button class="example-action" id="example-reset" type="button">
+            Reset filters
+          </button>
+          <p id="examples-result-count" class="result-count" role="status"></p>
         </div>
         <p class="catalog-note">
           Source links open the exact files included with this hosted preview.

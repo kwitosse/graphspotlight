@@ -3,6 +3,7 @@ import { readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
+import { createRequestQueue } from './public-requests.mjs'
 
 // The same checks run against the exact local artifact and the public HTTPS site.
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -13,6 +14,7 @@ if (!base.pathname.endsWith('/')) base.pathname += '/'
 
 const checkedResources = new Set()
 const checkedHtml = new Set()
+const publicRequest = createRequestQueue(4)
 
 function toUrl(relative) {
   return relative instanceof URL ? relative : new URL(relative, base)
@@ -39,11 +41,13 @@ async function read(relative) {
   assertInsideSite(url, String(relative))
 
   if (remote) {
-    const response = await globalThis.fetch(url, {
-      signal: globalThis.AbortSignal.timeout(15000)
+    return publicRequest(async () => {
+      const response = await globalThis.fetch(url, {
+        signal: globalThis.AbortSignal.timeout(15000)
+      })
+      assert.equal(response.status, 200, `HTTP failure: ${url}`)
+      return await response.text()
     })
-    assert.equal(response.status, 200, `HTTP failure: ${url}`)
-    return response.text()
   }
 
   const relativePath = decodeURIComponent(
@@ -73,20 +77,21 @@ async function checkHtml(relative) {
 
   const html = await read(url)
   assert.match(html, /<!doctype html>/i, `Not HTML: ${url.pathname}`)
-  for (const match of html.matchAll(/(?:src|href)=(?:"([^"]+)"|'([^']+)')/g)) {
+  const links = [...html.matchAll(/(?:src|href)=(?:"([^"]+)"|'([^']+)')/g)]
+  const checkLink = async (match) => {
     const target = match[1] ?? match[2]
     if (
       target === '' ||
       target.startsWith('#') ||
       /^(?:data:|mailto:|tel:|javascript:|blob:)/.test(target)
     ) {
-      continue
+      return
     }
 
     const targetUrl = canonicalUrl(
       new URL(target.replaceAll('&amp;', '&'), url)
     )
-    if (targetUrl.origin !== base.origin) continue
+    if (targetUrl.origin !== base.origin) return
     assertInsideSite(targetUrl, target)
 
     if (targetUrl.pathname.endsWith('.html')) {
@@ -95,6 +100,8 @@ async function checkHtml(relative) {
       await checkResource(targetUrl)
     }
   }
+  if (remote) await Promise.all(links.map(checkLink))
+  else for (const link of links) await checkLink(link)
 }
 
 async function listFiles(directory, relative = '') {

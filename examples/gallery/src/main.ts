@@ -32,7 +32,12 @@ type DocsEntry = {
   linkLabel: string
 }
 
-const examples = manifest.examples as ExampleMetadata[]
+const examples: ExampleMetadata[] = manifest.examples
+const previewImages = import.meta.glob<string>('../previews/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url'
+})
 const sectionOrder = ['vanilla', 'react', 'performance']
 const sectionLabels: Record<string, string> = {
   vanilla: 'Vanilla JavaScript',
@@ -86,15 +91,35 @@ const docsEntries: DocsEntry[] = [
 const featuredExamples = [
   {
     id: 'react-explorer',
-    task: 'Investigate a service dependency'
+    task: 'Investigate a service dependency',
+    reason:
+      'Start here to trace impact across services with a ready-made dataset.'
   },
   {
     id: 'vanilla-interaction',
-    task: 'Add direct graph interaction'
+    task: 'Add direct graph interaction',
+    reason: 'Try selection and dragging together before wiring your own input.'
   },
   {
     id: 'vanilla-custom-styles',
-    task: 'Encode meaning with styles'
+    task: 'Encode meaning with styles',
+    reason: 'Compare data-driven rules and theme settings in the same graph.'
+  },
+  {
+    id: 'vanilla-csv-import',
+    task: 'Bring tabular data into a graph',
+    reason: 'See how CSV fields map to nodes and relationship endpoints.'
+  },
+  {
+    id: 'vanilla-structural-layouts',
+    task: 'Choose a layout for connected data',
+    reason: 'Compare tree, radial, and layered views on the same dataset.'
+  },
+  {
+    id: 'vanilla-image-export',
+    task: 'Share an image of a graph',
+    reason:
+      'Try exporting the current view or fitting the full graph before export.'
   }
 ]
 
@@ -107,6 +132,9 @@ const featuredList = document.querySelector('#featured-list')
 const exampleSearch =
   document.querySelector<HTMLInputElement>('#example-search')
 const exampleFilters = document.querySelector('#example-filters')
+const exampleFeature =
+  document.querySelector<HTMLSelectElement>('#example-feature')
+const exampleReset = document.querySelector<HTMLButtonElement>('#example-reset')
 const examplesResultCount = document.querySelector('#examples-result-count')
 
 if (
@@ -118,6 +146,8 @@ if (
   featuredList === null ||
   exampleSearch === null ||
   exampleFilters === null ||
+  exampleFeature === null ||
+  exampleReset === null ||
   examplesResultCount === null
 ) {
   throw new Error('Graphora landing page shell is missing required DOM nodes.')
@@ -131,6 +161,8 @@ setupExampleCatalog(
   examplesList,
   exampleSearch,
   exampleFilters,
+  exampleFeature,
+  exampleReset,
   examplesResultCount
 )
 void mountHeroGraph(heroGraph, runtimeStatus)
@@ -325,7 +357,7 @@ function renderFeaturedExamples(container: Element): void {
     title.textContent = example.title
 
     const description = document.createElement('p')
-    description.textContent = example.description
+    description.textContent = featured.reason
 
     const link = document.createElement('a')
     link.href = example.previewPath
@@ -341,103 +373,163 @@ function setupExampleCatalog(
   container: Element,
   search: HTMLInputElement,
   filters: Element,
+  featureSelect: HTMLSelectElement,
+  reset: HTMLButtonElement,
   resultCount: Element
 ): void {
   const sections = [...new Set(examples.map(({ section }) => section))].sort(
     compareSections
   )
-  let activeSection = 'all'
+  const features = [
+    ...new Set(examples.flatMap(({ features }) => features))
+  ].sort((first, second) =>
+    featureLabel(first).localeCompare(featureLabel(second))
+  )
+  let activeSection = ''
+  let editingSearch = false
 
-  for (const section of ['all', ...sections]) {
+  const emptyState = document.createElement('p')
+  emptyState.className = 'empty-state'
+  emptyState.textContent =
+    'No examples match these filters. Try a shorter search, choose another platform or feature, or reset filters.'
+  container.append(emptyState)
+
+  const groups = sections.map((section) => {
+    const element = document.createElement('section')
+    element.className = 'example-section'
+    const heading = document.createElement('h3')
+    heading.textContent = getSectionLabel(section)
+    const list = document.createElement('div')
+    list.className = 'example-grid'
+    const cards = examples
+      .filter((example) => example.section === section)
+      .map((example) => {
+        const element = createExampleRow(example)
+        list.append(element)
+        const searchableText = [
+          example.title,
+          example.description,
+          example.section,
+          getSectionLabel(example.section),
+          featuredExamples.find(({ id }) => id === example.id)?.task,
+          ...example.features,
+          ...example.features.map(featureLabel)
+        ]
+          .join(' ')
+          .toLowerCase()
+        return { example, element, searchableText }
+      })
+    element.append(heading, list)
+    container.append(element)
+    return { section, element, list, cards }
+  })
+
+  const buttons = ['', ...sections].map((section) => {
     const button = document.createElement('button')
     button.type = 'button'
-    button.dataset.section = section
-    button.textContent =
-      section === 'all' ? 'All examples' : getSectionLabel(section)
-    button.setAttribute('aria-pressed', String(section === activeSection))
+    button.textContent = section ? getSectionLabel(section) : 'All examples'
     button.addEventListener('click', () => {
       activeSection = section
-      for (const filter of filters.querySelectorAll('button')) {
-        filter.setAttribute(
-          'aria-pressed',
-          String(filter.getAttribute('data-section') === activeSection)
-        )
-      }
-      updateCatalog()
+      editingSearch = false
+      commitFilters('push')
     })
     filters.append(button)
+    return { section, button }
+  })
+
+  for (const feature of features) {
+    featureSelect.add(new Option(featureLabel(feature), feature))
+  }
+  featureSelect.addEventListener('change', () => {
+    editingSearch = false
+    commitFilters('push')
+  })
+  reset.addEventListener('click', () => {
+    search.value = ''
+    activeSection = ''
+    featureSelect.value = ''
+    editingSearch = false
+    commitFilters('push')
+  })
+
+  search.addEventListener('input', (event) => {
+    if (event instanceof InputEvent && event.isComposing) return
+    if (commitFilters(editingSearch ? 'replace' : 'push')) {
+      editingSearch = true
+    }
+  })
+  search.addEventListener('blur', () => {
+    editingSearch = false
+  })
+  window.addEventListener('popstate', restoreFilters)
+  restoreFilters()
+
+  function restoreFilters(): void {
+    const params = new URLSearchParams(location.search)
+    search.value = params.get('q')?.trim() ?? ''
+    const section = params.get('section') ?? ''
+    activeSection = sections.includes(section) ? section : ''
+    const feature = params.get('feature') ?? ''
+    featureSelect.value = features.includes(feature) ? feature : ''
+    editingSearch = false
+    commitFilters('replace')
   }
 
-  search.addEventListener('input', updateCatalog)
-  updateCatalog()
+  function commitFilters(mode: 'push' | 'replace'): boolean {
+    const url = new URL(location.href)
+    for (const [key, value] of [
+      ['q', search.value.trim()],
+      ['section', activeSection],
+      ['feature', featureSelect.value]
+    ] as const) {
+      if (value) url.searchParams.set(key, value)
+      else url.searchParams.delete(key)
+    }
+    const changed = url.href !== location.href
+    if (changed) {
+      if (mode === 'push') history.pushState(history.state, '', url)
+      else history.replaceState(history.state, '', url)
+    }
+    updateCatalog()
+    return changed
+  }
 
   function updateCatalog(): void {
-    const query = search.value.trim().toLocaleLowerCase()
-    const filteredExamples = examples.filter((example) => {
-      const matchesSection =
-        activeSection === 'all' || example.section === activeSection
-      const searchableText = [
-        example.title,
-        example.description,
-        example.section,
-        ...example.features
-      ]
-        .join(' ')
-        .toLocaleLowerCase()
+    for (const { section, button } of buttons) {
+      button.setAttribute('aria-pressed', String(section === activeSection))
+    }
 
-      return (
-        matchesSection && (query.length === 0 || searchableText.includes(query))
-      )
-    })
-
-    renderExamples(container, filteredExamples)
-    resultCount.textContent = `${String(filteredExamples.length)} ${filteredExamples.length === 1 ? 'example' : 'examples'}`
+    const query = search.value.trim().toLowerCase()
+    const feature = featureSelect.value
+    let count = 0
+    for (const { section, element, list, cards } of groups) {
+      const visibleCards = cards.filter((card) => {
+        const visible =
+          (!activeSection || activeSection === section) &&
+          (!feature || card.example.features.includes(feature)) &&
+          card.searchableText.includes(query)
+        if (!visible && card.element.contains(document.activeElement)) {
+          search.focus()
+        }
+        if (!visible) card.element.remove()
+        return visible
+      })
+      let next = list.firstElementChild
+      for (const card of visibleCards) {
+        if (card.element === next) next = next.nextElementSibling
+        else list.insertBefore(card.element, next)
+      }
+      element.hidden = visibleCards.length === 0
+      count += visibleCards.length
+    }
+    emptyState.hidden = count > 0
+    const message = `${count} ${count === 1 ? 'example' : 'examples'}`
+    if (resultCount.textContent !== message) resultCount.textContent = message
   }
 }
 
-function renderExamples(
-  container: Element,
-  visibleExamples: ExampleMetadata[]
-): void {
-  container.replaceChildren()
-
-  if (visibleExamples.length === 0) {
-    const emptyState = document.createElement('p')
-    emptyState.className = 'empty-state'
-    emptyState.textContent =
-      'No examples match that search. Try a feature such as layout, selection, styling, or export.'
-    container.append(emptyState)
-    return
-  }
-
-  const examplesBySection = new Map<string, ExampleMetadata[]>()
-
-  for (const example of visibleExamples) {
-    const sectionExamples = examplesBySection.get(example.section) ?? []
-    sectionExamples.push(example)
-    examplesBySection.set(example.section, sectionExamples)
-  }
-
-  const orderedSections = [...examplesBySection.keys()].sort(compareSections)
-
-  for (const section of orderedSections) {
-    const sectionElement = document.createElement('section')
-    sectionElement.className = 'example-section'
-
-    const heading = document.createElement('h3')
-    heading.textContent = getSectionLabel(section)
-    sectionElement.append(heading)
-
-    const list = document.createElement('div')
-    list.className = 'example-grid'
-
-    for (const example of examplesBySection.get(section) ?? []) {
-      list.append(createExampleRow(example))
-    }
-
-    sectionElement.append(list)
-    container.append(sectionElement)
-  }
+function featureLabel(feature: string): string {
+  return feature.replaceAll('-', ' ')
 }
 
 function compareSections(first: string, second: string): number {
@@ -483,7 +575,7 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
 
   for (const feature of example.features) {
     const featureItem = document.createElement('li')
-    featureItem.textContent = feature.replaceAll('-', ' ')
+    featureItem.textContent = featureLabel(feature)
     features.append(featureItem)
   }
 
@@ -501,8 +593,41 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     link.setAttribute('aria-label', `${link.textContent}: ${example.title}`)
   }
 
-  row.append(content, links)
+  content.append(links)
+  row.append(content, createPreview(example))
   return row
+}
+
+function createPreview(example: ExampleMetadata): HTMLElement {
+  const preview = document.createElement('div')
+  preview.className = 'example-preview'
+
+  const fallback = document.createElement('p')
+  fallback.textContent =
+    'Preview unavailable. Open the example to see the graph.'
+  preview.append(fallback)
+
+  const url = previewImages[`../previews/${example.id}.webp`]
+  if (url) {
+    const image = document.createElement('img')
+    image.alt = `Graph preview of ${example.title}`
+    image.width = 640
+    image.height = 360
+    image.loading = 'lazy'
+    image.decoding = 'async'
+    image.addEventListener(
+      'error',
+      () => {
+        image.remove()
+        fallback.hidden = false
+      },
+      { once: true }
+    )
+    fallback.hidden = true
+    preview.append(image)
+    image.src = url
+  }
+  return preview
 }
 
 function createAction(
