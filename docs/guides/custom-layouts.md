@@ -64,6 +64,11 @@ key determine ordering, using stable code-unit comparison instead of locale
 sorting. Each accessor runs once per node. Edges and source domain data stay
 unchanged.
 
+Keep accessors pure and captured configuration stable for a run. If a callback's
+external configuration changes, use the same explicit app-owned abort/restart
+policy as for changed pins; a source-version token cannot detect arbitrary
+mutable closure state.
+
 The factories retain concrete sync/async return types while satisfying
 `GraphLayout`. Their [source and compiler fixture](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/examples/shared)
 contain no Engine, React or private package imports. They are a bounded example,
@@ -181,3 +186,13 @@ See [layout stage ownership](../concepts/layout-artifacts.md),
 [worker execution](./layouts.md). The existing offline artifact consumer compiles
 and runs the same sync/async author module outside the monorepo using installed
 package roots, rather than source aliases or private validator imports.
+
+The [archived installed-consumer report](../evidence/custom-layout-authoring-2026-11-18/consumer-report.json)
+records clean revision `669fdc68`, Node 22.23.5 and pnpm 11.7.0, with 14 fresh
+guarded imports and 31 actual tarballs. The unchanged example module and compiler
+fixture pass strict NodeNext against installed declarations without skipLibCheck.
+Actual sync/async execution verifies numeric/empty IDs, partial patches, measured
+full bounds, retained pins and explicit app cancellation. The async yield has a
+positive control; cancellation leaves source coordinates/version unchanged.
+Default TypeScript DOM declarations are present, so this is a guarded Node runtime
+and installed-types proof, not a DOM-free declaration or browser certification.
