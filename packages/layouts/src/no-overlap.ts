@@ -395,7 +395,8 @@ function scanOverlaps(
 export function separateMeasuredPair(
   first: MutableMeasuredNode,
   second: MutableMeasuredNode,
-  fixed: ReadonlySet<string>
+  fixed: ReadonlySet<string>,
+  axis: 'minimum' | 'alternate' = 'minimum'
 ): boolean {
   if (fixed.has(first.key) && fixed.has(second.key)) return false
   const firstBounds = obstacleBounds(first)
@@ -422,10 +423,12 @@ export function separateMeasuredPair(
         : (first.index + second.index) % 2 === 0
           ? -moveSecondUp
           : moveSecondDown
-  const useHorizontal =
+  const minimumHorizontal =
     Math.abs(horizontal) < Math.abs(vertical) ||
     (Math.abs(horizontal) === Math.abs(vertical) &&
       (first.index + second.index) % 2 === 1)
+  const useHorizontal =
+    axis === 'alternate' ? !minimumHorizontal : minimumHorizontal
   const translation = useHorizontal ? horizontal : vertical
   const numericGap =
     Math.max(

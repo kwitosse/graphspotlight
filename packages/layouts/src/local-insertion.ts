@@ -60,6 +60,8 @@ export interface LocalInsertionReport {
   readonly stage: 0 | 1 | 2
   readonly newCount: number
   readonly authoritativeCount: number
+  readonly releasedCount: number
+  readonly releasedNodeKeys: readonly string[]
   readonly movedOldKeys: readonly string[]
   readonly candidates: number
   readonly repairRounds: number
@@ -105,6 +107,8 @@ const emptyReport = (): LocalInsertionReport =>
     stage: 0,
     newCount: 0,
     authoritativeCount: 0,
+    releasedCount: 0,
+    releasedNodeKeys: Object.freeze([]),
     movedOldKeys: Object.freeze([]),
     candidates: 0,
     repairRounds: 0,
@@ -387,6 +391,8 @@ export class LocalInsertionLayout<
           key: node.key,
           position: node.position ?? { x: 0, y: 0 }
         }))
+      report.releasedCount = release.size
+      report.releasedNodeKeys = Object.freeze([...release])
       // Validate all geometry identity/provenance before numerical work.
       resolveMeasuredNodes(
         snapshot,
@@ -600,10 +606,13 @@ export class LocalInsertionLayout<
               trial = clone(working),
               trialActive = new Set([...active, ...component])
             for (const i of component)
-              trial[i].position = {
-                x: base[i].position.x + offset.x,
-                y: base[i].position.y + offset.y
-              }
+              trial[i].position =
+                attempt === 0
+                  ? { ...base[i].position }
+                  : {
+                      x: base[i].position.x + offset.x,
+                      y: base[i].position.y + offset.y
+                    }
             if (!component.every((i) => fits(trial[i]))) continue
             const fixed = new Set(
               trial
@@ -636,15 +645,43 @@ export class LocalInsertionLayout<
                   )
                 )
                   continue
-                if (!separateMeasuredPair(trial[a], trial[b], fixed)) {
+                const first = trial[a],
+                  second = trial[b],
+                  beforeFirst = { ...first.position },
+                  beforeSecond = { ...second.position }
+                const restore = (node: MutableMeasuredNode, point: Point) => {
+                  node.position.x = point.x
+                  node.position.y = point.y
+                }
+                const restoreFixed = () => {
+                  if (fixed.has(first.key)) restore(first, beforeFirst)
+                  if (fixed.has(second.key)) restore(second, beforeSecond)
+                }
+                if (!separateMeasuredPair(first, second, fixed)) {
                   moved = false
                   break
+                }
+                restoreFixed()
+                if (!fits(first) || !fits(second)) {
+                  restore(first, beforeFirst)
+                  restore(second, beforeSecond)
+                  // One other-axis attempt, paid before moving from the same budget.
+                  await pair()
+                  const alternative = separateMeasuredPair(
+                    first,
+                    second,
+                    fixed,
+                    'alternate'
+                  )
+                  restoreFixed()
+                  if (!alternative || !fits(first) || !fits(second)) {
+                    restore(first, beforeFirst)
+                    restore(second, beforeSecond)
+                    moved = false
+                    break
+                  }
                 }
                 moved = true
-                if (!fits(trial[a]) || !fits(trial[b])) {
-                  moved = false
-                  break
-                }
               }
               report.repairRounds++
               if (!moved) break
