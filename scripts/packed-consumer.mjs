@@ -22,8 +22,21 @@ import {
 export async function withPackedConsumer(
   root,
   use,
-  { extraDependencies = [] } = {}
+  {
+    extraDependencies = [],
+    packageManager = 'pnpm',
+    npmPackedDependencies = [],
+    consumerDependencies
+  } = {}
 ) {
+  if (packageManager !== 'pnpm' && packageManager !== 'npm')
+    throw new TypeError('Consumer packageManager must be npm or pnpm.')
+  if (
+    !Array.isArray(npmPackedDependencies) ||
+    npmPackedDependencies.some((name) => typeof name !== 'string')
+  )
+    throw new TypeError('npmPackedDependencies must contain package names.')
+  const npmPacked = new Set(npmPackedDependencies)
   const work = await mkdtemp(path.join(tmpdir(), 'graphora-artifact-'))
   const run = (command, args, cwd = root) =>
     execFileSync(command, args, {
@@ -84,15 +97,34 @@ export async function withPackedConsumer(
       const identity = `${manifest.name}@${manifest.version}`
       if (seen.has(identity)) return
       seen.add(identity)
+      const externalPackageManager = npmPacked.has(manifest.name)
+        ? 'npm'
+        : 'pnpm'
       run(
-        'pnpm',
-        ['--config.ignore-scripts=true', 'pack', '--pack-destination', packs],
+        externalPackageManager,
+        externalPackageManager === 'pnpm'
+          ? [
+              '--config.ignore-scripts=true',
+              'pack',
+              '--pack-destination',
+              packs
+            ]
+          : [
+              'pack',
+              '--offline',
+              '--ignore-scripts',
+              '--pack-destination',
+              packs,
+              '--cache',
+              path.join(work, 'npm-pack-cache')
+            ],
         source
       )
       externalSources.push({
         name,
         version: manifest.version,
         source,
+        packing: externalPackageManager,
         packageJsonSha256: createHash('sha256')
           .update(await readFile(path.join(source, 'package.json')))
           .digest('hex')
@@ -135,19 +167,67 @@ export async function withPackedConsumer(
       })
     }
     const versionChecks = validateArtifactVersions(packedManifests)
+    if (
+      consumerDependencies !== undefined &&
+      (!Array.isArray(consumerDependencies) ||
+        consumerDependencies.some(
+          (name) =>
+            typeof name !== 'string' || !Object.hasOwn(dependencies, name)
+        ))
+    )
+      throw new TypeError(
+        'Consumer dependencies must name available packed artifacts.'
+      )
+    const directDependencies =
+      consumerDependencies === undefined
+        ? dependencies
+        : Object.fromEntries(
+            consumerDependencies.map((name) => [name, dependencies[name]])
+          )
     await writeFile(
       path.join(consumer, 'package.json'),
       JSON.stringify({
         private: true,
         type: 'module',
-        dependencies
+        dependencies: directDependencies,
+        ...(packageManager === 'npm' && consumerDependencies !== undefined
+          ? { overrides }
+          : {})
       })
     )
-    await writeFile(
-      path.join(consumer, 'pnpm-workspace.yaml'),
-      JSON.stringify({ packages: ['.'], overrides })
-    )
-    run('pnpm', ['install', '--offline', '--ignore-scripts'], consumer)
+    let installArgs
+    if (packageManager === 'pnpm') {
+      await writeFile(
+        path.join(consumer, 'pnpm-workspace.yaml'),
+        JSON.stringify({ packages: ['.'], overrides })
+      )
+      installArgs = ['install', '--offline', '--ignore-scripts']
+    } else {
+      installArgs = [
+        'install',
+        '--offline',
+        '--ignore-scripts',
+        '--no-audit',
+        '--no-fund',
+        '--cache',
+        path.join(work, 'npm-cache')
+      ]
+    }
+    const installation = {
+      packageManager,
+      version: run(packageManager, ['--version']).trim(),
+      args: installArgs
+    }
+    const externalPacking = {
+      npmPackedDependencies: [...npmPacked],
+      versions: {
+        pnpm: run('pnpm', ['--version']).trim(),
+        ...(npmPacked.size === 0
+          ? {}
+          : { npm: run('npm', ['--version']).trim() })
+      }
+    }
+    run(packageManager, installArgs, consumer)
 
     return await use({
       consumer,
@@ -155,7 +235,9 @@ export async function withPackedConsumer(
       packages,
       artifacts,
       externalSources,
-      versionChecks
+      versionChecks,
+      installation,
+      externalPacking
     })
   } finally {
     await rm(work, { recursive: true, force: true })

@@ -62,3 +62,10 @@ and picking, circular, force, grid, and hierarchical layouts, viewport helpers,
 pointer interaction helpers, a React component, image export, basic analytics,
 and focused graph transformations. See [project status](../project-status.html)
 for the evidence and current limits.
+
+## Installed package and Worker checks
+
+Use the [isolated consumer guide](./isolated-consumers.md) for real local tarball
+installation, npm/pnpm, strict package types, SSR/client boundaries and separately
+built root/subpath Worker apps. The reports identify their tested revision;
+package names do not imply a published registry release.

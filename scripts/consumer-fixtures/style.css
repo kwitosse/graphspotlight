@@ -1,0 +1,17 @@
+body {
+  margin: 16px;
+  background: #f8fafc;
+  font: 16px system-ui;
+}
+.graph-surface {
+  height: 360px;
+  min-height: 360px;
+  border-top: 3px solid rgb(15, 23, 42);
+}
+img {
+  width: 24px;
+  height: 24px;
+}
+#root {
+  height: 360px;
+}
