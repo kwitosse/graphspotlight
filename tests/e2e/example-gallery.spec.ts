@@ -192,3 +192,50 @@ test('loads static previews at narrow and wide sizes and recovers a broken image
   await expect(image).toHaveCount(0)
   await expect(card.getByRole('link', { name: /Open example/ })).toBeVisible()
 })
+
+const searchableFeatures = [
+  ...new Set(manifest.examples.flatMap(({ features }) => features))
+].filter((feature) => feature.includes('-'))
+
+for (const feature of searchableFeatures) {
+  test(`searches visible feature label ${feature} and retains its raw ID after reload`, async ({
+    page
+  }) => {
+    await page.goto('/gallery/#examples')
+    const search = page.getByRole('searchbox', { name: 'Search examples' })
+    const featureSelect = page.getByLabel('Feature', { exact: true })
+    const label = await featureSelect
+      .locator('option')
+      .evaluateAll(
+        (options, value) =>
+          options.find(
+            (option) => (option as HTMLOptionElement).value === value
+          )?.textContent,
+        feature
+      )
+    expect(label).toBeTruthy()
+    const expectedIds = manifest.examples
+      .filter((example) => example.features.includes(feature))
+      .map(({ id }) => id)
+      .sort()
+    const visibleIds = () =>
+      page
+        .locator('[data-example-id]')
+        .evaluateAll((elements) =>
+          elements
+            .map((element) => element.getAttribute('data-example-id'))
+            .sort()
+        )
+
+    await search.fill(label!)
+    await expect.poll(visibleIds).toEqual(expect.arrayContaining(expectedIds))
+    await featureSelect.selectOption(feature)
+    await expect.poll(visibleIds).toEqual(expectedIds)
+    await search.fill(feature)
+    await expect.poll(visibleIds).toEqual(expectedIds)
+    await page.reload()
+    await expect(search).toHaveValue(feature)
+    await expect(featureSelect).toHaveValue(feature)
+    await expect.poll(visibleIds).toEqual(expectedIds)
+  })
+}

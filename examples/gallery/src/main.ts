@@ -412,7 +412,8 @@ function setupExampleCatalog(
           example.section,
           getSectionLabel(example.section),
           featuredExamples.find(({ id }) => id === example.id)?.task,
-          ...example.features
+          ...example.features,
+          ...example.features.map(featureLabel)
         ]
           .join(' ')
           .toLowerCase()
