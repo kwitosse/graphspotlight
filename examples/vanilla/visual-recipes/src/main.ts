@@ -1,3 +1,7 @@
+import {
+  createExampleStateLayer,
+  exampleInteractionStyles
+} from '../../../shared/graph-state-recipe.js'
 import { createGraphEngine } from '@graphora/engine'
 import { attachGraphInput } from '@graphora/interactions'
 import {
@@ -8,6 +12,7 @@ import {
 import { scenes, visualFixture, type Scene } from './fixtures.js'
 import {
   createVisualRecipe,
+  kinds,
   profiles,
   type Profile,
   type Service
@@ -18,6 +23,17 @@ const element = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T
 const surface = element('graph')
 const recipe = element<HTMLSelectElement>('recipe')
+const theme = element<HTMLSelectElement>('theme')
+const categoryFilter = element<HTMLSelectElement>('category-filter')
+const reverse = element<HTMLInputElement>('reverse')
+const connections = element('connections')
+const categoryLegend = element('category-legend')
+const sizeLegend = element('size-legend')
+const dark = () => theme.value === 'dark'
+categoryFilter.append(
+  ...kinds.map((kind) => new Option(kind, kind)),
+  new Option('Missing / unknown', 'fallback')
+)
 const scene = element<HTMLSelectElement>('scene')
 const override = element<HTMLInputElement>('override')
 const readService = element<HTMLSelectElement>('read-service')
@@ -30,7 +46,8 @@ const renderer = new CanvasGraphRenderer<Service>()
 const engine = createGraphEngine<Service>({
   graph: visualFixture('small'),
   renderer,
-  theme: { backgroundColor: '#f4f4f1' },
+  theme: { backgroundColor: 'transparent' },
+  interactionStyles: exampleInteractionStyles,
   viewport: createViewport({
     width: surface.clientWidth,
     height: surface.clientHeight,
@@ -38,11 +55,18 @@ const engine = createGraphEngine<Service>({
   })
 })
 engine.mount(surface)
+const outlines = renderer.addLayer(createExampleStateLayer<Service>(dark))
 
 function describe(key: string) {
   const node = engine.store.getNode(key)
   if (!node) return 'Select a service to read its full label and values.'
-  const category = node.data?.kind ?? 'Missing kind'
+  const kind = node.data?.kind
+  const category =
+    kind === undefined
+      ? 'Missing kind'
+      : kinds.some((value) => value === kind)
+        ? kind
+        : `Unknown kind (${kind})`
   const requests = node.data?.requests
   return `${node.label} · ${category} · ${requests === undefined ? 'Missing request rate' : `${requests} requests/s`}`
 }
@@ -60,23 +84,53 @@ function updateRecipe() {
   const currentScene = scene.value as Scene
   const columns = scenes[currentScene].columns
   const labelWidth = Math.floor((surface.clientWidth - 94) / (columns - 1)) - 10
-  const { rules } = createVisualRecipe(profile, {
-    ...(override.checked ? { edge: { strokeWidth: 3 } } : {}),
-    ...(currentScene === 'dense' && profile === 'cards'
-      ? { node: { radius: 19 } }
-      : {}),
-    ...(labelWidth < profiles[profile].label.maxWidth
-      ? {
-          label: {
-            maxWidth: Math.max(
-              26,
-              currentScene === 'dense' ? labelWidth * 3 : labelWidth
-            )
+  const { rules, category, size } = createVisualRecipe(
+    profile,
+    {
+      ...(override.checked ? { edge: { strokeWidth: 3 } } : {}),
+      ...(currentScene === 'dense' && profile === 'cards'
+        ? { node: { radius: 19 } }
+        : {}),
+      ...(labelWidth < profiles[profile].label.maxWidth
+        ? {
+            label: {
+              maxWidth: Math.max(
+                26,
+                currentScene === 'dense' ? labelWidth * 3 : labelWidth
+              )
+            }
           }
-        }
-      : {})
-  })
+        : {})
+    },
+    dark()
+  )
   engine.setStyleRules(rules)
+  categoryLegend.replaceChildren(
+    ...category.legend.map((entry) => {
+      const item = document.createElement('li')
+      const swatch = document.createElement('span')
+      swatch.className = 'legend-swatch'
+      swatch.style.backgroundColor = entry.output
+      swatch.setAttribute('aria-hidden', 'true')
+      item.append(
+        swatch,
+        entry.kind === 'missing'
+          ? 'Missing kind (no value) or unknown kind (outside these four categories)'
+          : entry.input!
+      )
+      return item
+    })
+  )
+  sizeLegend.replaceChildren(
+    ...(size?.legend ?? []).map((entry) => {
+      const item = document.createElement('li')
+      item.textContent =
+        entry.kind === 'missing'
+          ? `Missing rate · ${entry.output} world-unit radius`
+          : `${entry.input} requests/s · ${entry.output} world-unit radius`
+      return item
+    })
+  )
   encoding.textContent = profiles[profile].description
   if (scene.value === 'dense') {
     encoding.textContent +=
@@ -108,16 +162,130 @@ function fit() {
   )
 }
 
+function updateVisibleServices() {
+  const prior = readService.value
+  readService.replaceChildren(
+    ...engine
+      .viewSnapshot()
+      .nodes.map((node) => new Option(node.label, node.key))
+  )
+  if (Array.from(readService.options).some((option) => option.value === prior))
+    readService.value = prior
+  serviceData.textContent = describe(readService.value)
+}
+
+function filterServices() {
+  const category = categoryFilter.value
+  engine.setViewFilters(
+    category === ''
+      ? []
+      : [
+          {
+            id: 'service-kind',
+            kind: 'node-filter',
+            predicate: (node) =>
+              category === 'fallback'
+                ? !kinds.some((kind) => kind === node.data?.kind)
+                : node.data?.kind === category
+          }
+        ]
+  )
+  const interaction = engine.getInteractionState()
+  engine.setInteractionState({
+    ...interaction,
+    highlightedNodeIds: [],
+    highlightedEdgeIds: []
+  })
+  connections.textContent = ''
+  selection.textContent = describe(String(interaction.selectedNodeIds[0] ?? ''))
+  updateVisibleServices()
+}
+
 function updateScene() {
   const graph = visualFixture(scene.value as Scene)
-  engine.loadGraph(graph)
-  readService.replaceChildren(
-    ...graph.nodes.map((node) => new Option(node.label, String(node.id)))
+  engine.loadGraph(
+    reverse.checked
+      ? {
+          nodes: [...graph.nodes].reverse(),
+          edges: [...(graph.edges ?? [])].reverse()
+        }
+      : graph
   )
-  serviceData.textContent = describe(readService.value)
+  connections.textContent = ''
   selection.textContent = describe('')
+  filterServices()
   fit()
 }
+
+theme.addEventListener(
+  'change',
+  () => {
+    document.documentElement.dataset.theme = theme.value
+    updateRecipe()
+  },
+  listener
+)
+categoryFilter.addEventListener('change', filterServices, listener)
+reverse.addEventListener('change', updateScene, listener)
+element('select-service').addEventListener(
+  'click',
+  () => {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: readService.value ? [readService.value] : []
+    })
+    selection.textContent = describe(readService.value)
+  },
+  listener
+)
+element('highlight-service').addEventListener(
+  'click',
+  () => {
+    const key = readService.value
+    if (!key) return
+    const edges = engine
+      .viewSnapshot()
+      .edges.filter((edge) => edge.sourceKey === key || edge.targetKey === key)
+    const nodes = new Set([
+      key,
+      ...edges.flatMap((edge) => [edge.sourceKey, edge.targetKey])
+    ])
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      highlightedNodeIds: [...nodes],
+      highlightedEdgeIds: edges.map((edge) => edge.id)
+    })
+    connections.textContent = edges.length
+      ? edges
+          .map(
+            (edge) =>
+              `${engine.store.getNode(edge.source)?.label} → ${engine.store.getNode(edge.target)?.label}`
+          )
+          .join(' · ')
+      : 'This service has no connections in the current view.'
+  },
+  listener
+)
+element('clear-highlight').addEventListener(
+  'click',
+  () => {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      highlightedNodeIds: [],
+      highlightedEdgeIds: []
+    })
+    connections.textContent = ''
+  },
+  listener
+)
+const updateFocus = (focused: boolean) => {
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    focusedNodeId: focused && readService.value ? readService.value : null
+  })
+}
+readService.addEventListener('focus', () => updateFocus(true), listener)
+readService.addEventListener('blur', () => updateFocus(false), listener)
 
 recipe.addEventListener('change', updateRecipe, listener)
 scene.addEventListener(
@@ -133,6 +301,7 @@ readService.addEventListener(
   'change',
   () => {
     serviceData.textContent = describe(readService.value)
+    updateFocus(document.activeElement === readService)
   },
   listener
 )
@@ -142,6 +311,8 @@ element('reset').addEventListener(
   () => {
     recipe.value = 'network'
     override.checked = false
+    categoryFilter.value = ''
+    filterServices()
     updateRecipe()
   },
   listener
@@ -155,5 +326,6 @@ window.addEventListener('pagehide', (event) => {
   resize.disconnect()
   lifetime.abort()
   detach()
+  outlines.dispose()
   engine.destroy()
 })

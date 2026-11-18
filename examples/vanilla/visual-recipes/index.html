@@ -34,6 +34,24 @@
         <button id="fit">Fit graph</button>
       </div>
       <p id="encoding"></p>
+      <div class="controls">
+        <label
+          >Theme
+          <select id="theme">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select></label
+        >
+        <label
+          >Category filter
+          <select id="category-filter">
+            <option value="">All categories</option>
+          </select></label
+        >
+        <label
+          ><input id="reverse" type="checkbox" /> Reverse source order</label
+        >
+      </div>
       <div id="graph" aria-label="Service graph" tabindex="0"></div>
       <p id="selection" role="status">
         Select a service to read its full label and values.
@@ -45,6 +63,21 @@
           <select id="read-service"></select
         ></label>
         <p id="service-data"></p>
+        <button id="select-service">Select service</button>
+        <button id="highlight-service">Highlight connections</button>
+        <button id="clear-highlight">Clear highlight</button>
+        <p id="connections"></p>
+      </details>
+      <details open>
+        <summary>Legend</summary>
+        <ul id="category-legend"></ul>
+        <ul id="size-legend"></ul>
+        <p>
+          Hover adds a thin outline. Focus adds a dashed outer outline.
+          Selection adds a thick ring. Highlight adds a dotted ring and
+          emphasized connections. Unrelated items are dimmed while a highlight
+          is active.
+        </p>
       </details>
       <p>
         Contours, typography and surface colors decorate the marks. Choose a

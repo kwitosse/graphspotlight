@@ -56,3 +56,21 @@ select {
 #comparison {
   padding-inline-start: 1.4rem;
 }
+
+#graph {
+  background: #f1f6f6;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #f4f4f1;
+  background: #171713;
+}
+
+:root[data-theme='dark'] #graph {
+  background: #11110f;
+}
+
+:root[data-theme='dark'] a {
+  color: #b9b5ff;
+}
