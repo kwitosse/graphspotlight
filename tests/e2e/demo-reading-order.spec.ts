@@ -146,6 +146,43 @@ test('shows the exported PNG and offers that exact file for download', async ({
   ).toHaveAttribute('href', (await image.getAttribute('src'))!)
 })
 
+test('frames the export fixture node bodies after resizing the canvas', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/vanilla/image-export/')
+  await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
+  const canvas = page.locator('#graph canvas')
+  for (const width of [1440, 320, 1440]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await expect
+      .poll(() =>
+        canvas.evaluate((element: HTMLCanvasElement) => {
+          const { width, height } = element
+          const pixels = element
+            .getContext('2d')!
+            .getImageData(0, 0, width, height).data
+          const fills = new Set([
+            0x0f766e, 0x2563eb, 0x7c3aed, 0xdb2777, 0xea580c
+          ])
+          const visible = new Set<number>()
+          for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+              const i = (y * width + x) * 4
+              const color =
+                (pixels[i]! << 16) + (pixels[i + 1]! << 8) + pixels[i + 2]!
+              if (!fills.has(color)) continue
+              if (x < 8 || y < 8 || x >= width - 8 || y >= height - 8) return 0
+              visible.add(color)
+            }
+          }
+          return visible.size
+        })
+      )
+      .toBe(5)
+  }
+})
+
 test('switches between clusters and the original service network', async ({
   page
 }) => {

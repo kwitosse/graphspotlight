@@ -9,6 +9,7 @@ import {
 } from '@graphora/renderer'
 import type { GraphImageExportOptions } from '@graphora/renderer'
 
+import { observeDemoFit } from '../../../shared/demo-fit.js'
 import './style.css'
 import { attachAnnotationsDemo } from './annotations-demo.js'
 import { attachFlowDemo } from './flow-demo.js'
@@ -23,6 +24,7 @@ function requiredElement<T extends Element>(selector: string): T {
 const container = requiredElement<HTMLDivElement>('#graph')
 const exportButton = requiredElement<HTMLButtonElement>('#export-image')
 const status = requiredElement<HTMLOutputElement>('#export-status')
+const nodeRadius = 22
 
 void main()
 
@@ -73,14 +75,24 @@ async function main(): Promise<void> {
     }),
     theme: {
       backgroundColor: '#f7fbff',
-      node: { radius: 22 },
+      node: { radius: nodeRadius },
       edge: { stroke: '#475569', strokeWidth: 2 },
       label: { fontSize: 13 }
     }
   })
 
   engine.mount(container)
-  await engine.runLayout({ fitToView: { padding: 56 } })
+  await engine.runLayout()
+  const stopFit = observeDemoFit(container, engine, () => {
+    const bounds = engine.store.getBounds()
+    if (!bounds) return null
+    return {
+      minX: bounds.minX - nodeRadius,
+      minY: bounds.minY - nodeRadius,
+      maxX: bounds.maxX + nodeRadius,
+      maxY: bounds.maxY + nodeRadius
+    }
+  })
 
   // Managed image resources use the same visual for live and detached painting.
   const swatch = document.createElement('canvas')
@@ -154,6 +166,7 @@ async function main(): Promise<void> {
     () => {
       const errors: unknown[] = []
       for (const cleanup of [
+        stopFit,
         () => detachAnnotations?.(),
         detachFlow,
         detachStyles,
@@ -230,6 +243,7 @@ async function main(): Promise<void> {
   requiredElement<HTMLButtonElement>('#edge-crossings').addEventListener(
     'click',
     () => {
+      stopFit()
       // Explicitly arrange this small demo fixture; the renderer stage itself never moves nodes.
       const positions = [
         ['ingest', -160, -100],
@@ -315,11 +329,12 @@ async function main(): Promise<void> {
       layers: 'none'
     })
   )
-  document.querySelector('#crop-view')!.addEventListener('click', () =>
+  document.querySelector('#crop-view')!.addEventListener('click', () => {
+    stopFit()
     engine.setViewport({
       ...engine.getViewport(),
       zoom: 2,
       center: { x: 0, y: 0 }
     })
-  )
+  })
 }
