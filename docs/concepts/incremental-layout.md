@@ -46,3 +46,7 @@ calling thread. `runLayout()` additionally rejects results if source data, view
 filters or collapsed groups change during computation. Use the engine boundary
 for asynchronous application rather than applying a result to an unchecked newer
 snapshot. Camera state remains unchanged unless fitting is explicitly requested.
+
+For canonical ID ordering and verified hard displacement/world-axis constraints,
+opt into the [stable incremental profile](./stable-incremental-layout.md).
+`stabilityStrength` alone remains a soft force.
