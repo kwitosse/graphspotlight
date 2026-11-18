@@ -50,7 +50,7 @@ if (process.argv[2]) {
 }
 const { createGraphStore } = await import('@graphora/core')
 const { shortestPath } = await import('@graphora/analytics')
-const { createForceLayout, IncrementalLayout } =
+const { createForceLayout, IncrementalLayout, createLocalInsertionLayout } =
   await import('@graphora/layouts')
 const store = createGraphStore({
   nodes: [{ id: 'a', position: { x: 10, y: 20 } }, { id: 'b' }, { id: 'c' }],
@@ -91,6 +91,40 @@ try {
   incremental.dispose()
 }
 assert.equal(JSON.stringify(snapshot), original)
+const insertion = createLocalInsertionLayout({
+  addedNodeKeys: ['b', 'c'],
+  iterations: 1
+})
+try {
+  const result = await insertion.run(snapshot, {
+    geometry: {
+      units: 'world',
+      provenance: {
+        graphVersion: snapshot.version,
+        styleRevision: 0,
+        metricsRevision: 0
+      },
+      nodes: snapshot.nodes.map(({ id, key }) => ({
+        id,
+        key,
+        size: { width: 20, height: 20 },
+        padding: { top: 0, right: 0, bottom: 0, left: 0 }
+      })),
+      labels: []
+    }
+  })
+  assert.equal(insertion.getReport().status, 'inserted')
+  assert.deepEqual(result.positions.map(({ key }) => key).sort(), ['b', 'c'])
+  assert.ok(
+    result.positions.every(
+      ({ position }) =>
+        Number.isFinite(position.x) && Number.isFinite(position.y)
+    )
+  )
+  assert.equal(JSON.stringify(snapshot), original)
+} finally {
+  insertion.dispose()
+}
 const { runCustomLayoutConsumer } = await import('./layout-author-consumer.mjs')
 const customLayoutAuthoring = await runCustomLayoutConsumer()
 const React = await import('react')
@@ -120,6 +154,7 @@ log(
       'analytics-path',
       'seeded-force',
       'fixed-incremental',
+      'measured-local-insertion',
       'immutable-snapshot',
       'installed-custom-layout-authoring',
       'react-server-container'
