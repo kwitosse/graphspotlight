@@ -1,11 +1,13 @@
 import type { Point } from '@graphora/core'
 import {
   ObstacleRouter,
+  freezeLayoutGeometrySnapshot,
   type GraphLayout,
   type LayoutInput,
   type LayoutRunContext,
   type LayoutResult,
   type LayoutLabelPlacement,
+  type LayoutPipelineContext,
   type ObstacleRouterOptions,
   type ObstacleRoutingDiagnostics
 } from '@graphora/layouts'
@@ -70,9 +72,15 @@ export class LocalArtifactRepair<
       }
     }
     check()
-    const geometry = context.geometry
-    if (!geometry)
+    const routesIgnored = context.output?.edgeRoutes === 'ignore'
+    if (routesIgnored && context.output?.labelPlacements === 'ignore')
+      return Object.freeze({
+        positions: Object.freeze([]),
+        bounds: input.bounds
+      })
+    if (!context.geometry)
       throw new Error('Artifact repair requires current measured geometry.')
+    const geometry = freezeLayoutGeometrySnapshot(context.geometry)
     const render = this.snapshot()
     if (
       render.version !== input.version ||
@@ -83,23 +91,23 @@ export class LocalArtifactRepair<
       geometry.provenance.view?.version !== input.view?.version
     )
       throw new Error('Artifact repair input does not match its bound engine.')
+    const inputNodes = new Map(input.nodes.map((node) => [node.key, node]))
+    const inputEdges = new Map(input.edges.map((edge) => [edge.key, edge]))
     if (
-      render.nodes.length !== input.nodes.length ||
-      render.edges.length !== input.edges.length ||
-      render.nodes.some(
-        (node) =>
-          !input.nodes.some((n) => n.key === node.key && n.id === node.id)
-      ) ||
-      render.edges.some(
-        (edge) =>
-          !input.edges.some(
-            (e) =>
-              e.key === edge.key &&
-              e.id === edge.id &&
-              e.sourceKey === edge.sourceKey &&
-              e.targetKey === edge.targetKey
-          )
-      )
+      inputNodes.size !== input.nodes.length ||
+      inputEdges.size !== input.edges.length ||
+      render.nodes.length !== inputNodes.size ||
+      render.edges.length !== inputEdges.size ||
+      render.nodes.some((node) => inputNodes.get(node.key)?.id !== node.id) ||
+      render.edges.some((edge) => {
+        const candidate = inputEdges.get(edge.key)
+        return (
+          !candidate ||
+          candidate.id !== edge.id ||
+          candidate.sourceKey !== edge.sourceKey ||
+          candidate.targetKey !== edge.targetKey
+        )
+      })
     )
       throw new Error(
         'Artifact repair requires the bound engine node and edge identities.'
@@ -128,13 +136,65 @@ export class LocalArtifactRepair<
         }
       }
     })
-    const routeResult = await this.router.run(input, context)
+    const routeResult: LayoutResult = routesIgnored
+      ? { positions: [], bounds: input.bounds }
+      : await this.router.run(input, { ...context, geometry })
     check()
-    const routes =
-      routeResult.edgeRoutes?.mode === 'replace'
-        ? routeResult.edgeRoutes.items
-        : []
-    const routeMap = new Map(routes.map((route) => [route.key, route.points]))
+    // Labels must inspect the same routes that survive this job. Pipeline route
+    // candidates override live accepted routes, including explicit clearing.
+    const stageRoutes = (context as Partial<LayoutPipelineContext>).edgeRoutes
+    const update = routesIgnored ? stageRoutes : routeResult.edgeRoutes
+    const routeMap =
+      update !== undefined
+        ? new Map(
+            update.mode === 'replace'
+              ? update.items.map((route) => [route.key, route.points])
+              : []
+          )
+        : new Map(
+            render.edges
+              .filter((edge) => edge.route !== undefined)
+              .map((edge) => [edge.key, edge.route!])
+          )
+    for (const [key, points] of routeMap) {
+      const edge = inputEdges.get(key)
+      const source = edge && positions.get(edge.sourceKey),
+        target = edge && positions.get(edge.targetKey)
+      if (
+        !edge ||
+        !source ||
+        !target ||
+        points.length < 2 ||
+        points[0].x !== source.x ||
+        points[0].y !== source.y ||
+        points.at(-1)!.x !== target.x ||
+        points.at(-1)!.y !== target.y
+      )
+        throw new Error(
+          'Retained route endpoints do not match the label candidate.'
+        )
+    }
+    if (context.output?.labelPlacements === 'ignore') {
+      this.report = Object.freeze({
+        reusedLabelIds: Object.freeze([]),
+        referenceZoom: 1,
+        routing: this.router.getDiagnostics(),
+        labels: Object.freeze({
+          placements: Object.freeze([]),
+          checks: 0,
+          exhausted: null
+        }),
+        fallbackEdgeKeys: Object.freeze(
+          input.edges
+            .filter((edge) => !routeMap.has(edge.key))
+            .map((edge) => edge.key)
+        ),
+        fallbackLabelIds: Object.freeze(
+          render.labels.map((label) => String(label.id))
+        )
+      })
+      return routeResult
+    }
     const measured = new Map(geometry.labels.map((label) => [label.id, label]))
     const identities = new Map<string, string>()
     const preferred = new Map<string, Point>()
@@ -148,18 +208,18 @@ export class LocalArtifactRepair<
         box.ownerType !== label.ownerType
       )
         throw new Error('Complete current label geometry is required.')
+      const edge =
+        label.ownerType === 'edge' ? inputEdges.get(label.ownerKey)! : undefined
       const position =
         label.ownerType === 'node'
           ? positions.get(label.ownerKey)
-          : input.edges
-              .filter((edge) => edge.key === label.ownerKey)
-              .map((edge) => [
-                edge.id,
-                edge.sourceKey,
-                edge.targetKey,
-                positions.get(edge.sourceKey),
-                positions.get(edge.targetKey)
-              ])
+          : [
+              edge!.id,
+              edge!.sourceKey,
+              edge!.targetKey,
+              positions.get(edge!.sourceKey),
+              positions.get(edge!.targetKey)
+            ]
       const identity = JSON.stringify([
         id,
         label.ownerId,
@@ -198,29 +258,20 @@ export class LocalArtifactRepair<
         route: routeMap.get(edge.key)
       }))
     }
-    const report: LabelPlacementReport =
-      context.output?.labelPlacements === 'ignore'
-        ? Object.freeze({
-            placements: Object.freeze([]),
-            checks: 0,
-            exhausted: null
-          })
-        : placeRenderLabels(
-            world,
-            (label) => {
-              const box = measured.get(String(label.id))!
-              return {
-                width:
-                  box.size.width +
-                  2 * Math.max(box.padding.left, box.padding.right),
-                height:
-                  box.size.height +
-                  2 * Math.max(box.padding.top, box.padding.bottom)
-              }
-            },
-            this.labels,
-            { preferredCenters: preferred, clipToViewport: false }
-          )
+    const report: LabelPlacementReport = placeRenderLabels(
+      world,
+      (label) => {
+        const box = measured.get(String(label.id))!
+        return {
+          width:
+            box.size.width + 2 * Math.max(box.padding.left, box.padding.right),
+          height:
+            box.size.height + 2 * Math.max(box.padding.top, box.padding.bottom)
+        }
+      },
+      this.labels,
+      { preferredCenters: preferred, clipToViewport: false }
+    )
     check()
     const next = new Map<string, { identity: string; center: Point }>()
     const placements: LayoutLabelPlacement[] = []
@@ -232,13 +283,15 @@ export class LocalArtifactRepair<
         identity: identities.get(id)!,
         center: placement.worldCenter
       })
-      placements.push({
-        id,
-        ownerType: owner.ownerType,
-        ownerId: owner.ownerId,
-        ownerKey: owner.ownerKey,
-        center: placement.worldCenter
-      })
+      placements.push(
+        Object.freeze({
+          id,
+          ownerType: owner.ownerType,
+          ownerId: owner.ownerId,
+          ownerKey: owner.ownerKey,
+          center: placement.worldCenter
+        })
+      )
     }
     this.previous = next
     this.report = Object.freeze({
@@ -251,7 +304,7 @@ export class LocalArtifactRepair<
           .map((p) => p.id)
       ),
       referenceZoom: 1,
-      routing: this.router.getDiagnostics(),
+      routing: routesIgnored ? null : this.router.getDiagnostics(),
       labels: report,
       fallbackEdgeKeys: Object.freeze(
         input.edges
@@ -269,14 +322,10 @@ export class LocalArtifactRepair<
       bounds: input.bounds,
       provenance: geometry.provenance,
       edgeRoutes: routeResult.edgeRoutes,
-      ...(context.output?.labelPlacements === 'ignore'
-        ? {}
-        : {
-            labelPlacements: Object.freeze({
-              mode: 'replace' as const,
-              items: Object.freeze(placements)
-            })
-          })
+      labelPlacements: Object.freeze({
+        mode: 'replace' as const,
+        items: Object.freeze(placements)
+      })
     })
   }
 }

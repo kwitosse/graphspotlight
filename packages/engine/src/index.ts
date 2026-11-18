@@ -3956,7 +3956,7 @@ export class GraphEngine<
       ...render,
       nodes,
       edges,
-      interaction: DEFAULT_INTERACTION_RENDER_STATE,
+      interaction: render.interaction,
       labels: createRenderLabels(
         nodes,
         edges,

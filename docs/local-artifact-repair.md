@@ -68,3 +68,23 @@ SDK build, package installation and full CI acceptance are separate coordinator
 checks; no such proof is claimed here.
 
 Focused check on 2026-11-18: `vitest run --root graph-library tests/local-artifact-repair.test.ts tests/layout-artifacts.test.ts tests/obstacle-router.test.ts tests/label-placement.test.ts --maxWorkers=1 --minWorkers=1` passed 4 files / 28 tests in 3.23s. No TypeScript SDK build or browser run was started.
+
+Label-only repair checks the retained accepted routes. Pipeline-provided route
+updates override live accepted routes, including explicit clearing. Retained route
+endpoints must match candidate positions; otherwise the job fails before publication. Priority uses the
+current interaction metadata (selection/focus/drag) while body/text styles remain
+base styles. Priority therefore can win over an old lower-priority center.
+
+Review follow-up corrected three concrete findings: label-only repair now uses
+retained accepted detours (or explicit pipeline routes), identity/owner lookups
+are linear map preparation, and interaction priority metadata is preserved
+separately from neutralized body/text styles. A deterministic Canvas unit checks
+the accepted center through draw calls, label picking, PNG draw calls and SVG
+text coordinates. These mocked Canvas checks are not browser or pixel-raster proof.
+The same repair instance also composes as `routing` and `labels` in the existing
+LayoutPipeline; candidate positions are projected and artifacts are rebased through
+the normal final Engine application. Routing-only skips label measurement work.
+
+Final review-follow-up focused check: the same four test files plus
+`tests/layout-pipeline.test.ts` passed 5 files / 68 tests in 3.91s with one worker.
+The integration file contains 12 tests. `git diff --check` passed.

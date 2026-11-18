@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { createGraphEngine } from '@graphora/engine'
-import { createViewport, type RenderSnapshot } from '@graphora/renderer'
+import { createLayoutPipeline } from '@graphora/layouts'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  resolveRenderLabelLayouts,
+  worldToScreen,
+  type RenderSnapshot
+} from '@graphora/renderer'
 
-function fixture() {
+function fixture(renderer?: CanvasGraphRenderer) {
   let rendered!: RenderSnapshot
   const engine = createGraphEngine({
     graph: {
@@ -25,6 +32,7 @@ function fixture() {
       pick: () => null,
       render(value) {
         rendered = value
+        renderer?.render(value)
       }
     }
   })
@@ -190,6 +198,13 @@ describe('local artifact repair integration', () => {
       output: { labelPlacements: 'ignore' }
     })
     expect(result.labelPlacements).toBeUndefined()
+    const bodiesOnly = { ...engine.getLayoutGeometry()!, labels: [] }
+    const routed = await repair.run(engine.snapshot(), {
+      geometry: bodiesOnly,
+      output: { edgeRoutes: 'required', labelPlacements: 'ignore' }
+    })
+    expect(routed.edgeRoutes?.mode).toBe('replace')
+    expect(routed.labelPlacements).toBeUndefined()
     const foreign = {
       ...engine.snapshot(),
       edges: engine.snapshot().edges.map((e) => ({ ...e, id: 'foreign' }))
@@ -197,6 +212,153 @@ describe('local artifact repair integration', () => {
     await expect(
       repair.run(foreign, { geometry: engine.getLayoutGeometry()! })
     ).rejects.toThrow('identities')
+    engine.destroy()
+  })
+  it('uses the accepted world center in drawing, picking and viewport PNG/SVG', async () => {
+    const paint: Array<{ text: string; x: number; y: number }> = []
+    const metrics = (text: string) => ({
+      width: text.length * 8,
+      actualBoundingBoxAscent: 9,
+      actualBoundingBoxDescent: 3
+    })
+    const container = {
+      style: {},
+      appendChild() {},
+      removeChild() {},
+      ownerDocument: {
+        createElement: () => ({
+          width: 0,
+          height: 0,
+          style: {},
+          parentNode: null,
+          setAttribute() {},
+          toDataURL: () => 'data:image/png;base64,ZmFrZQ==',
+          getContext: () =>
+            new Proxy(
+              {
+                measureText: metrics,
+                fillText: (text: string, x: number, y: number) =>
+                  paint.push({ text, x, y })
+              },
+              {
+                get(target, key) {
+                  return key in target ? Reflect.get(target, key) : () => {}
+                }
+              }
+            )
+        })
+      }
+    }
+    const renderer = new CanvasGraphRenderer({
+      pixelRatio: () => 1,
+      labels: { mode: 'placement', pickable: true, maxPlacementMs: 1000 }
+    })
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.resize({ width: 800, height: 600 })
+    const { engine, measure, run, rendered } = fixture(renderer)
+    measure()
+    const artifacts = await run()
+    const center = artifacts.labelPlacements![0].center
+    engine.render()
+    const point = worldToScreen(engine.getViewport(), center)
+    expect(paint.at(-1)).toEqual({ text: 'A', ...point })
+    expect(renderer.pickLabel(point)?.label.id).toBe('node:a:label')
+    paint.length = 0
+    const png = renderer.exportImage({
+      scope: 'viewport',
+      pixelRatio: 1,
+      padding: 0
+    })
+    expect(png.type).toBe('image/png')
+    expect(paint.at(-1)).toEqual({ text: 'A', ...point })
+    const svg = renderer.exportSvg({ scope: 'viewport', padding: 0 })
+    const layout = resolveRenderLabelLayouts(rendered(), metrics, {
+      mode: 'all'
+    }).labels[0]
+    expect(layout.screenPoint).toEqual(point)
+    expect(svg.svg).toContain(`<text x="${point.x}"`)
+    expect(svg.svg).toContain(
+      `<tspan x="${point.x}" y="${point.y + layout.textLayout.lines[0].baseline}">A</tspan>`
+    )
+    expect(engine.getLayoutArtifacts()).toEqual(artifacts)
+    engine.destroy()
+    renderer.destroy()
+  })
+  it('checks label-only repair against retained accepted detours', async () => {
+    const { engine, repair, measure, run } = fixture()
+    measure()
+    const first = await run()
+    expect(first.labelPlacements![0].center.y).toBeGreaterThan(0)
+    const detour = first.edgeRoutes!.map((route) =>
+      route.key === 'ab'
+        ? {
+            ...route,
+            points: [
+              { x: 0, y: 0 },
+              { x: 0, y: 100 },
+              { x: 300, y: 100 },
+              { x: 300, y: 0 }
+            ]
+          }
+        : route
+    )
+    engine.applyLayoutResult({
+      positions: [],
+      bounds: engine.snapshot().bounds,
+      provenance: engine.getLayoutGeometry()!.provenance,
+      edgeRoutes: { mode: 'replace', items: detour }
+    })
+    const retained = engine.getLayoutArtifacts().edgeRoutes
+    await engine.startLayout(repair, {
+      output: { edgeRoutes: 'ignore', labelPlacements: 'required' }
+    }).finished
+    expect(engine.getLayoutArtifacts().edgeRoutes).toEqual(retained)
+    expect(
+      engine.getLayoutArtifacts().labelPlacements![0].center.y
+    ).toBeLessThan(0)
+    expect(repair.getDiagnostics()?.reusedLabelIds).toEqual([])
+    expect(repair.getDiagnostics()?.routing).toBeNull()
+    engine.destroy()
+  })
+
+  it('preserves semantic selection priority while measuring base styles', async () => {
+    const { engine, repair, measure, run } = fixture()
+    measure()
+    const before = engine.getLayoutGeometry()!
+    await run()
+    engine.setInteractionState({ selectedNodeIds: ['a'] })
+    measure()
+    expect(engine.getLayoutGeometry()!.nodes).toEqual(before.nodes)
+    expect(engine.getLayoutGeometry()!.labels).toEqual(before.labels)
+    await run()
+    expect(repair.getDiagnostics()?.labels.placements[0].priority).toBe(4)
+    expect(repair.getDiagnostics()?.reusedLabelIds).toContain('node:a:label')
+    engine.destroy()
+  })
+  it('shares routing and labeling stages in the existing layout pipeline', async () => {
+    const { engine, repair, measure } = fixture()
+    measure()
+    const pipeline = createLayoutPipeline({
+      positions: {
+        layout: {
+          name: 'local-candidate',
+          run: () => ({
+            positions: [{ id: 'a', key: 'a', position: { x: -100, y: 0 } }],
+            bounds: null
+          })
+        }
+      },
+      routing: repair,
+      labels: repair
+    })
+    await engine.startLayout(pipeline, {
+      output: { edgeRoutes: 'required', labelPlacements: 'required' }
+    }).finished
+    const artifacts = engine.getLayoutArtifacts()
+    expect(engine.snapshot().nodes[0].position).toEqual({ x: -100, y: 0 })
+    expect(artifacts.edgeRoutes![0].points[0]).toEqual({ x: -100, y: 0 })
+    expect(artifacts.labelPlacements![0].center.x).toBe(-100)
+    expect(artifacts.provenance?.graphVersion).toBe(engine.snapshot().version)
     engine.destroy()
   })
 })
