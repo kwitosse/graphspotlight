@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora · Layout lab</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Layout lab</h1>
+      <p>
+        Load a neighbor batch and compare three arrangements before committing
+        positions.
+      </p>
+      <div class="actions">
+        <button id="load">Load neighbors</button>
+        <button id="reset">Reset fixture</button>
+        <button id="fit">Fit graph</button>
+      </div>
+      <fieldset id="settings">
+        <legend>Layout settings</legend>
+        <label
+          >Neighborhood anchor
+          <select id="anchor"></select
+        ></label>
+        <label><input type="checkbox" id="pin" /> Hold anchor in place</label>
+        <label
+          >Local region
+          <select id="region">
+            <option value="0">Unbounded</option>
+            <option value="180">360 × 360 around anchor</option>
+            <option value="24">48 × 48 around anchor</option>
+          </select>
+        </label>
+        <label
+          >Link distance
+          <select id="spacing">
+            <option value="105">105 world units</option>
+            <option value="145" selected>145 world units</option>
+            <option value="185">185 world units</option>
+          </select>
+        </label>
+        <label
+          >Direction for existing nodes
+          <select id="axes">
+            <option value="xy">Any direction</option>
+            <option value="x">Horizontal only</option>
+            <option value="y">Vertical only</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="grow" /> Enlarge Cache card</label>
+      </fieldset>
+      <div class="actions">
+        <label
+          >Preview mode
+          <select id="mode">
+            <option value="all">Full relayout</option>
+            <option value="new">New nodes only</option>
+            <option value="local">Local neighborhood</option>
+          </select>
+        </label>
+        <button id="preview">Compare and preview</button>
+        <button id="apply" disabled>Apply</button>
+        <button id="discard" disabled>Discard</button>
+      </div>
+      <p id="status" role="status">
+        Load neighbors or preview the initial graph.
+      </p>
+      <div id="graph" aria-label="Layout comparison graph" tabindex="0"></div>
+      <ul id="comparison" aria-label="Layout comparison"></ul>
+      <details>
+        <summary>Comparison settings and limits</summary>
+        <p>
+          Every comparison uses the same source, starting positions, measured
+          card bodies, link distance, 64 iterations and the solver’s fixed
+          internal seed (1). Full relayout releases every unheld node. New nodes
+          only holds all existing positions. Local neighborhood releases
+          existing one-hop neighbors of the anchor and bounds the movable bodies
+          if a region is selected.
+        </p>
+        <p>
+          Direction applies to positioned nodes. New nodes need two coordinates.
+          Overlap checks include card padding. Edge routing and label collisions
+          are outside this comparison. A bounded solve can report an unresolved
+          constraint even when another arrangement exists.
+        </p>
+      </details>
+      <p>
+        <a href="/docs/concepts/layout-updates.html"
+          >Layout updates and placement limits</a
+        >
+      </p>
+    </main>
+  </body>
+</html>
