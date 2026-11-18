@@ -31,13 +31,11 @@ function readonlyPoint(point: Point): Point {
 function readonlyEdgeKeyMap(
   map: Map<string, InternalGraphId[]>
 ): ReadonlyMap<string, readonly InternalGraphId[]> {
-  const readonlyMap = new Map<string, readonly InternalGraphId[]>()
-
-  for (const [key, value] of map) {
-    readonlyMap.set(key, Object.freeze([...value]))
+  for (const edgeKeys of map.values()) {
+    Object.freeze(edgeKeys)
   }
 
-  return readonlyMap
+  return map
 }
 
 function addToIndex(
@@ -55,7 +53,7 @@ function addToIndex(
   map.set(key, [edgeKey])
 }
 
-function calculateBounds(
+export function calculateBounds(
   nodes: readonly GraphNode<unknown>[]
 ): GraphBounds | null {
   let minX = Infinity

@@ -86,6 +86,29 @@ describe('runtime collections', () => {
     expect(edges.toArray()[0]?.data).toBe(9)
   })
 
+  it('resolves sparse membership in current store order after records move', () => {
+    const store = createGraphStore({
+      nodes: Array.from({ length: 40 }, (_, id) => ({ id })),
+      edges: Array.from({ length: 39 }, (_, id) => ({
+        id,
+        source: id,
+        target: id + 1
+      }))
+    })
+    const nodes = store.nodes(['8', 2])
+    const edges = store.edges(['8', 2])
+    expect(nodes.neighbors().ids()).toEqual([1, 3, 7, 9])
+    expect(nodes.incidentEdges().ids()).toEqual([1, 2, 7, 8])
+
+    store.removeNode(2)
+    store.addNode({ id: '2' })
+    store.addEdge({ id: '2', source: '2', target: 3 })
+    expect(nodes.ids()).toEqual([8, '2'])
+    expect(edges.ids()).toEqual([8, '2'])
+    expect(nodes.neighbors().ids()).toEqual([3, 7, 9])
+    expect(nodes.incidentEdges().ids()).toEqual([7, 8, '2'])
+  })
+
   it('keeps captured membership across clear and graph replacement', () => {
     const store = graph()
     const nodes = store.nodes()

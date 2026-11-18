@@ -411,6 +411,35 @@ describe('graph mutations', () => {
     })
   })
 
+  it('keeps existing snapshots and resolves indexed edges after record-only updates', () => {
+    const store = createGraphStore({
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      edges: [
+        { id: 'ab', source: 'a', target: 'b', data: 1 },
+        { id: 'bc', source: 'b', target: 'c', data: 2 }
+      ]
+    })
+
+    const before = store.snapshot()
+    store.updateNodePositions([
+      { id: 'a', position: { x: -2, y: 3 } },
+      { id: 'b', position: { x: 4, y: 6 } }
+    ])
+    store.updateEdgeData('ab', 7)
+    expect(before.nodes[0].position).toBeNull()
+    expect(before.bounds).toBeNull()
+    expect(before.edges[0].data).toBe(1)
+    expect(store.getNeighbors('a')).toEqual([store.getNode('b')])
+    expect(store.getOutgoingEdges('a')).toEqual([store.getEdge('ab')])
+    expect(store.getIncomingEdges('b')[0].data).toBe(7)
+    expect(store.getEdgesBetween('a', 'b')[0].data).toBe(7)
+
+    store.applyBatch([{ type: 'remove-node', id: 'a' }])
+    expect(store.getIncidentEdges('b').map(({ id }) => id)).toEqual(['bc'])
+    expect(store.getEdge('ab')).toBeUndefined()
+    expect(store.getBounds()).toMatchObject({ minX: 4, minY: 6 })
+  })
+
   it('rolls back all bulk positions when the final update is invalid', () => {
     const store = createGraphStore({
       nodes: [

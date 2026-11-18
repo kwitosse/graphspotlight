@@ -311,7 +311,13 @@ function unitDirection(
   from: ScreenPoint,
   tip: ScreenPoint
 ): ScreenPoint | null {
-  if (![from.x, from.y, tip.x, tip.y].every(Number.isFinite)) return null
+  if (
+    !Number.isFinite(from.x) ||
+    !Number.isFinite(from.y) ||
+    !Number.isFinite(tip.x) ||
+    !Number.isFinite(tip.y)
+  )
+    return null
   let dx = tip.x - from.x,
     dy = tip.y - from.y
   let scale = Math.max(Math.abs(dx), Math.abs(dy))
@@ -344,23 +350,34 @@ function markerBounds(
       minY: marker.center.y - marker.radius,
       maxY: marker.center.y + marker.radius
     }
-  else {
-    const points =
-      'points' in marker ? marker.points : [marker.source, marker.target]
-    const pad = 'strokeWidth' in marker ? marker.strokeWidth / 2 : 0
+  else if ('points' in marker) {
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const point of marker.points) {
+      minX = Math.min(minX, point.x)
+      minY = Math.min(minY, point.y)
+      maxX = Math.max(maxX, point.x)
+      maxY = Math.max(maxY, point.y)
+    }
+    bounds = { minX, minY, maxX, maxY }
+  } else {
+    const pad = marker.strokeWidth / 2
     bounds = {
-      minX: Math.min(...points.map((point) => point.x)) - pad,
-      maxX: Math.max(...points.map((point) => point.x)) + pad,
-      minY: Math.min(...points.map((point) => point.y)) - pad,
-      maxY: Math.max(...points.map((point) => point.y)) + pad
+      minX: Math.min(marker.source.x, marker.target.x) - pad,
+      maxX: Math.max(marker.source.x, marker.target.x) + pad,
+      minY: Math.min(marker.source.y, marker.target.y) - pad,
+      maxY: Math.max(marker.source.y, marker.target.y) + pad
     }
   }
   if (
-    ![
-      ...Object.values(bounds),
-      bounds.maxX - bounds.minX,
-      bounds.maxY - bounds.minY
-    ].every(Number.isFinite)
+    !Number.isFinite(bounds.minX) ||
+    !Number.isFinite(bounds.minY) ||
+    !Number.isFinite(bounds.maxX) ||
+    !Number.isFinite(bounds.maxY) ||
+    !Number.isFinite(bounds.maxX - bounds.minX) ||
+    !Number.isFinite(bounds.maxY - bounds.minY)
   )
     throw new RangeError('Edge marker geometry cannot be represented finitely.')
   return bounds
