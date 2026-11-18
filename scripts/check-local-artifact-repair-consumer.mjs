@@ -276,6 +276,24 @@ try {
     const box = result.measureBox,
       point = result.labelPoint
     const count = (canvas) => {
+      const route = result.routePoint
+      const routeData = canvas
+        .getContext('2d')
+        .getImageData(
+          Math.round(route.x) - 3,
+          Math.round(route.y) - 3,
+          7,
+          7
+        ).data
+      let routePixels = 0
+      for (let i = 0; i < routeData.length; i += 4)
+        if (
+          (routeData[i] < 230 ||
+            routeData[i + 1] < 230 ||
+            routeData[i + 2] < 230) &&
+          routeData[i + 3] > 0
+        )
+          routePixels++
       const data = canvas
         .getContext('2d')
         .getImageData(
@@ -293,7 +311,7 @@ try {
           data[i + 3] > 0
         )
           dark++
-      return dark
+      return { label: dark, route: routePixels }
     }
     const raster = async (url) => {
       const image = new Image()
@@ -321,23 +339,30 @@ try {
       ...result,
       pixels,
       svgTextX: Number(text.getAttribute('x')),
+      svgTextY: Number(text.querySelector('tspan').getAttribute('y')),
       paint: window.__LAY13_PAINT__.filter((p) => p.text === 'LAY13')
     }
   })
   assert.equal(browserResult.svgTextX, browserResult.labelPoint.x)
-  assert.ok(
-    browserResult.paint.some(
-      (p) =>
-        p.x === browserResult.labelPoint.x && p.y === browserResult.labelPoint.y
-    ),
-    'Live/PNG paint consumes world center'
+  assert.equal(
+    browserResult.svgTextY,
+    browserResult.labelPoint.y + browserResult.baseline
   )
-  assert.ok(
-    browserResult.pixels.live > 0 &&
-      browserResult.pixels.png > 0 &&
-      browserResult.pixels.svg > 0,
-    JSON.stringify(browserResult.pixels)
+  assert.equal(
+    browserResult.provenance.graphVersion,
+    browserResult.sourceVersion
   )
+  assert.deepEqual(
+    browserResult.paint.at(-1),
+    { text: 'LAY13', ...browserResult.labelPoint },
+    'Final PNG paint consumes the same accepted world center'
+  )
+  for (const sample of Object.values(browserResult.pixels)) {
+    assert.ok(
+      sample.label > 0 && sample.route > 0,
+      JSON.stringify(browserResult.pixels)
+    )
+  }
   assert.deepEqual(pageErrors, [])
   await page.screenshot({ path: path.join(output, 'browser.png') })
   await writeFile(
@@ -353,6 +378,7 @@ try {
     resolutions,
     runtime,
     browserVersion: browser.version(),
+    browserRetries: 0,
     browserPixels: browserResult.pixels,
     pageErrors,
     consumer

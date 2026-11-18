@@ -182,7 +182,11 @@ export async function runLocalArtifactRepairProbe(container?: HTMLElement) {
     x: (segment[0].x + segment[1].x) / 2,
     y: (segment[0].y + segment[1].y) / 2
   })
-  check(renderer.pick(routePoint)?.type === 'edge', 'Accepted route pick')
+  const routePick = renderer.pick(routePoint)
+  check(
+    routePick?.type === 'edge' && routePick.edgeId === 'ab',
+    'Accepted ab route pick'
+  )
   const png = renderer.exportImage({
     scope: 'viewport',
     pixelRatio: 1,
@@ -195,12 +199,18 @@ export async function runLocalArtifactRepairProbe(container?: HTMLElement) {
     'Exports preserve accepted artifacts'
   )
   const measureBox = labelSize(lastLabel!)
+  const baseline = layoutLabelText(lastLabel!.text, lastLabel!.style, (text) =>
+    canvasContext!.measureText(text)
+  ).lines[0].baseline
   return {
     ...report,
     routePoint,
     png,
     svg,
     measureBox,
+    baseline,
+    acceptedRoute: ab,
+    routePick: { type: routePick.type, edgeId: routePick.edgeId },
     canvasDataUrl: container.querySelector('canvas')!.toDataURL('image/png')
   }
 }
