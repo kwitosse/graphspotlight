@@ -695,4 +695,161 @@ describe('atomic opt-in layout pipeline', () => {
     expect(engine.snapshot().nodes[1].position).toEqual({ x: 250, y: 30 })
     engine.destroy()
   })
+  it('captures direct caller view and topology before await, and isolates later stages from earlier stage maps', async () => {
+    const engine = host(),
+      base = engine.snapshot()
+    const view = { id: 'direct-view', version: 2 }
+    const outgoing = new Map([['a', ['ab']]])
+    const input = {
+      ...base,
+      view,
+      adjacency: {
+        outgoing,
+        incoming: new Map([['b', ['ab']]]),
+        incident: new Map([
+          ['a', ['ab']],
+          ['b', ['ab']]
+        ])
+      }
+    }
+    const geometry = {
+      ...engine.getLayoutGeometry()!,
+      provenance: {
+        ...engine.getLayoutGeometry()!.provenance,
+        view: { ...view }
+      }
+    }
+    let release!: () => void, entered!: () => void
+    const ready = new Promise<void>((r) => {
+        entered = r
+      }),
+      wait = new Promise<void>((r) => {
+        release = r
+      })
+    let captured: LayoutInput | undefined
+    const layout: GraphLayout = {
+      name: 'paused-positioner',
+      async run(s) {
+        captured = s
+        entered()
+        await wait
+        return { positions: [], bounds: s.bounds }
+      }
+    }
+    const observed: Array<{
+      version: number | undefined
+      outgoing: readonly string[] | undefined
+    }> = []
+    const routing: GraphLayout = {
+      ...router,
+      run(s, c) {
+        expect('adjacency' in s).toBe(true)
+        if (!('adjacency' in s)) throw new Error('adjacency missing')
+        observed.push({
+          version: s.view?.version,
+          outgoing: s.adjacency.outgoing.get('a')
+        })
+        // A consumer casting away ReadonlyMap cannot alter the next stage.
+        ;(s.adjacency.outgoing as Map<string, readonly string[]>).set('a', [])
+        return router.run(s, c)
+      }
+    }
+    const labels: GraphLayout = {
+      ...labeler,
+      run(s, c) {
+        if (!('adjacency' in s)) throw new Error('adjacency missing')
+        observed.push({
+          version: s.view?.version,
+          outgoing: s.adjacency.outgoing.get('a')
+        })
+        return labeler.run(s, c)
+      }
+    }
+    const result = createLayoutPipeline(
+      options({ positions: { layout }, routing, labels })
+    ).run(input, { geometry })
+    await ready
+    view.version = 99
+    outgoing.get('a')!.pop()
+    outgoing.clear()
+    expect(Object.isFrozen(captured!.view)).toBe(true)
+    expect('adjacency' in captured!).toBe(true)
+    if ('adjacency' in captured!) {
+      expect(Object.isFrozen(captured.adjacency.outgoing.get('a'))).toBe(true)
+      ;(captured.adjacency.outgoing as Map<string, readonly string[]>).set(
+        'a',
+        []
+      )
+      // The copied public Core convention remains structured-cloneable.
+      expect(structuredClone(captured.adjacency).outgoing.get('a')).toEqual([])
+    }
+    release()
+    const final = await result
+    expect(observed).toEqual([
+      { version: 2, outgoing: ['ab'] },
+      { version: 2, outgoing: ['ab'] }
+    ])
+    expect(final.provenance!.view!.version).toBe(2)
+    engine.destroy()
+  })
+  it('recomputes complete measured body and asymmetric padding bounds after a partial patch', async () => {
+    const engine = host(),
+      geometry = engine.getLayoutGeometry()!
+    const measured = {
+      ...geometry,
+      nodes: geometry.nodes.map((n) => ({
+        ...n,
+        size: { width: 30, height: 20 },
+        padding: { left: 11, right: 5, top: 7, bottom: 3 }
+      }))
+    }
+    const result = await createLayoutPipeline({
+      positions: { layout: positioner }
+    }).run(engine.snapshot(), { geometry: measured })
+    expect(result.bounds).toEqual({
+      minX: -26,
+      minY: -17,
+      maxX: 420,
+      maxY: 43,
+      width: 446,
+      height: 60
+    })
+    engine.setLayoutGeometry(measured)
+    const applied = await engine.startLayout(
+      createLayoutPipeline({ positions: { layout: positioner } }),
+      { fitToView: true }
+    ).finished
+    expect(applied!.bounds).toEqual(result.bounds)
+    engine.destroy()
+  })
+  it('preserves signed-zero hard pins exactly and isolates mutable direct input points', async () => {
+    const engine = host(),
+      input = {
+        ...engine.snapshot(),
+        nodes: engine
+          .snapshot()
+          .nodes.map((n) => ({
+            ...n,
+            position: { ...n.position!, x: n.key === 'a' ? -0 : n.position!.x }
+          }))
+      }
+    const layout: GraphLayout = {
+      name: 'signed-zero-change',
+      run(s) {
+        expect(Object.isFrozen(s.nodes[0].position)).toBe(true)
+        return {
+          positions: [{ id: 'a', key: 'a', position: { x: 0, y: 0 } }],
+          bounds: null
+        }
+      }
+    }
+    await expect(
+      createLayoutPipeline({
+        positions: { layout, supportsConstraints: ['fixed'] },
+        constraints: { fixedNodeKeys: ['a'] }
+      }).run(input)
+    ).rejects.toThrow('Fixed/controlled node moved')
+    expect(Object.is(input.nodes[0].position.x, -0)).toBe(true)
+    engine.destroy()
+  })
 })

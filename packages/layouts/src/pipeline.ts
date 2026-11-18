@@ -1,4 +1,4 @@
-import type { GraphBounds } from '@graphora/core'
+import type { GraphBounds, LayoutAdjacency } from '@graphora/core'
 import {
   applyComponentPacking,
   type ComponentPackingOptions
@@ -13,12 +13,18 @@ import type {
   LayoutArtifactUpdate,
   LayoutEdgeRoute,
   LayoutInput,
+  LayoutGeometrySnapshot,
   LayoutLabelPlacement,
   LayoutNodePosition,
   LayoutResult,
   LayoutRunContext
 } from './types.js'
-import { boundsFromPoints, freezeLayoutResult, validatePoint } from './utils.js'
+import {
+  boundsFromPoints,
+  boundsFromGeometryBoxes,
+  freezeLayoutResult,
+  validatePoint
+} from './utils.js'
 
 export type PipelineConstraintKind = 'fixed' | 'movable' | 'regions' | 'ranks'
 export interface LayoutPipelineConstraints {
@@ -163,7 +169,8 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
         input.nodes
           .filter((n) => n.position !== null)
           .map((n) => ({ id: n.id, key: n.key, position: n.position! })),
-        false
+        false,
+        geometry
       )
       let routes: LayoutArtifactUpdate<LayoutEdgeRoute> | undefined
       let labels: LayoutArtifactUpdate<LayoutLabelPlacement> | undefined
@@ -188,7 +195,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
           throw new Error('Position stages cannot emit artifacts.')
         const positions = resolvePositions(candidate, result.positions)
         verifyConstraints(input, positions, constraints, fixed)
-        candidate = snapshotWithPositions(input, positions, true)
+        candidate = snapshotWithPositions(input, positions, true, geometry)
         revision++
         routes = undefined
         labels = undefined
@@ -235,7 +242,12 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
         stage = 'routing'
         check()
         const result = await options.routing.run(
-          candidate,
+          snapshotWithPositions(
+            input,
+            positionsResult(candidate).positions,
+            true,
+            geometry
+          ),
           stageContext({ edgeRoutes: 'required', labelPlacements: 'ignore' })
         )
         check()
@@ -252,7 +264,12 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
         stage = 'labels'
         check()
         const result = await options.labels.run(
-          candidate,
+          snapshotWithPositions(
+            input,
+            positionsResult(candidate).positions,
+            true,
+            geometry
+          ),
           stageContext({ edgeRoutes: 'ignore', labelPlacements: 'required' })
         )
         check()
@@ -417,19 +434,41 @@ function resolvePositions<N, E>(
 function snapshotWithPositions<N, E>(
   input: LayoutInput<N, E>,
   positions: readonly LayoutNodePosition[],
-  complete: boolean
+  complete: boolean,
+  geometry?: LayoutGeometrySnapshot
 ): LayoutInput<N, E> {
   const map = new Map(positions.map((p) => [p.key, p.position]))
-  const bounds = boundsFromPoints(positions.map((p) => p.position))
+  const measured = new Map(geometry?.nodes.map((n) => [n.key, n]))
+  const bounds = geometry
+    ? boundsFromGeometryBoxes(
+        positions.map((p) => ({
+          position: p.position,
+          size: measured.get(p.key)?.size ?? { width: 0, height: 0 },
+          padding: measured.get(p.key)?.padding ?? {
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0
+          }
+        }))
+      )
+    : boundsFromPoints(positions.map((p) => p.position))
   if (bounds && !Number.isFinite(bounds.width + bounds.height))
     throw new Error('Candidate bounds overflow.')
   return Object.freeze({
     ...input,
-    edges: Object.freeze(input.edges.map((e) => Object.freeze({ ...e }))),
+    ...(input.view && { view: Object.freeze({ ...input.view }) }),
+    ...('adjacency' in input && { adjacency: copyAdjacency(input.adjacency) }),
+    edges: Object.freeze(
+      input.edges.map((e) =>
+        Object.freeze({ ...e, attributes: Object.freeze({ ...e.attributes }) })
+      )
+    ),
     nodes: Object.freeze(
       input.nodes.map((n) =>
         Object.freeze({
           ...n,
+          attributes: Object.freeze({ ...n.attributes }),
           position: map.has(n.key)
             ? Object.freeze({ ...map.get(n.key)! })
             : null,
@@ -608,4 +647,19 @@ function validateGeometryOwners<N, E>(
     if (!owner || owner.id !== l.ownerId)
       throw new Error('Geometry references unknown label owner.')
   }
+}
+
+/** Same cloneable ReadonlyMap convention as public Core snapshots. */
+function copyAdjacency(adjacency: LayoutAdjacency): LayoutAdjacency {
+  const copy = (map: ReadonlyMap<string, readonly string[]>) =>
+    Object.freeze(
+      new Map(
+        [...map].map(([key, values]) => [key, Object.freeze([...values])])
+      )
+    )
+  return Object.freeze({
+    outgoing: copy(adjacency.outgoing),
+    incoming: copy(adjacency.incoming),
+    incident: copy(adjacency.incident)
+  })
 }

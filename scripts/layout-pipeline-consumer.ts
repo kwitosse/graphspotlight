@@ -41,7 +41,8 @@ const labels: GraphLayout = {
   name: 'consumer-labels',
   capabilities: { labelPlacements: true },
   run(snapshot, context?: LayoutPipelineContext) {
-    const routes = context?.edgeRoutes
+    assert(context, 'pipeline stage context required')
+    const routes = context.edgeRoutes
     assert(routes?.mode === 'replace', 'labels require candidate routes')
     assert(
       context.candidateRevision === 4,

@@ -48,7 +48,9 @@ It returns a frozen result; it never applies anything itself.
 
 Position results may be partial: omitted nodes retain their candidate positions.
 Every active node must have a position before repair/routing/labels start. The
-pipeline recomputes bounds rather than trusting a partial patch's bounds.
+pipeline recomputes complete active node bounds, including measured bodies and
+per-side padding where geometry is available, rather than trusting a partial
+patch's bounds. Legacy runs without geometry use node-center bounds.
 Repair must finish with `separated`; packing must finish with `packed`.
 Residual conflicts and exhausted work budgets fail the entire job.
 
