@@ -23,7 +23,8 @@
       "@graphora/layouts": ["../../packages/layouts/dist/index.d.ts"],
       "@graphora/adapter-csv": ["../../packages/adapter-csv/dist/index.d.ts"]
     },
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "noEmit": true
   },
   "include": [
     "shared/**/*.ts",
