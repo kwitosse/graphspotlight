@@ -1,0 +1,22 @@
+{
+  "nodes": [
+    {
+      "id": 0,
+      "label": "Owned Berlin",
+      "data": { "location": { "longitude": 13.405, "latitude": 52.52 } }
+    },
+    {
+      "id": "",
+      "label": "Owned Paris",
+      "data": { "location": { "longitude": 2.3522, "latitude": 48.8566 } }
+    }
+  ],
+  "edges": [
+    {
+      "id": "owned-link",
+      "source": 0,
+      "target": "",
+      "label": "Owned dependency"
+    }
+  ]
+}

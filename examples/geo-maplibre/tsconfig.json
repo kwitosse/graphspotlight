@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@graphora/adapter-maplibre": [
+        "../../packages/adapter-maplibre/dist/index.d.ts"
+      ],
+      "@graphora/adapter-maplibre/maplibre": [
+        "../../packages/adapter-maplibre/dist/maplibre.d.ts"
+      ],
+      "@graphora/core": ["../../packages/core/dist/index.d.ts"],
+      "@graphora/engine": ["../../packages/engine/dist/index.d.ts"],
+      "@graphora/interactions": ["../../packages/interactions/dist/index.d.ts"],
+      "@graphora/react": ["../../packages/react/dist/index.d.ts"],
+      "@graphora/renderer": ["../../packages/renderer/dist/index.d.ts"],
+      "@graphora/layouts": ["../../packages/layouts/dist/index.d.ts"],
+      "@graphora/adapter-csv": ["../../packages/adapter-csv/dist/index.d.ts"]
+    },
+    "jsx": "react-jsx",
+    "noEmit": true
+  },
+  "include": [
+    "shared/**/*.ts",
+    "vanilla/**/*.ts",
+    "react/**/*.tsx",
+    "tests/**/*.ts",
+    "recipes/**/*.ts",
+    "recipes/**/*.tsx"
+  ]
+}

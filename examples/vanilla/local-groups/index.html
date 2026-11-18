@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora · Local group regions</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Open groups and resize cards locally</h1>
+      <p>
+        Known positions return exactly. First opening places unknown members
+        near the former group anchor. Regions use world coordinates; nested
+        membership does not imply compound transforms. Outer layout stays
+        protected.
+      </p>
+      <p>
+        API is pinned. Database coordinates belong to the application. Only
+        Worker may move up to 120 units during card repair. Oversized cards
+        report a conflict. Camera focus remains your choice.
+      </p>
+      <div id="controls"></div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div id="graph" tabindex="0" aria-label="Local group region graph"></div>
+      <details>
+        <summary>Source, view and measurement evidence</summary>
+        <pre id="evidence"></pre>
+      </details>
+    </main>
+  </body>
+</html>

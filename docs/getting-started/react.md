@@ -5,7 +5,7 @@ mounting and cleanup; your application owns the data.
 
 <div class="tutorial-preview">
   <iframe src="/react/first-graph/index.html" title="React tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
-  <p>Expected result: three blue nodes in a circle, with arrows from Gateway to
+  <p>Expected result: a records form and three blue nodes in a circle, with arrows from Gateway to
   Orders and from Orders to Database.</p>
   <a href="../../react/first-graph/index.html" target="_self">Open the live React tutorial</a>
 </div>
@@ -46,18 +46,46 @@ The complete `examples/react/first-graph/src/main.tsx`:
 
 The component enables hover, click selection, node drag, background pan, and
 wheel zoom by default. It destroys its engine and renderer when React unmounts
-it.
+it. The root is explicitly unmounted on page exit and Vite hot replacement.
+The example also runs under React StrictMode to exercise mount cleanup.
 
 The container size comes from `examples/react/first-graph/src/style.css`:
 
 <<< ../../examples/react/first-graph/src/style.css
 
+## Map your own domain records
+
+Both tutorials use this same small application module. It maps `services` and
+`dependencies` through the public `createRawGraphFromRecords` helper; Graphora
+does not require you to rename your domain fields.
+
+<<< ../../examples/shared/first-own-graph.ts
+
+Edit the JSON in the form, then select **Load records**. For example, add
+`{"key":"payments","name":"Payments"}` to `services` and
+`{"from":"orders","to":"payments"}` to `dependencies`. A successful load
+replaces the graph and runs the layout. Click a node or connection: its ID appears
+below the form. Clicking the background clears that result.
+
+Errors appear beside the form and keep the previous valid graph. IDs must be
+strings or finite numbers; numeric `1` and string `"1"` refer to the same ID, so
+they cannot be separate nodes. Every dependency endpoint must match a service
+key. Try an object as a key, a duplicate key, or an unknown `to` value to see the
+validation feedback. `{"services":[],"dependencies":[]}` is valid: it clears the
+canvas and shows **No services loaded**. Invalid JSON and malformed records are
+also rejected before the view changes. See [graph data](../concepts/graph-data.html)
+for ID and data-serialization limits.
+
+This form is a small application recipe. For files, CSV/TSV, configurable mappings
+and downloadable recipes, use the [own-data playground](../guides/csv-import.html)
+and [data guide](../guides/data.html).
+
 ## Make your first change
 
-In `src/main.tsx`, change the theme's node fill from `#2563eb` to
-`#0f766e` and save. Vite refreshes the page: all three nodes become teal,
-while their labels and connections stay the same. This changes the default
-node color; [item styles](../guides/styling.html) can override individual nodes.
+Change `themes.blue` to `themes.teal` in the main source and save. Vite
+refreshes the page: all three nodes become teal. To choose your own default color,
+edit the shared theme's `node.fill`. [Item styles](../guides/styling.html) can
+override individual nodes.
 
 Your graph should show **Gateway → Orders → Database**. If the canvas is empty,
 check the container height and browser console; see
@@ -139,7 +167,7 @@ graph reference changes. Use `graphUpdatePolicy="preserve"` for filtering or
 incremental updates where existing node positions and the camera should survive.
 Call the ref's `clearPositionMemory()` before an explicit reset.
 
-## Add callbacks and a ref
+## Continue with controlled callbacks and a ref
 
 Use controlled `selection` when another panel also needs to select graph items.
 The [React callbacks example](../../react/callbacks/index.html) shows
