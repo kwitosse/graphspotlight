@@ -98,7 +98,8 @@ projects anchors into the world nearest the camera, so bounds
 `{west:179,east:-179,south:-1,north:2}` fit around180 with a short179→181 line.
 Default single-world mode rejects those crossing bounds without moving the
 camera. Presentation edge limits count emitted segments; identity limits also
-count generated segment/cut keys. A crossing edge consumes two segment slots. Both modes reject spans>=180; a whole-world fit is not inferred.
+count additional segment/cut keys. First segments reuse original keys without
+a second identity charge. A crossing edge consumes two segment slots. Both modes reject spans>=180; a whole-world fit is not inferred.
 Nearest mode permits normal panning across180, bounded to absolute camera
 longitude1e6. `unprojectGeo` returns canonical longitude, while picked source
 anchors/endpoints preserve original coordinates. Saved-mode v1 captures a
