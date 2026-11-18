@@ -45,6 +45,153 @@ function setup(options: LayoutUpdateOptions = {}) {
 const settle = () => vi.runAllTimersAsync()
 
 describe('explicit bounded layout update policy', () => {
+  it.each(['', 0] as const)(
+    'preserves Core-supported inserted ID %j through automatic and explicit placement',
+    async (id) => {
+      const anchor = id === '' ? 0 : ''
+      const engine = createGraphEngine({
+        graph: { nodes: [{ id: anchor, position: { x: 120, y: 40 } }] }
+      })
+      const updates = createLayoutUpdateController(engine, {
+        mode: 'new-nodes',
+        controlledNodeIds: [anchor],
+        regions: [
+          {
+            nodeKeys: [String(anchor)],
+            bounds: {
+              minX: -1000,
+              minY: -1000,
+              maxX: 1000,
+              maxY: 1000,
+              width: 2000,
+              height: 2000
+            }
+          }
+        ]
+      })
+      cleanups.push(
+        () => engine.destroy(),
+        () => updates.dispose()
+      )
+      engine.store.applyBatch([
+        { type: 'add-node', node: { id } },
+        { type: 'add-edge', edge: { id: 'edge', source: anchor, target: id } }
+      ])
+      const job = updates.request({ addedNodeIds: [id], anchorNodeId: anchor })
+      await settle()
+      expect(await job.finished).toMatchObject({
+        status: 'applied',
+        addedNodeIds: [id],
+        movedNodeIds: [id]
+      })
+      expect(Number.isFinite(engine.store.getNode(id)?.position?.x)).toBe(true)
+      expect(engine.store.getNode(anchor)?.position).toEqual({ x: 120, y: 40 })
+    }
+  )
+  it('keeps empty-ID pins and numeric-zero controls authoritative in local mode', async () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: '', position: { x: 0, y: 0 } },
+          { id: 0, position: { x: 200, y: 0 } }
+        ]
+      }
+    })
+    const updates = createLayoutUpdateController(engine, {
+      mode: 'local',
+      fixedNodeIds: [''],
+      controlledNodeIds: [0],
+      releaseNodeIds: ['', 0],
+      maxHops: 2
+    })
+    cleanups.push(
+      () => engine.destroy(),
+      () => updates.dispose()
+    )
+    engine.store.applyBatch([
+      { type: 'add-node', node: { id: 'c' } },
+      { type: 'add-edge', edge: { id: 'ec', source: '', target: 'c' } },
+      { type: 'add-edge', edge: { id: 'c0', source: 'c', target: 0 } }
+    ])
+    await settle()
+    expect(updates.getState()).toMatchObject({
+      status: 'applied',
+      movedNodeIds: ['c']
+    })
+    expect(engine.store.getNode('')?.position).toEqual({ x: 0, y: 0 })
+    expect(engine.store.getNode(0)?.position).toEqual({ x: 200, y: 0 })
+  })
+  it('does not deliver an obsolete pending event after an earlier observer disposes', async () => {
+    const { updates, add } = setup()
+    add()
+    updates.subscribe((event) => {
+      if (event.status === 'pending') updates.dispose()
+    })
+    const later = vi.fn()
+    updates.subscribe(later)
+    const job = updates.request({ addedNodeIds: ['c'] })
+    expect((await job.finished).status).toBe('cancelled')
+    expect(later).not.toHaveBeenCalled()
+    expect(updates.getState().status).toBe('disposed')
+  })
+  it('honors unsubscription during an in-progress listener snapshot', async () => {
+    const { updates, add } = setup()
+    add()
+    let off = () => {}
+    updates.subscribe(() => off())
+    const later = vi.fn()
+    off = updates.subscribe(later)
+    const job = updates.request({ addedNodeIds: ['c'] })
+    await settle()
+    expect((await job.finished).status).toBe('applied')
+    expect(later).not.toHaveBeenCalled()
+  })
+  it('separates policy/constraint stamps from state publications and preserves the old job stamp', async () => {
+    const { updates, add } = setup()
+    add()
+    const before = updates.getState()
+    expect(before.policyRevision).toBe(0)
+    updates.setPolicy({ mode: 'manual' })
+    expect(updates.getState()).toBe(before)
+    const job = updates.request({ addedNodeIds: ['c'] })
+    updates.setPolicy({ mode: 'new-nodes', fixedNodeIds: ['a'] })
+    expect(await job.finished).toMatchObject({
+      status: 'cancelled',
+      mode: 'manual',
+      policyRevision: 0
+    })
+    expect(updates.getState()).toMatchObject({
+      mode: 'new-nodes',
+      policyRevision: 1
+    })
+    updates.disable()
+    updates.enable()
+    expect(updates.getState().policyRevision).toBe(1)
+    updates.setPolicy({ mode: 'new-nodes', fixedNodeIds: ['a'] })
+    expect(updates.getState().policyRevision).toBe(1)
+    updates.setPolicy({ mode: 'new-nodes', controlledNodeIds: ['b'] })
+    expect(updates.getState().policyRevision).toBe(2)
+  })
+  it('does not deliver the older event after reentrant policy replacement', async () => {
+    const { updates, add } = setup()
+    add()
+    let replaced = false
+    updates.subscribe((event) => {
+      if (event.status === 'pending' && !replaced) {
+        replaced = true
+        updates.setPolicy({ mode: 'new-nodes' })
+      }
+    })
+    const later = vi.fn()
+    updates.subscribe(later)
+    const job = updates.request({ addedNodeIds: ['c'] })
+    expect((await job.finished).policyRevision).toBe(0)
+    expect(later).not.toHaveBeenCalled()
+    expect(updates.getState()).toMatchObject({
+      status: 'idle',
+      policyRevision: 1
+    })
+  })
   it.each(['geometry', 'destroy', 'disable'] as const)(
     'settles an active job on %s and rejects late cooperative publication',
     async (kind) => {

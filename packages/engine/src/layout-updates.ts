@@ -37,6 +37,8 @@ interface Waiting {
 interface Batch {
   readonly id: number
   readonly generation: number
+  readonly policyRevision: number
+  readonly mode: LayoutUpdateState['mode']
   readonly expectedPosition: number
   readonly additions: Map<string, GraphId>
   readonly waiting: Waiting[]
@@ -78,6 +80,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     generation = 0,
     sequence = 0,
     notifying = false
+  let policyRevision = 0
   let pending: Batch | null = null,
     active: Batch | null = null
   let baseline = new Set<string>(),
@@ -88,6 +91,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
   let stateBatch: number | null = null
   let state: LayoutUpdateState = Object.freeze({
     revision: 0,
+    policyRevision,
     mode: policy.mode,
     status: 'idle',
     reason: null,
@@ -118,8 +122,9 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
   ): LayoutUpdateState => {
     state = Object.freeze({
       ...state,
-      ...patch,
       mode: policy.mode,
+      policyRevision,
+      ...patch,
       revision: state.revision + 1
     })
     stateBatch = batch?.id ?? null
@@ -128,6 +133,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     notifying = true
     try {
       for (const listener of [...listeners]) {
+        if (state !== event) break
+        if (!listeners.has(listener)) continue
         try {
           listener(event)
         } catch (error) {
@@ -181,6 +188,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     const data = {
       status,
       reason,
+      mode: batch.mode,
+      policyRevision: batch.policyRevision,
       message: null,
       addedNodeIds,
       addedCount: addedNodeIds.length,
@@ -554,6 +563,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       batch = {
         id: ++sequence,
         generation,
+        policyRevision,
+        mode: policy.mode,
         expectedPosition: host.getPositionRevision(),
         additions: new Map(),
         waiting: [],
@@ -695,6 +706,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       if (equalPolicy(policy, next)) return
       const ownGeneration = ++generation
       policy = next
+      policyRevision++
       baseline.clear()
       baselineReady = false
       cancelAll('policy-changed')

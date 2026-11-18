@@ -56,6 +56,8 @@ export type LayoutUpdateStatus =
   | 'disposed'
 export interface LayoutUpdateState {
   readonly revision: number
+  /** Configuration/constraint stamp; equal policies and enable/disable do not change it. */
+  readonly policyRevision: number
   readonly mode: LayoutUpdateMode
   readonly status: LayoutUpdateStatus
   readonly reason: string | null
@@ -109,12 +111,10 @@ export function ids(
   const result: GraphId[] = []
   for (const id of values) {
     if (
-      !(typeof id === 'string' && id.length > 0 && id.length <= 4096) &&
+      !(typeof id === 'string' && id.length <= 4096) &&
       !(typeof id === 'number' && Number.isFinite(id))
     )
-      throw new TypeError(
-        'Expected finite numeric or bounded nonempty string IDs.'
-      )
+      throw new TypeError('Expected finite numeric or bounded string IDs.')
     if (!seen.has(String(id))) {
       seen.add(String(id))
       result.push(id)
@@ -165,7 +165,7 @@ export function normalize(input: LayoutUpdatePolicy = {}) {
   const regions = input.regions?.map((region) => {
     if (
       region.nodeKeys.some(
-        (key) => typeof key !== 'string' || !key.length || key.length > 4096
+        (key) => typeof key !== 'string' || key.length > 4096
       )
     )
       throw new TypeError('Expected bounded region keys.')
