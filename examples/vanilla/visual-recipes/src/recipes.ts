@@ -62,13 +62,16 @@ export interface RecipeOverrides {
 
 export function createVisualRecipe(
   profile: Profile,
-  overrides: RecipeOverrides = {}
+  overrides: RecipeOverrides = {},
+  dark = false
 ) {
   const appearance = profiles[profile]
   const category = createCategoricalStyleScale({
     categories: kinds,
-    colors: ['#353640', '#4942a6', '#227451', '#9a5417'],
-    missing: '#72746e'
+    colors: dark
+      ? ['#a4a7b5', '#a8a0ff', '#79c8a6', '#e1af73']
+      : ['#353640', '#4942a6', '#227451', '#9a5417'],
+    missing: dark ? '#b9bbb5' : '#72746e'
   })
   const size =
     'radius' in appearance
@@ -87,14 +90,14 @@ export function createVisualRecipe(
           node: {
             ...appearance.node,
             fill: category.map(node.data?.kind),
-            stroke: '#25251f',
+            stroke: dark ? '#e6e6dd' : '#25251f',
             ...(size ? { radius: size.map(node.data?.requests) } : {}),
             ...overrides.node
           },
           label: {
             fontSize: 13,
-            fill: '#24241e',
-            backgroundFill: '#f4f4f1',
+            fill: dark ? '#f4f4f1' : '#24241e',
+            backgroundFill: dark ? '#11110f' : '#f4f4f1',
             ...appearance.label,
             ...overrides.label,
             // Scene-level omission applies only to overview marks. Item-level
@@ -108,7 +111,11 @@ export function createVisualRecipe(
       {
         id: 'recipe-edge',
         appearance: {
-          edge: { stroke: '#66685f', ...appearance.edge, ...overrides.edge }
+          edge: {
+            stroke: dark ? '#a7a89f' : '#66685f',
+            ...appearance.edge,
+            ...overrides.edge
+          }
         }
       }
     ]

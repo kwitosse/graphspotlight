@@ -6,6 +6,10 @@ to compare dependencies, dependents and partial results on a cyclic service grap
 `@graphora/analytics` operates on a supplied core snapshot. It does not change
 selection, styles, graph data or the camera. You decide how to present its results.
 
+For typed AND/OR conditions, bounded paths and validated query/view JSON recipes,
+see [saved graph queries](../concepts/saved-graph-queries.md) and its shared
+Vanilla/React builder.
+
 ## Discover A Neighborhood
 
 ```ts

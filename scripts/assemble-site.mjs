@@ -67,13 +67,19 @@ for (const example of manifest.examples) {
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
 }
-// The real showcase's public provenance includes the actual facts and transformation.
+// Public provenance includes the showcase facts and shared query implementation.
 for (const sourcePath of [
   'examples/react/explorer/src/data.ts',
   'examples/react/explorer/src/workspace-data.ts',
   'examples/react/explorer/src/workspace-dependencies.json',
   'scripts/workspace-dependency-dataset.mjs',
-  'scripts/capture-workspace-showcase.mjs'
+  'scripts/capture-workspace-showcase.mjs',
+  'examples/shared/saved-query-demo.ts',
+  'examples/shared/saved-query-demo.css',
+  'examples/shared/graph-query-builder.ts',
+  'examples/shared/saved-query-view.ts',
+  'examples/shared/investigation-data.ts',
+  'examples/shared/saved-queries.vite.config.ts'
 ]) {
   const destination = path.join(output, 'source', sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })

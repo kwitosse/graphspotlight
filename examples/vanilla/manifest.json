@@ -652,6 +652,30 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/gexf-exchange.html"
+    },
+    {
+      "id": "vanilla-saved-queries",
+      "title": "Bounded Saved Graph Queries",
+      "section": "vanilla",
+      "description": "Combine typed attribute conditions and bounded directional paths with exact original IDs, source/visible scope, cancellation and validated query/view JSON recipes.",
+      "features": [
+        "canvas-renderer",
+        "bounded-traversal",
+        "composable-filters",
+        "saved-views",
+        "json-roundtrip",
+        "interaction-state",
+        "selection"
+      ],
+      "path": "examples/vanilla/saved-queries",
+      "sourcePath": "examples/vanilla/saved-queries/src/main.ts",
+      "previewPath": "../vanilla/saved-queries/index.html",
+      "buildScript": "examples:build:saved-queries",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/saved-graph-queries.html"
     }
   ]
 }

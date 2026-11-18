@@ -64,6 +64,18 @@
         <button id="apply" disabled>Apply</button>
         <button id="discard" disabled>Discard</button>
       </div>
+      <div class="actions">
+        <label
+          >Theme
+          <select id="lab-theme">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select></label
+        >
+        <button id="highlight-anchor">Highlight anchor connections</button>
+        <button id="clear-anchor-highlight">Clear highlight</button>
+      </div>
+      <p id="anchor-connections"></p>
       <p id="status" role="status">
         Load neighbors or preview the initial graph.
       </p>
@@ -84,6 +96,37 @@
           Overlap checks include card padding. Edge routing and label collisions
           are outside this comparison. A bounded solve can report an unresolved
           constraint even when another arrangement exists.
+        </p>
+      </details>
+      <details id="lab-source">
+        <summary>Source and reproducible recipe</summary>
+        <p>
+          This entry includes the layout source and the current comparison
+          inputs. Add a container with ID <code>graph</code> and an explicit
+          height in your consumer.
+        </p>
+        <div class="actions">
+          <label
+            >Framework
+            <select id="source-framework">
+              <option value="vanilla">Vanilla</option>
+              <option value="react">React</option>
+            </select></label
+          >
+          <button id="copy-source">Copy recipe</button>
+          <span id="source-status" role="status"></span>
+        </div>
+        <pre
+          tabindex="0"
+          aria-label="Recipe source"
+        ><code id="source-content"></code></pre>
+        <p>
+          <a
+            href="/docs/api/reference/classes/_graphora_engine.GraphEngine.html"
+            >GraphEngine API</a
+          >
+          · <a href="/docs/getting-started/vanilla.html">Vanilla setup</a> ·
+          <a href="/docs/getting-started/react.html">React setup</a>
         </p>
       </details>
       <p>

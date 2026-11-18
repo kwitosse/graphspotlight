@@ -46,3 +46,29 @@ details label {
   display: block;
   margin-top: 0.5rem;
 }
+
+:root {
+  --canvas-background: #f4f4f1;
+  --canvas-outline: #44443a;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #f4f4f1;
+  background: #171713;
+  --canvas-background: #11110f;
+  --canvas-outline: #e6e6dd;
+}
+
+#graph {
+  background: var(--canvas-background);
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border: 1px solid var(--canvas-outline);
+  margin-inline-end: 0.6em;
+  vertical-align: baseline;
+}

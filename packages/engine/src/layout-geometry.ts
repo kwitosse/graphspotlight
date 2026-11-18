@@ -9,6 +9,7 @@ import {
 } from '@graphora/layouts'
 import {
   resolveNodeStyle,
+  type LabelBoundsMeasurer,
   type NodeStyleInput,
   type ResolvedTheme
 } from '@graphora/renderer'
@@ -21,6 +22,9 @@ const ZERO_PADDING: LayoutPadding = Object.freeze({
 })
 
 export interface CreateLayoutGeometryOptions {
+  /** Reference-zoom-1 label box measurements, including backing. */
+  readonly measureLabels?: LabelBoundsMeasurer
+
   readonly styleRevision?: LayoutRevision
   readonly metricsRevision?: LayoutRevision
   /** Caller-owned clearance outside the resolved fill body. */
