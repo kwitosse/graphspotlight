@@ -26,6 +26,9 @@ importers:
       '@types/react-test-renderer':
         specifier: ^18.3.1
         version: 18.3.1
+      ajv:
+        specifier: 6.15.0
+        version: 6.15.0
       esbuild:
         specifier: 0.21.5
         version: 0.21.5

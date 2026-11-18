@@ -273,3 +273,7 @@ omitted, unsupported world layers remain rejected, and active-Geo image export
 still rejects rather than silently exporting an incomplete map composition.
 See the [execution evidence](../evidence/maplibre-saved-mode-2026-11-18/README.md)
 for source checks, original failures and the final four-case browser run.
+
+For app-owned styles/tiles/glyphs/sprites, local deterministic assets, visible
+attribution, partial/offline recovery and production ESM/CSS/worker/CSP/subpath
+hosting, see the [provider integration recipe](./maplibre-providers.md).

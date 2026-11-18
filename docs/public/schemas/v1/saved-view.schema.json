@@ -1,0 +1,396 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:graphora:schema:saved-view:v1",
+  "title": "Graphora saved-view JSON, schema v1",
+  "description": "Structural JSON contract only. Run the runtime parser and restore-context checks; see machine-readable-docs guide.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "center": {
+          "$ref": "#/definitions/point"
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": ["center", "zoom"],
+      "additionalProperties": true
+    },
+    "sourcePositions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/definitions/point"
+              }
+            ]
+          }
+        },
+        "required": ["id", "position"],
+        "additionalProperties": true
+      }
+    },
+    "syntheticPositions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/definitions/point"
+              }
+            ]
+          }
+        },
+        "required": ["id", "position"],
+        "additionalProperties": true
+      }
+    },
+    "filters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/text"
+          },
+          "codecId": {
+            "$ref": "#/definitions/text"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "config": {
+            "$ref": "#/definitions/json"
+          }
+        },
+        "required": ["id", "codecId", "enabled", "config"],
+        "additionalProperties": true
+      }
+    },
+    "grouping": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/definitions/text"
+                  },
+                  "parentId": {
+                    "$ref": "#/definitions/text"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "nodeIds": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/id"
+                        }
+                      }
+                    ]
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "#/definitions/json"
+                    }
+                  }
+                },
+                "required": ["id"],
+                "additionalProperties": true
+              }
+            },
+            "collapsedGroupIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          },
+          "required": ["groups", "collapsedGroupIds"],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "projection": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 1024
+            },
+            "terminalNodeIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/id"
+              },
+              "maxItems": 1000
+            },
+            "viaNodeIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/id"
+              },
+              "maxItems": 20000
+            },
+            "edgeIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/id"
+              },
+              "maxItems": 100000
+            },
+            "maxHops": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "maxFanout": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1024
+            },
+            "maxVisits": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "maxOutputEdges": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000
+            },
+            "maxWitnessItems": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          "required": ["id", "terminalNodeIds", "viaNodeIds", "edgeIds"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "edgeAggregation": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 1024
+            },
+            "codecId": {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 1024
+            },
+            "config": {
+              "$ref": "#/definitions/json"
+            }
+          },
+          "required": ["id", "codecId", "config"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "presentation": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "codecId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+            },
+            "config": {
+              "$ref": "#/definitions/presentationJson"
+            }
+          },
+          "required": ["codecId", "config"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "interaction": {
+      "type": "object",
+      "properties": {
+        "selectedNodeIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "selectedEdgeIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "focusedNodeId": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/id"
+            }
+          ]
+        },
+        "focusedEdgeId": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/id"
+            }
+          ]
+        }
+      },
+      "required": [
+        "selectedNodeIds",
+        "selectedEdgeIds",
+        "focusedNodeId",
+        "focusedEdgeId"
+      ],
+      "additionalProperties": true
+    },
+    "layoutId": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/text"
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "camera",
+    "sourcePositions",
+    "syntheticPositions",
+    "filters",
+    "grouping",
+    "interaction",
+    "layoutId"
+  ],
+  "additionalProperties": true,
+  "definitions": {
+    "id": {
+      "type": ["string", "number"]
+    },
+    "point": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": true
+    },
+    "json": {
+      "anyOf": [
+        {
+          "type": ["null", "boolean", "number", "string"]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/json"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/json"
+          }
+        }
+      ]
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "presentationJson": {
+      "anyOf": [
+        {
+          "type": ["null", "boolean", "number"]
+        },
+        {
+          "type": "string",
+          "maxLength": 4096
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/presentationJson"
+          },
+          "maxItems": 128
+        },
+        {
+          "type": "object",
+          "maxProperties": 128,
+          "additionalProperties": {
+            "$ref": "#/definitions/presentationJson"
+          }
+        }
+      ]
+    }
+  }
+}

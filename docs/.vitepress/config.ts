@@ -162,6 +162,11 @@ export default defineConfig({
           { text: 'Example catalog', link: '/examples/' },
           { text: 'Troubleshooting', link: '/troubleshooting.html' },
           {
+            text: 'JSON contracts',
+            link: '/concepts/machine-readable-docs.html'
+          },
+          { text: 'Agent discovery', link: '/agents.html' },
+          {
             text: 'Generated API',
             link: '/api/reference/index.html',
             target: '_self'
