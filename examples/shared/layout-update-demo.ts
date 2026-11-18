@@ -12,6 +12,7 @@ import {
 } from '@graphora/interactions'
 import { createIncrementalLayout } from '@graphora/layouts'
 import { fitBounds, type CanvasGraphRenderer } from '@graphora/renderer'
+import { attachLocalInsertionDemo } from './local-insertion-demo.js'
 
 export interface LayoutDemoNode {
   readonly role: string
@@ -45,9 +46,18 @@ export function initialLayoutDemoGraph(): RawGraph<LayoutDemoNode> {
   }
 }
 export const layoutDemoTheme = {
-  node: { radius: 23, fill: '#0f766e' },
+  node: { radius: 23, fill: '#0f766e', strokeWidth: 2 },
   label: { fontSize: 14, maxWidth: 130, maxLines: 2 },
   backgroundColor: '#f8fafc'
+}
+// HTML shell borders are part of their measured body. Keep their widths stable;
+// interaction colors still distinguish hover/focus/selection without resizing.
+export const layoutDemoInteractionStyles = {
+  hover: { node: { strokeWidth: 2 } },
+  focus: { node: { strokeWidth: 2 } },
+  selection: { node: { strokeWidth: 2 } },
+  highlight: { node: { strokeWidth: 2 } },
+  drag: { node: { strokeWidth: 2 } }
 }
 const pages = [
   new URL('./layout-update-page-1.json', import.meta.url),
@@ -72,7 +82,8 @@ export function createLayoutUpdateDemo(
     cursor = 0,
     busy = false,
     hidden = false,
-    jobs = 0
+    jobs = 0,
+    positionCommits = 0
   let loadMessage = 'Choose Gateway, then load its simulated neighbor page.'
   const cleanups: Array<() => void> = []
   const updates = createLayoutUpdateController(engine, {
@@ -149,7 +160,9 @@ export function createLayoutUpdateDemo(
     element.textContent = text
     const click = () => {
       Promise.resolve()
-        .then(action)
+        .then(() => {
+          if (!disposed) return action()
+        })
         .catch((error) => {
           if (!disposed) {
             loadMessage =
@@ -315,10 +328,34 @@ export function createLayoutUpdateDemo(
   }
   select.addEventListener('change', policy)
   cleanups.push(() => select.removeEventListener('change', policy))
+  cleanups.push(
+    attachLocalInsertionDemo(
+      engine,
+      renderer,
+      updates,
+      controls,
+      initialLayoutDemoGraph,
+      () => {
+        loader.cancel('gateway')
+        updates.cancel()
+        cursor = 0
+        busy = false
+        hidden = false
+        select.value = 'manual'
+        filter.textContent = 'Hide additions'
+        engine.setViewFilters([])
+      },
+      (text) => {
+        loadMessage = text
+        render()
+      }
+    )
+  )
   function render() {
     if (disposed || engine.getDiagnostics().runtime.destroyed) return
     const state = updates.getState(),
       source = engine.snapshot()
+    select.value = state.mode
     load.disabled =
       busy || cursor >= pages.length || !engine.store.getNode('gateway')
     cancel.disabled = !busy && !['pending', 'running'].includes(state.status)
@@ -326,6 +363,7 @@ export function createLayoutUpdateDemo(
     surface.dataset.policy = state.mode
     surface.dataset.placement = state.status
     surface.dataset.jobs = String(jobs)
+    surface.dataset.positionCommits = String(positionCommits)
     surface.dataset.nodePositions = JSON.stringify(
       source.nodes.map((node) => ({ id: node.id, position: node.position }))
     )
@@ -341,19 +379,27 @@ export function createLayoutUpdateDemo(
     )
     surface.dataset.camera = JSON.stringify(engine.getViewport())
     surface.dataset.sourceVersion = String(source.version)
+    surface.dataset.insertion = JSON.stringify(state.insertion ?? null)
+    surface.dataset.measurements = JSON.stringify(engine.getNodeMeasurements())
+    surface.dataset.layoutGeometry = JSON.stringify(engine.getLayoutGeometry())
     evidence.textContent = JSON.stringify(
       {
         policyRevision: state.policyRevision,
         sourceVersion: source.version,
         placed: state.movedNodeIds,
         outside: state.outsideCount,
-        jobs
+        jobs,
+        insertion: state.insertion
       },
       null,
       2
     )
   }
   cleanups.push(
+    engine.on('node:positions-updated', () => {
+      positionCommits++
+      render()
+    }),
     updates.subscribe(render),
     engine.onAny(render),
     engine.onAnyLifecycle((event) => {

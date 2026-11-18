@@ -4,6 +4,7 @@ import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,
   layoutDemoTheme,
+  layoutDemoInteractionStyles,
   type LayoutDemoNode
 } from '../../../shared/layout-update-demo.js'
 import '../../../shared/layout-update-demo.css'
@@ -14,6 +15,7 @@ const engine = createGraphEngine({
   graph: initialLayoutDemoGraph(),
   renderer,
   theme: layoutDemoTheme,
+  interactionStyles: layoutDemoInteractionStyles,
   viewport: createViewport({
     width: surface.clientWidth,
     height: surface.clientHeight,

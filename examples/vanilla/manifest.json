@@ -4,9 +4,12 @@
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
-      "description": "Opt-in bounded neighbor placement preserves held coordinates and camera, with actual asynchronous fixture loading, cancellation and a full-text source companion.",
+      "description": "Asynchronous neighbor loading and measured local insertion preserve authority and camera, with real HTML cards, bounded release/conflicts and a full-text source companion.",
       "features": [
         "canvas-renderer",
+        "custom-layers",
+        "html-overlay",
+        "measured-no-overlap",
         "graph-input",
         "measured-layout",
         "selection",

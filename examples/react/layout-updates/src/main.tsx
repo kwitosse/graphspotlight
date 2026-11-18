@@ -6,6 +6,7 @@ import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,
   layoutDemoTheme,
+  layoutDemoInteractionStyles,
   type LayoutDemoNode
 } from '../../../shared/layout-update-demo.js'
 import '../../../shared/layout-update-demo.css'
@@ -86,6 +87,7 @@ function App() {
               graph={graph}
               graphUpdatePolicy="preserve"
               theme={layoutDemoTheme}
+              interactionStyles={layoutDemoInteractionStyles}
               defaultViewport={{ zoom: 0.65 }}
               interactive={false}
               rendererFactory={rendererFactory}

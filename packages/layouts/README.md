@@ -17,8 +17,9 @@ partially apply. Search is deterministic and bounded, not optimal packing or a
 global no-overlap guarantee. Defaults cap input at 2,000 nodes/6,000 edges,
 new/released keys at 256, candidate attempts at 1,024 and relevant pair work at
 100,000, including final verification. Legacy Incremental/NoOverlap defaults are
-unchanged. The isolated kernel is implemented; LAY-01 controller opt-in and
-integrated example acceptance remain separate work.
+unchanged. The LAY-01 controller exposes this path through optional `insertion`
+settings and forwards optional `measureNodes.padding` through Engine's existing
+producer. Integrated example/browser acceptance remains separate staged work.
 
 Force layouts and continuous sessions accept optional `accessors` for per-node
 charge/collision/centering and per-edge distance/strength. Captured degree and

@@ -97,3 +97,31 @@ pre {
     height: 410px;
   }
 }
+.insertion-demo {
+  flex-basis: 100%;
+  border: 1px solid #94a3b8;
+  padding: 0.6rem;
+}
+.insertion-demo summary {
+  cursor: pointer;
+}
+.insertion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.insertion-card {
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.4rem;
+  padding: 6px 8px;
+  background: white;
+  color: #172b35;
+  font:
+    13px/1.3 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.insertion-card span {
+  color: #475569;
+}

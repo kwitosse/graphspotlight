@@ -102,7 +102,8 @@ updates.setPolicy({
   controlledNodeIds: ['database'],
   releaseNodeIds: ['cache'],
   maxHops: 1,
-  insertion: { maxLocalDisplacement: 160 }
+  insertion: { maxLocalDisplacement: 160 },
+  measureNodes: { padding: { top: 8, right: 20, bottom: 12, left: 4 } }
 })
 const result = await updates.request({
   addedNodeIds: ['new-worker'],
@@ -128,8 +129,29 @@ points. Existing Engine measurement, source/view/geometry and ownership guards
 remain authoritative. The controller and standalone layout keep their current
 camera; the surrounding application still chooses explicit focus or larger layout.
 
-This is staged implementation documentation. The isolated layout kernel has
-focused unit evidence; controller/example integration acceptance remains separate.
+Optional `measureNodes.padding` reuses the existing scoped geometry producer:
+a number or complete per-side padding, in world units. Default remains 8.
+Configuration is copied/validated before ownership, and changed sides advance
+the policy revision. It is not a measurement callback or a source-node field.
+
+In either runnable example, open **Measured local insertion scenarios** and
+choose **Prepare measured fixture**. This explicitly resets the example source
+and filters, while keeping the current camera. Existing `createHtmlNodeLayer`
+cards provide real variable body measurements; the application awaits their
+public Engine reports, with a source-version guard and bounded cancellation/
+timeout. There is no second DOM measurement or result-apply pipeline.
+
+Then choose free insertion of a connected wide card plus a new isolated tall
+card, creation of space through the explicit old-card release, or a pinned
+conflict involving a new offered position. Each trial requires preparation;
+failure retains source additions and leaves old positions unchanged. Clearance
+is asymmetric (top 8/right 20/bottom 12/left 4 world units). Node border widths
+are deliberately constant under focus/selection so interaction colors do not
+resize these measured HTML fixtures. Bitmap rendering keeps the existing
+canonical Canvas rectangle fallback; HTML rasterization parity is not implied.
+
+This remains staged implementation documentation until focused workflow evidence
+is recorded; no release or performance acceptance follows from these examples.
 
 ## Ownership, cancellation and camera
 
