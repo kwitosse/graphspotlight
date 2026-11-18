@@ -165,3 +165,7 @@ hidden additions, authoritative offered coordinates, held drag targets and a
 separate focus action. Automated native-DOM/Chromium checks do not establish
 physical touch-device, screen-reader, cross-browser, domain-user or overall
 SOTA24 acceptance.
+
+The [focused workflow evidence](../layout-update-evidence.md) preserves both the
+initial failures and the corrected subset, including public-state JSON and
+actual Canvas PNGs. Combined integration CI remains a separate check.
