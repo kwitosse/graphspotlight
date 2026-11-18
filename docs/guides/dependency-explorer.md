@@ -69,3 +69,96 @@ Relevant references are `GraphProps` and `GraphRef` in the
 [React API](../api/reference/modules/_graphora_react.html), `shortestPath` in the
 [analytics API](../api/reference/functions/_graphora_analytics.shortestPath.html),
 and the [layouts API](../api/reference/modules/_graphora_layouts.html).
+
+## Real workspace showcase
+
+[Open the real workspace dataset](../../react/explorer/index.html?dataset=workspace).
+The header also links both datasets. The original commerce fixture remains
+explicitly fictional and available at its existing entry.
+
+1. Search for `@graphora/react` and select the package.
+2. Select **Inspect connection to @graphora/engine**. The details identify
+   `dependencies`, the exact declared range `workspace:*`, and its source manifest.
+3. Select **Inspect @graphora/engine**. Inspect version `0.0.0`, license MIT and
+   the immutable source manifest link.
+4. Open **Trace a path** and **Show directed path**. React declares core directly;
+   the result is `@graphora/react → @graphora/core`. Reverse direction has no path.
+5. Choose **Hierarchical**, **Fit graph**, then **Reset view**. Search, analysis,
+   selection, filters, camera and layout reset within the real 14-package dataset.
+
+### Real workspace provenance
+
+The checked-in dataset projects all 14 Graphora package manifests at
+`6ffcd3bc64a404146ceac11e3bd5813ac03b89c6` in
+`kwitosse/graph-tool-research`, producing 28 directed internal dependencies.
+The source repository is private and the SDK is an unpublished preview. Source
+links require authorized repository access; this example does not establish
+production usage, public npm availability or a customer case study.
+
+The graph contains package names, declared versions, descriptions and licenses.
+Edges point **declaring package → dependency** and preserve manifest section and
+range. Only internal `dependencies`, `peerDependencies` and
+`optionalDependencies` are included. External packages, development dependencies,
+lockfile resolutions and inferred transitive edges are excluded. Graph positions
+and colors are application presentation; there are no health, traffic, usage or
+causality measurements.
+
+Graphora contributors own this project; its manifests and library license are
+MIT. The JSON retains the full MIT notice, license hash and each source manifest
+SHA-256. Regenerate and check against immutable Git objects from an authorized
+checkout:
+
+```bash
+node scripts/workspace-dependency-dataset.mjs
+node scripts/workspace-dependency-dataset.mjs --check
+```
+
+The mapping is application-owned domain glue. It uses the existing explorer,
+[React public API](../api/reference/modules/_graphora_react.html),
+[public analysis API](../api/reference/functions/_graphora_analytics.investigateGraph.html),
+[layout API](../api/reference/functions/_graphora_layouts.createHierarchicalLayout.html),
+and public engine selection/filter/view lifecycle. It adds no engine API or
+second runtime. See the [app-owned mapping](../../source/examples/react/explorer/src/workspace-data.ts),
+[original manifest facts and MIT notice](../../source/examples/react/explorer/src/workspace-dependencies.json)
+and [deterministic generator](../../source/scripts/workspace-dependency-dataset.mjs)
+for the exact transformation. These sources ship beside the explorer entry.
+
+### Version-matched review recording
+
+The [accepted internal review archive](https://github.com/kwitosse/graph-tool-research/tree/5b897907/graph-library/review-artifacts/workspace-showcase-2026-11-18) contains a real 33.12-second VP8 recording at 1440 × 1000, its original sidecar,
+readable detail frame and exact source/build hashes. Capture revision `1d3ebaac`
+changes only capture framing from the eight-case browser-accepted revision
+`3954be79`; application and SDK source and built explorer assets are identical.
+The archive retains rejected attempts separately and requires repository access.
+It is an internal demonstration, with no participant or production-use claim.
+
+A capture is evidence only after it has actually run. The review recording must
+use the same code revision as browser acceptance and the dataset revision above.
+No user study or external publication is implied. Record a 30–60 second WebM of
+the five steps above, allowing time to read dependency details. Before recording,
+run the real-workspace browser case in `tests/e2e/explorer.spec.ts` against that
+revision's built site. Use Chromium, a 1440 × 1000 viewport and a clean context.
+
+After a clean source commit and an accepted complete site build, serve that site
+locally and run the bounded capture:
+
+```bash
+node scripts/capture-workspace-showcase.mjs http://127.0.0.1:4173
+```
+
+The script checks `/revision.txt` against Git HEAD, records the real journey,
+checks its assertions, and writes the WebM plus sidecar under the ignored
+`dist/review/workspace-showcase/<code-revision>/` directory. It requires the
+installed Playwright Chromium and `ffprobe`; it performs no install, publication
+or outreach. Intentional reading pauses produce a 30–60 second review artifact.
+Copy the recording and sidecar into an evidence archive only after full playback
+and browser acceptance at the same source revision.
+
+Keep a sidecar JSON containing code revision, dataset revision, capture timestamp,
+Chromium version, viewport, duration in seconds, file SHA-256, the browser case
+result and relative artifact path. Verify the duration using `ffprobe`, and view
+the entire result before treating it as accepted. Capture is an internal review
+artifact; publication/contact is a separate action. Until that evidence is
+attached and verified, the media acceptance criterion remains pending. The archive
+linked above provides that evidence for its stated revision; it does not certify
+future builds.

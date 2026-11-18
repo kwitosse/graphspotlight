@@ -99,6 +99,18 @@ p {
   color: #66665d;
   font-size: 13px;
 }
+.dataset-provenance {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.details {
+  overflow-wrap: anywhere;
+}
+.explorer-header nav {
+  max-width: 280px;
+  line-height: 1.7;
+}
 .workspace {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr) 280px;

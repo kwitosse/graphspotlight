@@ -7,3 +7,6 @@ playwright-report/
 test-results/
 # Raw measurement bytes are SHA256-archived; never rewrite their formatting.
 docs/evidence/
+
+# Private SHA256 review archives preserve original measurement bytes.
+review-artifacts/

@@ -47,6 +47,14 @@ const sectionLabels: Record<string, string> = {
 
 const docsEntries: DocsEntry[] = [
   {
+    title: 'Real workspace showcase',
+    description:
+      'Explore 14 actual Graphora packages and 28 declared internal dependencies from revision-pinned MIT manifests.',
+    path: '../react/explorer/index.html?dataset=workspace',
+    label: 'Inspect actual package facts',
+    linkLabel: 'Open the real workspace showcase'
+  },
+  {
     title: 'Explore dependencies',
     description:
       'Search a service map, focus on neighbors, follow impact, and change layouts in the complete React example.',
@@ -404,7 +412,8 @@ function setupExampleCatalog(
           example.section,
           getSectionLabel(example.section),
           featuredExamples.find(({ id }) => id === example.id)?.task,
-          ...example.features
+          ...example.features,
+          ...example.features.map(featureLabel)
         ]
           .join(' ')
           .toLowerCase()
