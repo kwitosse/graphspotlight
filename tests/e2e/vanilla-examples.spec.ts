@@ -391,24 +391,20 @@ async function expectNonBlankGraphCanvas(page: Page): Promise<Locator> {
   await expect(canvas).toBeVisible()
 
   await expect
-    .poll(async () => canvas.evaluate(readCanvasSummary), {
-      message: 'expected the Graphora canvas to contain drawing pixels'
-    })
-    .toMatchObject({
-      width: expect.any(Number),
-      height: expect.any(Number),
-      clientWidth: expect.any(Number),
-      clientHeight: expect.any(Number),
-      differentSamples: expect.any(Number)
-    })
-
-  const summary = await canvas.evaluate(readCanvasSummary)
-
-  expect(summary.width).toBeGreaterThan(0)
-  expect(summary.height).toBeGreaterThan(0)
-  expect(summary.clientWidth).toBeGreaterThan(0)
-  expect(summary.clientHeight).toBeGreaterThan(0)
-  expect(summary.differentSamples).toBeGreaterThan(20)
+    .poll(
+      async () => {
+        const summary = await canvas.evaluate(readCanvasSummary)
+        return (
+          summary.width > 0 &&
+          summary.height > 0 &&
+          summary.clientWidth > 0 &&
+          summary.clientHeight > 0 &&
+          summary.differentSamples > 20
+        )
+      },
+      { message: 'expected the Graphora canvas to contain drawing pixels' }
+    )
+    .toBe(true)
 
   return canvas
 }
