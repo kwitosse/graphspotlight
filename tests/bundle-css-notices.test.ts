@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  realpath,
+  rm,
+  writeFile
+} from 'node:fs/promises'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
@@ -165,7 +172,9 @@ it('attributes real DocSearch CSS using byte-verified upstream license text from
   const root = await mkdtemp(path.join(tmpdir(), 'graphora-docsearch-css-'))
   try {
     const require = createRequire(
-      new URL('../node_modules/vitepress/package.json', import.meta.url)
+      await realpath(
+        new URL('../node_modules/vitepress/package.json', import.meta.url)
+      )
     )
     const css = require.resolve('@docsearch/css')
     const folder = path.dirname(path.dirname(css))
@@ -242,7 +251,9 @@ it('attributes real DocSearch CSS using byte-verified upstream license text from
 
 it('never fabricates an MIT license for unknown, changed-version, changed-manifest or changed-license packages', async () => {
   const require = createRequire(
-    new URL('../node_modules/vitepress/package.json', import.meta.url)
+    await realpath(
+      new URL('../node_modules/vitepress/package.json', import.meta.url)
+    )
   )
   const css = require.resolve('@docsearch/css')
   const original = await readFile(
