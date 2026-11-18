@@ -23,9 +23,10 @@ candidate without forced movement.
 identity and immutable candidate `positions`. Positions are a **partial patch**,
 not a second graph. To calculate explicit Fit or Focus targets, merge them with
 `engine.viewSnapshot()` only while state is `preview` and source version and view
-identity still match. Direct `setViewport` changes (including the example’s explicit Fit/Focus) preserve
-preview. Existing `animateViewport` uses shared motion ownership: starting it
-retires pending/ready preview work and invalidates position-only Restore.
+identity still match. Direct `setViewport` changes and camera-only `animateViewport` preserve pending
+and ready previews and position-only Restore. Camera animation uses its camera
+intent guard rather than claiming layout position ownership. New position
+animations still supersede preview. Fit/Focus remain explicit.
 
 Standard Canvas rendering, Engine picking and rendered SVG/image exports share
 the held coordinates. Details can show the picked node's displayed coordinates

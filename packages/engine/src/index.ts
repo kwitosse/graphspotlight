@@ -1698,15 +1698,20 @@ export class GraphEngine<
     viewport: ViewportState,
     options: GraphEngineLayoutAnimationOptions
   ): GraphAnimationHandle {
-    this.viewportGeneration++
+    const cameraIntent = ++this.viewportGeneration
     viewport = this.constrainCamera(viewport)
-    const owner = ++this.positionOwnerSequence
+    const owner =
+      target === null
+        ? this.positionOwnerSequence
+        : ++this.positionOwnerSequence
     this.simulation?.cancel('animation-started')
     this.animation?.cancel()
-    this.cancelLayoutPreviews('superseded')
     if (target !== null) this.cancelActiveLayoutRuns('superseded')
     this.assertActive()
-    if (owner !== this.positionOwnerSequence)
+    if (
+      owner !== this.positionOwnerSequence ||
+      cameraIntent !== this.viewportGeneration
+    )
       throw new Error('Animation start was superseded reentrantly.')
     const source = this.viewSnapshot()
     const initialViewport = this.viewport
@@ -1743,6 +1748,8 @@ export class GraphEngine<
         const state = this.viewRuntime.getState()
         if (
           this.destroyed ||
+          this.animation !== controller ||
+          cameraIntent !== this.viewportGeneration ||
           state.status !== 'current' ||
           state.snapshot.sourceVersion !== source.sourceVersion ||
           !sameViewIdentity(state.snapshot.view, source.view)
@@ -1754,6 +1761,19 @@ export class GraphEngine<
           releaseMotion = this.acquireMotion(
             target === null ? 'camera-animation' : 'layout-animation'
           )
+        if (
+          this.animation !== controller ||
+          cameraIntent !== this.viewportGeneration
+        ) {
+          const release = releaseMotion
+          releaseMotion = undefined
+          try {
+            release?.()
+          } finally {
+            controller.cancel()
+          }
+          return
+        }
         if (target !== null) {
           this.animationPositions = new Map(
             target.positions.map((position) => {

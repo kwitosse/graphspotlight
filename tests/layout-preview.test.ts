@@ -349,10 +349,7 @@ describe('explicit held layout previews', () => {
       })
       if (kind === 'unmount') engine.unmount()
       if (kind === 'animation')
-        engine.animateViewport(
-          { center: { x: 1, y: 1 } },
-          { reducedMotion: true }
-        )
+        engine.animateLayoutResult(candidate, { reducedMotion: true })
       if (kind === 'apply')
         engine.applyLayoutResult({ positions: [], bounds: null })
       if (kind === 'style')
@@ -365,6 +362,96 @@ describe('explicit held layout previews', () => {
       engine.destroy()
     }
   )
+  it.each(['computing', 'ready'] as const)(
+    'preserves %s preview and restore through explicit camera animation',
+    async (phase) => {
+      const { engine } = setup()
+      let resolve!: (result: LayoutResult) => void
+      const job = engine.startLayoutPreview(
+        phase === 'ready'
+          ? layout
+          : {
+              name: 'pending-camera',
+              run: () =>
+                new Promise((r) => {
+                  resolve = r
+                })
+            }
+      )
+      if (phase === 'ready') await job.ready
+      const owner = engine.getPositionRevision(),
+        version = engine.snapshot().version
+      let frame!: (time: number) => void
+      const camera = engine.animateViewport(
+        { center: { x: 40, y: 60 }, zoom: 1.5 },
+        {
+          reducedMotion: false,
+          durationMs: 100,
+          scheduler: {
+            now: () => 0,
+            requestFrame(callback) {
+              frame = callback
+              return 1
+            },
+            cancelFrame() {}
+          }
+        }
+      )
+      frame(50)
+      expect(engine.getPositionRevision()).toBe(owner)
+      expect(engine.snapshot().version).toBe(version)
+      if (phase === 'computing') resolve(candidate)
+      await job.ready
+      expect(job.getState().status).toBe('preview')
+      frame(100)
+      expect(await camera.finished).toEqual({ status: 'completed' })
+      await job.apply()
+      await engine.animateViewport(
+        { center: { x: 80, y: 90 } },
+        { reducedMotion: true }
+      ).finished
+      job.restore()
+      expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      expect(engine.getViewport().center).toEqual({ x: 80, y: 90 })
+      engine.destroy()
+    }
+  )
+  it('keeps a newer user camera when an old animation frame is reentered during motion acquisition', async () => {
+    const { engine } = setup()
+    const job = engine.startLayoutPreview(layout)
+    await job.ready
+    let callback!: (time: number) => void
+    const animation = engine.animateViewport(
+      { center: { x: 200, y: 200 } },
+      {
+        reducedMotion: false,
+        durationMs: 100,
+        scheduler: {
+          now: () => 0,
+          requestFrame(cb) {
+            callback = cb
+            return 1
+          },
+          cancelFrame() {}
+        }
+      }
+    )
+    engine.render() // release the initial pending render slot
+    const off = engine.onLifecycle('render:scheduled', () => {
+      off()
+      engine.setViewport({ center: { x: 17, y: 23 } })
+    })
+    callback(50)
+    expect(await animation.finished).toEqual({ status: 'cancelled' })
+    expect(engine.getViewport().center).toEqual({ x: 17, y: 23 })
+    expect(job.getState().status).toBe('preview')
+    expect(engine.getDiagnostics().runtime.motionOwners).toBe(0)
+    callback(100)
+    expect(engine.getViewport().center).toEqual({ x: 17, y: 23 })
+    await job.apply()
+    job.restore()
+    engine.destroy()
+  })
   it('keeps subthreshold pointer motion canonical-silent', async () => {
     const { engine, renderer } = setup()
     const job = engine.startLayoutPreview(layout)
