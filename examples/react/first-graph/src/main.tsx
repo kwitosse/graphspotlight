@@ -1,52 +1,78 @@
+/// <reference types="vite/client" />
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-
 import { createCircularLayout } from '@graphora/layouts'
 import { Graph } from '@graphora/react'
-
+import {
+  graphFromText,
+  graphMessage,
+  initialRecords,
+  themes
+} from '../../../shared/first-own-graph'
 import './style.css'
 
-const graph = {
-  nodes: [
-    { id: 'gateway', label: 'Gateway' },
-    { id: 'orders', label: 'Orders' },
-    { id: 'database', label: 'Database' }
-  ],
-  edges: [
-    {
-      id: 'gateway-orders',
-      source: 'gateway',
-      target: 'orders',
-      directed: true
-    },
-    {
-      id: 'orders-database',
-      source: 'orders',
-      target: 'database',
-      directed: true
-    }
-  ]
-}
-
+const initialText = JSON.stringify(initialRecords, null, 2)
+const initialGraph = graphFromText(initialText)
 const layout = createCircularLayout({ radius: 120 })
-const theme = {
-  backgroundColor: '#f8fafc',
-  node: { fill: '#2563eb', radius: 22 },
-  edge: { stroke: '#64748b', strokeWidth: 2, arrow: { end: true } },
-  label: { visible: true, fill: '#0f172a', fontSize: 13 }
-}
+const theme = themes.blue // Choose themes.teal for a different default node color.
 
 function App(): React.ReactElement {
+  const [text, setText] = React.useState(initialText)
+  const [graph, setGraph] = React.useState(initialGraph)
+  const [status, setStatus] = React.useState(graphMessage(graph.nodes.length))
+  const [clicked, setClicked] = React.useState('Nothing clicked yet.')
+  function load(event: React.FormEvent): void {
+    event.preventDefault()
+    try {
+      const next = graphFromText(text) // Validate before changing React state.
+      setGraph(next)
+      setStatus(graphMessage(next.nodes.length))
+      setClicked('Nothing clicked yet.')
+    } catch (error) {
+      setStatus(`Could not load data; previous graph kept. ${String(error)}`)
+    }
+  }
   return (
-    <Graph
-      graph={graph}
-      layout={layout}
-      fitToViewOnLayout={{ padding: 48 }}
-      ariaLabel="Service dependency graph"
-      className="graph-surface"
-      theme={theme}
-    />
+    <>
+      <form id="data-form" onSubmit={load}>
+        <label htmlFor="records">Your service records (JSON)</label>
+        <textarea
+          id="records"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <button type="submit">Load records</button>
+      </form>
+      <output id="status" aria-live="polite">
+        {status}
+      </output>
+      <output id="clicked" aria-live="polite">
+        {clicked}
+      </output>
+      <Graph
+        graph={graph}
+        layout={layout}
+        fitToViewOnLayout={{ padding: 48 }}
+        ariaLabel="Service dependency graph"
+        className="graph-surface"
+        theme={theme}
+        onNodeClick={({ nodeId }) => setClicked(`Node: ${nodeId}`)}
+        onEdgeClick={({ edgeId }) => setClicked(`Connection: ${edgeId}`)}
+        onCanvasClick={() => setClicked('Canvas: selection cleared.')}
+        onError={(error) => setStatus(`Graph failed: ${String(error)}`)}
+      />
+    </>
   )
 }
-
-createRoot(document.querySelector('#root') as HTMLElement).render(<App />)
+const root = createRoot(document.querySelector('#root') as HTMLElement)
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)
+function dispose(): void {
+  window.removeEventListener('pagehide', dispose)
+  root.unmount() // Graph disposes its input binding, engine and renderer.
+}
+window.addEventListener('pagehide', dispose, { once: true })
+if (import.meta.hot) import.meta.hot.dispose(dispose)
