@@ -1,0 +1,37 @@
+.investigation-table {
+  min-width: 0;
+  margin-block: 1rem;
+}
+
+.investigation-table .table-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.investigation-table .table-scroll {
+  overflow-x: auto;
+  margin-block: 0.75rem;
+}
+
+.investigation-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.investigation-table :is(th, td) {
+  border-bottom: 1px solid #8b98a6;
+  padding: 0.4rem;
+}
+
+.investigation-table button[aria-pressed='true'] {
+  background: #dbeafe;
+  color: #153b71;
+}
+
+.investigation-table :is(button, input):focus-visible {
+  outline: 2px solid #0369a1;
+  outline-offset: 2px;
+}

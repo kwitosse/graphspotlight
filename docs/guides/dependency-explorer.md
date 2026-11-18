@@ -23,27 +23,29 @@ accessible presentation of the path.
 
 ## Filter without losing context
 
-The type checkboxes produce a new graph value. The explorer passes
-`graphUpdatePolicy="preserve"`, so nodes that remain visible keep their current
-positions and the viewport survives filtering. Hidden nodes recover remembered
-positions when shown again. **Reset view** clears that memory and runs the
-default layout again.
+The type checkboxes apply a view filter to the same source graph. Hiding and
+showing items preserves source positions and the viewport. **Reset view**
+clears the filters and runs the default layout again.
 
-If a selected or highlighted item becomes unavailable, the surrounding React
-state reconciles it. This is application behavior built from Graphora's graph,
-selection, highlight, analytics, and ref APIs; it is not a general
-transformation pipeline.
+The inspector shows a visible selected item. An item hidden by a filter stays
+selected in the engine and can reappear in the inspector when shown again.
+Selection and logical focus are independent from analysis highlights.
+
+Use **Graph and table** to search, sort, select or focus source items by ID.
+The table can also show the exact items from an analysis. See
+[Couple the graph and table](../concepts/graph-investigations.html#couple-the-graph-and-table).
 
 ## Reuse the pattern
 
 For an application-owned explorer:
 
 1. Keep the complete source graph in application state.
-2. Derive a visible graph with `useMemo`, filtering out edges whose endpoints
-   are hidden.
+2. Apply business filters with `setViewFilters`. Read source snapshots with
+   `useGraphSelector` and use the engine view for visible membership.
 3. Memoize the selected layout so ordinary UI renders do not rebuild the graph
    runtime.
-4. Keep selection and highlight as separate state.
+4. Use the engine interaction state for selection and logical focus. Apply
+   analysis highlights independently.
 5. Use `GraphRef` for fit, viewport controls, explicit layout runs, and reset.
 6. Put search results, connection lists, statuses, and commands in semantic DOM
    alongside the Canvas.
