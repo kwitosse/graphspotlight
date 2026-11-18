@@ -4,6 +4,23 @@ Package name: `@graphora/engine`
 
 Responsibility: framework-agnostic runtime orchestration for Graphora.
 
+`startLayout(layout, options)` executes a per-call layout through the same guarded
+run/apply path as configured `runLayout()`, without replacing its default layout.
+The returned `{ runId, finished, cancel }` owns only that job. Cancel prevents a
+pending result from committing and supplies an AbortSignal only to layouts that
+declare `abortSignal:true`; it never calls a foreign layout's cancel/dispose.
+Uncooperative computation can continue, with its result rejected.
+
+Capture `getPositionRevision()` when queueing optional work and pass
+`expectedPositionRevision` to reject an obsolete request before it supersedes
+newer work. Manual layouts/applies, external position writes, animation/simulation
+and drag intent defeat stale ownership. `measureNodes:{padding:8}` explicitly
+builds current node-body geometry after admission; geometry-aware layouts return
+that context's provenance. Set `fitToView:false` to preserve the current camera.
+Cancellation after atomic position publication cannot roll it back; callback
+supersession prevents old remaining geometry/artifact work. No automatic update
+policy is installed by these APIs; the LAY-01 controller remains a separate slice.
+
 `getDiagnostics()` reads frozen scalar state without renderer work.
 `createGraphDiagnostics(engine)` is a default-disabled, bounded lifecycle recorder;
 counter observation and optional wall intervals need explicit opt-in. See

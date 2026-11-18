@@ -89,7 +89,7 @@ export interface GraphEngineLayoutStaleEvent extends GraphEngineLayoutEventBase 
 
 export interface GraphEngineLayoutCancelledEvent extends GraphEngineLayoutEventBase {
   readonly type: 'layout:cancelled'
-  readonly reason: 'superseded' | 'destroyed'
+  readonly reason: 'superseded' | 'destroyed' | 'cancelled'
 }
 
 export interface GraphEngineLayoutErrorEvent extends GraphEngineLayoutEventBase {

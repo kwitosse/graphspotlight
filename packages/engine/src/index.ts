@@ -385,6 +385,34 @@ export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {
   readonly layoutName: string
 }
 
+export interface GraphEngineScopedLayoutOptions extends GraphEngineLayoutOptions {
+  readonly expectedPositionRevision?: number
+  readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
+}
+
+export interface GraphEngineLayoutHandle {
+  readonly runId: number
+  readonly finished: Promise<GraphEngineLayoutRun>
+  /** Invalidates only this job; never invokes foreign layout lifetime methods. */
+  cancel(): void
+}
+
+export class GraphLayoutOwnershipError extends Error {
+  constructor(
+    readonly expected: number,
+    readonly current: number
+  ) {
+    super('Layout position ownership changed before execution.')
+    this.name = 'GraphLayoutOwnershipError'
+  }
+}
+
+interface ScopedLayoutRequest {
+  readonly runId: number
+  cancelled: boolean
+  run?: ActiveLayoutRun
+}
+
 export type GraphEngineRenderHandle = number | ReturnType<typeof setTimeout>
 
 export interface GraphEngineRenderScheduler {
@@ -433,6 +461,9 @@ interface PendingRender {
 }
 
 interface ActiveLayoutRun {
+  readonly positionOwner: number
+  applyingResult?: LayoutResult
+  commitEntered?: boolean
   readonly runId: number
   readonly layoutName: string
   readonly snapshotVersion: number
@@ -604,6 +635,7 @@ export class GraphEngine<
   private layoutGeometry: LayoutGeometrySnapshot | null = null
   private layoutGeometryGeneration = 0
   private expectedLayoutPositionVersion: number | null = null
+  private expectedDragPositionVersion: number | null = null
   private readonly activeLayoutRuns = new Map<number, ActiveLayoutRun>()
   private publishingLayoutRun: ActiveLayoutRun | null = null
   private terminatingLayoutDepth = 0
@@ -660,10 +692,22 @@ export class GraphEngine<
     )
 
     this.trackCleanup(
+      this.store.on('graph:batch-applied', (event) => {
+        if (event.reasons.includes('position:update'))
+          this.positionOwnerSequence++
+      })
+    )
+    this.trackCleanup(
       this.store.on('graph:changed', (event) => {
         if (this.destroyed) {
           return
         }
+        if (
+          event.reason === 'position:update' &&
+          event.version !== this.expectedLayoutPositionVersion &&
+          event.version !== this.expectedDragPositionVersion
+        )
+          this.positionOwnerSequence++
         const dragErrors: unknown[] = []
         try {
           this.invalidateRegion('source-changed')
@@ -1515,6 +1559,13 @@ export class GraphEngine<
       : null
     this.interaction = mergeInteractionRenderState(interaction)
     if (
+      this.interaction.draggingNodeId !== null &&
+      this.interaction.draggingNodeId !== previous.draggingNodeId
+    ) {
+      this.positionOwnerSequence++
+      this.cancelActiveLayoutRuns('superseded')
+    }
+    if (
       geometryBefore !== null &&
       geometryBefore !== simulationGeometryToken(this.createRenderSnapshot())
     )
@@ -2082,6 +2133,7 @@ export class GraphEngine<
   ): GraphNodeDragGroupStart {
     this.assertActive()
     options = { ...options }
+
     dragGroupLimits(options)
     if (this.simulation && !this.simulationPreview)
       return { ok: false, reason: 'simulation-preview-disabled' }
@@ -2153,12 +2205,18 @@ export class GraphEngine<
                 position: member.position
               }))
             )
-          this.store.updateNodePositions(
-            members.map((member) => ({
-              id: member.id,
-              position: member.position
-            }))
-          )
+          const previousExpectedDrag = this.expectedDragPositionVersion
+          this.expectedDragPositionVersion = this.store.getVersion() + 1
+          try {
+            this.store.updateNodePositions(
+              members.map((member) => ({
+                id: member.id,
+                position: member.position
+              }))
+            )
+          } finally {
+            this.expectedDragPositionVersion = previousExpectedDrag
+          }
           return true
         }
       },
@@ -2195,10 +2253,18 @@ export class GraphEngine<
     this.assertActive()
     const ownSimulationCommit =
       this.simulationCommit !== null && this.simulationApplyingResult === result
+    const ownLayout =
+      this.publishingLayoutRun?.applyingResult === result
+        ? this.publishingLayoutRun
+        : null
+    if (ownLayout) delete ownLayout.applyingResult
     this.simulationApplyingResult = null
-    const owner = ownSimulationCommit
-      ? this.positionOwnerSequence
-      : ++this.positionOwnerSequence
+    const owner =
+      ownSimulationCommit || ownLayout !== null
+        ? this.positionOwnerSequence
+        : ++this.positionOwnerSequence
+    if (ownLayout && (ownLayout.terminal || ownLayout.positionOwner !== owner))
+      throw new Error('Layout publication lost position ownership.')
     if (!ownSimulationCommit) this.simulation?.cancel('layout-applied')
     this.animation?.cancel()
     this.assertActive()
@@ -2218,6 +2284,7 @@ export class GraphEngine<
     const nextViewport = fitViewportAfterLayout(this.viewport, result, options)
 
     let appliedVersion = snapshotBefore.version
+    const previousExpectedPositionVersion = this.expectedLayoutPositionVersion
     this.publishWithRegionInvalidation('layout-published', () => {
       this.renderSuppressionDepth += 1
       this.viewportGeneration++
@@ -2246,6 +2313,9 @@ export class GraphEngine<
           this.simulationCommit.synthetic = syntheticPositions.length > 0
           this.simulationCommit.entered = sourcePositions.length > 0
         }
+        if (owner !== this.positionOwnerSequence || ownLayout?.terminal)
+          throw new Error('Layout publication was superseded before commit.')
+        if (ownLayout) ownLayout.commitEntered = true
         appliedVersion = this.store.updateNodePositions(sourcePositions).version
         if (sourcePositions.length === 0 && syntheticPositions.length > 0) {
           const refreshed = this.viewRuntime.refresh(this.store.snapshot())
@@ -2254,6 +2324,7 @@ export class GraphEngine<
 
         if (
           geometryBefore !== null &&
+          owner === this.positionOwnerSequence &&
           !this.destroyed &&
           this.snapshot().version === appliedVersion &&
           this.layoutGeometryGeneration === geometryGeneration &&
@@ -2275,6 +2346,7 @@ export class GraphEngine<
           this.renderSnapshotCache = null
         } else if (
           geometryBefore !== null &&
+          owner === this.positionOwnerSequence &&
           this.layoutGeometry === geometryBefore &&
           !isCurrentViewIdentity(
             this.viewRuntime.getState(),
@@ -2284,7 +2356,7 @@ export class GraphEngine<
           this.invalidateLayoutGeometry()
         }
       } finally {
-        this.expectedLayoutPositionVersion = null
+        this.expectedLayoutPositionVersion = previousExpectedPositionVersion
         this.renderSuppressionDepth -= 1
         if (this.renderSuppressionDepth === 0) this.flushDeferredRenderReasons()
       }
@@ -2304,10 +2376,149 @@ export class GraphEngine<
   async runLayout(
     options: GraphEngineLayoutOptions = {}
   ): Promise<GraphEngineLayoutRun | null> {
+    return this.executeLayout(this.layout, options)
+  }
+
+  /** Scalar ownership stamp; also safe to inspect after destruction. */
+  getPositionRevision(): number {
+    return this.positionOwnerSequence
+  }
+
+  startLayout(
+    layout: GraphEngineLayout<NodeData, EdgeData>,
+    options: GraphEngineScopedLayoutOptions = {}
+  ): GraphEngineLayoutHandle {
+    this.assertActive()
+    if (
+      !layout ||
+      typeof layout.name !== 'string' ||
+      !layout.name.trim() ||
+      typeof layout.run !== 'function'
+    )
+      throw new TypeError('Expected a named GraphLayout with run().')
+    if (!options || typeof options !== 'object' || Array.isArray(options))
+      throw new TypeError('Scoped layout options must be an object.')
+    options = { ...options }
+    const fit = options.fitToView
+    if (
+      fit !== undefined &&
+      typeof fit !== 'boolean' &&
+      (!fit || typeof fit !== 'object' || Array.isArray(fit))
+    )
+      throw new TypeError('fitToView must be boolean or fit options.')
+    if (fit) fitBounds(this.viewport, null, fit === true ? {} : fit)
+    options = {
+      ...options,
+      output: normalizeLayoutOutputRequest(options.output)
+    }
+    if (options.measureNodes !== undefined) {
+      const value = options.measureNodes
+      if (
+        !value ||
+        typeof value !== 'object' ||
+        Array.isArray(value) ||
+        Object.keys(value).some((key) => key !== 'padding')
+      )
+        throw new TypeError('measureNodes accepts only node padding.')
+      const padding = value.padding
+      if (padding !== undefined) {
+        const values =
+          typeof padding === 'number'
+            ? [padding]
+            : padding && typeof padding === 'object' && !Array.isArray(padding)
+              ? [padding.top, padding.right, padding.bottom, padding.left]
+              : []
+        if (
+          values.length === 0 ||
+          values.some(
+            (value) =>
+              typeof value !== 'number' || !Number.isFinite(value) || value < 0
+          )
+        )
+          throw new TypeError('Node padding must be finite and nonnegative.')
+      }
+      options = {
+        ...options,
+        measureNodes: {
+          ...(padding === undefined
+            ? {}
+            : {
+                padding: typeof padding === 'number' ? padding : { ...padding }
+              })
+        }
+      }
+    }
+    const expected = options.expectedPositionRevision
+    if (
+      expected !== undefined &&
+      (!Number.isSafeInteger(expected) || expected < 0)
+    )
+      throw new TypeError(
+        'expectedPositionRevision must be a nonnegative safe integer.'
+      )
+    validateArtifactRequestSupport(
+      layout.name,
+      layout.capabilities,
+      normalizeLayoutOutputRequest(options.output)
+    )
+    if (expected !== undefined && expected !== this.positionOwnerSequence)
+      throw new GraphLayoutOwnershipError(expected, this.positionOwnerSequence)
+    const request: ScopedLayoutRequest = {
+      runId: ++this.layoutRunSequence,
+      cancelled: false
+    }
+    const binding: { engine: GraphEngine<NodeData, EdgeData> | null } = {
+      engine: this
+    }
+    const finished = this.executeLayout(layout, options, request)
+      .then((result) => {
+        if (result === null) throw new Error('Scoped layout requires a layout.')
+        return result
+      })
+      .finally(() => {
+        binding.engine = null
+        delete request.run
+      })
+    void finished.catch(() => undefined)
+    return Object.freeze({
+      runId: request.runId,
+      finished,
+      cancel() {
+        if (binding.engine === null || request.cancelled) return
+        request.cancelled = true
+        const run = request.run
+        if (!run || run.terminal) return
+        if (run.commitEntered) {
+          // The atomic source publication cannot be rolled back. Retire only
+          // remaining own geometry/artifact work; do not cancel a successor.
+          if (binding.engine.positionOwnerSequence === run.positionOwner)
+            binding.engine.positionOwnerSequence++
+        } else binding.engine.cancelLayoutRun(run, 'cancelled')
+      }
+    })
+  }
+
+  private async executeLayout(
+    layout: GraphEngineLayout<NodeData, EdgeData> | undefined,
+    options: GraphEngineScopedLayoutOptions,
+    request?: ScopedLayoutRequest
+  ): Promise<GraphEngineLayoutRun | null> {
     if (this.dispatchingLifecycle) {
       await Promise.resolve()
     }
     this.assertActive()
+    if (request?.cancelled)
+      throw new Error('Layout run was cancelled before execution.')
+    if (request && request.runId !== this.layoutRunSequence)
+      throw new Error('Layout run was superseded before execution.')
+    if (
+      options.expectedPositionRevision !== undefined &&
+      options.expectedPositionRevision !== this.positionOwnerSequence
+    )
+      throw new GraphLayoutOwnershipError(
+        options.expectedPositionRevision,
+        this.positionOwnerSequence
+      )
     const owner = ++this.positionOwnerSequence
     this.simulation?.cancel('layout-started')
     this.animation?.cancel()
@@ -2315,21 +2526,42 @@ export class GraphEngine<
     if (owner !== this.positionOwnerSequence)
       throw new Error('Layout start was superseded reentrantly.')
 
-    if (!this.layout) {
+    if (!layout) {
       return null
     }
 
-    const runId = (this.layoutRunSequence += 1)
+    const runId = request?.runId ?? (this.layoutRunSequence += 1)
+    if (request) {
+      this.cancelLayoutRunsBefore(runId)
+      if (owner !== this.positionOwnerSequence)
+        throw new Error('Layout start was superseded reentrantly.')
+    }
     const snapshot = this.viewSnapshot()
     const snapshotVersion = snapshot.sourceVersion
     const output = { ...normalizeLayoutOutputRequest(options.output) }
-    const capabilities = this.layout.capabilities
-    validateArtifactRequestSupport(this.layout.name, capabilities, output)
+    const capabilities = layout.capabilities
+    validateArtifactRequestSupport(layout.name, capabilities, output)
     const nodeGeometryCapability = capabilities?.nodeGeometry ?? 'ignored'
     const wantsArtifacts =
       (output.edgeRoutes !== 'ignore' && capabilities?.edgeRoutes === true) ||
       (output.labelPlacements !== 'ignore' &&
         capabilities?.labelPlacements === true)
+    if (options.measureNodes !== undefined) {
+      const before = this.layoutGeometryGeneration
+      const measured = this.createLayoutGeometry(options.measureNodes)
+      if (
+        owner !== this.positionOwnerSequence ||
+        snapshotVersion !== this.store.getVersion() ||
+        before !== this.layoutGeometryGeneration ||
+        !isCurrentViewIdentity(this.viewRuntime.getState(), snapshot.view)
+      )
+        throw new Error('Layout measurement was superseded reentrantly.')
+      this.setLayoutGeometry(measured)
+      if (owner !== this.positionOwnerSequence)
+        throw new Error(
+          'Layout measurement installation was superseded reentrantly.'
+        )
+    }
     if (
       this.nodeMeasurements.size &&
       this.layoutGeometry === null &&
@@ -2357,7 +2589,7 @@ export class GraphEngine<
         !hasCompleteNodeGeometry(geometry, snapshot))
     ) {
       throw new Error(
-        `Layout ${JSON.stringify(this.layout.name)} requires geometry for every active node.`
+        `Layout ${JSON.stringify(layout.name)} requires geometry for every active node.`
       )
     }
     const abortController =
@@ -2378,23 +2610,35 @@ export class GraphEngine<
             signal: abortController.signal
           }
     )
+    if (owner !== this.positionOwnerSequence)
+      throw new Error('Layout preparation was superseded reentrantly.')
     const geometryGeneration = this.layoutGeometryGeneration
     const run = this.createActiveLayoutRun(
       runId,
-      this.layout.name,
+      layout.name,
       snapshotVersion,
       geometryGeneration,
       snapshot.view,
       abortController
     )
+    if (request) request.run = run
     this.activeLayoutRuns.set(runId, run)
-    this.emitLifecycle({
-      type: 'layout:started',
-      runId,
-      layoutName: run.layoutName,
-      snapshotVersion
-    })
-    this.cancelLayoutRunsBefore(runId)
+    try {
+      this.emitLifecycle({
+        type: 'layout:started',
+        runId,
+        layoutName: run.layoutName,
+        snapshotVersion
+      })
+      this.cancelLayoutRunsBefore(runId)
+    } catch (error) {
+      try {
+        this.finishLayoutError(run, error)
+      } catch {
+        /* Preserve the original observer failure after ownership cleanup. */
+      }
+      throw error
+    }
 
     if (!run.terminal && abortController !== undefined) {
       const current = this.viewRuntime.getState()
@@ -2414,7 +2658,7 @@ export class GraphEngine<
 
     let layoutPromise: Promise<LayoutResult>
     try {
-      layoutPromise = Promise.resolve(this.layout.run(snapshot, context))
+      layoutPromise = Promise.resolve(layout.run(snapshot, context))
     } catch (error) {
       this.finishLayoutError(run, error)
       throw error
@@ -2422,6 +2666,8 @@ export class GraphEngine<
 
     try {
       const result = await Promise.race([layoutPromise, run.cancellation])
+      if (!run.terminal && owner !== this.positionOwnerSequence)
+        this.cancelLayoutRun(run, 'superseded')
 
       if (run.terminal) {
         return run.cancellation
@@ -2445,12 +2691,12 @@ export class GraphEngine<
       if (geometry !== undefined && geometry !== null) {
         if (result.provenance === undefined) {
           throw new Error(
-            `Layout ${JSON.stringify(this.layout.name)} must return the supplied geometry provenance.`
+            `Layout ${JSON.stringify(layout.name)} must return the supplied geometry provenance.`
           )
         }
         if (!layoutProvenanceEquals(result.provenance, geometry.provenance)) {
           throw new Error(
-            `Layout ${JSON.stringify(this.layout.name)} returned mismatched geometry provenance.`
+            `Layout ${JSON.stringify(layout.name)} returned mismatched geometry provenance.`
           )
         }
       }
@@ -2470,6 +2716,7 @@ export class GraphEngine<
       // publication below and describe an already-applied atomic update.
       this.activeLayoutRuns.delete(runId)
       this.publishingLayoutRun = run
+      run.applyingResult = result
       let application: GraphEngineLayoutApplication
       try {
         application = this.applyLayoutResult(result, options)
@@ -2477,6 +2724,7 @@ export class GraphEngine<
         this.finishLayoutError(run, error)
         throw error
       } finally {
+        delete run.applyingResult
         this.publishingLayoutRun = null
       }
 
@@ -3023,6 +3271,7 @@ export class GraphEngine<
     void cancellation.catch(() => undefined)
 
     const run: ActiveLayoutRun = {
+      positionOwner: this.positionOwnerSequence,
       runId,
       layoutName,
       snapshotVersion,
@@ -3052,7 +3301,7 @@ export class GraphEngine<
 
   private cancelLayoutRun(
     run: ActiveLayoutRun,
-    reason: 'superseded' | 'destroyed'
+    reason: 'superseded' | 'destroyed' | 'cancelled'
   ): void {
     if (run.terminal) {
       return
@@ -3069,7 +3318,9 @@ export class GraphEngine<
       new Error(
         reason === 'superseded'
           ? 'Layout run was superseded by a newer layout run.'
-          : 'GraphEngine has been destroyed.'
+          : reason === 'cancelled'
+            ? 'Layout run was cancelled.'
+            : 'GraphEngine has been destroyed.'
       )
     )
   }
