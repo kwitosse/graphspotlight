@@ -133,6 +133,9 @@ to produce orthogonal connections without moving the graph. The
 parallel lanes, loops and reuse of valid paths after dragging. Inspect per-edge
 diagnostics: impossible or budget-limited routes retain the renderer fallback.
 
+For explicit local route and label repair after an edit, see
+[`engine.createLocalArtifactRepair()`](../local-artifact-repair.md).
+
 ## Preview before applying
 
 Use `engine.startLayoutPreview(layout)` to inspect a candidate without changing
