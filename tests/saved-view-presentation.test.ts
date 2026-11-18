@@ -36,6 +36,34 @@ function codec(overrides: Partial<SavedViewPresentationTransaction> = {}) {
 }
 
 describe('provider-neutral presentation through existing SavedView', () => {
+  it('does not let a rejected nested request invalidate pure preparation', () => {
+    const engine = create()
+    const { value, transaction } = codec()
+    const state = captureSavedView(engine)
+    value.prepare = () => {
+      expect(() => restoreSavedView(engine, { version: 99 })).toThrow(/version/)
+      return transaction
+    }
+    expect(restoreSavedView(engine, state, { presentationCodec: value }).appliedPhases).toContain('presentation')
+    expect(transaction.begin).toHaveBeenCalledOnce()
+    expect(transaction.apply).toHaveBeenCalledOnce()
+    expect(transaction.dispose).toHaveBeenCalledOnce()
+    engine.destroy()
+  })
+
+  it('lets a valid reentrant restore win over an older pure preparation', () => {
+    const engine = create()
+    const { value, transaction } = codec()
+    const state = captureSavedView(engine)
+    value.prepare = () => {
+      restoreSavedView(engine, state)
+      return transaction
+    }
+    expect(() => restoreSavedView(engine, state, { presentationCodec: value })).toThrow(SavedViewRestoreError)
+    expect(transaction.begin).not.toHaveBeenCalled()
+    expect(transaction.dispose).toHaveBeenCalledOnce()
+    engine.destroy()
+  })
   it('keeps actual method receivers and captured transaction methods', () => {
     const engine = create()
     const called: string[] = []

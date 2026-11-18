@@ -597,8 +597,8 @@ export function restoreSavedView<N, E>(
   input: unknown,
   options: SavedViewOptions<N, E> = {}
 ): SavedViewRestoreResult {
-  const intent = (restoreIntents.get(engine) ?? 0) + 1
-  restoreIntents.set(engine, intent)
+  // Pure rejected requests do not take ownership from an in-flight restore.
+  let intent = restoreIntents.get(engine)
   const viewBefore = engine.getViewState()
   const state = parseSavedView(input, options),
     codecs = registry(options)
@@ -800,6 +800,13 @@ export function restoreSavedView<N, E>(
         engine.getPositionRevision() !== positionBefore
       )
         fail('presentation preparation changed canonical ownership')
+    }
+    if (restoreIntents.get(engine) !== intent)
+      fail('restore superseded during preflight')
+    intent = (intent ?? 0) + 1
+    restoreIntents.set(engine, intent)
+    if (prepared !== undefined) {
+      const interactionBefore = engine.getInteractionState()
       phase = 'presentation-begin'
       prepared.begin()
       preflightGuard()
