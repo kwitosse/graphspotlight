@@ -49,7 +49,7 @@
     "test:e2e:headed": "playwright test --headed",
     "typecheck": "tsc -b --pretty false && node scripts/typecheck-examples-cli.mjs",
     "site:build": "pnpm examples:build && pnpm docs:build && node scripts/assemble-site.mjs && pnpm site:check",
-    "site:check": "node scripts/check-site.mjs",
+    "site:check": "node --test scripts/site-metadata.test.mjs && node scripts/check-site.mjs",
     "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./",
     "examples:build:node-shapes": "vite build examples/vanilla/node-shapes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/node-shapes --emptyOutDir --base ./",
     "examples:build:vanilla-first-graph": "vite build examples/vanilla/first-graph --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/first-graph --emptyOutDir --base ./",

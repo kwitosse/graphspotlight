@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import {
+  canonicalFor,
+  isPublicHtml,
+  isSitemapRoute,
+  SITE_ORIGIN
+} from './site-metadata.mjs'
 import { fileURLToPath, URL } from 'node:url'
 import { createRequestQueue } from './public-requests.mjs'
 
@@ -77,6 +83,25 @@ async function checkHtml(relative) {
 
   const html = await read(url)
   assert.match(html, /<!doctype html>/i, `Not HTML: ${url.pathname}`)
+  const route = url.pathname.slice(base.pathname.length)
+  if (isPublicHtml(route)) {
+    assert.equal([...html.matchAll(/rel="canonical"/g)].length, 1)
+    assert.ok(
+      html.includes(`rel="canonical" href="${canonicalFor(route)}"`),
+      `Wrong canonical: ${route}`
+    )
+    assert.ok(
+      html.includes(`property="og:url" content="${canonicalFor(route)}"`),
+      `Wrong OG URL: ${route}`
+    )
+    assert.ok(
+      html.includes(
+        `property="og:image" content="${SITE_ORIGIN}/social/dependency-explorer.png"`
+      ),
+      `Missing social image: ${route}`
+    )
+    assert.match(html, /rel="icon"[^>]+href="\/favicon.svg"/)
+  }
   const links = [...html.matchAll(/(?:src|href)=(?:"([^"]+)"|'([^']+)')/g)]
   const checkLink = async (match) => {
     const target = match[1] ?? match[2]
@@ -142,6 +167,29 @@ async function sourceMarkdownFiles(directory, relative = '') {
   }
   return files
 }
+
+const sitemap = await read('sitemap.xml')
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+  (match) => match[1]
+)
+assert.ok(sitemapUrls.length > 0, 'Empty sitemap')
+assert.equal(
+  new Set(sitemapUrls).size,
+  sitemapUrls.length,
+  'Duplicate sitemap URL'
+)
+for (const href of sitemapUrls) {
+  const url = new URL(href)
+  assert.equal(url.origin, SITE_ORIGIN)
+  assert.equal(url.search + url.hash, '')
+  const route =
+    url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '')
+  assert.ok(isSitemapRoute(route), `Unapproved sitemap route: ${href}`)
+  assert.equal(canonicalFor(route), href)
+  await checkHtml(route)
+}
+await checkResource('social/dependency-explorer.png')
+await checkResource('favicon.svg')
 
 await checkHtml('index.html')
 await checkHtml('gallery/index.html')

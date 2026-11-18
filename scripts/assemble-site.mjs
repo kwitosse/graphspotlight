@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { applySiteMetadata } from './site-metadata.mjs'
 import { fileURLToPath, URL } from 'node:url'
 import {
   copyEvidenceArchives,
@@ -95,6 +96,8 @@ await writeFile(
     '<title>Graphora</title></head><body>' +
     '<a href="./gallery/">Open Graphora</a></body></html>\n'
 )
+
+await applySiteMetadata(output, root)
 
 const verifiedEvidenceFiles = await verifyEvidenceArchives(
   path.join(output, 'docs'),
