@@ -7,4 +7,8 @@ function SavedQueries() {
   React.useEffect(() => mountSavedQueryDemo(host.current!), [])
   return <div ref={host} />
 }
-createRoot(document.getElementById('app')!).render(<SavedQueries />)
+const root = createRoot(document.getElementById('app')!)
+root.render(<SavedQueries />)
+window.addEventListener('pagehide', (event) => {
+  if (!event.persisted) root.unmount()
+})

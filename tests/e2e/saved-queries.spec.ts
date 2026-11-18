@@ -3,6 +3,8 @@ for (const flavor of ['vanilla', 'react']) {
   test(`${flavor}: keyboard preview, typed conditions, recipe restore, empty/error and stale recovery`, async ({
     page
   }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`/examples/${flavor}/saved-queries/`)
     const builder = page.getByRole('region', {
       name: 'Saved graph query builder'
@@ -90,5 +92,61 @@ for (const flavor of ['vanilla', 'react']) {
     })
     await expect(status).toContainText('Cancelled')
     await expect(builder.locator('[data-matches] li')).toHaveCount(0)
+    // Full 64-node AST, maximally escaped strings, same combined browser path.
+    const leaf = {
+      kind: 'attribute',
+      field: '\0'.repeat(128),
+      op: 'eq',
+      value: '\0'.repeat(256)
+    }
+    const maximal = {
+      version: 1,
+      scope: 'source',
+      hops: null,
+      where: {
+        kind: 'and',
+        conditions: [
+          ...Array.from({ length: 3 }, () => ({
+            kind: 'or',
+            conditions: Array.from({ length: 16 }, () => leaf)
+          })),
+          ...Array.from({ length: 12 }, () => leaf)
+        ]
+      }
+    }
+    await builder
+      .getByLabel('Local query recipe JSON')
+      .fill(JSON.stringify(maximal))
+    await builder
+      .getByRole('button', { name: 'Restore recipe', exact: true })
+      .click()
+    await expect(status).toContainText('validated')
+    await builder
+      .getByRole('button', { name: 'Save view and query', exact: true })
+      .click()
+    const envelope = JSON.parse(
+      await builder.getByLabel('Local view and query JSON').inputValue()
+    )
+    expect(envelope.query).toEqual(maximal)
+    expect(envelope.view.presentation.config).toEqual({ version: 1 })
+    await builder.getByRole('button', { name: 'Reset', exact: true }).click()
+    await builder
+      .getByRole('button', { name: 'Restore view and query', exact: true })
+      .click()
+    await expect(status).toContainText('restored')
+    expect(
+      JSON.parse(
+        (await builder.locator('[data-conditions]').textContent()) ?? ''
+      )
+    ).toEqual(maximal.where)
+    // Execute each host's actual pagehide cleanup, including React unmount.
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new PageTransitionEvent('pagehide', { persisted: false })
+      )
+    )
+    await expect(page.locator('#app')).toBeEmpty()
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+    expect(errors).toEqual([])
   })
 }
