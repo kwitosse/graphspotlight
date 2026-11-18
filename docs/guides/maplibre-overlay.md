@@ -6,7 +6,11 @@ WGS84 data diagnostics. Import `/maplibre` only for the browser presentation.
 
 ```ts
 import { createMapLibreAdapter } from '@graphora/adapter-maplibre/maplibre'
-const geo = createMapLibreAdapter({
+interface LocationData {
+  longitude?: number
+  latitude?: number
+}
+const geo = createMapLibreAdapter<LocationData>({
   binding: {
     id: 'declared-locations',
     read: (node) =>
@@ -25,6 +29,20 @@ instance, style/assets/provider and overlay host. Importing this package creates
 none of them. The structural public host interface is tested against the native
 class, including PointLike tuples and opaque subscription return values. No
 private Map/engine member or second GraphStore is used.
+
+The Vite companion explicitly supplies the provider's CSS and external worker
+before constructing its app-owned map:
+
+```ts
+import { setWorkerUrl } from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import 'maplibre-gl/dist/maplibre-gl.css'
+setWorkerUrl(workerUrl)
+```
+
+That is the tested Vite recipe for the pinned provider. Other bundlers and
+provider/CSP deployments need their own asset and worker configuration; GEO-08
+retains those separate checks.
 
 Place an untransformed overlay over the map canvas content box. Normal page
 offsets are supported; transformed/scaled/misaligned surfaces suspend explicitly.

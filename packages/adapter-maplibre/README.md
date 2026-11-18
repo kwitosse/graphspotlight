@@ -117,7 +117,7 @@ presentation CSS coordinates through geoLayerIds. Missing optional renderer
 capabilities remain missing, and dynamic functions preserve their real receivers.
 Active Geo image/SVG export rejects; no composite-map export is claimed.
 
-See the [integration guide](https://kwitosse.github.io/graph-tool-research/guides/maplibre-overlay.html),
+See the [integration guide](../../docs/guides/maplibre-overlay.md),
 [accepted contract](https://github.com/kwitosse/graph-tool-research/blob/main/product/specs/maplibre-lifecycle-projection.md)
 and isolated [actual companion](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre)
 at `/controller.html`. Build the library, then use that workspace's

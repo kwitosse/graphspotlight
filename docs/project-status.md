@@ -52,9 +52,12 @@ have not been verified. [Export evidence](./server-export-evidence.html)
 records actual pixel, geometry, PDF-parser and cleanup checks.
 
 Geographic anchor validation is available as a pure optional data entrypoint.
-GEO-01's isolated flat MapLibre spike is verified; the production attachment,
-input, mode-state, dateline and quality work remains separately tracked.
-The anchor helper does not itself create a working geographic renderer.
+The separate [MapLibre presentation](./guides/maplibre-overlay.html) entrypoint
+attaches an app-owned 6.19.0 map, with a flat Mercator contract, coherent CSS/DPR
+projection, explicit geographic picking/camera methods and scoped lifecycle.
+It preserves source/topology coordinates and rejects unsupported map capabilities
+and composite exports. Input composition, saved mode state, dateline/provider
+semantics, full product demos and quality remain separately tracked.
 
 ## Evidence boundaries
 

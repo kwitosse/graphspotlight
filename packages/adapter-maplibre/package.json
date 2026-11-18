@@ -30,7 +30,7 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: Geographic graph anchor validation and projection data",
+  "description": "Graphora: Geographic graph anchors and scoped MapLibre presentation",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kwitosse/graph-tool-research.git",
