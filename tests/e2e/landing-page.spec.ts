@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
-) as { examples: { id: string; section: string }[] }
+) as { examples: { id: string; section: string; features: string[] }[] }
 
 interface CanvasSummary {
   readonly width: number
@@ -78,7 +78,20 @@ test.describe('Graphora landing page', () => {
     const search = page.getByRole('searchbox', { name: 'Search examples' })
     await search.fill('image export')
 
-    await expect(page.locator('#examples-result-count')).toHaveText('1 example')
+    const imageExportIds = manifest.examples
+      .filter((example) => example.features.includes('image-export'))
+      .map(({ id }) => id)
+      .sort()
+    await expect(page.locator('#examples-result-count')).toHaveText(
+      `${imageExportIds.length} ${imageExportIds.length === 1 ? 'example' : 'examples'}`
+    )
+    expect(
+      await page
+        .locator('[data-example-id]')
+        .evaluateAll((cards) =>
+          cards.map((card) => card.getAttribute('data-example-id')).sort()
+        )
+    ).toEqual(imageExportIds)
     await expect(
       page.locator('[data-example-id="vanilla-image-export"]')
     ).toBeVisible()
