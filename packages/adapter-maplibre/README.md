@@ -164,14 +164,19 @@ history; there is no second history or automatic per-frame recording:
 
 ```ts
 const mode = geo.attachSavedMode({
-  sourceScopeId: 'services', providerId: 'company-map', styleId: 'day',
+  sourceScopeId: 'services',
+  providerId: 'company-map',
+  styleId: 'day',
   bindingId: 'service-locations',
   initialCamera: {
-    center: { longitude: 7, latitude: 50 }, zoom: 4,
+    center: { longitude: 7, latitude: 50 },
+    zoom: 4,
     padding: { top: 0, right: 0, bottom: 0, left: 0 }
   }
 })
-const history = createSavedViewHistory(engine, { presentationCodec: mode.codec })
+const history = createSavedViewHistory(engine, {
+  presentationCodec: mode.codec
+})
 history.record()
 mode.setMode('topology')
 history.record()
