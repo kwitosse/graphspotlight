@@ -16,7 +16,8 @@ This directory contains the implementation, runnable examples and documentation.
 · [Project status](docs/project-status.md)
 
 **Development preview:** packages are not on npm, repository access is required
-for local development, and the release license is still undecided.
+for local development, and all fourteen SDK packages remain at `0.0.0` under
+MIT with separate third-party notices. APIs may change.
 
 ## Run the complete site
 
@@ -72,6 +73,12 @@ application needs their specific functionality.
 | `@graphora/react`              | React component, callbacks and engine ref                     |
 | `@graphora/adapter-graphology` | Optional Graphology data bridge                               |
 | `@graphora/analytics`          | Optional graph traversal and analysis helpers                 |
+| `@graphora/adapter-csv`        | Optional CSV/TSV import                                       |
+| `@graphora/adapter-graphml`    | Bounded GraphML interchange                                   |
+| `@graphora/adapter-gexf`       | Static GEXF interchange                                       |
+| `@graphora/adapter-maplibre`   | Geographic data and optional MapLibre presentation            |
+| `@graphora/layer-minimap`      | Optional minimap layer                                        |
+| `@graphora/export-browser`     | Explicit Node/Chromium export jobs                            |
 
 ## Find your way
 
