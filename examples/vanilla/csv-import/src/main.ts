@@ -97,7 +97,7 @@ function showIssues(issues: string[]): void {
     })
   )
   diagnostics.hidden = false
-  status.value = 'Import rejected. Current graph retained.'
+  status.value = `Import rejected. Current graph retained.${issues[0] ? ` ${issues[0]}` : ''}`
   retryButton.disabled = false
 }
 
@@ -516,7 +516,11 @@ on(required('#import-form'), 'submit', (event) => {
   run('import')
 })
 on(cancelButton, 'click', cancelJob)
-on(retryButton, 'click', () => run(lastAttempt))
+on(retryButton, 'click', () => {
+  if (document.activeElement === retryButton)
+    required<HTMLButtonElement>('#import').focus()
+  run(lastAttempt)
+})
 on(required('#reset'), 'click', reset)
 on(required('#presentation'), 'change', () => {
   const next = readConfig()

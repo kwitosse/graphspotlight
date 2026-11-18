@@ -89,6 +89,9 @@ function App(): React.ReactElement {
   > | null>(null)
   const [visible, setVisible] = React.useState(initialSource)
   const [selected, reportSelection] = React.useState<Selected>(null)
+  const searchField = React.useRef<HTMLInputElement>(null)
+  const detailsRegion = React.useRef<HTMLElement>(null)
+  const traceControl = React.useRef<HTMLElement>(null)
   const tableSlot = React.useRef<HTMLDivElement>(null)
   const table = React.useRef<ReturnType<
     typeof attachInvestigationTable
@@ -267,6 +270,10 @@ function App(): React.ReactElement {
         )
     })
   }
+  const recoverComponents = () => {
+    reset()
+    searchField.current?.focus()
+  }
   const changeZoom = (factor: number) => {
     const viewport = api.current?.getViewport()
     if (viewport)
@@ -403,6 +410,7 @@ function App(): React.ReactElement {
           <h2>Components</h2>
           <label htmlFor="search">Find a component</label>
           <input
+            ref={searchField}
             id="search"
             type="search"
             placeholder={
@@ -437,7 +445,9 @@ function App(): React.ReactElement {
           {results.length === 0 && (
             <div className="empty">
               <p>No matching components.</p>
-              <button onClick={reset}>Clear search and filters</button>
+              <button onClick={recoverComponents}>
+                Clear search and filters
+              </button>
             </div>
           )}
           <ul className="component-list" aria-label="Matching components">
@@ -480,7 +490,7 @@ function App(): React.ReactElement {
               </select>
             </label>
             <details className="path-tools">
-              <summary>Trace a path</summary>
+              <summary ref={traceControl}>Trace a path</summary>
               <div className="path-tools-popover">
                 <label>
                   From
@@ -599,7 +609,7 @@ function App(): React.ReactElement {
             {graph.nodes.length === 0 && (
               <div className="graph-empty">
                 <p>All component types are hidden.</p>
-                <button onClick={reset}>Show all components</button>
+                <button onClick={recoverComponents}>Show all components</button>
               </div>
             )}
           </div>
@@ -625,7 +635,10 @@ function App(): React.ReactElement {
             {highlightResult.status !== 'idle' && (
               <button
                 className="text-button"
-                onClick={() => setHighlightResult(emptyExplorerHighlight())}
+                onClick={() => {
+                  setHighlightResult(emptyExplorerHighlight())
+                  traceControl.current?.focus()
+                }}
               >
                 Clear highlight
               </button>
@@ -657,6 +670,7 @@ function App(): React.ReactElement {
         </section>
         <aside
           className="panel details"
+          ref={detailsRegion}
           id="selection-details"
           aria-label="Selection details"
           tabIndex={-1}
@@ -790,7 +804,13 @@ function App(): React.ReactElement {
             </>
           )}
           {(selectedNode || selectedEdge) && (
-            <button className="clear" onClick={() => setSelected(null)}>
+            <button
+              className="clear"
+              onClick={() => {
+                setSelected(null)
+                detailsRegion.current?.focus()
+              }}
+            >
               Clear selection
             </button>
           )}
