@@ -63,6 +63,12 @@ export interface LocalGroupLayoutController {
   subscribe(listener: (state: LocalGroupLayoutState) => void): Unsubscribe
   dispose(): void
 }
+interface Operation {
+  readonly id: number
+  readonly stamp: string
+  readonly sourceVersion: number
+  readonly positionRevision: number
+}
 interface Batch {
   groups: Set<string>
   affected: Set<string>
@@ -149,6 +155,7 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
   const insertion = structuredClone(options.insertion ?? {})
   createLocalInsertionLayout({ ...insertion, addedNodeKeys: [] }).dispose()
   const requireMeasurements = options.requireMeasurements ?? false
+  let intent = 0
   let disposed = false,
     batch: Batch | null = null
   let state: LocalGroupLayoutState = Object.freeze({
@@ -190,6 +197,37 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
       engine.getPositionRevision()
     ])
   }
+  const capture = (advance = true): Operation => ({
+    id: advance ? ++intent : intent,
+    stamp: stamp(),
+    sourceVersion: engine.snapshot().version,
+    positionRevision: engine.getPositionRevision()
+  })
+  const currentOperation = (operation: Operation, expected = operation.stamp) =>
+    !disposed && operation.id === intent && stamp() === expected
+  // Retired synchronous calls own their terminal result without publishing over
+  // the newer operation's state or accidentally returning its pending snapshot.
+  const retired = (
+    operation: Operation,
+    groupIds: readonly string[]
+  ): LocalGroupLayoutJob => ({
+    finished: Promise.resolve(
+      Object.freeze({
+        status:
+          disposed || operation.id !== intent
+            ? ('cancelled' as const)
+            : ('stale' as const),
+        reason: disposed
+          ? 'controller-disposed'
+          : operation.id !== intent
+            ? 'newer-operation'
+            : 'source-view-or-position-changed',
+        groupIds: Object.freeze([...groupIds]),
+        report: null
+      })
+    ),
+    cancel() {}
+  })
   const finish = (
     b: Batch,
     status: LocalGroupLayoutState['status'],
@@ -339,11 +377,12 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
     }
   }
   const enqueue = (
+    operation: Operation,
     groupIds: readonly string[],
     affected: readonly string[],
     origin?: Point
   ): LocalGroupLayoutJob => {
-    assertActive()
+    if (!currentOperation(operation)) return retired(operation, groupIds)
     let b = batch
     if (b?.handle) {
       // A new measured body supersedes computation, not the outstanding repair
@@ -370,8 +409,8 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
       }
       cancel('new-measurement-or-request')
       // A cancellation observer may have installed a newer operation.
-      if (disposed || batch !== null)
-        return { finished: Promise.resolve(state), cancel() {} }
+      if (!currentOperation(operation) || batch !== null)
+        return retired(operation, groupIds)
       b = null
     }
     if (!b) {
@@ -388,14 +427,14 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
     }
     for (const id of groupIds) b.groups.add(id)
     for (const id of affected) b.affected.add(id)
-    if (b.affected.size > 2000) {
-      finish(b, 'limited', 'measurement-capacity')
-      return { finished: Promise.resolve(state), cancel() {} }
-    }
     const owned = b
     const finished = new Promise<LocalGroupLayoutState>((resolve) =>
       owned.waiters.push(resolve)
     )
+    if (b.affected.size > 2000) {
+      finish(b, 'limited', 'measurement-capacity')
+      return { finished, cancel() {} }
+    }
     if (owned.timer !== undefined) clearTimeout(owned.timer)
     owned.timer = setTimeout(() => {
       void run(owned)
@@ -417,6 +456,7 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
       engine.clearNodeMeasurements(ids, opts),
     updateNodeMeasurements(updates, opts) {
       if (disposed) return false
+      const operation = capture(false)
       const previous = new Map(
         engine.getNodeMeasurements().map((n) => [String(n.id), n])
       )
@@ -428,7 +468,8 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
           return !p || p.width !== n.width || p.height !== n.height
         })
         .map((n) => String(n.id))
-      if (changed.length) {
+      if (changed.length && currentOperation(operation)) {
+        const measurementOperation = capture()
         const view = engine.viewSnapshot()
         const groups = (view.groups ?? []).filter(
           (g) =>
@@ -438,6 +479,7 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
         )
         if (groups.length)
           void enqueue(
+            measurementOperation,
             groups.map((g) => g.id),
             changed.filter((key) => previous.has(key))
           ).finished
@@ -448,8 +490,11 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
   return {
     measurements,
     open(id) {
+      assertActive()
+      const operation = capture()
       const current = grouping(id)
       cancel('group-opened')
+      if (!currentOperation(operation)) return retired(operation, [id])
       const view = engine.viewSnapshot()
       const anchor = view.nodes.find(
         (n) => n.key === groupViewNodeId(id)
@@ -481,23 +526,38 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
           (g) => g !== id
         )
       })
+      if (disposed || operation.id !== intent) return retired(operation, [id])
       if (!result.ok) throw new Error('Group opening rejected by current view.')
-      return enqueue([id], [], origin)
+      const expected = JSON.stringify([
+        operation.sourceVersion,
+        result.snapshot.view?.id,
+        result.snapshot.view?.version,
+        operation.positionRevision
+      ])
+      if (!currentOperation(operation, expected))
+        return retired(operation, [id])
+      return enqueue({ ...operation, stamp: expected }, [id], [], origin)
     },
     close(id) {
+      assertActive()
+      const operation = capture()
       const current = grouping(id)
       cancel('group-closed')
+      if (!currentOperation(operation)) return
       const result = engine.setViewGroups({
         ...current,
         collapsedGroupIds: [
           ...new Set([...(current.collapsedGroupIds ?? []), id])
         ]
       })
+      if (disposed || operation.id !== intent) return
       if (!result.ok) throw new Error('Group closing rejected by current view.')
     },
     repair(id, changed) {
+      assertActive()
+      const operation = capture()
       grouping(id)
-      return enqueue([id], validateIds(changed))
+      return enqueue(operation, [id], validateIds(changed))
     },
     getState: () => state,
     subscribe(listener) {
@@ -508,6 +568,7 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
     dispose() {
       if (disposed) return
       disposed = true
+      intent++
       cancel('controller-disposed')
       publish('disposed', null)
       listeners.clear()
