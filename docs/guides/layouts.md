@@ -17,6 +17,11 @@ or open the focused [force layout](../../vanilla/force-layout/index.html) and
 | Grid         | Catalogs and predictable comparison views                      | Does not optimize edge crossings                                     |
 | Hierarchical | Directed dependencies and top-to-bottom or left-to-right flows | Returns node positions only; it does not route edges or place labels |
 
+For released neighborhoods with verified hard drift/world-axis constraints, use
+the opt-in [stable incremental profile](../concepts/stable-incremental-layout.md).
+It preserves fixed and controlled coordinates and distinguishes per-job bounds
+from deliberately retained sequence baselines.
+
 Create a layout with explicit options, then give it to the engine:
 
 ```ts

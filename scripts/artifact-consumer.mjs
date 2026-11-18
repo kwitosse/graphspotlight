@@ -54,6 +54,7 @@ const {
   createForceLayout,
   IncrementalLayout,
   createLocalInsertionLayout,
+  createStableIncrementalLayout,
   diagnoseLayout
 } = await import('@graphora/layouts')
 const store = createGraphStore({
@@ -95,6 +96,66 @@ try {
   incremental.dispose()
 }
 assert.equal(JSON.stringify(snapshot), original)
+const stableSnapshot = store.snapshot()
+const stableOriginal = JSON.stringify(stableSnapshot)
+const stableAnchor = { ...store.getNode('a').position }
+const stableControlled = { ...store.getNode('c').position }
+const stableBaseline = { ...store.getNode('b').position }
+let stableIncremental
+const stable = createStableIncrementalLayout({
+  movableNodeKeys: ['a', 'b', 'c'],
+  fixedNodeKeys: ['a'],
+  controlledNodeKeys: ['c'],
+  stabilityStrength: 0,
+  linkDistance: 300,
+  maxDisplacement: 3,
+  allowedAxes: 'x',
+  iterations: 16
+})
+try {
+  const result = await stable.run(stableSnapshot)
+  assert.deepEqual(
+    result.positions.map(({ id }) => id),
+    ['b']
+  )
+  const point = result.positions[0].position
+  assert.equal(Object.is(point.y, stableBaseline.y), true)
+  const moved = Math.hypot(
+    point.x - stableBaseline.x,
+    point.y - stableBaseline.y
+  )
+  assert.ok(
+    moved > 0 && moved <= 3,
+    'Stable profile must relax within the declared hard bound'
+  )
+  assert.ok(Object.isFrozen(result))
+  assert.ok(Object.isFrozen(result.positions))
+  assert.ok(Object.isFrozen(result.positions[0]))
+  assert.ok(Object.isFrozen(result.bounds))
+  assert.ok(Object.isFrozen(point))
+  assert.throws(() => {
+    point.x = 999
+  }, TypeError)
+  assert.equal(JSON.stringify(stableSnapshot), stableOriginal)
+  assert.equal(JSON.stringify(store.snapshot()), stableOriginal)
+  store.updateNodePositions(result.positions)
+  assert.deepEqual(store.getNode('a').position, stableAnchor)
+  assert.deepEqual(store.getNode('c').position, stableControlled)
+  assert.equal(stable.getReport().status, 'completed')
+  assert.equal(stable.getReport().displacement.checked, 1)
+  assert.equal(stable.getReport().displacement.violations, 1)
+  assert.ok(stable.getReport().displacement.max <= 3)
+  stableIncremental = {
+    status: stable.getReport().status,
+    maxDisplacement: stable.getReport().displacement.max,
+    allowedAxes: 'x',
+    preservedY: Object.is(point.y, stableBaseline.y),
+    fixedAndControlledUnchanged: true,
+    immutableResultAndSource: true
+  }
+} finally {
+  stable.dispose()
+}
 const insertion = createLocalInsertionLayout({
   addedNodeKeys: ['b', 'c'],
   iterations: 1
@@ -190,11 +251,13 @@ log(
     resolutions,
     windowReads,
     customLayoutAuthoring,
+    stableIncremental,
     checks: [
       'guarded-root-imports',
       'analytics-path',
       'seeded-force',
       'fixed-incremental',
+      'stable-incremental-hard-bound-axes-pins-immutable',
       'measured-local-insertion',
       'bounded-layout-diagnostics',
       'immutable-snapshot',
