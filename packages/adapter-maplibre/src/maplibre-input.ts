@@ -13,6 +13,7 @@ import {
   updateHover,
   focusToInteractionRenderState,
   createFocusState,
+  reconcileFocus,
   sameLabelHit,
   type FocusTarget,
   type HoverTarget,
@@ -121,6 +122,8 @@ export function attachGeoInput<N, E>(
     hover: HoverTarget = null,
     ownedHover: InteractionRenderState | null = null,
     hoverView: ReturnType<typeof engine.viewSnapshot> | null = null,
+    ownedFocus: FocusTarget = null,
+    focusView: ReturnType<typeof engine.viewSnapshot> | null = null,
     ownWrite = 0,
     cancelled = false,
     input: GeoInputHandle<N, E> | null = null,
@@ -325,6 +328,49 @@ export function attachGeoInput<N, E>(
     ownedHover = accepted
     hoverView = token.view
     hooks.onHoverChange?.(target)
+  }
+  const reconcileOwnedFocus = () => {
+    if (!ownedFocus || engine.viewSnapshot() === focusView) return
+    const target = ownedFocus,
+      view = engine.viewSnapshot(),
+      state = engine.getInteractionState(),
+      stillOwned =
+        target.type === 'node'
+          ? state.focusedNodeId === target.nodeId &&
+            state.focusedEdgeId === null
+          : state.focusedEdgeId === target.edgeId &&
+            state.focusedNodeId === null,
+      visible =
+        target.type === 'node'
+          ? view.provenance.nodes.some(
+              (item) =>
+                item.kind === 'source' &&
+                item.visibleKey === String(target.nodeId)
+            )
+          : view.provenance.edges.some(
+              (item) =>
+                item.kind === 'source' &&
+                item.visibleKey === String(target.edgeId)
+            )
+    focusView = view
+    if (!stillOwned) {
+      ownedFocus = null
+      return
+    }
+    if (visible) return
+    generation++
+    const token = base(),
+      hooks = callbacks(),
+      next = reconcileFocus(target, [])
+    if (!current(token)) return
+    const accepted = publish(
+      token,
+      focusToInteractionRenderState(next, token.interaction)
+    )
+    if (accepted) {
+      ownedFocus = next
+      hooks.onFocusChange?.(next)
+    }
   }
   const clearOwnedHover = () => {
     if (!hover) return
@@ -561,6 +607,22 @@ export function attachGeoInput<N, E>(
     category: 'behavior',
     activate(context) {
       failed = false
+      const reconcile = () => {
+        if (
+          disposed ||
+          !ownsAttachment() ||
+          engine.getDiagnostics().runtime.destroyed ||
+          ownWrite
+        )
+          return
+        try {
+          reconcileOwnedFocus()
+        } catch (error) {
+          fault(error)
+        }
+      }
+      context.onCleanup(engine.onLifecycle('view:changed', reconcile))
+      context.onCleanup(engine.on('graph:changed', reconcile))
       context.onCleanup(() => {
         try {
           close()
@@ -582,6 +644,7 @@ export function attachGeoInput<N, E>(
               }
               return
             }
+            if (!ownWrite) reconcileOwnedFocus()
             if (
               state.status === 'disabled' ||
               state.status === 'detached' ||
@@ -699,6 +762,23 @@ export function attachGeoInput<N, E>(
       const token = base(),
         owner = target === null ? null : canonical(target),
         next = createFocusState(owner)
+      if (
+        owner &&
+        !(
+          owner.type === 'node'
+            ? token.view.provenance.nodes
+            : token.view.provenance.edges
+        ).some(
+          (item) =>
+            item.kind === 'source' &&
+            item.visibleKey ===
+              String(owner.type === 'node' ? owner.nodeId : owner.edgeId)
+        )
+      )
+        throw new GeoAdapterError(
+          'unsupported',
+          'Logical Canvas focus requires a visible original owner.'
+        )
       try {
         const hooks = callbacks()
         if (!current(token)) return
@@ -706,7 +786,11 @@ export function attachGeoInput<N, E>(
           token,
           focusToInteractionRenderState(next, token.interaction)
         )
-        if (accepted) hooks.onFocusChange?.(next)
+        if (accepted) {
+          ownedFocus = next
+          focusView = token.view
+          hooks.onFocusChange?.(next)
+        }
       } catch (error) {
         fault(error)
         throw error

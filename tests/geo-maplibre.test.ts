@@ -1723,4 +1723,32 @@ describe('native MapLibre input composition', () => {
     expect(f.input.getResults().rows.length).toBe(5)
     f.close()
   })
+  it('reconciles only its owned logical focus after visible membership changes, preserving source selection and foreign focus', () => {
+    const focused = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onFocusChange: focused }) })
+    f.input.activate({ type: 'node', nodeId: 'a' })
+    f.input.focus({ type: 'node', nodeId: 'a' })
+    f.timer.flush()
+    f.engine.setViewFilters([
+      {
+        id: 'hide-a',
+        kind: 'node-filter',
+        predicate: (node) => node.id !== 'a'
+      }
+    ])
+    expect(f.engine.getInteractionState().focusedNodeId).toBeNull()
+    expect(focused).toHaveBeenLastCalledWith(null)
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    expect(() => f.input.focus({ type: 'node', nodeId: 'a' })).toThrow(
+      /visible original owner/
+    )
+    f.input.focus({ type: 'node', nodeId: 'b' })
+    f.engine.setInteractionState({
+      ...f.engine.getInteractionState(),
+      focusedNodeId: 'missing'
+    })
+    f.engine.setViewFilters([])
+    expect(f.engine.getInteractionState().focusedNodeId).toBe('missing')
+    f.close()
+  })
 })
