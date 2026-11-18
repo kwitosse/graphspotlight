@@ -71,7 +71,9 @@
     "examples:build:graphml": "vite build examples/vanilla/graphml --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/graphml --emptyOutDir --base ./",
     "examples:build:gexf": "vite build examples/vanilla/gexf --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/gexf --emptyOutDir --base ./",
     "examples:build:layout-updates": "vite build examples/vanilla/layout-updates --config examples/shared/layout-updates.vite.config.ts --outDir ../../../dist/examples/vanilla/layout-updates --emptyOutDir --base ./",
-    "examples:build:react-layout-updates": "vite build examples/react/layout-updates --config examples/shared/layout-updates.vite.config.ts --outDir ../../../dist/examples/react/layout-updates --emptyOutDir --base ./"
+    "examples:build:react-layout-updates": "vite build examples/react/layout-updates --config examples/shared/layout-updates.vite.config.ts --outDir ../../../dist/examples/react/layout-updates --emptyOutDir --base ./",
+    "docs:contracts:check": "vitest run tests/documentation-contracts.test.ts --maxWorkers=1 --minWorkers=1",
+    "docs:consumer:check": "node scripts/documentation-consumer-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
@@ -96,6 +98,7 @@
     "typescript-eslint": "^8.20.0",
     "vite": "^5.4.21",
     "vitepress": "^1.6.4",
-    "vitest": "^2.1.0"
+    "vitest": "^2.1.0",
+    "ajv": "6.15.0"
   }
 }
