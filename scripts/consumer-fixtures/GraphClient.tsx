@@ -9,11 +9,16 @@ import { theme } from './graph.js'
 /** Graph is serializable. A ref is optional and belongs to a client parent. */
 export const GraphClient = React.forwardRef<GraphRef, { graph: RawGraph }>(
   function GraphClient({ graph }, ref) {
-    const layout = React.useMemo(
-      () => createBrowserWorkerForceLayout({ seed: 82, iterations: 24 }),
-      []
-    )
-    React.useEffect(() => () => layout.dispose(), [layout])
+    const [layout, setLayout] =
+      React.useState<ReturnType<typeof createBrowserWorkerForceLayout>>()
+    React.useEffect(() => {
+      const current = createBrowserWorkerForceLayout({
+        seed: 82,
+        iterations: 24
+      })
+      setLayout(current)
+      return () => current.dispose()
+    }, [])
     return (
       <Graph
         ref={ref}

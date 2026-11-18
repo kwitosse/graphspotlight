@@ -31,7 +31,9 @@ this is not a claim of DOM-free declarations for every package.
 The browser matrix builds separate `/` and `/consumer/` variants, each with a
 Vanilla and thin React entry. Each uses the default module-Worker force layout,
 real finite Engine positions, painted Canvas, CSS, a separate SVG asset and
-explicit teardown. Source code has no workspace aliases. Only the required five
+explicit teardown. Two additional React development builds exercise StrictMode
+effect replay at both base paths, giving six browser cases per installer.
+Source code has no workspace aliases. Only the required five
 Graphora roots, React and test/build tools are direct dependencies; the declared
 interactions package installs transitively. An unrelated CSV adapter must remain
 unresolvable. File overrides provide exact local transitive tarballs instead of
@@ -75,7 +77,9 @@ export default function Page() {
 Refs and callbacks belong to a client parent; do not pass them across a server
 boundary. The exact recipe is strict-typechecked, imported and rendered in a
 fresh guarded Node process without DOM/Worker access, then mounted in the real
-browser matrix. The server output is the accessible host; Canvas and Worker
+browser matrix. The layout is created inside an effect, with cleanup owning
+that exact instance; StrictMode replay creates a fresh layout rather than
+reusing a disposed transport. The server output is the accessible host; Canvas and Worker
 start on the client. This checks the recipe's API and server/client behavior,
 not a particular Next.js build/version. The Next.js [client directive](https://nextjs.org/docs/app/api-reference/directives/use-client)
 and [server/client component guide](https://nextjs.org/docs/app/getting-started/server-and-client-components)

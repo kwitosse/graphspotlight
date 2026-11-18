@@ -9,7 +9,11 @@ import './style.css'
 
 const ref = React.createRef<GraphRef>()
 const root = createRoot(document.querySelector('#root')!)
-root.render(<GraphClient ref={ref} graph={graph} />)
+root.render(
+  <React.StrictMode>
+    <GraphClient ref={ref} graph={graph} />
+  </React.StrictMode>
+)
 window.consumerFixture = {
   read: () => inspect(ref.current?.getEngine() ?? null),
   dispose: () => root.unmount()

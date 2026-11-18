@@ -39,11 +39,18 @@ const cases = [],
   assets = {}
 const browser = await chromium.launch({ headless: true })
 try {
-  for (const base of ['/', '/consumer/']) {
-    const variant = base === '/' ? 'root' : 'subpath'
+  for (const { base, mode } of [
+    { base: '/', mode: 'production' },
+    { base: '/consumer/', mode: 'production' },
+    { base: '/', mode: 'development' },
+    { base: '/consumer/', mode: 'development' }
+  ]) {
+    const variant = `${base === '/' ? 'root' : 'subpath'}${mode === 'development' ? '-strict-development' : ''}`
     const dist = path.resolve(`dist-${variant}`)
     await build({
       configFile: false,
+      mode,
+      define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
       root: process.cwd(),
       base,
       publicDir: false,
@@ -105,7 +112,9 @@ try {
     })
     try {
       const origin = `http://127.0.0.1:${server.address().port}`
-      for (const framework of ['vanilla', 'react']) {
+      for (const framework of mode === 'development'
+        ? ['react']
+        : ['vanilla', 'react']) {
         const context = await browser.newContext({
           viewport: { width: 1000, height: 700 },
           deviceScaleFactor: 1
@@ -218,6 +227,7 @@ try {
           assert.equal(await page.locator('canvas').count(), 0)
           cases.push({
             base,
+            mode,
             framework,
             state,
             visual,
