@@ -2,7 +2,7 @@ import {
   createExampleStateLayer,
   exampleInteractionStyles
 } from '../../../shared/graph-state-recipe.js'
-import { createNeighborLoader } from '@graphora/core'
+import { createNeighborLoader, snapshotToRawGraph } from '@graphora/core'
 import {
   createGraphEngine,
   type GraphLayoutPreviewHandle
@@ -17,11 +17,15 @@ import {
   createLabComparison,
   initialLabGraph,
   labModeLabels,
+  labCardStyles,
+  labPreviewOptions,
+  labTheme,
   neighborPage,
   type LabComparison,
   type LabMode,
   type LabSettings
 } from './recipe.js'
+import { attachLabSource, type LabRecipeInput } from './source.js'
 import './style.css'
 
 const element = <T extends HTMLElement>(id: string) =>
@@ -48,18 +52,7 @@ const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph: initialLabGraph(),
   renderer,
-  theme: {
-    node: {
-      shape: 'rounded-rect',
-      radius: 23,
-      fill: '#14756b',
-      stroke: '#12463d',
-      strokeWidth: 2
-    },
-    edge: { stroke: '#607784', strokeWidth: 2 },
-    label: { fontSize: 14 },
-    backgroundColor: 'transparent'
-  },
+  theme: { ...labTheme, backgroundColor: 'transparent' },
   interactionStyles: exampleInteractionStyles,
   viewport: createViewport({
     width: graph.clientWidth,
@@ -139,30 +132,31 @@ function clearPreview(message: string) {
   job?.discard()
   job = undefined
   rows = []
+  sourceBasis = undefined
   comparison.replaceChildren()
   status.textContent = message
   refresh()
+  refreshSource()
 }
 
 function updateCards() {
-  engine.setStyleRules({
-    nodes: [
-      {
-        id: 'lab-card-settings',
-        appearance: (node) => ({
-          node: {
-            ...(dark() ? { fill: '#79c8a6', stroke: '#e6e6dd' } : {}),
-            ...(pins.has(node.key)
-              ? { stroke: dark() ? '#ffae93' : '#a62f19', strokeWidth: 4 }
-              : {}),
-            ...(grow.checked && node.key === 'cache' ? { radius: 59 } : {})
-          },
-          label: dark() ? { fill: '#f4f4f1', backgroundFill: '#11110f' } : {}
-        })
-      }
-    ]
-  })
+  engine.setStyleRules(labCardStyles([...pins], grow.checked, dark()))
 }
+
+function sourceInput(): LabRecipeInput {
+  return {
+    graph: snapshotToRawGraph(engine.snapshot()),
+    settings: settings(),
+    mode: mode.value as LabMode,
+    grow: grow.checked,
+    dark: dark()
+  }
+}
+let sourceBasis: LabRecipeInput | undefined
+const refreshSource = attachLabSource(
+  () => sourceBasis ?? sourceInput(),
+  lifetime.signal
+)
 
 theme.addEventListener(
   'change',
@@ -227,7 +221,6 @@ element('clear-anchor-highlight').addEventListener(
   },
   listeners
 )
-
 element('settings').addEventListener(
   'change',
   (event) => {
@@ -267,7 +260,10 @@ load.addEventListener(
       })
       .finally(() => {
         loading = false
-        if (!lifetime.signal.aborted) refresh()
+        if (!lifetime.signal.aborted) {
+          refresh()
+          refreshSource()
+        }
       })
   },
   listeners
@@ -289,6 +285,7 @@ reset.addEventListener(
     anchor.value = 'gateway'
     updateCards()
     refresh()
+    refreshSource()
   },
   listeners
 )
@@ -297,10 +294,12 @@ preview.addEventListener(
   'click',
   () => {
     clearPreview('Comparing all three modes…')
-    const selected = mode.value as LabMode
+    sourceBasis = sourceInput()
+    const selected = sourceBasis.mode
+    refreshSource()
     try {
       const next = engine.startLayoutPreview(
-        createLabComparison(settings(), selected, (results) => {
+        createLabComparison(sourceBasis.settings, selected, (results) => {
           rows = results
           comparison.replaceChildren(
             ...results.map((row) => {
@@ -310,7 +309,7 @@ preview.addEventListener(
             })
           )
         }),
-        { fitToView: false, measureNodes: { padding: 4 } }
+        labPreviewOptions
       )
       job = next
       const updateStatus = (message: string) => {
