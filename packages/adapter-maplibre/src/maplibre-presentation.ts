@@ -179,10 +179,12 @@ export function createGeoPresentation<N, E>(
     do {
       key = JSON.stringify(['geo-cut', cutSequence++])
     } while (points.has(key))
+    reserve(key)
     return key
   }
   const edges = [],
-    edgePoints = new Map<string, ScreenPoint>()
+    edgePoints = new Map<string, ScreenPoint>(),
+    firstSegmentKeys = new Map<string, string>()
   for (const edge of input.edges) {
     reserve(edge.key)
     if (!edgeSource.has(edge.key)) {
@@ -228,6 +230,20 @@ export function createGeoPresentation<N, E>(
             ? undefined
             : [start, end],
         key = JSON.stringify([edge.key, index])
+      if (edges.length >= limits.maxEdges)
+        throw new GeoAdapterError('limit', 'presentation-budget')
+      reserve(key)
+      if (!firstSegmentKeys.has(edge.key)) firstSegmentKeys.set(edge.key, key)
+      if (
+        ![start, end, ...(route ?? [])].every(
+          (p) =>
+            Number.isFinite(p.x) &&
+            Number.isFinite(p.y) &&
+            Math.abs(p.x) <= 1e9 &&
+            Math.abs(p.y) <= 1e9
+        )
+      )
+        throw new GeoAdapterError('unsupported', 'projection-range')
       edges.push({
         ...edge,
         key,
@@ -285,7 +301,7 @@ export function createGeoPresentation<N, E>(
       ...label,
       position,
       ...(label.ownerType === 'edge'
-        ? { ownerKey: JSON.stringify([label.ownerKey, 0]) }
+        ? { ownerKey: firstSegmentKeys.get(label.ownerKey)! }
         : {})
     })
   }

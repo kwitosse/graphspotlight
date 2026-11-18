@@ -1882,6 +1882,49 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().status).toBe('ready')
     f.close()
   })
+  it.each([-180, 180])(
+    'preserves native signed seam camera%s while storing canonical DTO',
+    (longitude) => {
+      const f = fixture({ worldPolicy: 'nearest' }),
+        options = savedModeOptions()
+      options.initialCamera.center.longitude = longitude
+      const bridge = f.geo.attachSavedMode(options)
+      expect(() => bridge.resetGeo()).not.toThrow()
+      f.timer.flush()
+      expect(f.map.center.lng).toBe(longitude)
+      expect(
+        (
+          bridge.codec.capture() as {
+            camera: { center: { longitude: number } }
+          }
+        ).camera.center.longitude
+      ).toBe(-180)
+      f.map.jumpHook = () => {
+        f.map.jumpHook = null
+        f.map.center = { ...f.map.center, lng: f.map.center.lng + 360 }
+      }
+      expect(() => bridge.resetGeo()).toThrow()
+      f.close()
+    }
+  )
+  it('applies the existing edge and retained-identity budgets to generated segments', () => {
+    const f = fixture({ presentationLimits: { maxEdges: 1 } })
+    f.engine.loadGraph({
+      nodes: [
+        { id: 'east', data: { longitude: 179, latitude: 0 } },
+        { id: 'west', data: { longitude: -179, latitude: 0 } }
+      ],
+      edges: [{ id: 'date', source: 'east', target: 'west' }]
+    })
+    f.timer.flush()
+    expect(f.geo.getState().reason).toBe('presentation-budget')
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+    f.close()
+    const g = fixture({ presentationLimits: { maxIdentityUnits: 20 } })
+    g.timer.flush()
+    expect(g.geo.getState().reason).toBe('presentation-identity-budget')
+    g.close()
+  })
   it('maps cut hits back to the original edge and rejects reentrant invalidation', () => {
     const f = fixture()
     f.engine.loadGraph({
