@@ -29,5 +29,7 @@
   "examples/react/layout-updates/tsconfig.json",
   "examples/geo-maplibre/tsconfig.json",
   "examples/vanilla/local-groups/tsconfig.json",
-  "examples/react/local-groups/tsconfig.json"
+  "examples/react/local-groups/tsconfig.json",
+  "examples/vanilla/layout-lab/tsconfig.json",
+  "examples/vanilla/visual-recipes/tsconfig.json"
 ]
