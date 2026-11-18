@@ -454,6 +454,73 @@ function fixture(
   }
 }
 describe('saved geographic mode over the existing view pipeline', () => {
+  it.each(['duplicate', 'foreign'] as const)(
+    'rejects reentrant %s movement even at the exact target camera',
+    (change) => {
+      const f = fixture(),
+        bridge = f.geo.attachSavedMode(savedModeOptions())
+      let entered = false
+      const listener = (event?: unknown) => {
+        if (
+          entered ||
+          !event ||
+          typeof event !== 'object' ||
+          !Object.hasOwn(event, 'graphoraGeoModeIntent')
+        )
+          return
+        entered = true
+        if (change === 'duplicate') f.map.emit('move', event)
+        else f.map.easeTo({ center: [2, 3], zoom: 4 })
+      }
+      f.map.on('move', listener)
+      expect(() => bridge.resetGeo()).toThrow(/superseded/)
+      expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+      f.map.off('move', listener)
+      f.close()
+    }
+  )
+
+  it('rejects a tagged native move whose final parent acknowledgement is missing', () => {
+    const f = fixture()
+    const parentMoves = [...(f.map.listeners.get('move') ?? [])]
+    const bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.jumpHook = () => {
+      for (const listener of parentMoves)
+        f.map.listeners.get('move')!.delete(listener)
+    }
+    expect(() => bridge.resetGeo()).toThrow(/native-superseded/)
+    f.close()
+  })
+
+  it('rejects an additional native capability revision before its own move', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.jumpHook = () => f.map.emit('projectiontransition')
+    expect(() => bridge.resetGeo()).toThrow(/superseded/)
+    f.close()
+  })
+
+  it('rejects a host that applies camera values without delivering the owned move', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.jumpTo = function (options) {
+      this.center = { lng: options.center[0], lat: options.center[1] }
+      this.zoom = options.zoom
+      this.padding = { ...options.padding }
+    }
+    expect(() => bridge.resetGeo()).toThrow(/move-ack-missing/)
+    f.close()
+  })
+  it('acknowledges the parent revision when the bridge is installed before mount', () => {
+    const f = fixture({ mount: false }),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    bridge.resetGeo()
+    expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+    expect(f.map.savedCalls).toEqual({ stop: 1, jump: 1 })
+    f.close()
+  })
   it('validates the existing adapter surface when native canvas-container has zero layout height', () => {
     const f = fixture()
     const nativeContainer = new Element(f.host.ownerDocument)

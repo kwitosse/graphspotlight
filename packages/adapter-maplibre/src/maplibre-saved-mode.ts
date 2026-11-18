@@ -208,6 +208,7 @@ export function attachGeoSavedMode<N, E>(
     release: () => void
     targetCamera: GeoSavedCamera | null
     nativeTrace: string | null
+    ownMoves: number
     geometry: number
     artifacts: number
     camera: number
@@ -251,6 +252,7 @@ export function attachGeoSavedMode<N, E>(
       release: () => {},
       targetCamera: null,
       nativeTrace: null,
+      ownMoves: 0,
       camera: weakId(e.getViewport()),
       geometry: weakId(e.getLayoutGeometry()),
       artifacts: weakId(e.getLayoutArtifacts()),
@@ -348,6 +350,8 @@ export function attachGeoSavedMode<N, E>(
       { graphoraGeoModeIntent: c.token }
     ])
     baseGuard(c)
+    if (c.ownMoves !== 1)
+      throw new GeoAdapterError('stale', 'saved-native-move-ack-missing')
     if (!sameCamera(readCamera(), camera))
       throw new GeoAdapterError('unsupported', 'saved-camera-policy-changed')
     baseGuard(c)
@@ -570,6 +574,7 @@ export function attachGeoSavedMode<N, E>(
           retireWork()
           const c = command
           if (!c) return
+          if (intent !== c.id) return
           const own =
             event && typeof event === 'object'
               ? Object.getOwnPropertyDescriptor(event, 'graphoraGeoModeIntent')
@@ -593,6 +598,16 @@ export function attachGeoSavedMode<N, E>(
             intent++
             return
           }
+          if (c.ownMoves !== 0) {
+            c.nativeTrace = JSON.stringify({
+              marker: 'own',
+              reason: 'duplicate',
+              previousMap: c.native.map,
+              nextMap: parent!.stamp().map
+            })
+            intent++
+            return
+          }
           const next = parent!.stamp(),
             previous = c.native
           const actual = readCamera()
@@ -601,7 +616,7 @@ export function attachGeoSavedMode<N, E>(
             next.binding !== previous.binding ||
             next.style !== previous.style ||
             next.context !== previous.context ||
-            next.map !== previous.map + 1 ||
+            (next.map !== previous.map && next.map !== previous.map + 1) ||
             !sameCamera(actual, c.targetCamera)
           ) {
             const axes = {
@@ -641,7 +656,11 @@ export function attachGeoSavedMode<N, E>(
             intent++
             return
           }
-          c.native = next
+          c.ownMoves++
+          // Listener order varies: a bridge attached before Engine.mount sees
+          // this event before the parent. Reserve exactly its one increment;
+          // baseGuard after jumpTo verifies the actual parent acknowledgement.
+          c.native = Object.freeze({ ...next, map: previous.map + 1 })
         })
         listen('movestart', () => {
           if (motion && parent?.stamp().enabled && !releaseMotion) {
