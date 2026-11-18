@@ -1,4 +1,4 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine, type GraphViewFilter } from '@graphora/engine'
 import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 import { attachGraphInput } from '@graphora/interactions'
 import { investigationGraph } from './investigation-data.js'
@@ -34,9 +34,35 @@ export function mountSavedQueryDemo(container: HTMLElement) {
   })
   engine.mount(surface)
   const detach = attachGraphInput(surface, engine, renderer)
+  const commerceFilter: GraphViewFilter = {
+    id: 'commerce',
+    kind: 'node-filter',
+    predicate: (node) => node.attributes.team !== 'Commerce'
+  }
   const builder = attachGraphQueryBuilder(
     container.querySelector<HTMLElement>('[data-builder]')!,
-    engine
+    engine,
+    {
+      filterCodecIds: { commerce: 'example.commerce.v1' },
+      codecs: [
+        {
+          id: 'example.commerce.v1',
+          encode(filter) {
+            if (filter.id !== 'commerce' || filter.kind !== 'node-filter')
+              throw new TypeError('Unknown example filter.')
+            return { version: 1 }
+          },
+          decode(config, descriptor) {
+            if (
+              descriptor.id !== 'commerce' ||
+              JSON.stringify(config) !== '{"version":1}'
+            )
+              throw new TypeError('Invalid example filter.')
+            return commerceFilter
+          }
+        }
+      ]
+    }
   )
   let hidden = false,
     invalid = false,
@@ -57,17 +83,14 @@ export function mountSavedQueryDemo(container: HTMLElement) {
             }
           ]
         : hidden
-          ? [
-              {
-                id: 'commerce',
-                kind: 'node-filter',
-                predicate: (node) => node.attributes.team !== 'Commerce'
-              }
-            ]
+          ? [commerceFilter]
           : []
     )
   filter.onclick = () => {
-    hidden = !hidden
+    hidden = !engine
+      .getViewConfiguration()
+      .filters.some((filter) => filter.id === 'commerce')
+    invalid = false
     updateView()
   }
   container.querySelector<HTMLButtonElement>('[data-invalid]')!.onclick =

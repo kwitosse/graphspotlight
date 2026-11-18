@@ -89,8 +89,13 @@ builder yields before starting, so queued work can be cancelled.
 The runnable Vanilla and React examples under `examples/*/saved-queries` share
 one controller and demonstrate native keyboard controls, errors, empty results,
 source/view changes and cancellation. Save recipe writes validated local JSON.
-Copy it to retain it after closing the page. Save view and query uses the existing
-`SavedViewPresentationCodec`, stores the recipe only, and restores without
-executing it. That example codec is app-owned; it does not create another
-history, graph store, UI package or persistence backend. Existing saved-view
-filter codecs remain necessary for app-specific filters.
+Copy it to retain it after closing the page. Save view and query exports a versioned app-owned envelope containing the full
+validated query and existing SavedView. A fixed small `SavedViewPresentationCodec`
+marker binds that restore to the app controller, without putting the large AST
+inside the presentation codec budgets. Envelope, query, view and marker are
+validated before canonical restoration begins. Restore never executes the query. That example codec is app-owned; it does not create another
+history, graph store, UI package or persistence backend. The demo supplies its Commerce filter codec; other app-specific filters still
+require their existing SavedView filter codecs. A later SavedView restore failure
+keeps its existing phase/error policy: the recipe is published only in the final
+presentation apply phase, old computation is invalidated at begin, and no query
+is automatically rerun.

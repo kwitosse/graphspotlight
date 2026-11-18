@@ -2,12 +2,11 @@ import {
   attachGraphResultList,
   createGraphExploration
 } from '@graphora/interactions'
-import type {
-  GraphEngine,
-  SavedViewPresentationCodec,
-  SavedViewJson
-} from '@graphora/engine'
-import { captureSavedView, restoreSavedView } from '@graphora/engine'
+import type { GraphEngine, SavedViewOptions } from '@graphora/engine'
+import {
+  captureSavedQueryView,
+  restoreSavedQueryView
+} from './saved-query-view.js'
 import {
   queryGraph,
   projectGraphQuery,
@@ -39,7 +38,8 @@ export const initialGraphQuery: GraphQueryRecipe = {
 /** App-owned controls, recipes and saved-view codec; engine remains canonical. */
 export function attachGraphQueryBuilder<N, E>(
   container: HTMLElement,
-  engine: GraphEngine<N, E>
+  engine: GraphEngine<N, E>,
+  viewOptions: SavedViewOptions<N, E> = {}
 ) {
   let recipe = validateGraphQuery(initialGraphQuery),
     result: GraphQueryResult | null = null
@@ -48,7 +48,6 @@ export function attachGraphQueryBuilder<N, E>(
     destroyed = false,
     refreshing = false,
     refreshPending = false
-  let saved: unknown = null
   container.innerHTML = `<section aria-label="Saved graph query builder">
     <h2>Saved graph queries</h2><p>Filters are not authorization. Only query data you may access. Paths retain original IDs; synthetic groups are excluded.</p>
     <form><label>Scope <select name="scope"><option value="visible">Visible original items</option><option value="source">Source graph</option></select></label>
@@ -65,13 +64,15 @@ export function attachGraphQueryBuilder<N, E>(
     <p role="status" aria-live="polite" data-status>No preview yet.</p><div data-matches></div>
     <label>Local query recipe JSON <textarea rows="10" data-json></textarea></label>
     <button data-save>Save recipe</button><button data-restore>Restore recipe</button>
+    <label>Local view and query JSON <textarea rows="8" data-view-json></textarea></label>
     <button data-save-view>Save view and query</button><button data-restore-view>Restore view and query</button>
     <p>Save stays in this page. Copy JSON to retain it. Restore validates before changing the builder and does not run the query.</p></section>`
   const find = <T extends HTMLElement>(selector: string) =>
     container.querySelector<T>(selector)!
   const form = find<HTMLFormElement>('form'),
     status = find<HTMLElement>('[data-status]'),
-    json = find<HTMLTextAreaElement>('[data-json]')
+    json = find<HTMLTextAreaElement>('[data-json]'),
+    viewJson = find<HTMLTextAreaElement>('[data-view-json]')
   const control = (name: string) =>
     form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement
   const exploration = createGraphExploration(engine)
@@ -94,13 +95,16 @@ export function attachGraphQueryBuilder<N, E>(
         highlightedEdgeIds: []
       })
   }
-  const cancel = () => {
+  const invalidateSession = () => {
     generation++
     controller.abort()
     controller = new AbortController()
     result = null
-    clearHighlights()
     presenter.update({ status: 'idle', message: '', rows: [] })
+  }
+  const cancel = () => {
+    invalidateSession()
+    clearHighlights()
   }
   const sync = () => {
     control('scope').value = recipe.scope
@@ -141,23 +145,6 @@ export function attachGraphQueryBuilder<N, E>(
     recipe = next
     sync()
     message('Recipe validated. Preview to compute results.')
-  }
-  const codec: SavedViewPresentationCodec<N, E> = {
-    id: 'example.graph-query.v1',
-    capture: () => validateGraphQuery(read()) as unknown as SavedViewJson,
-    prepare(config) {
-      const next = validateGraphQuery(config)
-      return {
-        begin() {
-          cancel()
-        },
-        apply() {
-          apply(next)
-          return null
-        },
-        dispose() {}
-      }
-    }
   }
   const refreshOnce = () => {
     if (!result || destroyed) return
@@ -303,12 +290,26 @@ export function attachGraphQueryBuilder<N, E>(
     },
     restore: () => apply(parseGraphQuery(json.value)),
     'save-view': () => {
-      saved = captureSavedView(engine, { presentationCodec: codec })
+      viewJson.value = JSON.stringify(
+        captureSavedQueryView(engine, read(), viewOptions),
+        null,
+        2
+      )
       message('View and validated query saved locally.')
     },
     'restore-view': () => {
-      if (!saved) throw new Error('Save a view first.')
-      restoreSavedView(engine, saved, { presentationCodec: codec })
+      restoreSavedQueryView(
+        engine,
+        viewJson.value,
+        {
+          begin: invalidateSession,
+          apply(next) {
+            recipe = next
+            sync()
+          }
+        },
+        viewOptions
+      )
       message('View and query restored. Preview to recompute.')
     }
   }
@@ -327,7 +328,6 @@ export function attachGraphQueryBuilder<N, E>(
   })
   sync()
   return {
-    codec,
     dispose() {
       if (destroyed) return
       cancel()

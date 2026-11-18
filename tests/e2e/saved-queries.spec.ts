@@ -28,6 +28,11 @@ for (const flavor of ['vanilla', 'react']) {
       .getByRole('button', { name: 'Save view and query', exact: true })
       .click()
     await expect(status).toContainText('saved locally')
+    // Restore directly while preview highlights are still active.
+    await builder
+      .getByRole('button', { name: 'Restore view and query', exact: true })
+      .click()
+    await expect(status).toContainText('restored')
     await builder.getByLabel('Scope', { exact: true }).selectOption('source')
     await builder
       .getByRole('button', { name: 'Restore view and query', exact: true })
