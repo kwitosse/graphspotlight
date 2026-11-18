@@ -355,12 +355,10 @@ test('real workspace showcase follows declared manifests through layout and rese
   await expect(page.getByLabel('Selection details')).toContainText('0.0.0')
   await expect(page.getByLabel('Selection details')).toContainText('MIT')
   await expect(
-    page
-      .getByLabel('Selection details')
-      .getByRole('link', {
-        name: 'graph-library/packages/engine/package.json',
-        exact: true
-      })
+    page.getByLabel('Selection details').getByRole('link', {
+      name: 'graph-library/packages/engine/package.json',
+      exact: true
+    })
   ).toHaveAttribute(
     'href',
     /6ffcd3bc.*graph-library\/packages\/engine\/package.json$/
