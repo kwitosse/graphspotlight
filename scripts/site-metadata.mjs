@@ -110,8 +110,8 @@ export function withMetadata(html, file) {
       'og:url': canonical,
       'og:image': `${SITE_ORIGIN}${imagePath}`,
       'og:image:alt': 'Graphora dependency-explorer example',
-      'og:image:width': '1440',
-      'og:image:height': '1000'
+      'og:image:width': '1392',
+      'og:image:height': '851'
     }).map(
       ([property, content]) =>
         `<meta property="${property}" content="${escape(content)}">`

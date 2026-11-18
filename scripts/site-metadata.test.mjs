@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -116,7 +117,24 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
     const image = await readFile(
       path.join(output, 'social/dependency-explorer.png')
     )
-    assert.equal(image.subarray(1, 4).toString(), 'PNG')
+    assert.deepEqual(
+      image.subarray(0, 8),
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+    )
+    const socialHtml = await readFile(
+      path.join(output, 'gallery/index.html'),
+      'utf8'
+    )
+    for (const [dimension, offset] of [
+      ['width', 16],
+      ['height', 20]
+    ]) {
+      assert.ok(
+        socialHtml.includes(
+          `property="og:image:${dimension}" content="${image.readUInt32BE(offset)}"`
+        )
+      )
+    }
     await applySiteMetadata(
       output,
       fileURLToPath(new URL('../', import.meta.url))
