@@ -285,3 +285,10 @@ geometry provenance, output requests and cooperative cancellation. The same
 modules are compiled and exercised through the isolated installed-tarball
 consumer. These example factories are not new package exports or a generic
 Engine pin policy.
+
+`createStableIncrementalLayout` composes the existing incremental solver with
+canonical public-ID ordering and an independently verified optional drift/axis
+end condition. Fixed/controlled source positions stay exact; bounded profile
+work and displacement diagnostics remain opt-in. See the
+[stable profile guide](../../docs/concepts/stable-incremental-layout.md) for
+per-job versus retained baselines, conservative conflict handling and ownership.
