@@ -10,6 +10,7 @@ function packageEntry(packagePath: string): string {
 }
 
 export default defineConfig({
+  build: { assetsInlineLimit: 0 },
   plugins: [bundleNotices()],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
