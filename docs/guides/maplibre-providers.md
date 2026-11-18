@@ -143,6 +143,11 @@ source. Zoom/fit use native public camera methods; topology toggles reuse the
 existing saved-mode bridge and current source. Retry explicitly calls native
 `setStyle(styleURL, { diff:false })`, allowing all resources to be requested again.
 Retry does not reload the page, replace the Engine or restore an old source.
+Entering Geo is a synchronous operation that requires the current native style
+to be loaded. During retry the companion keeps the topology escape available
+and disables Show map until public `map.isStyleLoaded()` is true. It observes
+style/loading/idle events and checks again in the activation handler, so an
+early activation cannot throw an uncaught error or lose the topology view.
 
 MapLibre 6.19 can catch a glyph PBF failure and render a local font fallback
 without emitting `map.error`. The companion uses public `addProtocol` and
