@@ -73,6 +73,32 @@ onUnmounted(() => {
 
 <template>
   <Layout>
+    <template #not-found>
+      <main class="missing-page" aria-labelledby="missing-page-title">
+        <p class="missing-page-code">404</p>
+        <h1 id="missing-page-title">This page could not be found</h1>
+        <p>
+          The link may be incomplete or belong to a different Graphora preview.
+        </p>
+        <nav aria-label="Page recovery">
+          <a href="/docs/" target="_self">Open documentation</a>
+          <a href="/docs/api/tasks.html" target="_self">Find an API by task</a>
+          <a href="/docs/api/reference/index.html" target="_self"
+            >Browse current API</a
+          >
+        </nav>
+        <p>
+          Looking for an older API symbol? Graphora is a development preview.
+          Check the revision used by your example, then search the current API
+          by symbol or task. An unknown link does not establish a replacement.
+          <a
+            href="/docs/releases.html#compatibility-expectations"
+            target="_self"
+            >Check preview compatibility</a
+          >.
+        </p>
+      </main>
+    </template>
     <template #nav-bar-content-after>
       <a class="product-demo-link" href="/gallery/" target="_self"
         >Product demo</a

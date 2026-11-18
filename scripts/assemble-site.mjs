@@ -35,6 +35,9 @@ await cp(
   path.join(output, 'docs/api/reference'),
   { recursive: true }
 )
+// Reuse the themed Docs error page for missing URLs throughout the static site.
+// Its asset and recovery URLs are rooted at /docs/, including nested requests.
+await cp(path.join(docsBuild, '404.html'), path.join(output, '404.html'))
 await copyDocumentationSources(docsSource)
 await copyEvidenceArchives(docsSource, path.join(output, 'docs'))
 const manifest = JSON.parse(
