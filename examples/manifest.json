@@ -500,7 +500,7 @@
       "title": "Graph Visual Recipes",
       "section": "vanilla",
       "description": "Compare compact networks, directed dependencies and detail cards on four service graph scenes.",
-      "features": ["canvas-renderer", "custom-styles", "graph-input"],
+      "features": ["canvas-renderer", "style-rules", "graph-input"],
       "path": "examples/vanilla/visual-recipes",
       "sourcePath": "examples/vanilla/visual-recipes/src/main.ts",
       "previewPath": "../vanilla/visual-recipes/index.html",
