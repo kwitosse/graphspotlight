@@ -78,7 +78,8 @@
     "examples:build:local-groups": "vite build examples/vanilla/local-groups --config examples/shared/layout-updates.vite.config.ts --outDir ../../../dist/examples/vanilla/local-groups --emptyOutDir --base ./",
     "examples:build:react-local-groups": "vite build examples/react/local-groups --config examples/shared/layout-updates.vite.config.ts --outDir ../../../dist/examples/react/local-groups --emptyOutDir --base ./",
     "consumer:local-groups:check": "node scripts/check-local-group-packed-consumer.mjs",
-    "consumer:first-graph:check": "node scripts/first-graph-consumer-check.mjs"
+    "consumer:first-graph:check": "node scripts/first-graph-consumer-check.mjs",
+    "geo:native:diagnostic": "pnpm --dir spikes/geo-maplibre test:native"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
