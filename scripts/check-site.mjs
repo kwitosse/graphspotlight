@@ -241,7 +241,6 @@ for (const sourcePath of [
   'examples/vanilla/documentation-references/README.md',
   'examples/shared/graph-table.ts',
   'examples/shared/graph-table.css',
-  'examples/vanilla/integration-inspector/index.html',
   'examples/vanilla/integration-inspector/tsconfig.json',
   'examples/vanilla/integration-inspector/src/main.ts',
   'examples/vanilla/integration-inspector/src/inspector.ts',
@@ -258,6 +257,20 @@ for (const sourcePath of [
       `Public example source drift: ${sourcePath}`
     )
   }
+}
+
+const inspectorHtmlSource =
+  'source/examples/vanilla/integration-inspector/index.html.txt'
+await checkResource(inspectorHtmlSource)
+if (!remote) {
+  assert.equal(
+    await read(inspectorHtmlSource),
+    await readFile(
+      path.join(root, 'examples/vanilla/integration-inspector/index.html'),
+      'utf8'
+    ),
+    'Public inspector HTML source drift'
+  )
 }
 
 for (const name of await sourceMarkdownFiles(path.join(root, 'docs'))) {

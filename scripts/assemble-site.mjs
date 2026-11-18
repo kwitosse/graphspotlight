@@ -96,7 +96,6 @@ for (const sourcePath of [
   'examples/vanilla/documentation-references/README.md',
   'examples/shared/graph-table.ts',
   'examples/shared/graph-table.css',
-  'examples/vanilla/integration-inspector/index.html',
   'examples/vanilla/integration-inspector/tsconfig.json',
   'examples/vanilla/integration-inspector/src/main.ts',
   'examples/vanilla/integration-inspector/src/inspector.ts',
@@ -109,6 +108,14 @@ for (const sourcePath of [
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, sourcePath), destination)
 }
+// Original HTML is source text, not a second runnable page with rebased links.
+await cp(
+  path.join(root, 'examples/vanilla/integration-inspector/index.html'),
+  path.join(
+    output,
+    'source/examples/vanilla/integration-inspector/index.html.txt'
+  )
+)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeFile(
   path.join(output, 'index.html'),
