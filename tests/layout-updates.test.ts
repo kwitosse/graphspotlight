@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import {
   createGraphEngine,
   createLayoutUpdateController,
   type LayoutUpdateOptions,
   type LayoutUpdateController
 } from '@graphora/engine'
-import { createNeighborLoader } from '@graphora/core'
+import { createNeighborLoader, type RawGraph } from '@graphora/core'
 
 const cleanups: Array<() => void> = []
 beforeEach(() => vi.useFakeTimers())
@@ -45,6 +46,81 @@ function setup(options: LayoutUpdateOptions = {}) {
 const settle = () => vi.runAllTimersAsync()
 
 describe('explicit bounded layout update policy', () => {
+  it('loads both example fragments through public validation without erasing existing endpoint values', async () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          {
+            id: 'gateway',
+            label: 'Held gateway',
+            position: { x: -180, y: -70 },
+            attributes: { tier: 1, team: 'edge' },
+            data: { role: 'gateway' }
+          },
+          {
+            id: 'database',
+            label: 'Controlled database',
+            position: { x: 180, y: 70 },
+            attributes: { critical: true }
+          }
+        ]
+      }
+    })
+    const updates = createLayoutUpdateController(engine, {
+      mode: 'new-nodes',
+      fixedNodeIds: ['gateway'],
+      controlledNodeIds: ['database', 'monitor']
+    })
+    let page = 1
+    const loader = createNeighborLoader<{ role: string }>({
+      store: engine.store,
+      place: updates.place,
+      maxResponseNodes: 4,
+      maxResponseEdges: 5,
+      transport: () =>
+        JSON.parse(
+          readFileSync(
+            new URL(
+              `../examples/shared/layout-update-page-${page++}.json`,
+              import.meta.url
+            ),
+            'utf8'
+          )
+        ) as RawGraph<{ role: string }>
+    })
+    cleanups.push(
+      () => engine.destroy(),
+      () => updates.dispose(),
+      () => loader.dispose()
+    )
+    const camera = engine.getViewport()
+    for (let i = 0; i < 2; i++) {
+      const load = loader.load('gateway')
+      await settle()
+      expect(await load).toMatchObject({
+        status: 'success',
+        dataCommitted: true
+      })
+      expect(updates.getState().status).toBe('applied')
+    }
+    expect(engine.snapshot().nodes).toHaveLength(6)
+    expect(engine.store.getNode('gateway')).toMatchObject({
+      label: 'Held gateway',
+      position: { x: -180, y: -70 },
+      data: { role: 'gateway' },
+      attributes: { tier: 1, team: 'edge' }
+    })
+    expect(engine.store.getNode('database')).toMatchObject({
+      label: 'Controlled database',
+      position: { x: 180, y: 70 },
+      attributes: { critical: true }
+    })
+    expect(engine.store.getNode('monitor')?.position).toEqual({
+      x: 1000,
+      y: 700
+    })
+    expect(engine.getViewport()).toEqual(camera)
+  })
   it('returns limited for a valid oversized workload without disturbing admitted pending work', async () => {
     const { updates, engine, start, add } = setup()
     add()

@@ -1,8 +1,4 @@
-import {
-  createNeighborLoader,
-  parseRawGraphJson,
-  type RawGraph
-} from '@graphora/core'
+import { createNeighborLoader, type RawGraph } from '@graphora/core'
 import {
   createLayoutUpdateController,
   type GraphEngine,
@@ -27,12 +23,14 @@ export function initialLayoutDemoGraph(): RawGraph<LayoutDemoNode> {
         id: 'gateway',
         label: 'Gateway (layout pin; user may drag)',
         position: { x: -180, y: -70 },
+        attributes: { team: 'edge', tier: 1 },
         data: { role: 'gateway' }
       },
       {
         id: 'database',
         label: 'Database (application-controlled)',
         position: { x: 180, y: 70 },
+        attributes: { team: 'storage', critical: true },
         data: { role: 'database' }
       }
     ],
@@ -177,7 +175,11 @@ export function createLayoutUpdateDemo(
       const response = await fetch(pages[cursor], { signal: context.signal })
       if (!response.ok)
         throw new Error(`Fixture request failed (${response.status}).`)
-      return parseRawGraphJson<LayoutDemoNode>(await response.text())
+      // A neighbor page is a fragment whose edges may reference existing nodes.
+      // The public loader validates its bounded envelope and atomically validates
+      // reconciliation against the current source before any mutation. The
+      // standalone RawGraph parser would incorrectly require endpoint upserts.
+      return (await response.json()) as RawGraph<LayoutDemoNode>
     },
     place: updates.place
   })
@@ -191,6 +193,8 @@ export function createLayoutUpdateDemo(
     if (result.dataCommitted && result.result?.addedNodeIds.length) cursor++
     busy = false
     loadMessage = `${result.status}; data ${result.dataCommitted ? 'committed' : 'not committed'}${result.phase ? `; ${result.phase}` : ''}.`
+    if (result.error !== undefined)
+      loadMessage += ` ${result.error instanceof Error ? result.error.message.slice(0, 256) : 'The loader reported a failure.'}`
     render()
   })
   const cancel = button('Cancel load and placement', () => {
@@ -324,6 +328,16 @@ export function createLayoutUpdateDemo(
     surface.dataset.jobs = String(jobs)
     surface.dataset.nodePositions = JSON.stringify(
       source.nodes.map((node) => ({ id: node.id, position: node.position }))
+    )
+    surface.dataset.nodeFields = JSON.stringify(
+      source.nodes.map(({ id, key, label, data, attributes, position }) => ({
+        id,
+        key,
+        label,
+        data,
+        attributes,
+        position
+      }))
     )
     surface.dataset.camera = JSON.stringify(engine.getViewport())
     surface.dataset.sourceVersion = String(source.version)

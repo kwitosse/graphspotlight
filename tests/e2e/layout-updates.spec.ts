@@ -9,6 +9,10 @@ const positions = async (page: Page): Promise<Positions> =>
   JSON.parse(
     (await page.locator('#graph').getAttribute('data-node-positions'))!
   )
+const fields = async (
+  page: Page
+): Promise<Array<{ id: string; [key: string]: unknown }>> =>
+  JSON.parse((await page.locator('#graph').getAttribute('data-node-fields'))!)
 const camera = async (page: Page) =>
   JSON.parse((await page.locator('#graph').getAttribute('data-camera'))!) as {
     width: number
@@ -25,6 +29,7 @@ test.afterEach(async ({ page }, info) => {
     await info.attach('public-workflow-final.json', {
       body: JSON.stringify({
         positions: await positions(page),
+        nodeFields: await fields(page),
         camera: await camera(page),
         policy: await page.locator('#graph').getAttribute('data-policy'),
         placement: await page.locator('#graph').getAttribute('data-placement'),
@@ -110,6 +115,7 @@ for (const kind of ['vanilla', 'react'] as const) {
     await ready(page, kind)
     const graph = page.locator('#graph')
     expect(await graph.getAttribute('data-policy')).toBe('manual')
+    const beforeFields = await fields(page)
     const before = await positions(page),
       beforeCamera = await camera(page)
     const pixels = await graph
@@ -122,6 +128,11 @@ for (const kind of ['vanilla', 'react'] as const) {
     await expect(graph).toHaveAttribute('data-placement', 'applied')
     await expect(graph).toHaveAttribute('data-jobs', '1')
     const after = await positions(page)
+    const afterFields = await fields(page)
+    for (const node of beforeFields)
+      expect(afterFields.find((current) => current.id === node.id)).toEqual(
+        node
+      )
     for (const node of before)
       expect(after.find((current) => current.id === node.id)?.position).toEqual(
         node.position
@@ -152,6 +163,7 @@ for (const kind of ['vanilla', 'react'] as const) {
     await page
       .getByRole('combobox', { name: 'Update policy' })
       .selectOption('new-nodes')
+    await graph.scrollIntoViewIfNeeded()
     const box = (await graph.boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.wheel(0, -90)
@@ -163,6 +175,11 @@ for (const kind of ['vanilla', 'react'] as const) {
     await expect.poll(async () => (await positions(page)).length).toBe(6)
     await expect(graph).toHaveAttribute('data-placement', 'applied')
     await expect(graph).toHaveAttribute('data-jobs', '2')
+    const afterSecondFields = await fields(page)
+    for (const node of afterFields)
+      expect(
+        afterSecondFields.find((current) => current.id === node.id)
+      ).toEqual(node)
     expect(await camera(page)).toEqual(panned)
     expect(
       (await positions(page)).find((node) => node.id === 'monitor')?.position
@@ -178,8 +195,11 @@ for (const kind of ['vanilla', 'react'] as const) {
     await test.info().attach('public-workflow-transitions.json', {
       body: JSON.stringify({
         before,
+        beforeFields,
         beforeCamera,
         after,
+        afterFields,
+        afterSecondFields,
         cameraAfterUserZoom: panned,
         afterSecondPage: await positions(page),
         focusedCamera
@@ -233,6 +253,7 @@ test('real shared pointer drag wins before a delayed neighbor response and is pr
       view = await camera(page),
       before = await positions(page)
     const source = before.find((node) => node.id === 'gateway')!.position!
+    await graph.scrollIntoViewIfNeeded()
     const box = (await graph.boundingBox())!
     const x = box.x + view.width / 2 + (source.x - view.center.x) * view.zoom
     const y = box.y + view.height / 2 + (source.y - view.center.y) * view.zoom

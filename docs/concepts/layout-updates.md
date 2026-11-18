@@ -47,6 +47,13 @@ Data already committed by a loader is not rolled back if placement is cancelled
 or fails; its existing `dataCommitted` and `phase:'placement'` state explains that
 boundary. Retry placement explicitly when appropriate.
 
+Neighbor JSON pages may reference endpoints already present in the source.
+Decode those fragments with native JSON parsing and let the public loader check
+its response limits and validate reconciliation against the current graph before
+mutation. `parseRawGraphJson` instead validates a standalone complete graph;
+adding ID-only endpoint upserts merely to satisfy it would replace existing
+labels/data/attributes. The examples preserve those fields and held coordinates.
+
 ## Policies and authority
 
 - `manual`: no automatic jobs. An explicit `request` or loader `place` callback
