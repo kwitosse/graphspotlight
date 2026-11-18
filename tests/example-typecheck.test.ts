@@ -116,8 +116,8 @@ it('preserves every original project and the admitted layout examples', async ()
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(31)
-  expect(new Set(projects).size).toBe(31)
+  expect(projects).toHaveLength(32)
+  expect(new Set(projects).size).toBe(32)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
     await readFile(
@@ -136,7 +136,8 @@ it('preserves every original project and the admitted layout examples', async ()
     'examples/react/layout-updates/tsconfig.json',
     'examples/geo-maplibre/tsconfig.json',
     'examples/vanilla/local-groups/tsconfig.json',
-    'examples/react/local-groups/tsconfig.json'
+    'examples/react/local-groups/tsconfig.json',
+    'examples/vanilla/visual-recipes/tsconfig.json'
   ])
   for (const config of projects) {
     const parsed = ts.getParsedCommandLineOfConfigFile(

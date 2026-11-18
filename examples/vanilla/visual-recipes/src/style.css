@@ -1,0 +1,48 @@
+:root {
+  color: #0c0c09;
+  background: #fbfbf8;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 70rem;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+h1 {
+  margin-top: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+button,
+select {
+  padding: 0.3rem 0.55rem;
+  max-width: 100%;
+  font: inherit;
+}
+
+#graph {
+  position: relative;
+  height: clamp(320px, 58vh, 560px);
+  overflow: hidden;
+  border: 1px solid #a6a59c;
+  border-radius: 8px;
+}
+
+details label {
+  display: block;
+  margin-top: 0.5rem;
+}
