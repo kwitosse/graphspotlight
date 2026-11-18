@@ -206,6 +206,10 @@ export function attachGeoSavedMode<N, E>(
     geometry: number
     artifacts: number
     camera: number
+    restorePosition: {
+      readonly source: number
+      readonly position: number
+    } | null
   }
   const baseGuard = (c: Command) => {
     const { owner: e, parent: p } = requireOwner()
@@ -237,7 +241,8 @@ export function attachGeoSavedMode<N, E>(
       targetCamera: null,
       camera: weakId(e.getViewport()),
       geometry: weakId(e.getLayoutGeometry()),
-      artifacts: weakId(e.getLayoutArtifacts())
+      artifacts: weakId(e.getLayoutArtifacts()),
+      restorePosition: null
     }
     command = c
     try {
@@ -430,10 +435,17 @@ export function attachGeoSavedMode<N, E>(
             if (before !== workKey())
               throw new GeoAdapterError('stale', 'saved-begin-superseded')
             c = begin()
+            c.restorePosition = {
+              source: expectedSource,
+              position: c.position + (changed ? 1 : 0)
+            }
           },
           apply() {
             if (!c || command !== c || intent !== c.id)
               throw new GeoAdapterError('stale', 'saved-apply-superseded')
+            // All canonical phases have completed; only native presentation is
+            // left, so disposal must not cancel a newer Engine job.
+            c.restorePosition = null
             const { owner: current } = requireOwner()
             if (
               current.store.getVersion() !== expectedSource ||
@@ -626,10 +638,24 @@ export function attachGeoSavedMode<N, E>(
         const errors: unknown[] = []
         for (const cleanup of [
           () => {
-            // Retire Core restore ownership before abort/cleanup observers can
-            // request successors; the Engine seam protects those successors.
-            if (command && owner && !owner.getDiagnostics().runtime.destroyed)
-              owner.cancelPositionWork()
+            // Only a still-owned, unfinished Core restore needs retirement.
+            // Direct map commands have no remaining canonical writes; a later
+            // Engine owner must never be cancelled by this stale command.
+            const pending = command?.restorePosition
+            if (
+              pending &&
+              command &&
+              owner &&
+              !owner.getDiagnostics().runtime.destroyed
+            ) {
+              const source = owner.store.getVersion(),
+                position = owner.getPositionRevision()
+              if (
+                (source === command.source && position === command.position) ||
+                (source === pending.source && position === pending.position)
+              )
+                owner.cancelPositionWork()
+            }
           },
           () => retireWork(),
           endMotion,

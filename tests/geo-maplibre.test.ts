@@ -454,6 +454,43 @@ function fixture(
   }
 }
 describe('saved geographic mode over the existing view pipeline', () => {
+  it('leaves a newer pending Engine owner alive when a stale native command is disposed', async () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    let finish!: (value: {
+      positions: {
+        id: string
+        key: string
+        position: { x: number; y: number }
+      }[]
+      bounds: null
+    }) => void
+    let signal: AbortSignal | undefined
+    let job: ReturnType<typeof f.engine.startLayout> | undefined
+    f.map.stopHook = () => {
+      job = f.engine.startLayout({
+        name: 'newer-owner',
+        capabilities: { abortSignal: true },
+        run(_input, context) {
+          signal = context?.signal
+          return new Promise((resolve) => {
+            finish = resolve
+          })
+        }
+      })
+      void job.finished.catch(() => undefined)
+      bridge.dispose()
+    }
+    expect(() => bridge.resetGeo()).toThrow()
+    expect(signal?.aborted).toBe(false)
+    finish({
+      positions: [{ id: 'a', key: 'a', position: { x: 77, y: 88 } }],
+      bounds: null
+    })
+    await expect(job!.finished).resolves.toMatchObject({ appliedNodeCount: 1 })
+    expect(f.engine.store.getNode('a')?.position).toEqual({ x: 77, y: 88 })
+    f.close()
+  })
   it('rejects a known lost context before a saved restore can enable or move the map', () => {
     const f = fixture(),
       bridge = f.geo.attachSavedMode(savedModeOptions())
