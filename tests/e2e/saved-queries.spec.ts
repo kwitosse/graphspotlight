@@ -35,14 +35,16 @@ for (const flavor of ['vanilla', 'react']) {
       .getByRole('button', { name: 'Restore view and query', exact: true })
       .click()
     await expect(status).toContainText('restored')
-    await builder.getByLabel('Scope', { exact: true }).selectOption('source')
+    await builder
+      .getByRole('combobox', { name: 'Scope', exact: true })
+      .selectOption('source')
     await builder
       .getByRole('button', { name: 'Restore view and query', exact: true })
       .click()
     await expect(status).toContainText('restored')
-    await expect(builder.getByLabel('Scope', { exact: true })).toHaveValue(
-      'visible'
-    )
+    await expect(
+      builder.getByRole('combobox', { name: 'Scope', exact: true })
+    ).toHaveValue('visible')
     await builder.getByLabel('Local query recipe JSON').fill('{broken')
     await builder
       .getByRole('button', { name: 'Restore recipe', exact: true })
