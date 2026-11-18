@@ -1,0 +1,339 @@
+import { build } from 'esbuild'
+import {
+  readFile,
+  mkdir,
+  mkdtemp,
+  rm,
+  symlink,
+  writeFile
+} from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+
+async function ready(page: Page): Promise<void> {
+  await page.goto('/vanilla/csv-import/')
+  await expect(page.locator('#status')).toHaveText(
+    'Imported 3 nodes and 2 edges.'
+  )
+}
+
+const status = (page: Page) => page.locator('#status')
+const diagnostics = (page: Page) =>
+  page.getByRole('list', { name: 'Import diagnostics' })
+const ids = (page: Page) => page.locator('#graph')
+const preview = (page: Page) =>
+  page.getByRole('button', { name: 'Read columns' })
+const importGraph = (page: Page) =>
+  page.getByRole('button', { name: 'Import graph' })
+
+test('JSON file, typed mapping, endpoint and row diagnostics retain the valid canvas', async ({
+  page
+}) => {
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await ready(page)
+  const url = page.url()
+  await page.getByLabel('Choose or drop a node file').setInputFiles({
+    name: 'private-input.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        nodes: [
+          { service: 12, caption: 'Private Gateway' },
+          { service: '012', caption: 'Worker' }
+        ],
+        edges: [{ upstream: 12, downstream: '012' }]
+      })
+    )
+  })
+  await expect(
+    page.getByRole('region', { name: 'nodes records' })
+  ).toContainText('Private Gateway')
+  await page
+    .getByRole('combobox', { name: 'Node ID', exact: true })
+    .selectOption('service')
+  await page
+    .getByRole('combobox', { name: 'Node label', exact: true })
+    .selectOption('caption')
+  await page
+    .getByRole('combobox', { name: 'Edge source', exact: true })
+    .selectOption('upstream')
+  await page
+    .getByRole('combobox', { name: 'Edge target', exact: true })
+    .selectOption('downstream')
+  await importGraph(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '[12,"012"]')
+  await expect(importGraph(page)).toBeFocused()
+
+  const canvas = page.locator('#graph canvas')
+  const before = await canvas.evaluate((surface: HTMLCanvasElement) =>
+    surface.toDataURL()
+  )
+  await page.getByLabel('Graph JSON').fill(
+    JSON.stringify({
+      nodes: [{ service: 12 }, { service: '012' }],
+      edges: [{ upstream: 12, downstream: 'missing' }]
+    })
+  )
+  await importGraph(page).click()
+  await expect(diagnostics(page)).toContainText('missing')
+  await expect(status(page)).toContainText('Current graph retained')
+  expect(
+    await canvas.evaluate((surface: HTMLCanvasElement) => surface.toDataURL())
+  ).toBe(before)
+  await page.getByLabel('Graph JSON').fill('{"nodes":[{"wrong":12}]}')
+  await importGraph(page).click()
+  await expect(diagnostics(page)).toContainText('nodes row 1 (service)')
+  await page
+    .getByLabel('Graph JSON')
+    .fill('{"nodes":[{"service":12},{"service":12}]}')
+  await importGraph(page).click()
+  await expect(diagnostics(page)).toContainText(/duplicate/i)
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '[12,"012"]')
+  expect(page.url()).toBe(url)
+  expect(
+    requests.every((request) => new URL(request).origin === new URL(url).origin)
+  ).toBe(true)
+  expect(requests.some((request) => request.includes('private-input'))).toBe(
+    false
+  )
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true)
+})
+
+test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', async ({
+  page
+}) => {
+  await ready(page)
+  await page.getByLabel('Choose or drop a node file').setInputFiles({
+    name: 'nodes.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('id,label\nx,X\ny,Y')
+  })
+  await expect(status(page)).toContainText('Review the preview')
+  await page
+    .getByLabel('Edge table', { exact: true })
+    .fill('source,target\nx,y')
+  await importGraph(page).click()
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+
+  await page
+    .getByLabel('Edge table', { exact: true })
+    .fill('source,target\nx,y,extra')
+  await importGraph(page).click()
+  await expect(diagnostics(page)).toContainText('edges line 2')
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+  await page.getByLabel('Choose or drop a node file').setInputFiles({
+    name: 'oversized.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.alloc(262_145, 'a')
+  })
+  await expect(diagnostics(page)).toContainText('256 KiB')
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+
+  const dataTransfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(
+      new File(['service\tcaption\n001\tQueue\n002\tDatabase'], 'nodes.tsv')
+    )
+    return data
+  })
+  await page.locator('#node-drop').dispatchEvent('drop', { dataTransfer })
+  await page
+    .getByLabel('Edge table', { exact: true })
+    .fill('from\tto\n001\t002')
+  await preview(page).click()
+  await expect(status(page)).toContainText('Review the preview')
+  await page
+    .getByRole('combobox', { name: 'Node ID', exact: true })
+    .selectOption('service')
+  await page
+    .getByRole('combobox', { name: 'Node label', exact: true })
+    .selectOption('caption')
+  await page
+    .getByRole('combobox', { name: 'Edge source', exact: true })
+    .selectOption('from')
+  await page
+    .getByRole('combobox', { name: 'Edge target', exact: true })
+    .selectOption('to')
+
+  let release!: () => void
+  const blocked = new Promise<void>((done) => {
+    release = done
+  })
+  await page.route(
+    '**/import-worker-*.js',
+    async (route) => {
+      await blocked
+      await route.abort().catch(() => {})
+    },
+    { times: 1 }
+  )
+  try {
+    await importGraph(page).click()
+    await expect(status(page)).toHaveText('Processing locally…')
+    const cancel = page.getByRole('button', { name: 'Cancel' })
+    await cancel.focus()
+    await page.keyboard.press('Enter')
+    await expect(status(page)).toContainText('Processing cancelled')
+    await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeFocused()
+  } finally {
+    release()
+  }
+  await page.keyboard.press('Enter')
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["001","002"]')
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await expect(ids(page)).toHaveAttribute(
+    'data-node-ids',
+    '["api","worker","db"]'
+  )
+})
+
+async function download(page: Page, name: string): Promise<Buffer> {
+  const result = page.waitForEvent('download')
+  await page.getByRole('button', { name, exact: true }).click()
+  const file = await result
+  return readFile((await file.path())!)
+}
+
+async function fillCounts(page: Page): Promise<number> {
+  return page.locator('#graph canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const pixels = canvas
+      .getContext('2d')!
+      .getImageData(0, 0, canvas.width, canvas.height).data
+    let count = 0
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      if (
+        pixels[offset] === 15 &&
+        pixels[offset + 1] === 118 &&
+        pixels[offset + 2] === 110
+      )
+        count++
+    }
+    return count
+  })
+}
+
+test('fresh Vanilla and React consumers import the downloaded graph and reproduce the exported presentation', async ({
+  page,
+  context
+}) => {
+  await ready(page)
+  await page
+    .getByRole('combobox', { name: 'Layout', exact: true })
+    .selectOption('grid')
+  await expect(status(page)).toHaveText('Presentation applied.')
+  await page
+    .getByRole('combobox', { name: 'Theme', exact: true })
+    .selectOption('teal')
+  await page
+    .getByRole('combobox', { name: 'Node size', exact: true })
+    .selectOption('24')
+  await page.getByRole('checkbox', { name: 'Show labels' }).uncheck()
+  await expect.poll(() => fillCounts(page)).toBeGreaterThan(100)
+  const exported = await download(page, 'Download graph')
+  const settings = await download(page, 'Download configuration')
+  expect(JSON.parse(settings.toString())).toEqual({
+    version: 1,
+    layout: 'grid',
+    theme: 'teal',
+    nodeRadius: 24,
+    showLabels: false
+  })
+  expect(
+    JSON.parse(exported.toString()).nodes.map(({ id }: { id: unknown }) => id)
+  ).toEqual(['api', 'worker', 'db'])
+
+  const workspace = await mkdtemp(join(tmpdir(), 'graphora-consumer-'))
+  const server = createServer((_request, response) =>
+    response.writeHead(404).end()
+  )
+  try {
+    await mkdir(join(workspace, 'node_modules', '@graphora'), {
+      recursive: true
+    })
+    for (const name of ['core', 'engine', 'layouts', 'renderer', 'react']) {
+      await symlink(
+        resolve('packages', name),
+        join(workspace, 'node_modules', '@graphora', name),
+        'dir'
+      )
+    }
+    for (const name of ['react', 'react-dom']) {
+      await symlink(
+        resolve('node_modules', name),
+        join(workspace, 'node_modules', name),
+        'dir'
+      )
+    }
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    const address = server.address()
+    if (!address || typeof address === 'string')
+      throw new Error('No consumer server address')
+    const modules = new Map<string, string>()
+    server.removeAllListeners('request')
+    server.on('request', (request, response) => {
+      const url = request.url ?? ''
+      if (url.endsWith('.js')) {
+        response
+          .writeHead(200, { 'Content-Type': 'text/javascript' })
+          .end(modules.get(url))
+      } else {
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+          .end(`<!doctype html>
+          <input aria-label="Graph file" id="recipe-input" type="file">
+          <output id="recipe-status" role="status"></output>
+          <div id="graph" style="width:740px;height:400px"></div>
+          <script type="module" src=".${url}.js"></script>`)
+      }
+    })
+    for (const kind of ['vanilla', 'react'] as const) {
+      await page
+        .getByRole('combobox', { name: 'Recipe format', exact: true })
+        .selectOption(kind)
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: new URL(page.url()).origin
+      })
+      await page.getByRole('button', { name: 'Copy recipe' }).click()
+      await expect(page.locator('#export-status')).toHaveText('Recipe copied.')
+      const recipe = await page.evaluate(() => navigator.clipboard.readText())
+      expect(recipe).toBe(await page.getByLabel('Recipe source').inputValue())
+      expect(recipe).not.toContain('Database')
+      expect(recipe).toContain('createGridLayout')
+      await writeFile(join(workspace, `${kind}.js`), recipe)
+      const bundle = await build({
+        absWorkingDir: workspace,
+        entryPoints: [`${kind}.js`],
+        bundle: true,
+        platform: 'browser',
+        format: 'esm',
+        write: false
+      })
+      modules.set(`/${kind}.js`, bundle.outputFiles[0].text)
+      const consumer = await context.newPage()
+      await consumer.goto(`http://127.0.0.1:${address.port}/${kind}`)
+      await consumer.getByLabel('Graph file').setInputFiles({
+        name: 'graph.json',
+        mimeType: 'application/json',
+        buffer: exported
+      })
+      await expect(consumer.getByRole('status')).toHaveText(
+        'Loaded 3 nodes and 2 edges.'
+      )
+      await expect.poll(() => fillCounts(consumer)).toBeGreaterThan(100)
+      await consumer.close()
+    }
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    await rm(workspace, { recursive: true, force: true })
+  }
+})

@@ -1,10 +1,77 @@
-# Import CSV and TSV tables
+# Bring your own data
+
+[Open the own-data playground](../../vanilla/csv-import/index.html).
+
+Choose a format and paste text, choose a file using the keyboard, or drop one
+file per input. JSON uses a single object with `nodes` and optional `edges`
+arrays. CSV and TSV use a node table and an optional edge table. Semicolon
+exports remain supported. **Load example input** fills a starter for the
+selected format.
+
+1. **Read columns** shows up to five rows and twelve fields per table. The
+   chosen mapping fields come first. A file selection starts preview
+   automatically.
+2. Select a node ID and, for edges, source and target fields. Labels and the edge
+   ID are optional. The names are exact, including case and spaces. CSV/TSV IDs
+   stay strings, so `001` and `1` differ. JSON retains string and numeric IDs.
+   For JSON, `1` and `"1"` collide because their normalized core keys match.
+3. **Import graph** applies the graph after validation and layout. Diagnostics
+   reference the source, JSON record, or physical CSV/TSV line and column when
+   available. A quoted value can span multiple lines in a table.
+
+An invalid or cancelled operation keeps the last graph and its recipe. **Retry**
+repeats the last operation with the current values. **Reset** returns to the
+public starter and clears the draft, selected files and presentation choices.
+The playground processes inputs in a browser worker that can be terminated.
+Limits per input are 256 KiB/file or 262,144 UTF-16 code units, 1,000 nodes,
+3,000 edges and 64 fields per table. Each job has 10 seconds and displays at most
+12 diagnostic lines.
+
+## Run a recipe
+
+Choose a layout, palette, node size and label visibility, then select Vanilla or
+React under **Run this graph in your own app**. **Copy recipe** copies the module.
+**Download configuration** saves the applied version 1 presentation as JSON.
+**Download graph** explicitly saves the current normalized graph locally, including
+its data. The recipe contains the applied presentation. It reads its graph from
+the local file chooser.
+
+In a local browser project with a bundler such as Vite, make the built
+`@graphora/core` and `@graphora/layouts` packages available as dependencies.
+For Vanilla also use `@graphora/engine` and `@graphora/renderer`. For React add
+`@graphora/react`, `react` and `react-dom`. Use packages from the same build.
+Put the copied module in `recipe.js` alongside this `index.html`.
+
+```html
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Graphora recipe</title>
+  <label for="recipe-input">Graph file</label>
+  <input type="file" id="recipe-input" accept=".json" />
+  <output id="recipe-status" role="status"></output>
+  <div id="graph" style="width: 100%; height: 400px"></div>
+  <script type="module" src="./recipe.js"></script>
+</html>
+```
+
+Serve the project locally and open the downloaded `graph.json` with that chooser.
+Both recipes call `parseRawGraphJson` and the public Circle or Grid factory. The
+Vanilla module mounts `createGraphEngine` with `CanvasGraphRenderer`. The React
+module renders `Graph`. They reproduce the presentation and graph topology. The
+camera fits the graph to the dimensions of the new container.
+
+The playground keeps files and text in the browser session. The recipe and
+presentation download contain only the applied preset values. Source file names,
+raw data and mapping fields stay out of URLs. The recipe runs as a regular local
+module with public dependencies.
+
+## Use the adapters directly
 
 The optional `@graphora/adapter-csv` package turns delimited text into validated
-Graphora input. Use explicit mappings to connect your business columns to node
-IDs, labels and edge endpoints.
-
-[Open the CSV import example](../../vanilla/csv-import/index.html).
+Graphora input. Use explicit mappings to connect business columns to node IDs,
+labels and edge endpoints.
 
 ```ts
 import { parseCsvGraph } from '@graphora/adapter-csv'
@@ -24,43 +91,16 @@ if (result.ok) {
   engine.loadGraph(result.graph)
   await engine.runLayout({ fitToView: { padding: 56 } })
 } else {
-  // Present issues with textContent, preserving their table/line/column context.
+  // Present issues with textContent, preserving table, line and column context.
   console.log(result.issues, result.issuesTruncated)
 }
 ```
 
-Only call `loadGraph` after success. A parse or validation failure contains no
-partial graph, so your existing graph can remain untouched. Layout runs after
-publication; a later layout failure is a separate display error.
-
-## Preview and map columns
-
-Call `parseCsvTable(text)` to inspect `table.columns` and frozen `table.rows`.
-Each row has `values` and a one-based physical starting `line`. A quoted cell may
-span several lines, so diagnostic lines can differ from spreadsheet row counts.
-Node `id` and edge `source`/`target` mappings are required; label and edge-ID
-mappings are optional. Omit the edge table for node-only input.
-
-Column names are exact, including case and spaces. IDs remain strings: `001`
-and `1` differ. All input cells remain in each item's `data`; no numbers, dates
-or booleans are inferred. Blank optional edge IDs use normal core-generated IDs.
-
-## Delimiters and limits
-
-Pass `{ delimiter: '\t' }` for TSV or `{ delimiter: ';' }` for semicolon exports.
-Quoted separators, quoted newlines and doubled quotes are supported. Headers
-must be unique and nonblank, every data row must match the header width, and
-quotes must close cleanly. Physically empty lines are skipped.
-
-Default limits apply to each table: 10,000,000 UTF-16 code units, 100,000 data
-rows, 256 columns and 100 returned issues. Set `maxCharacters`, `maxRows`,
-`maxColumns` and `maxIssues` for your application. All are safe integers;
-`maxRows` may be zero, while the other limits must be positive.
-`issuesTruncated` means additional known diagnostics were omitted. Limits bound
-accepted input; parsing is synchronous, not a streaming or worker API.
-
-Native XLSX workbooks are outside this adapter. Export spreadsheet sheets as CSV
-or TSV first. Fetching files, data coercion and incremental reconciliation belong
-to your application or their own adapters.
-
-[Generated adapter API](../api/reference/modules/_graphora_adapter-csv.html).
+Call `parseCsvTable(text)` for column names and rows with one-based physical
+starting lines. Pass `{ delimiter: '\t' }` for TSV or `{ delimiter: ';' }` for
+semicolon exports. Quoted separators, newlines and doubled quotes are supported.
+Headers must be unique and nonblank. Table input cells remain as strings in each
+item's `data`. Blank optional edge IDs receive normal core-generated IDs.
+The adapter runs synchronously and exposes `maxCharacters`, `maxRows`,
+`maxColumns` and `maxIssues` options. Workbook, coercion and fetching concerns
+belong to the consumer. [Generated adapter API](../api/reference/modules/_graphora_adapter-csv.html).

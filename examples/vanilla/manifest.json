@@ -446,9 +446,9 @@
     },
     {
       "id": "vanilla-csv-import",
-      "title": "CSV Graph Import",
+      "title": "Own-data Playground",
       "section": "vanilla",
-      "description": "Map CSV or TSV columns to nodes and edges, with physical-line diagnostics and atomic validated imports.",
+      "description": "Import local JSON, CSV or TSV with field mapping and preview, then export an executable Vanilla or React recipe.",
       "features": ["csv-import", "canvas-renderer", "directed-graph"],
       "path": "examples/vanilla/csv-import",
       "sourcePath": "examples/vanilla/csv-import/src/main.ts",

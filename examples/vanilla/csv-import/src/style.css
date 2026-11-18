@@ -100,3 +100,48 @@ output {
     gap: 0;
   }
 }
+
+[hidden] {
+  display: none !important;
+}
+.drop {
+  border: 1px dashed #64748b;
+  border-radius: 4px;
+  padding: 8px;
+}
+.drop label {
+  margin-top: 0;
+}
+input[type='file'] {
+  max-width: 100%;
+}
+.drop output {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.checkbox {
+  align-self: center;
+}
+.preview-table {
+  overflow-x: auto;
+}
+.preview-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+.preview-table th,
+.preview-table td {
+  text-align: left;
+  padding: 6px;
+  border-bottom: 1px solid #cbd5e1;
+  overflow-wrap: anywhere;
+  min-width: 80px;
+}
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}

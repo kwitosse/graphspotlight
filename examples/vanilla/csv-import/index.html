@@ -3,54 +3,144 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Graphora CSV Import</title>
+    <title>Graphora Own-data Playground</title>
   </head>
   <body>
     <main>
       <header>
-        <h1>Import graph tables</h1>
+        <h1>Graphora own-data playground</h1>
         <p>
-          Paste CSV or tab-separated tables, choose their columns, then import.
-          An invalid table leaves the current graph intact.
+          Paste, choose or drop local data, then preview the fields and import.
+          Use one JSON graph or separate node and edge tables. Files stay in
+          this browser and an invalid import keeps the current graph.
         </p>
       </header>
       <form id="import-form">
-        <label for="delimiter">Separator</label
-        ><select id="delimiter">
+        <label for="delimiter">Separator</label>
+        <select id="delimiter">
           <option value=",">Comma (CSV)</option>
           <option value="tab">Tab (TSV)</option>
           <option value=";">Semicolon</option>
+          <option value="json">JSON graph</option>
         </select>
         <div class="tables">
           <section>
-            <h2>Nodes</h2>
-            <label for="nodes">Node table</label
-            ><textarea id="nodes" spellcheck="false"></textarea>
+            <h2 id="node-heading">Nodes</h2>
+            <div id="node-drop" class="drop">
+              <label id="node-file-label" for="node-file"
+                >Choose or drop a node file</label
+              >
+              <input id="node-file" type="file" accept=".json,.csv,.tsv" />
+              <output id="node-filename" aria-live="polite"></output>
+            </div>
+            <label id="node-text-label" for="nodes">Node table</label>
+            <textarea id="nodes" spellcheck="false"></textarea>
             <div class="mapping">
-              <label>Node ID<select id="node-id"></select></label
-              ><label>Node label<select id="node-label"></select></label>
+              <label>Node ID<select id="node-id"></select></label>
+              <label>Node label<select id="node-label"></select></label>
             </div>
           </section>
           <section>
-            <h2>Edges (optional)</h2>
-            <label for="edges">Edge table</label
-            ><textarea id="edges" spellcheck="false"></textarea>
+            <h2 id="edge-heading">Edges (optional)</h2>
+            <div id="edge-input">
+              <div id="edge-drop" class="drop">
+                <label for="edge-file">Choose or drop an edge file</label>
+                <input id="edge-file" type="file" accept=".csv,.tsv" />
+                <output id="edge-filename" aria-live="polite"></output>
+              </div>
+              <label for="edges">Edge table</label>
+              <textarea id="edges" spellcheck="false"></textarea>
+            </div>
             <div class="mapping">
-              <label>Edge source<select id="edge-source"></select></label
-              ><label>Edge target<select id="edge-target"></select></label
-              ><label>Edge ID<select id="edge-id"></select></label
-              ><label>Edge label<select id="edge-label"></select></label>
+              <label>Edge source<select id="edge-source"></select></label>
+              <label>Edge target<select id="edge-target"></select></label>
+              <label>Edge ID<select id="edge-id"></select></label>
+              <label>Edge label<select id="edge-label"></select></label>
             </div>
           </section>
         </div>
         <div class="actions">
-          <button type="button" id="preview">Read columns</button
-          ><button type="submit" id="import">Import graph</button>
+          <button type="button" id="example">Load example input</button>
+          <button type="button" id="preview">Read columns</button>
+          <button type="submit" id="import">Import graph</button>
+          <button type="button" disabled id="cancel">Cancel</button>
+          <button type="button" disabled id="retry">Retry</button>
+          <button type="button" id="reset">Reset</button>
         </div>
+        <p id="limits">
+          Limits per import: 256 KiB and 262,144 characters per source, 1,000
+          nodes, 3,000 edges, 64 fields per table, and 10 seconds of processing.
+        </p>
       </form>
-      <output id="status" aria-live="polite"></output>
-      <ul id="issues" aria-label="Import diagnostics"></ul>
-      <div id="graph" aria-label="Imported graph"></div>
+      <output id="status" role="status"></output>
+      <ul id="issues" aria-label="Import diagnostics" hidden></ul>
+      <div id="preview-result" class="tables" hidden></div>
+
+      <section aria-labelledby="display-heading">
+        <h2 id="display-heading">Graph presentation</h2>
+        <div id="presentation" class="mapping">
+          <label
+            >Layout
+            <select id="layout">
+              <option value="circle">Circle</option>
+              <option value="grid">Grid</option>
+            </select>
+          </label>
+          <label
+            >Theme
+            <select id="theme">
+              <option value="blue">Blue</option>
+              <option value="teal">Teal</option>
+              <option value="plum">Plum</option>
+            </select>
+          </label>
+          <label
+            >Node size
+            <select id="radius">
+              <option value="12">Small</option>
+              <option value="18" selected>Medium</option>
+              <option value="24">Large</option>
+            </select>
+          </label>
+          <label class="checkbox"
+            ><input id="labels" type="checkbox" checked /> Show labels</label
+          >
+        </div>
+        <div id="graph" aria-label="Imported graph"></div>
+      </section>
+
+      <section aria-labelledby="recipe-heading">
+        <h2 id="recipe-heading">Run this graph in your own app</h2>
+        <p>
+          Download the current graph only if you want a local copy of its data.
+          The recipe opens that file from disk and includes only the applied
+          presentation. Follow the
+          <a href="../../docs/guides/csv-import.html#run-a-recipe"
+            >consumer setup</a
+          >.
+        </p>
+        <div class="mapping">
+          <label
+            >Recipe format
+            <select id="recipe-kind">
+              <option value="vanilla">Vanilla</option>
+              <option value="react">React</option>
+            </select>
+          </label>
+        </div>
+        <label for="recipe">Recipe source</label>
+        <textarea id="recipe" readonly spellcheck="false"></textarea>
+        <div class="actions">
+          <button type="button" id="copy">Copy recipe</button>
+          <button type="button" id="download-config">
+            Download configuration
+          </button>
+          <button type="button" id="download-graph" disabled>
+            Download graph
+          </button>
+        </div>
+        <output id="export-status" role="status"></output>
+      </section>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>

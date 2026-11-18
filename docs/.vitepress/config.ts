@@ -76,7 +76,7 @@ export default defineConfig({
         text: 'Guides',
         items: [
           { text: 'Load your data', link: '/guides/data.html' },
-          { text: 'Import CSV and TSV', link: '/guides/csv-import.html' },
+          { text: 'Own-data playground', link: '/guides/csv-import.html' },
           { text: 'Exchange GraphML', link: '/guides/graphml-exchange.html' },
           { text: 'Exchange GEXF', link: '/guides/gexf-exchange.html' },
           { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
