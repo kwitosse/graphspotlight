@@ -1,0 +1,23 @@
+{
+  "name": "graphora-geographic-infrastructure-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4189 --strictPort",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "test:copied-consumers": "node scripts/verify-copied-recipes.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "maplibre-gl": "6.19.0",
+    "typescript": "5.7.3",
+    "vite": "5.4.21",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7"
+  }
+}
