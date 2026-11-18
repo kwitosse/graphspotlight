@@ -10,7 +10,8 @@ import {
   copyFile
 } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
+import process from 'node:process'
 import path from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from '@playwright/test'
@@ -254,25 +255,27 @@ try {
   })
   page.on('pageerror', (error) => pageErrors.push(error.message))
   await page.addInitScript(() => {
-    window.__LAY13_PAINT__ = []
-    const original = CanvasRenderingContext2D.prototype.fillText
-    CanvasRenderingContext2D.prototype.fillText = function (
+    globalThis.window.__LAY13_PAINT__ = []
+    const original = globalThis.CanvasRenderingContext2D.prototype.fillText
+    globalThis.CanvasRenderingContext2D.prototype.fillText = function (
       text,
       x,
       y,
       ...rest
     ) {
-      window.__LAY13_PAINT__.push({ text, x, y })
+      globalThis.window.__LAY13_PAINT__.push({ text, x, y })
       return original.call(this, text, x, y, ...rest)
     }
   })
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
   await page.waitForFunction(
-    () => window.__LAY13_RESULT__ || window.__LAY13_ERROR__
+    () =>
+      globalThis.window.__LAY13_RESULT__ || globalThis.window.__LAY13_ERROR__
   )
   const browserResult = await page.evaluate(async () => {
-    if (window.__LAY13_ERROR__) throw new Error(window.__LAY13_ERROR__)
-    const result = window.__LAY13_RESULT__
+    if (globalThis.window.__LAY13_ERROR__)
+      throw new Error(globalThis.window.__LAY13_ERROR__)
+    const result = globalThis.window.__LAY13_RESULT__
     const box = result.measureBox,
       point = result.labelPoint
     const count = (canvas) => {
@@ -314,25 +317,25 @@ try {
       return { label: dark, route: routePixels }
     }
     const raster = async (url) => {
-      const image = new Image()
+      const image = new globalThis.Image()
       image.src = url
       await image.decode()
-      const canvas = document.createElement('canvas')
+      const canvas = globalThis.document.createElement('canvas')
       canvas.width = image.width
       canvas.height = image.height
       canvas.getContext('2d').drawImage(image, 0, 0)
       return count(canvas)
     }
-    const svgUrl = URL.createObjectURL(
-      new Blob([result.svg.svg], { type: 'image/svg+xml' })
+    const svgUrl = globalThis.URL.createObjectURL(
+      new globalThis.Blob([result.svg.svg], { type: 'image/svg+xml' })
     )
     const pixels = {
-      live: count(document.querySelector('#graph canvas')),
+      live: count(globalThis.document.querySelector('#graph canvas')),
       png: await raster(result.png.dataUrl),
       svg: await raster(svgUrl)
     }
-    URL.revokeObjectURL(svgUrl)
-    const text = new DOMParser()
+    globalThis.URL.revokeObjectURL(svgUrl)
+    const text = new globalThis.DOMParser()
       .parseFromString(result.svg.svg, 'image/svg+xml')
       .querySelector('text')
     return {
@@ -340,7 +343,7 @@ try {
       pixels,
       svgTextX: Number(text.getAttribute('x')),
       svgTextY: Number(text.querySelector('tspan').getAttribute('y')),
-      paint: window.__LAY13_PAINT__.filter((p) => p.text === 'LAY13')
+      paint: globalThis.window.__LAY13_PAINT__.filter((p) => p.text === 'LAY13')
     }
   })
   assert.equal(browserResult.svgTextX, browserResult.labelPoint.x)
