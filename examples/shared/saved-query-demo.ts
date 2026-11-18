@@ -68,24 +68,7 @@ export function mountSavedQueryDemo(container: HTMLElement) {
     invalid = false,
     revision = 0
   const filter = container.querySelector<HTMLButtonElement>('[data-filter]')!
-  const updateView = () =>
-    engine.setViewFilters(
-      invalid
-        ? [
-            {
-              id: 'invalid',
-              kind: 'node-filter',
-              predicate: () => {
-                throw new Error(
-                  'Example filter failure. Toggle invalid view to recover.'
-                )
-              }
-            }
-          ]
-        : hidden
-          ? [commerceFilter]
-          : []
-    )
+  const updateView = () => engine.setViewFilters(hidden ? [commerceFilter] : [])
   filter.onclick = () => {
     hidden = !engine
       .getViewConfiguration()
@@ -95,8 +78,34 @@ export function mountSavedQueryDemo(container: HTMLElement) {
   }
   container.querySelector<HTMLButtonElement>('[data-invalid]')!.onclick =
     () => {
-      invalid = !invalid
-      updateView()
+      if (invalid) {
+        invalid = false
+        updateView()
+        return
+      }
+      // Configuration failures preserve the last valid view. To demonstrate a
+      // genuinely unavailable view, first install a valid predicate, then make
+      // its source reevaluation fail (the existing engine stale-view policy).
+      engine.setViewFilters([
+        ...(hidden ? [commerceFilter] : []),
+        {
+          id: 'invalid',
+          kind: 'node-filter',
+          predicate() {
+            if (invalid)
+              throw new Error(
+                'Example filter failure. Toggle invalid view to recover.'
+              )
+            return true
+          }
+        }
+      ])
+      invalid = true
+      const node = engine.snapshot().nodes.find((node) => node.key === 'web')!
+      engine.store.updateNodeAttributes(node.id, {
+        ...node.attributes,
+        queryFixtureRevision: ++revision
+      })
     }
   container.querySelector<HTMLButtonElement>('[data-source]')!.onclick = () => {
     revision++
