@@ -676,6 +676,51 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/saved-graph-queries.html"
+    },
+    {
+      "id": "vanilla-documentation-references",
+      "title": "Real Documentation References",
+      "section": "vanilla",
+      "description": "Find the actual authored references to a topic in 14 MIT documentation files, inspect original link IDs and immutable source lines, and couple the graph with search, details and the shared table.",
+      "features": [
+        "canvas-renderer",
+        "directed-graph",
+        "selection",
+        "interaction-state",
+        "source-provenance",
+        "style-attributes",
+        "labels"
+      ],
+      "path": "examples/vanilla/documentation-references",
+      "sourcePath": "examples/vanilla/documentation-references/src/main.ts",
+      "previewPath": "../vanilla/documentation-references/index.html",
+      "buildScript": "examples:build:documentation-references",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/real-workflows-and-recipes.html"
+    },
+    {
+      "id": "vanilla-integration-inspector",
+      "title": "Local Integration Inspector",
+      "section": "vanilla",
+      "description": "Explain actual synthetic filter and fill contributions, correlate interrupted layout work, and explicitly preview a redacted local support packet without re-evaluating callbacks.",
+      "features": [
+        "canvas-renderer",
+        "runtime-diagnostics",
+        "composable-filters",
+        "style-rules"
+      ],
+      "path": "examples/vanilla/integration-inspector",
+      "sourcePath": "examples/vanilla/integration-inspector/src/main.ts",
+      "previewPath": "../vanilla/integration-inspector/index.html",
+      "buildScript": "examples:build:integration-inspector",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/integration-inspector.html"
     }
   ]
 }

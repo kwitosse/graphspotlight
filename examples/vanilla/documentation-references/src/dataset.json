@@ -1,0 +1,300 @@
+{
+  "provenance": {
+    "repository": "https://github.com/kwitosse/graph-tool-research",
+    "revision": "fb0c3ec2a9322359e64ec258e88156275223ff41",
+    "visibility": "Private source repository; source links require authorization.",
+    "license": "MIT",
+    "licensePath": "graph-library/LICENSE",
+    "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
+    "licenseText": "MIT License\n\nCopyright (c) 2026 Graphora contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
+    "policy": {
+      "admitted": "Simple literal inline Markdown links on prose lines; one directed edge per occurrence.",
+      "identity": "Repository-relative document paths; source path + physical line + match index for links.",
+      "resolution": "Relative .md/.html paths within the curated set; same-file fragments retained; fragment existence unchecked.",
+      "excluded": "Fenced/indented code, inline code, images, HTML lines, reference-style links, nested/escaped labels, titles, external/root-relative/query-bearing/encoded/out-of-curation destinations.",
+      "meaning": "Authored reference only; no prerequisites, recommendation, usage, completeness, reverse or transitive inference."
+    }
+  },
+  "documents": [
+    {
+      "id": "graph-library/docs/concepts/README.md",
+      "title": "Concepts Docs",
+      "category": "concepts",
+      "bytes": 3832,
+      "sha256": "04684238d500f79514663a821d3f7d9a556497d0f582e051ae496e0363cfcb5c",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 0,
+        "outsideCurated": 9
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/accessibility-and-input.md",
+      "title": "Accessibility And Input",
+      "category": "concepts",
+      "bytes": 4438,
+      "sha256": "10a5800235e44af77141911bb51f4d04ba1c7446f08dd62778cb0d43bbe4c47a",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 0,
+        "outsideCurated": 0
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/composable-views.md",
+      "title": "Composable Visible Views",
+      "category": "concepts",
+      "bytes": 3285,
+      "sha256": "a9546b5d7f2624bf48da75000e3123b7cb91592984a8df454921d1d423bade06",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 0,
+        "outsideCurated": 0
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/graph-data.md",
+      "title": "Graph Data",
+      "category": "concepts",
+      "bytes": 5685,
+      "sha256": "57b775d99f18ae71fee339c3e9c51edead4749b1a332bc2c3eb75b5fb6fb0e13",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 0,
+        "outsideCurated": 1
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/graph-investigations.md",
+      "title": "Graph investigations",
+      "category": "concepts",
+      "bytes": 5281,
+      "sha256": "0eadce3a845cb208c3c1a034d15725b6cc4fe91a328def1f54f6e5ddf8cfa854",
+      "exclusions": {
+        "external": 1,
+        "unsupported": 0,
+        "outsideCurated": 2
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/machine-readable-docs.md",
+      "title": "JSON contracts and executable documentation",
+      "category": "concepts",
+      "bytes": 5850,
+      "sha256": "b37937e6f595e2fffda535358379b61749f949025e0f38a8709d50576ba1cb34",
+      "exclusions": {
+        "external": 3,
+        "unsupported": 2,
+        "outsideCurated": 1
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/reusable-exploration.md",
+      "title": "Reusable exploration and a semantic companion",
+      "category": "concepts",
+      "bytes": 12338,
+      "sha256": "af0e338fa6ce06e0b8aa6cd8f4d94eff17ffc3e21d7049b672c7e62ed1be250e",
+      "exclusions": {
+        "external": 1,
+        "unsupported": 1,
+        "outsideCurated": 1
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/saved-views.md",
+      "title": "Save And Revisit An Exploration",
+      "category": "concepts",
+      "bytes": 5692,
+      "sha256": "1e8909cda2340522efd0fd34a9dde72c92b06ae45570424d74aee747a783f57f",
+      "exclusions": {
+        "external": 1,
+        "unsupported": 0,
+        "outsideCurated": 0
+      }
+    },
+    {
+      "id": "graph-library/docs/concepts/style-scales.md",
+      "title": "Style scales and legends",
+      "category": "concepts",
+      "bytes": 2401,
+      "sha256": "7ff10356ea7bc7d6c5947276c936f627b7e79e6df38aeeb958a2ea0aed85002b",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 0,
+        "outsideCurated": 0
+      }
+    },
+    {
+      "id": "graph-library/docs/getting-started/index.md",
+      "title": "Getting started",
+      "category": "getting-started",
+      "bytes": 2833,
+      "sha256": "743e29297852d42370e581c436db1b1cf8d8a0e79ff2fd3f519869af8ba0bfe3",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 1,
+        "outsideCurated": 4
+      }
+    },
+    {
+      "id": "graph-library/docs/getting-started/react.md",
+      "title": "Your first React graph",
+      "category": "getting-started",
+      "bytes": 6883,
+      "sha256": "836d54c41eb4d27714fbda25697b90726d102e05f2b5adb5f11152eb67d2ba32",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 0,
+        "outsideCurated": 11
+      }
+    },
+    {
+      "id": "graph-library/docs/getting-started/vanilla.md",
+      "title": "Your first vanilla graph",
+      "category": "getting-started",
+      "bytes": 4780,
+      "sha256": "99beccab0cc59bf18f06dfe8c2d6742d5270389a7ad7b1a33c5efb91e10d6c1d",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 0,
+        "outsideCurated": 10
+      }
+    },
+    {
+      "id": "graph-library/docs/guides/dependency-explorer.md",
+      "title": "Explore a dependency graph",
+      "category": "guides",
+      "bytes": 8584,
+      "sha256": "afa568fb4931fba4eecd150165cdf2f2cf923bb78652deaabe96b296dcca4e51",
+      "exclusions": {
+        "external": 1,
+        "unsupported": 5,
+        "outsideCurated": 7
+      }
+    },
+    {
+      "id": "graph-library/docs/guides/geographic-infrastructure.md",
+      "title": "Explore geographic infrastructure",
+      "category": "guides",
+      "bytes": 7855,
+      "sha256": "1c02e8da9a301320d53ea369bf826ef981072211b94ce3781d73c6bff8970037",
+      "exclusions": {
+        "external": 0,
+        "unsupported": 2,
+        "outsideCurated": 2
+      }
+    }
+  ],
+  "references": [
+    {
+      "id": "graph-library/docs/concepts/README.md:25:1",
+      "source": "graph-library/docs/concepts/README.md",
+      "target": "graph-library/docs/concepts/saved-views.md",
+      "label": "Saved views and navigation",
+      "destination": "saved-views.md",
+      "fragment": null,
+      "line": 25,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/concepts/README.md:38:1",
+      "source": "graph-library/docs/concepts/README.md",
+      "target": "graph-library/docs/concepts/reusable-exploration.md",
+      "label": "Reusable exploration",
+      "destination": "reusable-exploration.md",
+      "fragment": null,
+      "line": 38,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/concepts/README.md:42:1",
+      "source": "graph-library/docs/concepts/README.md",
+      "target": "graph-library/docs/concepts/style-scales.md",
+      "label": "Style scales and legends",
+      "destination": "style-scales.md",
+      "fragment": null,
+      "line": 42,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:10:1",
+      "source": "graph-library/docs/concepts/accessibility-and-input.md",
+      "target": "graph-library/docs/concepts/reusable-exploration.md",
+      "label": "reusable exploration helpers",
+      "destination": "reusable-exploration.md",
+      "fragment": null,
+      "line": 10,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/concepts/machine-readable-docs.md:20:1",
+      "source": "graph-library/docs/concepts/machine-readable-docs.md",
+      "target": "graph-library/docs/getting-started/vanilla.md",
+      "label": "Vanilla guide",
+      "destination": "../getting-started/vanilla.md",
+      "fragment": null,
+      "line": 20,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/concepts/machine-readable-docs.md:40:1",
+      "source": "graph-library/docs/concepts/machine-readable-docs.md",
+      "target": "graph-library/docs/concepts/graph-data.md",
+      "label": "graph data",
+      "destination": "graph-data.md",
+      "fragment": null,
+      "line": 40,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/concepts/machine-readable-docs.md:40:2",
+      "source": "graph-library/docs/concepts/machine-readable-docs.md",
+      "target": "graph-library/docs/concepts/saved-views.md",
+      "label": "saved views",
+      "destination": "saved-views.md",
+      "fragment": null,
+      "line": 40,
+      "ordinal": 2
+    },
+    {
+      "id": "graph-library/docs/getting-started/react.md:76:1",
+      "source": "graph-library/docs/getting-started/react.md",
+      "target": "graph-library/docs/concepts/graph-data.md",
+      "label": "graph data",
+      "destination": "../concepts/graph-data.html",
+      "fragment": null,
+      "line": 76,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/getting-started/react.md:175:1",
+      "source": "graph-library/docs/getting-started/react.md",
+      "target": "graph-library/docs/guides/dependency-explorer.md",
+      "label": "dependency explorer guide",
+      "destination": "../guides/dependency-explorer.html",
+      "fragment": null,
+      "line": 175,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/getting-started/vanilla.md:85:1",
+      "source": "graph-library/docs/getting-started/vanilla.md",
+      "target": "graph-library/docs/concepts/graph-data.md",
+      "label": "graph data",
+      "destination": "../concepts/graph-data.html",
+      "fragment": null,
+      "line": 85,
+      "ordinal": 1
+    },
+    {
+      "id": "graph-library/docs/guides/dependency-explorer.md:36:1",
+      "source": "graph-library/docs/guides/dependency-explorer.md",
+      "target": "graph-library/docs/concepts/graph-investigations.md",
+      "label": "Couple the graph and table",
+      "destination": "../concepts/graph-investigations.html#couple-the-graph-and-table",
+      "fragment": "couple-the-graph-and-table",
+      "line": 36,
+      "ordinal": 1
+    }
+  ]
+}

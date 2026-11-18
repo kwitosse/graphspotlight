@@ -66,3 +66,8 @@ there is no second React graph store or mandatory debug UI.
 
 For a support report, use the [synthetic reproduction workflow](https://graphora.194.164.194.141.sslip.io/docs/support-reproduction.html).
 It checks actual layout outcomes and exports a bounded packet that you review before sharing.
+
+For a bounded application-owned UI, see the
+[local integration inspector](../guides/integration-inspector.html). Its known
+fixture contributes explicit filter/fill evidence and layout-reason correlation;
+the engine scalar snapshot itself does not expose arbitrary style provenance.

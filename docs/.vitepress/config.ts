@@ -7,6 +7,16 @@ export default defineConfig({
     plugins: [bundleNotices(), vitepressInterNotices()],
     worker: { plugins: () => [bundleNotices({ worker: true })] }
   },
+  // VitePress 1.6 leaves the 404 app shell empty for client routing. Reuse its
+  // rendered theme in noscript so recovery links also work without JavaScript.
+  transformHtml(html, _id, { page, content }) {
+    if (page === '404.md')
+      return html.replace('</body>', `<noscript>${content}</noscript></body>`)
+  },
+  transformHead({ page }) {
+    if (page === '404.md')
+      return [['meta', { name: 'robots', content: 'noindex' }]]
+  },
   lang: 'en-US',
   title: 'Graphora',
   description:
@@ -80,6 +90,10 @@ export default defineConfig({
         text: 'Guides',
         items: [
           { text: 'Load your data', link: '/guides/data.html' },
+          {
+            text: 'Real workflows and recipes',
+            link: '/guides/real-workflows-and-recipes.html'
+          },
           { text: 'Own-data playground', link: '/guides/csv-import.html' },
           { text: 'Exchange GraphML', link: '/guides/graphml-exchange.html' },
           { text: 'Exchange GEXF', link: '/guides/gexf-exchange.html' },
@@ -168,6 +182,10 @@ export default defineConfig({
           { text: 'Example catalog', link: '/examples/' },
           { text: 'Troubleshooting', link: '/troubleshooting.html' },
           { text: 'Reproduce a problem', link: '/support-reproduction.html' },
+          {
+            text: 'Local inspector',
+            link: '/guides/integration-inspector.html'
+          },
           {
             text: 'JSON contracts',
             link: '/concepts/machine-readable-docs.html'

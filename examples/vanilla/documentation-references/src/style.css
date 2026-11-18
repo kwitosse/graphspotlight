@@ -1,0 +1,143 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #182537;
+  background: #f3f6fa;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1450px;
+  margin: auto;
+  padding: 24px;
+}
+header,
+.question,
+aside,
+details {
+  background: white;
+  border: 1px solid #d4dce7;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+h1 {
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  margin: 8px 0;
+}
+h2 {
+  font-size: 1.15rem;
+}
+p {
+  line-height: 1.55;
+}
+button,
+input,
+select {
+  font: inherit;
+  padding: 8px;
+  border: 1px solid #7d8da5;
+  border-radius: 5px;
+  background: white;
+  color: inherit;
+  max-width: 100%;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #a21caf;
+  outline-offset: 3px;
+}
+a {
+  color: #1749a1;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  gap: 18px;
+}
+.workspace > section {
+  min-width: 0;
+}
+#graph {
+  width: 100%;
+  height: 680px;
+  background: white;
+  border: 1px solid #d4dce7;
+  border-radius: 10px;
+}
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.graphora-result-list ol {
+  padding-left: 22px;
+}
+.graphora-result-list li {
+  margin: 10px 0;
+}
+.graphora-result-list li span {
+  display: block;
+  font-size: 0.85rem;
+}
+#details,
+#source-policy,
+.graphora-result-list {
+  overflow-wrap: anywhere;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+label {
+  display: block;
+  margin-bottom: 12px;
+}
+@media (max-width: 850px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  #graph {
+    height: 520px;
+  }
+  main {
+    padding: 12px;
+  }
+}
+@media (max-width: 450px) {
+  #graph {
+    height: 430px;
+  }
+  header,
+  .question,
+  aside,
+  details {
+    padding: 12px;
+  }
+}

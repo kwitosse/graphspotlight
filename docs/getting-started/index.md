@@ -23,7 +23,8 @@ runs in your browser without installation or repository access.
 
 The `@graphora/*` packages are not published to npm. The source repository is
 private, so local setup currently requires repository access. Package versions
-remain `0.0.0`, and the maintainers have not selected a license. Do not copy an
+remain `0.0.0`. The library workspace uses the MIT license; registry publication
+and public source access remain separate release gates. Do not copy an
 `npm install @graphora/...` command from an old preview page; it cannot install
 the current workspace packages from the public registry.
 

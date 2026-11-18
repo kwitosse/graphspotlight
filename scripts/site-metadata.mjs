@@ -51,7 +51,7 @@ export function isSitemapRoute(file) {
 
 export function canonicalFor(file) {
   const route =
-    file === 'index.html' ? 'gallery/' : file.replace(/index\.html$/, '')
+    file === 'index.html' ? 'gallery/' : file.replace(/\/index\.html$/, '/')
   return new URL(route, `${SITE_ORIGIN}/`).href
 }
 

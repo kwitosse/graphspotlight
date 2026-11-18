@@ -95,7 +95,9 @@ test.describe('vanilla browser examples', () => {
       'vanilla-csv-import',
       'vanilla-graphml',
       'vanilla-gexf',
-      'vanilla-saved-queries'
+      'vanilla-saved-queries',
+      'vanilla-documentation-references',
+      'vanilla-integration-inspector'
     ])
   })
 
