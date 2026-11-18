@@ -49,8 +49,9 @@ playground's exported RawGraph JSON or the fixed CSV schema below; it is a
 bounded handoff (200 nodes, 500 edges, 100,000 input characters), not a second
 file importer. Validation completes before `engine.loadGraph`; errors leave
 source, selection, mode and camera intact. Loading a successful candidate clears
-selection but retains the map camera; choose Fit explicitly. Record new views
-for the new source; previous checkpoints are tied to source validity.
+selection but retains the map camera; choose Fit explicitly. Successful publication clears previous checkpoints and bookmarks so reused IDs
+cannot restore another source's positions or selection. Rejected inputs retain
+the previous history. Record new views for the new source.
 
 The rendered application binds **business data**, separately from topology:
 
@@ -123,3 +124,14 @@ See the [public MapLibre adapter API](/api/reference/modules/_graphora_adapter-m
 [provider/CSP/resource recipe](./maplibre-providers.md) for the established
 projection, input ownership, lifecycle and provider failure contracts. The
 visitor app adds no layout engine, geocoder, offline cache or GIS API.
+
+The example's copy disclosure includes every required file: the framework
+entrypoint, HTML map/status shell, Vite configuration, package template and
+license notices. Copy each named file (or the complete JSON file bundle), supply
+your own static data under public/, then install and build. Graphora version
+placeholders identify this repository version; use matching released versions
+or locally packed public packages. Verification installs actual packed public
+exports into a fresh temporary consumer, typechecks and builds the exact shown
+HTML/entry/config bytes, then checks painted locations under /consumer/ with
+MapLibre 6.19.0 and React 18.3.1. This is distinct from merely serving the original
+build at a second origin. No source aliases or private SDK imports are used.

@@ -13,6 +13,7 @@ pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm --dir examples/geo-maplibre typecheck
 pnpm --dir examples/geo-maplibre build
 pnpm --dir examples/geo-maplibre test
+pnpm --dir examples/geo-maplibre test:copied-consumers
 ```
 
 React18 and React DOM18 come from the surrounding consumer workspace and must
@@ -26,3 +27,13 @@ See [the task guide](../../docs/guides/geographic-infrastructure.md) and
 [bounded spec](../../../product/specs/geo-infrastructure-demo.md). Source links in
 the public preview deliberately point to this complete directory; the gallery's
 single-file source view alone is only the framework owner.
+
+The copy disclosure supplies a complete file bundle: index.html, main.ts/tsx,
+vite.config.ts, package.json and public license notices. Runtime input data is
+provided separately by the consumer. `test:copied-consumers` uses the established
+packed-consumer helper to build/pack the own SDK, install real public tarballs
+offline into a temporary isolated consumer, copy those displayed source/HTML/
+config bytes, typecheck installed declarations and build/run each framework
+under /consumer/. Version placeholders in the template resolve to the local
+tarballs in verification; no repo aliases or private source paths are allowed.
+The browser-only relocation case is a separate built-artifact subpath check.

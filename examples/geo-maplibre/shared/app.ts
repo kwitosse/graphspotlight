@@ -31,6 +31,12 @@ import {
 } from './data'
 import vanillaRecipe from '../recipes/vanilla/main.ts?raw'
 import reactRecipe from '../recipes/react/main.tsx?raw'
+import vanillaHtml from '../recipes/vanilla/index.html?raw'
+import reactHtml from '../recipes/react/index.html?raw'
+import recipeConfig from '../recipes/vite.config.ts?raw'
+import recipePackage from '../recipes/package.json?raw'
+import recipeNotices from '../recipes/THIRD_PARTY_NOTICES.txt?raw'
+import recipeLicense from '../recipes/GRAPHORA-LICENSE.txt?raw'
 import './style.css'
 
 export const theme = {
@@ -52,7 +58,7 @@ export function createVisitorApp(
   <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><button id="focus">Focus location</button> <button id="close">Close details</button></section></section>
   <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><div id="attribution">Local synthetic reference grid · Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). No tiles or geocoding. Geographic lines are schematic.</div><p id="status" role="status">Preparing local map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
   <nav aria-label="Learn and reuse"><a href="../../docs/guides/geographic-infrastructure.html">Task & own-data guide</a><a href="../../docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html">Public adapter API</a><a href="../../vanilla/csv-import/index.html">Import your JSON / CSV / TSV</a><a href="https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/examples/geo-maplibre">Complete shared source</a></nav>
-  <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Complete Vite ESM entrypoint using public package exports and MapLibre 6.19.0. Supply your own local graph.json (Vanilla) or nodes.csv and edges.csv (React); keep the worker, CSS and notices emitted by your build. No business data or credentials are embedded in the copied source.</p><button id="copy-recipe">Copy recipe</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
+  <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Create every file below at its shown path, then install dependencies and run npm run build. The SDK version placeholders identify this repository artifact; use matching published versions or locally packed Graphora packages. Supply your own public/graph.json (Vanilla) or public/nodes.csv and public/edges.csv (React). Keep the complete emitted worker, CSS and license assets. Source files contain no business data or credentials.</p><label for="recipe-file">Complete consumer files</label><select id="recipe-file"></select><button id="copy-recipe">Copy selected file</button><button id="copy-bundle">Copy complete file bundle (JSON)</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
   const element = <T extends HTMLElement = HTMLElement>(id: string) =>
     root.querySelector<T>(`#${id}`)!
   const initialCamera = {
@@ -155,6 +161,10 @@ export function createVisitorApp(
   let presentRows: (value: GraphResultListState) => void = () => {}
   let presentSelection: (value: SelectionState) => void = () => {}
   let publishGraph: ((value: typeof catalog) => void) | null = null
+  let pendingSave: {
+    owner: GraphEngine<ServiceData>
+    action: (history: SavedViewHistory) => unknown
+  } | null = null
   function updateControls() {
     const geoMode = current?.mode?.getMode() === 'geo'
     element('scene').classList.toggle('topology', !geoMode)
@@ -165,7 +175,8 @@ export function createVisitorApp(
     element<HTMLButtonElement>('mode').disabled =
       mapFailed || (!geoMode && !map?.isStyleLoaded())
     for (const id of ['fit', 'reset'])
-      element<HTMLButtonElement>(id).disabled = !geoMode
+      element<HTMLButtonElement>(id).disabled =
+        !geoMode || !map?.isStyleLoaded()
     const selectedTarget = target
     const anchor =
       selectedTarget?.type === 'node'
@@ -183,6 +194,9 @@ export function createVisitorApp(
         : anchor?.status === 'valid'
           ? 'Usable location. Focus explicitly moves the map.'
           : `Location unavailable: ${anchor?.status ?? 'map unavailable'}. Source and topology remain reachable.`
+    const canCapture = !geoMode || map?.isStyleLoaded() === true
+    for (const id of ['record', 'bookmark'])
+      element<HTMLButtonElement>(id).disabled = !canCapture
     const history = current?.history.getState()
     element<HTMLButtonElement>('back').disabled = !history?.canBack
     element<HTMLButtonElement>('forward').disabled = !history?.canForward
@@ -253,7 +267,14 @@ export function createVisitorApp(
       )
     else {
       const query = element<HTMLInputElement>('search').value.toLowerCase()
-      const rows = current.engine.store
+      const rows: {
+        key: string
+        target: Exclude<FocusTarget, null>
+        label: string
+        description: string
+        available: boolean
+        unavailableReason: null
+      }[] = current.engine.store
         .snapshot()
         .nodes.filter((node) =>
           `${node.label} ${node.id}`.toLowerCase().includes(query)
@@ -266,6 +287,17 @@ export function createVisitorApp(
           available: true,
           unavailableReason: null
         }))
+      for (const edge of current.engine.store.snapshot().edges) {
+        if (`${edge.label} ${edge.id}`.toLowerCase().includes(query))
+          rows.push({
+            key: 'edge:' + String(edge.id),
+            target: { type: 'edge', edgeId: edge.id },
+            label: edge.label ?? String(edge.id),
+            description: 'Original relationship · map unavailable',
+            available: true,
+            unavailableReason: null
+          })
+      }
       presentRows({
         status: rows.length ? 'ready' : 'empty',
         message: `${rows.length} source services`,
@@ -318,6 +350,14 @@ export function createVisitorApp(
           : 'Topology: original source coordinates and selection.'
       refreshRows()
       updateControls()
+      const requested = pendingSave
+      if (state.status === 'ready' && requested?.owner === engine)
+        queueMicrotask(() => {
+          if (pendingSave !== requested || current?.engine !== requested.owner)
+            return
+          pendingSave = null
+          saved(requested.action)
+        })
     })
     const offGraph = engine.on('graph:changed', refreshRows)
     const offView = engine.onLifecycle('view:changed', refreshRows)
@@ -342,6 +382,15 @@ export function createVisitorApp(
   }
   function saved(action: (history: SavedViewHistory) => unknown) {
     if (!current) return
+    if (
+      current.mode?.getMode() === 'geo' &&
+      current.geo?.getState().status !== 'ready'
+    ) {
+      pendingSave = { owner: current.engine, action }
+      element('saved-status').textContent =
+        'Waiting for the local map frame to settle for this requested view action.'
+      return
+    }
     try {
       const result = action(current.history)
       if (result && typeof result === 'object' && 'state' in result) {
@@ -361,7 +410,7 @@ export function createVisitorApp(
         else element('details').hidden = true
       }
       element('saved-status').textContent =
-        'View action complete. Records preserve source selection, mode and camera.'
+        `View action complete. ${current.history.getState().entries.length} recorded checkpoints preserve source selection, mode and camera.`
       updateControls()
       refreshRows()
     } catch {
@@ -372,6 +421,7 @@ export function createVisitorApp(
   listen('search', 'input', refreshRows)
   listen('mode', 'click', () => {
     if (!current?.mode) return
+    pendingSave = null
     try {
       current.mode.setMode(
         current.mode.getMode() === 'geo' ? 'topology' : 'geo'
@@ -383,30 +433,62 @@ export function createVisitorApp(
     updateControls()
     refreshRows()
   })
-  listen('fit', 'click', () => {
-    const anchors =
-      current?.geo
-        ?.getState()
-        .anchors?.nodes.filter((item) => item.status === 'valid') ?? []
-    const coords = anchors.flatMap((item) =>
-      item.status === 'valid' ? [item] : []
-    )
-    if (coords.length)
-      current?.geo?.fitGeoBounds(
-        {
-          west: Math.min(...coords.map((x) => x.longitude)),
-          east: Math.max(...coords.map((x) => x.longitude)),
-          south: Math.min(...coords.map((x) => x.latitude)),
-          north: Math.max(...coords.map((x) => x.latitude))
-        },
-        { padding: 55, duration: 0 }
+  function cameraAction(action: () => void) {
+    if (!current || current.mode?.getMode() !== 'geo') return
+    if (!map?.isStyleLoaded()) {
+      element('status').textContent =
+        'Map is preparing its local style. Source and topology remain available.'
+      return
+    }
+    try {
+      action()
+    } catch {
+      element('status').textContent =
+        'Camera action unavailable for this geographic view. Source and topology remain unchanged; try a usable source location.'
+    }
+  }
+  listen('fit', 'click', () =>
+    cameraAction(() => {
+      const anchors =
+        current?.geo
+          ?.getState()
+          .anchors?.nodes.filter((item) => item.status === 'valid') ?? []
+      const coords = anchors.flatMap((item) =>
+        item.status === 'valid' ? [item] : []
       )
-  })
-  listen('reset', 'click', () => current?.mode?.resetGeo())
-  listen('focus', 'click', () => {
-    if (target?.type === 'node')
-      current?.geo?.focusGeo({ nodeId: target.nodeId }, { duration: 0 })
-  })
+      if (
+        coords.length &&
+        Math.max(...coords.map((x) => x.longitude)) -
+          Math.min(...coords.map((x) => x.longitude)) >=
+          180
+      ) {
+        element('status').textContent =
+          'Fit unavailable: these locations span a dateline or half-world boundary. Focus an individual location; source and camera remain unchanged.'
+        return
+      }
+      if (coords.length)
+        current?.geo?.fitGeoBounds(
+          {
+            west: Math.min(...coords.map((x) => x.longitude)),
+            east: Math.max(...coords.map((x) => x.longitude)),
+            south: Math.min(...coords.map((x) => x.latitude)),
+            north: Math.max(...coords.map((x) => x.latitude))
+          },
+          { padding: 55, duration: 0 }
+        )
+    })
+  )
+  listen('reset', 'click', () =>
+    cameraAction(() => {
+      current?.mode?.resetGeo()
+    })
+  )
+  listen('focus', 'click', () =>
+    cameraAction(() => {
+      if (target?.type === 'node')
+        current?.geo?.focusGeo({ nodeId: target.nodeId }, { duration: 0 })
+    })
+  )
   listen('close', 'click', () => {
     const owned = element('details').contains(document.activeElement)
     element('details').hidden = true
@@ -431,9 +513,16 @@ export function createVisitorApp(
   fill()
   function publish(graph: typeof catalog) {
     if (!current) return
+    pendingSave = null
     // Parsers and coordinate conversion complete before any engine or React state publication.
     if (publishGraph) publishGraph(graph)
     else current.engine.loadGraph(graph)
+    current.history = createSavedViewHistory(
+      current.engine,
+      current.mode ? { presentationCodec: current.mode.codec } : {}
+    )
+    element('saved-status').textContent =
+      'New source published. Previous checkpoints and bookmarks cleared.'
     select(createSelectionState())
     current.engine.setInteractionState({
       ...current.engine.getInteractionState(),
@@ -462,13 +551,47 @@ export function createVisitorApp(
     }
   })
   listen('catalog', 'click', () => publish(catalog))
-  const recipe = framework === 'React' ? reactRecipe : vanillaRecipe
-  element('recipe-source').textContent = recipe
+  const recipeFiles: Record<string, string> = {
+    'package.json': recipePackage,
+    'vite.config.ts': recipeConfig,
+    'index.html': framework === 'React' ? reactHtml : vanillaHtml,
+    [framework === 'React' ? 'main.tsx' : 'main.ts']:
+      framework === 'React' ? reactRecipe : vanillaRecipe,
+    'public/THIRD_PARTY_NOTICES.txt': recipeNotices,
+    'public/GRAPHORA-LICENSE.txt': recipeLicense
+  }
+  const selector = element<HTMLSelectElement>('recipe-file')
+  for (const filename of Object.keys(recipeFiles)) {
+    const option = document.createElement('option')
+    option.value = filename
+    option.textContent = filename
+    selector.append(option)
+  }
+  const showRecipe = () => {
+    element('recipe-source').textContent = recipeFiles[selector.value]
+  }
+  selector.value = framework === 'React' ? 'main.tsx' : 'main.ts'
+  showRecipe()
+  listen('recipe-file', 'change', showRecipe)
+  listen('copy-bundle', 'click', () => {
+    void navigator.clipboard
+      .writeText(JSON.stringify(recipeFiles, null, 2))
+      .then(
+        () => {
+          element('recipe-status').textContent =
+            'Copied complete file bundle. Create files at these paths and supply local data before building.'
+        },
+        () => {
+          element('recipe-status').textContent =
+            'Clipboard unavailable. Copy each file from the source selector.'
+        }
+      )
+  })
   listen('copy-recipe', 'click', () => {
-    void navigator.clipboard.writeText(recipe).then(
+    void navigator.clipboard.writeText(recipeFiles[selector.value]).then(
       () => {
         element('recipe-status').textContent =
-          'Copied complete public consumer entrypoint.'
+          'Copied selected consumer file. Create every file shown before building.'
       },
       () => {
         element('recipe-status').textContent =
@@ -498,6 +621,7 @@ export function createVisitorApp(
       refreshRows()
     },
     retire() {
+      pendingSave = null
       current?.dispose()
       current = null
     },
@@ -511,6 +635,7 @@ export function createVisitorApp(
       }
     },
     dispose() {
+      pendingSave = null
       events.abort()
       current?.dispose()
       current = null

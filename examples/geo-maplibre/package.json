@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1 --port 4189 --strictPort",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:copied-consumers": "node scripts/verify-copied-recipes.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.61.1",

@@ -34,6 +34,9 @@ for (const framework of ['vanilla', 'react']) {
     })
     await expect(page.locator('#selection')).toContainText('[0]')
     await page.locator('#record').click()
+    await expect(page.locator('#saved-status')).toContainText(
+      '1 recorded checkpoints'
+    )
     await page.locator('#bookmark').click()
     await page.locator('#mode').click()
     await expect(page.locator('#scene-title')).toHaveText(
@@ -41,6 +44,9 @@ for (const framework of ['vanilla', 'react']) {
     )
     await expect(page.locator('#selection')).toContainText('[0]')
     await page.locator('#record').click()
+    await expect(page.locator('#saved-status')).toContainText(
+      '2 recorded checkpoints'
+    )
     await page.locator('#back').click()
     await expect(page.locator('#scene-title')).toHaveText('Service locations')
     await page.locator('#forward').click()
@@ -72,9 +78,14 @@ for (const framework of ['vanilla', 'react']) {
     await page.locator('summary').first().click()
     await page.locator('#load').click()
     await expect(page.locator('#admission')).toContainText('Published 3')
+    await expect(page.locator('#restore')).toBeDisabled()
+    await expect(page.locator('#back')).toBeDisabled()
+    await expect(page.locator('#forward')).toBeDisabled()
     await page.locator('#search').fill('Own Berlin')
     await page.locator('#results button').first().click()
     await expect(page.locator('#focus')).toBeEnabled()
+    await page.locator('#bookmark').click()
+    await expect(page.locator('#restore')).toBeEnabled()
     await page
       .locator('#nodes')
       .fill(
@@ -86,6 +97,7 @@ for (const framework of ['vanilla', 'react']) {
     )
     await expect(page.locator('#detail-content')).toContainText('Own Berlin')
     await expect(page.locator('#selection')).toContainText('[0]')
+    await expect(page.locator('#restore')).toBeEnabled()
     await page.locator('#preset').selectOption('csv')
     await page.locator('#load').click()
     await expect(page.locator('#admission')).toContainText('Published 5')
@@ -93,6 +105,28 @@ for (const framework of ['vanilla', 'react']) {
     await page.locator('#results button').first().click()
     await expect(page.locator('#detail-content')).toContainText('"001"')
     await expect(page.locator('#focus')).toBeEnabled()
+    await page.locator('#preset').selectOption('json')
+    await page.locator('#nodes').fill(
+      JSON.stringify({
+        nodes: [
+          {
+            id: 'west',
+            label: 'West service',
+            data: { location: { longitude: -170, latitude: 40 } }
+          },
+          {
+            id: 'east',
+            label: 'East service',
+            data: { location: { longitude: 170, latitude: 40 } }
+          }
+        ],
+        edges: []
+      })
+    )
+    await page.locator('#load').click()
+    await expect(page.locator('#admission')).toContainText('Published 2')
+    await page.locator('#fit').click()
+    await expect(page.locator('#status')).toContainText('Fit unavailable')
     await page.locator('#catalog').click()
     await page.locator('#search').fill('')
     await page.locator('summary').first().click()
@@ -118,7 +152,7 @@ for (const framework of ['vanilla', 'react']) {
   })
 }
 
-test('displayed public recipes execute on a separate consumer origin', async ({
+test('displayed recipe build relocates under a separate-origin subpath', async ({
   page
 }) => {
   // A second origin serves the same production consumer artifact with user-owned
@@ -180,5 +214,34 @@ test('Vanilla visitor releases owned DOM and listeners on page retirement', asyn
     await expect(page.locator('canvas')).toHaveCount(0)
     await page.keyboard.press('ArrowRight')
   }
+  expect(errors).toEqual([])
+})
+
+test('pending native worker/style permits topology escape and gates map return', async ({
+  page
+}) => {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/maplibre-gl-worker-*.mjs', async (route) => {
+    await gate
+    await route.continue()
+  })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/', { waitUntil: 'domcontentloaded' })
+  await page.locator('#mode').click()
+  await expect(page.locator('#scene-title')).toHaveText('Same source topology')
+  await expect(page.locator('#mode')).toBeDisabled()
+  await expect(page.locator('#reset')).toBeDisabled()
+  await page.locator('#search').fill('Berlin gateway')
+  await page.locator('#results button').first().click()
+  await expect(page.locator('#detail-content')).toContainText('original ID 0')
+  release()
+  await expect(page.locator('#mode')).toBeEnabled()
+  await page.locator('#mode').click()
+  await expect(page.locator('#status')).toContainText('Map ready')
+  await expect(page.locator('#selection')).toContainText('[0]')
   expect(errors).toEqual([])
 })
