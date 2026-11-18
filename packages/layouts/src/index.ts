@@ -259,3 +259,13 @@ export type {
   LayoutPipelineStageDiagnostic,
   LayoutPipelineResult
 } from './pipeline.js'
+export {
+  StableHierarchyLayout,
+  createStableHierarchyLayout,
+  captureHierarchyBaseline
+} from './stable-hierarchy.js'
+export type {
+  HierarchyBaseline,
+  HierarchyStabilityOptions,
+  StableHierarchyLayoutOptions
+} from './stable-hierarchy.js'
