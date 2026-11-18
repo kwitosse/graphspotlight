@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, posix, resolve } from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 export const revision = 'fb0c3ec2a9322359e64ec258e88156275223ff41'
@@ -68,7 +69,7 @@ export function extractReferences(sourcePath, markdown, admittedPaths) {
     const prose = line.replace(/(`+)(.*?)\1/g, '')
     // Unpaired inline code is conservatively excluded for this whole line.
     if (prose.includes('`')) continue
-    const pattern = /(?<![!\\])\[([^\[\]\\]+)\]\(([^\s()]+)\)/g
+    const pattern = /(?<![!\\])\[([^\x5b\x5d\\]+)\]\(([^\s()]+)\)/g
     let ordinal = 0
     for (const match of prose.matchAll(pattern)) {
       ordinal++
@@ -150,7 +151,14 @@ export function generateDataset() {
       licenseText: licenseBytes.toString('utf8'),
       policy
     },
-    documents: documents.map(({ links: _links, ...document }) => document),
+    documents: documents.map((document) => ({
+      id: document.id,
+      title: document.title,
+      category: document.category,
+      bytes: document.bytes,
+      sha256: document.sha256,
+      exclusions: document.exclusions
+    })),
     references: documents.flatMap((document) => document.links)
   }
 }
