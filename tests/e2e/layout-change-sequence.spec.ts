@@ -40,7 +40,7 @@ test('keeps source authority while visible group cards expand, resize, filter an
           (node) => node.id === 'new'
         )?.position
     )
-    .not.toBeNull()
+    .toEqual({ x: expect.any(Number), y: expect.any(Number) })
   await press('Close services')
   await expect(card('API · hard pin')).toHaveCount(0)
   await press('Open services')

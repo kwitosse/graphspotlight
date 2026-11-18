@@ -89,7 +89,10 @@ it('preserves authority through neighbor loading, drag, groups, resize, removal 
       status: 'success',
       dataCommitted: true
     })
-    expect(engine.store.getNode('new')?.position).not.toBeNull()
+    expect(engine.store.getNode('new')?.position).toEqual({
+      x: expect.any(Number),
+      y: expect.any(Number)
+    })
 
     // The user drag owns its write. Protect the new position as well.
     engine.setInteractionState({
@@ -129,7 +132,10 @@ it('preserves authority through neighbor loading, drag, groups, resize, removal 
       status: 'success',
       dataCommitted: true
     })
-    expect(engine.store.getNode('bridge')?.position).not.toBeNull()
+    expect(engine.store.getNode('bridge')?.position).toEqual({
+      x: expect.any(Number),
+      y: expect.any(Number)
+    })
     expect(engine.store.getNode('new')?.position).toEqual(placed)
     expect(engine.snapshot().edges.map((edge) => edge.id)).toEqual([
       'pin-drag',
