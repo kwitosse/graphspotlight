@@ -1,55 +1,59 @@
 # Releases
 
-Graphora has no published package release. The current V0.1 notes are a draft,
-all package manifests remain at version `0.0.0`, and the deployed site is a
-preview of repository builds. A successful site deployment does not publish npm
-packages or make the private source repository public.
+Graphora remains a development preview at `0.0.0`. The source repository is
+private. Hosted documentation/examples and locally verified tarballs do not
+constitute an npm release or an API stability commitment.
 
 ## Validate a candidate
 
-From `graph-library/` in an authorized checkout:
+Use the repository's Node 22/pnpm toolchain in an authorized checkout:
 
-```bash
+```sh
 pnpm install --frozen-lockfile
 pnpm release:check
 ```
 
-The release check builds packages, runs unit tests, type checks, lint and format
-checks, verifies generated API docs, builds all manifest examples, and runs the
-Playwright suite. Hosted CI mirrors this validation for pull requests, `main`,
-and manually selected candidates. It does not create tags, publish packages, or
-deploy the site.
+The release gate builds packages, runs units/types/lint/format, verifies
+generated API drift, builds the complete site and checks its browser workflows
+and deployable archive. Pull requests and main run the hosted gate. Successful
+main builds additionally pass their verified archive to the separate deployment
+job, which checks eligibility, activates it and verifies public HTTPS/Chromium.
+This does not publish packages or change repository visibility.
 
-Build the complete local site artifact separately:
+The explicit package checks serve different purposes:
 
-```bash
-pnpm site:build
+```sh
+pnpm artifact:check /tmp/graphora-artifacts.json
+pnpm export:check /tmp/graphora-export-proof
 ```
 
-That produces `dist/site` with the landing page, rendered docs, API reference,
-examples, selected example source files, manifest, and revision marker. Site
-deployment has its own reviewed workflow and rollback procedure.
+The first installs actual tarballs outside the checkout and checks imports,
+CPU behavior, installed declarations and the limited React SSR host.
+The second additionally requires matching Chromium and verifies real API/CLI
+PNG/SVG/PDF outputs. Neither is a registry publish command.
 
-## Publication blockers
+## Recorded release policy
 
-Before any registry release, maintainers must:
+- Library-owned implementation: MIT; preserved third-party licenses and notices
+  apply to their own code/assets. Research/reference exports are not relicensed.
+- Existing package namespace: `@graphora/*`; authenticated ownership is still
+  unverified, and unauthenticated 404 responses do not prove availability.
+- Development versions stay `0.0.0`. The planned first registry candidate is a
+  fixed package-family `0.1.0-alpha.0`, after actual release prerequisites.
+- Package metadata uses Graphora contributors, the existing repository and issue
+  URLs; funding and unverified side-effect assertions are intentionally omitted.
+- No registry publication, token creation, OIDC permission change or trusted
+  publishing setup has been performed by the preview workflow.
 
-- choose a repository license and add matching package metadata;
-- confirm control of the `@graphora` npm scope;
-- choose author, repository, homepage, bug-reporting, and package metadata;
-- choose the first version and public, private, prerelease, or stable mode;
-- decide fixed or independent package versioning;
-- approve package access and provenance or trusted-publishing policy;
-- inspect package tarballs and approve the actual publish action;
-- document support and private security reporting routes.
-
-The repository's package-publishing plan recommends a fixed package-family
-version for the first public release and Changesets before a repeated release
-cadence. Those are plans, not completed release infrastructure.
+A registry release still needs real account/scope access, inspected final
+artifacts and an explicit final publish instruction under the repository's
+publishing policy. Changesets/provenance infrastructure should follow that
+confirmed release path, not substitute for account rights.
 
 ## Compatibility expectations
 
-There is no stable API compatibility promise for version `0.0.0`. Pin work to a
-known repository revision, record that revision in bug reports, and read the
-current [project status](./project-status.html),
-[API reference](./api/reference/index.html), and example source together.
+Pin consumer work to a known repository revision, record it in reports and
+read the [current capability status](./project-status.html),
+[API reference](./api/reference/index.html) and example sources together.
+Scoped optional packages keep browser/provider dependencies separate; consult
+the individual entrypoint's environment requirements.

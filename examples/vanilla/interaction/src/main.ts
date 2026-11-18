@@ -3,6 +3,7 @@ import {
   attachGraphInput,
   contextMenuEventFromPick,
   tooltipEventFromPick,
+  type RegionSelectionPolicy,
   type GraphContextMenuEvent,
   type GraphTooltipEvent
 } from '@graphora/interactions'
@@ -16,6 +17,7 @@ import {
 } from '@graphora/renderer'
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
+import { attachRegionDemo } from '../../../shared/region-demo'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
@@ -104,8 +106,17 @@ async function main(
   exposeInteractionTestPoint(engine)
   engine.onLifecycle('render:after', () => exposeInteractionTestPoint(engine))
 
+  const regionControls = container.ownerDocument.createElement('div')
+  regionControls.setAttribute('role', 'group')
+  regionControls.setAttribute('aria-label', 'Region selection controls')
+  container.before(regionControls)
+  let regionPolicy: false | RegionSelectionPolicy = false
+  const regionDemo = attachRegionDemo(container, regionControls, (next) => {
+    regionPolicy = next
+  })
   const disposeInput = attachGraphInput(container, engine, renderer, {
-    policy: { dragSelectedNodes: true },
+    policy: () => ({ dragSelectedNodes: true, regionSelection: regionPolicy }),
+    onRegionChange: regionDemo.onRegionChange,
     onLongPress(pick) {
       status.textContent =
         pick?.type === 'node'
@@ -163,6 +174,7 @@ async function main(
     () => {
       disposeKeyboard()
       disposeInput()
+      regionDemo.dispose()
       focusRegion.removeEventListener('click', focus)
       limitCamera.removeEventListener('change', limit)
       engine.destroy()
@@ -339,6 +351,10 @@ async function main(
     container.dataset.centerX = String(viewport.center.x)
     container.dataset.centerY = String(viewport.center.y)
     container.dataset.sourceVersion = String(currentEngine.snapshot().version)
+    container.dataset.selection = JSON.stringify({
+      selectedNodeIds: currentEngine.getInteractionState().selectedNodeIds,
+      selectedEdgeIds: currentEngine.getInteractionState().selectedEdgeIds
+    })
     const navigation =
       document.querySelector<HTMLOutputElement>('#navigation-state')!
     navigation.value = `Zoom ${viewport.zoom.toFixed(2)}; ${currentEngine.getViewportConstraints() ? 'camera limited' : 'free navigation'}`

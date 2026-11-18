@@ -13,7 +13,10 @@ import type {
   PickResult,
   RenderSnapshot
 } from '@graphora/renderer'
-import { DEFAULT_RENDER_THEME } from '@graphora/renderer'
+import {
+  DEFAULT_RENDER_THEME,
+  type GraphRegionProposal
+} from '@graphora/renderer'
 import type { GraphLayout } from '@graphora/layouts'
 
 interface TestNodeData {
@@ -29,6 +32,57 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('guards a genuinely pending controlled region proposal against newer accepted React selection', async () => {
+    const graph = {
+      nodes: [{ id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }]
+    }
+    const empty = { selectedNodeIds: [], selectedEdgeIds: [] }
+    const proposalCallback = vi.fn()
+    const interactive = {
+      regionSelection: { activation: 'background' as const }
+    }
+    const mounted = await mountGraph({
+      graph,
+      selection: empty,
+      interactive,
+      onSelectionChange: proposalCallback
+    })
+    const div = mounted.root.root.findByType('div')
+    await act(async () => {
+      div.props.onPointerDown(
+        pointerEvent(mounted.container, { x: 200, y: 100 })
+      )
+      div.props.onPointerMove(
+        pointerEvent(mounted.container, { x: 440, y: 360 })
+      )
+      div.props.onPointerUp(pointerEvent(mounted.container, { x: 440, y: 360 }))
+    })
+    expect(proposalCallback).toHaveBeenCalledTimes(1)
+    const [next, meta] = proposalCallback.mock.calls[0] as [
+      unknown,
+      GraphRegionProposal
+    ]
+    expect(next).toEqual({ selectedNodeIds: ['a'], selectedEdgeIds: [] })
+    expect(meta.isCurrent()).toBe(true)
+    expect(mounted.ready().getSelection()).toEqual(empty)
+    const newer = { selectedNodeIds: ['newer'], selectedEdgeIds: [] }
+    await act(async () =>
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          interactive,
+          rendererFactory: mounted.rendererFactory,
+          selection: newer,
+          onSelectionChange: proposalCallback
+        })
+      )
+    )
+    expect(meta.isCurrent()).toBe(false)
+    if (meta.isCurrent()) mounted.ready().setSelection(next as typeof newer)
+    expect(mounted.ready().getSelection()).toEqual(newer)
+    await act(async () => mounted.root.unmount())
+    expect(meta.isCurrent()).toBe(false)
+  })
   it('forwards same-owner label hover changes and click metadata without changing owner selection semantics', async () => {
     const hover = vi.fn(),
       click = vi.fn()

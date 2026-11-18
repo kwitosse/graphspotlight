@@ -11,7 +11,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -b",
@@ -21,5 +22,23 @@
     "@graphora/core": "workspace:*",
     "@graphora/layouts": "workspace:*",
     "@graphora/renderer": "workspace:*"
-  }
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: Framework-independent graph orchestration and lifecycle",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/engine"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "engine"
+  ]
 }

@@ -13,7 +13,8 @@
   "files": [
     "dist",
     "SAXE-LICENSE.txt",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -b",
@@ -22,5 +23,23 @@
   "dependencies": {
     "@graphora/core": "workspace:*",
     "@federicocarboni/saxe": "0.8.0"
-  }
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: GEXF graph data import and export",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/adapter-gexf"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "adapter-gexf"
+  ]
 }

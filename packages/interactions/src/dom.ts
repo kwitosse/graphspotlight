@@ -74,7 +74,11 @@ export function attachGraphInput<N, E>(
     isPrimary: event.isPrimary,
     point: point(event),
     allowed: isGraphInputTarget(surface, event.target),
-    nativeEvent: event
+    nativeEvent: event,
+    shiftKey: event.shiftKey,
+    altKey: event.altKey,
+    ctrlKey: event.ctrlKey,
+    metaKey: event.metaKey
   })
   const down = (event: PointerEvent) => {
     if (controller.pointerDown(input(event))) event.preventDefault()

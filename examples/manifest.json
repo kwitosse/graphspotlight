@@ -324,7 +324,7 @@
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
-      "description": "Exercises hover, selection, node dragging, rectangle focus and bounded pan/zoom without React.",
+      "description": "Exercises hover, selected-node dragging, opt-in additive/subtractive region selection with endpoint edges, rectangle focus and bounded pan/zoom.",
       "features": [
         "hover",
         "click-selection",
@@ -510,7 +510,7 @@
       "id": "react-callbacks",
       "title": "React Callbacks And Selection",
       "section": "react",
-      "description": "Shows controlled selection, source selectors and effect-owned extensions under React StrictMode, plus GraphRef fit-to-view.",
+      "description": "Shows controlled selection with guarded region proposals, additive/subtractive endpoint-edge regions, source selectors and effect-owned extensions under React StrictMode.",
       "features": [
         "react-wrapper",
         "callbacks",

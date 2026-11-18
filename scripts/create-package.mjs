@@ -2,6 +2,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
+import { mitLicense, packageMetadata } from './package-metadata.mjs'
 
 const familyPattern =
   /^(adapter|node|edge|layer|export|theme)-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -91,18 +92,20 @@ export async function createPackage(
   const area = familyPattern.exec(name)?.[1] ?? name
   const json = (value) => `${JSON.stringify(value, null, 2)}\n`
   const files = new Map([
+    [`packages/${name}/LICENSE`, mitLicense],
     [
       `packages/${name}/package.json`,
       json({
         name: packageName,
         version: '0.0.0',
+        ...packageMetadata(name),
         type: 'module',
         main: './dist/index.js',
         types: './dist/index.d.ts',
         exports: {
           '.': { types: './dist/index.d.ts', import: './dist/index.js' }
         },
-        files: ['dist'],
+        files: ['dist', 'LICENSE'],
         scripts: { build: 'tsc -b', clean: 'tsc -b --clean && rimraf dist' },
         ...(localDependencies.length
           ? {
@@ -194,7 +197,7 @@ async function main() {
     { dependencies, dryRun }
   )
   process.stdout.write(
-    `${dryRun ? 'Would create' : 'Created'} ${result.packageName}:\n${result.files.map((file) => `- ${file}`).join('\n')}\n\nNext: implement the accepted API; wire focused tests/Vitest aliases, TypeDoc/API docs and examples; run pnpm install, formatting, build and the release gate. Review the Git diff. No publishing or legal metadata was added.\n`
+    `${dryRun ? 'Would create' : 'Created'} ${result.packageName}:\n${result.files.map((file) => `- ${file}`).join('\n')}\n\nNext: implement the accepted API; wire focused tests/Vitest aliases, TypeDoc/API docs and examples; run pnpm install, formatting, build and the release gate. Review the Git diff. Approved Graphora MIT metadata was inherited; no publishing occurred.\n`
   )
 }
 

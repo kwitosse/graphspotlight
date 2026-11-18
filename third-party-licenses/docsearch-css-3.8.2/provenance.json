@@ -1,0 +1,21 @@
+{
+  "package": "@docsearch/css",
+  "version": "3.8.2",
+  "license": "MIT",
+  "repository": "https://github.com/algolia/docsearch",
+  "tag": "v3.8.2",
+  "tagObject": "ceb8a7cd9a76205c3e17b19c1823ac94edc64e0f",
+  "commit": "a425f6f4e5714e9454ea172dc5ada5e4a0da27af",
+  "source": "https://github.com/algolia/docsearch/blob/a425f6f4e5714e9454ea172dc5ada5e4a0da27af/LICENSE",
+  "licenseFile": "LICENSE",
+  "bytes": 1088,
+  "sha256": "1e605499213e06118cc81abc00b32bbb33ead185d9b0e190f2662588e8806f02",
+  "gitBlobSha1": "78f811663b829b603f9abd9473a07a38b00d016f",
+  "packageManifest": {
+    "path": "packages/docsearch-css/package.json",
+    "bytes": 744,
+    "sha256": "5e6f8c09bf6ec4115fe5ffc10dde9d42aacaf612e523dfdab098d801636f1eb1",
+    "gitBlobSha1": "9810ff24ea58dbc280c71b634a9d96ed6f146b3c"
+  },
+  "verification": "GitHub source API at the exact tag and immutable commit; installed package.json bytes match the upstream Git blob. No registry request or build-time network fallback."
+}

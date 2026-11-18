@@ -11,7 +11,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -b",
@@ -35,5 +36,23 @@
   "devDependencies": {
     "@types/react": "^18.3.31",
     "react": "^18.3.1"
-  }
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: Thin React bindings for the Graphora engine",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/react"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "react"
+  ]
 }

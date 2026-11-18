@@ -58,9 +58,12 @@ verification.
 
 Canvas rendering, measured HTML cards, browser workers, image decoding, font
 measurement and current renderer export operations still require their documented
-browser resources. Safe imports and headless analysis do not provide a server
-bitmap/SVG export pipeline, Node worker_threads transport, or identical server
-font/asset geometry. Server export needs a separate contract for those resources.
+browser resources. This artifact check covers import/CPU/SSR-container safety;
+it does not execute server graphics export. The separate optional
+[`@graphora/export-browser` job](./guides/headless-export.md) and explicit
+`pnpm export:check` cover bounded PNG/SVG/PDF generation with operator-supplied
+Chromium. Neither check supplies Node worker_threads transport or guarantees
+identical fonts/assets across hosts.
 
 See the repository's publishing-readiness checklist for legal metadata, ownership
 and release decisions. This check makes none of those decisions and does not

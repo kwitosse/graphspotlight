@@ -24,6 +24,16 @@ import {
   type GraphAnimationOptions
 } from './animation.js'
 import { createNodeDragGroup, dragGroupLimits } from './node-drag-group.js'
+import { createRegionContext } from './region-context.js'
+import {
+  resolveGraphRegionLimits,
+  worldToScreen,
+  type GraphRegionContext,
+  type GraphRegionCaptureStart,
+  type GraphRegionLimits,
+  type GraphRegionNode,
+  type GraphRegionEdge
+} from '@graphora/renderer'
 import type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
@@ -439,7 +449,50 @@ interface QueuedLifecycleEvent {
   readonly deliverAfterDestroy: boolean
 }
 
-/** Only effective fill/text geometry; appearance-only interaction remains live. */
+/** Region coordinates belong to one exact CSS viewport. */
+function sameRegionViewport(a: ViewportState, b: ViewportState): boolean {
+  return (
+    a.width === b.width &&
+    a.height === b.height &&
+    a.zoom === b.zoom &&
+    a.center.x === b.center.x &&
+    a.center.y === b.center.y
+  )
+}
+function regionInteractionChanged(
+  a: InteractionRenderState,
+  b: InteractionRenderState,
+  styles: ResolvedInteractionStyleSet
+): boolean {
+  const ids = (left: readonly GraphId[], right: readonly GraphId[]) =>
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
+  if (
+    !ids(a.selectedNodeIds, b.selectedNodeIds) ||
+    !ids(a.selectedEdgeIds, b.selectedEdgeIds) ||
+    a.draggingNodeId !== b.draggingNodeId
+  )
+    return true
+  const affects = (
+    style: ResolvedInteractionStyleSet[keyof ResolvedInteractionStyleSet]
+  ) =>
+    style.node?.visible !== undefined ||
+    style.node?.opacity !== undefined ||
+    style.edge?.visible !== undefined ||
+    style.edge?.opacity !== undefined
+  return (
+    ((a.hoveredNodeId !== b.hoveredNodeId ||
+      a.hoveredEdgeId !== b.hoveredEdgeId) &&
+      affects(styles.hover)) ||
+    ((a.focusedNodeId !== b.focusedNodeId ||
+      a.focusedEdgeId !== b.focusedEdgeId) &&
+      affects(styles.focus)) ||
+    ((!ids(a.highlightedNodeIds, b.highlightedNodeIds) ||
+      !ids(a.highlightedEdgeIds, b.highlightedEdgeIds)) &&
+      (affects(styles.highlight) || affects(styles.dimmed)))
+  )
+}
+
 function simulationGeometryToken(snapshot: RenderSnapshot): string {
   return JSON.stringify([
     snapshot.nodes.map((node) => [
@@ -514,6 +567,10 @@ export class GraphEngine<
   private nodeDragGroup: GraphNodeDragGroupSession | null = null
   private nodeDragSequence = 0
   private nodeDragViewRevision = 0
+  private regionScope: GraphRegionContext | null = null
+  private regionGeneration = 0
+  private regionOwner = 0
+  private regionBlocked = false
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
@@ -609,6 +666,11 @@ export class GraphEngine<
         }
         const dragErrors: unknown[] = []
         try {
+          this.invalidateRegion('source-changed')
+        } catch (error) {
+          dragErrors.push(error)
+        }
+        try {
           this.nodeDragGroup?.isCurrent()
         } catch (error) {
           dragErrors.push(error)
@@ -680,6 +742,7 @@ export class GraphEngine<
     if (this.mounted) {
       this.unmount()
     }
+    this.regionBlocked = false
 
     this.renderer?.mount(container)
     this.mounted = true
@@ -689,10 +752,16 @@ export class GraphEngine<
   }
 
   unmount(): void {
+    this.regionBlocked = true
     const wasMounted = this.mounted
     this.mounted = false
     this.nodeDragSequence++
     const errors: unknown[] = []
+    try {
+      this.invalidateRegion('unmounted')
+    } catch (error) {
+      errors.push(error)
+    }
     try {
       this.nodeDragGroup?.end('unmounted')
     } catch (error) {
@@ -725,7 +794,13 @@ export class GraphEngine<
       return
     }
 
+    this.regionBlocked = true
     const errors: unknown[] = []
+    try {
+      this.invalidateRegion('destroyed')
+    } catch (error) {
+      errors.push(error)
+    }
     try {
       this.nodeDragGroup?.end('destroyed')
     } catch (error) {
@@ -1116,8 +1191,10 @@ export class GraphEngine<
       this.invalidateLayoutGeometry()
       this.invalidateActiveLayoutsForGeometryChange()
     }
-    this.scheduleRenderIfMounted('manual')
-    this.nodeDragGroup?.end('styles-changed')
+    this.publishWithRegionInvalidation('styles-changed', () => {
+      this.scheduleRenderIfMounted('manual')
+      this.nodeDragGroup?.end('styles-changed')
+    })
   }
 
   /** Reevaluate pure rules after application-owned captured state changes. */
@@ -1351,6 +1428,8 @@ export class GraphEngine<
     this.viewport = this.constrainCamera(
       updateViewport(this.viewport, viewport)
     )
+    if (!sameRegionViewport(previousViewport, this.viewport))
+      this.invalidateRegion('camera-changed')
 
     if (hasViewportSizeChanged(previousViewport, this.viewport)) {
       this.renderer?.resize({
@@ -1383,8 +1462,11 @@ export class GraphEngine<
     this.assertActive()
     if (owner !== this.viewportGeneration)
       throw new Error('Viewport policy replacement was superseded reentrantly.')
+    const previousViewport = this.viewport
     this.viewportConstraints = next
     this.viewport = viewport
+    if (!sameRegionViewport(previousViewport, this.viewport))
+      this.invalidateRegion('camera-changed')
     this.scheduleRenderIfMounted('viewport')
     return this.viewport
   }
@@ -1442,8 +1524,20 @@ export class GraphEngine<
       this.interaction.draggingNodeId !== previous.draggingNodeId
     )
       this.simulation?.endDrag()
-    this.scheduleRenderIfMounted('interaction')
-    this.nodeDragGroup?.isCurrent()
+    const publish = () => {
+      this.scheduleRenderIfMounted('interaction')
+      this.nodeDragGroup?.isCurrent()
+    }
+    if (
+      this.regionScope !== null &&
+      regionInteractionChanged(
+        previous,
+        this.interaction,
+        this.interactionStyles
+      )
+    )
+      this.publishWithRegionInvalidation('interaction-changed', publish)
+    else publish()
 
     return this.interaction
   }
@@ -1553,6 +1647,7 @@ export class GraphEngine<
       this.animation = null
       this.animationPositions = null
       this.renderSnapshotCache = null
+      this.invalidateRegion('positions-changed')
       if (!this.destroyed && schedule) this.scheduleRenderIfMounted('layout')
     }
     const controller = createAnimationController(options, {
@@ -1602,6 +1697,7 @@ export class GraphEngine<
           })
         )
         this.renderSnapshotCache = null
+        this.invalidateRegion('position-frame')
         if (this.mounted) this.render()
       },
       complete: () => {
@@ -1735,6 +1831,7 @@ export class GraphEngine<
             frame.positions.map((node) => [node.key, node.position])
           )
           this.renderSnapshotCache = null
+          this.invalidateRegion('position-frame')
           if (this.mounted) this.render()
         },
         clear: () => {
@@ -1748,6 +1845,7 @@ export class GraphEngine<
               draggingNodeId: null
             })
           this.renderSnapshotCache = null
+          this.invalidateRegion('positions-changed')
           if (!this.destroyed) this.scheduleRenderIfMounted('layout')
         },
         releaseMotion: release,
@@ -1812,6 +1910,170 @@ export class GraphEngine<
     this.simulation = controller
     controller.start()
     return controller
+  }
+
+  /** Bounded CSS-center capture for the shared optional region-selection controller. */
+  captureRegionSelection(
+    options: { readonly limits?: GraphRegionLimits } = {}
+  ): GraphRegionCaptureStart {
+    this.assertActive()
+    if (this.regionBlocked) return { ok: false, reason: 'unmounted' }
+    const limits = resolveGraphRegionLimits(options.limits),
+      owner = ++this.regionOwner
+    this.regionScope?.end('replaced')
+    if (this.regionOwner !== owner) return { ok: false, reason: 'superseded' }
+    const generation = this.regionGeneration,
+      sourceVersion = this.store.getVersion(),
+      viewRevision = this.nodeDragViewRevision,
+      viewport = this.viewport
+    if (
+      viewport.width <= 0 ||
+      viewport.height <= 0 ||
+      viewport.width > limits.maxSurfaceDimension ||
+      viewport.height > limits.maxSurfaceDimension
+    )
+      return { ok: false, reason: 'surface-budget' }
+    if (
+      this.interaction.selectedNodeIds.length +
+        this.interaction.selectedEdgeIds.length >
+      limits.maxSelectionIds
+    )
+      return { ok: false, reason: 'selection-budget' }
+    const state = this.viewRuntime.getState()
+    if (
+      state.status !== 'current' ||
+      state.snapshot.sourceVersion !== sourceVersion
+    )
+      return { ok: false, reason: 'stale-view' }
+    const view = this.viewSnapshot()
+    if (
+      view.nodes.length > limits.maxNodes ||
+      view.edges.length > limits.maxEdges
+    )
+      return { ok: false, reason: 'capture-budget' }
+    const snapshot = this.createRenderSnapshot()
+    const nodes: GraphRegionNode[] = [],
+      edges: GraphRegionEdge[] = [],
+      keys = new Set<string>(),
+      omissions: Record<string, number> = {}
+    const omit = (reason: string) => {
+      omissions[reason] = (omissions[reason] ?? 0) + 1
+    }
+    for (const [index, node] of snapshot.nodes.entries()) {
+      if (!node.style.visible || node.style.opacity <= 0) {
+        omit('hidden-node')
+        continue
+      }
+      const point = worldToScreen(viewport, node.position)
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+        omit('unprojectable-node')
+        continue
+      }
+      if (
+        point.x < 0 ||
+        point.y < 0 ||
+        point.x > viewport.width ||
+        point.y > viewport.height
+      ) {
+        omit('outside-surface-node')
+        continue
+      }
+      keys.add(node.key)
+      nodes.push(
+        Object.freeze({
+          id: node.id,
+          key: node.key,
+          point: Object.freeze({ ...point }),
+          kind:
+            view.provenance.nodes[index]?.kind === 'source'
+              ? 'source'
+              : 'synthetic'
+        })
+      )
+    }
+    for (const [index, edge] of snapshot.edges.entries()) {
+      if (
+        !edge.style.visible ||
+        edge.style.opacity <= 0 ||
+        !keys.has(edge.sourceKey) ||
+        !keys.has(edge.targetKey)
+      ) {
+        omit('ineligible-edge')
+        continue
+      }
+      edges.push(
+        Object.freeze({
+          id: edge.id,
+          key: edge.key,
+          sourceKey: edge.sourceKey,
+          targetKey: edge.targetKey,
+          kind:
+            view.provenance.edges[index]?.kind === 'source'
+              ? 'source'
+              : 'synthetic'
+        })
+      )
+    }
+    const viewId = view.view?.id,
+      viewVersion = view.view?.version
+    const valid = () =>
+      !this.destroyed &&
+      this.regionOwner === owner &&
+      this.regionGeneration === generation &&
+      this.store.getVersion() === sourceVersion &&
+      this.nodeDragViewRevision === viewRevision &&
+      sameRegionViewport(viewport, this.viewport) &&
+      this.viewRuntime.getState().status === 'current' &&
+      this.viewRuntime.snapshot().view?.id === viewId &&
+      this.viewRuntime.snapshot().view?.version === viewVersion
+    if (!valid()) return { ok: false, reason: 'owner-changed' }
+    const context = createRegionContext(
+      Object.freeze({
+        viewport,
+        selection: Object.freeze({
+          selectedNodeIds: Object.freeze([...this.interaction.selectedNodeIds]),
+          selectedEdgeIds: Object.freeze([...this.interaction.selectedEdgeIds])
+        }),
+        nodes: Object.freeze(nodes),
+        edges: Object.freeze(edges),
+        omissions: Object.freeze(omissions)
+      }),
+      {
+        valid,
+        release: (context) => {
+          if (this.regionScope === context) this.regionScope = null
+        }
+      }
+    )
+    this.regionScope = context
+    return { ok: true, context }
+  }
+
+  private invalidateRegion(reason: string): void {
+    this.regionGeneration++
+    this.regionScope?.end(reason)
+  }
+
+  private publishWithRegionInvalidation(
+    reason: string,
+    publish: () => void
+  ): void {
+    const previous = this.regionScope
+    this.regionGeneration++
+    const errors: unknown[] = []
+    try {
+      publish()
+    } catch (error) {
+      errors.push(error)
+    }
+    try {
+      previous?.end(reason)
+    } catch (error) {
+      errors.push(error)
+    }
+    if (errors.length === 1) throw errors[0]
+    if (errors.length > 1)
+      throw new AggregateError(errors, 'Region publication cleanup failed.')
   }
 
   /** Input-host hook: controlled/fixed nodes are rejected before a drag begins. */
@@ -1956,71 +2218,79 @@ export class GraphEngine<
     const nextViewport = fitViewportAfterLayout(this.viewport, result, options)
 
     let appliedVersion = snapshotBefore.version
-    this.renderSuppressionDepth += 1
-    this.viewportGeneration++
-    this.viewport = this.constrainCamera(nextViewport)
-    if (result.positions.length > 0) this.clearLayoutArtifacts()
-    try {
-      const syntheticKeys = new Set(
-        snapshotBefore.provenance.nodes
-          .filter((p) => p.kind === 'group')
-          .map((p) => p.visibleKey)
-      )
-      const sourcePositions = result.positions.filter(
-        (p) => !syntheticKeys.has(String(p.id))
-      )
-      const syntheticPositions = result.positions.filter((p) =>
-        syntheticKeys.has(String(p.id))
-      )
-      this.expectedLayoutPositionVersion =
-        sourcePositions.length === 0 ? null : snapshotBefore.version + 1
-      if (ownSimulationCommit && this.simulationCommit !== null) {
-        this.simulationCommit.expected = this.expectedLayoutPositionVersion
-        this.simulationCommit.version = snapshotBefore.version
-      }
-      this.viewRuntime.applySyntheticPositions(syntheticPositions)
-      if (ownSimulationCommit && this.simulationCommit !== null) {
-        this.simulationCommit.synthetic = syntheticPositions.length > 0
-        this.simulationCommit.entered = sourcePositions.length > 0
-      }
-      appliedVersion = this.store.updateNodePositions(sourcePositions).version
-      if (sourcePositions.length === 0 && syntheticPositions.length > 0) {
-        const refreshed = this.viewRuntime.refresh(this.store.snapshot())
-        this.finishViewRefresh('source', refreshed)
-      }
-
-      if (
-        geometryBefore !== null &&
-        !this.destroyed &&
-        this.snapshot().version === appliedVersion &&
-        this.layoutGeometryGeneration === geometryGeneration &&
-        this.layoutGeometry === geometryBefore &&
-        isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
-      ) {
-        this.layoutGeometry =
-          result.positions.length > 0
-            ? rebaseLayoutGeometry(geometryBefore, appliedVersion)
-            : geometryBefore
-        this.layoutArtifacts = applyArtifactUpdates(
-          this.layoutArtifacts,
-          artifactUpdates,
-          this.layoutGeometry.provenance
+    this.publishWithRegionInvalidation('layout-published', () => {
+      this.renderSuppressionDepth += 1
+      this.viewportGeneration++
+      this.viewport = this.constrainCamera(nextViewport)
+      if (result.positions.length > 0) this.clearLayoutArtifacts()
+      try {
+        const syntheticKeys = new Set(
+          snapshotBefore.provenance.nodes
+            .filter((p) => p.kind === 'group')
+            .map((p) => p.visibleKey)
         )
-        this.renderSnapshotCache = null
-      } else if (
-        geometryBefore !== null &&
-        this.layoutGeometry === geometryBefore &&
-        !isCurrentViewIdentity(this.viewRuntime.getState(), snapshotBefore.view)
-      ) {
-        this.invalidateLayoutGeometry()
-      }
-    } finally {
-      this.expectedLayoutPositionVersion = null
-      this.renderSuppressionDepth -= 1
-      if (this.renderSuppressionDepth === 0) this.flushDeferredRenderReasons()
-    }
+        const sourcePositions = result.positions.filter(
+          (p) => !syntheticKeys.has(String(p.id))
+        )
+        const syntheticPositions = result.positions.filter((p) =>
+          syntheticKeys.has(String(p.id))
+        )
+        this.expectedLayoutPositionVersion =
+          sourcePositions.length === 0 ? null : snapshotBefore.version + 1
+        if (ownSimulationCommit && this.simulationCommit !== null) {
+          this.simulationCommit.expected = this.expectedLayoutPositionVersion
+          this.simulationCommit.version = snapshotBefore.version
+        }
+        this.viewRuntime.applySyntheticPositions(syntheticPositions)
+        if (ownSimulationCommit && this.simulationCommit !== null) {
+          this.simulationCommit.synthetic = syntheticPositions.length > 0
+          this.simulationCommit.entered = sourcePositions.length > 0
+        }
+        appliedVersion = this.store.updateNodePositions(sourcePositions).version
+        if (sourcePositions.length === 0 && syntheticPositions.length > 0) {
+          const refreshed = this.viewRuntime.refresh(this.store.snapshot())
+          this.finishViewRefresh('source', refreshed)
+        }
 
-    this.scheduleRenderIfMounted('layout')
+        if (
+          geometryBefore !== null &&
+          !this.destroyed &&
+          this.snapshot().version === appliedVersion &&
+          this.layoutGeometryGeneration === geometryGeneration &&
+          this.layoutGeometry === geometryBefore &&
+          isCurrentViewIdentity(
+            this.viewRuntime.getState(),
+            snapshotBefore.view
+          )
+        ) {
+          this.layoutGeometry =
+            result.positions.length > 0
+              ? rebaseLayoutGeometry(geometryBefore, appliedVersion)
+              : geometryBefore
+          this.layoutArtifacts = applyArtifactUpdates(
+            this.layoutArtifacts,
+            artifactUpdates,
+            this.layoutGeometry.provenance
+          )
+          this.renderSnapshotCache = null
+        } else if (
+          geometryBefore !== null &&
+          this.layoutGeometry === geometryBefore &&
+          !isCurrentViewIdentity(
+            this.viewRuntime.getState(),
+            snapshotBefore.view
+          )
+        ) {
+          this.invalidateLayoutGeometry()
+        }
+      } finally {
+        this.expectedLayoutPositionVersion = null
+        this.renderSuppressionDepth -= 1
+        if (this.renderSuppressionDepth === 0) this.flushDeferredRenderReasons()
+      }
+
+      this.scheduleRenderIfMounted('layout')
+    })
 
     return Object.freeze({
       result,
@@ -2284,6 +2554,15 @@ export class GraphEngine<
   }
 
   private finishViewRefresh(
+    reason: GraphViewRefreshReason,
+    result: GraphViewRefreshResult<NodeData, EdgeData>
+  ): void {
+    this.publishWithRegionInvalidation('view-changed', () =>
+      this.finishViewRefreshBody(reason, result)
+    )
+  }
+
+  private finishViewRefreshBody(
     reason: GraphViewRefreshReason,
     result: GraphViewRefreshResult<NodeData, EdgeData>
   ): void {
@@ -2718,8 +2997,11 @@ export class GraphEngine<
   }
 
   private resizeRenderer(size: ViewportSize): void {
+    const previousViewport = this.viewport
     this.viewportGeneration++
     this.viewport = this.constrainCamera(updateViewport(this.viewport, size))
+    if (!sameRegionViewport(previousViewport, this.viewport))
+      this.invalidateRegion('camera-changed')
     this.renderer?.resize({
       width: this.viewport.width,
       height: this.viewport.height

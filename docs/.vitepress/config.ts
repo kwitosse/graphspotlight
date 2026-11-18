@@ -1,6 +1,12 @@
 import { defineConfig } from 'vitepress'
+import { bundleNotices } from '../../scripts/bundle-notices.mjs'
+import { vitepressInterNotices } from '../../scripts/vitepress-inter-notices.mjs'
 
 export default defineConfig({
+  vite: {
+    plugins: [bundleNotices(), vitepressInterNotices()],
+    worker: { plugins: () => [bundleNotices({ worker: true })] }
+  },
   lang: 'en-US',
   title: 'Graphora',
   description:

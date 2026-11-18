@@ -93,8 +93,55 @@ and async loading.
 The React `Graph` component already integrates hover, click, selection, drag,
 pan, and zoom. Use callbacks such as `onNodeClick`, `onEdgeClick`,
 `onCanvasClick`, `onSelectionChange`, and `onNodeDragEnd`. Context-menu, tooltip,
-lasso, and keyboard UI remain app integrations rather than first-class React
+and keyboard UI remain app integrations rather than first-class React
 overlays.
+
+## Refine selection with a bounded region
+
+Opt into the shared controller with `regionSelection`; the default remains off.
+Both the native adapter and React `interactive` accept the same policy:
+
+```ts
+const policy = {
+  regionSelection: {
+    shape: 'rectangle',
+    activation: 'shift',
+    operation: 'subtract',
+    nodes: true,
+    edges: 'both-endpoints',
+    limits: { maxNodes: 10000, maxEdges: 50000, maxPoints: 256 }
+  }
+} as const
+```
+
+Shift-drag graph background for a rectangle; `shape:'polygon'` follows the pointer.
+Use explicit `operation:'replace'|'add'|'subtract'|'toggle'` controls. Nodes match
+their visible centers. Edges match only when **both eligible endpoint centers**
+are inside, including each parallel edge and loop. Intersecting a curved edge
+alone does not select it. Collapsed groups and aggregate edges are separate
+visible owner IDs; additive/subtractive operations preserve unhit hidden source
+selection. The operation changes selection once on release and leaves source
+data, layout, and position versions unchanged. Budgets reject the whole proposal.
+Escape, pointer cancellation, a second touch, or changed source/view/camera/
+accepted selection ends the gesture without reverting independent changes.
+
+Wire `createGraphRegionOverlay(surface).update` to `onRegionChange` for optional
+pointer-transparent feedback; the surface must already be positioned. Dispose
+the overlay with the input binding. Events have controller-local `regionId` and
+`phase` fields so older reentrant terminal events cannot erase a newer preview.
+Provide readable selection results and explicit controls alongside the Canvas.
+The [native interaction](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/) and
+[React callbacks](https://graphora.194.164.194.141.sslip.io/react/callbacks/) examples demonstrate this.
+
+Native `onSelectionChange` defaults to a controlled proposal. Set
+`selectionControlled:false` to notify then let the host publish automatically.
+React derives controlled behavior from its `selection` prop. A deferred app
+callback must check the optional second argument's `proposal.isCurrent()`
+immediately before accepting; after a new selection, source/view/camera change,
+Escape, or dispose it returns false. The guard retains one small live validity
+scope until termination, releases all captured geometry on proposal, and loses
+host references after termination. App-owned policy functions are checked on
+input and guard calls; they cannot notify an idle controller by themselves.
 
 ## Provide a non-Canvas path
 

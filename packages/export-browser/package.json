@@ -1,0 +1,60 @@
+{
+  "name": "@graphora/export-browser",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "bin": {
+    "graphora-export": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -b && node build-browser.mjs",
+    "prepack": "node dist/check-bundle.js",
+    "clean": "tsc -b --clean && rimraf dist"
+  },
+  "dependencies": {
+    "@graphora/core": "workspace:*",
+    "@graphora/engine": "workspace:*",
+    "@graphora/layouts": "workspace:*",
+    "@graphora/renderer": "workspace:*"
+  },
+  "peerDependencies": {
+    "playwright": "1.61.1"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: Explicit bounded Chromium PNG, SVG and PDF graph export jobs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/export-browser"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "export-browser"
+  ]
+}

@@ -48,6 +48,7 @@ import {
   type GraphInputDragEvent,
   type GraphInputPolicy,
   type GraphPointerInput,
+  type GraphRegionEvent,
   type HoverState,
   type HoverTarget,
   type HighlightStateInput,
@@ -95,6 +96,7 @@ export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
 
 export type GraphInteractionOptions = GraphInputPolicy
 
+import type { GraphRegionProposal } from '@graphora/renderer'
 export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
 export type GraphHoverTarget = HoverTarget
@@ -155,7 +157,11 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
-  readonly onSelectionChange?: (selection: GraphSelectionState) => void
+  readonly onSelectionChange?: (
+    selection: GraphSelectionState,
+    proposal?: GraphRegionProposal
+  ) => void
+  readonly onRegionChange?: (event: GraphRegionEvent) => void
   readonly onHoverChange?: (target: GraphHoverTarget | null) => void
   readonly onNodeClick?: (event: GraphNodeClickEvent<NodeData>) => void
   readonly onEdgeClick?: (event: GraphEdgeClickEvent<EdgeData>) => void
@@ -217,7 +223,8 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   dragSelectedNodes: false,
   maxDragNodes: 256,
   maxDragSelectionIds: 4096,
-  maxDragViewNodes: 20000
+  maxDragViewNodes: 20000,
+  regionSelection: false
 })
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
@@ -409,7 +416,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       event.currentTarget,
       event.target ?? event.currentTarget
     ),
-    nativeEvent: event.nativeEvent
+    nativeEvent: event.nativeEvent,
+    shiftKey: event.shiftKey,
+    altKey: event.altKey,
+    ctrlKey: event.ctrlKey,
+    metaKey: event.metaKey
   })
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (runtimeRef.current?.input.pointerDown(pointerInput(event)))
@@ -644,7 +655,10 @@ function createRuntimeInput<N, E>(
     onClick(pick, input) {
       if (pick !== null) handleRuntimeClick(runtime, pick, input.nativeEvent!)
     },
-    onSelectionChange: (selection) => selectRuntimeTarget(runtime, selection),
+    onSelectionChange: (selection, proposal) =>
+      selectRuntimeTarget(runtime, selection, proposal),
+    selectionControlled: () => latestProps(runtime).selection !== undefined,
+    onRegionChange: (event) => latestProps(runtime).onRegionChange?.(event),
     onDragStart: (input) =>
       latestProps(runtime).onNodeDragStart?.(dragEvent(input)),
     onDrag: (input) => latestProps(runtime).onNodeDrag?.(dragEvent(input)),
@@ -661,7 +675,8 @@ function setRuntimeSelection<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   selection: GraphSelectionInput,
   props: GraphProps<NodeData, EdgeData>,
-  notify: boolean
+  notify: boolean,
+  proposal?: GraphRegionProposal
 ): GraphSelectionState {
   runtime.selection = createSelectionState(selection)
   runtime.engine.setInteractionState(
@@ -672,7 +687,8 @@ function setRuntimeSelection<NodeData, EdgeData>(
   )
 
   if (notify) {
-    props.onSelectionChange?.(runtime.selection)
+    if (proposal) props.onSelectionChange?.(runtime.selection, proposal)
+    else props.onSelectionChange?.(runtime.selection)
   }
 
   return runtime.selection
@@ -735,7 +751,8 @@ function handleRuntimeClick<NodeData, EdgeData>(
 
 function selectRuntimeTarget<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
-  selection: GraphSelectionInput
+  selection: GraphSelectionInput,
+  proposal?: GraphRegionProposal
 ): void {
   const props = latestProps(runtime)
 
@@ -744,11 +761,13 @@ function selectRuntimeTarget<NodeData, EdgeData>(
   }
 
   if (props.selection !== undefined) {
-    props.onSelectionChange?.(createSelectionState(selection))
+    if (proposal)
+      props.onSelectionChange?.(createSelectionState(selection), proposal)
+    else props.onSelectionChange?.(createSelectionState(selection))
     return
   }
 
-  setRuntimeSelection(runtime, selection, props, true)
+  setRuntimeSelection(runtime, selection, props, true, proposal)
 }
 
 function screenPointFromEvent(

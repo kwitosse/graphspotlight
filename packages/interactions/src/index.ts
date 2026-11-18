@@ -308,7 +308,7 @@ export interface CanvasTooltipEvent extends TooltipEventBase {
 
 export type LassoPointerId = string | number
 export type LassoMode = 'rectangle' | 'polygon'
-export type LassoSelectionMode = 'replace' | 'add' | 'toggle'
+export type LassoSelectionMode = 'replace' | 'add' | 'toggle' | 'subtract'
 
 export interface LassoState {
   readonly active: boolean
@@ -808,6 +808,15 @@ export function applyLassoSelection(
 ): SelectionStateUpdate {
   const mode = options.mode ?? 'replace'
   const uniqueNodeIds = uniqueIds(nodeIds)
+  if (mode === 'subtract') {
+    const removed = new Set(uniqueNodeIds.map(String))
+    return replaceSelection(selection, {
+      selectedNodeIds: selection.selectedNodeIds.filter(
+        (id) => !removed.has(String(id))
+      ),
+      selectedEdgeIds: selection.selectedEdgeIds
+    })
+  }
 
   if (mode === 'add') {
     return replaceSelection(selection, {
@@ -1804,6 +1813,21 @@ export type {
   GraphResultListHandle
 } from './result-list.js'
 export { isGraphInputTarget, isGraphGestureEscape } from './dom.js'
+export {
+  resolveRegionSelectionPolicy,
+  queryRegionSelection,
+  applyRegionSelection,
+  RegionSelectionError
+} from './region-selection.js'
+export { createGraphRegionOverlay } from './region-overlay.js'
+export type { GraphRegionOverlay } from './region-overlay.js'
+export type {
+  RegionSelectionPolicy,
+  ResolvedRegionSelectionPolicy,
+  RegionSelectionOperation,
+  RegionSelectionHits,
+  GraphRegionEvent
+} from './region-selection.js'
 export { createGraphInputController } from './pointer-controller.js'
 export type {
   GraphInputPolicy,

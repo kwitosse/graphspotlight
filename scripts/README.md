@@ -1,8 +1,23 @@
 # Scripts
 
+- `package-metadata.mjs`: approved scoped MIT bytes and shared package metadata.
+- `apply-package-metadata.mjs`: apply that policy to discovered packages while
+  refusing a conflicting existing license; no registry calls or version bumps.
+- `bundle-notices.mjs`: collect actually rendered Rollup modules and emit original
+  upstream license/notice bytes plus identities/hashes beside main/worker output.
+  Vite example, spike and documentation builds use this plugin. The optional
+  export IIFE retains its esbuild-input-derived notice mechanism.
+
 - `artifact-check.mjs`: explicit `pnpm artifact:check` for isolated offline
   tarball adoption, fresh Node imports, CPU computation, declaration resolution
   and React server host markup. This does not publish or run a second release gate.
+- `packed-consumer.mjs`: shared build, pack, version-validation and offline
+  installation mechanism used by both artifact checks; discovers every package.
+- `export-browser-check.mjs`: explicit `pnpm export:check` executes the installed
+  optional export package with externally supplied Chromium. It reopens PNG/SVG,
+  parses PDF with an independent parser, and checks API/CLI, cancellation,
+  network denial and owned-browser cleanup. An optional output-directory argument
+  retains generated files and a hash manifest. This is not a performance test.
 
 - `assemble-site.mjs`: assemble `dist/site` from the landing page, runnable
   examples, VitePress docs, generated TypeDoc reference, and legacy Markdown.

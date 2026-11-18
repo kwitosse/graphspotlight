@@ -1,0 +1,110 @@
+{
+  "fontFamily": "Inter",
+  "fontVersion": "4.0",
+  "license": "OFL-1.1",
+  "supplier": {
+    "package": "vitepress",
+    "version": "1.6.4",
+    "tag": "v1.6.4",
+    "commit": "1fc537b78cda287fa23c1129a815ad9455fd8106",
+    "repository": "https://github.com/vuejs/vitepress",
+    "directory": "src/client/theme-default/fonts",
+    "verification": "Each installed WOFF2 Git blob SHA1 matches this exact upstream tag. fc-scan reports Inter Variable, fontversion262144 (4.0)."
+  },
+  "upstream": {
+    "repository": "https://github.com/rsms/inter",
+    "tag": "v4.0",
+    "commit": "2ce9119398be143fa289c3e180824db1b7ed803e",
+    "path": "LICENSE.txt",
+    "source": "https://github.com/rsms/inter/blob/2ce9119398be143fa289c3e180824db1b7ed803e/LICENSE.txt",
+    "bytes": 4380,
+    "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+    "gitBlobSha1": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea"
+  },
+  "fonts": [
+    {
+      "name": "inter-italic-cyrillic-ext.woff2",
+      "bytes": 43112,
+      "gitBlobSha1": "b6b603d596933f026dfecf98550bbe4d0876276b",
+      "sha256": "3f2ea09e148441f83171eae388d00da780b24b9bd155c141d0b5fbb0d803871d"
+    },
+    {
+      "name": "inter-italic-cyrillic.woff2",
+      "bytes": 31300,
+      "gitBlobSha1": "def40a4f658cf8a9f7029c98931f5c9ff5a00910",
+      "sha256": "2a1c3126375078cd85d262aad635ac9d9ff9ac2c18b8143b2d21d540f9cd3dfb"
+    },
+    {
+      "name": "inter-italic-greek-ext.woff2",
+      "bytes": 17404,
+      "gitBlobSha1": "e070c3d30975e9f8d664ef36862a67f198ebb392",
+      "sha256": "bae39b1cc79168c9ac47f120c3eaa82cb634dc17e457cdd484725d8c7a60ab3e"
+    },
+    {
+      "name": "inter-italic-greek.woff2",
+      "bytes": 32564,
+      "gitBlobSha1": "a3c16ca40b2a8f454c34cfa91996ec99ae2e4aa0",
+      "sha256": "138cf731e5a284e262c576f765a6cb8f58045cb798d16693091e2251a0f63559"
+    },
+    {
+      "name": "inter-italic-latin-ext.woff2",
+      "bytes": 120840,
+      "gitBlobSha1": "2210a899edaeb06655f7bc50e7f94444da140b94",
+      "sha256": "3e166de9aeff2d6a3d13c9228e03f7ff76369f5fa95fe0ab1d1d44235d5516aa"
+    },
+    {
+      "name": "inter-italic-latin.woff2",
+      "bytes": 74784,
+      "gitBlobSha1": "790d62dc7ba719231f86afaf50988bf0f3705a5f",
+      "sha256": "3570e65005ccd9ecd87c6ccc7c713fc474a80ff7c3abbb1063f0e8ab4f8dc891"
+    },
+    {
+      "name": "inter-italic-vietnamese.woff2",
+      "bytes": 14884,
+      "gitBlobSha1": "1eec0775a64a8fffc1fe071d33705646708e47c5",
+      "sha256": "a0aae13c473b99b63f3c0b8b692b3b2a4023145171aa86964f268235573e4ce5"
+    },
+    {
+      "name": "inter-roman-cyrillic-ext.woff2",
+      "bytes": 40488,
+      "gitBlobSha1": "2cfe61536e3c527e01071d8ed03d7d2e56c8d5b0",
+      "sha256": "a49e47fb34f94acf8ceb57603cb2fc4c01861527a9a304de3a0236b7b67da2c6"
+    },
+    {
+      "name": "inter-roman-cyrillic.woff2",
+      "bytes": 29164,
+      "gitBlobSha1": "e3886dd141e2cc1d9738b7d5e0f9f43529e8fdbd",
+      "sha256": "d888610b6342164a592e59a4ce91a3755126a6ca2ee4e0d75c8e915eebaeed68"
+    },
+    {
+      "name": "inter-roman-greek-ext.woff2",
+      "bytes": 16272,
+      "gitBlobSha1": "36d67487dcf5fbe3dc6d0a6b01cf4d29dc997765",
+      "sha256": "7b7519f21aff6b3a011099999cec8a9d4c99173a8c9adeecffb0bd032fc49f69"
+    },
+    {
+      "name": "inter-roman-greek.woff2",
+      "bytes": 29920,
+      "gitBlobSha1": "2bed1e85e8b20cb3903206a6cace251c52bdd8c3",
+      "sha256": "1a1997dfdcd7a9e0d2b26944b4b7fd1f1b2fde91bb405cb7a5870f93b45d2e05"
+    },
+    {
+      "name": "inter-roman-latin-ext.woff2",
+      "bytes": 110160,
+      "gitBlobSha1": "9a8d1e2b5ef22b97801781478d477685dd6119f3",
+      "sha256": "539d139f99942e93bead7bbcd18bc00f5a73932eb3a8997367f2b79f4f75bc60"
+    },
+    {
+      "name": "inter-roman-latin.woff2",
+      "bytes": 67792,
+      "gitBlobSha1": "07d3c53aef14e7e3aec6b11684395f2833e0b3d5",
+      "sha256": "f7ab715caa2c78facb4334b211c81ee66f037cf9c99ca3f24acd543e84a93278"
+    },
+    {
+      "name": "inter-roman-vietnamese.woff2",
+      "bytes": 14072,
+      "gitBlobSha1": "57bdc22ae88555c6217307e4064a642f83d642b1",
+      "sha256": "b315417b28ce251a54000a824d73c5af36798a88b3c05594f28dada0cbffab5a"
+    }
+  ]
+}

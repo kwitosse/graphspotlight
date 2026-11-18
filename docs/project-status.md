@@ -1,83 +1,76 @@
 # Project status
 
-Graphora is an active preview as of September 11, 2026. It has a working,
-tested implementation and a deployed demonstration site, but it is not a
-stable or public package release. The source repository is private, package
-versions are `0.0.0`, the packages are unpublished, and a license has not been
-selected.
+Graphora is an unreleased development preview, updated November 18, 2026.
+The source repository is private and package versions remain `0.0.0`.
+The hosted site demonstrates repository builds; local packed-package adoption
+is verified separately from npm publication. Check the site's revision marker
+when comparing deployed behavior with a newer checkout.
 
-[Try the dependency explorer](../react/explorer/index.html) or browse the
-[examples catalog](./examples/).
+[Browse the examples](./examples/) or open the
+[API reference](./api/reference/index.html). The library-owned implementation
+uses the selected MIT policy; third-party code, fonts and notices keep their
+own terms. Registry authentication and control of the `@graphora` scope are
+not established by a successful build or deployment.
 
-## How to read the status
+## Verified preview capabilities
 
-- **Implemented preview:** available in this checkout and its hosted examples;
-  APIs can still change. The tutorials use this category.
-- **Experimental:** evaluation-only behavior explicitly marked by a feature's
-  guide; it is not a promise of stability or release availability.
-- **Planned / unavailable:** no supported implementation to use yet. A design
-  document or roadmap entry alone does not make a feature available.
+| Area                 | Current scope                                                                                                                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source data          | Validated raw graphs and immutable snapshots; atomic mutations/collections, JSON and business-record mapping, ID reconciliation and explicitly requested neighbor loading                                                         |
+| Views                | Source-preserving filters, nested groups/collapse, explicit virtual relationships and independent business-key edge summaries with provenance; each mode has documented combination limits                                        |
+| Rendering            | Canvas drawing/picking, shared edge/marker geometry, multiline and additional labels, bounded automatic label placement, custom visuals/assets, measured rectangle bodies and optional HTML/layer extensions                      |
+| Layout and analysis  | Manual sync/async and Worker layouts, incremental/fixed-position workflows, constrained DAG stages, measured geometry/artifacts, opt-in force simulation and optional pure graph analytics                                        |
+| Input and navigation | Shared Vanilla/React pointer policy, pan/zoom, selected-node group drag, opt-in rectangle/polygon selection with explicit endpoint-based edge semantics, keyboard/touch helpers, context payloads and bounded viewport navigation |
+| Exploration          | Accessible companion/search/filter helpers, independent focus/selection, saved views and navigation history; applications own their product UI and transport                                                                      |
+| Data exchange        | Optional CSV/TSV import, bounded GraphML and static GEXF subsets, and explicit Graphology snapshot capture/pull plus detached consumer export                                                                                     |
+| React                | Thin engine binding, controlled/uncontrolled selection, callbacks, source selector subscriptions and scoped extensions                                                                                                            |
+| Diagnostics          | Scalar engine/runtime inspection and bounded default-off lifecycle observations; renderer details are optional capabilities                                                                                                       |
+| Export               | Browser bitmap/SVG export plus explicit packaged Chromium jobs for PNG, SVG and single-page PDF; see the environment and scope limits below                                                                                       |
 
-## Available now — implemented preview
+These workflows have named unit/type/browser evidence, not blanket compatibility
+with every renderer feature or every combination. The
+[interaction guide](./guides/interactions.html),
+[GraphML guide](./guides/graphml-exchange.html),
+[GEXF guide](./guides/gexf-exchange.html),
+[Graphology/reconciliation guide](./concepts/data-reconciliation.html),
+[saved views](./concepts/saved-views.html) and
+[diagnostics guide](./concepts/runtime-diagnostics.html) describe their contracts.
 
-| Area             | Current capability                                                                                                                                               |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Graph data       | Validated raw graphs, normalized snapshots, selectors, synchronous events, mutations, atomic batches, JSON roundtrip, and record mapping                         |
-| Rendering        | Canvas 2D nodes, edges, labels, arrows, built-in shapes, picking, viewport controls, light/dark presets, item styles, and current-viewport bitmap export         |
-| Layouts          | Circular, deterministic bounded force, grid, no-overlap post-pass, hierarchical node placement, generic async transport, and bundled browser Worker force layout |
-| Interaction      | Hover, click, selection, node drag, background pan, wheel zoom, focus helpers, lasso helpers, context-menu and tooltip payloads, and shared keyboard primitives  |
-| React            | Thin `Graph` component with data updates, controlled or uncontrolled selection, callbacks, viewport access, refs, and position preservation                      |
-| Exploration      | Searchable dependency explorer with filters, details, neighbor inspection, directed path highlighting, four layouts, and desktop/mobile Chromium coverage        |
-| Optional helpers | Graphology-like input adapter, degree and connectivity analysis, traversal, shortest path, clustering, and expand/collapse derived graphs                        |
+## Node, server rendering and geographic work
 
-See the [generated API reference](./api/reference/index.html) for the exact
-surface. A capability listed here does not imply API stability or registry
-availability.
+[Local package adoption](./headless-artifacts.html) verifies actual tarballs in
+an isolated offline consumer, fresh Node imports, CPU layouts/analytics, strict
+installed declarations and React's server-rendered host container. That host
+container is not a server-rendered Canvas graph or a hydration guarantee.
 
-## Measured performance boundary
+[Browser-backed export](./guides/headless-export.html) runs only on an explicit
+Node API/CLI job, with matching Playwright/Chromium installed. It produces real
+PNG/SVG and an aspect-fit single-page PDF from the same SVG scene. Supported
+built-in styles, file/pixel/time bounds, system-font variability and excluded
+HTML/custom-asset paths are explicit. Physical printing and multipage layout
+have not been verified. [Export evidence](./server-export-evidence.html)
+records actual pixel, geometry, PDF-parser and cleanup checks.
 
-The maintained local browser diagnostic covers deterministic 1,000-node and
-5,000-node fixtures at 1.8 and 3.0 edges per node. On the recorded Linux,
-Chromium, and AMD EPYC environment, median Worker force computation was about
-600–642 ms for 1,000 nodes and 4.08 seconds for 5,000 nodes. Median first paint
-was about 44–70 ms and 345–410 ms respectively; click highlighting ranged from
-about 41–75 ms and 198–302 ms.
+Geographic anchor validation is available as a pure optional data entrypoint.
+GEO-01's isolated flat MapLibre spike is verified; the production attachment,
+input, mode-state, dateline and quality work remains separately tracked.
+The anchor helper does not itself create a working geographic renderer.
 
-Those figures are machine-specific diagnostics from three runs per scenario.
-They are not frame-rate targets, size guarantees, arbitrary-large-graph claims,
-or cross-device benchmarks. Read the environment, fixture, and phase breakdown
-in [local performance evidence](./performance-evidence.html), and measure your
-own graph and target devices.
+## Evidence boundaries
 
-## Current limits
+A passing Chromium workflow is not a physical touch-device, screen-reader or
+cross-browser certification. The Canvas has no per-item semantic DOM; use the
+existing companion/list paths and verify them with the actual target users and
+devices. Application-owned forms and accessible controls remain important.
 
-- Canvas does not provide a semantic DOM tree for individual nodes and edges.
-  Apps must add accessible companion UI. Screen readers and physical touch
-  devices are not certified.
-- The Canvas renderer is the only concrete renderer. Custom node visuals,
-  images, arbitrary render callbacks, independent width and height, minimap,
-  edge bundling, and vector export are unavailable.
-- Hierarchical layout returns node positions without edge routing, ports, group
-  layout, or label placement. `applyNoOverlap` uses point distance;
-  `applyMeasuredNoOverlap` separates measured padded node rectangles with
-  bounded work and reports any remaining overlap. Neither places labels.
-- Worker force layout moves computation off the main thread, while application,
-  render, and interaction costs remain. The caller owns layout disposal.
-- The React binding does not provide first-class context-menu, tooltip, lasso,
-  or semantic graph-item components.
-- Graph database access, remote loading, persistence, undo/redo and a general
-  plugin/layer runtime are outside the current capability.
+[Performance evidence](./performance-evidence.html) retains its exact fixtures,
+hosts, phases, raw failures and measured revisions. Native SVG resource
+retention, scenario variance and the device/GPU matrix remain separate open
+gates. Functional checks, owned-handle cleanup and isolated optimizations do not
+establish general graph-size, frame-rate or physical-paint guarantees.
 
-## Composable views
-
-[Composable filtered views](./concepts/composable-views.html) are implemented
-in the preview. Their current scope and limitations are documented separately;
-they do not imply arbitrary plugin or layer support.
-
-## Decisions still owned by maintainers
-
-Maintainers must choose the license, public repository timing, package metadata,
-npm scope ownership, version and release mode, publishing access, provenance,
-support route, and security reporting route. Until those decisions are recorded,
-Graphora should be evaluated through the hosted demos or an authorized source
-checkout.
+The native Canvas renderer is the concrete backend. Database/auth services,
+collaboration backends, full workflow editing/undo/ports, 3D production rendering
+and advanced geographic capabilities require their own accepted contracts.
+See [release status](./releases.html) before treating this preview as a supported
+registry release.

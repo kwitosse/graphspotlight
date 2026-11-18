@@ -11,7 +11,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -b",
@@ -24,5 +25,23 @@
   },
   "devDependencies": {
     "@types/d3-force": "^3.0.10"
-  }
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: CPU graph layouts and browser worker adapters",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/layouts"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "layouts"
+  ]
 }

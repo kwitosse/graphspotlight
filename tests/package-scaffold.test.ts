@@ -54,7 +54,7 @@ describe('optional package scaffold', () => {
       dependencies: ['core'],
       dryRun: true
     })
-    expect(preview.files).toHaveLength(6)
+    expect(preview.files).toHaveLength(7)
     expect(await readdir(path.join(root, 'packages'))).toEqual(['core'])
     expect(await readFile(path.join(root, 'tsconfig.json'), 'utf8')).toBe(
       before
@@ -70,7 +70,11 @@ describe('optional package scaffold', () => {
     )
     expect(manifest.dependencies).toEqual({ '@graphora/core': 'workspace:*' })
     expect(Object.keys(manifest.exports)).toEqual(['.'])
-    expect(manifest).not.toHaveProperty('license')
+    expect(manifest.license).toBe('MIT')
+    expect(manifest.author).toBe('Graphora contributors')
+    expect(
+      await readFile(path.join(root, 'packages/adapter-test/LICENSE'), 'utf8')
+    ).toContain('MIT License')
     expect(manifest).not.toHaveProperty('publishConfig')
     const config = JSON.parse(
       await readFile(path.join(root, 'tsconfig.json'), 'utf8')

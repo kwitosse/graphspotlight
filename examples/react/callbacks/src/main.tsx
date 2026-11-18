@@ -8,6 +8,8 @@ import { SourcePanel } from './source-panel'
 import { worldToScreen } from '@graphora/renderer'
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
+import { attachRegionDemo } from '../../../shared/region-demo'
+import type { RegionSelectionPolicy } from '@graphora/interactions'
 import './style.css'
 
 const graph = {
@@ -38,7 +40,15 @@ function App(): React.ReactElement {
   const [showSourcePanel, setShowSourcePanel] = React.useState(true)
   const keyboardHost = React.useRef<HTMLDivElement>(null)
   const disposeKeyboard = React.useRef<(() => void) | null>(null)
+  const regionControls = React.useRef<HTMLDivElement>(null)
+  const regionDemo = React.useRef<ReturnType<typeof attachRegionDemo> | null>(
+    null
+  )
+  const [regionPolicy, setRegionPolicy] = React.useState<
+    false | RegionSelectionPolicy
+  >(false)
   React.useEffect(() => () => disposeKeyboard.current?.(), [])
+  React.useEffect(() => () => regionDemo.current?.dispose(), [])
   const graphRef = React.useRef<GraphRef | null>(null)
   const [status, setStatus] = React.useState('Click a node')
   const [selection, setSelection] = React.useState<GraphSelectionState>({
@@ -57,7 +67,11 @@ function App(): React.ReactElement {
           ariaLabel="React callback graph example"
           className="graph-surface"
           selection={selection}
-          interactive={{ dragSelectedNodes: true }}
+          interactive={{
+            dragSelectedNodes: true,
+            regionSelection: regionPolicy
+          }}
+          onRegionChange={(event) => regionDemo.current?.onRegionChange(event)}
           interactionStyles={interactionStyles}
           onNodeClick={(event) => {
             setStatus(`Selected ${String(event.nodeId)}`)
@@ -70,7 +84,9 @@ function App(): React.ReactElement {
             setStatus('Selection cleared')
             setSelection({ selectedNodeIds: [], selectedEdgeIds: [] })
           }}
-          onSelectionChange={setSelection}
+          onSelectionChange={(next, proposal) => {
+            if (!proposal || proposal.isCurrent()) setSelection(next)
+          }}
           onNodeDragEnd={(event) => {
             if (event.group) {
               setStatus(
@@ -83,6 +99,15 @@ function App(): React.ReactElement {
           onReady={(api) => {
             graphRef.current = api
             setEngine(api.getEngine())
+            regionDemo.current?.dispose()
+            const surface =
+              keyboardHost.current?.querySelector<HTMLElement>('[role="img"]')
+            if (surface && regionControls.current)
+              regionDemo.current = attachRegionDemo(
+                surface,
+                regionControls.current,
+                setRegionPolicy
+              )
             disposeKeyboard.current?.()
             const engine = api.getEngine()
             engine?.onLifecycle('render:after', () => {
@@ -92,6 +117,10 @@ function App(): React.ReactElement {
                 keyboardHost.current.dataset.sourceVersion = String(
                   engine.snapshot().version
                 )
+                keyboardHost.current.dataset.selection = JSON.stringify({
+                  selectedNodeIds: engine.getInteractionState().selectedNodeIds,
+                  selectedEdgeIds: engine.getInteractionState().selectedEdgeIds
+                })
                 keyboardHost.current.dataset.positions = JSON.stringify(
                   engine.snapshot().nodes.map((node) => ({
                     id: node.id,
@@ -113,6 +142,11 @@ function App(): React.ReactElement {
         />
       </div>
       <aside className="status-panel">
+        <div
+          ref={regionControls}
+          role="group"
+          aria-label="Region selection controls"
+        />
         <button
           type="button"
           onClick={() => setShowSourcePanel((value) => !value)}

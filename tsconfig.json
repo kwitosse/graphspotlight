@@ -39,6 +39,9 @@
     },
     {
       "path": "./packages/adapter-maplibre"
+    },
+    {
+      "path": "./packages/export-browser"
     }
   ]
 }

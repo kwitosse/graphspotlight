@@ -11,10 +11,29 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -b",
     "clean": "tsc -b --clean && rimraf dist"
-  }
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: Graph model, snapshots, mutations and serialization",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/core"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "core"
+  ]
 }

@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest'
+import { mitLicense, packageMetadata } from '../scripts/package-metadata.mjs'
 import {
   inspectGraphoraArtifact,
   validateArtifactVersions
 } from '../scripts/artifact-inspection.mjs'
 
 const packed = {
+  ...packageMetadata('example'),
   name: '@graphora/example',
   main: './dist/index.js',
   types: './dist/index.d.ts',
   exports: { '.': { import: './dist/index.js', types: './dist/index.d.ts' } }
 }
-const files = new Set(['package/dist/index.js', 'package/dist/index.d.ts'])
+const files = new Set([
+  'package/dist/index.js',
+  'package/dist/index.d.ts',
+  'package/LICENSE'
+])
 describe('packed public entrypoint inspection', () => {
   it('validates original dependency ranges before local overrides can mask a wrong version', () => {
     const owner = {
@@ -33,7 +39,28 @@ describe('packed public entrypoint inspection', () => {
     ).toThrow('incompatible')
   })
   it('accepts complete runtime and declaration artifacts without dependencies', () => {
-    expect(() => inspectGraphoraArtifact(packed, files)).not.toThrow()
+    expect(() =>
+      inspectGraphoraArtifact(packed, files, () => mitLicense)
+    ).not.toThrow()
+  })
+  it('rejects unlicensed, inconsistent or missing packed legal metadata', () => {
+    expect(() =>
+      inspectGraphoraArtifact(
+        { ...packed, license: undefined },
+        files,
+        () => mitLicense
+      )
+    ).toThrow('invalid license')
+    expect(() =>
+      inspectGraphoraArtifact(packed, files, () => 'wrong license')
+    ).toThrow('divergent')
+    expect(() =>
+      inspectGraphoraArtifact(
+        packed,
+        new Set(['package/dist/index.js', 'package/dist/index.d.ts']),
+        () => mitLicense
+      )
+    ).toThrow('missing LICENSE')
   })
   it('rejects missing declarations even when runtime files exist', () => {
     expect(() =>

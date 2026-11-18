@@ -231,7 +231,7 @@
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
-      "description": "Exercises hover, selection, node dragging, rectangle focus and bounded pan/zoom without React.",
+      "description": "Exercises hover, selected-node dragging, opt-in additive/subtractive region selection with endpoint edges, rectangle focus and bounded pan/zoom.",
       "features": [
         "hover",
         "click-selection",

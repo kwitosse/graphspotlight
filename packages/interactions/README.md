@@ -395,6 +395,24 @@ either API installs no listeners. See the
 [guide](../../docs/concepts/reusable-exploration.md) and
 [runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).
 
+## Bounded region selection
+
+Set `policy.regionSelection` (React: `interactive.regionSelection`) to opt into
+the shared pointer controller's rectangle/polygon capture. Explicit replace,
+add, subtract and toggle operations support visible node centers and optional
+edges with both endpoint centers inside. This is endpoint selection rather than
+edge/curve intersection. Source data and layout stay unchanged; cancellation
+and budget exhaustion publish no partial selection. Existing node-only lasso
+helpers remain available, with the additive `subtract` mode.
+
+`queryRegionSelection` and `applyRegionSelection` provide the bounded pure query
+and normalized-ID composition. `createGraphRegionOverlay` is optional
+pointer-transparent DOM/SVG feedback on a positioned surface; forward
+`onRegionChange` and dispose it with the controller. Controlled callbacks receive
+optional `{kind:'region',proposalId,isCurrent}` metadata: check the live guard
+immediately before deferred acceptance. See the [interaction guide](../../docs/guides/interactions.md)
+and [native example](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/).
+
 ## Annotation text editor
 
 `attachGraphAnnotationEditor(container, registry)` adds a full-text note list and

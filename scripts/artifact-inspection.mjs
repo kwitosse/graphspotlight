@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { satisfies } from 'semver'
+import { mitLicense, packageMetadata } from './package-metadata.mjs'
 
 export function validateArtifactVersions(manifests) {
   const versions = new Map(manifests.map((item) => [item.name, item.version]))
@@ -25,7 +26,17 @@ export function validateArtifactVersions(manifests) {
   return checks
 }
 
-export function inspectGraphoraArtifact(packed, files) {
+export function inspectGraphoraArtifact(packed, files, readPackedFile) {
+  const bins =
+    typeof packed.bin === 'string'
+      ? [packed.bin]
+      : Object.values(packed.bin ?? {})
+  for (const target of bins)
+    assert.ok(
+      typeof target === 'string' &&
+        files.has(`package/${target.replace(/^\.\//, '')}`),
+      `${packed.name}: missing executable`
+    )
   for (const target of [packed.main, packed.types]) {
     assert.equal(typeof target, 'string', `${packed.name}: missing entrypoint`)
     assert.ok(
@@ -43,4 +54,21 @@ export function inspectGraphoraArtifact(packed, files) {
     ![...files].some((name) => name.startsWith('package/src/')),
     `${packed.name}: source shipped unexpectedly`
   )
+  const folder = packed.name.replace(/^@graphora\//, '')
+  for (const [key, value] of Object.entries(packageMetadata(folder)))
+    assert.deepEqual(packed[key], value, `${packed.name}: invalid ${key}`)
+  assert.ok(files.has('package/LICENSE'), `${packed.name}: missing LICENSE`)
+  assert.equal(
+    typeof readPackedFile,
+    'function',
+    'Packed license bytes must be inspected'
+  )
+  assert.equal(
+    readPackedFile('package/LICENSE'),
+    mitLicense,
+    `${packed.name}: divergent MIT license`
+  )
+  for (const name of packed.files ?? [])
+    if (/license|notice/i.test(name))
+      assert.ok(files.has(`package/${name}`), `${packed.name}: missing ${name}`)
 }

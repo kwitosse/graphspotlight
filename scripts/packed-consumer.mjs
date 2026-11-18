@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict'
+import process from 'node:process'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  writeFile,
+  mkdir,
+  rm,
+  realpath
+} from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import {
+  inspectGraphoraArtifact,
+  validateArtifactVersions
+} from './artifact-inspection.mjs'
+
+/** Shared build/pack/offline install ownership for import and real-export consumers. */
+export async function withPackedConsumer(
+  root,
+  use,
+  { extraDependencies = [] } = {}
+) {
+  const work = await mkdtemp(path.join(tmpdir(), 'graphora-artifact-'))
+  const run = (command, args, cwd = root) =>
+    execFileSync(command, args, {
+      cwd,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' }
+    })
+  try {
+    run('pnpm', ['clean'])
+    run('pnpm', ['build'])
+    const packs = path.join(work, 'packs')
+    const consumer = path.join(work, 'consumer')
+    await mkdir(packs)
+    await mkdir(consumer)
+    const packages = []
+    for (const folder of (await readdir(path.join(root, 'packages'))).sort()) {
+      const source = path.join(root, 'packages', folder)
+      const manifest = JSON.parse(
+        await readFile(path.join(source, 'package.json'), 'utf8')
+      )
+      run('pnpm', ['pack', '--pack-destination', packs], source)
+      packages.push(manifest)
+    }
+    const artifacts = []
+    const dependencies = {}
+    const seeds = [
+      'react',
+      'react-dom',
+      '@types/react',
+      '@types/react-dom',
+      'typescript'
+    ]
+      .map((name) => ({ name, from: root }))
+      .concat(extraDependencies)
+    const externalSources = []
+    const seen = new Set()
+    async function collect(name, from) {
+      if (name.startsWith('@graphora/')) return
+      let current = from
+      let source
+      while (true) {
+        try {
+          source = await realpath(path.join(current, 'node_modules', name))
+          break
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error
+          const parent = path.dirname(current)
+          if (parent === current)
+            throw new Error(`Missing installed dependency ${name} from ${from}`)
+          current = parent
+        }
+      }
+      const manifest = JSON.parse(
+        await readFile(path.join(source, 'package.json'), 'utf8')
+      )
+      const identity = `${manifest.name}@${manifest.version}`
+      if (seen.has(identity)) return
+      seen.add(identity)
+      run(
+        'pnpm',
+        ['--config.ignore-scripts=true', 'pack', '--pack-destination', packs],
+        source
+      )
+      externalSources.push({
+        name,
+        version: manifest.version,
+        source,
+        packageJsonSha256: createHash('sha256')
+          .update(await readFile(path.join(source, 'package.json')))
+          .digest('hex')
+      })
+      for (const child of Object.keys(manifest.dependencies ?? {}))
+        await collect(child, source)
+    }
+    for (const { name, from = root } of seeds) await collect(name, from)
+    for (const manifest of packages) {
+      const source = path.join(root, 'packages', manifest.name.split('/')[1])
+      for (const name of Object.keys(manifest.dependencies ?? {}))
+        await collect(name, source)
+    }
+    const overrides = {}
+    const packedManifests = []
+    for (const filename of await readdir(packs)) {
+      const absolute = path.join(packs, filename)
+      const packed = JSON.parse(
+        run('tar', ['-xOf', absolute, 'package/package.json'])
+      )
+      packedManifests.push(packed)
+      const files = new Set(run('tar', ['-tf', absolute]).trim().split('\n'))
+      if (packed.name.startsWith('@graphora/')) {
+        inspectGraphoraArtifact(packed, files, (file) =>
+          run('tar', ['-xOf', absolute, file])
+        )
+      }
+      dependencies[packed.name] = `file:${absolute}`
+      assert.ok(
+        !overrides[packed.name],
+        `Multiple installed versions need explicit handling: ${packed.name}`
+      )
+      overrides[packed.name] = `file:${absolute}`
+      const bytes = await readFile(absolute)
+      artifacts.push({
+        name: packed.name,
+        version: packed.version,
+        bytes: bytes.length,
+        sha256: createHash('sha256').update(bytes).digest('hex')
+      })
+    }
+    const versionChecks = validateArtifactVersions(packedManifests)
+    await writeFile(
+      path.join(consumer, 'package.json'),
+      JSON.stringify({
+        private: true,
+        type: 'module',
+        dependencies
+      })
+    )
+    await writeFile(
+      path.join(consumer, 'pnpm-workspace.yaml'),
+      JSON.stringify({ packages: ['.'], overrides })
+    )
+    run('pnpm', ['install', '--offline', '--ignore-scripts'], consumer)
+
+    return await use({
+      consumer,
+      run,
+      packages,
+      artifacts,
+      externalSources,
+      versionChecks
+    })
+  } finally {
+    await rm(work, { recursive: true, force: true })
+  }
+}

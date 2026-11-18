@@ -1,44 +1,47 @@
 # Graphora development preview
 
-Status: unreleased. Package manifests use `0.0.0`; this is not an npm release or
-an API stability commitment. See the [project status](docs/project-status.md).
+Status: unreleased, updated November 18, 2026. Manifests remain at `0.0.0`;
+no stable API or public registry release is claimed.
+See [project status](docs/project-status.md) and [release policy](docs/releases.md).
 
-## Available in the current workspace
+## Current workspace
 
-- Framework-independent graph store and engine with Canvas 2D rendering.
-- Circular, force, grid and hierarchical layouts, plus browser Worker execution.
-- Node and edge picking, labels, arrows, parallel edges and self-loops.
-- Node shapes, light/dark themes and application-driven styling.
-- Pan, zoom, drag, selection, keyboard/focus helpers and independent highlights.
-- JSON interchange, business-data builders and atomic batch mutations.
-- Clustering and collapse/expand helpers, optional Graphology adapter and analytics.
-- React bindings and runnable vanilla, React and performance examples.
-- A dependency explorer with search, filters, details, neighbors and paths.
+- Framework-independent source store/engine, atomic batches/collections,
+  reconciliation and explicitly requested neighbor loading.
+- Source-preserving filters/groups/collapse, virtual relationships and independent
+  business-key edge summaries with original provenance.
+- Canvas drawing/picking, shared routes/markers, measured bodies, custom visuals,
+  bounded label placement, optional HTML/layers and minimap.
+- Manual CPU/Worker layouts, fixed/incremental and constrained geometry workflows,
+  analytics, animations and opt-in persistent force simulation.
+- Shared pointer policy, group drag, bounded rectangle/polygon node/endpoint-edge
+  selection, keyboard/touch helpers and hard viewport navigation constraints.
+- Saved views/navigation history, accessible exploration helpers and scalar
+  default-off diagnostics.
+- Thin React bindings, controlled selection, source selectors and scoped extensions.
+- JSON/CSV/TSV, bounded GraphML/static GEXF, explicit Graphology capture/pull and
+  independently editable consumer payloads.
+- Browser image/SVG export and packaged Node/Chromium PNG/SVG/single-page PDF jobs.
+- Pure geographic anchor diagnostics; a separate flat MapLibre integration spike
+  is verified while production geographic capabilities remain in progress.
 
-These are capabilities available to explore, not a promise that every helper is
-assembled into a ready-made application control. The guides explain which UI
-and behavior belong to the integrating application.
+Examples demonstrate supported compositions rather than a general application
+SDK. The [guides](docs/examples/index.md) distinguish library contracts from
+application-owned UI, data/transport and provider configuration.
 
-## Documentation and presentation
+## Distribution and verification
 
-The presentation update adds a task-oriented landing page, navigable HTML docs
-with local search, getting-started guides, troubleshooting and a manifest-driven
-examples catalog. Existing example, source and generated API URLs are retained.
+MIT applies to the library-owned implementation; third-party licenses/notices
+remain separate. npm identity/scope ownership and final publication are not
+verified. The repository remains private and the site is a repository-build
+preview. Local adoption checks use real tarballs and an isolated offline consumer.
 
-## Current adoption limits
+Run `pnpm release:check` for the common validation/site/archive gate.
+Use `pnpm artifact:check` for installed Node/CPU/SSR/declaration evidence and
+`pnpm export:check` for actual browser-backed file outputs. Hosted main deployment
+also verifies the activated public revision. Feature-specific proofs and exact
+measured revisions are retained in the documentation/evidence archives.
 
-- Source checkout requires repository access; npm packages are unpublished.
-- Release license, registry ownership and publication policy remain undecided.
-- API compatibility may change during the preview.
-- Canvas rendering requires application-owned accessible companion UI; physical
-  touch-device coverage remains incomplete.
-- General large-graph performance guarantees are not established. See the
-  [measured evidence](docs/performance-evidence.md).
-- Minimap runtime, edge bundling and full workflow-editor features are outside
-  the currently demonstrated foundation. See project status for scope.
-
-## Verification
-
-From `graph-library/`, run `pnpm release:check` for the local build, tests,
-TypeScript, lint, formatting, API drift and browser checks. Run `pnpm site:build`
-for the full deployable artifact. These commands do not publish a release.
+Physical device/screen-reader coverage, native SVG resource retention, scenario
+variance and broader GPU/performance acceptance remain open. Browser automation,
+a small synthetic fixture or a successful export does not close those gates.

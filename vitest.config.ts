@@ -19,6 +19,10 @@ export default defineConfig({
         './packages/adapter-graphml/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/export-browser': new URL(
+        './packages/export-browser/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layer-minimap': new URL(
         './packages/layer-minimap/src/index.ts',
         import.meta.url

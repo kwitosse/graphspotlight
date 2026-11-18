@@ -1,6 +1,18 @@
 import { corePackageName, type PackageInfo } from '@graphora/core'
 
 export const rendererPackageName = '@graphora/renderer'
+export { resolveGraphRegionLimits } from './region-contract.js'
+export type {
+  GraphRegionLimits,
+  ResolvedGraphRegionLimits,
+  GraphRegionSelection,
+  GraphRegionNode,
+  GraphRegionEdge,
+  GraphRegionCaptureData,
+  GraphRegionContext,
+  GraphRegionProposal,
+  GraphRegionCaptureStart
+} from './region-contract.js'
 export type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupMember,

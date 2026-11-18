@@ -1,5 +1,12 @@
 # Graphora library workspace
 
+Original Graphora implementation in this directory is licensed under the
+[MIT License](./LICENSE), copyright Graphora contributors. Third-party code,
+assets and notices retain their own terms; this does not license the repository's
+research exports. Browser builds include original third-party attribution next
+to their output. See [publishing readiness](../product/development/package-publishing-readiness.md)
+for the separate npm ownership and release requirements.
+
 Graphora brings interactive network graphs to JavaScript and React applications.
 This directory contains the implementation, runnable examples and documentation.
 
