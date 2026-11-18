@@ -85,3 +85,8 @@ committed evidence must state the exact revision actually checked.
 
 Copy the [support report template](support-reproduction-template.md), replace
 private input with a small synthetic fixture, and attach only reviewed output.
+
+The [local integration inspector](guides/integration-inspector.html) adds an
+optional three-node example with actual fixture callback evidence, correlated
+layout terminals and an explicit redacted preview. It reuses this separate support
+recipe; it does not replay an arbitrary application or infer generic style winners.

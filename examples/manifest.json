@@ -990,6 +990,27 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/real-workflows-and-recipes.html"
+    },
+    {
+      "id": "vanilla-integration-inspector",
+      "title": "Local Integration Inspector",
+      "section": "vanilla",
+      "description": "Explain actual synthetic filter and fill contributions, correlate interrupted layout work, and explicitly preview a redacted local support packet without re-evaluating callbacks.",
+      "features": [
+        "canvas-renderer",
+        "runtime-diagnostics",
+        "composable-filters",
+        "style-rules"
+      ],
+      "path": "examples/vanilla/integration-inspector",
+      "sourcePath": "examples/vanilla/integration-inspector/src/main.ts",
+      "previewPath": "../vanilla/integration-inspector/index.html",
+      "buildScript": "examples:build:integration-inspector",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/integration-inspector.html"
     }
   ]
 }

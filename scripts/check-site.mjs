@@ -240,7 +240,15 @@ for (const sourcePath of [
   'examples/vanilla/documentation-references/scripts/dataset.mjs',
   'examples/vanilla/documentation-references/README.md',
   'examples/shared/graph-table.ts',
-  'examples/shared/graph-table.css'
+  'examples/shared/graph-table.css',
+  'examples/vanilla/integration-inspector/index.html',
+  'examples/vanilla/integration-inspector/tsconfig.json',
+  'examples/vanilla/integration-inspector/src/main.ts',
+  'examples/vanilla/integration-inspector/src/inspector.ts',
+  'examples/vanilla/integration-inspector/src/fixture.ts',
+  'examples/vanilla/integration-inspector/src/reproduction.ts',
+  'examples/vanilla/integration-inspector/src/style.css',
+  'scripts/support-reproduction/fixture.ts'
 ]) {
   await checkResource(`source/${sourcePath}`)
   if (!remote) {

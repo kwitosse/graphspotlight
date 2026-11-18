@@ -183,6 +183,10 @@ export default defineConfig({
           { text: 'Troubleshooting', link: '/troubleshooting.html' },
           { text: 'Reproduce a problem', link: '/support-reproduction.html' },
           {
+            text: 'Local inspector',
+            link: '/guides/integration-inspector.html'
+          },
+          {
             text: 'JSON contracts',
             link: '/concepts/machine-readable-docs.html'
           },
