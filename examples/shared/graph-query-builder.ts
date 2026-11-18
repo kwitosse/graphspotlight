@@ -46,7 +46,8 @@ export function attachGraphQueryBuilder<N, E>(
   let controller = new AbortController(),
     generation = 0,
     destroyed = false,
-    refreshing = false
+    refreshing = false,
+    refreshPending = false
   let saved: unknown = null
   container.innerHTML = `<section aria-label="Saved graph query builder">
     <h2>Saved graph queries</h2><p>Filters are not authorization. Only query data you may access. Paths retain original IDs; synthetic groups are excluded.</p>
@@ -158,63 +159,82 @@ export function attachGraphQueryBuilder<N, E>(
       }
     }
   }
+  const refreshOnce = () => {
+    if (!result || destroyed) return
+    const intent = generation
+    const view = engine.getViewState()
+    const projected = projectGraphQuery(
+      result,
+      engine.snapshot(),
+      view.status === 'current' ? view.snapshot : null,
+      controller.signal
+    )
+    const current = engine.getInteractionState()
+    if (
+      JSON.stringify([
+        current.highlightedNodeIds,
+        current.highlightedEdgeIds
+      ]) !==
+      JSON.stringify([
+        projected.highlightedNodeIds,
+        projected.highlightedEdgeIds
+      ])
+    )
+      engine.setInteractionState({
+        ...current,
+        highlightedNodeIds: projected.highlightedNodeIds,
+        highlightedEdgeIds: projected.highlightedEdgeIds
+      })
+    if (intent !== generation || !result) return
+    const keys = new Set(
+      view.status === 'current'
+        ? view.snapshot.nodes.map((node) => node.key)
+        : []
+    )
+    presenter.update({
+      status: projected.staleReason
+        ? 'stale'
+        : result.status !== 'complete'
+          ? 'error'
+          : result.matches.length
+            ? 'ready'
+            : 'empty',
+      message: projected.message,
+      rows: result.matches.map((match) => ({
+        key: JSON.stringify([match.rootId, match.targetId]),
+        target: { type: 'node', nodeId: match.targetId },
+        label: `Root ${String(match.rootId)} → target ${String(match.targetId)}`,
+        description: `Path nodes: ${match.nodeIds.join(', ')}. Exact edges: ${match.edgeIds.join(', ') || 'none'}.`,
+        available: !projected.staleReason && keys.has(String(match.targetId)),
+        unavailableReason: projected.staleReason
+          ? projected.message
+          : !keys.has(String(match.targetId))
+            ? 'Original target hidden by the current view.'
+            : null
+      }))
+    })
+    message(projected.message)
+  }
   const refresh = () => {
-    if (destroyed || refreshing || !result) return
+    if (destroyed) return
+    if (refreshing) {
+      refreshPending = true
+      return
+    }
     refreshing = true
     try {
-      const view = engine.getViewState()
-      const projected = projectGraphQuery(
-        result,
-        engine.snapshot(),
-        view.status === 'current' ? view.snapshot : null,
-        controller.signal
+      for (let pass = 0; pass < 16; pass++) {
+        refreshPending = false
+        refreshOnce()
+        if (!refreshPending || destroyed) return
+      }
+      cancel()
+      message(
+        'Query publication did not settle; highlights cleared. Preview again.'
       )
-      const current = engine.getInteractionState()
-      if (
-        JSON.stringify([
-          current.highlightedNodeIds,
-          current.highlightedEdgeIds
-        ]) !==
-        JSON.stringify([
-          projected.highlightedNodeIds,
-          projected.highlightedEdgeIds
-        ])
-      )
-        engine.setInteractionState({
-          ...current,
-          highlightedNodeIds: projected.highlightedNodeIds,
-          highlightedEdgeIds: projected.highlightedEdgeIds
-        })
-      const keys = new Set(
-        view.status === 'current'
-          ? view.snapshot.nodes.map((node) => node.key)
-          : []
-      )
-      presenter.update({
-        status: projected.staleReason
-          ? 'stale'
-          : result.status !== 'complete'
-            ? 'error'
-            : result.matches.length
-              ? 'ready'
-              : 'empty',
-        message: projected.message,
-        rows: result.matches.map((match) => ({
-          key: JSON.stringify([match.rootId, match.targetId]),
-          target: { type: 'node', nodeId: match.targetId },
-          label: `Root ${String(match.rootId)} → target ${String(match.targetId)}`,
-          description: `Path nodes: ${match.nodeIds.join(', ')}. Exact edges: ${match.edgeIds.join(', ') || 'none'}.`,
-          available: !projected.staleReason && keys.has(String(match.targetId)),
-          unavailableReason: projected.staleReason
-            ? projected.message
-            : !keys.has(String(match.targetId))
-              ? 'Original target hidden by the current view.'
-              : null
-        }))
-      })
-      message(projected.message)
     } finally {
       refreshing = false
+      refreshPending = false
     }
   }
   const onSubmit = (event: SubmitEvent) => {
