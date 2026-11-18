@@ -213,3 +213,60 @@ HTML forms and visible zoom/reset/return controls. Run `pnpm test:input` in that
 workspace for its dedicated emulated-touch/keyboard cases. Automation is not a
 physical device, screen-reader, native memory or performance acceptance; those
 remain explicit external gates.
+
+## Save and restore geographic mode
+
+Use `geo.attachSavedMode` after attaching the app-owned map. Its presentation
+codec plugs into the existing Engine SavedView history:
+
+```ts
+const mode = geo.attachSavedMode({
+  sourceScopeId: 'services',
+  providerId: 'company-map',
+  styleId: 'day',
+  bindingId: 'service-locations',
+  initialCamera: {
+    center: { longitude: 7, latitude: 50 },
+    zoom: 4,
+    padding: { top: 0, right: 0, bottom: 0, left: 0 }
+  }
+})
+const history = createSavedViewHistory(engine, {
+  presentationCodec: mode.codec
+})
+history.record()
+mode.setMode('topology')
+history.record()
+history.back()
+```
+
+Import `createSavedViewHistory` from `@graphora/engine`. Capture Geo only after
+its current frame is ready. The map must provide public `stop` and `jumpTo`.
+Use opaque application identifiers; saved records contain validated geographic
+numbers and identifiers, never provider instances, style documents or tokens.
+The adapter root exports portable DTO parsers without Engine, DOM or MapLibre
+declaration dependencies; live integration remains under `/maplibre`.
+
+Mode toggles show the current topology positions and camera, preserving edits
+made since the last toggle. An explicit SavedView restore uses the existing
+configuration, positions, interaction and topology-camera phases, then restores
+the native camera. Legacy SavedViews disable Geo without a native camera call.
+Provider, style, binding and source-scope mismatches fail preflight; switching
+providers is an explicit application operation. Already published writes are not
+rolled back after reentrant supersession. Missing source IDs follow the existing
+SavedView policy. Disposing the bridge releases its ownership, never the Map.
+
+For asynchronous application loaders, capture `mode.captureWorkGuard()` before
+starting work and check `guard.isCurrent()` immediately before publishing,
+including after every await. Its signal supports cooperative cancellation;
+unchecked direct Store writes remain authoritative. No second history or loader
+is installed. Optional `motion: true` uses existing Engine motion ownership.
+
+The isolated companion `/input.html?saved=1` and
+`/input.html?saved=1&framework=react` share this workflow, with explicit recording,
+history navigation, legacy restore and guarded reload controls. This is not a
+deployed gallery or physical-device acceptance. Synthetic group anchors remain
+omitted, unsupported world layers remain rejected, and active-Geo image export
+still rejects rather than silently exporting an incomplete map composition.
+See the [execution evidence](../evidence/maplibre-saved-mode-2026-11-18/README.md)
+for source checks, original failures and the final four-case browser run.
