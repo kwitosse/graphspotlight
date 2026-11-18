@@ -71,6 +71,46 @@ await withPackedConsumer(
     sources[shared] = createHash('sha256')
       .update(await readFile(path.join(root, shared)))
       .digest('hex')
+    // Production entries stay byte-identical. A separate entry adds only a public
+    // onReady extension probe to observe real development StrictMode cleanup.
+    const reactRoot = path.join(consumer, 'examples/react/first-graph')
+    const main = await readFile(path.join(reactRoot, 'src/main.tsx'), 'utf8')
+    const devMain = main
+      .replace(
+        "import './style.css'",
+        "import './style.css'\nimport { observeLifecycle } from './lifecycle-probe'"
+      )
+      .replace('<Graph\n', '<Graph\n        onReady={observeLifecycle}\n')
+    assert.notEqual(devMain, main)
+    await writeFile(path.join(reactRoot, 'src/main.development.tsx'), devMain)
+    const html = await readFile(path.join(reactRoot, 'index.html'), 'utf8')
+    await writeFile(
+      path.join(reactRoot, 'index.development.html'),
+      html.replace('/src/main.tsx', '/src/main.development.tsx')
+    )
+    const probe = `import { installGraphExtension } from '@graphora/engine'
+import type { GraphRef } from '@graphora/react'
+declare global { interface Window { canonicalLifecycle: string[] } }
+window.canonicalLifecycle = []
+export function observeLifecycle<NodeData, EdgeData>(api: GraphRef<NodeData, EdgeData>): void {
+  const engine = api.getEngine()
+  if (!engine) throw new Error('onReady must expose a mounted engine')
+  installGraphExtension(engine, {
+    id: 'canonical-lifecycle-probe', category: 'behavior',
+    activate(context) {
+      window.canonicalLifecycle.push('setup')
+      context.onCleanup(() => window.canonicalLifecycle.push('cleanup'))
+    }
+  })
+}
+`
+    await writeFile(path.join(reactRoot, 'src/lifecycle-probe.ts'), probe)
+    const developmentProbe = {
+      scope:
+        'Separate development entry adds onReady public extension probe; production recipe files remain unchanged.',
+      mainSha256: createHash('sha256').update(devMain).digest('hex'),
+      probeSha256: createHash('sha256').update(probe).digest('hex')
+    }
     await cp(
       path.join(root, 'scripts/first-graph-consumer-driver.mjs'),
       path.join(consumer, 'driver.mjs')
@@ -110,6 +150,7 @@ await withPackedConsumer(
       sourceDepsManagement:
         process.env.pnpm_config_verify_deps_before_run ?? null,
       sources,
+      developmentProbe,
       artifacts,
       installation,
       versionChecks,

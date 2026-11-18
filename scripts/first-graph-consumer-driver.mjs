@@ -31,16 +31,29 @@ for (const name of [
 const browser = await chromium.launch({ headless: true })
 const cases = []
 try {
-  for (const framework of ['vanilla', 'react']) {
+  for (const { framework, mode } of [
+    { framework: 'vanilla', mode: 'production' },
+    { framework: 'react', mode: 'production' },
+    { framework: 'react', mode: 'development' }
+  ]) {
     // Separate roots preserve the exact HTML's /src/main entry, without rewriting it.
     const root = path.resolve(`examples/${framework}/first-graph`)
-    const dist = path.resolve(`dist-${framework}`)
+    const variant = `${framework}-${mode}`
+    const entry =
+      mode === 'development' ? 'index.development.html' : 'index.html'
+    const dist = path.resolve(`dist-${variant}`)
     await build({
       configFile: false,
       root,
       publicDir: false,
       base: './',
-      build: { outDir: dist, emptyOutDir: true }
+      mode,
+      define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
+      build: {
+        outDir: dist,
+        emptyOutDir: true,
+        rollupOptions: { input: path.join(root, entry) }
+      }
     })
     const server = createServer(async (request, response) => {
       try {
@@ -130,7 +143,17 @@ try {
       await page.getByRole('button', { name: 'Load records' }).click()
     }
     try {
-      await page.goto(origin)
+      await page.goto(`${origin}/${entry}`)
+      let lifecycleBeforeUnmount = null
+      if (mode === 'development') {
+        await page.waitForFunction(
+          () => window.canonicalLifecycle?.length === 3
+        )
+        lifecycleBeforeUnmount = await page.evaluate(
+          () => window.canonicalLifecycle
+        )
+        assert.deepEqual(lifecycleBeforeUnmount, ['setup', 'cleanup', 'setup'])
+      }
       await page.waitForFunction(() =>
         document
           .querySelector('#status')
@@ -138,7 +161,7 @@ try {
       )
       const firstClick = await clickNode('^Node: (gateway|orders|database)$')
       await page.screenshot({
-        path: path.join(output, `${framework}-initial.png`)
+        path: path.join(output, `${variant}-initial.png`)
       })
       const ownRecords = {
         services: [{ key: 'my-service', name: 'My Service' }],
@@ -152,27 +175,64 @@ try {
       )
       await clickNode('^Node: my-service$')
       const failures = []
-      for (const records of [
-        { services: [{ key: {}, name: 'Bad ID' }], dependencies: [] },
+      for (const { records, rejection } of [
         {
-          services: [
-            { key: 1, name: 'One' },
-            { key: '1', name: 'Duplicate' }
-          ],
-          dependencies: []
+          records: {
+            services: [{ key: {}, name: 'Bad ID' }],
+            dependencies: []
+          },
+          rejection: 'IDs and endpoints must be strings or finite numbers.'
         },
-        { ...ownRecords, dependencies: [{ from: 'my-service', to: 'missing' }] }
+        {
+          records: {
+            services: [
+              { key: 1, name: 'One' },
+              { key: '1', name: 'Duplicate' }
+            ],
+            dependencies: []
+          },
+          rejection: 'duplicates existing node id 1 after normalization.'
+        },
+        {
+          records: {
+            ...ownRecords,
+            dependencies: [{ from: 'my-service', to: 'missing' }]
+          },
+          rejection:
+            'Edge target "missing" does not reference an existing node.'
+        }
       ]) {
-        await load(records)
-        await page.waitForFunction(() =>
-          document
-            .querySelector('#status')
-            ?.textContent?.startsWith(
-              'Could not load data; previous graph kept.'
-            )
+        // A real canvas click clears the previous node result before each attempt.
+        const canvas = await page.locator('canvas').boundingBox()
+        await page.mouse.click(canvas.x + 40, canvas.y + 40)
+        await page.waitForFunction(
+          () =>
+            document.querySelector('#clicked')?.textContent ===
+            'Canvas: selection cleared.'
         )
-        failures.push(await page.locator('#status').innerText())
-        await clickNode('^Node: my-service$')
+        const previousStatus = await page.locator('#status').innerText()
+        await load(records)
+        await page.waitForFunction(
+          ({ previousStatus, rejection }) => {
+            const message = document.querySelector('#status')?.textContent
+            return (
+              message !== previousStatus &&
+              message?.startsWith(
+                'Could not load data; previous graph kept.'
+              ) &&
+              message.includes(rejection)
+            )
+          },
+          { previousStatus, rejection }
+        )
+        const message = await page.locator('#status').innerText()
+        // This must transition from Canvas to Node after this rejected load.
+        const retainedClick = await clickNode('^Node: my-service$')
+        failures.push({
+          rejection: message,
+          retainedClick,
+          freshClickTransition: true
+        })
       }
       await load({ services: [], dependencies: [] })
       await page.waitForFunction(() =>
@@ -180,6 +240,26 @@ try {
           .querySelector('#status')
           ?.textContent?.startsWith('No services loaded.')
       )
+      // The empty state must actually repaint a live canvas, with all previous
+      // node/edge/label pixels gone, rather than merely updating the message.
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector('canvas')
+        if (!canvas?.width || !canvas.height) return false
+        const pixels = canvas
+          .getContext('2d')
+          .getImageData(0, 0, canvas.width, canvas.height).data
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (
+            pixels[i] !== 248 ||
+            pixels[i + 1] !== 250 ||
+            pixels[i + 2] !== 252 ||
+            pixels[i + 3] !== 255
+          )
+            return false
+        }
+        return true
+      })
+      await page.screenshot({ path: path.join(output, `${variant}-empty.png`) })
       await page.mouse.click(
         40,
         (await page.locator('canvas').boundingBox()).y + 40
@@ -195,15 +275,32 @@ try {
       await page.waitForFunction(
         () => document.querySelectorAll('canvas').length === 0
       )
+      let lifecycleAfterUnmount = null
+      if (mode === 'development') {
+        lifecycleAfterUnmount = await page.evaluate(
+          () => window.canonicalLifecycle
+        )
+        assert.deepEqual(lifecycleAfterUnmount, [
+          'setup',
+          'cleanup',
+          'setup',
+          'cleanup'
+        ])
+      }
       assert.deepEqual(errors, [])
       assert.deepEqual(external, [])
       cases.push({
         framework,
+        mode,
+        exactCanonicalProductionSource: mode === 'production',
+        lifecycleBeforeUnmount,
+        lifecycleAfterUnmount,
         initialNodes: 3,
         firstClick,
         replacementClick: 'Node: my-service',
         failures,
         emptyState: true,
+        emptyCanvasOnlyBackgroundPixels: true,
         recoveredAfterEmpty: true,
         actualThemePixels: '#2563eb',
         pagehideRemovedCanvas: true,
