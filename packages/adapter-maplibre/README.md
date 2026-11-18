@@ -146,3 +146,55 @@ Use the [input integration recipe](https://kwitosse.github.io/graph-tool-researc
 and actual `/input.html` Vanilla/React companion. Keep keyboard/form ownership
 separate from the map's native canvas. Browser emulation does not certify physical
 touch devices, screen readers or complete map-mode persistence.
+
+## Portable geographic checkpoints
+
+The root exports `parseGeoSavedState`, `parseGeoSavedCamera`, `GeoSavedState`
+and `GeoSavedCamera` without Engine/DOM/MapLibre declaration dependencies.
+Records contain only validated geographic camera numbers and opaque application
+scope/provider/style/binding IDs. They do not contain graph data, maps, styles,
+provider resources or credentials. Native zoom0/negative zoom is distinct from
+Graphora's topology scale. Unknown versions/fields and invalid or oversized new
+JSON payloads fail admission; no new global limit applies to legacy SavedView.
+
+After a completed attachment, the optional live `geo.attachSavedMode(options)`
+creates one Engine-scoped bridge. Pass its `codec` to the existing SavedView
+history; there is no second history or automatic per-frame recording:
+
+```ts
+const mode = geo.attachSavedMode({
+  sourceScopeId: 'services', providerId: 'company-map', styleId: 'day',
+  bindingId: 'service-locations',
+  initialCamera: {
+    center: { longitude: 7, latitude: 50 }, zoom: 4,
+    padding: { top: 0, right: 0, bottom: 0, left: 0 }
+  }
+})
+const history = createSavedViewHistory(engine, { presentationCodec: mode.codec })
+history.record()
+mode.setMode('topology')
+history.record()
+history.back()
+```
+
+Import `createSavedViewHistory` from `@graphora/engine`. Capture Geo only after
+its current published frame is ready. The attached app-owned map must actually
+provide public stop/jumpTo capabilities; omitted optional capabilities are
+unsupported. Scope/provider/style/binding IDs must match the current bridge;
+switch providers explicitly outside this synchronous restore, then retry.
+Topology toggles display current canonical positions/camera, including newer app
+edits. Legacy records disable Geo without a native camera call. Explicit restore
+retains the normal position/configuration/interaction/camera phases and applies
+the separate native camera last. Partial publications and reentrant supersession
+are reported honestly; an already published source/camera update is not undone.
+
+`mode.resetGeo()` explicitly uses the supplied initial camera. Fit/focus keep
+their existing Geo methods. `captureWorkGuard()` returns only a shared-epoch
+AbortSignal and an `isCurrent()` check: application loaders/external layouts must
+check immediately before publishing, including after await. Unchecked direct
+Store writes remain authoritative. Guards retain scalar/weak identity tokens,
+not graph/view snapshots, and remain safely false after bridge disposal.
+Optional `motion:true` uses existing Engine motion ownership during native map
+movement. Dispose releases only owned resources and never removes the Map.
+Synthetic/group omissions, world-layer admission, dateline and active-Geo export
+restrictions remain unchanged; no group centroid or composite export is added.

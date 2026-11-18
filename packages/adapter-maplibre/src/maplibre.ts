@@ -22,6 +22,8 @@ import {
 import { GeoScope } from './maplibre-scope.js'
 import { attachGeoInput } from './maplibre-input.js'
 import type { GeoInputHandle } from './maplibre-input-types.js'
+import { attachGeoSavedMode } from './maplibre-saved-mode.js'
+import type { GeoSavedModeHandle } from './maplibre-saved-mode-types.js'
 import {
   createGeoPresentation,
   surface,
@@ -48,6 +50,7 @@ import {
 } from './maplibre-types.js'
 export * from './maplibre-types.js'
 export * from './maplibre-input-types.js'
+export * from './maplibre-saved-mode-types.js'
 
 let sequence = 0
 const wrappedRenderers = new WeakSet<object>()
@@ -87,6 +90,9 @@ export function createMapLibreAdapter<
     map: MapLibreHost | null = null,
     attachment: GraphExtensionHandle | null = null,
     inputHandle: GeoInputHandle<N, E> | null = null,
+    savedModeHandle: GeoSavedModeHandle<N, E> | null = null,
+    attachingSavedMode = false,
+    presentationHold: object | null = null,
     attachingInput = false,
     activeScope: GeoScope | null = null,
     root: HTMLElement | null = null,
@@ -307,6 +313,7 @@ export function createMapLibreAdapter<
     return { owner: engine, host: map, scope: activeScope, surface: root }
   }
   const paint = (fromMap = false) => {
+    if (enabled && presentationHold) return setState('waiting', 'saved-restore')
     const { owner, host, scope, surface: ownedRoot } = current()
     if (!input) return setState('waiting', 'engine-input')
     const source = owner.snapshot(),
@@ -1253,6 +1260,11 @@ export function createMapLibreAdapter<
             dispose: () => {
               const errors: unknown[] = []
               try {
+                savedModeHandle?.dispose()
+              } catch (error) {
+                errors.push(error)
+              }
+              try {
                 inputHandle?.dispose()
               } catch (error) {
                 errors.push(error)
@@ -1337,6 +1349,106 @@ export function createMapLibreAdapter<
         return candidate
       } finally {
         attachingInput = false
+      }
+    },
+    attachSavedMode: (options) => {
+      if (
+        disposed ||
+        rendererDestroyed ||
+        !attachment ||
+        attachment.disposed ||
+        !engine ||
+        !map ||
+        attachingSavedMode ||
+        (savedModeHandle && !savedModeHandle.disposed)
+      )
+        throw new GeoAdapterError(
+          'state',
+          'One saved-mode bridge requires a completed live Geo attachment.'
+        )
+      const owner = engine,
+        host = map,
+        parent = attachment
+      let candidate: GeoSavedModeHandle<N, E> | null = null
+      const owns = () =>
+        !disposed &&
+        !rendererDestroyed &&
+        engine === owner &&
+        map === host &&
+        attachment === parent &&
+        !parent.disposed
+      attachingSavedMode = true
+      try {
+        candidate = attachGeoSavedMode(
+          owner,
+          host,
+          {
+            owns,
+            stamp: () =>
+              Object.freeze({
+                activation,
+                binding: bindingRevision,
+                map: mapRevision,
+                style: styleRevision,
+                context: contextRevision,
+                contextLost,
+                enabled
+              }),
+            bindingId: () => binding?.id ?? null,
+            mode: (value) => {
+              if (!owns())
+                throw new GeoAdapterError(
+                  'stale',
+                  'Saved mode attachment retired.'
+                )
+              if (value) parent.enable()
+              else parent.disable()
+            },
+            hold: () => {
+              if (!owns())
+                throw new GeoAdapterError(
+                  'stale',
+                  'Saved mode attachment retired.'
+                )
+              const token = {}
+              presentationHold = token
+              const release = () => {
+                if (presentationHold !== token) return
+                presentationHold = null
+                if (engine && !engine.getDiagnostics().runtime.destroyed)
+                  requestRender()
+              }
+              try {
+                markDirty('saved-restore')
+              } catch (error) {
+                try {
+                  release()
+                } catch {
+                  /* Preserve admission failure. */
+                }
+                throw error
+              }
+              return release
+            },
+            state,
+            subscribe: (listener) => api.subscribe(listener)
+          },
+          options,
+          () => {
+            if (savedModeHandle === candidate) savedModeHandle = null
+          }
+        )
+        if (!owns() || candidate.disposed) {
+          candidate.dispose()
+          throw new GeoAdapterError(
+            'stale',
+            'Saved mode attachment superseded.'
+          )
+        }
+        savedModeHandle = candidate
+        return candidate
+      } finally {
+        attachingSavedMode = false
       }
     },
     getState: state,
