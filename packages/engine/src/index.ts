@@ -1,3 +1,11 @@
+export { createLocalGroupLayoutController } from './local-group-layouts.js'
+export type {
+  LocalGroupLayoutPolicy,
+  LocalGroupLayoutOptions,
+  LocalGroupLayoutState,
+  LocalGroupLayoutJob,
+  LocalGroupLayoutController
+} from './local-group-layouts.js'
 import {
   createLayoutPreviewGate,
   type LayoutPreviewGate
