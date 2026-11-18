@@ -34,6 +34,14 @@ export function mountSavedQueryDemo(container: HTMLElement) {
     }),
     theme: { node: { radius: 20 }, label: { fontSize: 12 } }
   })
+  engine.setStyleRules({
+    edges: [
+      {
+        id: 'show-ids-in-query-results',
+        appearance: { label: { visible: false } }
+      }
+    ]
+  })
   engine.mount(surface)
   const detach = attachGraphInput(surface, engine, renderer)
   const commerceFilter: GraphViewFilter = {
