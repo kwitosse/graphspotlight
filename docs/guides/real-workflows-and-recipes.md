@@ -1,5 +1,7 @@
 # Real workflows and reusable application recipes
 
+[Open the real Documentation references example](../../vanilla/documentation-references/index.html).
+
 WEB-11 / ADOPT-07 share one evidence trail. Reuse these application compositions
 over the public engine instead of introducing an app SDK or UI package.
 
