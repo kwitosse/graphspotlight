@@ -24,7 +24,11 @@ separate explicit owner, defaulting to manual mode. Its new-nodes/local policies
 coalesce bounded additions through scoped jobs; `place` joins the existing
 neighbor-loader placement phase. Pins, offered positions and current camera win.
 `disable`/`dispose` cancel owned work; applications disable before visual unmount.
-The controller kernel has unit coverage; integrated workflow evidence follows.
+See [layout update policies](../../docs/concepts/layout-updates.md) and the
+[Vanilla](https://graphora.194.164.194.141.sslip.io/vanilla/layout-updates/) and
+[thin React](https://graphora.194.164.194.141.sslip.io/react/layout-updates/)
+examples. Their simulated paginated API uses actual asynchronous fixture fetches;
+it does not imply an external backend or a new default layout policy.
 
 `getDiagnostics()` reads frozen scalar state without renderer work.
 `createGraphDiagnostics(engine)` is a default-disabled, bounded lifecycle recorder;

@@ -1,0 +1,99 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #172b35;
+  background: #f8fafc;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 1.25rem;
+}
+h1 {
+  font-size: 1.7rem;
+}
+p {
+  line-height: 1.55;
+  max-width: 80ch;
+}
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 1rem 0;
+}
+button,
+select,
+input {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+#controls label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+select,
+button {
+  max-width: 100%;
+  min-width: 0;
+}
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 1rem;
+}
+#graph {
+  min-width: 0;
+  height: 520px;
+  border: 1px solid #94a3b8;
+  touch-action: none;
+}
+.react-graph {
+  height: 100%;
+  width: 100%;
+}
+#companion {
+  max-height: 520px;
+  overflow: auto;
+  padding: 0.4rem;
+}
+#companion ul {
+  padding-left: 1.2rem;
+}
+#companion li {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+#status {
+  min-height: 4em;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  main {
+    padding: 0.8rem;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  #graph {
+    height: 410px;
+  }
+}

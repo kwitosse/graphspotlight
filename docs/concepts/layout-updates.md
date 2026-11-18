@@ -1,0 +1,160 @@
+# Explicit layout update policy
+
+Newly loaded neighbors can receive positions while held nodes and the current
+camera remain unchanged. The controller is optional and defaults to `manual`:
+installing it does not automatically run a layout. Existing configured layouts
+and manual Engine APIs remain available.
+
+Try the [Vanilla workflow](../../vanilla/layout-updates/index.html) or the
+[thin React workflow](../../react/layout-updates/index.html). They use the same
+controller, shared input/companion session and actual asynchronous fetch of local
+JSON fixtures. The paginated API is explicitly simulated; no external backend or
+real-user evidence is claimed.
+
+## Opt in and connect a loader
+
+Use the public imports from a built workspace or installed local tarballs; this
+guide does not imply registry publication.
+
+```ts
+import { createNeighborLoader } from '@graphora/core'
+import { createLayoutUpdateController } from '@graphora/engine'
+
+const updates = createLayoutUpdateController(engine, {
+  mode: 'new-nodes',
+  fixedNodeIds: ['gateway'],
+  controlledNodeIds: ['database'],
+  releaseNodeIds: ['cache']
+})
+const loader = createNeighborLoader({
+  store: engine.store,
+  transport: fetchNeighbors,
+  place: updates.place
+})
+await loader.load('gateway')
+
+// Explicit local request; permitted old nodes must also be in releaseNodeIds.
+await updates.request({
+  addedNodeIds: ['new-worker'],
+  anchorNodeId: 'gateway',
+  kind: 'local'
+}).finished
+```
+
+Automatic source observation and the loader placement callback join one bounded
+job. The loader's currentness callback and AbortSignal remain authoritative.
+Data already committed by a loader is not rolled back if placement is cancelled
+or fails; its existing `dataCommitted` and `phase:'placement'` state explains that
+boundary. Retry placement explicitly when appropriate.
+
+## Policies and authority
+
+- `manual`: no automatic jobs. An explicit `request` or loader `place` callback
+  can place additions. Without this controller, Engine behavior is unchanged.
+- `new-nodes`: only newly inserted, visible, unpositioned source nodes move.
+  Supplied finite positions remain authoritative, including `needsLayout` nodes.
+- `local`: additionally release only the configured allowlist within bounded
+  hops of additions/an explicit anchor. Fixed and controlled nodes always win.
+  Soft stability is not a hard drift/no-overlap guarantee.
+
+`setPolicy` replaces the entire policy, not selected fields. Configuration is
+copied and validated before replacing active ownership; equal normalized values
+are inert. Include application-owned fixed/controlled sets in replacements.
+Empty-string and numeric-zero Core IDs are supported. A changed pin/controlled
+set must be published via `setPolicy`; silently mutating a caller-owned array is
+not an observable policy update.
+
+Only future insertions trigger automatic jobs after activation. A filter/group
+change is not a source insertion. Hidden additions stay hidden and remain
+available with their full source names in the accessible companion; groups are
+not automatically expanded and synthetic group coordinates stay view-owned.
+Protected visible nodes without coordinates produce `conflict` instead of
+inventing a fixed position. Invalid/infeasible regions are not reported as
+successful overlap removal.
+
+Removal, replacement, edge-only changes and view changes invalidate obsolete
+work; edge-only changes do not automatically request a new layout. Use atomic
+data batches for node/edge additions. Measurements invalidate stale results,
+without a ResizeObserver/layout feedback loop. Explicit local resize repair is
+possible; a general group/resize policy is outside this slice.
+
+## Ownership, cancellation and camera
+
+The controller uses Engine `startLayout`, not its own apply path. Source/view/
+geometry guards and the positional ownership revision reject stale work. Newer
+drag intent, controlled coordinates, manual layouts, animation/simulation and
+policy changes win. Pan/zoom/hover do not start layouts. Every policy apply uses
+`fitToView:false`, preserving the current camera, including a pan during work.
+Focus-new and full unpinned arrangement are explicit application actions.
+
+Each request returns `{finished,cancel}`. Cancelling one coalesced loader request
+cancels the shared placement, with an explicit outcome for its other callers.
+The controller owns its IncrementalLayout instance and cancels that instance
+cooperatively; it never calls lifetime methods on a shared/foreign layout.
+Stopping publication is distinct from stopping CPU: main-thread incremental work
+yields every eight ticks; an uncooperative algorithm cannot be forcibly stopped.
+There is no new Worker or opaque application-data transfer.
+
+Cancellation after atomic position publication cannot undo it. Even a dispose
+inside a source publication callback can yield an `applied` terminal response
+marked `superseded-after-apply`. The disposed controller keeps its final disposed
+state, and old work cannot overwrite newer geometry or controller state.
+
+Disable before a visual host unmounts; dispose terminally on ownership teardown:
+
+```ts
+updates.disable()
+engine.unmount()
+// Later, deliberately mount/enable again; there is no implicit replay.
+// On terminal teardown:
+loader.dispose()
+updates.dispose()
+engine.destroy()
+```
+
+Plain headless engines may deliberately request work without mounting a Canvas.
+The React example uses the same public session and disposes it before its
+explicit unmount action. StrictMode/remount creates a fresh owner. This is a
+Cartesian graph placement policy, not a geographic layout mapping or a new app SDK.
+
+## Bounded work and truthful state
+
+| Admission/control                             | Default and ceiling                                    |
+| --------------------------------------------- | ------------------------------------------------------ |
+| Source and visible graph                      | 2,000 nodes / 6,000 edges each; smaller limits allowed |
+| Request entries, pending union, movable union | 256 each                                               |
+| Coalesced caller contexts                     | 32                                                     |
+| Local neighborhood                            | 1 hop by default; up to 4; 2,048 visited keys          |
+| Solver ticks                                  | 48 by default; up to 256                               |
+| Queue coalescing                              | 16ms by default; 0–100ms                               |
+| Logical job deadline                          | 2,000ms by default; 1–30,000ms                         |
+| Reported IDs                                  | At most 256; strings at most 4,096 UTF-16 units        |
+
+These are item/tick/admission limits, not display-paint, wall-time or linear
+collision-complexity guarantees. A blocked event loop can delay cancellation.
+No existing performance fixture, iteration budget or acceptance result is changed.
+
+An oversized request resolves `limited` before copying or inspecting its list;
+it records the request length and zero inspected additions, without retaining the
+list/signal/callback or interrupting a previously admitted job. Invalid policy or
+ID forms within admitted work throw before ownership. Other limits similarly
+remain explicit and never drop canonical graph data to pretend completion.
+
+`getState()` returns frozen scalar/ID summaries. `policyRevision` identifies the
+configuration/constraint set; `revision` counts state publications. Old terminal
+jobs keep their own policy stamp/mode after replacement. There is no stored raw
+graph or Error object. Algorithm/currentness failures reject the request with
+the original cause and appear as errors, not empty results. Optional
+`onObserverError` follows observer isolation; obsolete listener snapshots stop on
+reentrant replacement/disposal and skip removed subscribers.
+
+`outsideCount:null` means current measurements could not be inspected; zero is
+not fabricated. Source/view/policy versions are observed job provenance, not a
+guarantee that a retained terminal result describes the latest graph forever.
+After dispose, reading the final state performs no Engine/renderer work.
+
+The examples include source/full-text and no-results recovery, cancelled fetch,
+hidden additions, authoritative offered coordinates, held drag targets and a
+separate focus action. Automated native-DOM/Chromium checks do not establish
+physical touch-device, screen-reader, cross-browser, domain-user or overall
+SOTA24 acceptance.

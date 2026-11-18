@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora · Explicit layout update policy</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Load neighbors without moving held nodes</h1>
+      <p>
+        This example fetches two local JSON fixture pages as a
+        <strong>simulated paginated API</strong>. No external backend is
+        connected. Manual is the default: Load is an explicit placement request.
+        Automatic policies apply only after an explicit choice.
+      </p>
+      <p>
+        Gateway is held during layout but may be dragged. Database coordinates
+        belong to the application and cannot be dragged. Local mode may release
+        Cache only. Automatic placement never fits the camera; Focus new is a
+        separate action.
+      </p>
+      <div id="controls"></div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div class="workspace">
+        <div id="graph" tabindex="0" aria-label="Layout update graph"></div>
+        <div id="companion"></div>
+      </div>
+      <details>
+        <summary>Placement evidence</summary>
+        <pre id="evidence"></pre>
+      </details>
+      <p>
+        <a href="/docs/concepts/layout-updates.html"
+          >Public controller contract and limits</a
+        >
+      </p>
+    </main>
+  </body>
+</html>

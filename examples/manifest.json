@@ -3,6 +3,53 @@
   "schemaVersion": 1,
   "examples": [
     {
+      "id": "vanilla-layout-updates",
+      "title": "Explicit Layout Update Policy",
+      "section": "vanilla",
+      "description": "Opt-in bounded neighbor placement preserves held coordinates and camera, with actual asynchronous fixture loading, cancellation and a full-text source companion.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "measured-layout",
+        "selection",
+        "node-dragging",
+        "scoped-extensions"
+      ],
+      "path": "examples/vanilla/layout-updates",
+      "sourcePath": "examples/vanilla/layout-updates/src/main.ts",
+      "previewPath": "../vanilla/layout-updates/index.html",
+      "buildScript": "examples:build:layout-updates",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/layout-updates.html"
+    },
+    {
+      "id": "react-layout-updates",
+      "title": "Layout Updates with Thin React",
+      "section": "react",
+      "description": "Opt-in bounded neighbor placement preserves held coordinates and camera, with actual asynchronous fixture loading, cancellation and a full-text source companion.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "measured-layout",
+        "selection",
+        "node-dragging",
+        "scoped-extensions",
+        "react-wrapper"
+      ],
+      "path": "examples/react/layout-updates",
+      "sourcePath": "examples/react/layout-updates/src/main.tsx",
+      "previewPath": "../react/layout-updates/index.html",
+      "buildScript": "examples:build:react-layout-updates",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/layout-updates.html"
+    },
+    {
       "id": "performance-combined-quality",
       "title": "Combined Quality Fixture",
       "section": "performance",
