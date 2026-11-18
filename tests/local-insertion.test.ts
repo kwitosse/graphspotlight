@@ -145,6 +145,35 @@ const rectangle = (minX: number, minY: number, maxX: number, maxY: number) => ({
 })
 
 describe('bounded measured local insertion kernel', () => {
+  it('empty additions never launch force or repair old overlaps, while invalid geometry still rejects', async () => {
+    const seed = vi.spyOn(IncrementalLayout.prototype, 'run')
+    const fixture = setup(
+      {
+        nodes: [
+          { id: 'old', position: { x: 0, y: 0 } },
+          { id: 'other', position: { x: 0, y: 0 } }
+        ]
+      },
+      { addedNodeKeys: [], movableNodeKeys: ['old'], maxLocalDisplacement: 100 }
+    )
+    expect(
+      (await run(fixture.layout, fixture.source, fixture.geometry)).positions
+    ).toEqual([])
+    expect(fixture.layout.getReport()).toMatchObject({
+      status: 'no-op',
+      candidates: 0,
+      movedOldKeys: [],
+      stationaryOverlaps: 1
+    })
+    expect(seed).not.toHaveBeenCalled()
+    await expect(
+      run(fixture.layout, fixture.source, {
+        ...fixture.geometry,
+        provenance: { ...fixture.geometry.provenance, graphVersion: 999 }
+      })
+    ).rejects.toThrow('graph version')
+    expect(fixture.layout.getReport().status).toBe('error')
+  })
   it('uses real incremental seeds for variable rectangles, asymmetric padding and an isolated component', async () => {
     const fixture = setup(
       {
@@ -197,6 +226,68 @@ describe('bounded measured local insertion kernel', () => {
         .getReport()
         .components.map((component) => component.nodeCount)
     ).toEqual([2, 1])
+  })
+  it.each([40, 60])(
+    'bounds cumulative repair from the original source anchor at displacement %i',
+    async (cap) => {
+      const move = vi
+        .spyOn(measuredHelpers, 'separateMeasuredPair')
+        .mockImplementation((first, second) => {
+          const old =
+            first.key === 'old' ? first : second.key === 'old' ? second : null
+          if (!old) return false
+          old.position.x += 12
+          return true
+        })
+      const fixture = setup(
+        {
+          nodes: [
+            { id: 'old', position: { x: 0, y: 0 } },
+            { id: 'one', position: { x: 0, y: 0 } },
+            { id: 'two', position: { x: 30, y: 0 } }
+          ]
+        },
+        {
+          addedNodeKeys: ['one', 'two'],
+          movableNodeKeys: ['old'],
+          maxLocalDisplacement: cap
+        }
+      )
+      const pending = run(fixture.layout, fixture.source, fixture.geometry)
+      if (cap === 40)
+        await expect(pending).rejects.toMatchObject({
+          report: { status: 'conflict' }
+        })
+      else {
+        const result = await pending
+        expect(result.positions[0].position).toEqual({ x: 60, y: 0 })
+        verify(fixture.source, result, fixture.geometry, ['one', 'two'])
+      }
+      expect(move.mock.calls.length).toBeGreaterThanOrEqual(3)
+      expect(fixture.layout.getReport().repairRounds).toBeGreaterThanOrEqual(2)
+      expect(fixture.store.getNode('old')?.position).toEqual({ x: 0, y: 0 })
+    }
+  )
+  it('never lets a cancelled older run replace a successful successor report', async () => {
+    const fixture = setup(
+      { nodes: [{ id: 'new' }] },
+      { addedNodeKeys: ['new'] }
+    )
+    const old = fixture.layout.run(fixture.source, {
+      geometry: fixture.geometry
+    })
+    void old.catch(() => undefined)
+    const successor = fixture.layout.run(fixture.source, {
+      geometry: fixture.geometry
+    })
+    void successor.catch(() => undefined)
+    await vi.runAllTimersAsync()
+    await expect(old).rejects.toMatchObject({ report: { status: 'cancelled' } })
+    expect((await successor).positions).toHaveLength(1)
+    expect(fixture.layout.getReport()).toMatchObject({
+      status: 'inserted',
+      affectedVerification: 'complete'
+    })
   })
   it('translates a prepared new component jointly and deterministically', async () => {
     vi.spyOn(IncrementalLayout.prototype, 'run').mockImplementation(
@@ -464,6 +555,21 @@ describe('bounded measured local insertion kernel', () => {
       run(fixture.layout, fixture.source, fixture.geometry)
     ).rejects.toMatchObject({
       report: { status: 'limited', reason: 'candidate-budget', candidates: 1 }
+    })
+  })
+  it('reports zero admitted component candidates as limited rather than a searched conflict', async () => {
+    const fixture = setup(
+      { nodes: [{ id: 'new', position: { x: 100, y: 100 } }] },
+      { addedNodeKeys: ['new'], limits: { candidatesPerComponent: 0 } }
+    )
+    await expect(
+      run(fixture.layout, fixture.source, fixture.geometry)
+    ).rejects.toMatchObject({
+      report: {
+        status: 'limited',
+        reason: 'component-candidate-budget',
+        candidates: 0
+      }
     })
   })
   it('supports zero/empty keys and zero-area measurements without rewriting source IDs', async () => {

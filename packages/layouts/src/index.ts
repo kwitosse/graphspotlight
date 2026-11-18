@@ -69,6 +69,7 @@ export const layoutsPackageDependencies = [corePackageName] as const
 export {
   LocalInsertionLayout,
   LocalInsertionFailure,
+  DEFAULT_LOCAL_INSERTION_LIMITS,
   createLocalInsertionLayout
 } from './local-insertion.js'
 export type {

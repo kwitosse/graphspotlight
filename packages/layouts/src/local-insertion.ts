@@ -80,7 +80,7 @@ export class LocalInsertionFailure extends Error {
     this.name = 'LocalInsertionFailure'
   }
 }
-const defaults = {
+export const DEFAULT_LOCAL_INSERTION_LIMITS = Object.freeze({
   nodes: 2000,
   edges: 6000,
   movableNodes: 256,
@@ -90,7 +90,8 @@ const defaults = {
   repairRounds: 8,
   pairChecks: 100000,
   stationaryPairChecks: 4096
-} as const
+} as const)
+const defaults = DEFAULT_LOCAL_INSERTION_LIMITS
 const caps = {
   ...defaults,
   candidatesPerComponent: 257,
@@ -579,6 +580,7 @@ export class LocalInsertionLayout<
           const candidates = component.some((i) => old.has(base[i].key))
             ? Math.min(1, limits.candidatesPerComponent)
             : limits.candidatesPerComponent
+          if (!candidates) fail('limited', 'component-candidate-budget')
           let accepted = false
           for (let attempt = 0; attempt < candidates; attempt++) {
             current()
