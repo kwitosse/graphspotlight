@@ -5,6 +5,7 @@ import {
   type SavedViewJson,
   type SavedViewPresentationCodec
 } from '@graphora/engine'
+import { canonicalLongitude } from './relationships.js'
 import { GeoScope } from './maplibre-scope.js'
 import { hostCapability, surface } from './maplibre-presentation.js'
 import { ownRecord } from './maplibre-validation.js'
@@ -37,6 +38,7 @@ export interface GeoModeStamp {
 }
 /** Adapter-internal capability: it cannot attach a different Engine/Map pair. */
 export interface GeoModeOwner {
+  readonly worldPolicy: 'single' | 'nearest'
   owns(): boolean
   stamp(): GeoModeStamp
   bindingId(): string | null
@@ -54,6 +56,7 @@ export function attachGeoSavedMode<N, E>(
   configuration: GeoSavedModeOptions,
   onDispose: () => void
 ): GeoSavedModeHandle<N, E> {
+  const worldPolicy = hooks.worldPolicy
   const options = ownRecord(configuration, [
     'sourceScopeId',
     'providerId',
@@ -166,7 +169,13 @@ export function attachGeoSavedMode<N, E>(
     const center = h.getCenter(),
       padding = h.getPadding()
     return parseGeoSavedCamera({
-      center: { longitude: center.lng, latitude: center.lat },
+      center: {
+        longitude:
+          worldPolicy === 'nearest'
+            ? canonicalLongitude(center.lng)
+            : center.lng,
+        latitude: center.lat
+      },
       zoom: h.getZoom(),
       padding
     })
@@ -175,7 +184,7 @@ export function attachGeoSavedMode<N, E>(
     const { host: h, parent: p, owner: e } = requireOwner()
     if (!e.getDiagnostics().runtime.mounted)
       throw new GeoAdapterError('state', 'saved-mode-engine-unmounted')
-    const unsupported = hostCapability(h)
+    const unsupported = hostCapability(h, worldPolicy)
     if (p.stamp().contextLost)
       throw new GeoAdapterError('unsupported', 'context-lost')
     if (unsupported || h.isStyleLoaded() !== true)
