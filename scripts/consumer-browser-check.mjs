@@ -53,6 +53,24 @@ for (const packageManager of selected === 'both'
         path.join(root, 'scripts/consumer-browser-driver.mjs'),
         path.join(consumer, 'browser-driver.mjs')
       )
+      await writeFile(
+        path.join(destination, 'preparation.json'),
+        JSON.stringify(
+          {
+            revision: run('git', ['rev-parse', 'HEAD']).trim(),
+            sourceDirty:
+              run('git', ['status', '--porcelain']).trim().length > 0,
+            node: process.version,
+            installation,
+            artifacts,
+            versionChecks,
+            externalSources,
+            status: 'installed; typing, SSR and browser matrix not yet accepted'
+          },
+          null,
+          2
+        ) + '\n'
+      )
       run(
         process.execPath,
         [

@@ -105,8 +105,9 @@ try {
           viewport: { width: 1000, height: 700 },
           deviceScaleFactor: 1
         })
+        let page
         try {
-          const page = await context.newPage()
+          page = await context.newPage()
           const errors = [],
             external = [],
             workers = [],
@@ -222,6 +223,31 @@ try {
             screenshot,
             disposed
           })
+        } catch (error) {
+          try {
+            await page.screenshot({
+              path: path.join(
+                destination,
+                `${variant}-${framework}-failure.png`
+              )
+            })
+            await writeFile(
+              path.join(destination, `${variant}-${framework}-failure.json`),
+              JSON.stringify(
+                {
+                  error: String(error),
+                  state: await page.evaluate(
+                    () => window.consumerFixture?.read() ?? null
+                  )
+                },
+                null,
+                2
+              ) + '\n'
+            )
+          } catch {
+            /* Preserve the original browser/assertion error. */
+          }
+          throw error
         } finally {
           await context.close()
         }
@@ -238,6 +264,24 @@ try {
       2
     ) + '\n'
   )
+} catch (error) {
+  await writeFile(
+    path.join(destination, 'matrix.json'),
+    JSON.stringify(
+      {
+        status: 'failed',
+        error: String(error),
+        browser: browser.version(),
+        csp,
+        resolutions,
+        assets,
+        cases
+      },
+      null,
+      2
+    ) + '\n'
+  )
+  throw error
 } finally {
   await browser.close()
 }
