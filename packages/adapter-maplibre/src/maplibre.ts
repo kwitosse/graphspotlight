@@ -882,7 +882,16 @@ export function createMapLibreAdapter<
         throw new AggregateError(errors, 'Geo renderer destruction failed.')
     },
     resize: (size: Parameters<GraphRenderer['resize']>[0]) => {
-      if (enabled) markDirty('resize')
+      if (enabled) {
+        // Engine.resize replaces its canonical viewport/input before this call.
+        // A native frame must not republish the previous Engine snapshot while
+        // the scheduled render is pending. Only the next render acknowledges it.
+        input = null
+        markDirty('resize')
+        // Geographic target size belongs to the host and is applied by paint.
+        // Forwarding the topology size here could clear a newer reentrant paint.
+        return
+      }
       Reflect.apply(target.resize, target, [size])
     },
     render: (

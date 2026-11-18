@@ -994,6 +994,148 @@ describe('saved geographic mode over the existing view pipeline', () => {
 })
 
 describe('scoped MapLibre facade', () => {
+  it('waits for new Engine input when native rendering overtakes a pending resize', () => {
+    const f = fixture(),
+      source = JSON.stringify(f.engine.snapshot()),
+      camera = { ...f.map.center },
+      paints = f.target.snapshots.length
+    try {
+      f.engine.resize({ width: 800, height: 600 })
+      f.map.emit('render')
+      expect(f.geo.getState().status).toBe('waiting')
+      expect(f.geo.getState().revision).toBeNull()
+      expect(f.target.snapshots).toHaveLength(paints)
+      expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+      expect(() => f.geo.projectGeo({ longitude: 0, latitude: 0 })).toThrow(
+        'geo-frame-not-current'
+      )
+      f.timer.flush()
+      expect(f.geo.getState().status).toBe('ready')
+      expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit).toMatchObject({
+        type: 'node',
+        nodeId: 'a'
+      })
+      expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+      expect(f.map.center).toEqual(camera)
+    } finally {
+      f.close()
+    }
+  })
+
+  it('does not publish old work after a resize reenters during native paint', () => {
+    const f = fixture(),
+      source = JSON.stringify(f.engine.snapshot()),
+      camera = { ...f.map.center }
+    let resize = true
+    f.target.renderHook = () => {
+      if (resize) {
+        resize = false
+        f.engine.resize({ width: 812, height: 612 })
+      }
+    }
+    try {
+      f.map.emit('move')
+      f.map.emit('render')
+      expect(f.geo.getState().status).toBe('waiting')
+      expect(f.geo.getState().revision).toBeNull()
+      expect(f.host.children[0].style.visibility).toBe('hidden')
+      f.timer.flush()
+      expect(f.geo.getState().status).toBe('ready')
+      expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit.type).toBe('node')
+      expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+      expect(f.map.center).toEqual(camera)
+    } finally {
+      f.close()
+    }
+  })
+  it('does not clear a newer ready Canvas when a resize subscriber renders reentrantly', () => {
+    const f = fixture(),
+      sizes: unknown[] = []
+    f.target.resize = (...args: unknown[]) => {
+      f.target.assert()
+      sizes.push(args[0])
+    }
+    let reenter = true,
+      nestedInput: number | undefined
+    const off = f.geo.subscribe((state) => {
+      if (state.reason === 'resize' && reenter) {
+        reenter = false
+        f.engine.render()
+        nestedInput = f.geo.getState().revision?.input
+      }
+    })
+    try {
+      f.engine.resize({ width: 812, height: 612 })
+      expect(nestedInput).toBeDefined()
+      expect(sizes).toEqual([{ width: 800, height: 600 }])
+      // The outer resize schedules another input after the subscriber returns.
+      // A native frame may use the newer acknowledged input, never the old one.
+      f.map.emit('render')
+      expect(f.geo.getState().status).toBe('ready')
+      expect(f.geo.getState().revision!.input).toBe(nestedInput)
+      expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit.type).toBe('node')
+      f.timer.flush()
+      expect(f.geo.getState().status).toBe('ready')
+    } finally {
+      off()
+      f.close()
+    }
+  })
+  it('keeps disabled topology resize forwarding and remount waits for fresh Engine input', () => {
+    const f = fixture()
+    try {
+      f.handle!.disable()
+      f.timer.flush()
+      f.engine.resize({ width: 812, height: 612 })
+      f.timer.flush()
+      expect(f.geo.getState().status).toBe('disabled')
+      expect(f.target.snapshots.at(-1)!.viewport.width).toBe(812)
+      f.handle!.enable()
+      f.timer.flush()
+      expect(f.geo.getState().status).toBe('ready')
+      f.engine.unmount()
+      f.engine.mount(f.host as unknown as HTMLElement)
+      f.map.emit('render')
+      expect(f.geo.getState().status).toBe('waiting')
+      expect(f.geo.getState().revision).toBeNull()
+      f.timer.flush()
+      expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit.type).toBe('node')
+    } finally {
+      f.close()
+    }
+  })
+  it.each(['suspended', 'empty'] as const)(
+    'does not resurrect stale resize input for %s presentations',
+    (mode) => {
+      const f = fixture()
+      try {
+        if (mode === 'suspended') {
+          f.map.bearing = 10
+          f.map.emit('move')
+          f.map.emit('render')
+        } else {
+          f.engine.loadGraph({ nodes: [] })
+          f.timer.flush()
+        }
+        const source = JSON.stringify(f.engine.snapshot()),
+          camera = { ...f.map.center }
+        f.engine.resize({ width: 812, height: 612 })
+        f.map.emit('render')
+        expect(f.geo.getState().status).toBe('waiting')
+        expect(f.geo.getState().revision).toBeNull()
+        f.timer.flush()
+        expect(f.geo.getState().status).toBe(
+          mode === 'suspended' ? 'suspended' : 'ready'
+        )
+        if (mode === 'empty')
+          expect(f.target.snapshots.at(-1)!.nodes).toHaveLength(0)
+        expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+        expect(f.map.center).toEqual(camera)
+      } finally {
+        f.close()
+      }
+    }
+  )
   it('projects one presentation without changing source positions/camera and retains explicit outcomes', () => {
     const f = fixture(),
       source = JSON.stringify(f.engine.snapshot()),
