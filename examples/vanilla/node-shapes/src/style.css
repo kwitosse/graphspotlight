@@ -67,3 +67,9 @@ button:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
 }
+
+@media (max-width: 640px) {
+  #graph {
+    min-height: 360px;
+  }
+}

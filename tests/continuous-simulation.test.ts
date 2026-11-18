@@ -159,6 +159,30 @@ function fakeRenderer() {
 }
 
 describe('explicit simulation transaction', () => {
+  it('starts even when the first browser frame timestamp precedes its start time', async () => {
+    const frameClock = clock()
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    vi.stubGlobal('requestAnimationFrame', frameClock.scheduler.requestFrame)
+    vi.stubGlobal('cancelAnimationFrame', frameClock.scheduler.cancelFrame)
+    const engine = createGraphEngine({ graph })
+    try {
+      const simulation = engine.startSimulation(source().model, {
+        preview: false
+      })
+      await flush()
+      now.mockReturnValue(1040)
+      await frameClock.frame()
+      now.mockReturnValue(1080)
+      await frameClock.frame()
+      expect(simulation.getStatus()).toBe('running')
+      expect(simulation.getProgress()?.tick).toBeGreaterThan(0)
+    } finally {
+      engine.destroy()
+      now.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('keeps group movement transactional and commits once while retaining fixed members', async () => {
     const render = fakeRenderer(),
       time = clock(),

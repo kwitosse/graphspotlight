@@ -5,6 +5,7 @@ import { CanvasGraphRenderer } from '@graphora/renderer'
 import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,
+  layoutDemoStartingZoom,
   layoutDemoTheme,
   layoutDemoInteractionStyles,
   type LayoutDemoNode
@@ -50,6 +51,53 @@ function App() {
   return (
     <main>
       <h1>Layout updates with thin React</h1>
+      <div className="workspace">
+        <div className="layout-scene">
+          <div
+            id="graph"
+            ref={(node) => {
+              elements.current.graph = node
+            }}
+          >
+            {mounted ? (
+              <Graph<LayoutDemoNode>
+                graph={graph}
+                graphUpdatePolicy="preserve"
+                theme={layoutDemoTheme}
+                interactionStyles={layoutDemoInteractionStyles}
+                defaultViewport={{ zoom: layoutDemoStartingZoom }}
+                interactive={false}
+                rendererFactory={rendererFactory}
+                onReady={ready}
+                className="react-graph"
+                ariaLabel="Layout update graph"
+              />
+            ) : (
+              <p>Graph unmounted.</p>
+            )}
+          </div>
+          <div
+            id="controls"
+            ref={(node) => {
+              elements.current.controls = node
+            }}
+          />
+          <p
+            id="status"
+            role="status"
+            aria-live="polite"
+            ref={(node) => {
+              elements.current.status = node
+            }}
+          />
+        </div>
+        <div
+          id="companion"
+          ref={(node) => {
+            elements.current.companion = node
+          }}
+        />
+      </div>
       <p>
         The same public controller, real asynchronous local fixture fetch,
         source companion and input session as Vanilla. This is a simulated
@@ -61,51 +109,6 @@ function App() {
         application-controlled. Local mode releases Cache only. Camera focus and
         full unpinned arrangement remain explicit actions.
       </p>
-      <div
-        id="controls"
-        ref={(node) => {
-          elements.current.controls = node
-        }}
-      />
-      <p
-        id="status"
-        role="status"
-        aria-live="polite"
-        ref={(node) => {
-          elements.current.status = node
-        }}
-      />
-      <div className="workspace">
-        <div
-          id="graph"
-          ref={(node) => {
-            elements.current.graph = node
-          }}
-        >
-          {mounted ? (
-            <Graph<LayoutDemoNode>
-              graph={graph}
-              graphUpdatePolicy="preserve"
-              theme={layoutDemoTheme}
-              interactionStyles={layoutDemoInteractionStyles}
-              defaultViewport={{ zoom: 0.65 }}
-              interactive={false}
-              rendererFactory={rendererFactory}
-              onReady={ready}
-              className="react-graph"
-              ariaLabel="Layout update graph"
-            />
-          ) : (
-            <p>Graph unmounted.</p>
-          )}
-        </div>
-        <div
-          id="companion"
-          ref={(node) => {
-            elements.current.companion = node
-          }}
-        />
-      </div>
       <details>
         <summary>Placement evidence</summary>
         <pre

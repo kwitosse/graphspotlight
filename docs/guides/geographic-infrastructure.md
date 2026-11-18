@@ -21,7 +21,10 @@ data helpers, styles, tests and license. The gallery's short source file is the
 framework entrypoint. The archive still requires the matching SDK workspace or
 installed public Graphora packages and appropriate build aliases; it does not
 bundle the SDK or local dependencies. The separate copy panel supplies the
-minimal standalone consumer files.
+minimal standalone consumer files. Try the standalone
+<a href="../../geo-maplibre/recipes/vanilla/index.html">nested JSON recipe</a>
+or <a href="../../geo-maplibre/recipes/react/index.html">mapped CSV recipe</a>
+and select an item in the map.
 
 1. Search Berlin and activate its service result. Original numeric ID `0`
    remains visible. Its Paris endpoint retains original empty-string ID `""`.

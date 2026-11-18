@@ -1,4 +1,5 @@
 import type { RawGraph } from '@graphora/core'
+import { observeDemoFit } from './demo-fit.js'
 import {
   createGroupBackgroundLayer,
   createLocalGroupLayoutController,
@@ -19,15 +20,15 @@ export const localGroupGraph = (): RawGraph => ({
     {
       id: 'a',
       label: 'API · hard pin',
-      position: { x: -260, y: -100 },
+      position: { x: -110, y: -110 },
       attributes: { businessX: 14 }
     },
-    { id: 'b', label: 'Worker · releasable', position: { x: -20, y: 100 } },
+    { id: 'b', label: 'Worker · releasable', position: { x: 104, y: -35 } },
     { id: 'new', label: 'New nested member' },
     {
       id: 'outside',
       label: 'Database · controlled',
-      position: { x: 420, y: 0 }
+      position: { x: 0, y: 203 }
     }
   ],
   edges: [
@@ -106,18 +107,18 @@ export function attachLocalGroupDemo(
     collapsedGroupIds: ['services', 'nested']
   })
   engine.setSyntheticNodePositions([
-    { id: groupViewNodeId('services'), position: { x: -120, y: 0 } }
+    { id: groupViewNodeId('services'), position: { x: 0, y: -100 } }
   ])
   const controller = createLocalGroupLayoutController(engine, {
     groups: [
       {
         groupId: 'services',
-        bounds: { minX: -500, minY: -300, maxX: 280, maxY: 300 },
+        bounds: { minX: -300, minY: -235, maxX: 300, maxY: 133 },
         releaseNodeIds: ['b']
       },
       {
         groupId: 'nested',
-        bounds: { minX: -180, minY: -250, maxX: 280, maxY: 280 }
+        bounds: { minX: -170, minY: -175, maxX: 300, maxY: 133 }
       }
     ],
     fixedNodeIds: ['a'],
@@ -146,6 +147,12 @@ export function attachLocalGroupDemo(
   const backgrounds = renderer.addLayer(
     createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
   )
+  const stopFit = observeDemoFit(surface, engine, () => ({
+    minX: -250,
+    maxX: 250,
+    minY: -235,
+    maxY: 268
+  }))
   const detach = attachGraphInput(surface, engine, renderer)
   const buttons: HTMLButtonElement[] = []
   const button = (label: string, action: () => unknown) => {
@@ -226,6 +233,7 @@ export function attachLocalGroupDemo(
     dispose() {
       if (disposed) return
       disposed = true
+      stopFit()
       unsubscribe()
       source()
       detach()

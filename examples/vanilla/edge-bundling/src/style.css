@@ -91,3 +91,7 @@ output {
     border-left: 0;
   }
 }
+
+.fixture-controls {
+  padding: 12px 24px;
+}

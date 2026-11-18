@@ -20,6 +20,7 @@ import {
   worldToScreen
 } from '@graphora/renderer'
 
+import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'
 
 interface ServiceData {
@@ -294,7 +295,7 @@ async function main(): Promise<void> {
     })
     groupControls.append(button)
   }
-  container.before(groupControls)
+  container.after(groupControls)
   const arrange = document.createElement('button')
   arrange.textContent = 'Arrange frontend locally (pin Web)'
   arrange.addEventListener('click', () => {
@@ -382,7 +383,17 @@ async function main(): Promise<void> {
     container.dataset.viewportY = String(viewport.center.y)
     container.dataset.viewportZoom = String(viewport.zoom)
   })
-  await engine.runLayout({ fitToView: { padding: 72 } })
+  await engine.runLayout()
+  const stopFit = observeDemoFit(container, engine, () => {
+    const bounds = engine.store.getBounds()
+    if (!bounds) return null
+    return {
+      minX: bounds.minX - 44,
+      minY: bounds.minY - 44,
+      maxX: bounds.maxX + 44,
+      maxY: bounds.maxY + 52
+    }
+  })
   engine.render()
   updateEvidence('All active')
   history.record({ layoutId: 'worker-force' })
@@ -547,6 +558,7 @@ async function main(): Promise<void> {
   window.addEventListener(
     'pagehide',
     () => {
+      stopFit()
       workerLayout.dispose()
       incrementalLayout.dispose()
       semantic?.dispose()

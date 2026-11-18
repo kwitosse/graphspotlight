@@ -44,6 +44,10 @@ await writeFile(
   path.join(output, 'manifest.json'),
   JSON.stringify(manifest, null, 2) + '\n'
 )
+await cp(
+  path.join(root, 'examples/shared/demo-page.css'),
+  path.join(output, 'demo-page.css')
+)
 for (const example of manifest.examples) {
   const previewFile = path.join(
     output,
@@ -54,19 +58,31 @@ for (const example of manifest.examples) {
   if (!/^\/docs\/[a-z0-9/.-]+(?:\.html|\/)$/.test(guidePath)) {
     throw new Error(`Invalid example guide path: ${guidePath}`)
   }
-  const previewHtml = await readFile(previewFile, 'utf8')
-  await writeFile(
-    previewFile,
-    previewHtml.replace(
-      '</body>',
-      `<nav aria-label="Example documentation" style="display:flex;flex-wrap:wrap;gap:16px;padding:12px 16px;background:#f4f4f1;color:#312c85;font:14px/1.5 system-ui">` +
-        `<a style="color:inherit" href="${guidePath}" target="_top">Read the guide</a>` +
-        `<a style="color:inherit" href="/docs/examples/" target="_top">All examples</a></nav></body>`
-    )
-  )
+  await addDemoIntroduction(previewFile, {
+    description: example.description,
+    prompt: example.prompt,
+    guidePath,
+    sourceHref: '/source/' + example.sourcePath
+  })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
+}
+// Linked standalone consumers ship inside the geographic example build.
+for (const framework of ['vanilla', 'react']) {
+  await addDemoIntroduction(
+    path.join(output, 'geo-maplibre/recipes', framework, 'index.html'),
+    {
+      description:
+        framework === 'vanilla'
+          ? 'Plot service locations from the nested JSON consumer recipe.'
+          : 'Plot service locations from the mapped CSV consumer recipe.',
+      prompt:
+        'Select a location or a connection to see which original item was picked.',
+      guidePath: '/docs/guides/geographic-infrastructure.html',
+      sourceHref: '/geo-maplibre/source.tar'
+    }
+  )
 }
 // Public provenance includes the showcase facts and shared query implementation.
 for (const sourcePath of [
@@ -75,6 +91,7 @@ for (const sourcePath of [
   'examples/react/explorer/src/workspace-dependencies.json',
   'scripts/workspace-dependency-dataset.mjs',
   'scripts/capture-workspace-showcase.mjs',
+  'examples/shared/demo-fit.ts',
   'examples/shared/saved-query-demo.ts',
   'examples/shared/saved-query-demo.css',
   'examples/shared/graph-query-builder.ts',
@@ -129,4 +146,35 @@ async function copyDocumentationSources(directory, relative = '') {
       await cp(source, destination)
     }
   }
+}
+
+async function addDemoIntroduction(
+  previewFile,
+  { description, prompt, guidePath, sourceHref }
+) {
+  const previewHtml = await readFile(previewFile, 'utf8')
+  const introduction =
+    '<div class="example-introduction">' +
+    '<nav aria-label="Example documentation">' +
+    '<a href="/gallery/#examples" target="_top">Gallery</a>' +
+    `<a href="${guidePath}" target="_top">Read the guide</a>` +
+    `<a href="${sourceHref}" target="_top">View source</a>` +
+    '</nav>' +
+    `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
+  await writeFile(
+    previewFile,
+    previewHtml
+      .replace(
+        '</head>',
+        '<link rel="stylesheet" href="/demo-page.css"></head>'
+      )
+      .replace('<body>', () => '<body>' + introduction)
+  )
+}
+
+function escapeHtml(value) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
 }

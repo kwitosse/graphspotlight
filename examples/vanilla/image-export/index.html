@@ -16,6 +16,9 @@
             resolution</span
           >
         </div>
+      </div>
+      <div id="graph" aria-label="Exportable Graphora graph"></div>
+      <div class="toolbar" aria-label="Export options">
         <button id="export-image" type="button">Export PNG</button>
         <button id="export-graph" type="button">Export whole graph 3×</button>
         <button id="export-selection" type="button">Export selection 2×</button>
@@ -32,13 +35,18 @@
         </button>
         <button id="edge-crossings" type="button">Show crossing jumps</button>
       </div>
-      <div id="graph" aria-label="Exportable Graphora graph"></div>
       <output id="export-status" aria-live="polite">Ready to export</output>
       <output id="crossing-status" aria-live="polite"></output>
       <output id="edge-style-status" aria-live="polite"
         >Click a relationship to inspect it; gaps remain part of the same
         relationship.</output
       >
+      <figure id="export-preview" hidden>
+        <img id="exported-image" alt="Exported service dependency graph" />
+        <figcaption>
+          <a id="download-image" download>Download image</a>
+        </figcaption>
+      </figure>
       <div id="annotations"></div>
       <div id="flow-panel"></div>
     </main>

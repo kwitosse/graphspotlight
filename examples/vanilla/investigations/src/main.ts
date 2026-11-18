@@ -14,6 +14,7 @@ import {
   type InvestigationEdge
 } from '../../../shared/investigation-data.js'
 import { attachInvestigationTable } from '../../../shared/graph-table.js'
+import { observeDemoFit } from '../../../shared/demo-fit.js'
 import '../../../shared/graph-table.css'
 import './style.css'
 
@@ -28,10 +29,29 @@ const engine = createGraphEngine({
     center: { x: 0, y: 50 },
     zoom: Math.min(1, surface.clientWidth / 650)
   }),
-  displayDetail: { mode: 'auto' },
-  theme: { node: { radius: 22, fill: '#2563eb' }, label: { fontSize: 12 } }
+  displayDetail: { mode: 'auto', nodeMinZoom: 0.2, nodeCountThreshold: 80 },
+  theme: {
+    node: { radius: 22, fill: '#2563eb' },
+    label: { fontSize: 12, maxWidth: 90, maxLines: 2 }
+  }
+})
+engine.setStyleRules({
+  edges: [
+    {
+      id: 'explain-edge-ids-in-results',
+      appearance: { label: { visible: false } }
+    }
+  ]
 })
 engine.mount(surface)
+const stopFit = observeDemoFit(
+  surface,
+  engine,
+  () => engine.store.getBounds(),
+  {
+    padding: { top: 30, bottom: 34, left: 52, right: 52 }
+  }
+)
 const table = attachInvestigationTable(
   document.querySelector<HTMLElement>('#graph-table')!,
   engine
@@ -247,6 +267,7 @@ function dispose(event: PageTransitionEvent) {
   window.removeEventListener('pagehide', dispose)
   lifecycle()
   unsubscribe()
+  stopFit()
   detachInput()
   table.dispose()
   presenter.dispose()

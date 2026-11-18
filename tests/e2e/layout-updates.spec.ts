@@ -107,6 +107,46 @@ async function holdFirstPage(page: Page) {
 }
 
 for (const kind of ['vanilla', 'react'] as const) {
+  test(`${kind}: the starting node labels stay inside the canvas on resize`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await ready(page, kind)
+    const canvas = page.locator('#graph canvas')
+    for (const width of [1440, 320, 390]) {
+      await page.setViewportSize({ width, height: 1000 })
+      await expect
+        .poll(() =>
+          canvas.evaluate((element: HTMLCanvasElement) => {
+            const { width: w, height: h } = element
+            const surface = element.closest<HTMLElement>('#graph')!
+            if (Math.abs(w - surface.clientWidth) > 2) return false
+            const pixels = element
+              .getContext('2d')!
+              .getImageData(0, 0, w, h).data
+            let left = 0
+            let right = 0
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                const i = (y * w + x) * 4
+                if (
+                  pixels[i]! >= 100 ||
+                  pixels[i + 1]! >= 100 ||
+                  pixels[i + 2]! >= 100
+                )
+                  continue
+                if (x < 6 || x >= w - 6) return false
+                if (x < w / 2) left++
+                else right++
+              }
+            }
+            return left > 40 && right > 40
+          })
+        )
+        .toBe(true)
+    }
+  })
+
   test(`${kind}: explicit loader placement preserves held positions, user camera and full source text`, async ({
     page
   }) => {

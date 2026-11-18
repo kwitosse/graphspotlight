@@ -54,12 +54,13 @@ test('crossing jumps preserve translucent owner paint and detached vector/bitmap
     expect(red).toBeLessThanOrEqual(170)
   }
   const canvas = page.locator('#graph canvas')
-  const box = (await canvas.boundingBox())!
   const angle = (result.bridge.startAngle + result.bridge.endAngle) / 2
-  await page.mouse.click(
-    box.x + result.bridge.center.x + Math.cos(angle) * result.bridge.radius,
-    box.y + result.bridge.center.y + Math.sin(angle) * result.bridge.radius
-  )
+  await canvas.click({
+    position: {
+      x: result.bridge.center.x + Math.cos(angle) * result.bridge.radius,
+      y: result.bridge.center.y + Math.sin(angle) * result.bridge.radius
+    }
+  })
   await expect(page.locator('#edge-style-status')).toHaveAttribute(
     'data-edge-id',
     'layout-render'

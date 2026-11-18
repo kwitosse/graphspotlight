@@ -209,3 +209,9 @@ nav {
     scroll-behavior: auto;
   }
 }
+
+@media (max-width: 650px) {
+  #recipe-file {
+    max-width: 100%;
+  }
+}

@@ -16,6 +16,7 @@ import {
   type CanvasNodeVisual,
   type CanvasVisualsOptions
 } from '@graphora/renderer'
+import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
@@ -72,8 +73,20 @@ const engine = createGraphEngine({
   theme: { node: { strokeWidth: 2 }, edge: { strokeWidth: 2 } }
 })
 engine.mount(container)
+const stopFit = observeDemoFit(container, engine, () => ({
+  minX: -220,
+  maxX: 220,
+  minY: -244,
+  maxY: 244
+}))
 const detachInput = attachGraphInput(container, engine, renderer, {
-  policy: { selection: false, click: false, drag: false, hover: false }
+  policy: {
+    selection: false,
+    click: false,
+    drag: false,
+    hover: false,
+    touchOwnership: 'page'
+  }
 })
 renderer.addLayer({
   id: 'motion-status',
@@ -248,6 +261,7 @@ document.querySelector('#retry-image')!.addEventListener('click', () => {
 window.addEventListener(
   'pagehide',
   () => {
+    stopFit()
     detachInput()
     for (const release of motionReleases.values()) release()
     stopImage()

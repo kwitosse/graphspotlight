@@ -97,3 +97,12 @@ td small {
     border-left: 0;
   }
 }
+
+.graph-scene {
+  min-width: 0;
+}
+
+.graph-scene form,
+.graph-scene output {
+  margin-inline: 1rem;
+}

@@ -16,6 +16,7 @@ type ExampleMetadata = {
   title: string
   section: string
   description: string
+  prompt: string
   features: string[]
   path: string
   sourcePath: string
@@ -409,6 +410,7 @@ function setupExampleCatalog(
         const searchableText = [
           example.title,
           example.description,
+          example.prompt,
           example.section,
           getSectionLabel(example.section),
           featuredExamples.find(({ id }) => id === example.id)?.task,

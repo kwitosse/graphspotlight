@@ -56,16 +56,6 @@ function App(): React.ReactElement {
   return (
     <main>
       <h1>Dependency investigation journey</h1>
-      <p>
-        Thin React adapter: the same public session, source companion, HTML
-        cards and result presenter as Vanilla.
-      </p>
-      <p>
-        The paginated API is simulated by a static fixture catalog. Requests use
-        real asynchronous fetch and cancellation; no external backend is
-        connected.
-      </p>
-      <div id="journey-controls" ref={controls} />
       <div className="dependency-workspace">
         <div className="dependency-graph-column">
           {mounted ? (
@@ -81,6 +71,7 @@ function App(): React.ReactElement {
           ) : (
             <p>Graph disposed.</p>
           )}
+          <div id="journey-controls" ref={controls} />
           <div className="dependency-overview-row">
             <div id="minimap" ref={minimap} />
             <section>
@@ -94,6 +85,15 @@ function App(): React.ReactElement {
           <div id="source-items" ref={source} />
         </aside>
       </div>
+      <p>
+        Thin React adapter: the same public session, source companion, HTML
+        cards and result presenter as Vanilla.
+      </p>
+      <p>
+        The paginated API is simulated by a static fixture catalog. Requests use
+        real asynchronous fetch and cancellation; no external backend is
+        connected.
+      </p>
       <output id="evidence" ref={evidence} aria-live="off" />
     </main>
   )

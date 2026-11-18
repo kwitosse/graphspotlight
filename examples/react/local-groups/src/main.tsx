@@ -63,26 +63,6 @@ function App() {
   return (
     <main>
       <h1>Local group regions with React cards</h1>
-      <p>
-        The same Engine controller and grouping provenance as Vanilla. Known
-        positions return exactly; unknown members open near their former anchor.
-        Nested membership uses world coordinates. Only Worker may move during
-        bounded resize repair; API is pinned and Database is controlled.
-      </p>
-      <div
-        id="controls"
-        ref={(n) => {
-          refs.current.controls = n
-        }}
-      />
-      <p
-        id="status"
-        role="status"
-        aria-live="polite"
-        ref={(n) => {
-          refs.current.status = n
-        }}
-      />
       <div
         id="graph"
         ref={(n) => {
@@ -99,6 +79,26 @@ function App() {
           className="react-graph"
         />
       </div>
+      <div
+        id="controls"
+        ref={(n) => {
+          refs.current.controls = n
+        }}
+      />
+      <p
+        id="status"
+        role="status"
+        aria-live="polite"
+        ref={(n) => {
+          refs.current.status = n
+        }}
+      />
+      <p>
+        The same Engine controller and grouping provenance as Vanilla. Known
+        positions return exactly; unknown members open near their former anchor.
+        Nested membership uses world coordinates. Only Worker may move during
+        bounded resize repair; API is pinned and Database is controlled.
+      </p>
       <details>
         <summary>Source, view and measurement evidence</summary>
         <pre

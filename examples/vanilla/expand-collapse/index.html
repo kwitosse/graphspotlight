@@ -7,15 +7,27 @@
   </head>
   <body>
     <main>
-      <header class="toolbar">
-        <h1>Expand Collapse</h1>
-        <div class="actions" aria-label="Group controls">
-          <button type="button" data-group="backend">Backend</button>
-          <button type="button" data-group="frontend">Frontend</button>
-        </div>
-        <span id="status">Ready</span>
-      </header>
-      <div id="graph" aria-label="Expandable graph example"></div>
+      <h1>Expand and collapse service groups</h1>
+      <div id="graph" aria-label="Expandable service graph"></div>
+      <div class="actions" role="group" aria-label="Group controls">
+        <button
+          type="button"
+          data-group="backend"
+          aria-label="Backend"
+          aria-controls="graph"
+        >
+          Backend
+        </button>
+        <button
+          type="button"
+          data-group="frontend"
+          aria-label="Frontend"
+          aria-controls="graph"
+        >
+          Frontend
+        </button>
+      </div>
+      <output id="status" aria-live="polite"></output>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

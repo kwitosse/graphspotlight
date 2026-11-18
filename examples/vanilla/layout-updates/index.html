@@ -9,6 +9,14 @@
   <body>
     <main>
       <h1>Load neighbors without moving held nodes</h1>
+      <div class="workspace">
+        <div class="layout-scene">
+          <div id="graph" tabindex="0" aria-label="Layout update graph"></div>
+          <div id="controls"></div>
+          <p id="status" role="status" aria-live="polite"></p>
+        </div>
+        <div id="companion"></div>
+      </div>
       <p>
         This example fetches two local JSON fixture pages as a
         <strong>simulated paginated API</strong>. No external backend is
@@ -21,12 +29,6 @@
         Cache only. Automatic placement never fits the camera; Focus new is a
         separate action.
       </p>
-      <div id="controls"></div>
-      <p id="status" role="status" aria-live="polite"></p>
-      <div class="workspace">
-        <div id="graph" tabindex="0" aria-label="Layout update graph"></div>
-        <div id="companion"></div>
-      </div>
       <details>
         <summary>Placement evidence</summary>
         <pre id="evidence"></pre>

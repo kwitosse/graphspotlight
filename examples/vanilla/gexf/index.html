@@ -14,6 +14,7 @@
         declared scalar values roundtrip. Labels and circular positions belong
         to this display; they are not added to the exchange file.
       </p>
+      <div id="graph" aria-label="Imported service multigraph"></div>
       <label for="xml">GEXF source</label
       ><textarea id="xml" rows="10" spellcheck="false"></textarea>
       <nav aria-label="Exchange controls">
@@ -26,7 +27,6 @@
         ><a id="download" download="services.gexf" hidden>Download GEXF</a>
       </nav>
       <output id="status" aria-live="polite">Preparing service graph</output>
-      <div id="graph" aria-label="Imported service multigraph"></div>
       <details>
         <summary>Exchange evidence and diagnostics</summary>
         <pre id="evidence"></pre>

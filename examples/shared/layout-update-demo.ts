@@ -18,20 +18,21 @@ import { attachLocalInsertionDemo } from './local-insertion-demo.js'
 export interface LayoutDemoNode {
   readonly role: string
 }
+const heldNodeX = 180
 export function initialLayoutDemoGraph(): RawGraph<LayoutDemoNode> {
   return {
     nodes: [
       {
         id: 'gateway',
         label: 'Gateway (layout pin; user may drag)',
-        position: { x: -180, y: -70 },
+        position: { x: -heldNodeX, y: -70 },
         attributes: { team: 'edge', tier: 1 },
         data: { role: 'gateway' }
       },
       {
         id: 'database',
         label: 'Database (application-controlled)',
-        position: { x: 180, y: 70 },
+        position: { x: heldNodeX, y: 70 },
         attributes: { team: 'storage', critical: true },
         data: { role: 'database' }
       }
@@ -51,6 +52,7 @@ export const layoutDemoTheme = {
   label: { fontSize: 14, maxWidth: 130, maxLines: 2 },
   backgroundColor: '#f8fafc'
 }
+export const layoutDemoStartingZoom = 0.65
 // HTML shell borders are part of their measured body. Keep their widths stable;
 // interaction colors still distinguish hover/focus/selection without resizing.
 export const layoutDemoInteractionStyles = {
@@ -86,6 +88,19 @@ export function createLayoutUpdateDemo(
     jobs = 0,
     positionCommits = 0
   let loadMessage = 'Choose Gateway, then load its simulated neighbor page.'
+  let framedWidth = 0
+  let framedZoom = layoutDemoStartingZoom
+  function frameStartingScene() {
+    const { width, zoom, center } = engine.getViewport()
+    // Canvas labels are drawn in screen pixels. Reserve room around both
+    // held nodes while the visitor is still using the starting camera.
+    const room = width - layoutDemoTheme.label.maxWidth - 14
+    if (room <= 0 || width === framedWidth) return
+    framedWidth = width
+    if (center.x !== 0 || center.y !== 0 || zoom !== framedZoom) return
+    framedZoom = Math.min(layoutDemoStartingZoom, room / (2 * heldNodeX))
+    if (framedZoom !== zoom) engine.setViewport({ zoom: framedZoom })
+  }
   const cleanups: Array<() => void> = []
   const updates = createLayoutUpdateController(engine, {
     fixedNodeIds: ['gateway'],
@@ -406,6 +421,7 @@ export function createLayoutUpdateDemo(
     engine.onAny(render),
     engine.onAnyLifecycle((event) => {
       if (event.type === 'layout:started') jobs++
+      if (event.type === 'render:after') frameStartingScene()
       if (
         event.type === 'render:after' ||
         event.type === 'view:changed' ||
@@ -431,6 +447,7 @@ export function createLayoutUpdateDemo(
       controls.replaceChildren()
     }
   }
+  frameStartingScene()
   render()
   return session
 }

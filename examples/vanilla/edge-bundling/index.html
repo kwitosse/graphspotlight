@@ -19,11 +19,7 @@
           ><button id="inspect">Inspect largest corridor</button
           ><button id="clear">Clear focus</button
           ><button id="filter">Keep branch 0</button
-          ><button id="zoom">Zoom 2×</button><button id="small">80 nodes</button
-          ><button id="medium">1,000 nodes</button
-          ><button id="large">5,000 nodes</button
-          ><button id="budget">Allow 15,000 edges (costly opt-in)</button
-          ><button id="export">Export routed SVG</button>
+          ><button id="zoom">Zoom 2×</button>
         </div>
       </header>
       <div class="workspace">
@@ -48,6 +44,16 @@
           </p>
         </aside>
       </div>
+      <section
+        class="controls fixture-controls"
+        aria-label="Fixtures and export"
+      >
+        <button id="small">80 nodes</button
+        ><button id="medium">1,000 nodes</button
+        ><button id="large">5,000 nodes</button
+        ><button id="budget">Allow 15,000 edges (costly opt-in)</button
+        ><button id="export">Export routed SVG</button>
+      </section>
       <output id="status" aria-live="polite"></output>
     </main>
   </body>

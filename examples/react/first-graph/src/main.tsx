@@ -34,6 +34,18 @@ function App(): React.ReactElement {
   }
   return (
     <>
+      <Graph
+        graph={graph}
+        layout={layout}
+        fitToViewOnLayout={{ padding: 48 }}
+        ariaLabel="Service dependency graph"
+        className="graph-surface"
+        theme={theme}
+        onNodeClick={({ nodeId }) => setClicked(`Node: ${nodeId}`)}
+        onEdgeClick={({ edgeId }) => setClicked(`Connection: ${edgeId}`)}
+        onCanvasClick={() => setClicked('Canvas: selection cleared.')}
+        onError={(error) => setStatus(`Graph failed: ${String(error)}`)}
+      />
       <form id="data-form" onSubmit={load}>
         <label htmlFor="records">Your service records (JSON)</label>
         <textarea
@@ -49,18 +61,6 @@ function App(): React.ReactElement {
       <output id="clicked" aria-live="polite">
         {clicked}
       </output>
-      <Graph
-        graph={graph}
-        layout={layout}
-        fitToViewOnLayout={{ padding: 48 }}
-        ariaLabel="Service dependency graph"
-        className="graph-surface"
-        theme={theme}
-        onNodeClick={({ nodeId }) => setClicked(`Node: ${nodeId}`)}
-        onEdgeClick={({ edgeId }) => setClicked(`Connection: ${edgeId}`)}
-        onCanvasClick={() => setClicked('Canvas: selection cleared.')}
-        onError={(error) => setStatus(`Graph failed: ${String(error)}`)}
-      />
     </>
   )
 }

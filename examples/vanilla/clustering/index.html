@@ -9,11 +9,14 @@
     <main>
       <header class="toolbar">
         <h1>Clustering</h1>
-        <span id="status"
-          >Synthetic cluster nodes preserve source membership</span
-        >
       </header>
       <div id="graph" aria-label="Clustered graph example"></div>
+      <div class="toolbar">
+        <button type="button" id="compare" aria-pressed="false">
+          Show all services
+        </button>
+        <output id="status" aria-live="polite">Preparing clusters…</output>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

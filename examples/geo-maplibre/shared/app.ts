@@ -6,7 +6,7 @@ import {
   type GraphEngine,
   type SavedViewHistory
 } from '@graphora/engine'
-import { CanvasGraphRenderer } from '@graphora/renderer'
+import { CanvasGraphRenderer, fitBounds } from '@graphora/renderer'
 import {
   createSelectionState,
   type FocusTarget,
@@ -42,7 +42,7 @@ import './style.css'
 export const theme = {
   node: { radius: 10, fill: '#126b86' },
   edge: { stroke: '#57798b', strokeWidth: 3 },
-  label: { fontSize: 13 }
+  label: { fontSize: 12, maxWidth: 74, maxLines: 2 }
 }
 const defaultCamera = {
   center: { longitude: 6, latitude: 51 },
@@ -53,10 +53,10 @@ export function createVisitorApp(
   root: HTMLElement,
   framework: 'Vanilla' | 'React'
 ) {
-  root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Find Berlin, inspect its original dependencies, then compare their locations with the same topology. Seven fictional services; map lines show relationships, not routes or real incidents.</p></header>
-  <div class="toolbar" aria-label="Presentation"><button id="mode">Show topology</button><button id="fit">Fit locations</button><button id="reset">Reset map</button><button id="record">Record view</button><button id="bookmark">Bookmark</button><button id="restore">Restore bookmark</button><button id="back">Back</button><button id="forward">Forward</button></div>
+  root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Seven fictional services on a local reference grid.</p></header>
+  <div class="toolbar" aria-label="Presentation"><button id="mode">Show topology</button><button id="fit">Fit locations</button><button id="reset">Reset map</button></div>
   <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><button id="focus">Focus location</button> <button id="close">Close details</button></section></section>
-  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><div id="attribution">Local synthetic reference grid · Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). No tiles or geocoding. Geographic lines are schematic.</div><p id="status" role="status">Preparing local map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
+  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><div class="toolbar" aria-label="Saved views"><button id="record">Record view</button><button id="bookmark">Bookmark</button><button id="restore">Restore bookmark</button><button id="back">Back</button><button id="forward">Forward</button></div><div id="attribution">Local synthetic reference grid · Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). No tiles or geocoding. Geographic lines are schematic.</div><p id="status" role="status">Preparing local map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
   <nav aria-label="Learn and reuse"><a href="../../docs/guides/geographic-infrastructure.html">Task & own-data guide</a><a href="../../docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html">Public adapter API</a><a href="../../vanilla/csv-import/index.html">Import your JSON / CSV / TSV</a><a href="../source.tar" download>Download complete example workspace</a></nav>
   <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Create every file below at its shown path, then install dependencies and run npm run build. The SDK version placeholders identify this repository artifact; use matching published versions or locally packed Graphora packages. Supply your own public/graph.json (Vanilla) or public/nodes.csv and public/edges.csv (React). Keep the complete emitted worker, CSS and license assets. Source files contain no business data or credentials.</p><label for="recipe-file">Complete consumer files</label><select id="recipe-file"></select><button id="copy-recipe">Copy selected file</button><button id="copy-bundle">Copy complete file bundle (JSON)</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
   const element = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -305,6 +305,15 @@ export function createVisitorApp(
       })
     }
   }
+  function fitTopology(engine: GraphEngine<ServiceData>) {
+    const viewport = engine.getViewport()
+    if (viewport.width <= 120 || viewport.height <= 60) return
+    engine.setViewport(
+      fitBounds(viewport, engine.store.getBounds(), {
+        padding: { left: 58, right: 58, top: 24, bottom: 35 }
+      })
+    )
+  }
   function rendererFactory() {
     pending = map
       ? createMapLibreAdapter<ServiceData>({
@@ -369,6 +378,22 @@ export function createVisitorApp(
     })
     const offGraph = engine.on('graph:changed', refreshRows)
     const offView = engine.onLifecycle('view:changed', refreshRows)
+    let topologyFrame = 0
+    let sceneWidth = surface.clientWidth
+    let sceneHeight = surface.clientHeight
+    const topologyResize = new ResizeObserver(() => {
+      const width = surface.clientWidth,
+        height = surface.clientHeight
+      if (width === sceneWidth && height === sceneHeight) return
+      sceneWidth = width
+      sceneHeight = height
+      cancelAnimationFrame(topologyFrame)
+      topologyFrame = requestAnimationFrame(() => {
+        if (mode?.getMode() !== 'geo') fitTopology(engine)
+      })
+    })
+    topologyResize.observe(surface)
+    if (mode?.getMode() !== 'geo') fitTopology(engine)
     current = {
       engine,
       geo,
@@ -376,6 +401,8 @@ export function createVisitorApp(
       mode,
       history,
       dispose() {
+        topologyResize.disconnect()
+        cancelAnimationFrame(topologyFrame)
         offGeo?.()
         offGraph()
         offView()
@@ -437,6 +464,13 @@ export function createVisitorApp(
     } catch {
       element('status').textContent =
         'Map is preparing its local style. Source and topology remain available.'
+    }
+    if (current.mode.getMode() === 'topology') {
+      // Geo owns renderer sizing until its first native frame. Switching
+      // earlier must still size the topology canvas from the Engine viewport.
+      const { width, height } = current.engine.getViewport()
+      current.engine.resize({ width, height })
+      fitTopology(current.engine)
     }
     updateControls()
     refreshRows()

@@ -109,7 +109,7 @@ async function main(
   const regionControls = container.ownerDocument.createElement('div')
   regionControls.setAttribute('role', 'group')
   regionControls.setAttribute('aria-label', 'Region selection controls')
-  container.before(regionControls)
+  container.after(regionControls)
   let regionPolicy: false | RegionSelectionPolicy = false
   const regionDemo = attachRegionDemo(container, regionControls, (next) => {
     regionPolicy = next
