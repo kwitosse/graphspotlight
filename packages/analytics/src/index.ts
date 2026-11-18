@@ -110,42 +110,48 @@ export function createGraphAnalysisIndex<
 export function createDegreeMetrics<NodeData = unknown, EdgeData = unknown>(
   graph: GraphSnapshot<NodeData, EdgeData>
 ): readonly DegreeMetrics[] {
-  const metrics = new Map<GraphId, { inDegree: number; outDegree: number }>()
-  const nodeByKey = new Map(
-    graph.nodes.map((node) => [node.key, node] as const)
-  )
-
-  for (const node of graph.nodes) {
-    metrics.set(node.id, { inDegree: 0, outDegree: 0 })
-  }
+  const metricsById = new Map<
+    GraphId,
+    { inDegree: number; outDegree: number }
+  >()
+  const metricsByKey = new Map<
+    string,
+    { inDegree: number; outDegree: number }
+  >()
+  const counters = graph.nodes.map((node) => {
+    let metrics = metricsById.get(node.id)
+    if (metrics === undefined) {
+      metrics = { inDegree: 0, outDegree: 0 }
+      metricsById.set(node.id, metrics)
+    }
+    metricsByKey.set(node.key, metrics)
+    return metrics
+  })
 
   for (const edge of graph.edges) {
-    const sourceNode = nodeByKey.get(edge.sourceKey)
-    const targetNode = nodeByKey.get(edge.targetKey)
-    const sourceMetrics = sourceNode ? metrics.get(sourceNode.id) : undefined
-    const targetMetrics = targetNode ? metrics.get(targetNode.id) : undefined
+    const source = metricsByKey.get(edge.sourceKey)
+    const target = metricsByKey.get(edge.targetKey)
 
-    if (!sourceMetrics || !targetMetrics) {
+    if (!source || !target) {
       continue
     }
 
-    sourceMetrics.outDegree += 1
-    targetMetrics.inDegree += 1
+    source.outDegree += 1
+    target.inDegree += 1
 
     if (!edge.directed) {
-      targetMetrics.outDegree += 1
-      sourceMetrics.inDegree += 1
+      target.outDegree += 1
+      source.inDegree += 1
     }
   }
 
-  return graph.nodes.map((node) => {
-    const nodeMetrics = metrics.get(node.id) ?? { inDegree: 0, outDegree: 0 }
-
+  return graph.nodes.map((node, index) => {
+    const { inDegree, outDegree } = counters[index]
     return {
       nodeId: node.id,
-      inDegree: nodeMetrics.inDegree,
-      outDegree: nodeMetrics.outDegree,
-      degree: nodeMetrics.inDegree + nodeMetrics.outDegree
+      inDegree,
+      outDegree,
+      degree: inDegree + outDegree
     }
   })
 }
@@ -154,16 +160,16 @@ export function createWeaklyConnectedComponents<
   NodeData = unknown,
   EdgeData = unknown
 >(graph: GraphSnapshot<NodeData, EdgeData>): readonly (readonly GraphId[])[] {
-  const index = createGraphAnalysisIndex(graph)
+  const adjacency = traversalAdjacency(graph, 'both')
   const visited = new Set<GraphId>()
   const components: GraphId[][] = []
 
-  for (const nodeId of index.nodeIds) {
+  for (const { id: nodeId } of graph.nodes) {
     if (visited.has(nodeId)) {
       continue
     }
 
-    const component = breadthFirstSearch(index, nodeId, 'both', visited)
+    const component = breadthFirstSearch(adjacency, nodeId, visited)
     components.push(component)
   }
 
@@ -175,17 +181,16 @@ export function breadthFirstTraversal<NodeData = unknown, EdgeData = unknown>(
   startNodeId: GraphId,
   options: TraversalOptions = {}
 ): readonly GraphId[] {
-  const index = createGraphAnalysisIndex(graph)
-  const startNode = index.nodes.find((node) => node.key === String(startNodeId))
+  const startKey = String(startNodeId)
+  const startNode = graph.nodes.find((node) => node.key === startKey)
 
   if (!startNode) {
     return []
   }
 
   return breadthFirstSearch(
-    index,
+    traversalAdjacency(graph, options.direction ?? 'out'),
     startNode.id,
-    options.direction ?? 'out',
     new Set()
   )
 }
@@ -196,13 +201,10 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
   targetNodeId: GraphId,
   options: TraversalOptions = {}
 ): readonly GraphId[] | null {
-  const index = createGraphAnalysisIndex(graph)
-  const sourceNode = index.nodes.find(
-    (node) => node.key === String(sourceNodeId)
-  )
-  const targetNode = index.nodes.find(
-    (node) => node.key === String(targetNodeId)
-  )
+  const sourceKey = String(sourceNodeId)
+  const targetKey = String(targetNodeId)
+  const sourceNode = graph.nodes.find((node) => node.key === sourceKey)
+  const targetNode = graph.nodes.find((node) => node.key === targetKey)
 
   if (!sourceNode || !targetNode) {
     return null
@@ -212,7 +214,7 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
     return [sourceNode.id]
   }
 
-  const direction = options.direction ?? 'out'
+  const adjacency = traversalAdjacency(graph, options.direction ?? 'out')
   const queue: GraphId[] = [sourceNode.id]
   const visited = new Set<GraphId>([sourceNode.id])
   const previous = new Map<GraphId, GraphId>()
@@ -220,11 +222,7 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     const currentId = queue[cursor]
 
-    for (const neighborId of neighborsForDirection(
-      index,
-      currentId,
-      direction
-    )) {
+    for (const neighborId of adjacency.get(currentId) ?? []) {
       if (visited.has(neighborId)) {
         continue
       }
@@ -244,24 +242,17 @@ export function shortestPath<NodeData = unknown, EdgeData = unknown>(
 }
 
 function breadthFirstSearch(
-  index: GraphAnalysisIndex,
+  adjacency: ReadonlyMap<GraphId, readonly GraphId[]>,
   startNodeId: GraphId,
-  direction: TraversalDirection,
   visited: Set<GraphId>
 ): GraphId[] {
-  const order: GraphId[] = []
   const queue: GraphId[] = [startNodeId]
   visited.add(startNodeId)
 
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     const currentId = queue[cursor]
-    order.push(currentId)
 
-    for (const neighborId of neighborsForDirection(
-      index,
-      currentId,
-      direction
-    )) {
+    for (const neighborId of adjacency.get(currentId) ?? []) {
       if (visited.has(neighborId)) {
         continue
       }
@@ -271,21 +262,38 @@ function breadthFirstSearch(
     }
   }
 
-  return order
+  return queue
 }
 
-function neighborsForDirection(
-  index: GraphAnalysisIndex,
-  nodeId: GraphId,
+function traversalAdjacency(
+  graph: GraphSnapshot,
   direction: TraversalDirection
-): readonly GraphId[] {
-  if (direction === 'out') {
-    return index.outgoing.get(nodeId) ?? []
+): ReadonlyMap<GraphId, readonly GraphId[]> {
+  const ids = new Map<string, GraphId>()
+  for (const node of graph.nodes) ids.set(node.key, node.id)
+
+  const adjacency = new Map<GraphId, GraphId[]>()
+  const append = (from: GraphId, to: GraphId): void => {
+    const neighbors = adjacency.get(from)
+    if (neighbors === undefined) adjacency.set(from, [to])
+    else neighbors.push(to)
   }
-  if (direction === 'in') {
-    return index.incoming.get(nodeId) ?? []
+
+  const reverse = direction === 'in'
+  const incident = direction !== 'in' && direction !== 'out'
+  for (const edge of graph.edges) {
+    const source = ids.get(edge.sourceKey)
+    const target = ids.get(edge.targetKey)
+    if (source === undefined || target === undefined) continue
+
+    const from = reverse ? target : source
+    const to = reverse ? source : target
+    append(from, to)
+    if (incident ? edge.sourceKey !== edge.targetKey : !edge.directed) {
+      append(to, from)
+    }
   }
-  return index.incident.get(nodeId) ?? []
+  return adjacency
 }
 
 function buildPath(

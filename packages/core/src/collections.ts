@@ -70,23 +70,52 @@ export interface GraphEdgeCollection<
   ): GraphBatchMutationResult
 }
 
-type KeyedItem = { readonly id: GraphId; readonly key: InternalGraphId }
+type KeyedItem = {
+  readonly id: GraphId
+  readonly key: InternalGraphId
+  readonly index: number
+}
+
+function resolveMembers<Item extends KeyedItem>(
+  records: readonly Item[],
+  keys: ReadonlySet<InternalGraphId>,
+  lookup: (id: GraphId) => Item | undefined
+): Item[] {
+  // Small collections can look up their members and restore store order
+  // without scanning every record. Large collections already benefit from
+  // the store's ordered arrays.
+  if (keys.size > records.length / 8) {
+    return records.filter((item) => keys.has(item.key))
+  }
+
+  const members: Item[] = []
+  for (const key of keys) {
+    const item = lookup(key)
+    if (item !== undefined) members.push(item)
+  }
+  return members.sort((a, b) => a.index - b.index)
+}
 
 class Collection<Item extends KeyedItem> implements CollectionReads<Item> {
   readonly #members: ReadonlySet<InternalGraphId>
   readonly #read: () => readonly Item[]
 
-  constructor(read: () => readonly Item[], keys: readonly InternalGraphId[]) {
+  readonly #lookup: (id: GraphId) => Item | undefined
+
+  constructor(
+    read: () => readonly Item[],
+    lookup: (id: GraphId) => Item | undefined,
+    keys: readonly InternalGraphId[]
+  ) {
     this.#read = read
+    this.#lookup = lookup
     this.#members = new Set(keys)
   }
 
-  protected resolve(records: readonly Item[]): readonly Item[] {
-    return Object.freeze(records.filter((item) => this.#members.has(item.key)))
-  }
-
   toArray(): readonly Item[] {
-    return this.resolve(this.#read())
+    return Object.freeze(
+      resolveMembers(this.#read(), this.#members, this.#lookup)
+    )
   }
   get size(): number {
     return this.toArray().length
@@ -101,9 +130,7 @@ class Collection<Item extends KeyedItem> implements CollectionReads<Item> {
   has(id: GraphId): boolean {
     if (!isValidGraphId(id)) return false
     const key = normalizeGraphId(id)
-    return (
-      this.#members.has(key) && this.#read().some((item) => item.key === key)
-    )
+    return this.#members.has(key) && this.#lookup(key) !== undefined
   }
   map<T>(mapper: (item: Item, index: number) => T): readonly T[] {
     return Object.freeze(
@@ -124,7 +151,11 @@ class NodeCollection<NodeData, EdgeData>
     store: GraphStore<NodeData, EdgeData>,
     keys: readonly InternalGraphId[]
   ) {
-    super(() => store.getNodes(), keys)
+    super(
+      () => store.getNodes(),
+      (id) => store.getNode(id),
+      keys
+    )
     this.#store = store
     Object.freeze(this)
   }
@@ -140,23 +171,37 @@ class NodeCollection<NodeData, EdgeData>
     direction: NeighborDirection = 'both'
   ): GraphNodeCollection<NodeData, EdgeData> {
     validateDirection(direction)
-    const snapshot = this.#store.snapshot()
-    const seeds = new Set(this.resolve(snapshot.nodes).map((node) => node.key))
+    const members = this.toArray()
     const neighbors = new Set<InternalGraphId>()
-    for (const edge of snapshot.edges) {
-      if (edge.sourceKey === edge.targetKey) continue
-      if (direction !== 'in' && seeds.has(edge.sourceKey))
-        neighbors.add(edge.targetKey)
-      if (direction !== 'out' && seeds.has(edge.targetKey))
-        neighbors.add(edge.sourceKey)
+    if (members.length <= 8) {
+      for (const node of members) {
+        for (const neighbor of this.#store.getNeighbors(node.id, direction)) {
+          neighbors.add(neighbor.key)
+        }
+      }
+    } else {
+      const snapshot = this.#store.snapshot()
+      const seeds =
+        members.length === snapshot.nodes.length
+          ? undefined
+          : new Set(members.map((node) => node.key))
+      for (const edge of snapshot.edges) {
+        if (edge.sourceKey === edge.targetKey) continue
+        if (
+          direction !== 'in' &&
+          (seeds === undefined || seeds.has(edge.sourceKey))
+        )
+          neighbors.add(edge.targetKey)
+        if (
+          direction !== 'out' &&
+          (seeds === undefined || seeds.has(edge.targetKey))
+        )
+          neighbors.add(edge.sourceKey)
+      }
     }
-    return new NodeCollection(
-      this.#store,
-      snapshot.nodes
-        .filter((node) => neighbors.has(node.key))
-        .map((node) => node.key)
-    )
+    return new NodeCollection(this.#store, [...neighbors])
   }
+
   incidentEdges(): GraphEdgeCollection<NodeData, EdgeData> {
     return this.connectedEdges('both')
   }
@@ -169,8 +214,23 @@ class NodeCollection<NodeData, EdgeData>
   private connectedEdges(
     direction: NeighborDirection
   ): GraphEdgeCollection<NodeData, EdgeData> {
+    const members = this.toArray()
+    if (members.length <= 8) {
+      const keys = new Set<InternalGraphId>()
+      for (const node of members) {
+        const edges =
+          direction === 'out'
+            ? this.#store.getOutgoingEdges(node.id)
+            : direction === 'in'
+              ? this.#store.getIncomingEdges(node.id)
+              : this.#store.getIncidentEdges(node.id)
+        for (const edge of edges) keys.add(edge.key)
+      }
+      return new EdgeCollection(this.#store, [...keys])
+    }
+
     const snapshot = this.#store.snapshot()
-    const seeds = new Set(this.resolve(snapshot.nodes).map((node) => node.key))
+    const seeds = new Set(members.map((node) => node.key))
     return new EdgeCollection(
       this.#store,
       snapshot.edges
@@ -215,7 +275,11 @@ class EdgeCollection<NodeData, EdgeData>
     store: GraphStore<NodeData, EdgeData>,
     keys: readonly InternalGraphId[]
   ) {
-    super(() => store.getEdges(), keys)
+    super(
+      () => store.getEdges(),
+      (id) => store.getEdge(id),
+      keys
+    )
     this.#store = store
     Object.freeze(this)
   }
@@ -291,29 +355,38 @@ function validateDirection(direction: NeighborDirection): void {
   }
 }
 
-function requestedKeys(
-  items: readonly KeyedItem[],
+function requestedKeys<Item extends KeyedItem>(
+  items: readonly Item[],
+  lookup: (id: GraphId) => Item | undefined,
   ids?: readonly GraphId[]
 ): readonly InternalGraphId[] {
-  const requested =
+  const members =
     ids === undefined
-      ? undefined
-      : new Set(ids.filter(isValidGraphId).map(normalizeGraphId))
-  return items
-    .filter((item) => requested === undefined || requested.has(item.key))
-    .map((item) => item.key)
+      ? items
+      : resolveMembers(
+          items,
+          new Set(ids.filter(isValidGraphId).map(normalizeGraphId)),
+          lookup
+        )
+  return members.map((item) => item.key)
 }
 
 export function createNodeCollection<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
   ids?: readonly GraphId[]
 ): GraphNodeCollection<NodeData, EdgeData> {
-  return new NodeCollection(store, requestedKeys(store.getNodes(), ids))
+  return new NodeCollection(
+    store,
+    requestedKeys(store.getNodes(), (id) => store.getNode(id), ids)
+  )
 }
 
 export function createEdgeCollection<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
   ids?: readonly GraphId[]
 ): GraphEdgeCollection<NodeData, EdgeData> {
-  return new EdgeCollection(store, requestedKeys(store.getEdges(), ids))
+  return new EdgeCollection(
+    store,
+    requestedKeys(store.getEdges(), (id) => store.getEdge(id), ids)
+  )
 }

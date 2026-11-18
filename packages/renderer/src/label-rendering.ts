@@ -1,4 +1,9 @@
-import type { RenderLabel, RenderSnapshot } from './contract.js'
+import type {
+  RenderEdge,
+  RenderLabel,
+  RenderNode,
+  RenderSnapshot
+} from './contract.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
   resolveEdgeGeometries,
@@ -33,6 +38,11 @@ export interface RenderLabelLayouts {
   readonly placementReport: LabelPlacementReport | null
 }
 
+const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
+  labels: Object.freeze([]),
+  placementReport: null
+})
+
 /** One measured label pipeline for Canvas, collision policy and vector export. */
 export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
@@ -43,8 +53,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   ),
   context: LabelPlacementContext = {}
 ): RenderLabelLayouts {
-  const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
-  const edges = new Map(snapshot.edges.map((edge) => [edge.key, edge]))
+  if (options.mode !== 'placement' && snapshot.labels.length === 0)
+    return EMPTY_LABEL_LAYOUTS
+  const nodes = new Map<string, RenderNode<NodeData>>()
+  const edges = new Map<string, RenderEdge<EdgeData>>()
+  for (const node of snapshot.nodes) nodes.set(node.key, node)
+  for (const edge of snapshot.edges) edges.set(edge.key, edge)
   const layouts = new Map<RenderLabel, LabelTextLayout>()
   const layout = (label: RenderLabel) => {
     let result = layouts.get(label)
@@ -171,12 +185,17 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         textLayout: block
       })
     })
-  if (options.mode === 'automatic')
-    candidates.sort(
-      (a, b) =>
-        labelPriority(b, snapshot.interaction) -
-        labelPriority(a, snapshot.interaction)
-    )
+  if (options.mode !== 'automatic')
+    return Object.freeze({
+      labels: Object.freeze(candidates),
+      placementReport: null
+    })
+
+  candidates.sort(
+    (a, b) =>
+      labelPriority(b, snapshot.interaction) -
+      labelPriority(a, snapshot.interaction)
+  )
   const occupied: Array<{
     left: number
     right: number
@@ -192,7 +211,6 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       bottom: label.screenPoint.y + label.textLayout.height / 2 + padding
     }
     if (
-      options.mode === 'automatic' &&
       labelPriority(label, snapshot.interaction) === 0 &&
       occupied.some(
         (other) =>

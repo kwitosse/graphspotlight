@@ -28,26 +28,42 @@ export function clearSegment(
   budget: RoutingBudget,
   skip: readonly string[] = []
 ): boolean {
-  if (a.x !== b.x && a.y !== b.y) return false
-  for (const box of boxes) {
-    if (budget.checks >= budget.maxChecks) throw new RoutingWorkLimit()
-    budget.checks++
-    if (skip.includes(box.key)) continue
-    if (a.x === b.x) {
+  const vertical = a.x === b.x
+  if (!vertical && a.y !== b.y) return false
+
+  const hasExclusions = skip.length > 0
+  if (vertical) {
+    const x = a.x
+    const top = Math.min(a.y, b.y)
+    const bottom = Math.max(a.y, b.y)
+    for (const box of boxes) {
+      if (budget.checks >= budget.maxChecks) throw new RoutingWorkLimit()
+      budget.checks++
       if (
-        a.x > box.left &&
-        a.x < box.right &&
-        Math.max(a.y, b.y) > box.top &&
-        Math.min(a.y, b.y) < box.bottom
+        x > box.left &&
+        x < box.right &&
+        bottom > box.top &&
+        top < box.bottom &&
+        (!hasExclusions || !skip.includes(box.key))
       )
         return false
-    } else if (
-      a.y > box.top &&
-      a.y < box.bottom &&
-      Math.max(a.x, b.x) > box.left &&
-      Math.min(a.x, b.x) < box.right
-    )
-      return false
+    }
+  } else {
+    const y = a.y
+    const left = Math.min(a.x, b.x)
+    const right = Math.max(a.x, b.x)
+    for (const box of boxes) {
+      if (budget.checks >= budget.maxChecks) throw new RoutingWorkLimit()
+      budget.checks++
+      if (
+        y > box.top &&
+        y < box.bottom &&
+        right > box.left &&
+        left < box.right &&
+        (!hasExclusions || !skip.includes(box.key))
+      )
+        return false
+    }
   }
   return true
 }
