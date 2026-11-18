@@ -1,0 +1,184 @@
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { URL } from 'node:url'
+
+export const SITE_ORIGIN = 'https://graphora.194.164.194.141.sslip.io'
+const imagePath = '/social/dependency-explorer.png'
+const faviconPath = '/favicon.svg'
+const rootDocs = new Set([
+  'index.html',
+  'project-status.html',
+  'troubleshooting.html',
+  'contributing.html',
+  'releases.html'
+])
+
+export function isPublicHtml(file) {
+  if (
+    file
+      .split('/')
+      .some(
+        (part) =>
+          part.startsWith('.') ||
+          ['evidence', 'source', 'raw', 'private'].includes(part)
+      )
+  )
+    return false
+  return (
+    file === 'index.html' ||
+    file === 'gallery/index.html' ||
+    /^docs\/[a-zA-Z0-9_./-]+\.html$/.test(file) ||
+    /^(?:vanilla|react|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
+      file
+    )
+  )
+}
+
+export function isSitemapRoute(file) {
+  if (!isPublicHtml(file)) return false
+  if (file === 'gallery/index.html') return true
+  if (!file.startsWith('docs/')) return false
+  const relative = file.slice(5)
+  return (
+    rootDocs.has(relative) ||
+    /^(?:getting-started|guides|concepts|examples)\/[a-zA-Z0-9_/-]+\.html$/.test(
+      relative
+    ) ||
+    relative === 'api/README.html' ||
+    relative === 'api/reference/index.html'
+  )
+}
+
+export function canonicalFor(file) {
+  const route =
+    file === 'index.html' ? 'gallery/' : file.replace(/index\.html$/, '')
+  return new URL(route, `${SITE_ORIGIN}/`).href
+}
+
+function escape(value) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+}
+
+function attribute(tag, name) {
+  const match = tag.match(
+    new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i')
+  )
+  return match?.[1] ?? match?.[2]
+}
+
+function decode(value) {
+  return value.replace(
+    /&(?:amp|quot|lt|gt|#39);/g,
+    (entity) =>
+      ({ '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#39;': "'" })[
+        entity
+      ]
+  )
+}
+
+export function withMetadata(html, file) {
+  if (!isPublicHtml(file) || !/<head\b[^>]*>/i.test(html)) return html
+  html = html.replace(
+    /<!-- Graphora metadata -->[\s\S]*?<!-- End Graphora metadata -->\n?/g,
+    ''
+  )
+  const title = decode(
+    html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() || 'Graphora'
+  )
+  const metas = html.match(/<meta\b[^>]*>/gi) ?? []
+  const descriptionTag = metas.find(
+    (tag) => attribute(tag, 'name')?.toLowerCase() === 'description'
+  )
+  const description = decode(
+    descriptionTag ? (attribute(descriptionTag, 'content') ?? title) : title
+  )
+  const canonical = canonicalFor(file)
+  const tags = [
+    `<link rel="canonical" href="${escape(canonical)}">`,
+    `<link rel="icon" type="image/svg+xml" href="${faviconPath}">`,
+    ...(!descriptionTag
+      ? [`<meta name="description" content="${escape(description)}">`]
+      : []),
+    ...Object.entries({
+      'og:type': 'website',
+      'og:title': title,
+      'og:description': description,
+      'og:url': canonical,
+      'og:image': `${SITE_ORIGIN}${imagePath}`,
+      'og:image:alt': 'Graphora dependency-explorer example',
+      'og:image:width': '1440',
+      'og:image:height': '1000'
+    }).map(
+      ([property, content]) =>
+        `<meta property="${property}" content="${escape(content)}">`
+    ),
+    ...Object.entries({
+      'twitter:card': 'summary_large_image',
+      'twitter:title': title,
+      'twitter:description': description,
+      'twitter:image': `${SITE_ORIGIN}${imagePath}`,
+      'twitter:image:alt': 'Graphora dependency-explorer example'
+    }).map(
+      ([name, content]) => `<meta name="${name}" content="${escape(content)}">`
+    )
+  ]
+  return html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, (head) => {
+    const clean = head.replace(/<(?:meta|link)\b[^>]*>/gi, (tag) => {
+      const key = attribute(tag, 'property') ?? attribute(tag, 'name') ?? ''
+      const rel = attribute(tag, 'rel')?.toLowerCase().split(/\s+/) ?? []
+      return /^(?:og:|twitter:)/i.test(key) ||
+        rel.includes('canonical') ||
+        rel.includes('icon')
+        ? ''
+        : tag
+    })
+    return clean.replace(
+      /<\/head>/i,
+      `<!-- Graphora metadata -->${tags.join('\n')}\n<!-- End Graphora metadata -->\n</head>`
+    )
+  })
+}
+
+async function htmlFiles(directory, prefix = '') {
+  const files = []
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const relative = prefix + entry.name
+    if (entry.isDirectory())
+      files.push(
+        ...(await htmlFiles(path.join(directory, entry.name), `${relative}/`))
+      )
+    else if (entry.isFile() && entry.name.endsWith('.html'))
+      files.push(relative)
+  }
+  return files.sort()
+}
+
+export async function applySiteMetadata(output, libraryRoot) {
+  const files = await htmlFiles(output)
+  await mkdir(path.join(output, 'social'), { recursive: true })
+  await cp(
+    path.join(libraryRoot, 'docs/public/dependency-explorer.png'),
+    path.join(output, imagePath)
+  )
+  await cp(
+    path.join(libraryRoot, 'scripts/site-favicon.svg'),
+    path.join(output, faviconPath)
+  )
+  for (const file of files.filter(isPublicHtml)) {
+    const filename = path.join(output, file)
+    await writeFile(
+      filename,
+      withMetadata(await readFile(filename, 'utf8'), file)
+    )
+  }
+  const urls = files.filter(isSitemapRoute).map(canonicalFor)
+  await writeFile(
+    path.join(output, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((url) => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}\n</urlset>\n`
+  )
+  return urls
+}
