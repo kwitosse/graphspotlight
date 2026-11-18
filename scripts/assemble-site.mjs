@@ -67,6 +67,18 @@ for (const example of manifest.examples) {
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
 }
+// The real showcase's public provenance includes the actual facts and transformation.
+for (const sourcePath of [
+  'examples/react/explorer/src/data.ts',
+  'examples/react/explorer/src/workspace-data.ts',
+  'examples/react/explorer/src/workspace-dependencies.json',
+  'scripts/workspace-dependency-dataset.mjs',
+  'scripts/capture-workspace-showcase.mjs'
+]) {
+  const destination = path.join(output, 'source', sourcePath)
+  await mkdir(path.dirname(destination), { recursive: true })
+  await cp(path.join(root, sourcePath), destination)
+}
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeFile(
   path.join(output, 'index.html'),
