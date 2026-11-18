@@ -315,6 +315,14 @@ export function createVisitorApp(
   }
   function install(engine: GraphEngine<ServiceData>, surface: HTMLElement) {
     current?.dispose()
+    engine.setStyleRules({
+      edges: [
+        {
+          id: 'source-relationship-labels',
+          appearance: { label: { visible: false } }
+        }
+      ]
+    })
     const geo = pending,
       attachment = map && geo ? geo.attach(engine, map) : null
     const input =

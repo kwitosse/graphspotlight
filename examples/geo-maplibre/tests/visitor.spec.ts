@@ -130,6 +130,7 @@ for (const framework of ['vanilla', 'react']) {
     await page.locator('#catalog').click()
     await page.locator('#search').fill('')
     await page.locator('summary').first().click()
+    await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: `test-results/${framework}-desktop.png` })
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 850 })
