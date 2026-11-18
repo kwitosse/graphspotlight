@@ -146,7 +146,38 @@ describe('bounded saved graph queries', () => {
       }
     })
     expect(() => validateGraphQuery(getter)).toThrow('Invalid v1')
-    expect(() => parseGraphQuery(' '.repeat(32769))).toThrow(TypeError)
+    expect(() => parseGraphQuery(' '.repeat(196609))).toThrow(TypeError)
+  })
+  it('roundtrips the full 64-condition AST with maximally escaped field/value strings', () => {
+    const leaf = {
+      kind: 'attribute',
+      field: '\0'.repeat(128),
+      op: 'eq',
+      value: '\0'.repeat(256)
+    }
+    // 1 root + 3 groups + 48 grouped leaves + 12 direct leaves = 64.
+    const where = {
+      kind: 'and',
+      conditions: [
+        ...Array.from({ length: 3 }, () => ({
+          kind: 'or',
+          conditions: Array.from({ length: 16 }, () => leaf)
+        })),
+        ...Array.from({ length: 12 }, () => leaf)
+      ]
+    }
+    const maximal = validateGraphQuery({ ...recipe, where })
+    const text = stringifyGraphQuery(maximal)
+    expect(text.length).toBeGreaterThan(65536)
+    expect(text.length).toBeLessThanOrEqual(196608)
+    expect(parseGraphQuery(text)).toEqual(maximal)
+    expect(() =>
+      validateGraphQuery({
+        ...recipe,
+        where: { ...where, conditions: [...where.conditions, leaf] }
+      })
+    ).toThrow(TypeError)
+    expect(() => parseGraphQuery(' '.repeat(196609))).toThrow(TypeError)
   })
   it('never publishes partial results on input, work, or result caps', () => {
     const source = fixture()

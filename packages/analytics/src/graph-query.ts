@@ -222,7 +222,7 @@ export function validateGraphQuery(input: unknown): GraphQueryRecipe {
   return Object.freeze({ version: 1, scope: value.scope, where, hops })
 }
 export function parseGraphQuery(json: string): GraphQueryRecipe {
-  if (typeof json !== 'string' || json.length > 32768) return invalid()
+  if (typeof json !== 'string' || json.length > 196608) return invalid()
   return validateGraphQuery(JSON.parse(json))
 }
 export function stringifyGraphQuery(recipe: GraphQueryRecipe): string {

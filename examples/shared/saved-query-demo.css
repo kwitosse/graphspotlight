@@ -1,0 +1,52 @@
+body {
+  margin: 0;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: #142338;
+  background: #f6f8fc;
+}
+main,
+#app {
+  max-width: 1100px;
+  margin: auto;
+  padding: 1rem;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  margin: 0.3rem;
+  padding: 0.35rem;
+}
+button {
+  cursor: pointer;
+}
+label {
+  display: inline-block;
+}
+fieldset {
+  margin: 0.8rem 0;
+  border: 1px solid #9cadc4;
+}
+textarea {
+  display: block;
+  width: min(90vw, 48rem);
+}
+pre,
+li {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+[data-graph] {
+  border: 1px solid #9cadc4;
+  background: white;
+}
+[data-status] {
+  font-weight: 600;
+}
