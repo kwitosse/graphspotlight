@@ -207,6 +207,7 @@ export function attachGeoSavedMode<N, E>(
     token: object
     release: () => void
     targetCamera: GeoSavedCamera | null
+    nativeTrace: string | null
     geometry: number
     artifacts: number
     camera: number
@@ -228,8 +229,14 @@ export function attachGeoSavedMode<N, E>(
     else if (weakId(e.getLayoutGeometry()) !== c.geometry) changed = 'geometry'
     else if (weakId(e.getLayoutArtifacts()) !== c.artifacts)
       changed = 'artifacts'
-    if (changed)
-      throw new GeoAdapterError('stale', `saved-mode-${changed}-superseded`)
+    if (changed) {
+      const error = new GeoAdapterError(
+        'stale',
+        `saved-mode-${changed}-superseded`
+      )
+      if (c.nativeTrace) error.cause = new Error(c.nativeTrace)
+      throw error
+    }
   }
   const begin = (): Command => {
     const { owner: e, parent: p } = requireOwner()
@@ -243,6 +250,7 @@ export function attachGeoSavedMode<N, E>(
       token: Object.freeze({}),
       release: () => {},
       targetCamera: null,
+      nativeTrace: null,
       camera: weakId(e.getViewport()),
       geometry: weakId(e.getLayoutGeometry()),
       artifacts: weakId(e.getLayoutArtifacts()),
@@ -572,19 +580,64 @@ export function attachGeoSavedMode<N, E>(
             own.value !== c.token ||
             !c.targetCamera
           ) {
+            c.nativeTrace = JSON.stringify({
+              marker: !own
+                ? 'missing'
+                : !('value' in own) || own.value !== c.token
+                  ? 'foreign'
+                  : 'own',
+              phase: c.targetCamera ? 'jump' : 'before-jump',
+              previousMap: c.native.map,
+              nextMap: parent!.stamp().map
+            })
             intent++
             return
           }
           const next = parent!.stamp(),
             previous = c.native
+          const actual = readCamera()
           if (
             next.activation !== previous.activation ||
             next.binding !== previous.binding ||
             next.style !== previous.style ||
             next.context !== previous.context ||
             next.map !== previous.map + 1 ||
-            !sameCamera(readCamera(), c.targetCamera)
+            !sameCamera(actual, c.targetCamera)
           ) {
+            const axes = {
+              longitude: [
+                actual.center.longitude,
+                c.targetCamera.center.longitude
+              ],
+              latitude: [
+                actual.center.latitude,
+                c.targetCamera.center.latitude
+              ],
+              zoom: [actual.zoom, c.targetCamera.zoom],
+              top: [actual.padding.top, c.targetCamera.padding.top],
+              right: [actual.padding.right, c.targetCamera.padding.right],
+              bottom: [actual.padding.bottom, c.targetCamera.padding.bottom],
+              left: [actual.padding.left, c.targetCamera.padding.left]
+            }
+            c.nativeTrace = JSON.stringify({
+              marker: 'own',
+              previousMap: previous.map,
+              nextMap: next.map,
+              axes: Object.fromEntries(
+                Object.entries(axes).map(([name, [observed, expected]]) => [
+                  name,
+                  {
+                    observed,
+                    expected,
+                    delta: observed - expected,
+                    tolerance:
+                      Number.EPSILON *
+                      64 *
+                      Math.max(1, Math.abs(observed), Math.abs(expected))
+                  }
+                ])
+              )
+            })
             intent++
             return
           }
