@@ -266,6 +266,9 @@ export type {
   SavedViewFilterCodec,
   SavedViewEdgeAggregation,
   SavedViewEdgeAggregationCodec,
+  SavedViewPresentation,
+  SavedViewPresentationCodec,
+  SavedViewPresentationTransaction,
   SavedViewOptions,
   SavedViewRestorePhase,
   SavedViewRestoreResult,
@@ -596,6 +599,7 @@ export class GraphEngine<
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
   private syntheticInteractionMembership = new Map<string, string>()
   private animation: GraphAnimationHandle | null = null
+  private positionWorkCancellation = 0
   private animationPositions: ReadonlyMap<string, Point> | null = null
   private simulation: SimulationController | null = null
   private simulationPreview = false
@@ -644,6 +648,7 @@ export class GraphEngine<
   private renderSuppressionDepth = 0
   private rendering = false
   private layoutRunSequence = 0
+  private layoutRequestIntent = 0
   private layoutArtifacts: GraphLayoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   private layoutGeometry: LayoutGeometrySnapshot | null = null
   private layoutGeometryGeneration = 0
@@ -1485,6 +1490,8 @@ export class GraphEngine<
     this.viewport = this.constrainCamera(
       updateViewport(this.viewport, viewport)
     )
+    // Return this publication, not a successor installed by external callbacks.
+    const publishedViewport = this.viewport
     if (!sameRegionViewport(previousViewport, this.viewport))
       this.invalidateRegion('camera-changed')
 
@@ -1497,7 +1504,7 @@ export class GraphEngine<
 
     this.scheduleRenderIfMounted('viewport')
 
-    return this.viewport
+    return publishedViewport
   }
 
   getViewportConstraints(): Readonly<ViewportConstraints> | undefined {
@@ -2397,6 +2404,42 @@ export class GraphEngine<
     return this.positionOwnerSequence
   }
 
+  /** Cancel only this Engine's current jobs; canonical publications remain. */
+  cancelPositionWork(): number {
+    this.assertActive()
+    this.positionWorkCancellation++
+    const owner = ++this.positionOwnerSequence
+    const layoutIntent = this.layoutRequestIntent
+    const runs = [...this.activeLayoutRuns.values()]
+    const simulation = this.simulation
+    const animation = this.animation
+    const errors: unknown[] = []
+    const attempt = (cleanup: () => void) => {
+      try {
+        cleanup()
+      } catch (error) {
+        errors.push(error)
+      }
+    }
+    // Capture before callbacks: a reentrant successor never joins this cleanup.
+    for (const run of runs) {
+      if (!run.commitEntered)
+        attempt(() => this.cancelLayoutRun(run, 'cancelled'))
+    }
+    attempt(() => simulation?.cancel('superseded'))
+    attempt(() => animation?.cancel())
+    if (errors.length)
+      throw new AggregateError(errors, 'Position work cancellation failed.')
+    this.assertActive()
+    if (this.positionOwnerSequence !== owner)
+      throw new GraphLayoutOwnershipError(owner, this.positionOwnerSequence)
+    if (this.layoutRequestIntent !== layoutIntent)
+      throw new Error(
+        'Position work cancellation was superseded by a newer layout request.'
+      )
+    return owner
+  }
+
   startLayout(
     layout: GraphEngineLayout<NodeData, EdgeData>,
     options: GraphEngineScopedLayoutOptions = {}
@@ -2516,10 +2559,14 @@ export class GraphEngine<
     options: GraphEngineScopedLayoutOptions,
     request?: ScopedLayoutRequest
   ): Promise<GraphEngineLayoutRun | null> {
+    this.layoutRequestIntent++
+    const cancellation = this.positionWorkCancellation
     if (this.dispatchingLifecycle) {
       await Promise.resolve()
     }
     this.assertActive()
+    if (cancellation !== this.positionWorkCancellation)
+      throw new Error('Layout run was cancelled before execution.')
     if (request?.cancelled)
       throw new Error('Layout run was cancelled before execution.')
     if (request && request.runId !== this.layoutRunSequence)

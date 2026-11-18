@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
   createGraphEngine,
+  captureSavedView,
+  restoreSavedView,
+  createSavedViewHistory,
+  SavedViewRestoreError,
   type GraphEngineRenderScheduler
 } from '@graphora/engine'
 import type {
@@ -108,6 +112,10 @@ class HostMap implements MapLibreHost {
   ratio = 1
   center = { lng: 0, lat: 0 }
   zoom = 3
+  padding = { top: 0, right: 0, bottom: 0, left: 0 }
+  savedCalls = { stop: 0, jump: 0 }
+  stopHook: (() => void) | null = null
+  jumpHook: (() => void) | null = null
   pitch = 0
   bearing = 0
   roll = 0
@@ -186,7 +194,29 @@ class HostMap implements MapLibreHost {
     return this.ratio
   }
   getPadding() {
-    return { top: 0, right: 0, bottom: 0, left: 0 }
+    return this.padding
+  }
+  stop() {
+    this.savedCalls.stop++
+    this.stopHook?.()
+  }
+  jumpTo(
+    options: {
+      center: [number, number]
+      zoom: number
+      padding: { top: number; right: number; bottom: number; left: number }
+    },
+    eventData?: { graphoraGeoModeIntent: object }
+  ) {
+    this.savedCalls.jump++
+    this.center = { lng: options.center[0], lat: options.center[1] }
+    this.zoom = options.zoom
+    this.padding = { ...options.padding }
+    this.jumpHook?.()
+    this.emit('movestart', eventData)
+    this.emit('move', eventData)
+    this.emit('moveend', eventData)
+    this.emit('render')
   }
   triggerRepaint() {
     this.calls.repaint++
@@ -358,6 +388,17 @@ const graph = () => ({
     { id: 'am', source: 'a', target: 'missing' }
   ]
 })
+const savedModeOptions = () => ({
+  sourceScopeId: 'services',
+  providerId: 'company-map',
+  styleId: 'day',
+  bindingId: 'locations',
+  initialCamera: {
+    center: { longitude: 2, latitude: 3 },
+    zoom: 4,
+    padding: { top: 10, right: 20, bottom: 30, left: 40 }
+  }
+})
 function fixture(
   options: {
     mount?: boolean
@@ -412,6 +453,540 @@ function fixture(
     }
   }
 }
+describe('saved geographic mode over the existing view pipeline', () => {
+  it.each(['duplicate', 'foreign'] as const)(
+    'rejects reentrant %s movement even at the exact target camera',
+    (change) => {
+      const f = fixture(),
+        bridge = f.geo.attachSavedMode(savedModeOptions())
+      let entered = false
+      const listener = (event?: unknown) => {
+        if (
+          entered ||
+          !event ||
+          typeof event !== 'object' ||
+          !Object.hasOwn(event, 'graphoraGeoModeIntent')
+        )
+          return
+        entered = true
+        if (change === 'duplicate') f.map.emit('move', event)
+        else f.map.easeTo({ center: [2, 3], zoom: 4 })
+      }
+      f.map.on('move', listener)
+      expect(() => bridge.resetGeo()).toThrow(/superseded/)
+      expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+      f.map.off('move', listener)
+      f.close()
+    }
+  )
+
+  it('rejects a tagged native move whose final parent acknowledgement is missing', () => {
+    const f = fixture()
+    const parentMoves = [...(f.map.listeners.get('move') ?? [])]
+    const bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.jumpHook = () => {
+      for (const listener of parentMoves)
+        f.map.listeners.get('move')!.delete(listener)
+    }
+    expect(() => bridge.resetGeo()).toThrow(/native-superseded/)
+    f.close()
+  })
+
+  it('rejects an additional native capability revision before its own move', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.jumpHook = () => f.map.emit('projectiontransition')
+    expect(() => bridge.resetGeo()).toThrow(/superseded/)
+    f.close()
+  })
+
+  it('rejects a host that applies camera values without delivering the owned move', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.jumpTo = function (options) {
+      this.center = { lng: options.center[0], lat: options.center[1] }
+      this.zoom = options.zoom
+      this.padding = { ...options.padding }
+    }
+    expect(() => bridge.resetGeo()).toThrow(/move-ack-missing/)
+    f.close()
+  })
+  it('acknowledges the parent revision when the bridge is installed before mount', () => {
+    const f = fixture({ mount: false }),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    bridge.resetGeo()
+    expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+    expect(f.map.savedCalls).toEqual({ stop: 1, jump: 1 })
+    f.close()
+  })
+  it('validates the existing adapter surface when native canvas-container has zero layout height', () => {
+    const f = fixture()
+    const nativeContainer = new Element(f.host.ownerDocument)
+    nativeContainer.height = 0
+    f.map.getCanvasContainer = () => nativeContainer as unknown as HTMLElement
+    const bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    expect(state.presentation?.codecId).toBe(bridge.codec.id)
+    bridge.resetGeo()
+    expect(f.map.savedCalls).toEqual({ stop: 1, jump: 1 })
+    f.close()
+  })
+  it('leaves a newer pending Engine owner alive when a stale native command is disposed', async () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    let finish!: (value: {
+      positions: {
+        id: string
+        key: string
+        position: { x: number; y: number }
+      }[]
+      bounds: null
+    }) => void
+    let signal: AbortSignal | undefined
+    let job: ReturnType<typeof f.engine.startLayout> | undefined
+    f.map.stopHook = () => {
+      job = f.engine.startLayout({
+        name: 'newer-owner',
+        capabilities: { abortSignal: true },
+        run(_input, context) {
+          signal = context?.signal
+          return new Promise((resolve) => {
+            finish = resolve
+          })
+        }
+      })
+      void job.finished.catch(() => undefined)
+      bridge.dispose()
+    }
+    expect(() => bridge.resetGeo()).toThrow()
+    expect(signal?.aborted).toBe(false)
+    finish({
+      positions: [{ id: 'a', key: 'a', position: { x: 77, y: 88 } }],
+      bounds: null
+    })
+    await expect(job!.finished).resolves.toMatchObject({ appliedNodeCount: 1 })
+    expect(f.engine.store.getNode('a')?.position).toEqual({ x: 77, y: 88 })
+    f.close()
+  })
+  it('rejects a known lost context before a saved restore can enable or move the map', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    f.map.emit('webglcontextlost')
+    expect(() =>
+      restoreSavedView(f.engine, state, { presentationCodec: bridge.codec })
+    ).toThrow(SavedViewRestoreError)
+    expect(f.map.savedCalls).toEqual({ stop: 0, jump: 0 })
+    bridge.setMode('topology')
+    expect(() => bridge.setMode('geo')).toThrow(/context-lost/)
+    expect(f.engine.snapshot().version).toBe(1)
+    f.close()
+  })
+
+  it('releases motion acquired while a renderer callback disposes the bridge', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode({ ...savedModeOptions(), motion: true })
+    f.timer.flush()
+    const off = f.engine.onLifecycle('render:scheduled', () => bridge.dispose())
+    f.map.emit('movestart')
+    expect(bridge.disposed).toBe(true)
+    expect(f.engine.getDiagnostics().runtime.motionOwners).toBe(0)
+    off()
+    f.close()
+  })
+  it.each(['measurements', 'style'] as const)(
+    'keeps a fresh guard alive when an older %s guard is inspected',
+    (change) => {
+      const f = fixture(),
+        bridge = f.geo.attachSavedMode(savedModeOptions())
+      const a = bridge.captureWorkGuard()
+      if (change === 'measurements')
+        f.engine.updateNodeMeasurements([{ id: 'a', width: 120, height: 50 }])
+      else f.engine.refreshStyles()
+      const b = bridge.captureWorkGuard()
+      expect(a.isCurrent()).toBe(false)
+      expect(b.signal.aborted).toBe(false)
+      expect(b.isCurrent()).toBe(true)
+      f.close()
+    }
+  )
+
+  it('restores topology with an actual GeoInput-owned hover without treating cleanup as foreign', () => {
+    const f = inputFixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const topology = captureSavedView(f.engine)
+    const event = new Event('mousemove')
+    Object.assign(event, { buttons: 0, button: 0 })
+    f.map.emit('mousemove', { originalEvent: event, point: { x: 400, y: 300 } })
+    expect(f.engine.getInteractionState().hoveredNodeId).toBe('a')
+    f.timer.flush()
+    const result = restoreSavedView(f.engine, topology, {
+      presentationCodec: bridge.codec
+    })
+    expect(result.presentationReport).toMatchObject({ mode: 'topology' })
+    expect(f.engine.getInteractionState().hoveredNodeId).toBeNull()
+    expect(f.map.savedCalls).toEqual({ stop: 0, jump: 0 })
+    f.close()
+  })
+
+  it.each(['dispose', 'switch'] as const)(
+    'stops remaining canonical writes when bridge %s occurs inside the source restore phase',
+    (action) => {
+      const f = fixture(),
+        bridge = f.geo.attachSavedMode(savedModeOptions())
+      const state = captureSavedView(f.engine)
+      f.engine.store.updateNodePosition('a', { x: 99, y: 100 })
+      f.engine.setViewport({ center: { x: 55, y: 66 } })
+      f.engine.setViewFilters([
+        {
+          id: 'current',
+          kind: 'node-filter',
+          predicate: (node) => node.id !== 'b'
+        }
+      ])
+      f.timer.flush()
+      const off = f.engine.on('graph:changed', () => {
+        if (action === 'dispose') bridge.dispose()
+        else bridge.setMode('topology')
+      })
+      expect(() =>
+        restoreSavedView(f.engine, state, { presentationCodec: bridge.codec })
+      ).toThrow(SavedViewRestoreError)
+      expect(f.engine.getViewport().center).toEqual({ x: 55, y: 66 })
+      expect(f.engine.getViewConfiguration().filters[0]?.id).toBe('current')
+      expect(f.engine.store.getNode('a')?.position).toEqual({
+        x: 1234,
+        y: -800
+      })
+      off()
+      f.close()
+    }
+  )
+  it('restores native camera and topology through one existing history', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const source = f.engine.snapshot(),
+      topology = f.engine.getViewport()
+    const history = createSavedViewHistory(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    history.record()
+    f.map.easeTo({ center: [8, 9], zoom: 6 })
+    f.timer.flush()
+    history.record()
+    expect(history.back()?.presentationReport).toMatchObject({ mode: 'geo' })
+    f.timer.flush()
+    expect(f.map.center).toEqual({ lng: 0, lat: 0 })
+    expect(f.map.zoom).toBe(3)
+    expect(f.engine.snapshot()).toEqual(source)
+    expect(f.engine.getViewport()).toEqual(topology)
+    expect(history.forward()?.state.presentation).toBeDefined()
+    f.timer.flush()
+    expect(f.map.center).toEqual({ lng: 8, lat: 9 })
+    f.close()
+    expect(bridge.disposed).toBe(true)
+  })
+
+  it('keeps current canonical positions/camera on toggle and never replays the map on a legacy restore', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const legacy = captureSavedView(f.engine)
+    f.engine.store.updateNodePosition('a', { x: 99, y: 100 })
+    f.engine.setViewport({ center: { x: 55, y: 66 }, zoom: 1 })
+    f.timer.flush()
+    f.map.easeTo({ center: [6, 7], zoom: 5 })
+    f.timer.flush()
+    bridge.setMode('topology')
+    expect(f.engine.store.getNode('a')?.position).toEqual({ x: 99, y: 100 })
+    expect(f.engine.getViewport().center).toEqual({ x: 55, y: 66 })
+    bridge.setMode('geo')
+    f.timer.flush()
+    const native = {
+      center: f.map.center,
+      zoom: f.map.zoom,
+      calls: { ...f.map.savedCalls }
+    }
+    restoreSavedView(f.engine, legacy, { presentationCodec: bridge.codec })
+    expect(bridge.getMode()).toBe('topology')
+    expect(f.map.center).toEqual(native.center)
+    expect(f.map.zoom).toBe(native.zoom)
+    expect(f.map.savedCalls).toEqual(native.calls)
+    expect(f.engine.store.getNode('a')?.position).toEqual({ x: 1234, y: -800 })
+    f.close()
+  })
+
+  it('rejects source scope/provider/binding mismatches before any camera or source publication', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    for (const field of [
+      'sourceScopeId',
+      'providerId',
+      'styleId',
+      'bindingId'
+    ]) {
+      const payload = {
+        ...(state.presentation!.config as Record<string, unknown>),
+        [field]: 'foreign'
+      }
+      let failure: unknown
+      try {
+        restoreSavedView(
+          f.engine,
+          {
+            ...state,
+            presentation: { codecId: bridge.codec.id, config: payload }
+          },
+          { presentationCodec: bridge.codec }
+        )
+      } catch (error) {
+        failure = error
+      }
+      expect(failure).toBeInstanceOf(SavedViewRestoreError)
+      expect((failure as SavedViewRestoreError).phase).toBe(
+        'presentation-prepare'
+      )
+      expect((failure as SavedViewRestoreError).appliedPhases).toEqual([])
+      expect((failure as Error).cause).toMatchObject({
+        kind: 'unsupported',
+        message: 'saved-source-provider-binding-mismatch'
+      })
+    }
+    expect(f.engine.snapshot().version).toBe(1)
+    expect(f.map.savedCalls).toEqual({ stop: 0, jump: 0 })
+    expect(bridge.getMode()).toBe('geo')
+    f.close()
+  })
+
+  it('does not call jumpTo after stop synchronously disposes the bridge', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.stopHook = () => bridge.dispose()
+    expect(() => bridge.resetGeo()).toThrow(/retired|superseded/)
+    expect(f.map.savedCalls).toEqual({ stop: 1, jump: 0 })
+    expect(f.map.center).toEqual({ lng: 0, lat: 0 })
+    f.close()
+  })
+
+  it('applies its own restored positions without treating those source/view revisions as foreign', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    const business = f.engine.store.getNode('a')!.data
+    f.engine.store.updateNodePosition('a', { x: 99, y: 100 })
+    f.timer.flush()
+    const restored = restoreSavedView(f.engine, state, {
+      presentationCodec: bridge.codec
+    })
+    expect(restored.presentationReport).toMatchObject({ mode: 'geo' })
+    expect(f.engine.store.getNode('a')?.position).toEqual({ x: 1234, y: -800 })
+    expect(f.engine.store.getNode('a')?.data).toBe(business)
+    expect(f.engine.snapshot().version).toBe(3)
+    f.close()
+  })
+
+  it('cancels a real pending Engine job and discards an awaited app load across a mode change', async () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const guard = bridge.captureWorkGuard()
+    let completeLoad!: () => void
+    const loaded = new Promise<void>((resolve) => {
+      completeLoad = resolve
+    }).then(() => {
+      if (!guard.isCurrent()) return false
+      f.engine.loadGraph({ nodes: [{ id: 'a', position: { x: 999, y: 999 } }] })
+      return true
+    })
+    let finish!: (value: {
+      positions: {
+        id: string
+        key: string
+        position: { x: number; y: number }
+      }[]
+      bounds: null
+    }) => void
+    let signal: AbortSignal | undefined
+    const job = f.engine.startLayout({
+      name: 'pending-geo-check',
+      capabilities: { abortSignal: true },
+      run(_input, context) {
+        signal = context?.signal
+        return new Promise((resolve) => {
+          finish = resolve
+        })
+      }
+    })
+    const rejected = expect(job.finished).rejects.toThrow(/cancelled/)
+    bridge.setMode('topology')
+    expect(signal?.aborted).toBe(true)
+    await rejected
+    finish({
+      positions: [{ id: 'a', key: 'a', position: { x: 999, y: 999 } }],
+      bounds: null
+    })
+    completeLoad()
+    expect(await loaded).toBe(false)
+    expect(f.engine.snapshot().version).toBe(1)
+    expect(f.engine.store.getNode('a')?.position).toEqual({ x: 1234, y: -800 })
+    f.close()
+  })
+
+  it('does not replay a saved map camera after foreign body measurements in its source phase', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    f.engine.store.updateNodePosition('a', { x: 99, y: 100 })
+    f.timer.flush()
+    const off = f.engine.on('graph:changed', () =>
+      f.engine.updateNodeMeasurements([{ id: 'a', width: 120, height: 50 }])
+    )
+    expect(() =>
+      restoreSavedView(f.engine, state, { presentationCodec: bridge.codec })
+    ).toThrow(SavedViewRestoreError)
+    expect(f.map.savedCalls).toEqual({ stop: 0, jump: 0 })
+    expect(f.engine.getNodeMeasurements()[0].width).toBe(120)
+    off()
+    f.close()
+  })
+
+  it('stops before native jump if style or context is replaced during stop', () => {
+    for (const event of ['styledata', 'webglcontextlost'] as const) {
+      const f = fixture(),
+        bridge = f.geo.attachSavedMode(savedModeOptions())
+      f.map.stopHook = () => f.map.emit(event)
+      expect(() => bridge.resetGeo()).toThrow(/superseded/)
+      expect(f.map.savedCalls).toEqual({ stop: 1, jump: 0 })
+      f.close()
+    }
+  })
+
+  it('rejects a host missing the actual optional restore capability without acquiring listeners', () => {
+    const f = fixture(),
+      listeners = f.map.listenerCount()
+    Object.defineProperty(f.map, 'stop', { value: undefined })
+    expect(() => f.geo.attachSavedMode(savedModeOptions())).toThrow(
+      /saved-camera-capability/
+    )
+    expect(f.map.listenerCount()).toBe(listeners)
+    f.close()
+  })
+
+  it('rejects a foreign equal-valued native activation rather than adopting it as own', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.map.jumpHook = () => {
+      f.map.jumpHook = null
+      f.map.easeTo({ center: [2, 3], zoom: 4 })
+    }
+    expect(() => bridge.resetGeo()).toThrow(/superseded/)
+    expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+    expect(f.engine.snapshot().version).toBe(1)
+    f.close()
+  })
+
+  it('reports a foreign source publication during native camera application without rolling it back', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    f.map.jumpHook = () =>
+      f.engine.store.updateNodePosition('a', { x: 99, y: 100 })
+    expect(() =>
+      restoreSavedView(f.engine, state, { presentationCodec: bridge.codec })
+    ).toThrow(SavedViewRestoreError)
+    expect(f.engine.store.getNode('a')?.position).toEqual({ x: 99, y: 100 })
+    expect(f.map.savedCalls.jump).toBe(1)
+    f.close()
+  })
+
+  it('retires scalar work guards across source/view/mode/disposal boundaries', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const first = bridge.captureWorkGuard()
+    expect(first.isCurrent()).toBe(true)
+    bridge.setMode('topology')
+    expect(first.signal.aborted).toBe(true)
+    expect(first.isCurrent()).toBe(false)
+    const second = bridge.captureWorkGuard()
+    f.engine.store.updateNodePosition('a', { x: 9, y: 8 })
+    expect(second.signal.aborted).toBe(true)
+    const third = bridge.captureWorkGuard()
+    f.engine.setViewFilters([
+      {
+        id: 'filter',
+        kind: 'node-filter',
+        predicate: (node) => node.id !== 'a'
+      }
+    ])
+    expect(third.isCurrent()).toBe(false)
+    bridge.dispose()
+    expect(() => bridge.codec.capture()).toThrow(/retired/)
+    expect(third.signal.aborted).toBe(true)
+    f.close()
+  })
+
+  it('preserves stable filtered source selection and emits explicit synthetic omissions', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    f.engine.setInteractionState({ selectedNodeIds: ['a'] })
+    f.engine.setViewFilters([
+      { id: 'one', kind: 'node-filter', predicate: (node) => node.id !== 'a' }
+    ])
+    f.timer.flush()
+    bridge.setMode('topology')
+    bridge.setMode('geo')
+    f.timer.flush()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    expect(f.engine.getViewConfiguration().filters[0].id).toBe('one')
+    expect(f.engine.snapshot().version).toBe(1)
+    f.engine.setViewFilters([])
+    f.engine.setViewGroups({
+      groups: [{ id: 'services', nodeIds: ['a', 'b'] }],
+      collapsedGroupIds: ['services']
+    })
+    f.timer.flush()
+    expect(
+      f.geo.getState().omissions.some((item) => item.reason === 'synthetic')
+    ).toBe(true)
+    f.close()
+  })
+
+  it('uses the explicit initial camera for reset, releases optional motion, and rejects duplicate owners', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode({ ...savedModeOptions(), motion: true })
+    expect(() => f.geo.attachSavedMode(savedModeOptions())).toThrow(
+      /One saved-mode/
+    )
+    f.map.emit('movestart')
+    expect(f.engine.getDiagnostics().runtime.motionOwners).toBe(1)
+    f.map.emit('moveend')
+    expect(f.engine.getDiagnostics().runtime.motionOwners).toBe(0)
+    bridge.resetGeo()
+    expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+    expect(f.map.padding).toEqual({ top: 10, right: 20, bottom: 30, left: 40 })
+    bridge.setMode('topology')
+    expect(() => bridge.resetGeo()).toThrow(/active mode/)
+    bridge.dispose()
+    const replacement = f.geo.attachSavedMode(savedModeOptions())
+    expect(replacement.disposed).toBe(false)
+    f.close()
+    expect(f.map.listenerCount()).toBe(0)
+  })
+})
+
 describe('scoped MapLibre facade', () => {
   it('projects one presentation without changing source positions/camera and retains explicit outcomes', () => {
     const f = fixture(),

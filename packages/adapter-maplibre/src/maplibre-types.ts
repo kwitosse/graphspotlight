@@ -8,6 +8,10 @@ import type { GraphRenderer, ScreenPoint } from '@graphora/renderer'
 import type { CanvasGraphRenderer } from '@graphora/renderer'
 import type { GeoInputOptions, GeoInputHandle } from './maplibre-input-types.js'
 import type {
+  GeoSavedModeOptions,
+  GeoSavedModeHandle
+} from './maplibre-saved-mode-types.js'
+import type {
   GeoAnchorBinding,
   GeoAnchorLimits,
   GeoAnchorSnapshot
@@ -39,6 +43,15 @@ export interface MapLibreHost {
     readonly left?: number
   }
   triggerRepaint(): void
+  stop?(): unknown
+  jumpTo?(
+    options: {
+      center: [number, number]
+      zoom: number
+      padding: { top: number; right: number; bottom: number; left: number }
+    },
+    eventData?: { readonly graphoraGeoModeIntent: object }
+  ): unknown
   isStyleLoaded(): boolean | void
   project(point: { lng: number; lat: number }): {
     readonly x: number
@@ -64,6 +77,8 @@ export type GeoMapEvent =
   | 'mouseout'
   | 'touchcancel'
   | 'move'
+  | 'movestart'
+  | 'moveend'
   | 'resize'
   | 'render'
   | 'styledata'
@@ -174,6 +189,7 @@ export interface MapLibreAdapter<
   ): GraphExtensionHandle
   getState(): GeoAdapterState
   attachInput(options: GeoInputOptions<N, E>): GeoInputHandle<N, E>
+  attachSavedMode(options: GeoSavedModeOptions): GeoSavedModeHandle<N, E>
   subscribe(listener: (state: GeoAdapterState) => void): () => void
   setBinding(binding: GeoAnchorBinding<N>): void
   refresh(): void

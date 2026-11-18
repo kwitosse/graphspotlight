@@ -16,7 +16,8 @@ await withPackedConsumer(
     packages,
     artifacts,
     externalSources,
-    versionChecks
+    versionChecks,
+    installation
   }) => {
     await copyFile(
       path.join(root, 'scripts/artifact-consumer.mjs'),
@@ -133,6 +134,7 @@ await withPackedConsumer(
         .digest('hex'),
       node: process.version,
       packageManager: run('pnpm', ['--version']).trim(),
+      installation,
       artifacts,
       versionChecks,
       externalSources,
@@ -170,5 +172,6 @@ await withPackedConsumer(
         `${JSON.stringify(report, null, 2)}\n`
       )
     log(JSON.stringify(report, null, 2))
-  }
+  },
+  { packageManager: process.env.GRAPHORA_CONSUMER_PACKAGE_MANAGER ?? 'pnpm' }
 )

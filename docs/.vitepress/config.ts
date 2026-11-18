@@ -69,7 +69,11 @@ export default defineConfig({
             text: 'JavaScript / TypeScript',
             link: '/getting-started/vanilla.html'
           },
-          { text: 'React', link: '/getting-started/react.html' }
+          { text: 'React', link: '/getting-started/react.html' },
+          {
+            text: 'Installed consumers',
+            link: '/getting-started/isolated-consumers.html'
+          }
         ]
       },
       {
