@@ -56,6 +56,8 @@ const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 const dwell = () => page.waitForTimeout(4000)
 const video = page.video()
+const filename = path.join(directory, 'workspace-showcase.webm')
+let capturePassed = false
 try {
   await page.goto(new URL('/react/explorer/?dataset=workspace', baseURL).href)
   await expect(page.locator('canvas')).toBeVisible()
@@ -116,13 +118,18 @@ try {
   ).toBeVisible()
   if (errors.length)
     throw new Error(`Browser errors during capture: ${errors.join('; ')}`)
+  capturePassed = true
 } finally {
-  await context.close()
-  await browser.close()
+  try {
+    await context.close()
+    if (capturePassed) {
+      await video.saveAs(filename)
+      await video.delete()
+    }
+  } finally {
+    await browser.close()
+  }
 }
-const filename = path.join(directory, 'workspace-showcase.webm')
-await video.saveAs(filename)
-await video.delete()
 const durationSeconds = Number(
   execFileSync(
     'ffprobe',
