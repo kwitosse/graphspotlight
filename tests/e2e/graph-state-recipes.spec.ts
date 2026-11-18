@@ -76,3 +76,29 @@ test('draws focus together with selection and highlights and reports the connect
   await page.keyboard.press('Tab')
   await expect.poll(focusPixels).toBe(0)
 })
+
+test('keeps lab pins and camera while inspecting highlighted connections in both themes', async ({
+  page
+}) => {
+  await page.goto('/vanilla/layout-lab/index.html')
+  const graph = page.locator('#graph')
+  await page.getByLabel('Hold anchor in place').check()
+  await page
+    .getByRole('button', { name: 'Highlight anchor connections' })
+    .click()
+  await expect(page.locator('#anchor-connections')).toHaveText(
+    'Gateway → Cache'
+  )
+  const before = await graph.getAttribute('data-layout-state')
+  await page.getByLabel('Theme').selectOption('dark')
+  await expect(graph).toHaveCSS('background-color', 'rgb(17, 17, 15)')
+  await page.getByLabel('Neighborhood anchor').focus()
+  await page.getByLabel('Theme').selectOption('light')
+  await expect(graph).toHaveCSS('background-color', 'rgb(241, 246, 246)')
+  await expect(page.getByLabel('Hold anchor in place')).toBeChecked()
+  await expect(graph).toHaveAttribute('data-layout-state', before!)
+  await page
+    .getByRole('button', { name: 'Clear highlight', exact: true })
+    .click()
+  await expect(page.locator('#anchor-connections')).toBeEmpty()
+})
