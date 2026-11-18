@@ -77,6 +77,7 @@
     "examples:build:geo-infrastructure": "pnpm --dir examples/geo-maplibre build",
     "examples:build:local-groups": "vite build examples/vanilla/local-groups --config examples/shared/layout-updates.vite.config.ts --outDir ../../../dist/examples/vanilla/local-groups --emptyOutDir --base ./",
     "examples:build:react-local-groups": "vite build examples/react/local-groups --config examples/shared/layout-updates.vite.config.ts --outDir ../../../dist/examples/react/local-groups --emptyOutDir --base ./",
+    "consumer:layout-lab:check": "node scripts/check-layout-lab-copied-consumer.mjs",
     "consumer:local-groups:check": "node scripts/check-local-group-packed-consumer.mjs",
     "consumer:first-graph:check": "node scripts/first-graph-consumer-check.mjs",
     "examples:build:layout-lab": "vite build examples/vanilla/layout-lab --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/layout-lab --emptyOutDir --base ./",

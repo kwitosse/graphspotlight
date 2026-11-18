@@ -26,7 +26,8 @@ export async function withPackedConsumer(
     extraDependencies = [],
     packageManager = 'pnpm',
     npmPackedDependencies = [],
-    consumerDependencies
+    consumerDependencies,
+    captureArtifactFiles = false
   } = {}
 ) {
   if (packageManager !== 'pnpm' && packageManager !== 'npm')
@@ -159,11 +160,28 @@ export async function withPackedConsumer(
       )
       overrides[packed.name] = `file:${absolute}`
       const bytes = await readFile(absolute)
+      const assetHashes = []
+      if (captureArtifactFiles && packed.name.startsWith('@graphora/')) {
+        for (const file of [...files].sort()) {
+          if (file.endsWith('/')) continue
+          const content = execFileSync('tar', ['-xOf', absolute, file], {
+            maxBuffer: 16 * 1024 * 1024
+          })
+          assetHashes.push({
+            path: file,
+            bytes: content.length,
+            sha256: createHash('sha256').update(content).digest('hex')
+          })
+        }
+      }
       artifacts.push({
         name: packed.name,
         version: packed.version,
         bytes: bytes.length,
-        sha256: createHash('sha256').update(bytes).digest('hex')
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+        ...(captureArtifactFiles && packed.name.startsWith('@graphora/')
+          ? { files: assetHashes }
+          : {})
       })
     }
     const versionChecks = validateArtifactVersions(packedManifests)
