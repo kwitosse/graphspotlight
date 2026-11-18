@@ -11,31 +11,11 @@
       <header>
         <p>Real first-party documentation · Vanilla public consumer</p>
         <h1>Where is this topic referenced?</h1>
-        <p>
-          Find literal links to Saved views, then inspect the authored line.
-          Arrows mean “this document links to that document”, never
-          prerequisites or usage.
-        </p>
-        <p id="provenance"></p>
         <nav aria-label="View controls">
           <button id="fit">Fit graph</button>
           <button id="reset">Reset investigation</button>
         </nav>
       </header>
-      <section class="question" aria-labelledby="question-title">
-        <h2 id="question-title">
-          Which curated pages link directly to this topic?
-        </h2>
-        <label
-          >Referenced document
-          <select id="topic"></select
-        ></label>
-        <p>
-          Only the curated snapshot is searched. An empty answer does not mean
-          no other documentation links here.
-        </p>
-        <div id="incoming"></div>
-      </section>
       <div class="workspace">
         <section aria-label="Document reference graph">
           <div
@@ -52,6 +32,27 @@
           </p>
         </section>
         <aside>
+          <p>
+            Find literal links to Saved views, then inspect the authored line.
+            Arrows mean “this document links to that document”, never
+            prerequisites or usage.
+          </p>
+          <p id="provenance"></p>
+          <section class="question" aria-labelledby="question-title">
+            <h2 id="question-title">
+              Which curated pages link directly to this topic?
+            </h2>
+            <label
+              >Referenced document
+              <select id="topic"></select
+            ></label>
+            <p>
+              Only the curated snapshot is searched. An empty answer does not
+              mean no other documentation links here.
+            </p>
+            <div id="incoming"></div>
+          </section>
+
           <h2>Search original source items</h2>
           <label
             >Path, title or authored link <input id="query" type="search"

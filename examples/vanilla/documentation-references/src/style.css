@@ -72,7 +72,8 @@ nav {
   grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
   gap: 18px;
 }
-.workspace > section {
+.workspace > section,
+.workspace > aside {
   min-width: 0;
 }
 #graph {
