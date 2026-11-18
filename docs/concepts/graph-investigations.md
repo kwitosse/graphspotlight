@@ -91,3 +91,24 @@ unequal-cost parallel edges, a cycle, a bridge and a disconnected sandbox. The
 [React Explorer](../../react/explorer/index.html) uses unit edge costs and preserves
 its existing search/path/neighborhood controls. Physical screen-reader testing
 remains separate from automated DOM and browser semantics checks.
+
+## Couple the graph and table
+
+Both examples include **Graph and table**. Search by ID, label or edge
+endpoint. Sort by type, source ID or label and use **Previous rows** and
+**Next rows** to browse 25 rows at a time. Use the **Focus** and **Select**
+buttons with a pointer, Enter or Space. **Find graph focus** clears the table
+search and opens the page containing the focused source item.
+
+**Show search matches on graph** applies the current query to the graph view.
+A matching edge keeps its endpoints in context if the other view filters also
+allow them. The table explains which source items are hidden. After running an
+investigation, **Analysis results only** also retains the exact IDs of removed
+result items and explains why they are unavailable.
+
+Vanilla attaches the table to its mounted engine. React binds the same table
+after `Graph.onReady` and reads the source through `useGraphSelector`. Both
+presenters reuse `createGraphExploration` for the source search and interaction
+actions. The filters and table controls preserve positions and camera. An
+explicit React layout switch starts a new table session when Graph replaces its
+engine.

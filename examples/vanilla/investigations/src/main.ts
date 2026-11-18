@@ -6,17 +6,15 @@ import {
   type GraphInvestigationResult,
   type InvestigationScope
 } from '@graphora/analytics'
-import {
-  attachGraphInput,
-  attachGraphResultList,
-  createGraphExploration
-} from '@graphora/interactions'
+import { attachGraphInput, attachGraphResultList } from '@graphora/interactions'
 import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 import {
   investigationGraph,
   type InvestigationNode,
   type InvestigationEdge
 } from '../../../shared/investigation-data.js'
+import { attachInvestigationTable } from '../../../shared/graph-table.js'
+import '../../../shared/graph-table.css'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
@@ -34,20 +32,30 @@ const engine = createGraphEngine({
   theme: { node: { radius: 22, fill: '#2563eb' }, label: { fontSize: 12 } }
 })
 engine.mount(surface)
-const exploration = createGraphExploration(engine)
+const table = attachInvestigationTable(
+  document.querySelector<HTMLElement>('#graph-table')!,
+  engine
+)
 let result: GraphInvestigationResult | null = null
 let error: string | null = null
 const presenter = attachGraphResultList(
   document.querySelector<HTMLElement>('#results')!,
   {
     onActivate(target) {
-      exploration.focus(target)
-      exploration.select(target)
+      table.focus(target)
+      table.select(target)
       refresh()
     }
   }
 )
-const detachInput = attachGraphInput(surface, engine, renderer)
+const detachInput = attachGraphInput(surface, engine, renderer, {
+  onClick(pick) {
+    if (pick?.type === 'node')
+      table.focus({ type: 'node', nodeId: pick.nodeId })
+    if (pick?.type === 'edge')
+      table.focus({ type: 'edge', edgeId: pick.edgeId })
+  }
+})
 for (const id of ['from', 'to']) {
   const select = document.querySelector<HTMLSelectElement>(`#${id}`)!
   for (const node of engine.snapshot().nodes) {
@@ -61,13 +69,25 @@ for (const id of ['from', 'to']) {
 const value = (id: string) =>
   document.querySelector<HTMLSelectElement>(`#${id}`)!.value
 function refresh() {
-  const source = engine.snapshot(),
-    visible = engine.viewSnapshot()
+  const source = engine.snapshot()
+  const view = engine.getViewState()
+  const visible =
+    view.status === 'current' ? view.snapshot : view.lastCommittedSnapshot
   const projection = result
     ? projectGraphInvestigation(result, source, visible)
     : null
-  const nextNodes = projection?.highlightedNodeIds ?? [],
-    nextEdges = projection?.highlightedEdgeIds ?? []
+  const nextNodes =
+    view.status === 'current' ? (projection?.highlightedNodeIds ?? []) : []
+  const nextEdges =
+    view.status === 'current' ? (projection?.highlightedEdgeIds ?? []) : []
+  const rows =
+    view.status === 'stale'
+      ? projection?.rows.map((row) => ({
+          ...row,
+          available: false,
+          unavailableReason: row.unavailableReason ?? 'Graph view unavailable.'
+        }))
+      : projection?.rows
   const interaction = engine.getInteractionState()
   if (
     JSON.stringify([
@@ -80,12 +100,20 @@ function refresh() {
       highlightedNodeIds: nextNodes,
       highlightedEdgeIds: nextEdges
     })
+  const displayError =
+    error ??
+    (view.status === 'stale'
+      ? 'Graph view unavailable. Clear or correct the filter.'
+      : null)
+  table.setResults(rows ?? null)
   presenter.update(
-    error
+    displayError
       ? {
           status: 'error',
-          message: `Analysis failed: ${error}. The previous result is retained.`,
-          rows: projection?.rows ?? []
+          message: error
+            ? `Analysis failed: ${error}. The previous result is retained.`
+            : displayError,
+          rows: rows ?? []
         }
       : (projection ?? {
           status: 'idle',
@@ -103,6 +131,10 @@ function refresh() {
     resultEdgeIds: result?.edgeIds ?? [],
     highlightedNodeIds: nextNodes,
     highlightedEdgeIds: nextEdges,
+    viewport: engine.getViewport(),
+    positions: source.nodes.map(({ id, position }) => ({ id, position })),
+    focusedNodeId: interaction.focusedNodeId,
+    focusedEdgeId: interaction.focusedEdgeId,
     selectedNodeIds: interaction.selectedNodeIds,
     selectedEdgeIds: interaction.selectedEdgeIds,
     scope: result?.scope ?? null,
@@ -158,24 +190,36 @@ document.querySelector('#clear')!.addEventListener('click', () => {
   error = null
   refresh()
 })
-let filtered = false
-document.querySelector('#filter')!.addEventListener('click', () => {
-  filtered = !filtered
-  engine.setViewFilters(
-    filtered
-      ? [
-          {
-            id: 'team',
-            kind: 'node-filter',
-            predicate: (node) => node.data?.team !== 'Commerce'
-          }
-        ]
-      : []
-  )
-  document
-    .querySelector('#filter')!
-    .setAttribute('aria-pressed', String(filtered))
-  refresh()
+const filterButton = document.querySelector('#filter')!
+filterButton.addEventListener('click', () => {
+  const filters = [...engine.getViewConfiguration().filters]
+  const existing = filters.findIndex((filter) => filter.id === 'team')
+  if (existing >= 0) filters.splice(existing, 1)
+  else
+    filters.push({
+      id: 'team',
+      kind: 'node-filter',
+      predicate: (node) => node.data?.team !== 'Commerce'
+    })
+  const outcome = engine.setViewFilters(filters)
+  if (outcome.ok)
+    filterButton.setAttribute('aria-pressed', String(existing < 0))
+})
+document.querySelector('#larger-source')!.addEventListener('click', () => {
+  engine.loadGraph({
+    ...investigationGraph,
+    nodes: [
+      ...investigationGraph.nodes,
+      ...Array.from({ length: 500 }, (_, index) => ({
+        id: 1000 + index,
+        label: `Sample ${String(index).padStart(3, '0')}`,
+        position: {
+          x: (index % 25) * 32 - 384,
+          y: 310 + Math.floor(index / 25) * 32
+        }
+      }))
+    ]
+  })
 })
 document
   .querySelector('#remove')!
@@ -190,18 +234,22 @@ document
   .addEventListener('click', () => run('weighted-path', true))
 const unsubscribe = engine.onAny(refresh)
 const lifecycle = engine.onAnyLifecycle((event) => {
-  if (event.type === 'view:changed' || event.type === 'render:after') refresh()
+  if (
+    event.type === 'view:changed' ||
+    event.type === 'view:error' ||
+    event.type === 'render:after'
+  )
+    refresh()
 })
 refresh()
-window.addEventListener(
-  'pagehide',
-  () => {
-    lifecycle()
-    unsubscribe()
-    detachInput()
-    presenter.dispose()
-    exploration.destroy()
-    engine.destroy()
-  },
-  { once: true }
-)
+function dispose(event: PageTransitionEvent) {
+  if (event.persisted) return
+  window.removeEventListener('pagehide', dispose)
+  lifecycle()
+  unsubscribe()
+  detachInput()
+  table.dispose()
+  presenter.dispose()
+  engine.destroy()
+}
+window.addEventListener('pagehide', dispose)

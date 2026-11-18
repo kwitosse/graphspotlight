@@ -1,6 +1,12 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore, type GraphSnapshot } from '@graphora/core'
+import type { GraphEngine } from '@graphora/engine'
+import {
+  attachInvestigationTable,
+  sourceId
+} from '../../../shared/graph-table.js'
+import '../../../shared/graph-table.css'
 import {
   projectGraphInvestigation,
   type GraphInvestigationResult
@@ -13,7 +19,7 @@ import {
   createGridLayout,
   createHierarchicalLayout
 } from '@graphora/layouts'
-import { Graph, type GraphRef } from '@graphora/react'
+import { Graph, useGraphSelector, type GraphRef } from '@graphora/react'
 import { CanvasGraphRenderer, panBy, zoomAt } from '@graphora/renderer'
 import {
   sourceGraph,
@@ -51,16 +57,42 @@ const rendererFactory = () =>
   new CanvasGraphRenderer<ComponentData, ConnectionData>({
     labels: { mode: 'automatic', minZoom: 0.65, edgeMinZoom: 1.35 }
   })
-type Selected = { kind: 'node' | 'edge'; id: string } | null
+type Selected = { kind: 'node' | 'edge'; id: string | number } | null
 const initialPath = { source: 'storefront', target: 'postgres' }
-const investigationSource = createGraphStore(sourceGraph).snapshot()
+const initialSource = createGraphStore(sourceGraph).snapshot()
+const snapshotSelector = (
+  snapshot: GraphSnapshot<ComponentData, ConnectionData> | null
+) => snapshot ?? initialSource
+const typeFilter = 'explorer-component-types'
 
 function App(): React.ReactElement {
   const api = React.useRef<GraphRef<ComponentData, ConnectionData> | null>(null)
   const [query, setQuery] = React.useState('')
   const [types, setTypes] = React.useState<readonly Kind[]>(kinds)
   const [layoutName, setLayoutName] = React.useState('force')
-  const [selected, setSelected] = React.useState<Selected>(null)
+  const [engine, setEngine] = React.useState<GraphEngine<
+    ComponentData,
+    ConnectionData
+  > | null>(null)
+  const [visible, setVisible] = React.useState(initialSource)
+  const [selected, reportSelection] = React.useState<Selected>(null)
+  const tableSlot = React.useRef<HTMLDivElement>(null)
+  const table = React.useRef<ReturnType<
+    typeof attachInvestigationTable
+  > | null>(null)
+  const investigationSource = useGraphSelector(engine, snapshotSelector)
+  const setSelected = (item: Selected) => {
+    api.current?.setSelection({
+      selectedNodeIds: item?.kind === 'node' ? [item.id] : [],
+      selectedEdgeIds: item?.kind === 'edge' ? [item.id] : []
+    })
+    if (item)
+      table.current?.focus(
+        item.kind === 'node'
+          ? { type: 'node', nodeId: item.id }
+          : { type: 'edge', edgeId: item.id }
+      )
+  }
   const [error, setError] = React.useState('')
   const [zoom, setZoom] = React.useState(1)
   const [pathEndpoints, setPathEndpoints] = React.useState(initialPath)
@@ -89,22 +121,66 @@ function App(): React.ReactElement {
               }),
     [layoutName]
   )
-  const graph = React.useMemo(() => {
-    const nodes = sourceGraph.nodes.filter((node) =>
-      types.includes(node.data!.kind)
-    )
-    const ids = new Set(nodes.map((node) => node.id))
-    return {
-      nodes,
-      edges: sourceGraph.edges!.filter(
-        (edge) => ids.has(edge.source) && ids.has(edge.target)
+  const graph = visible
+  const investigationVisible = visible
+
+  React.useEffect(() => {
+    if (!engine || engine !== api.current?.getEngine() || !tableSlot.current)
+      return
+    const mounted = attachInvestigationTable(tableSlot.current, engine)
+    table.current = mounted
+    const readView = () => {
+      const state = engine.getViewState()
+      if (state.status === 'current') setVisible(state.snapshot)
+    }
+    const readSelection = () => {
+      const { selectedNodeIds, selectedEdgeIds } = engine.getInteractionState()
+      const view = engine.getViewState()
+      if (view.status !== 'current') return
+      const { nodes, edges } = view.snapshot
+      const node = nodes.find((item) => selectedNodeIds.includes(item.id))
+      const edge = edges.find((item) => selectedEdgeIds.includes(item.id))
+      const next: Selected = node
+        ? { kind: 'node', id: node.id }
+        : edge
+          ? { kind: 'edge', id: edge.id }
+          : null
+      reportSelection((previous) =>
+        previous?.kind === next?.kind && previous?.id === next?.id
+          ? previous
+          : next
       )
     }
-  }, [types])
-  const investigationVisible = React.useMemo(
-    () => createGraphStore(graph).snapshot(),
-    [graph]
-  )
+    const offView = engine.onLifecycle('view:changed', readView)
+    const offSource = engine.on('graph:changed', readView)
+    const offSelection = engine.onLifecycle('render:after', readSelection)
+    readView()
+    readSelection()
+    return () => {
+      table.current = null
+      offSelection()
+      offView()
+      offSource()
+      mounted.dispose()
+    }
+  }, [engine])
+
+  React.useEffect(() => {
+    if (!engine || engine !== api.current?.getEngine()) return
+    const filters = engine
+      .getViewConfiguration()
+      .filters.filter((entry) => entry.id !== typeFilter)
+    if (types.length !== kinds.length)
+      filters.push({
+        id: typeFilter,
+        kind: 'node-filter',
+        predicate: (node) =>
+          node.data !== undefined && types.includes(node.data.kind)
+      })
+    const result = engine.setViewFilters(filters)
+    if (!result.ok) setError(String(result.error))
+  }, [engine, types])
+
   const investigationProjection = React.useMemo(
     () =>
       investigation
@@ -131,17 +207,9 @@ function App(): React.ReactElement {
   )
   const label = (id: string | number) =>
     sourceGraph.nodes.find((node) => node.id === id)?.label ?? String(id)
-  const selection = React.useMemo(
-    () => ({
-      selectedNodeIds: selectedNode ? [selectedNode.id] : [],
-      selectedEdgeIds: selectedEdge ? [selectedEdge.id!] : []
-    }),
-    [selectedNode, selectedEdge]
-  )
-
   React.useEffect(() => {
-    if (selected && !selectedNode && !selectedEdge) setSelected(null)
-  }, [selected, selectedNode, selectedEdge])
+    table.current?.setResults(investigationProjection?.rows ?? null)
+  }, [engine, investigationProjection])
   React.useEffect(() => {
     if (highlightResult.status === 'idle') return
     const visibleIds = new Set(graph.nodes.map((node) => node.id))
@@ -154,7 +222,7 @@ function App(): React.ReactElement {
     }
   }, [graph, highlightResult])
   const inspectNode = (id: string | number, focus = false) => {
-    setSelected({ kind: 'node', id: String(id) })
+    setSelected({ kind: 'node', id })
     if (focus) {
       const position = api.current
         ?.getEngine()
@@ -169,6 +237,7 @@ function App(): React.ReactElement {
     setQuery('')
     setTypes(kinds)
     setSelected(null)
+    table.current?.clearFilter()
     setLayoutName('force')
     setPathEndpoints(initialPath)
     setHighlightResult(emptyExplorerHighlight())
@@ -210,8 +279,8 @@ function App(): React.ReactElement {
     setInvestigation(null)
     setHighlightResult(
       createDirectedPathHighlight(
-        createGraphStore(sourceGraph).snapshot(),
-        createGraphStore(graph).snapshot(),
+        investigationSource,
+        investigationVisible,
         pathEndpoints.source,
         pathEndpoints.target
       )
@@ -221,10 +290,7 @@ function App(): React.ReactElement {
     setInvestigation(null)
     if (selectedNode) {
       setHighlightResult(
-        createDirectNeighborhoodHighlight(
-          createGraphStore(graph).snapshot(),
-          selectedNode.id
-        )
+        createDirectNeighborhoodHighlight(investigationVisible, selectedNode.id)
       )
     }
   }
@@ -395,7 +461,7 @@ function App(): React.ReactElement {
           >
             <Graph<ComponentData, ConnectionData>
               ref={api}
-              graph={graph}
+              graph={sourceGraph}
               graphUpdatePolicy="preserve"
               layout={layout}
               rendererFactory={rendererFactory}
@@ -415,15 +481,12 @@ function App(): React.ReactElement {
               fitToViewOnLayout={fitOptions}
               className="graph-surface"
               ariaLabel="Commerce dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view."
-              selection={selection}
-              onSelectionChange={(next) =>
-                setSelected(
-                  next.selectedNodeIds.length
-                    ? { kind: 'node', id: String(next.selectedNodeIds[0]) }
-                    : next.selectedEdgeIds.length
-                      ? { kind: 'edge', id: String(next.selectedEdgeIds[0]) }
-                      : null
-                )
+              onReady={(ref) => setEngine(ref.getEngine())}
+              onNodeClick={({ nodeId }) =>
+                table.current?.focus({ type: 'node', nodeId })
+              }
+              onEdgeClick={({ edgeId }) =>
+                table.current?.focus({ type: 'edge', edgeId })
               }
               onViewportChange={(viewport) => setZoom(viewport.zoom)}
               onError={(cause) =>
@@ -474,9 +537,7 @@ function App(): React.ReactElement {
             projection={investigationProjection}
             onResult={setInvestigation}
             onActivate={(target) =>
-              target.type === 'node'
-                ? setSelected({ kind: 'node', id: String(target.nodeId) })
-                : setSelected({ kind: 'edge', id: String(target.edgeId) })
+              setSelected({ kind: target.type, id: sourceId(target) })
             }
           />
           {error && (
@@ -587,6 +648,7 @@ function App(): React.ReactElement {
           )}
         </aside>
       </div>
+      <div ref={tableSlot} />
       <section
         className="connections-accessible"
         aria-label="All visible connections"
