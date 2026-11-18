@@ -7,6 +7,7 @@ import {
   createViewport
 } from '@graphora/renderer'
 
+import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'
 
 interface ServiceNodeData {
@@ -84,7 +85,22 @@ async function main(): Promise<void> {
   })
 
   engine.mount(container)
-  await engine.runLayout({ fitToView: { padding: 64 } })
+  await engine.runLayout()
+  const stopFit = observeDemoFit(container, engine, () => {
+    const bounds = engine.store.getBounds()
+    if (!bounds) return null
+    return {
+      minX: bounds.minX - 57,
+      minY: bounds.minY - 57,
+      maxX: bounds.maxX + 57,
+      maxY: bounds.maxY + 57
+    }
+  })
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return
+    stopFit()
+    engine.destroy()
+  })
   status.textContent = `${source.snapshot().nodes.length} source nodes -> ${clusteredGraph.nodes.length} visible nodes`
 }
 

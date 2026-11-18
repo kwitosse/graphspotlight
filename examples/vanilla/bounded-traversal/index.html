@@ -55,27 +55,6 @@
           <button type="submit">Explore</button>
         </form>
         <output id="status" aria-live="polite"></output>
-        <section aria-label="Dependency diagnostics">
-          <h2>Investigate critical connections</h2>
-          <p>
-            Compare a weighted route to Archive (retry costs 0.25; other links
-            cost 1), directed cycle components, or bridges after ignoring link
-            direction.
-          </p>
-          <button id="weighted" type="button">Cheapest route to Archive</button>
-          <button id="cycles" type="button">Show cycle components</button>
-          <button id="bridges" type="button">Show undirected bridges</button>
-          <button id="forest" type="button">Show minimum-cost backbone</button>
-          <ul id="forest-edges" aria-label="Original backbone edges"></ul>
-          <button id="communities" type="button">Detect communities</button>
-          <button id="ranking" type="button">Size by PageRank</button>
-          <p>
-            Community detection uses seed 42 and ignores link direction.
-            PageRank follows outgoing links; larger nodes have greater
-            importance.
-          </p>
-          <output id="diagnostics" aria-live="polite"></output>
-        </section>
       </header>
       <div class="exploration">
         <div
@@ -100,6 +79,26 @@
           </table>
         </section>
       </div>
+      <section aria-label="Dependency diagnostics">
+        <h2>Investigate critical connections</h2>
+        <p>
+          Compare a weighted route to Archive (retry costs 0.25; other links
+          cost 1), directed cycle components, or bridges after ignoring link
+          direction.
+        </p>
+        <button id="weighted" type="button">Cheapest route to Archive</button>
+        <button id="cycles" type="button">Show cycle components</button>
+        <button id="bridges" type="button">Show undirected bridges</button>
+        <button id="forest" type="button">Show minimum-cost backbone</button>
+        <ul id="forest-edges" aria-label="Original backbone edges"></ul>
+        <button id="communities" type="button">Detect communities</button>
+        <button id="ranking" type="button">Size by PageRank</button>
+        <p>
+          Community detection uses seed 42 and ignores link direction. PageRank
+          follows outgoing links; larger nodes have greater importance.
+        </p>
+        <output id="diagnostics" aria-live="polite"></output>
+      </section>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>

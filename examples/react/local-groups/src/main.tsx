@@ -63,6 +63,22 @@ function App() {
   return (
     <main>
       <h1>Local group regions with React cards</h1>
+      <div
+        id="graph"
+        ref={(n) => {
+          refs.current.graph = n
+        }}
+      >
+        <Graph
+          graph={graph}
+          theme={localGroupTheme}
+          defaultViewport={{ zoom: 0.8 }}
+          rendererFactory={factory}
+          interactive={false}
+          onReady={ready}
+          className="react-graph"
+        />
+      </div>
       <p>
         The same Engine controller and grouping provenance as Vanilla. Known
         positions return exactly; unknown members open near their former anchor.
@@ -83,22 +99,6 @@ function App() {
           refs.current.status = n
         }}
       />
-      <div
-        id="graph"
-        ref={(n) => {
-          refs.current.graph = n
-        }}
-      >
-        <Graph
-          graph={graph}
-          theme={localGroupTheme}
-          defaultViewport={{ zoom: 0.8 }}
-          rendererFactory={factory}
-          interactive={false}
-          onReady={ready}
-          className="react-graph"
-        />
-      </div>
       <details>
         <summary>Source, view and measurement evidence</summary>
         <pre

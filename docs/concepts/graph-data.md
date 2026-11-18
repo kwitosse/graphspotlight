@@ -131,6 +131,18 @@ application data retains its original reference semantics.
 Try the [atomic batch and collection example](../../vanilla/batch-mutations/index.html)
 to highlight direct downstream neighbors and compare successful/rejected batches.
 
+## Explore a collapsed group
+
+In the [expand and collapse demo](../../vanilla/expand-collapse/index.html),
+tap **Backend** to reveal Gateway, Jobs and Cache. The arrows reconnect to the
+original services and the surrounding nodes stay in place. The buttons below
+the graph provide the same action from the keyboard.
+
+The [demo source](../../source/examples/vanilla/expand-collapse/src/main.ts)
+keeps the source store and the group visibility state in the application.
+`createCollapsedGraph()` derives the view, including group membership and
+the original IDs behind grouped edges.
+
 ## Current Boundary
 
 Core owns data normalization, graph identity, JSON interchange, record mapping,

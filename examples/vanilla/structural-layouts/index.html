@@ -14,20 +14,7 @@
           Position-only layouts use the actual measured rectangle bodies. Labels
           and edges retain renderer fallbacks.
         </p>
-        <div class="controls">
-          <button id="radial">BFS rings from a</button
-          ><button id="focus">Outgoing rings from c</button
-          ><button id="concentric">Degree rings</button
-          ><button id="metric">Priority rings</button
-          ><button id="pin">Pin a at its current position</button
-          ><button id="tree-tb">Strict forest TB</button
-          ><button id="tree-lr">Strict forest LR</button
-          ><button id="reroot">Undirected root d</button
-          ><button id="spanning">Spanning cyclic graph</button>
-          <button id="dag">Constrained deployment DAG</button>
-          <button id="dag-conflict">Inspect conflicting DAG stage</button>
-          <button id="export">Export current graph PNG</button>
-        </div>
+
         <p>
           Forest presets load an acyclic fixture. Spanning uses the cyclic
           fixture and lists every remaining reference edge; layout algorithms
@@ -35,6 +22,20 @@
         </p>
       </header>
       <div id="graph" aria-label="Measured structural layout graph"></div>
+      <div class="controls">
+        <button id="radial">BFS rings from a</button
+        ><button id="focus">Outgoing rings from c</button
+        ><button id="concentric">Degree rings</button
+        ><button id="metric">Priority rings</button
+        ><button id="pin">Pin a at its current position</button
+        ><button id="tree-tb">Strict forest TB</button
+        ><button id="tree-lr">Strict forest LR</button
+        ><button id="reroot">Undirected root d</button
+        ><button id="spanning">Spanning cyclic graph</button>
+        <button id="dag">Constrained deployment DAG</button>
+        <button id="dag-conflict">Inspect conflicting DAG stage</button>
+        <button id="export">Export current graph PNG</button>
+      </div>
       <output id="status" aria-live="polite">Preparing measured geometry</output
       ><output id="picked" aria-live="polite">No node picked</output>
       <img id="exported" alt="Exported layout preview" hidden />

@@ -50,6 +50,8 @@ export function attachGraphQueryBuilder<N, E>(
     refreshPending = false
   container.innerHTML = `<section aria-label="Saved graph query builder">
     <h2>Saved graph queries</h2><p>Filters are not authorization. Only query data you may access. Paths retain original IDs; synthetic groups are excluded.</p>
+    <button data-preview>Preview query</button><button data-cancel>Cancel</button><button data-reset>Reset</button>
+    <p role="status" aria-live="polite" data-query-status>No preview yet.</p><div data-matches></div>
     <form><label>Scope <select name="scope"><option value="visible">Visible original items</option><option value="source">Source graph</option></select></label>
     <fieldset><legend>Add typed attribute condition</legend>
     <label>Join <select name="join"><option value="and">AND</option><option value="or">OR</option></select></label>
@@ -60,8 +62,6 @@ export function attachGraphQueryBuilder<N, E>(
     <label>Direction <select name="direction"><option value="out">Outgoing</option><option value="in">Incoming</option><option value="both">Both</option></select></label>
     <label>Minimum hops <input name="min" type="number" min="0" max="8" value="1"></label><label>Maximum hops <input name="max" type="number" min="0" max="8" value="2"></label></fieldset></form>
     <h3>Active conditions</h3><pre data-conditions></pre>
-    <button data-preview>Preview query</button><button data-cancel>Cancel</button><button data-reset>Reset</button>
-    <p role="status" aria-live="polite" data-query-status>No preview yet.</p><div data-matches></div>
     <label>Local query recipe JSON <textarea rows="10" data-json></textarea></label>
     <button data-save>Save recipe</button><button data-restore>Restore recipe</button>
     <label>Local view and query JSON <textarea rows="8" data-view-json></textarea></label>

@@ -122,3 +122,12 @@ textarea {
     border-left: 0;
   }
 }
+
+@media (max-width: 760px) {
+  .preview {
+    grid-row: 1;
+  }
+  #graph {
+    min-height: 360px;
+  }
+}

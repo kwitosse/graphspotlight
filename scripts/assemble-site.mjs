@@ -44,6 +44,10 @@ await writeFile(
   path.join(output, 'manifest.json'),
   JSON.stringify(manifest, null, 2) + '\n'
 )
+await cp(
+  path.join(root, 'examples/shared/demo-page.css'),
+  path.join(output, 'demo-page.css')
+)
 for (const example of manifest.examples) {
   const previewFile = path.join(
     output,
@@ -55,14 +59,23 @@ for (const example of manifest.examples) {
     throw new Error(`Invalid example guide path: ${guidePath}`)
   }
   const previewHtml = await readFile(previewFile, 'utf8')
+  const sourceHref = '/source/' + example.sourcePath
+  const introduction =
+    '<div class="example-introduction">' +
+    '<nav aria-label="Example documentation">' +
+    '<a href="/gallery/#examples" target="_top">Gallery</a>' +
+    `<a href="${guidePath}" target="_top">Read the guide</a>` +
+    `<a href="${sourceHref}" target="_top">View source</a>` +
+    '<a href="/docs/examples/" target="_top">All examples</a></nav>' +
+    `<p>${escapeHtml(example.description)} <strong>${escapeHtml(example.prompt)}</strong></p></div>`
   await writeFile(
     previewFile,
-    previewHtml.replace(
-      '</body>',
-      `<nav aria-label="Example documentation" style="display:flex;flex-wrap:wrap;gap:16px;padding:12px 16px;background:#f4f4f1;color:#312c85;font:14px/1.5 system-ui">` +
-        `<a style="color:inherit" href="${guidePath}" target="_top">Read the guide</a>` +
-        `<a style="color:inherit" href="/docs/examples/" target="_top">All examples</a></nav></body>`
-    )
+    previewHtml
+      .replace(
+        '</head>',
+        '<link rel="stylesheet" href="/demo-page.css"></head>'
+      )
+      .replace('<body>', () => '<body>' + introduction)
   )
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
@@ -75,6 +88,7 @@ for (const sourcePath of [
   'examples/react/explorer/src/workspace-dependencies.json',
   'scripts/workspace-dependency-dataset.mjs',
   'scripts/capture-workspace-showcase.mjs',
+  'examples/shared/demo-fit.ts',
   'examples/shared/saved-query-demo.ts',
   'examples/shared/saved-query-demo.css',
   'examples/shared/graph-query-builder.ts',
@@ -129,4 +143,11 @@ async function copyDocumentationSources(directory, relative = '') {
       await cp(source, destination)
     }
   }
+}
+
+function escapeHtml(value) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
 }

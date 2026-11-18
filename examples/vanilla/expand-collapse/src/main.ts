@@ -3,39 +3,56 @@ import {
   createCollapseState,
   createCollapsedGraph,
   createGraphEngine,
-  createGraphPositionMemory,
-  toggleCollapsedGroup,
-  type CollapseState
+  isGroupCollapsed,
+  toggleCollapsedGroup
 } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
+  worldToScreen
 } from '@graphora/renderer'
-
+import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'
 
-interface ProductNodeData {
-  readonly area?: 'backend' | 'frontend'
-}
-
-const container = document.querySelector<HTMLDivElement>('#graph')
-const status = document.querySelector<HTMLSpanElement>('#status')
+const container = document.querySelector<HTMLDivElement>('#graph')!
+const status = document.querySelector<HTMLOutputElement>('#status')!
 const buttons = document.querySelectorAll<HTMLButtonElement>('[data-group]')
+const names = { backend: 'Backend', frontend: 'Frontend' } as const
+type Group = keyof typeof names
 
-if (container === null || status === null) {
-  throw new Error('Missing expand/collapse example elements.')
-}
-
-const source = createGraphStore<ProductNodeData>({
+const source = createGraphStore<{ area?: Group }>({
   nodes: [
-    { id: 'gateway', label: 'Gateway', data: { area: 'backend' } },
-    { id: 'jobs', label: 'Jobs', data: { area: 'backend' } },
-    { id: 'cache', label: 'Cache', data: { area: 'backend' } },
-    { id: 'app', label: 'App', data: { area: 'frontend' } },
-    { id: 'panel', label: 'Panel', data: { area: 'frontend' } },
-    { id: 'docs', label: 'Docs' }
+    {
+      id: 'gateway',
+      label: 'Gateway',
+      position: { x: -75, y: -113 },
+      data: { area: 'backend' }
+    },
+    {
+      id: 'jobs',
+      label: 'Jobs',
+      position: { x: 75, y: -113 },
+      data: { area: 'backend' }
+    },
+    {
+      id: 'cache',
+      label: 'Cache',
+      position: { x: 0, y: -26 },
+      data: { area: 'backend' }
+    },
+    {
+      id: 'app',
+      label: 'App',
+      position: { x: -75, y: 74 },
+      data: { area: 'frontend' }
+    },
+    {
+      id: 'panel',
+      label: 'Panel',
+      position: { x: 75, y: 74 },
+      data: { area: 'frontend' }
+    },
+    { id: 'docs', label: 'Docs', position: { x: 75, y: 161 } }
   ],
   edges: [
     { id: 'gateway-jobs', source: 'gateway', target: 'jobs' },
@@ -46,92 +63,124 @@ const source = createGraphStore<ProductNodeData>({
     { id: 'panel-docs', source: 'panel', target: 'docs' }
   ]
 })
-let collapseState: CollapseState = createCollapseState({
-  collapsedGroupIds: ['backend']
-})
-const positionMemory = createGraphPositionMemory()
-
-void main()
-
-async function main(): Promise<void> {
-  const renderer = new CanvasGraphRenderer()
-  const engine = createGraphEngine({
-    graph: visibleGraph(),
-    renderer,
-    layout: createCircularLayout({ radius: 155, startAngle: -Math.PI / 2 }),
-    viewport: createViewport({
-      width: container.clientWidth,
-      height: container.clientHeight
-    }),
-    theme: {
-      backgroundColor: '#f7faf8',
-      node: { fill: '#94a3b8', stroke: '#0f172a', radius: 22 },
-      edge: { stroke: '#64748b', strokeWidth: 2, arrow: { end: true } },
-      label: { fill: '#111827', fontSize: 13 }
-    }
-  })
-
-  engine.mount(container)
-  await layoutAndReport(engine)
-
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      const groupId = button.dataset.group
-
-      if (groupId === undefined) {
-        return
-      }
-
-      collapseState = toggleCollapsedGroup(collapseState, groupId)
-      positionMemory.capture(engine.snapshot())
-      engine.loadGraph(positionMemory.prepare(visibleGraph()))
-      report(engine)
-    })
+let collapseState = createCollapseState({ collapsedGroupIds: ['backend'] })
+const renderer = new CanvasGraphRenderer()
+const engine = createGraphEngine({
+  graph: visibleGraph(),
+  renderer,
+  theme: {
+    backgroundColor: '#f7faf8',
+    node: { fill: '#a5b9c8', stroke: '#344753', radius: 16 },
+    edge: { stroke: '#526773', strokeWidth: 2, arrow: { end: true } },
+    label: { fill: '#132824', fontSize: 14, fontWeight: '600' }
   }
-}
+})
 
-function visibleGraph(): ReturnType<
-  typeof createCollapsedGraph<ProductNodeData>
-> {
-  return createCollapsedGraph(source.snapshot(), {
+engine.mount(container)
+const stopFit = observeDemoFit(
+  container,
+  engine,
+  () => ({
+    minX: -117,
+    maxX: 117,
+    minY: -156,
+    maxY: 204
+  }),
+  reportPositions
+)
+container.addEventListener('click', (event) => {
+  if (!(event.target instanceof HTMLCanvasElement)) return
+  const box = event.target.getBoundingClientRect()
+  const pick = renderer.pick({
+    x: event.clientX - box.left,
+    y: event.clientY - box.top
+  })
+  if (pick?.type !== 'node') return
+  if (pick.nodeId === 'group:backend') toggle('backend')
+  if (pick.nodeId === 'group:frontend') toggle('frontend')
+})
+for (const button of buttons) {
+  button.addEventListener('click', () => toggle(button.dataset.group as Group))
+}
+report()
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return
+  stopFit()
+  engine.destroy()
+})
+
+function visibleGraph() {
+  const graph = createCollapsedGraph(source.snapshot(), {
     state: collapseState,
     getGroupId: (node) => node.data?.area,
-    groupNodeLabel: (group) => `${String(group.id)} group`,
+    groupNodeId: (group) => `group:${group.id}`,
+    groupNodeLabel: (group) =>
+      `+ ${names[group.id as Group]} (${group.nodes.length})`,
     groupNodeAttributes: (group) => ({
       [GRAPHORA_STYLE_ATTRIBUTE]: {
-        fill: group.id === 'backend' ? '#0ea5e9' : '#22c55e',
-        radius: 24 + group.nodes.length * 3,
-        stroke: '#1f2937',
-        strokeWidth: 2,
-        label: { fontWeight: '700' }
+        fill: group.id === 'backend' ? '#25a58e' : '#75a5e1',
+        radius: 27,
+        stroke: '#24464a',
+        strokeWidth: 2
       }
     }),
     groupEdgeLabel: (group) =>
-      group.edges.length > 1 ? `${group.edges.length} links` : undefined,
-    groupEdgeAttributes: (group) => ({
-      [GRAPHORA_STYLE_ATTRIBUTE]: {
-        stroke: group.edges.length > 1 ? '#334155' : '#64748b',
-        strokeWidth: 1 + group.edges.length,
-        curved: group.edges.length > 1
-      }
-    })
+      group.edges.length > 1 ? `${group.edges.length} links` : undefined
   })
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) =>
+      node.data?.area
+        ? {
+            ...node,
+            attributes: {
+              ...node.attributes,
+              [GRAPHORA_STYLE_ATTRIBUTE]: {
+                fill: node.data.area === 'backend' ? '#25a58e' : '#75a5e1'
+              }
+            }
+          }
+        : node
+    )
+  }
 }
 
-async function layoutAndReport(
-  engine: ReturnType<typeof createGraphEngine<ProductNodeData>>
-): Promise<void> {
-  await engine.runLayout({ fitToView: { padding: 64 } })
-  positionMemory.capture(engine.snapshot())
-  report(engine)
+function toggle(group: Group): void {
+  collapseState = toggleCollapsedGroup(collapseState, group)
+  engine.loadGraph(visibleGraph())
+  report()
 }
 
-function report(
-  engine: ReturnType<typeof createGraphEngine<ProductNodeData>>
-): void {
-  const visible = engine.snapshot()
-  status.textContent = `${source.snapshot().nodes.length} source nodes -> ${visible.nodes.length} visible nodes · positions preserved`
+function reportPositions(): void {
+  const nodes = engine.snapshot().nodes
+  const viewport = engine.getViewport()
   container.dataset.positions = JSON.stringify(
-    Object.fromEntries(visible.nodes.map((node) => [node.key, node.position]))
+    Object.fromEntries(nodes.map((node) => [node.key, node.position]))
   )
+  container.dataset.screen = JSON.stringify(
+    Object.fromEntries(
+      nodes.flatMap((node) =>
+        node.position
+          ? [[node.key, worldToScreen(viewport, node.position)]]
+          : []
+      )
+    )
+  )
+}
+
+function report(): void {
+  for (const button of buttons) {
+    button.setAttribute(
+      'aria-expanded',
+      String(!isGroupCollapsed(collapseState, button.dataset.group!))
+    )
+  }
+  const backend = isGroupCollapsed(collapseState, 'backend')
+    ? 'Backend is collapsed'
+    : 'Backend shows Gateway, Jobs and Cache'
+  const frontend = isGroupCollapsed(collapseState, 'frontend')
+    ? 'Frontend is collapsed'
+    : 'Frontend shows App and Panel'
+  status.textContent = `${backend}. ${frontend}.`
+  reportPositions()
 }

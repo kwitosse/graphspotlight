@@ -6,6 +6,7 @@ import {
   createViewport
 } from '@graphora/renderer'
 
+import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
@@ -87,7 +88,20 @@ async function main(): Promise<void> {
     iterations: 10
   })
 
-  engine.applyLayoutResult(readableResult, {
-    fitToView: { padding: 56 }
+  engine.applyLayoutResult(readableResult)
+  const stopFit = observeDemoFit(container, engine, () => {
+    const bounds = engine.store.getBounds()
+    if (!bounds) return null
+    return {
+      minX: bounds.minX - 46,
+      minY: bounds.minY - 46,
+      maxX: bounds.maxX + 46,
+      maxY: bounds.maxY + 46
+    }
+  })
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return
+    stopFit()
+    engine.destroy()
   })
 }

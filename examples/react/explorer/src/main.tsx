@@ -386,16 +386,6 @@ function App(): React.ReactElement {
       <div className="workspace">
         <aside className="panel browse" aria-label="Find components">
           <h2>Components</h2>
-          <label htmlFor="search">Find a component</label>
-          <input
-            id="search"
-            type="search"
-            placeholder={
-              realWorkspace ? 'Try @graphora/react…' : 'Try Orders or payment…'
-            }
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
           <fieldset>
             <legend>Show types</legend>
             {kinds.map((kind) => (
@@ -450,6 +440,20 @@ function App(): React.ReactElement {
           aria-label="Graph exploration"
           tabIndex={-1}
         >
+          <div className="component-search">
+            <label htmlFor="search">Find a component</label>
+            <input
+              id="search"
+              type="search"
+              placeholder={
+                realWorkspace
+                  ? 'Try @graphora/react…'
+                  : 'Try Orders or payment…'
+              }
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
           <div className="toolbar">
             <label>
               Layout{' '}

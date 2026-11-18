@@ -9,6 +9,10 @@
   <body>
     <main>
       <h1>Dependency investigations</h1>
+      <div class="workspace">
+        <div id="graph" aria-label="Service dependency graph"></div>
+        <aside id="results" aria-label="Analysis output"></aside>
+      </div>
       <p>
         Compute exact results independently from selection. Source scope retains
         hidden results; visible scope follows the current membership.
@@ -48,10 +52,6 @@
           Demonstrate invalid edge cost
         </button>
       </nav>
-      <div class="workspace">
-        <div id="graph" aria-label="Service dependency graph"></div>
-        <aside id="results" aria-label="Analysis output"></aside>
-      </div>
       <div id="graph-table"></div>
       <output id="state" aria-live="off"></output>
     </main>

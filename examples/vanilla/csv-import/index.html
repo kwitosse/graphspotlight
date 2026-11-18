@@ -15,6 +15,38 @@
           this browser and an invalid import keeps the current graph.
         </p>
       </header>
+      <section aria-labelledby="display-heading">
+        <h2 id="display-heading">Graph presentation</h2>
+        <div id="graph" aria-label="Imported graph"></div>
+        <div id="presentation" class="mapping">
+          <label
+            >Layout
+            <select id="layout">
+              <option value="circle">Circle</option>
+              <option value="grid">Grid</option>
+            </select>
+          </label>
+          <label
+            >Theme
+            <select id="theme">
+              <option value="blue">Blue</option>
+              <option value="teal">Teal</option>
+              <option value="plum">Plum</option>
+            </select>
+          </label>
+          <label
+            >Node size
+            <select id="radius">
+              <option value="12">Small</option>
+              <option value="18" selected>Medium</option>
+              <option value="24">Large</option>
+            </select>
+          </label>
+          <label class="checkbox"
+            ><input id="labels" type="checkbox" checked /> Show labels</label
+          >
+        </div>
+      </section>
       <form id="import-form">
         <label for="delimiter">Separator</label>
         <select id="delimiter">
@@ -75,39 +107,6 @@
       <output id="status" role="status"></output>
       <ul id="issues" aria-label="Import diagnostics" hidden></ul>
       <div id="preview-result" class="tables" hidden></div>
-
-      <section aria-labelledby="display-heading">
-        <h2 id="display-heading">Graph presentation</h2>
-        <div id="presentation" class="mapping">
-          <label
-            >Layout
-            <select id="layout">
-              <option value="circle">Circle</option>
-              <option value="grid">Grid</option>
-            </select>
-          </label>
-          <label
-            >Theme
-            <select id="theme">
-              <option value="blue">Blue</option>
-              <option value="teal">Teal</option>
-              <option value="plum">Plum</option>
-            </select>
-          </label>
-          <label
-            >Node size
-            <select id="radius">
-              <option value="12">Small</option>
-              <option value="18" selected>Medium</option>
-              <option value="24">Large</option>
-            </select>
-          </label>
-          <label class="checkbox"
-            ><input id="labels" type="checkbox" checked /> Show labels</label
-          >
-        </div>
-        <div id="graph" aria-label="Imported graph"></div>
-      </section>
 
       <section aria-labelledby="recipe-heading">
         <h2 id="recipe-heading">Run this graph in your own app</h2>

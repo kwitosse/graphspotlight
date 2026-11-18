@@ -50,3 +50,16 @@ li {
 [data-status] {
   font-weight: 600;
 }
+
+[data-graph] {
+  height: clamp(300px, 55svh, 460px);
+}
+
+fieldset {
+  min-width: 0;
+}
+
+textarea {
+  box-sizing: border-box;
+  max-width: calc(100% - 0.6rem);
+}

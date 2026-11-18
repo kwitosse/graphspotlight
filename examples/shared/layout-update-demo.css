@@ -125,3 +125,7 @@ pre {
 .insertion-card span {
   color: #475569;
 }
+
+.layout-scene {
+  min-width: 0;
+}

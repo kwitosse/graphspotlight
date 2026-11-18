@@ -24,7 +24,7 @@ export function attachKeyboardDemo(
   panel.className = 'keyboard-panel'
   panel.innerHTML =
     '<label><input type="checkbox" checked data-keyboard-enabled> Keyboard shortcuts</label> <label>Navigate <select aria-label="Keyboard item kind"><option value="node">Nodes</option><option value="edge">Edges</option></select></label> <label>Filter IDs <input aria-label="Keyboard ID filter"></label><p>Focus graph, then arrows to navigate; Space toggles selection; Enter fits focus; f fits selection; Escape clears selection; Shift+Escape clears focus. Tab leaves the graph.</p><output aria-live="polite" data-focus-status>No focused item</output>'
-  host.before(panel)
+  host.after(panel)
   host.tabIndex = 0
   host.style.outlineOffset = '3px'
   const enabled = panel.querySelector<HTMLInputElement>(

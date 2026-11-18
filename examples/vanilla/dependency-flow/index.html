@@ -9,19 +9,10 @@
   <body>
     <main>
       <h1>Dependency investigation journey</h1>
-      <p>
-        Vanilla public APIs: search → load neighbors → animate locally → inspect
-        cycles → group teams → semantic zoom → save, navigate and restore.
-      </p>
-      <p>
-        The paginated API is simulated by a static fixture catalog. Requests use
-        real asynchronous fetch and cancellation; no external backend is
-        connected.
-      </p>
-      <div id="journey-controls"></div>
       <div class="dependency-workspace">
         <div class="dependency-graph-column">
           <div id="graph" aria-label="Dependency journey graph"></div>
+          <div id="journey-controls"></div>
           <div class="dependency-overview-row">
             <div id="minimap"></div>
             <section>
@@ -35,6 +26,15 @@
           <div id="source-items"></div>
         </aside>
       </div>
+      <p>
+        Vanilla public APIs: search → load neighbors → animate locally → inspect
+        cycles → group teams → semantic zoom → save, navigate and restore.
+      </p>
+      <p>
+        The paginated API is simulated by a static fixture catalog. Requests use
+        real asynchronous fetch and cancellation; no external backend is
+        connected.
+      </p>
       <output id="evidence" aria-live="off"></output>
     </main>
   </body>

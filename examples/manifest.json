@@ -6,7 +6,7 @@
       "id": "react-geographic-infrastructure",
       "title": "Geographic Infrastructure with Thin React",
       "section": "react",
-      "description": "Explore original service locations and relationships, unavailable anchors, map/topology and explicit saved views with local synthetic data.",
+      "description": "Follow the Berlin gateway’s links across a map of service locations.",
       "features": [
         "geo-maplibre",
         "selection",
@@ -22,13 +22,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/geographic-infrastructure.html"
+      "guidePath": "/docs/guides/geographic-infrastructure.html",
+      "prompt": "Switch to topology and check which services stay connected when geography is removed."
     },
     {
       "id": "vanilla-geographic-infrastructure",
       "title": "Geographic Infrastructure",
       "section": "vanilla",
-      "description": "Explore original service locations and relationships, unavailable anchors, map/topology and explicit saved views with local synthetic data.",
+      "description": "Follow the Berlin gateway’s links across a map of service locations.",
       "features": ["geo-maplibre", "selection", "saved-views", "graph-input"],
       "path": "examples/geo-maplibre/vanilla",
       "sourcePath": "examples/geo-maplibre/vanilla/src/main.ts",
@@ -38,13 +39,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/geographic-infrastructure.html"
+      "guidePath": "/docs/guides/geographic-infrastructure.html",
+      "prompt": "Switch to topology and check which services stay connected when geography is removed."
     },
     {
       "id": "react-local-groups",
       "title": "Local Group Layouts with React Cards",
       "section": "react",
-      "description": "Open nested groups explicitly, preserve known positions and repair measured card growth within bounded world-space regions.",
+      "description": "Open nested groups while outside services keep their positions.",
       "features": [
         "expand-collapse",
         "measured-layout",
@@ -61,13 +63,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/local-groups.html"
+      "guidePath": "/docs/guides/local-groups.html",
+      "prompt": "Open services, then open the nested team. Grow the API card and watch which neighbors can move."
     },
     {
       "id": "vanilla-local-groups",
       "title": "Local Group Layouts",
       "section": "vanilla",
-      "description": "Open nested groups explicitly, preserve known positions and repair measured card growth within bounded world-space regions.",
+      "description": "Open nested groups while outside services keep their positions.",
       "features": [
         "expand-collapse",
         "measured-layout",
@@ -83,13 +86,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/local-groups.html"
+      "guidePath": "/docs/guides/local-groups.html",
+      "prompt": "Open services, then open the nested team. Grow the API card and watch which neighbors can move."
     },
     {
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
-      "description": "Asynchronous neighbor loading and measured local insertion preserve authority and camera, with real HTML cards, bounded release/conflicts and a full-text source companion.",
+      "description": "Add neighbors to Gateway while keeping held nodes in place.",
       "features": [
         "canvas-renderer",
         "custom-layers",
@@ -109,13 +113,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/layout-updates.html"
+      "guidePath": "/docs/concepts/layout-updates.html",
+      "prompt": "Load Gateway neighbors and look for the new services. Use Focus new nodes to bring them into view."
     },
     {
       "id": "vanilla-layout-lab",
       "title": "Layout Lab",
       "section": "vanilla",
-      "description": "Compare full relayout, new-node placement, and local release on the same graph. Preview constraints before committing an arrangement.",
+      "description": "Compare three ways to make room for new services in an existing graph.",
       "features": ["canvas-renderer", "measured-layout", "graph-input"],
       "path": "examples/vanilla/layout-lab",
       "sourcePath": "examples/vanilla/layout-lab/src/main.ts",
@@ -125,13 +130,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/layout-updates.html"
+      "guidePath": "/docs/concepts/layout-updates.html",
+      "prompt": "Load neighbors, then preview an arrangement. Compare which existing cards move in each mode."
     },
     {
       "id": "react-layout-updates",
       "title": "Layout Updates with Thin React",
       "section": "react",
-      "description": "Asynchronous neighbor loading and measured local insertion preserve authority and camera, with real HTML cards, bounded release/conflicts and a full-text source companion.",
+      "description": "Add neighbors to Gateway while keeping held nodes in place in React.",
       "features": [
         "canvas-renderer",
         "custom-layers",
@@ -152,13 +158,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/layout-updates.html"
+      "guidePath": "/docs/concepts/layout-updates.html",
+      "prompt": "Load Gateway neighbors and look for the new services. Use Focus new nodes to bring them into view."
     },
     {
       "id": "performance-combined-quality",
       "title": "Combined Quality Fixture",
       "section": "performance",
-      "description": "Instrumented groups, trusted images, measured HTML, routes, labels, bundling, loading, animation, exports and scoped disposal. Manual local evidence; no CI timing guarantees.",
+      "description": "Run a synthetic workload that combines groups, rich nodes, routing and exports.",
       "features": [
         "canvas-renderer",
         "custom-layers",
@@ -175,13 +182,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/quality-evidence.html"
+      "guidePath": "/docs/quality-evidence.html",
+      "prompt": "Start the 180-node workload and compare the preview with the reported rendering and export results."
     },
     {
       "id": "vanilla-version-comparison",
       "title": "Source Revision Comparison",
       "section": "vanilla",
-      "description": "Compare retained source snapshots with exact provenance, semantic field changes, independent position changes and an accessible change list.",
+      "description": "Compare two releases of the same service graph.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -196,13 +204,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/version-comparison.html"
+      "guidePath": "/docs/concepts/version-comparison.html",
+      "prompt": "Find green additions, red removals and amber changes. Use the list to check which items only moved."
     },
     {
       "id": "vanilla-structural-layouts",
       "title": "Measured Structural Layouts",
       "section": "vanilla",
-      "description": "Measured BFS/metric rings and strict or spanning forests separate real rectangle bodies, preserve component pins and explain unreachable/reference edges.",
+      "description": "Arrange measured service cards as rings, forests or a constrained DAG.",
       "features": [
         "canvas-renderer",
         "radial-layout",
@@ -221,13 +230,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/structural-layouts.html"
+      "guidePath": "/docs/concepts/structural-layouts.html",
+      "prompt": "Compare BFS rings with degree rings. Watch which service moves to the center and which edges cross rings."
     },
     {
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",
-      "description": "Search, paginated simulated neighbor loading, measured incremental animation, exact cycles, team grouping, semantic zoom, saved views, rich cards and minimap through shared public APIs.",
+      "description": "Trace a dependency from Web to API gateway, then bring more services into view.",
       "features": [
         "canvas-renderer",
         "selection",
@@ -245,13 +255,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/dependency-flow.html"
+      "guidePath": "/docs/concepts/dependency-flow.html",
+      "prompt": "Load the next neighbor page and find the newly connected cards. Mark dependency cycles to inspect the exact edges."
     },
     {
       "id": "react-dependency-flow",
       "title": "Dependency Journey with React",
       "section": "react",
-      "description": "Search, paginated simulated neighbor loading, measured incremental animation, exact cycles, team grouping, semantic zoom, saved views, rich cards and minimap through shared public APIs.",
+      "description": "Trace a dependency from Web to API gateway in the React implementation.",
       "features": [
         "react-wrapper",
         "canvas-renderer",
@@ -270,13 +281,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/dependency-flow.html"
+      "guidePath": "/docs/concepts/dependency-flow.html",
+      "prompt": "Load the next neighbor page and find the newly connected cards. Mark dependency cycles to inspect the exact edges."
     },
     {
       "id": "vanilla-investigations",
       "title": "Exact Dependency Investigations",
       "section": "vanilla",
-      "description": "Weighted paths, cycles, critical connections, communities and PageRank with exact edge IDs, source/visible scope and accessible result lists.",
+      "description": "Use edge costs to find a route through a service network.",
       "features": [
         "canvas-renderer",
         "directed-graph",
@@ -292,13 +304,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/graph-investigations.html"
+      "guidePath": "/docs/concepts/graph-investigations.html",
+      "prompt": "Run Weighted path from Web to Archive and compare the highlighted edges with the result list."
     },
     {
       "id": "vanilla-edge-bundling",
       "title": "Inspectable Edge Corridors",
       "section": "vanilla",
-      "description": "Inspect original edge identity in optional shared corridors, restore focused connections, compare dense fixtures and export routed vectors.",
+      "description": "Merge traces into shared corridors while keeping each connection inspectable.",
       "features": [
         "canvas-renderer",
         "edge-bundling",
@@ -314,13 +327,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/edge-bundling.html"
+      "guidePath": "/docs/concepts/edge-bundling.html",
+      "prompt": "Switch to individual edges, then restore corridors and inspect the largest bundle."
     },
     {
       "id": "vanilla-exploration",
       "title": "Accessible Exploration",
       "section": "vanilla",
-      "description": "Search source items, synchronize focus and selection, and inspect bounded virtual relationships through explicitly authorized hidden intermediates.",
+      "description": "Explore the same services in the graph and in a keyboard-accessible list.",
       "features": [
         "canvas-renderer",
         "selection",
@@ -338,13 +352,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/reusable-exploration.html"
+      "guidePath": "/docs/concepts/reusable-exploration.html",
+      "prompt": "Find API in the list and select it. Check that the Canvas and the list show the same selection."
     },
     {
       "id": "react-html-nodes",
       "title": "Measured HTML Node Cards",
       "section": "react",
-      "description": "Shares measured rectangle geometry, virtualized HTML lifecycle and isolated form inputs between React and vanilla cards, with explicit Canvas export fallback.",
+      "description": "Display editable cards at graph positions and use their measured size in the layout.",
       "features": [
         "react-wrapper",
         "canvas-renderer",
@@ -361,13 +376,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/measured-html-nodes.html"
+      "guidePath": "/docs/concepts/measured-html-nodes.html",
+      "prompt": "Type in a card or open Details, then switch between React and vanilla cards."
     },
     {
       "id": "vanilla-basic",
       "title": "Basic Vanilla Graph",
       "section": "vanilla",
-      "description": "Mounts the engine with object graph input, the Canvas renderer, circular layout, fit-to-view, and labels.",
+      "description": "Render a four-node directed graph from plain TypeScript data.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -384,13 +400,14 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/vanilla.html"
+      "guidePath": "/docs/getting-started/vanilla.html",
+      "prompt": "Follow the arrows between Client, API, Worker and Database. Use Render graph to run an explicit frame."
     },
     {
       "id": "vanilla-data-roundtrip",
       "title": "Data Roundtrip",
       "section": "vanilla",
-      "description": "Domain records, JSON reconciliation, bounded neighbors and explicit Graphology snapshot pulls with isolated editable consumer export.",
+      "description": "Reload editable JSON and reconcile service data without discarding known positions.",
       "features": [
         "graph-input",
         "business-data-builder",
@@ -407,13 +424,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/data.html"
+      "guidePath": "/docs/guides/data.html",
+      "prompt": "Add a neighbor from the sample data or edit the saved JSON and reload it to see the graph change."
     },
     {
       "id": "vanilla-force-layout",
       "title": "Force Layout",
       "section": "vanilla",
-      "description": "Scalar and weighted CPU/Worker force layouts, community/hub accessors, continuous progress and transactional dragging.",
+      "description": "Arrange services using attraction and repulsion around a hub.",
       "features": [
         "force-layout",
         "fit-to-view",
@@ -431,13 +449,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/structural-force-accessors.html"
+      "guidePath": "/docs/concepts/structural-force-accessors.html",
+      "prompt": "Start a simulation and drag a service. Compare where it settles with the weighted simulation."
     },
     {
       "id": "vanilla-grid-layout",
       "title": "Grid Layout",
       "section": "vanilla",
-      "description": "Runs the deterministic grid layout and a no-overlap post pass before fitting the graph into view.",
+      "description": "Place eight services in a regular grid and follow their directed pipeline.",
       "features": ["grid-layout", "no-overlap", "fit-to-view"],
       "path": "examples/vanilla/grid-layout",
       "sourcePath": "examples/vanilla/grid-layout/src/main.ts",
@@ -447,13 +466,14 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/guides/layouts.html",
+      "prompt": "Read from Ingest to Release. The grid stays regular even where a dependency crosses between rows."
     },
     {
       "id": "vanilla-layout-geometry",
       "title": "Measured Layout Geometry",
       "section": "vanilla",
-      "description": "Runs Dagre with mixed-radius Canvas nodes, then demonstrates user-triggered measured rectangle separation.",
+      "description": "Compare layout spacing for service nodes with different shapes and sizes.",
       "features": [
         "canvas-renderer",
         "hierarchical-layout",
@@ -470,13 +490,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/guides/layouts.html",
+      "prompt": "Crowd the nodes, then choose Separate rectangles. Watch the blue and green bodies pull apart."
     },
     {
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
-      "description": "Exercises hover, selected-node dragging, opt-in additive/subtractive region selection with endpoint edges, rectangle focus and bounded pan/zoom.",
+      "description": "Select and move services directly on the graph.",
       "features": [
         "hover",
         "click-selection",
@@ -493,13 +514,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/interactions.html"
+      "guidePath": "/docs/guides/interactions.html",
+      "prompt": "Tap a node to select it or drag it to a new position. Region tools show how multi-selection works."
     },
     {
       "id": "vanilla-custom-styles",
       "title": "Custom Styles",
       "section": "vanilla",
-      "description": "Light/dark themes, item overrides and cached data-driven rules with retained selection and load-driven node sizes.",
+      "description": "Compare the same graph in light and dark themes and see how styles follow service data.",
       "features": ["theme", "style-attributes", "labels", "style-rules"],
       "path": "examples/vanilla/custom-styles",
       "sourcePath": "examples/vanilla/custom-styles/src/main.ts",
@@ -509,13 +531,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/styling.html"
+      "guidePath": "/docs/guides/styling.html",
+      "prompt": "Highlight the dependency path and compare which nodes and edges stand out in both scenes."
     },
     {
       "id": "vanilla-visual-recipes",
       "title": "Graph Visual Recipes",
       "section": "vanilla",
-      "description": "Compare compact networks, directed dependencies and detail cards on four service graph scenes.",
+      "description": "Compare ready-to-use styles for the same service data.",
       "features": ["canvas-renderer", "style-rules", "graph-input"],
       "path": "examples/vanilla/visual-recipes",
       "sourcePath": "examples/vanilla/visual-recipes/src/main.ts",
@@ -525,13 +548,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/style-scales.html"
+      "guidePath": "/docs/concepts/style-scales.html",
+      "prompt": "Change the recipe and watch node sizes, labels and connections change together."
     },
     {
       "id": "vanilla-composable-filters",
       "title": "Composable Filters",
       "section": "vanilla",
-      "description": "Composes node and edge filters over an engine-owned visible view, lays it out in a browser Worker, and reports source provenance from picking.",
+      "description": "Switch visible services while retaining the complete source graph.",
       "features": [
         "composable-filters",
         "derived-graph",
@@ -547,13 +571,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/composable-views.html"
+      "guidePath": "/docs/concepts/composable-views.html",
+      "prompt": "Choose Frontend only, then All active. Watch services disappear and return without shifting the surviving nodes."
     },
     {
       "id": "vanilla-clustering",
       "title": "Clustering",
       "section": "vanilla",
-      "description": "Derives a clustered visible graph with synthetic cluster nodes, grouped edges, and source membership metadata.",
+      "description": "Summarize a service network as three colored cluster nodes and one ungrouped Partner.",
       "features": [
         "clustering",
         "derived-graph",
@@ -569,13 +594,14 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/concepts/graph-data.html"
+      "guidePath": "/docs/concepts/graph-data.html",
+      "prompt": "Follow the arrows between clusters. The cluster labels tell you which services each summary represents."
     },
     {
       "id": "vanilla-expand-collapse",
       "title": "Expand Collapse",
       "section": "vanilla",
-      "description": "Uses app-owned group visibility state to toggle collapsed synthetic nodes while preserving the source graph.",
+      "description": "One group node stands in for Gateway, Jobs and Cache.",
       "features": [
         "expand-collapse",
         "derived-graph",
@@ -589,15 +615,16 @@
       "buildScript": "examples:build:expand-collapse",
       "qa": {
         "canvas": true,
-        "interaction": false
+        "interaction": true
       },
-      "guidePath": "/docs/concepts/graph-data.html"
+      "guidePath": "/docs/concepts/graph-data.html",
+      "prompt": "Tap Backend in the graph to reveal its three services. Watch the arrows reconnect to the individual nodes."
     },
     {
       "id": "vanilla-image-export",
       "title": "Image Export",
       "section": "vanilla",
-      "description": "Exports the current Canvas viewport to a PNG data URL with output dimensions and background metadata.",
+      "description": "Export the same dependency graph as a viewport image or a whole-graph file.",
       "features": [
         "image-export",
         "canvas-renderer",
@@ -612,13 +639,14 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/concepts/rendering-and-layouts.html"
+      "guidePath": "/docs/concepts/rendering-and-layouts.html",
+      "prompt": "Choose Export PNG and compare the image preview with the live canvas."
     },
     {
       "id": "vanilla-node-shapes",
       "title": "Node Shapes",
       "section": "vanilla",
-      "description": "Four built-in node shapes with straight, curved, reciprocal and loop edges and exact fill picking.",
+      "description": "See how routes and arrowheads meet four different node outlines.",
       "features": ["canvas-renderer", "style-attributes", "styled-edges"],
       "path": "examples/vanilla/node-shapes",
       "sourcePath": "examples/vanilla/node-shapes/src/main.ts",
@@ -628,13 +656,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/styling.html"
+      "guidePath": "/docs/guides/styling.html",
+      "prompt": "Tap each shape to see its name. Switch on custom visuals and compare where the edges meet the nodes."
     },
     {
       "id": "vanilla-batch-mutations",
       "title": "Atomic Batch Mutations",
       "section": "vanilla",
-      "description": "Applies related changes in one commit, demonstrates rollback, and highlights downstream neighbors through runtime collections.",
+      "description": "Apply related service and connection edits as one atomic change.",
       "features": [
         "batch-mutations",
         "runtime-collections",
@@ -649,13 +678,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/graph-data.html"
+      "guidePath": "/docs/concepts/graph-data.html",
+      "prompt": "Apply the valid batch. Then try the rejected batch and check that the graph keeps its last valid state."
     },
     {
       "id": "react-basic",
       "title": "React Basic Graph",
       "section": "react",
-      "description": "Mounts the React wrapper with object graph input, the Canvas renderer, circular layout, fit-to-view, labels, and theme overrides.",
+      "description": "Render a four-service graph with the React wrapper.",
       "features": [
         "react-wrapper",
         "graph-input",
@@ -672,13 +702,14 @@
         "canvas": false,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/react.html"
+      "guidePath": "/docs/getting-started/react.html",
+      "prompt": "Follow the directed edges from Client through the service network. Read the source to see the graph passed as props."
     },
     {
       "id": "react-callbacks",
       "title": "React Callbacks And Selection",
       "section": "react",
-      "description": "Shows controlled selection with guarded region proposals, additive/subtractive endpoint-edge regions, source selectors and effect-owned extensions under React StrictMode.",
+      "description": "Keep node selection and application state in sync with React callbacks.",
       "features": [
         "react-wrapper",
         "callbacks",
@@ -696,13 +727,14 @@
         "canvas": false,
         "interaction": false
       },
-      "guidePath": "/docs/concepts/react.html"
+      "guidePath": "/docs/concepts/react.html",
+      "prompt": "Select a node and watch the selection status update. Use the keyboard or region controls to change the selection."
     },
     {
       "id": "performance-medium-graph",
       "title": "Performance Medium Graph",
       "section": "performance",
-      "description": "Renders a deterministic medium graph with force layout, fit-to-view, hover, and click selection as a smoke check for obvious regressions.",
+      "description": "Render and select nodes in a deterministic medium-sized network.",
       "features": [
         "performance-smoke",
         "force-layout",
@@ -719,13 +751,14 @@
         "canvas": false,
         "interaction": false
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/guides/layouts.html",
+      "prompt": "Select the benchmark node and look for the highlighted item in the dense graph."
     },
     {
       "id": "react-explorer",
       "title": "Dependency Explorer",
       "section": "react",
-      "description": "Find components, filter a commerce system, inspect dependencies and switch layouts in one interactive workspace.",
+      "description": "Find a component and inspect the services it depends on.",
       "features": [
         "react-wrapper",
         "force-layout",
@@ -747,13 +780,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/dependency-explorer.html"
+      "guidePath": "/docs/guides/dependency-explorer.html",
+      "prompt": "Search for API Gateway, select it, then follow one of its neighbors in the details panel."
     },
     {
       "id": "vanilla-first-graph",
       "title": "Your First Vanilla Graph",
       "section": "vanilla",
-      "description": "The exact getting-started tutorial: three services, two directed dependencies, and a first color change.",
+      "description": "Turn three service records into a directed graph with TypeScript.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -769,13 +803,14 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/vanilla.html"
+      "guidePath": "/docs/getting-started/vanilla.html",
+      "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial."
     },
     {
       "id": "react-first-graph",
       "title": "Your First React Graph",
       "section": "react",
-      "description": "The exact getting-started tutorial: three services, two directed dependencies, and a first color change.",
+      "description": "Turn three service records into a directed graph with React.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -791,13 +826,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/getting-started/react.html"
+      "guidePath": "/docs/getting-started/react.html",
+      "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial."
     },
     {
       "id": "vanilla-obstacle-routing",
       "title": "Obstacle-aware Routing",
       "section": "vanilla",
-      "description": "Measured obstacle detours, parallel lanes, loops, selective rerouting and alternative label placement.",
+      "description": "Route service connections around boxes that block a direct path.",
       "features": [
         "canvas-renderer",
         "obstacle-routing",
@@ -814,13 +850,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/guides/layouts.html",
+      "prompt": "Move the blocker onto the route and watch the blue connection bend around it."
     },
     {
       "id": "vanilla-bounded-traversal",
       "title": "Bounded Dependency Exploration",
       "section": "vanilla",
-      "description": "Explore incoming or outgoing dependencies with hop and result limits, exact traversal paths and visible partial-result explanations.",
+      "description": "Trace outgoing dependencies from API within a hop and result limit.",
       "features": [
         "bounded-traversal",
         "canvas-renderer",
@@ -835,13 +872,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/analytics.html"
+      "guidePath": "/docs/guides/analytics.html",
+      "prompt": "Increase the maximum hops, choose Explore, and compare the highlighted paths with the reached services."
     },
     {
       "id": "vanilla-layers",
       "title": "Canvas and HTML Layers",
       "section": "vanilla",
-      "description": "World/screen layers, scoped HTML input, activation cleanup, remount and bitmap export.",
+      "description": "Compare graph-attached annotations with a marker fixed to the screen.",
       "features": [
         "canvas-renderer",
         "custom-layers",
@@ -856,13 +894,15 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "prompt": "Toggle zoom and watch the purple band move with the graph while the green marker stays in place.",
+      "guidePath": "/docs/concepts/custom-layers.html"
     },
     {
       "id": "vanilla-csv-import",
       "title": "Own-data Playground",
       "section": "vanilla",
-      "description": "Import local JSON, CSV or TSV with field mapping and preview, then export an executable Vanilla or React recipe.",
+      "description": "Turn local service records into a graph without uploading your data.",
       "features": ["csv-import", "canvas-renderer", "directed-graph"],
       "path": "examples/vanilla/csv-import",
       "sourcePath": "examples/vanilla/csv-import/src/main.ts",
@@ -872,13 +912,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/csv-import.html"
+      "guidePath": "/docs/guides/csv-import.html",
+      "prompt": "Import the sample records and compare the mapped IDs and edges with the graph. Export a recipe to reuse the setup."
     },
     {
       "id": "vanilla-graphml",
       "title": "GraphML Service Exchange",
       "section": "vanilla",
-      "description": "Roundtrip typed scalar service multigraphs with original IDs, mixed directions, bounded XML parsing and atomic unsupported-input diagnostics.",
+      "description": "Keep service IDs, typed attributes and edge directions when exchanging GraphML.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -894,13 +935,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/graphml-exchange.html"
+      "guidePath": "/docs/guides/graphml-exchange.html",
+      "prompt": "Change a value and validate the import. Try the unsupported fixture to see the last valid graph stay visible."
     },
     {
       "id": "vanilla-gexf",
       "title": "GEXF Service Exchange",
       "section": "vanilla",
-      "description": "Exchange a bounded static GEXF service multigraph with original IDs, explicit parallel kinds, finite weights and typed scalar data; unsupported inputs retain the Canvas.",
+      "description": "Keep service IDs, typed attributes and parallel edges when exchanging GEXF.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -916,13 +958,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/gexf-exchange.html"
+      "guidePath": "/docs/guides/gexf-exchange.html",
+      "prompt": "Change a value and validate the import. Try the unsupported fixture to see the last valid graph stay visible."
     },
     {
       "id": "vanilla-saved-queries",
       "title": "Bounded Saved Graph Queries",
       "section": "vanilla",
-      "description": "Combine typed attribute conditions and bounded directional paths with exact original IDs, source/visible scope, cancellation and validated query/view JSON recipes.",
+      "description": "Match services by attribute and trace bounded paths, then save that query.",
       "features": [
         "canvas-renderer",
         "bounded-traversal",
@@ -940,13 +983,14 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/saved-graph-queries.html"
+      "guidePath": "/docs/concepts/saved-graph-queries.html",
+      "prompt": "Run the preset and match the highlighted service IDs to the result list. Export the query for reuse."
     },
     {
       "id": "react-saved-queries",
       "title": "Bounded Saved Graph Queries with Thin React",
       "section": "react",
-      "description": "Combine typed attribute conditions and bounded directional paths with exact original IDs, source/visible scope, cancellation and validated query/view JSON recipes.",
+      "description": "Run and save the same bounded service query with the React wrapper.",
       "features": [
         "canvas-renderer",
         "bounded-traversal",
@@ -965,7 +1009,8 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/saved-graph-queries.html"
+      "guidePath": "/docs/concepts/saved-graph-queries.html",
+      "prompt": "Run the preset and match the highlighted service IDs to the result list. Export the query for reuse."
     }
   ]
 }

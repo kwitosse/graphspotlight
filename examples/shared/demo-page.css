@@ -1,0 +1,51 @@
+.example-introduction {
+  box-sizing: border-box;
+  padding: 0.65rem max(1rem, calc((100% - 72rem) / 2));
+  border-bottom: 1px solid #dcded9;
+  background: #f4f4f1;
+  color: #242621;
+  font:
+    0.875rem/1.45 system-ui,
+    sans-serif;
+}
+
+.example-introduction nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1rem;
+}
+
+.example-introduction a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: #34308d;
+  font-weight: 650;
+  text-underline-offset: 0.15em;
+}
+
+.example-introduction a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.example-introduction p {
+  max-width: 74ch;
+  margin: 0.25rem 0 0;
+}
+
+.example-introduction strong {
+  font-weight: 650;
+}
+
+:root[data-theme='dark'] .example-introduction,
+:root[data-graphora-theme='dark'] .example-introduction {
+  border-color: #454640;
+  background: #24251f;
+  color: #efefeb;
+}
+
+:root[data-theme='dark'] .example-introduction a,
+:root[data-graphora-theme='dark'] .example-introduction a {
+  color: #d0ccff;
+}

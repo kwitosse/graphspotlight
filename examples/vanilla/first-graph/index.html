@@ -7,6 +7,7 @@
   </head>
   <body>
     <h1>Service dependencies</h1>
+    <div id="graph" aria-label="Service dependency graph"></div>
     <form id="data-form">
       <label for="records">Your service records (JSON)</label>
       <textarea id="records"></textarea>
@@ -14,7 +15,6 @@
     </form>
     <output id="status" aria-live="polite"></output>
     <output id="clicked" aria-live="polite">Nothing clicked yet.</output>
-    <div id="graph" aria-label="Service dependency graph"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

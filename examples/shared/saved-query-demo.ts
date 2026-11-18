@@ -3,12 +3,14 @@ import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 import { attachGraphInput } from '@graphora/interactions'
 import { investigationGraph } from './investigation-data.js'
 import { attachGraphQueryBuilder } from './graph-query-builder.js'
+import { observeDemoFit } from './demo-fit.js'
 
 /** One engine and the same controls in both Vanilla and the thin React host. */
 export function mountSavedQueryDemo(container: HTMLElement) {
   container.innerHTML = `<h1>Bounded saved graph queries</h1><p>Find Platform roots matching numeric risk OR missing risk, then follow outgoing dependencies. The cyclic fixture includes parallel original edges.</p>
-    <button data-filter>Toggle Commerce visibility</button><button data-source>Change source risk</button><button data-invalid>Toggle invalid view</button>
-    <div data-graph tabindex="0" aria-label="Dependency graph" style="height:360px;min-width:280px"></div><div data-builder></div>`
+    <div data-graph tabindex="0" aria-label="Dependency graph"></div>
+    <div data-builder></div>
+    <button data-filter>Toggle Commerce visibility</button><button data-source>Change source risk</button><button data-invalid>Toggle invalid view</button>`
   const graph = {
     ...investigationGraph,
     nodes: investigationGraph.nodes.map((node, index) => ({
@@ -117,12 +119,18 @@ export function mountSavedQueryDemo(container: HTMLElement) {
       }))
     })
   }
-  const observer = new ResizeObserver(() =>
-    engine.resize({ width: surface.clientWidth || 700, height: 360 })
-  )
-  observer.observe(surface)
+  const stopFit = observeDemoFit(surface, engine, () => {
+    const bounds = engine.store.getBounds()
+    if (!bounds) return null
+    return {
+      minX: bounds.minX - 48,
+      minY: bounds.minY - 48,
+      maxX: bounds.maxX + 48,
+      maxY: bounds.maxY + 48
+    }
+  })
   return () => {
-    observer.disconnect()
+    stopFit()
     builder.dispose()
     detach()
     engine.destroy()

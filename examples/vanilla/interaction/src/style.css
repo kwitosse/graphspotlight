@@ -140,3 +140,13 @@ h1 {
 [tabindex='0']:focus-visible {
   outline: 3px solid #1d4ed8;
 }
+
+main {
+  min-height: auto;
+}
+
+@media (max-width: 640px) {
+  #graph {
+    min-height: 390px;
+  }
+}

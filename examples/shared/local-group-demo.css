@@ -60,3 +60,13 @@ pre {
   padding: 16px;
   font-size: 12px;
 }
+
+@media (max-width: 640px) {
+  main {
+    margin-block: 1rem;
+    padding-inline: 0.875rem;
+  }
+  #graph {
+    height: 420px;
+  }
+}

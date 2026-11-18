@@ -19,7 +19,7 @@ body {
 main {
   min-height: 100vh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
 }
 
 .toolbar {
@@ -89,4 +89,10 @@ output {
   color: #445160;
   background: #ffffff;
   font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  #graph {
+    min-height: 360px;
+  }
 }
