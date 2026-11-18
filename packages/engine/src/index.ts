@@ -1490,6 +1490,8 @@ export class GraphEngine<
     this.viewport = this.constrainCamera(
       updateViewport(this.viewport, viewport)
     )
+    // Return this publication, not a successor installed by external callbacks.
+    const publishedViewport = this.viewport
     if (!sameRegionViewport(previousViewport, this.viewport))
       this.invalidateRegion('camera-changed')
 
@@ -1502,7 +1504,7 @@ export class GraphEngine<
 
     this.scheduleRenderIfMounted('viewport')
 
-    return this.viewport
+    return publishedViewport
   }
 
   getViewportConstraints(): Readonly<ViewportConstraints> | undefined {
@@ -2432,7 +2434,9 @@ export class GraphEngine<
     if (this.positionOwnerSequence !== owner)
       throw new GraphLayoutOwnershipError(owner, this.positionOwnerSequence)
     if (this.layoutRequestIntent !== layoutIntent)
-      throw new Error('Position work cancellation was superseded by a newer layout request.')
+      throw new Error(
+        'Position work cancellation was superseded by a newer layout request.'
+      )
     return owner
   }
 

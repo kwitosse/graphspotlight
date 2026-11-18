@@ -36,11 +36,59 @@ function codec(overrides: Partial<SavedViewPresentationTransaction> = {}) {
 }
 
 describe('provider-neutral presentation through existing SavedView', () => {
+  it('does not adopt a foreign equal-valued viewport returned after own publication callbacks', () => {
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 0, position: { x: 1, y: 2 } }] },
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        render() {},
+        pick: () => null
+      },
+      resizeObserverFactory: null,
+      renderScheduler: { schedule: () => 0, cancel() {} }
+    })
+    engine.mount({ clientWidth: 600, clientHeight: 400 } as HTMLElement)
+    engine.render()
+    const { value, transaction } = codec()
+    const state = captureSavedView(engine)
+    engine.setViewport({ center: { x: 20, y: 30 } })
+    engine.render()
+    let foreign: ReturnType<typeof engine.getViewport> | undefined
+    const off = engine.onLifecycle('render:scheduled', (event) => {
+      if (event.reason === 'viewport' && foreign === undefined) {
+        const camera = engine.getViewport()
+        foreign = engine.setViewport({
+          center: { ...camera.center },
+          zoom: camera.zoom
+        })
+      } else engine.render()
+    })
+    let failure: unknown
+    try {
+      restoreSavedView(engine, state, { presentationCodec: value })
+    } catch (error) {
+      failure = error
+    }
+    off()
+    expect(foreign).toBeDefined()
+    expect(engine.getViewport()).toBe(foreign)
+    engine.destroy()
+    expect(failure).toBeInstanceOf(SavedViewRestoreError)
+    expect(transaction.apply).not.toHaveBeenCalled()
+    expect(transaction.dispose).toHaveBeenCalledOnce()
+  })
   it('copies arrays by numeric indices regardless of proxy ownKeys order', () => {
     const engine = create()
     const state = captureSavedView(engine)
-    const values = new Proxy(['first', 'second'], { ownKeys: () => ['1', '0', 'length'] })
-    const result = parseSavedView({ ...state, presentation: { codecId: 'host', config: values } })
+    const values = new Proxy(['first', 'second'], {
+      ownKeys: () => ['1', '0', 'length']
+    })
+    const result = parseSavedView({
+      ...state,
+      presentation: { codecId: 'host', config: values }
+    })
     expect(result.presentation?.config).toEqual(['first', 'second'])
     engine.destroy()
   })
@@ -52,7 +100,10 @@ describe('provider-neutral presentation through existing SavedView', () => {
       expect(() => restoreSavedView(engine, { version: 99 })).toThrow(/version/)
       return transaction
     }
-    expect(restoreSavedView(engine, state, { presentationCodec: value }).appliedPhases).toContain('presentation')
+    expect(
+      restoreSavedView(engine, state, { presentationCodec: value })
+        .appliedPhases
+    ).toContain('presentation')
     expect(transaction.begin).toHaveBeenCalledOnce()
     expect(transaction.apply).toHaveBeenCalledOnce()
     expect(transaction.dispose).toHaveBeenCalledOnce()
@@ -67,7 +118,9 @@ describe('provider-neutral presentation through existing SavedView', () => {
       restoreSavedView(engine, state)
       return transaction
     }
-    expect(() => restoreSavedView(engine, state, { presentationCodec: value })).toThrow(SavedViewRestoreError)
+    expect(() =>
+      restoreSavedView(engine, state, { presentationCodec: value })
+    ).toThrow(SavedViewRestoreError)
     expect(transaction.begin).not.toHaveBeenCalled()
     expect(transaction.dispose).toHaveBeenCalledOnce()
     engine.destroy()
