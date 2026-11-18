@@ -121,6 +121,10 @@ export default defineConfig({
             link: '/concepts/layout-updates.html'
           },
           {
+            text: 'Stable incremental layout',
+            link: '/concepts/stable-incremental-layout.html'
+          },
+          {
             text: 'Continuous simulation',
             link: '/concepts/continuous-simulation.html'
           },

@@ -231,3 +231,16 @@ export type {
   LayoutDisplacementDiagnostic,
   LayoutDiagnosticsReport
 } from './diagnostics.js'
+
+export {
+  StableIncrementalLayout,
+  StableIncrementalFailure,
+  createStableIncrementalLayout,
+  DEFAULT_STABLE_INCREMENTAL_LIMITS
+} from './stable-incremental.js'
+export type {
+  StableIncrementalLayoutOptions,
+  StableIncrementalLimits,
+  StableIncrementalBaseline,
+  StableIncrementalReport
+} from './stable-incremental.js'
