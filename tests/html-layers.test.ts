@@ -48,6 +48,56 @@ const snapshot: RenderSnapshot = {
   interaction: DEFAULT_INTERACTION_RENDER_STATE
 }
 
+it('isolates exclusive native mouse/touch and existing pointer/key phases without preventing browser defaults', () => {
+  const host = new Host(),
+    runtime = new CanvasLayerRuntime(vi.fn())
+  runtime.mount(host as unknown as HTMLElement)
+  const exclusive = runtime.add({
+    id: 'form',
+    type: 'html',
+    input: 'exclusive',
+    mount() {}
+  })
+  runtime.add({ id: 'decoration', type: 'html', mount() {} })
+  runtime.drawHtml(snapshot)
+  const owned = host.children[0],
+    passthrough = host.children[1],
+    phases = [
+      'mousedown',
+      'touchstart',
+      'touchmove',
+      'touchend',
+      'pointerdown',
+      'pointermove',
+      'pointerup',
+      'keydown',
+      'keyup',
+      'wheel',
+      'click'
+    ]
+  for (const phase of phases) {
+    const event = new Event(phase, { bubbles: true, cancelable: true }),
+      stop = vi.spyOn(event, 'stopPropagation'),
+      prevent = vi.spyOn(event, 'preventDefault')
+    owned.dispatchEvent(event)
+    expect(stop, phase).toHaveBeenCalledOnce()
+    expect(prevent, phase).not.toHaveBeenCalled()
+    expect(event.defaultPrevented, phase).toBe(false)
+    const passive = new Event(phase, { bubbles: true, cancelable: true }),
+      passiveStop = vi.spyOn(passive, 'stopPropagation')
+    passthrough.dispatchEvent(passive)
+    expect(passiveStop, phase).not.toHaveBeenCalled()
+  }
+  exclusive.disable()
+  for (const phase of phases) {
+    const event = new Event(phase, { bubbles: true, cancelable: true }),
+      stop = vi.spyOn(event, 'stopPropagation')
+    owned.dispatchEvent(event)
+    expect(stop, phase).not.toHaveBeenCalled()
+  }
+  runtime.destroy()
+})
+
 it('rolls back a partial HTML mount and preserves externally changed host positioning', () => {
   const host = new Host()
   const runtime = new CanvasLayerRuntime(vi.fn())

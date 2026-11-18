@@ -89,6 +89,11 @@ interface Entry<N, E> {
 }
 const installed = new WeakSet<object>()
 const inputEvents = [
+  // Exclusive native controls must also isolate hosts using Mouse/Touch events.
+  'mousedown',
+  'touchstart',
+  'touchmove',
+  'touchend',
   'pointerdown',
   'pointermove',
   'pointerup',
