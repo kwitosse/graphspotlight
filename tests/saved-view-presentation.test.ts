@@ -36,6 +36,14 @@ function codec(overrides: Partial<SavedViewPresentationTransaction> = {}) {
 }
 
 describe('provider-neutral presentation through existing SavedView', () => {
+  it('copies arrays by numeric indices regardless of proxy ownKeys order', () => {
+    const engine = create()
+    const state = captureSavedView(engine)
+    const values = new Proxy(['first', 'second'], { ownKeys: () => ['1', '0', 'length'] })
+    const result = parseSavedView({ ...state, presentation: { codecId: 'host', config: values } })
+    expect(result.presentation?.config).toEqual(['first', 'second'])
+    engine.destroy()
+  })
   it('does not let a rejected nested request invalidate pure preparation', () => {
     const engine = create()
     const { value, transaction } = codec()

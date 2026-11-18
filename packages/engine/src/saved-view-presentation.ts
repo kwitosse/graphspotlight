@@ -23,9 +23,11 @@ export function copyPresentationJson(input: unknown): SavedViewJson {
     }
     if (typeof value !== 'object' || ancestors.has(value)) invalid()
     const list = Array.isArray(value)
+    const lengthDescriptor = list ? Object.getOwnPropertyDescriptor(value, 'length') : undefined
+    const length: unknown = lengthDescriptor && 'value' in lengthDescriptor ? lengthDescriptor.value : undefined
     if (
       list
-        ? value.length > 128 || Object.getPrototypeOf(value) !== Array.prototype
+        ? typeof length !== 'number' || !Number.isSafeInteger(length) || length < 0 || length > 128 || Object.getPrototypeOf(value) !== Array.prototype
         : ![null, Object.prototype].includes(Object.getPrototypeOf(value))
     )
       invalid()
@@ -39,19 +41,20 @@ export function copyPresentationJson(input: unknown): SavedViewJson {
         invalid()
       if (
         list &&
-        (!/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length)
+        (!/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= (length as number))
       )
         invalid()
       strings += key.length
       if (strings > 4096) invalid()
       data.push([key, descriptor.value])
     }
-    if (list && data.length !== value.length) invalid()
+    if (list && data.length !== length) invalid()
     ancestors.add(value)
     let output: SavedViewJson
     if (list) {
       // Native own indices only; no caller-controlled iteration or map method.
       const items: SavedViewJson[] = []
+      data.sort((a, b) => Number(a[0]) - Number(b[0]))
       for (const [, item] of data) items.push(copy(item, depth + 1))
       output = Object.freeze(items)
     } else {
