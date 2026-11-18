@@ -90,6 +90,7 @@ export default defineConfig({
           { text: 'Local group layouts', link: '/guides/local-groups.html' },
           { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
           { text: 'Choose a layout', link: '/guides/layouts.html' },
+          { text: 'Compare layout and style', link: '/guides/layout-lab.html' },
           {
             text: 'Author a custom layout',
             link: '/guides/custom-layouts.html'
