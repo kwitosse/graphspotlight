@@ -1,0 +1,184 @@
+import { test, expect } from '@playwright/test'
+for (const framework of ['vanilla', 'react']) {
+  test(`${framework}: visitor source, map/topology, checkpoint and own data`, async ({
+    page
+  }) => {
+    const errors: string[] = [],
+      external: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('request', (request) => {
+      if (
+        !request.url().startsWith('http://127.0.0.1:4189') &&
+        !request.url().startsWith('blob:') &&
+        !request.url().startsWith('data:')
+      )
+        external.push(request.url())
+    })
+    await page.goto(`/${framework}/`)
+    await expect(page.locator('#status')).toContainText('Map ready')
+    await page.locator('#search').fill('Berlin gateway')
+    await page.locator('#results button').first().click()
+    await expect(page.locator('#detail-content')).toContainText('original ID 0')
+    await expect(page.locator('#detail-content')).toContainText(
+      'Unlocated queue'
+    )
+    await page.locator('#focus').click()
+    // Focus centers Berlin; selecting a different result must not move it.
+    await page.locator('#search').fill('London worker')
+    await page.locator('#results button').first().click()
+    const canvas = page.locator('.maplibregl-canvas')
+    const rectangle = await canvas.boundingBox()
+    if (!rectangle) throw Error('Missing painted native canvas')
+    await canvas.click({
+      position: { x: rectangle.width / 2, y: rectangle.height / 2 }
+    })
+    await expect(page.locator('#selection')).toContainText('[0]')
+    await page.locator('#record').click()
+    await page.locator('#bookmark').click()
+    await page.locator('#mode').click()
+    await expect(page.locator('#scene-title')).toHaveText(
+      'Same source topology'
+    )
+    await expect(page.locator('#selection')).toContainText('[0]')
+    await page.locator('#record').click()
+    await page.locator('#back').click()
+    await expect(page.locator('#scene-title')).toHaveText('Service locations')
+    await page.locator('#forward').click()
+    await expect(page.locator('#scene-title')).toHaveText(
+      'Same source topology'
+    )
+    await page.locator('#restore').click()
+    await expect(page.locator('#scene-title')).toHaveText('Service locations')
+    await page.locator('#fit').click()
+    await page.locator('#reset').click()
+    await page.locator('#search').fill('Forwards catalog')
+    await page.locator('#results button').first().click()
+    await expect(page.locator('#detail-content')).toContainText('berlin-paris')
+    await expect(page.locator('#detail-content')).toContainText(
+      'Paris API [""]'
+    )
+    for (const [query, status] of [
+      ['Unlocated queue', 'missing'],
+      ['Invalid registry', 'invalid'],
+      ['Polar archive', 'unsupported-projection']
+    ]) {
+      await page.locator('#search').fill(query)
+      await page.locator('#results button').first().click()
+      await expect(page.locator('#location-status')).toContainText(status)
+      await expect(page.locator('#focus')).toBeDisabled()
+    }
+    await page.locator('#close').click()
+    await expect(page.locator('#results button').first()).toBeFocused()
+    await page.locator('summary').first().click()
+    await page.locator('#load').click()
+    await expect(page.locator('#admission')).toContainText('Published 3')
+    await page.locator('#search').fill('Own Berlin')
+    await page.locator('#results button').first().click()
+    await expect(page.locator('#focus')).toBeEnabled()
+    await page
+      .locator('#nodes')
+      .fill(
+        '{"nodes":[{"id":"bad"}],"edges":[{"source":"bad","target":"missing"}]}'
+      )
+    await page.locator('#load').click()
+    await expect(page.locator('#admission')).toContainText(
+      'Rejected; current view retained'
+    )
+    await expect(page.locator('#detail-content')).toContainText('Own Berlin')
+    await expect(page.locator('#selection')).toContainText('[0]')
+    await page.locator('#preset').selectOption('csv')
+    await page.locator('#load').click()
+    await expect(page.locator('#admission')).toContainText('Published 5')
+    await page.locator('#search').fill('Own Berlin')
+    await page.locator('#results button').first().click()
+    await expect(page.locator('#detail-content')).toContainText('"001"')
+    await expect(page.locator('#focus')).toBeEnabled()
+    await page.locator('#catalog').click()
+    await page.locator('#search').fill('')
+    await page.locator('summary').first().click()
+    await page.screenshot({ path: `test-results/${framework}-desktop.png` })
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 850 })
+      await page.waitForTimeout(250)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        )
+      ).toBe(true)
+      await expect(page.locator('#attribution')).toBeVisible()
+      await page.locator('#search').fill('Berlin')
+      await page.locator('#results button').first().click()
+      await page.locator('#focus').click()
+      await page.locator('#close').click()
+      await page.locator('#scene').scrollIntoViewIfNeeded()
+      await page.screenshot({ path: `test-results/${framework}-${width}.png` })
+    }
+    expect(errors).toEqual([])
+    expect(external).toEqual([])
+  })
+}
+
+test('displayed public recipes execute on a separate consumer origin', async ({
+  page
+}) => {
+  // A second origin serves the same production consumer artifact with user-owned
+  // static input files. The compiled sources are the exact ?raw copy targets.
+  for (const framework of ['vanilla', 'react']) {
+    await page.goto(`http://127.0.0.1:4190/consumer/recipes/${framework}/`)
+    await expect(page.locator('#status')).toContainText(
+      'ready: 2 usable source locations'
+    )
+    await expect(page.locator('canvas')).toHaveCount(2)
+    await page.screenshot({ path: `test-results/copied-${framework}.png` })
+  }
+})
+
+for (const framework of ['vanilla', 'react']) {
+  test(`${framework}: map constructor failure retains source and topology alternatives`, async ({
+    page
+  }) => {
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        kind: string,
+        ...options: unknown[]
+      ) {
+        if (
+          kind === 'webgl' ||
+          kind === 'webgl2' ||
+          kind === 'experimental-webgl'
+        )
+          return null
+        return Reflect.apply(getContext, this, [kind, ...options])
+      } as typeof getContext
+    })
+    await page.goto(`/${framework}/`)
+    await expect(page.locator('#status')).toContainText('Map unavailable')
+    await expect(page.locator('#scene-title')).toHaveText(
+      'Same source topology'
+    )
+    await page.locator('#search').fill('Berlin gateway')
+    await page.locator('#results button').first().click()
+    await expect(page.locator('#detail-content')).toContainText(
+      'Unlocated queue'
+    )
+    await expect(page.locator('#focus')).toBeDisabled()
+  })
+}
+
+test('Vanilla visitor releases owned DOM and listeners on page retirement', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  for (let generation = 0; generation < 2; generation++) {
+    await page.goto('/vanilla/')
+    await expect(page.locator('#status')).toContainText('Map ready')
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+    await expect(page.locator('#app')).toBeEmpty()
+    await expect(page.locator('canvas')).toHaveCount(0)
+    await page.keyboard.press('ArrowRight')
+  }
+  expect(errors).toEqual([])
+})
