@@ -109,17 +109,32 @@ async function fixture(
   }
 }
 
-it('preserves the explicit original project list, including JSX and NodeNext projects', async () => {
+it('preserves every original project and the admitted layout examples', async () => {
   const projects = JSON.parse(
     await readFile(
       new URL('../scripts/example-typecheck-projects.json', import.meta.url),
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(26)
-  expect(new Set(projects).size).toBe(26)
+  expect(projects).toHaveLength(28)
+  expect(new Set(projects).size).toBe(28)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
-  expect(projects.at(-1)).toBe('examples/vanilla/gexf/tsconfig.json')
+  const baseline = JSON.parse(
+    await readFile(
+      new URL(
+        '../docs/evidence/example-typecheck-2026-11-18/coverage.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  ) as { projects: { config: string }[] }
+  expect(projects.slice(0, 26)).toEqual(
+    baseline.projects.map(({ config }) => config.replace('<workspace>/', ''))
+  )
+  expect(projects.slice(26)).toEqual([
+    'examples/vanilla/layout-updates/tsconfig.json',
+    'examples/react/layout-updates/tsconfig.json'
+  ])
   for (const config of projects) {
     const parsed = ts.getParsedCommandLineOfConfigFile(
       config,

@@ -24,5 +24,7 @@
   "examples/performance/combined-quality/tsconfig.json",
   "examples/vanilla/force-layout/tsconfig.json",
   "examples/vanilla/graphml/tsconfig.json",
-  "examples/vanilla/gexf/tsconfig.json"
+  "examples/vanilla/gexf/tsconfig.json",
+  "examples/vanilla/layout-updates/tsconfig.json",
+  "examples/react/layout-updates/tsconfig.json"
 ]
