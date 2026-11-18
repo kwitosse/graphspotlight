@@ -173,6 +173,17 @@ export function createGeoPresentation<N, E>(
   guard()
   if (![west.x, east.x].every(Number.isFinite))
     throw new GeoAdapterError('unsupported', 'projection-range')
+  const segmentKeys = new Set(input.edges.map((edge) => edge.key))
+  let segmentSequence = 0
+  const extraSegmentKey = () => {
+    let key: string
+    do {
+      key = JSON.stringify(['geo-segment', segmentSequence++])
+    } while (segmentKeys.has(key))
+    reserve(key)
+    segmentKeys.add(key)
+    return key
+  }
   let cutSequence = 0
   const cutKey = () => {
     let key: string
@@ -217,6 +228,8 @@ export function createGeoPresentation<N, E>(
       center
     )
     for (const [index, [start, end]] of segments.entries()) {
+      if (edges.length >= limits.maxEdges)
+        throw new GeoAdapterError('limit', 'presentation-budget')
       const coincident = start.x === end.x && start.y === end.y,
         loop = coincident && edge.sourceKey !== edge.targetKey,
         route = loop
@@ -229,10 +242,7 @@ export function createGeoPresentation<N, E>(
           : edge.sourceKey === edge.targetKey
             ? undefined
             : [start, end],
-        key = JSON.stringify([edge.key, index])
-      if (edges.length >= limits.maxEdges)
-        throw new GeoAdapterError('limit', 'presentation-budget')
-      reserve(key)
+        key = index === 0 ? edge.key : extraSegmentKey()
       if (!firstSegmentKeys.has(edge.key)) firstSegmentKeys.set(edge.key, key)
       if (
         ![start, end, ...(route ?? [])].every(

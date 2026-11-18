@@ -1920,10 +1920,72 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().reason).toBe('presentation-budget')
     expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
     f.close()
-    const g = fixture({ presentationLimits: { maxIdentityUnits: 20 } })
+    const g = fixture({ presentationLimits: { maxIdentityUnits: 30 } })
+    g.engine.loadGraph({
+      nodes: [
+        { id: 'east', data: { longitude: 179, latitude: 0 } },
+        { id: 'west', data: { longitude: -179, latitude: 0 } }
+      ],
+      edges: [{ id: 'date', source: 'east', target: 'west' }]
+    })
     g.timer.flush()
     expect(g.geo.getState().reason).toBe('presentation-identity-budget')
     g.close()
+  })
+  it.each([4096, 14])(
+    'preserves ordinary single-world admission for edge key length%s',
+    (length) => {
+      const f = fixture({
+          presentationLimits:
+            length === 14 ? { maxIdentityUnits: 30 } : undefined
+        }),
+        id = 'e'.repeat(length)
+      f.engine.loadGraph({
+        nodes: [
+          { id: 'berlin', data: { longitude: 13.405, latitude: 52.52 } },
+          { id: 'paris', data: { longitude: 2.3522, latitude: 48.8566 } }
+        ],
+        edges: [{ id, source: 'berlin', target: 'paris' }]
+      })
+      f.timer.flush()
+      expect(f.geo.getState().status).toBe('ready')
+      expect(f.target.snapshots.at(-1)!.edges[0].key).toBe(id)
+      f.close()
+    }
+  )
+  it('preserves first segment keys and avoids all original keys when allocating extra aliases', () => {
+    const f = fixture(),
+      reserved = [
+        JSON.stringify(['geo-segment', 0]),
+        JSON.stringify(['geo-segment', 1])
+      ]
+    f.engine.loadGraph({
+      nodes: [
+        { id: 'east', data: { longitude: 179, latitude: 0 } },
+        { id: 'west', data: { longitude: -179, latitude: 0 } },
+        { id: 'berlin', data: { longitude: 13.405, latitude: 52.52 } },
+        { id: 'paris', data: { longitude: 2.3522, latitude: 48.8566 } }
+      ],
+      edges: [
+        { id: 'date', source: 'east', target: 'west', label: 'Relationship' },
+        ...reserved.map((id) => ({ id, source: 'berlin', target: 'paris' }))
+      ]
+    })
+    f.timer.flush()
+    const snapshot = f.target.snapshots.at(-1)!,
+      keys = snapshot.edges.map((e) => e.key)
+    expect(keys).toHaveLength(4)
+    expect(new Set(keys).size).toBe(4)
+    expect(snapshot.edges.filter((e) => e.id === 'date')[0].key).toBe('date')
+    expect(snapshot.edges.filter((e) => e.id === 'date')[1].key).not.toBe(
+      'date'
+    )
+    for (const id of reserved)
+      expect(snapshot.edges.find((e) => e.id === id)!.key).toBe(id)
+    expect(snapshot.labels.find((l) => l.ownerId === 'date')!.ownerKey).toBe(
+      'date'
+    )
+    f.close()
   })
   it('maps cut hits back to the original edge and rejects reentrant invalidation', () => {
     const f = fixture()
