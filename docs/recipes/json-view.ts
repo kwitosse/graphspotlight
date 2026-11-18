@@ -17,6 +17,7 @@ const codec: SavedViewFilterCodec = {
       typeof config !== 'object' ||
       Array.isArray(config) ||
       Object.keys(config).length !== 1 ||
+      !('exclude' in config) ||
       config.exclude !== 'private'
     )
       throw new TypeError('Unsupported exclude-node configuration')
@@ -33,13 +34,16 @@ export function roundTripJsonView(json: string) {
   const graph = parseRawGraphJson(json)
   const engine = createGraphEngine({ graph })
   try {
-    const configured = engine.setViewConfiguration([
-      {
-        id: 'hide-private',
-        kind: 'node-filter',
-        predicate: (node) => node.id !== 'private'
-      }
-    ])
+    const configured = engine.setViewConfiguration(
+      [
+        {
+          id: 'hide-private',
+          kind: 'node-filter',
+          predicate: (node) => node.id !== 'private'
+        }
+      ],
+      undefined
+    )
     if (!configured.ok) throw configured.error
     const options = {
       codecs: [codec],
