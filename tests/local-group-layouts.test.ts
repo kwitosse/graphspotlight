@@ -458,4 +458,165 @@ describe('explicit local world-space group regions', () => {
     expect(running).toEqual([['child']])
     expect(engine.store.getNode('new')!.position).not.toBeNull()
   })
+  it.each(['open', 'close'] as const)(
+    'keeps a newer child opening from a cancellation observer over obsolete outer %s',
+    async (action) => {
+      vi.useFakeTimers()
+      const { engine, controller } = setup({ queueMs: 100 })
+      engine.store.updateNodePositions([
+        { id: 'new', position: { x: 80, y: 150 } }
+      ])
+      const source = engine.snapshot(),
+        camera = engine.getViewport()
+      let newer: ReturnType<typeof controller.open> | undefined
+      controller.subscribe((state) => {
+        if (state.status === 'cancelled' && !newer)
+          newer = controller.open('child')
+      })
+      const first = controller.open('parent')
+      const older =
+        action === 'open'
+          ? controller.open('parent')
+          : controller.close('parent')
+      expect(engine.getViewConfiguration().grouping!.collapsedGroupIds).toEqual(
+        []
+      )
+      if (older)
+        expect(await older.finished).toMatchObject({
+          status: 'cancelled',
+          groupIds: ['parent']
+        })
+      expect(controller.getState()).toMatchObject({
+        status: 'pending',
+        groupIds: ['child']
+      })
+      await settle()
+      expect((await first.finished).status).toBe('cancelled')
+      expect((await newer!.finished).status).toBe('no-op')
+      expect(engine.snapshot()).toEqual(source)
+      expect(engine.getViewport()).toEqual(camera)
+    }
+  )
+  it('does not publish an obsolete open after its cancellation observer disposes the controller', async () => {
+    vi.useFakeTimers()
+    const { engine, controller } = setup({ queueMs: 100 })
+    const first = controller.open('parent'),
+      source = engine.snapshot(),
+      view = engine.viewSnapshot(),
+      camera = engine.getViewport()
+    controller.subscribe((state) => {
+      if (state.status === 'cancelled') controller.dispose()
+    })
+    let obsolete: ReturnType<typeof controller.open> | undefined
+    expect(() => {
+      obsolete = controller.open('parent')
+    }).not.toThrow()
+    expect(await obsolete!.finished).toMatchObject({
+      status: 'cancelled',
+      groupIds: ['parent']
+    })
+    expect((await first.finished).status).toBe('cancelled')
+    expect(controller.getState().status).toBe('disposed')
+    expect(engine.viewSnapshot()).toEqual(view)
+    expect(engine.snapshot()).toEqual(source)
+    expect(engine.getViewport()).toEqual(camera)
+  })
+  it.each(['view', 'source'] as const)(
+    'preserves external %s changes made during cancellation without replaying captured grouping',
+    async (change) => {
+      vi.useFakeTimers()
+      const { engine, controller } = setup({ queueMs: 100 })
+      const first = controller.open('parent'),
+        camera = engine.getViewport()
+      let callbackView: ReturnType<typeof engine.viewSnapshot> | undefined
+      let callbackSource: ReturnType<typeof engine.snapshot> | undefined
+      let once = false
+      controller.subscribe((state) => {
+        if (state.status !== 'cancelled' || once) return
+        once = true
+        if (change === 'view')
+          engine.setViewGroups({
+            groups: [
+              { id: 'parent', nodeIds: ['a', 'b'] },
+              { id: 'child', parentId: 'parent', nodeIds: ['new'] }
+            ],
+            collapsedGroupIds: ['parent']
+          })
+        else
+          engine.store.updateNodePositions([
+            { id: 'b', position: { x: 210, y: 20 } }
+          ])
+        callbackView = engine.viewSnapshot()
+        callbackSource = engine.snapshot()
+      })
+      const obsolete = controller.open('parent')
+      expect(await obsolete.finished).toMatchObject({
+        status: 'stale',
+        groupIds: ['parent']
+      })
+      await settle()
+      expect((await first.finished).status).toBe('cancelled')
+      expect(engine.viewSnapshot()).toEqual(callbackView)
+      expect(engine.snapshot()).toEqual(callbackSource)
+      expect(engine.getViewport()).toEqual(camera)
+    }
+  )
+  it('retires an open when a synchronous public view observer installs a newer close', async () => {
+    vi.useFakeTimers()
+    const { engine, controller } = setup({ queueMs: 100 })
+    const source = engine.snapshot(),
+      camera = engine.getViewport()
+    const off = engine.onLifecycle('view:changed', () => {
+      off()
+      controller.close('parent')
+    })
+    const obsolete = controller.open('parent')
+    expect(await obsolete.finished).toMatchObject({
+      status: 'cancelled',
+      groupIds: ['parent']
+    })
+    await settle()
+    expect(engine.getViewConfiguration().grouping!.collapsedGroupIds).toContain(
+      'parent'
+    )
+    expect(controller.getState().status).not.toBe('pending')
+    expect(engine.snapshot()).toEqual(source)
+    expect(engine.getViewport()).toEqual(camera)
+  })
+  it('returns the obsolete repair own terminal result when cancellation opens a newer group', async () => {
+    vi.useFakeTimers()
+    const { controller } = setup()
+    vi.spyOn(LocalInsertionLayout.prototype, 'run').mockImplementationOnce(
+      async (_snapshot, context) => {
+        await new Promise<void>((_resolve, reject) =>
+          context!.signal!.addEventListener(
+            'abort',
+            () => reject(new Error('cooperative held cancellation')),
+            { once: true }
+          )
+        )
+        throw new Error('Held work must be cancelled')
+      }
+    )
+    const first = controller.open('parent')
+    await settle()
+    expect(controller.getState().status).toBe('running')
+    let newer: ReturnType<typeof controller.open> | undefined
+    controller.subscribe((state) => {
+      if (state.status === 'cancelled' && !newer)
+        newer = controller.open('child')
+    })
+    const obsolete = controller.repair('parent', ['a'])
+    expect(await obsolete.finished).toMatchObject({
+      status: 'cancelled',
+      groupIds: ['parent']
+    })
+    expect(controller.getState()).toMatchObject({
+      status: 'pending',
+      groupIds: ['child']
+    })
+    await settle()
+    expect((await first.finished).status).toBe('cancelled')
+    expect((await newer!.finished).status).toBe('applied')
+  })
 })
