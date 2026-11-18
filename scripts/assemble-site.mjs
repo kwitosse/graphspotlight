@@ -94,6 +94,7 @@ for (const framework of ['vanilla', 'react']) {
 }
 // Public provenance includes the showcase facts and shared query implementation.
 for (const sourcePath of [
+  'examples/vanilla/csv-import/src/appearance.ts',
   'examples/react/explorer/src/data.ts',
   'examples/react/explorer/src/workspace-data.ts',
   'examples/react/explorer/src/workspace-dependencies.json',

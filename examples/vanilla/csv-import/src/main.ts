@@ -24,6 +24,7 @@ import {
   type Presentation
 } from './presentation'
 import { createRecipe, type RecipeKind } from './recipes'
+import { mountAppearance } from './appearance'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {
@@ -46,6 +47,12 @@ const recipe = required<HTMLTextAreaElement>('#recipe')
 const labels = required<HTMLInputElement>('#labels')
 const select = (id: string): HTMLSelectElement => required(`#${id}`)
 const separator = select('delimiter')
+const unmountAppearance = mountAppearance(
+  document.documentElement,
+  select('appearance'),
+  matchMedia('(prefers-color-scheme: dark)'),
+  () => localStorage
+)
 const lifecycle = new AbortController()
 const deadline = 10_000
 const files: { nodes?: File; edges?: File } = {}
@@ -562,6 +569,7 @@ on(window, 'pagehide', (event) => {
     return
   }
   stopJob()
+  unmountAppearance()
   lifecycle.abort()
   observer.disconnect()
   engine.destroy()
