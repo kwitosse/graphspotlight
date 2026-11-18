@@ -301,7 +301,7 @@ readService.addEventListener(
   'change',
   () => {
     serviceData.textContent = describe(readService.value)
-    updateFocus(true)
+    updateFocus(document.activeElement === readService)
   },
   listener
 )
