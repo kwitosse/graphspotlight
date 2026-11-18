@@ -131,6 +131,8 @@
     }
   ],
   "serverClosed": true,
-  "generatedApiDocs": "deferred to coordinator",
-  "globalSiteValidation": "deferred to coordinator"
+  "generatedApiDocs": "passed generation and committed reproducibility after main merge",
+  "globalSiteValidation": "deferred to coordinator; final docs build passed",
+  "finalizationArchive": "evidence/layout-preview-2026-11-18/summary.json",
+  "mergedMain": "bacc7fa5cd184a66218163aae06ba61261dc0026"
 }
