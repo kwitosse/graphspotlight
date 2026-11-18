@@ -1,0 +1,113 @@
+# Installed consumers, Workers and client boundaries
+
+Graphora's package names are development identities, not evidence of an available
+registry release. The checks below build real local tarballs and install them in
+fresh projects outside the monorepo. They require no npm account or publishing.
+
+## Reproduce the checks
+
+From `graph-library`, with the documented Node22/pnpm11.7 toolchain and an
+installed Playwright Chromium:
+
+```sh
+pnpm install --frozen-lockfile
+node scripts/artifact-check.mjs /tmp/graphora-node-pnpm.json
+GRAPHORA_CONSUMER_PACKAGE_MANAGER=npm node scripts/artifact-check.mjs /tmp/graphora-node-npm.json
+node scripts/consumer-browser-check.mjs /tmp/graphora-consumer-matrix both
+```
+
+Use a fresh output directory for each browser attempt; the command refuses to
+reuse an existing directory. Select `npm` or `pnpm` instead of `both` for a narrow
+rerun. Run builds/checks serially in a checkout whose source stays unchanged.
+The browser fixture currently names Linux x64 native build-tool artifacts; it
+does not certify other operating systems.
+
+The Node check exercises all package roots, real force/incremental/stable layout
+and diagnostics calls, installed strict NodeNext declarations, immutable input,
+custom application layout authoring, and a React server host. Its report states
+exactly which APIs were exercised. Its default declaration libraries include DOM;
+this is not a claim of DOM-free declarations for every package.
+
+The browser matrix builds separate `/` and `/consumer/` variants, each with a
+Vanilla and thin React entry. Each uses the default module-Worker force layout,
+real finite Engine positions, painted Canvas, CSS, a separate SVG asset and
+explicit teardown. Source code has no workspace aliases. Only the required five
+Graphora roots, React and test/build tools are direct dependencies; the declared
+interactions package installs transitively. An unrelated CSV adapter must remain
+unresolvable. File overrides provide exact local transitive tarballs instead of
+masking missing package declarations with every library at the project root.
+
+Inspect each installer's copied `consumer-package.json` and lockfile, preparation,
+strict recipe SSR result, matrix, PNGs and artifact hashes. Reports distinguish
+available tarballs from actually installed/direct packages. The installer/version,
+source revision and dirty flag are recorded. Both npm and pnpm consumer installs
+are offline, with install scripts disabled. The fixture's named native esbuild
+tool is npm-packed to preserve its executable mode; Graphora and normal upstream
+JS/type tarballs keep the existing pnpm packaging path. No installed file is
+chmodded, and the Graphora tarballs are unchanged by this tooling correction.
+
+## Next.js client recipe
+
+Copy the application-owned `GraphClient.tsx` and its `graph.ts` theme module into
+your client code. Keep the directive before imports:
+
+<<< ../../scripts/consumer-fixtures/GraphClient.tsx
+
+A server parent passes serializable graph data and supplies a sized host:
+
+```tsx
+import { GraphClient } from './GraphClient'
+
+export default function Page() {
+  return (
+    <section style={{ height: 360 }}>
+      <GraphClient
+        graph={{
+          nodes: [{ id: 'gateway' }, { id: 'orders' }],
+          edges: [{ id: 'go', source: 'gateway', target: 'orders' }]
+        }}
+      />
+    </section>
+  )
+}
+```
+
+Refs and callbacks belong to a client parent; do not pass them across a server
+boundary. The exact recipe is strict-typechecked, imported and rendered in a
+fresh guarded Node process without DOM/Worker access, then mounted in the real
+browser matrix. The server output is the accessible host; Canvas and Worker
+start on the client. This checks the recipe's API and server/client behavior,
+not a particular Next.js build/version. The Next.js [client directive](https://nextjs.org/docs/app/api-reference/directives/use-client)
+and [server/client component guide](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+explain the boundary and serializable props.
+
+## Assets, base paths and CSP
+
+The fixture's CSS is application-owned. Give the host a real height; Graphora
+fills that host. Preserve all emitted module Worker/chunk, CSS and image files
+when moving a built app. The explicit Vite base must agree with its deployed
+prefix. The `/consumer/` case verifies this using an actual separately built
+app, not a URL rewrite over the root build.
+
+The local fixture sends this CSP and rejects external browser requests:
+
+```text
+default-src 'none'; script-src 'self'; worker-src 'self';
+style-src 'self' 'unsafe-inline'; img-src 'self' data:;
+connect-src 'self'; base-uri 'none'; object-src 'none'
+```
+
+`worker-src 'self'` allows the shipped same-origin module Worker. The style rule
+allows React/renderer sizing; no `unsafe-eval` or blob Worker is required by this
+fixture. Adjust application policy for deliberately added external providers;
+this test does not establish arbitrary provider/CSP compatibility.
+
+## Evidence and failures
+
+[The dated consumer evidence manifest](../evidence/consumer-adoption-2026-11-18/manifest.json)
+records accepted runs and earlier failures with their exact scope. A failed
+preparation/build does not count as a passed browser case. The native executable
+mode comparison preserves original bytes/SHA256; the broad npm-pack experiment
+and its isolated type-package failure remain separate from final consumer runs.
+Registry ownership, publication, physical devices and performance acceptance are
+separate work. Yarn is optional and has not been tested by this matrix.

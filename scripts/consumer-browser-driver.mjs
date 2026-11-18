@@ -264,7 +264,14 @@ try {
   await writeFile(
     path.join(destination, 'matrix.json'),
     JSON.stringify(
-      { browser: browser.version(), csp, resolutions, assets, cases },
+      {
+        browser: browser.version(),
+        csp,
+        resolutions,
+        directDependencies,
+        assets,
+        cases
+      },
       null,
       2
     ) + '\n'
