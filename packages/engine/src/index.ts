@@ -1,3 +1,14 @@
+import { freezeLayoutGeometrySnapshot } from '@graphora/layouts'
+import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphora/renderer'
+import {
+  LocalArtifactRepair,
+  type LocalArtifactRepairOptions
+} from './local-artifact-repair.js'
+export type {
+  LocalArtifactRepairOptions,
+  LocalArtifactRepairReport
+} from './local-artifact-repair.js'
+export { LocalArtifactRepair } from './local-artifact-repair.js'
 export { createLocalGroupLayoutController } from './local-group-layouts.js'
 export type {
   LocalGroupLayoutPolicy,
@@ -1375,7 +1386,7 @@ export class GraphEngine<
     this.assertActive()
     const snapshot = this.viewSnapshot()
     const styles = this.getEvaluatedStyles(snapshot)
-    return createBaseLayoutGeometry(
+    const geometry = createBaseLayoutGeometry(
       snapshot.view === undefined ? this.snapshot() : snapshot,
       this.theme,
       {
@@ -1394,6 +1405,40 @@ export class GraphEngine<
       snapshot.view,
       (key) => styles.nodes.get(key)?.node,
       (key) => this.nodeMeasurements.get(key)
+    )
+    if (!options.measureLabels) return geometry
+    const generation = this.layoutGeometryGeneration
+    const measured = freezeLayoutGeometrySnapshot({
+      ...geometry,
+      labels: this.createArtifactRepairSnapshot().labels.map((label) => ({
+        id: String(label.id),
+        ownerType: label.ownerType,
+        ownerId: label.ownerId,
+        ownerKey: label.ownerKey,
+        size: options.measureLabels!(label),
+        padding: { top: 0, right: 0, bottom: 0, left: 0 }
+      }))
+    })
+    const current = this.createLayoutGeometry({
+      ...options,
+      measureLabels: undefined
+    })
+    if (
+      generation !== this.layoutGeometryGeneration ||
+      JSON.stringify(current.provenance) !== JSON.stringify(geometry.provenance)
+    )
+      throw new Error('Label measurement was superseded reentrantly.')
+    return measured
+  }
+
+  /** Explicit position-free repair, executed through the ordinary scoped layout path. */
+  createLocalArtifactRepair(
+    options: LocalArtifactRepairOptions = {}
+  ): LocalArtifactRepair<NodeData, EdgeData> {
+    this.assertActive()
+    return new LocalArtifactRepair(
+      () => this.createArtifactRepairSnapshot(),
+      options
     )
   }
 
@@ -3882,6 +3927,45 @@ export class GraphEngine<
         }
       }
       throw error
+    }
+  }
+
+  private createArtifactRepairSnapshot(): RenderSnapshot<NodeData, EdgeData> {
+    const input = this.viewSnapshot()
+    const render = this.createRenderSnapshot(input)
+    const styles = this.getEvaluatedStyles(input)
+    const nodes = render.nodes.map((node) => ({
+      ...node,
+      style: resolveNodeStyle({
+        id: node.id,
+        theme: this.theme,
+        attributes: node.attributes,
+        baseStyle: styles.nodes.get(node.key)?.node
+      })
+    }))
+    const edges = render.edges.map((edge) => ({
+      ...edge,
+      style: resolveEdgeStyle({
+        id: edge.id,
+        theme: this.theme,
+        attributes: edge.attributes,
+        baseStyle: styles.edges.get(edge.key)?.edge
+      })
+    }))
+    return {
+      ...render,
+      nodes,
+      edges,
+      interaction: render.interaction,
+      labels: createRenderLabels(
+        nodes,
+        edges,
+        this.theme,
+        DEFAULT_INTERACTION_RENDER_STATE,
+        this.interactionStyles,
+        styles,
+        this.additionalLabels
+      )
     }
   }
 
