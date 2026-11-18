@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora documentation references</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p>Real first-party documentation · Vanilla public consumer</p>
+        <h1>Where is this topic referenced?</h1>
+        <p>
+          Find literal links to Saved views, then inspect the authored line.
+          Arrows mean “this document links to that document”, never
+          prerequisites or usage.
+        </p>
+        <p id="provenance"></p>
+        <nav aria-label="View controls">
+          <button id="fit">Fit graph</button>
+          <button id="reset">Reset investigation</button>
+        </nav>
+      </header>
+      <section class="question" aria-labelledby="question-title">
+        <h2 id="question-title">
+          Which curated pages link directly to this topic?
+        </h2>
+        <label
+          >Referenced document
+          <select id="topic"></select
+        ></label>
+        <p>
+          Only the curated snapshot is searched. An empty answer does not mean
+          no other documentation links here.
+        </p>
+        <div id="incoming"></div>
+      </section>
+      <div class="workspace">
+        <section aria-label="Document reference graph">
+          <div
+            id="graph"
+            aria-label="Curated document references; equivalent source items in the table below"
+          ></div>
+          <ul
+            id="legend"
+            aria-label="Directory categories used by the graph"
+          ></ul>
+          <p>
+            Directory columns and shortened labels are presentation. Search and
+            selection keep the camera still.
+          </p>
+        </section>
+        <aside>
+          <h2>Search original source items</h2>
+          <label
+            >Path, title or authored link <input id="query" type="search"
+          /></label>
+          <div id="results"></div>
+          <section aria-labelledby="details-title">
+            <h2 id="details-title">Source details</h2>
+            <div id="details"></div>
+          </section>
+        </aside>
+      </div>
+      <div id="graph-table"></div>
+      <details>
+        <summary>Source, license and extraction limits</summary>
+        <div id="source-policy"></div>
+      </details>
+    </main>
+  </body>
+</html>

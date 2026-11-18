@@ -1,0 +1,74 @@
+# Documentation reference explorer
+
+A second real domain for WEB-11 / ADOPT-07: 14 actual first-party Graphora
+documents and 11 literal directed Markdown link occurrences at
+`fb0c3ec2a9322359e64ec258e88156275223ff41`. This is distinct from the real package
+manifest dependency network; the existing commerce and geographic-service
+fixtures remain explicitly fictional.
+
+Question: **which curated pages link directly to Saved views?** The snapshot
+answers Concepts Docs line 25 and JSON contracts and executable documentation
+line 40. Select another topic to inspect its direct incoming links. These are
+authored references, not prerequisites, usage analytics or an exhaustive corpus.
+
+`src/dataset.json` retains the immutable revision, source path/title/category,
+each source file SHA-256, full MIT notice and license hash. Private repository
+source links require authorized access; real source data does not imply a
+public SDK install, customer deployment or user study.
+
+The local generator reads only immutable Git objects. It never reads live docs,
+fetches a website or installs a parser:
+
+```sh
+node examples/vanilla/documentation-references/scripts/dataset.mjs --check
+node --test examples/vanilla/documentation-references/tests/dataset.test.mjs
+```
+
+Run from graph-library. Omit --check only to regenerate the exact pinned snapshot.
+The deliberate syntax subset, physical source identity, relative .md/.html
+resolution, preserved fragments and exclusions are in the snapshot's policy and
+the [spec](../../../../product/specs/documentation-reference-workflow.md).
+Exclusion counts cover recognized literal links only, not every skipped Markdown
+construct. Fragment existence is not validated. All edges preserve original
+destination/label/line; repeated occurrences remain separate edges.
+
+## Existing public building blocks
+
+The example uses built public package exports through the existing Vanilla Vite
+configuration. It creates one engine/source, reuses the existing shared Graph
+and table, `createGraphExploration`, `attachGraphResultList`, `attachGraphInput`,
+categorical style scales and public snapshot/interaction/viewport/layout APIs.
+Directory categories are the actual curated folders. Legend swatches come from
+the exact scale used for Canvas nodes; the unused missing-category fallback is
+not shown as a fictitious document category. Node labels shorten filenames; full
+titles and original path IDs stay in details and source data.
+
+Search does not change the view filter or camera. Table filtering is explicit;
+hidden references retain an explanation. Table/Canvas/list focus and selection
+share engine state, while details show selected items and any separate logical
+focus. Fit changes camera only. Reset clears both search surfaces, table filters,
+selection/focus and restores directory-column positions and initial topic on the
+same source. There is no navigation-history or saved-view implementation here.
+Page retirement disposes owned listeners/presenters/input/table/engine.
+
+After matching SDK artifacts have been built, a coordinator can build this
+consumer with the existing configuration:
+
+```sh
+pnpm exec vite build examples/vanilla/documentation-references \
+  --config examples/vanilla/vite.config.ts \
+  --outDir ../../../dist/examples/vanilla/documentation-references \
+  --emptyOutDir --base ./
+```
+
+Global manifest/build/navigation registration belongs to coordinator integration.
+This source slice does not claim SDK build, installed-consumer, Vite, browser,
+device, complete-site or accessibility acceptance. Existing Geo/workspace
+recordings and browser reports remain evidence for their named revisions only.
+No new recording, publication, account or external data is involved.
+
+Source-slice checks executed on 2026-11-18: **5/5 Node tests passed**, including
+the two actual Saved views backlinks, extraction exclusions, exact immutable
+snapshot bytes and all source/MIT hashes. The generator's separate `--check`
+passed. The new handwritten files were formatted with the workspace's existing
+Prettier. These checks do not establish that the browser consumer has run.
