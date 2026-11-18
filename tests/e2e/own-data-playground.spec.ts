@@ -108,6 +108,153 @@ test('JSON file, typed mapping, endpoint and row diagnostics retain the valid ca
   ).toBe(true)
 })
 
+test('format changes isolate custom mappings and retain valid graphs across invalid input and reset', async ({
+  page
+}) => {
+  await ready(page)
+  const format = page.getByRole('combobox', { name: 'Separator', exact: true })
+  const nodeId = page.getByRole('combobox', { name: 'Node ID', exact: true })
+  const nodeLabel = page.getByRole('combobox', {
+    name: 'Node label',
+    exact: true
+  })
+  const source = page.getByRole('combobox', {
+    name: 'Edge source',
+    exact: true
+  })
+  const target = page.getByRole('combobox', {
+    name: 'Edge target',
+    exact: true
+  })
+  const nodeText = page.locator('#nodes')
+  const edgeText = page.locator('#edges')
+  const customNodes = 'service,name\nx,Private API\ny,Private worker'
+  const customEdges = 'from,to\nx,y'
+  await nodeText.fill(customNodes)
+  await edgeText.fill(customEdges)
+  await preview(page).click()
+  await expect(status(page)).toContainText('Review the preview')
+  await nodeId.selectOption('service')
+  await nodeLabel.selectOption('name')
+  await source.selectOption('from')
+  await target.selectOption('to')
+  await importGraph(page).click()
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+
+  await format.selectOption('json')
+  await expect(status(page)).toContainText('Default field mappings selected')
+  await expect(nodeId).toHaveValue('id')
+  await expect(source).toHaveValue('source')
+  await expect(page.locator('#preview-result')).toBeHidden()
+  await expect(nodeText).toHaveValue(customNodes)
+  await expect(edgeText).toHaveValue(customEdges)
+  const canonical = JSON.stringify({
+    nodes: [{ id: 12, label: 'Gateway' }, { id: '012' }],
+    edges: [{ source: 12, target: '012' }]
+  })
+  await nodeText.fill(canonical)
+  // Canonical JSON works immediately; a preview must not be required to repair
+  // field choices inherited from another format.
+  await importGraph(page).click()
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '[12,"012"]')
+  await preview(page).click()
+  await expect(
+    page.getByRole('region', { name: 'nodes records' })
+  ).toContainText('Gateway')
+  await importGraph(page).click()
+  await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
+  const version = await ids(page).getAttribute('data-version')
+  await nodeText.fill(
+    '{"nodes":[{"id":"bad"}],"edges":[{"source":"bad","target":"missing"}]}'
+  )
+  await importGraph(page).click()
+  await expect(diagnostics(page)).toContainText('missing')
+  await expect(ids(page)).toHaveAttribute('data-version', version!)
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '[12,"012"]')
+
+  await format.selectOption(',')
+  await expect(status(page)).toContainText('Saved field mappings restored')
+  await expect(diagnostics(page)).toBeHidden()
+  await expect(nodeId).toHaveValue('service')
+  await expect(nodeLabel).toHaveValue('name')
+  await expect(source).toHaveValue('from')
+  await expect(target).toHaveValue('to')
+  await nodeText.fill(customNodes)
+  await importGraph(page).click()
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+
+  await format.selectOption('json')
+  await page.getByRole('button', { name: 'Load example input' }).click()
+  await expect(status(page)).toContainText('Review the preview')
+  await expect(nodeId).toHaveValue('id')
+  await importGraph(page).click()
+  await expect(ids(page)).toHaveAttribute(
+    'data-node-ids',
+    '["api","worker","db"]'
+  )
+  // Loading the JSON example does not erase the separate CSV mapping draft.
+  await format.selectOption(',')
+  await expect(nodeId).toHaveValue('service')
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await expect(status(page)).toHaveText('Imported 3 nodes and 2 edges.')
+  await expect(nodeId).toHaveValue('id')
+  await format.selectOption('json')
+  await format.selectOption(',')
+  await expect(nodeId).toHaveValue('id')
+  await expect(source).toHaveValue('source')
+})
+
+test('custom JSON mappings remain visible on a return visit and reset clears them', async ({
+  page
+}) => {
+  await ready(page)
+  const format = page.getByRole('combobox', { name: 'Separator', exact: true })
+  const nodeId = page.getByRole('combobox', { name: 'Node ID', exact: true })
+  const source = page.getByRole('combobox', {
+    name: 'Edge source',
+    exact: true
+  })
+  const target = page.getByRole('combobox', {
+    name: 'Edge target',
+    exact: true
+  })
+  const draft = JSON.stringify({
+    nodes: [{ service: 12 }, { service: '012' }],
+    edges: [{ from: 12, to: '012' }]
+  })
+  await format.selectOption('json')
+  await page.getByLabel('Graph JSON').fill(draft)
+  await preview(page).click()
+  await expect(status(page)).toContainText('Review the preview')
+  await nodeId.selectOption('service')
+  await source.selectOption('from')
+  await target.selectOption('to')
+  await importGraph(page).click()
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '[12,"012"]')
+  const version = await ids(page).getAttribute('data-version')
+  await format.selectOption(',')
+  await expect(nodeId).toHaveValue('id')
+  await format.selectOption('json')
+  await expect(status(page)).toContainText('Saved field mappings restored')
+  await expect(page.getByLabel('Graph JSON')).toHaveValue(draft)
+  await expect(nodeId).toHaveValue('service')
+  await expect(nodeId.locator('option:checked')).toHaveText('service')
+  await expect(source).toHaveValue('from')
+  await expect(source.locator('option:checked')).toHaveText('from')
+  await expect(target).toHaveValue('to')
+  await expect(target.locator('option:checked')).toHaveText('to')
+  await expect(page.locator('#preview-result')).toBeHidden()
+  await expect(ids(page)).toHaveAttribute('data-version', version!)
+  await importGraph(page).click()
+  await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await expect(status(page)).toHaveText('Imported 3 nodes and 2 edges.')
+  await format.selectOption('json')
+  await expect(nodeId).toHaveValue('id')
+  await expect(source).toHaveValue('source')
+  await expect(target).toHaveValue('target')
+})
+
 test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', async ({
   page
 }) => {
