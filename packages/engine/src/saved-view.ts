@@ -6,7 +6,16 @@ import {
 } from '@graphora/core'
 import { createViewport, constrainViewportToBounds } from '@graphora/renderer'
 import type { GraphEngine } from './index.js'
-import { GraphViewRuntime, type GraphViewFilter } from './view.js'
+import {
+  GraphViewRuntime,
+  type GraphViewFilter,
+  type GraphViewSnapshot
+} from './view.js'
+import {
+  copyPresentationJson,
+  presentationId,
+  readPresentation
+} from './saved-view-presentation.js'
 import {
   groupViewNodeId,
   normalizeGrouping,
@@ -47,6 +56,27 @@ export interface SavedViewEdgeAggregationCodec<N = unknown, E = unknown> {
     descriptor: SavedViewEdgeAggregation
   ) => GraphViewEdgeAggregation<N, E>
 }
+export interface SavedViewPresentation {
+  readonly codecId: string
+  readonly config: SavedViewJson
+}
+export interface SavedViewPresentationTransaction {
+  begin(): void
+  apply(): SavedViewJson | null
+  dispose(): void
+}
+export interface SavedViewPresentationCodec<N = unknown, E = unknown> {
+  readonly id: string
+  capture(): SavedViewJson | null
+  prepare(
+    config: SavedViewJson | null,
+    context: {
+      readonly state: SavedView
+      readonly source: GraphSnapshot<N, E>
+      readonly view: GraphViewSnapshot<N, E>
+    }
+  ): SavedViewPresentationTransaction
+}
 export interface SavedView {
   readonly version: 1
   readonly camera: {
@@ -59,6 +89,7 @@ export interface SavedView {
   readonly grouping: GraphViewGrouping | null
   readonly projection?: GraphViewProjection | null
   readonly edgeAggregation?: SavedViewEdgeAggregation | null
+  readonly presentation?: SavedViewPresentation | null
   readonly interaction: {
     readonly selectedNodeIds: readonly GraphId[]
     readonly selectedEdgeIds: readonly GraphId[]
@@ -76,6 +107,7 @@ export interface SavedViewFilterCodec<N = unknown, E = unknown> {
   ) => GraphViewFilter<N, E>
 }
 export interface SavedViewOptions<N = unknown, E = unknown> {
+  readonly presentationCodec?: SavedViewPresentationCodec<N, E>
   readonly codecs?: readonly SavedViewFilterCodec<N, E>[]
   readonly filterCodecIds?: Readonly<Record<string, string>>
   readonly layoutIds?: readonly string[]
@@ -87,12 +119,16 @@ export interface SavedViewOptions<N = unknown, E = unknown> {
   readonly edgeAggregationCodecId?: string
 }
 export type SavedViewRestorePhase =
+  | 'presentation-prepare'
+  | 'presentation-begin'
   | 'positions'
   | 'configuration'
   | 'synthetic-positions'
   | 'interaction'
   | 'camera'
+  | 'presentation'
 export interface SavedViewRestoreResult {
+  readonly presentationReport?: SavedViewJson | null
   readonly state: SavedView
   readonly layoutId: string | null
   readonly missingNodeIds: readonly GraphId[]
@@ -119,6 +155,78 @@ export class SavedViewRestoreError extends Error {
 
 function fail(field: string): never {
   throw new TypeError(`Invalid saved view ${field}.`)
+}
+const restoreIntents = new WeakMap<object, number>()
+function boundMethod<T extends (...args: never[]) => unknown>(
+  owner: object,
+  key: string
+): T {
+  let descriptor: PropertyDescriptor | undefined
+  let current: object | null = owner
+  for (let depth = 0; current !== null && depth < 8; depth++) {
+    descriptor = Object.getOwnPropertyDescriptor(current, key)
+    if (descriptor !== undefined) break
+    current = Object.getPrototypeOf(current) as object | null
+  }
+  if (
+    !descriptor ||
+    !('value' in descriptor) ||
+    typeof descriptor.value !== 'function'
+  )
+    fail(`presentation ${key}`)
+  return descriptor.value.bind(owner) as T
+}
+function presentationCodec<N, E>(
+  options: SavedViewOptions<N, E>
+): SavedViewPresentationCodec<N, E> | undefined {
+  const owner = options.presentationCodec
+  if (owner === undefined) return undefined
+  if (!owner || typeof owner !== 'object') fail('presentation codec')
+  const id = Object.getOwnPropertyDescriptor(owner, 'id')
+  if (!id || !('value' in id)) fail('presentation codec id')
+  return Object.freeze({
+    id: presentationId(id.value),
+    capture: boundMethod<SavedViewPresentationCodec<N, E>['capture']>(
+      owner,
+      'capture'
+    ),
+    prepare: boundMethod<SavedViewPresentationCodec<N, E>['prepare']>(
+      owner,
+      'prepare'
+    )
+  })
+}
+function presentationTransaction(
+  owner: SavedViewPresentationTransaction
+): SavedViewPresentationTransaction {
+  if (!owner || typeof owner !== 'object') fail('presentation transaction')
+  const dispose = boundMethod<SavedViewPresentationTransaction['dispose']>(
+    owner,
+    'dispose'
+  )
+  try {
+    return Object.freeze({
+      begin: boundMethod<SavedViewPresentationTransaction['begin']>(
+        owner,
+        'begin'
+      ),
+      apply: boundMethod<SavedViewPresentationTransaction['apply']>(
+        owner,
+        'apply'
+      ),
+      dispose
+    })
+  } catch (error) {
+    try {
+      dispose()
+    } catch (cleanup) {
+      throw new AggregateError(
+        [error, cleanup],
+        'Invalid presentation transaction and cleanup failed.'
+      )
+    }
+    throw error
+  }
 }
 function object(value: unknown, field: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(field)
@@ -243,12 +351,14 @@ export function parseSavedView(
   input: unknown,
   options: Pick<SavedViewOptions, 'migrate'> = {}
 ): SavedView {
-  let candidate = jsonCopy(
-    typeof input === 'string' ? JSON.parse(input) : input
-  )
+  let supplied: unknown = typeof input === 'string' ? JSON.parse(input) : input
+  let presentation = readPresentation(supplied)
+  let candidate = jsonCopy(supplied)
   if (object(candidate, 'record').version !== 1) {
     if (!options.migrate) fail('version')
-    candidate = jsonCopy(options.migrate(freeze(candidate)))
+    supplied = options.migrate(freeze(candidate))
+    presentation = readPresentation(supplied)
+    candidate = jsonCopy(supplied)
   }
   const record = object(candidate, 'record')
   if (record.version !== 1) fail('version')
@@ -332,6 +442,7 @@ export function parseSavedView(
     ) as unknown as GraphViewGrouping | null,
     ...(projection === null ? {} : { projection }),
     ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
+    ...(presentation === undefined ? {} : { presentation }),
     interaction: {
       selectedNodeIds: ids(interaction.selectedNodeIds, 'selectedNodeIds'),
       selectedEdgeIds: ids(interaction.selectedEdgeIds, 'selectedEdgeIds'),
@@ -404,6 +515,9 @@ export function captureSavedView<N, E>(
     interaction = engine.getInteractionState()
   const source = engine.snapshot(),
     sourceVersion = source.version
+  const positionRevision = engine.getPositionRevision()
+  const intent = restoreIntents.get(engine)
+  const presentation = presentationCodec(options)
   const filters = config.filters.map((filter) => {
     const codecId = options.filterCodecIds?.[filter.id],
       codec = codecId === undefined ? undefined : codecs.get(codecId)
@@ -427,13 +541,29 @@ export function captureSavedView<N, E>(
       config: codec.encode(config.edgeAggregation)
     }
   }
+  const layoutId = options.layoutId ?? null
+  if (presentation !== undefined) validateLayout(layoutId, options)
+  // The presentation capture is last: earlier app codecs cannot change its
+  // native host after a camera checkpoint was read.
+  const presentationConfig = presentation?.capture()
+  const capturedPresentation =
+    presentation === undefined || presentationConfig === null
+      ? undefined
+      : {
+          codecId: presentation.id,
+          config: copyPresentationJson(presentationConfig)
+        }
   if (
     engine.snapshot().version !== sourceVersion ||
-    engine.viewSnapshot() !== viewBefore
+    engine.viewSnapshot() !== viewBefore ||
+    (presentation !== undefined &&
+      (engine.getPositionRevision() !== positionRevision ||
+        engine.getViewport() !== camera ||
+        engine.getInteractionState() !== interaction ||
+        restoreIntents.get(engine) !== intent))
   )
     fail('source changed during codec encoding')
-  const layoutId = options.layoutId ?? null
-  validateLayout(layoutId, options)
+  if (presentation === undefined) validateLayout(layoutId, options)
   return parseSavedView({
     version: 1,
     camera: { center: camera.center, zoom: camera.zoom },
@@ -448,6 +578,9 @@ export function captureSavedView<N, E>(
       ? {}
       : { projection: config.projection }),
     ...(edgeAggregation === undefined ? {} : { edgeAggregation }),
+    ...(capturedPresentation === undefined
+      ? {}
+      : { presentation: capturedPresentation }),
     interaction: {
       selectedNodeIds: interaction.selectedNodeIds,
       selectedEdgeIds: interaction.selectedEdgeIds,
@@ -464,9 +597,14 @@ export function restoreSavedView<N, E>(
   input: unknown,
   options: SavedViewOptions<N, E> = {}
 ): SavedViewRestoreResult {
+  const intent = (restoreIntents.get(engine) ?? 0) + 1
+  restoreIntents.set(engine, intent)
   const viewBefore = engine.getViewState()
   const state = parseSavedView(input, options),
     codecs = registry(options)
+  const presentation = presentationCodec(options)
+  if (state.presentation && presentation?.id !== state.presentation.codecId)
+    fail('unknown presentation codec')
   validateLayout(state.layoutId, options)
   const before = engine.snapshot(),
     missingNodes = new Map<string, GraphId>(),
@@ -499,18 +637,20 @@ export function restoreSavedView<N, E>(
   const proposed = new Map(
     sourcePositions.map((update) => [String(update.id), update.position])
   )
-  const previewSource: GraphSnapshot<N, E> = {
+  const previewSource: GraphSnapshot<N, E> = Object.freeze({
     ...before,
-    nodes: before.nodes.map((node) =>
-      proposed.has(node.key)
-        ? Object.freeze({
-            ...node,
-            position: proposed.get(node.key)!,
-            needsLayout: proposed.get(node.key) === null
-          })
-        : node
+    nodes: Object.freeze(
+      before.nodes.map((node) =>
+        proposed.has(node.key)
+          ? Object.freeze({
+              ...node,
+              position: proposed.get(node.key)!,
+              needsLayout: proposed.get(node.key) === null
+            })
+          : node
+      )
     )
-  }
+  })
   const filters = state.filters.map((descriptor) => {
     const codec = codecs.get(descriptor.codecId)
     if (!codec) fail(`unknown codec ${descriptor.codecId}`)
@@ -521,7 +661,8 @@ export function restoreSavedView<N, E>(
   const preflightGuard = () => {
     if (
       engine.snapshot().version !== before.version ||
-      engine.getViewState() !== viewBefore
+      engine.getViewState() !== viewBefore ||
+      (presentation !== undefined && restoreIntents.get(engine) !== intent)
     )
       fail('source changed during aggregation codec/predicate preflight')
   }
@@ -544,6 +685,7 @@ export function restoreSavedView<N, E>(
   }
   const preview = new GraphViewRuntime(previewSource)
   let visibleNodes: Map<string, GraphId>, visibleEdges: Map<string, GraphId>
+  let candidateView: GraphViewSnapshot<N, E>
   try {
     const config = preview.setConfiguration(
       previewSource,
@@ -558,6 +700,7 @@ export function restoreSavedView<N, E>(
       state.syntheticPositions
     )
     if (!positions.ok) throw positions.error
+    candidateView = positions.snapshot
     visibleNodes = new Map(
       positions.snapshot.nodes.map((node) => [node.key, node.id])
     )
@@ -621,14 +764,70 @@ export function restoreSavedView<N, E>(
   })
   const phases: SavedViewRestorePhase[] = []
   let phase: SavedViewRestorePhase = 'positions'
+  let prepared: SavedViewPresentationTransaction | undefined
+  let presentationReport: SavedViewJson | null = null
+  let failure: unknown
+  let expectedCamera = engine.getViewport()
+  let completed:
+    | {
+        source: number
+        view: ReturnType<typeof engine.getViewState>
+        camera: ReturnType<typeof engine.getViewport>
+        interaction: ReturnType<typeof engine.getInteractionState>
+        position: number
+      }
+    | undefined
   try {
+    if (presentation !== undefined) {
+      phase = 'presentation-prepare'
+      const positionBefore = engine.getPositionRevision()
+      const interactionBefore = engine.getInteractionState()
+      prepared = presentationTransaction(
+        presentation.prepare(
+          state.presentation?.config ?? null,
+          Object.freeze({
+            state: effective,
+            source: previewSource,
+            view: candidateView!
+          })
+        )
+      )
+      preflightGuard()
+      if (
+        engine.getViewportConstraints() !== constraints ||
+        engine.getViewport() !== expectedCamera ||
+        engine.getInteractionState() !== interactionBefore ||
+        engine.getPositionRevision() !== positionBefore
+      )
+        fail('presentation preparation changed canonical ownership')
+      phase = 'presentation-begin'
+      prepared.begin()
+      preflightGuard()
+      if (
+        engine.getViewport() !== expectedCamera ||
+        engine.getInteractionState() !== interactionBefore
+      )
+        fail('presentation begin changed canonical camera/interaction')
+      phases.push(phase)
+      phase = 'positions'
+    }
     const updates = sourcePositions.filter((update) => {
       const old = sourceNodes.get(String(update.id))!.position
       return old?.x !== update.position?.x || old?.y !== update.position?.y
     })
+    const expectedPosition =
+      engine.getPositionRevision() + (updates.length ? 1 : 0)
     if (updates.length) engine.store.updateNodePositions(updates)
     const expectedVersion = before.version + (updates.length ? 1 : 0)
     const guard = (configuration = false) => {
+      if (prepared !== undefined && restoreIntents.get(engine) !== intent)
+        throw new Error('Saved view presentation restore was superseded.')
+      if (
+        prepared !== undefined &&
+        (engine.getViewport() !== expectedCamera ||
+          engine.getPositionRevision() !== expectedPosition)
+      )
+        throw new Error('Saved view canonical ownership changed reentrantly.')
       if (engine.getViewportConstraints() !== constraints)
         throw new Error(
           'Viewport policy changed reentrantly during saved view restoration.'
@@ -681,7 +880,7 @@ export function restoreSavedView<N, E>(
     guard(true)
     phases.push(phase)
     phase = 'camera'
-    engine.setViewport(effective.camera)
+    expectedCamera = engine.setViewport(effective.camera)
     guard(true)
     const restoredCamera = engine.getViewport(),
       restoredInteraction = engine.getInteractionState()
@@ -700,9 +899,59 @@ export function restoreSavedView<N, E>(
         'Camera or interaction changed reentrantly during restore.'
       )
     phases.push(phase)
+    if (prepared !== undefined) {
+      phase = 'presentation'
+      const positionRevision = engine.getPositionRevision()
+      const cameraBefore = engine.getViewport()
+      const interactionBefore = engine.getInteractionState()
+      presentationReport = copyPresentationJson(prepared.apply())
+      guard(true)
+      if (
+        engine.getPositionRevision() !== positionRevision ||
+        engine.getViewport() !== cameraBefore ||
+        engine.getInteractionState() !== interactionBefore
+      )
+        fail('presentation apply changed canonical state')
+      phases.push(phase)
+      completed = {
+        source: engine.snapshot().version,
+        view: engine.getViewState(),
+        camera: engine.getViewport(),
+        interaction: engine.getInteractionState(),
+        position: engine.getPositionRevision()
+      }
+    }
   } catch (error) {
-    throw new SavedViewRestoreError(phase, phases, error)
+    failure = new SavedViewRestoreError(phase, phases, error)
+  } finally {
+    if (prepared !== undefined) {
+      try {
+        prepared.dispose()
+        if (
+          completed !== undefined &&
+          (restoreIntents.get(engine) !== intent ||
+            engine.snapshot().version !== completed.source ||
+            engine.getViewState() !== completed.view ||
+            engine.getViewport() !== completed.camera ||
+            engine.getInteractionState() !== completed.interaction ||
+            engine.getPositionRevision() !== completed.position)
+        )
+          fail('presentation cleanup changed or superseded restored state')
+      } catch (error) {
+        failure = new SavedViewRestoreError(
+          phase,
+          phases,
+          failure === undefined
+            ? error
+            : new AggregateError(
+                [failure, error],
+                'Saved view restore and cleanup failed.'
+              )
+        )
+      }
+    }
   }
+  if (failure !== undefined) throw failure
   return freeze({
     state: effective,
     layoutId: effective.layoutId,
@@ -712,7 +961,8 @@ export function restoreSavedView<N, E>(
     centerClamped:
       viewport.center.x !== state.camera.center.x ||
       viewport.center.y !== state.camera.center.y,
-    appliedPhases: phases
+    appliedPhases: phases,
+    ...(prepared === undefined ? {} : { presentationReport })
   })
 }
 
