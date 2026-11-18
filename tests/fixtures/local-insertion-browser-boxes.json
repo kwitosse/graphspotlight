@@ -1,0 +1,25 @@
+{
+  "reference": "a8ffb29a; retained 2026-11-18 first Chromium HTML workflow, both Vanilla/React local cases",
+  "capturedProvenance": { "graphVersion": 3, "styleRevision": 0, "metricsRevision": 4 },
+  "graph": {
+    "nodes": [
+      { "id": "gateway", "position": { "x": -180, "y": -70 } },
+      { "id": "database", "position": { "x": 180, "y": 70 } },
+      { "id": "space", "position": { "x": 0, "y": 0 } },
+      { "id": "insert-offered", "position": { "x": 0, "y": 0 } }
+    ],
+    "edges": [
+      { "id": "gateway-database", "source": "gateway", "target": "database" },
+      { "id": "insert-space-offered", "source": "space", "target": "insert-offered" }
+    ]
+  },
+  "bodies": [
+    { "id": "gateway", "width": 144, "height": 107 },
+    { "id": "database", "width": 154, "height": 107 },
+    { "id": "space", "width": 124, "height": 90 },
+    { "id": "insert-offered", "width": 84, "height": 124 }
+  ],
+  "padding": { "top": 8, "right": 20, "bottom": 12, "left": 4 },
+  "region": { "minX": -220, "minY": -180, "maxX": 220, "maxY": 180, "width": 440, "height": 360 },
+  "maxLocalDisplacement": 160
+}

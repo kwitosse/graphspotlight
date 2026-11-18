@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import {
   createGraphStore,
   type GraphSnapshot,
@@ -145,6 +146,33 @@ const rectangle = (minX: number, minY: number, maxX: number, maxY: number) => ({
 })
 
 describe('bounded measured local insertion kernel', () => {
+  it('repairs the captured real HTML greedy miss through the other axis within unchanged region/disk', async () => {
+    const raw = JSON.parse(readFileSync(new URL('./fixtures/local-insertion-browser-boxes.json', import.meta.url), 'utf8')) as {
+      graph: RawGraph; bodies: Array<{ id: string; width: number; height: number }>;
+      padding: LayoutGeometrySnapshot['nodes'][number]['padding']; region: NonNullable<LocalInsertionOptions['regions']>[number]['bounds']; maxLocalDisplacement: number
+    }
+    const fixture = setup(raw.graph, { addedNodeKeys: ['insert-offered'], movableNodeKeys: ['space'], fixedNodeKeys: ['gateway'], controlledNodeKeys: ['database'], maxLocalDisplacement: raw.maxLocalDisplacement, regions: [{ nodeKeys: ['space'], bounds: raw.region }] }, Object.fromEntries(raw.bodies.map((body) => [body.id, { ...body, padding: raw.padding }])))
+    const before = structuredClone(fixture.source), result = await run(fixture.layout, fixture.source, fixture.geometry)
+    verify(fixture.source, result, fixture.geometry, ['insert-offered'])
+    expect(result.positions.map((node) => node.key)).toEqual(['space'])
+    expect(Math.hypot(result.positions[0].position.x, result.positions[0].position.y)).toBeLessThanOrEqual(160)
+    expect(fixture.layout.getReport()).toMatchObject({ status: 'space-created', releasedCount: 1, releasedNodeKeys: ['space'], movedOldKeys: ['space'], affectedVerification: 'complete' })
+    expect(fixture.source).toEqual(before)
+  })
+  it('preserves negative-zero authoritative coordinates on a null component translation', async () => {
+    const fixture = setup({ nodes: [{ id: 'offered', position: { x: -0, y: -0 } }] }, { addedNodeKeys: ['offered'] })
+    expect((await run(fixture.layout, fixture.source, fixture.geometry)).positions).toEqual([])
+    expect(fixture.layout.getReport().status).toBe('no-op')
+    expect(Object.is(fixture.source.nodes[0].position!.x, -0)).toBe(true)
+    expect(Object.is(fixture.source.nodes[0].position!.y, -0)).toBe(true)
+  })
+  it('keeps a fixed negative-zero point bitwise intact through zero-share pair arithmetic', async () => {
+    const fixture = setup({ nodes: [{ id: 'offered', position: { x: -0, y: -0 } }, { id: 'old', position: { x: 0, y: 0 } }] }, { addedNodeKeys: ['offered'], movableNodeKeys: ['old'], maxLocalDisplacement: 40 })
+    const result = await run(fixture.layout, fixture.source, fixture.geometry)
+    expect(result.positions.map((node) => node.key)).toEqual(['old'])
+    expect(fixture.layout.getReport()).toMatchObject({ status: 'space-created', releasedCount: 1, releasedNodeKeys: ['old'] })
+    verify(fixture.source, result, fixture.geometry, ['offered'])
+  })
   it('empty additions never launch force or repair old overlaps, while invalid geometry still rejects', async () => {
     const seed = vi.spyOn(IncrementalLayout.prototype, 'run')
     const fixture = setup(
