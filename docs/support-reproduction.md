@@ -6,7 +6,7 @@ objects, asset URLs or a saved application state. Review the final JSON before
 sharing it through your agreed support channel.
 
 The copyable fixture is
-[`scripts/support-reproduction/fixture.ts`](../scripts/support-reproduction/fixture.ts).
+[`scripts/support-reproduction/fixture.ts`](https://github.com/kwitosse/graph-tool-research/blob/eb260ec45527dc29047797df59b91d28eccd0df5/graph-library/scripts/support-reproduction/fixture.ts).
 It imports public packages only. It runs in Node without a DOM, mounted renderer,
 browser, worker or network. Its image loader deliberately rejects locally.
 

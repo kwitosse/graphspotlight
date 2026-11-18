@@ -63,3 +63,6 @@ The [exploration example](https://graphora.194.164.194.141.sslip.io/vanilla/expl
 offers explicit read and record actions in its optional diagnostics section.
 React applications can use the same public controller via their engine ref;
 there is no second React graph store or mandatory debug UI.
+
+For a support report, use the [synthetic reproduction workflow](../support-reproduction.md).
+It checks actual layout outcomes and exports a bounded packet that you review before sharing.

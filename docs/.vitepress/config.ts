@@ -166,6 +166,7 @@ export default defineConfig({
         items: [
           { text: 'Example catalog', link: '/examples/' },
           { text: 'Troubleshooting', link: '/troubleshooting.html' },
+          { text: 'Reproduce a problem', link: '/support-reproduction.html' },
           {
             text: 'JSON contracts',
             link: '/concepts/machine-readable-docs.html'
