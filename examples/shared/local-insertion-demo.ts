@@ -101,56 +101,81 @@ export function attachLocalInsertionDemo(
     actions.append(element)
     return element
   }
-  function waitForCards(): Promise<void> {
+  function waitForCards(
+    expectedPosition = engine.getPositionRevision(),
+    expectedPolicy = updates.getState().policyRevision
+  ): Promise<(checkPosition?: boolean) => boolean> {
     const snapshot = engine.snapshot(),
       expected = snapshot.version,
-      ids = snapshot.nodes.map((node) => String(node.id))
-    return new Promise((resolve, reject) => {
-      let settled = false
-      const finish = (error?: Error) => {
-        if (settled) return
-        settled = true
-        clearTimeout(timer)
-        off()
-        lifetime.signal.removeEventListener('abort', abort)
-        if (error) reject(error)
-        else resolve()
-      }
-      const check = () => {
-        if (disposed || engine.getDiagnostics().runtime.destroyed) {
-          finish(new Error('Fixture disposed before measurements.'))
-          return
+      ids = snapshot.nodes.map((node) => String(node.id)),
+      view = engine.getViewState(),
+      viewId = view.status === 'current' ? view.snapshot.view?.id : undefined,
+      viewVersion =
+        view.status === 'current' ? view.snapshot.view?.version : undefined
+    const isCurrent = (checkPosition = true) => {
+      if (
+        disposed ||
+        engine.getDiagnostics().runtime.destroyed ||
+        engine.snapshot().version !== expected ||
+        (checkPosition && engine.getPositionRevision() !== expectedPosition) ||
+        updates.getState().policyRevision !== expectedPolicy
+      )
+        return false
+      const current = engine.getViewState()
+      return (
+        current.status === 'current' &&
+        current.snapshot.view?.id === viewId &&
+        current.snapshot.view?.version === viewVersion
+      )
+    }
+    return new Promise<(checkPosition?: boolean) => boolean>(
+      (resolve, reject) => {
+        let settled = false
+        const finish = (error?: Error) => {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
+          off()
+          lifetime.signal.removeEventListener('abort', abort)
+          if (error) reject(error)
+          else resolve(isCurrent)
         }
-        if (engine.snapshot().version !== expected) {
-          finish(
-            new Error(
-              'Source changed while measuring; prepare or request again.'
-            )
-          )
-          return
-        }
-        const measured = new Set(
-          engine.getNodeMeasurements().map((node) => String(node.id))
-        )
-        if (ids.every((id) => measured.has(id))) finish()
-      }
-      const off = engine.onAnyLifecycle((event) => {
-          if (event.type === 'render:after') check()
-        }),
-        abort = () =>
-          finish(new Error('Fixture disposed before measurements.')),
-        timer = setTimeout(
-          () =>
+        const check = () => {
+          if (disposed || engine.getDiagnostics().runtime.destroyed) {
+            finish(new Error('Fixture disposed before measurements.'))
+            return
+          }
+          if (!isCurrent()) {
             finish(
               new Error(
-                'Cards are not measured in the current view. Focus the fixture explicitly and retry.'
+                'Source, view, policy or position ownership changed while measuring; prepare or request again.'
               )
-            ),
-          1000
-        )
-      lifetime.signal.addEventListener('abort', abort, { once: true })
-      check()
-    })
+            )
+            return
+          }
+          const measured = new Set(
+            engine.getNodeMeasurements().map((node) => String(node.id))
+          )
+          if (ids.every((id) => measured.has(id))) finish()
+        }
+        const off = engine.onAnyLifecycle((event) => {
+            if (event.type === 'render:after') check()
+          }),
+          abort = () =>
+            finish(new Error('Fixture disposed before measurements.')),
+          timer = setTimeout(
+            () =>
+              finish(
+                new Error(
+                  'Cards are not measured in the current view. Focus the fixture explicitly and retry.'
+                )
+              ),
+            1000
+          )
+        lifetime.signal.addEventListener('abort', abort, { once: true })
+        check()
+      }
+    )
   }
   function mountCards() {
     layer = renderer.addLayer(
@@ -214,8 +239,10 @@ export function attachLocalInsertionDemo(
       ]
     })
     mountCards()
-    await waitForCards()
+    const isCurrent = await waitForCards()
     if (disposed) return
+    if (!isCurrent())
+      throw new Error('Fixture changed during measurement preparation.')
     prepared = true
     ready.textContent =
       'Three existing cards measured. Their source fields and current camera form the baseline.'
@@ -228,6 +255,8 @@ export function attachLocalInsertionDemo(
       'Measuring source additions before placement. Their source data is retained if placement fails.'
     message(ready.textContent)
     updates.setPolicy(policy(kind === 'local', kind === 'blocked'))
+    const expectedPosition = engine.getPositionRevision(),
+      expectedPolicy = updates.getState().policyRevision
     if (kind === 'free')
       engine.store.applyBatch([
         {
@@ -277,13 +306,19 @@ export function attachLocalInsertionDemo(
           }
         }
       ])
-    await waitForCards()
+    const isCurrent = await waitForCards(expectedPosition, expectedPolicy)
     if (disposed) return
+    if (!isCurrent())
+      throw new Error(
+        'Measurement intent became stale before layout admission.'
+      )
     const result = await updates.request({
       addedNodeIds:
         kind === 'free' ? ['insert-wide', 'insert-island'] : ['insert-offered'],
       anchorNodeId: 'space',
-      kind: kind === 'free' ? 'new-nodes' : 'local'
+      kind: kind === 'free' ? 'new-nodes' : 'local',
+      // Scoped Engine admission now owns position revisions (including its own acquire).
+      isCurrent: () => isCurrent(false)
     }).finished
     if (disposed) return
     const report = result.insertion
