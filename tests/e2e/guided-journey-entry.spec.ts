@@ -1,0 +1,133 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+const manifest = JSON.parse(
+  readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
+) as { examples: { id: string; previewPath: string }[] }
+const journey = manifest.examples.find(
+  (example) => example.id === 'vanilla-dependency-flow'
+)!
+const journeyPath = journey.previewPath.slice(2)
+const linkName = 'Open the sample investigation journey'
+
+async function keyboardOpen(page: Page, link: Locator) {
+  await expect(link).toBeVisible()
+  for (let index = 0; index < 30; index++) {
+    await page.keyboard.press('Tab')
+    if (await link.evaluate((node) => node === document.activeElement)) break
+  }
+  await expect(link).toBeFocused()
+  await expect(link).toBeInViewport()
+  const bounds = await link.boundingBox()
+  expect(bounds!.x).toBeGreaterThanOrEqual(0)
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(
+    page.viewportSize()!.width
+  )
+  await page.keyboard.press('Enter')
+}
+
+interface JourneyState {
+  phase: string
+  sourceNodeIds: string[]
+  viewport: { center: { x: number; y: number }; zoom: number }
+  groups: { collapsedGroupIds: string[] }
+  selectedNodeIds: string[]
+  bookmark: {
+    camera: JourneyState['viewport']
+    grouping: JourneyState['groups']
+    interaction: { selectedNodeIds: string[] }
+  } | null
+}
+async function state(page: Page): Promise<JourneyState> {
+  return JSON.parse(
+    (await page.locator('#evidence').getAttribute('data-state'))!
+  )
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`visible sample journey entries and real restore at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/gallery/')
+    const heroLink = page.getByRole('link', { name: linkName, exact: true })
+    await expect(heroLink).toHaveAttribute('href', journey.previewPath)
+    await expect(page.locator('.hero-copy')).toContainText('SAMPLE dataset')
+    await keyboardOpen(page, heroLink)
+    await expect(page).toHaveURL(new RegExp(`/${journeyPath}$`))
+    await expect(
+      page.getByRole('heading', { name: 'Dependency investigation journey' })
+    ).toBeVisible()
+
+    await page.goto('/gallery/')
+    await keyboardOpen(
+      page,
+      page.getByRole('link', {
+        name: 'Open the dependency explorer',
+        exact: true
+      })
+    )
+    await expect(page).toHaveURL(/\/react\/explorer\/index.html$/)
+    const next = page.getByRole('region', { name: 'Continue exploring' })
+    await expect(next).toContainText('its own SAMPLE dataset')
+    const explorerLink = next.getByRole('link', { name: linkName, exact: true })
+    await expect(explorerLink).toHaveAttribute(
+      'href',
+      `../${journey.previewPath}`
+    )
+    await keyboardOpen(page, explorerLink)
+    await expect(page).toHaveURL(new RegExp(`/${journeyPath}$`))
+    await expect(page.locator('#evidence')).toHaveAttribute(
+      'data-state',
+      /sourceNodeIds/
+    )
+    const search = page.getByRole('searchbox', {
+      name: 'Search source services and connections',
+      exact: true
+    })
+    await search.fill('API gateway')
+    const gateway = page.locator(
+      '#source-items [data-graphora-item="node:gateway"]'
+    )
+    await gateway.getByRole('button').click()
+    await gateway.getByRole('checkbox').check()
+    await page
+      .getByRole('button', { name: 'Load next neighbor page', exact: true })
+      .click()
+    await expect.poll(async () => (await state(page)).phase).toBe('success')
+    expect((await state(page)).sourceNodeIds).toContain('orders')
+    await search.fill('')
+    await page
+      .getByRole('button', { name: 'Group by teams', exact: true })
+      .click()
+    await page
+      .getByRole('button', { name: 'Save investigation view', exact: true })
+      .click()
+    await expect
+      .poll(async () => (await state(page)).bookmark !== null)
+      .toBe(true)
+    const saved = (await state(page)).bookmark!
+    await page
+      .getByRole('button', { name: 'Semantic overview', exact: true })
+      .click()
+    await expect.poll(async () => (await state(page)).viewport.zoom).toBe(0.35)
+    await page
+      .getByRole('button', { name: 'Restore investigation view', exact: true })
+      .click()
+    await expect
+      .poll(async () => (await state(page)).viewport)
+      .toEqual(saved.camera)
+    expect((await state(page)).groups).toEqual(saved.grouping)
+    expect((await state(page)).selectedNodeIds).toEqual(
+      saved.interaction.selectedNodeIds
+    )
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true)
+    expect(errors).toEqual([])
+  })
+}
