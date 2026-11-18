@@ -219,3 +219,19 @@ it('requires a current canvas miss and rejects graph hits, null and stale revisi
     )
   ).toThrow('current canvas background miss')
 })
+
+it('freezes single-world sparse/dense/coincident and nearest-world dateline admission', () => {
+  for (const workload of [
+    'sparse',
+    'dense',
+    'coincident',
+    'dateline'
+  ] as const) {
+    expect(measurementContract.worldPolicies[workload]).toBe(
+      workload === 'dateline' ? 'nearest' : 'single'
+    )
+    expect(measurementContract.renderWorldCopies[workload]).toBe(
+      workload === 'dateline'
+    )
+  }
+})
