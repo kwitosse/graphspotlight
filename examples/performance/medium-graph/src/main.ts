@@ -1,4 +1,8 @@
 import './lifecycle'
+import {
+  PanRenderDiagnostics,
+  type PanRenderDiagnosticEvidence
+} from './pan-diagnostics'
 import { createGraphEngine } from '@graphora/engine'
 import {
   createBrowserWorkerForceLayout,
@@ -67,6 +71,7 @@ interface PerformanceEvidence {
     highlightedEdgeCount: number
   }
   measurements: PerformanceMeasurements
+  panDiagnostics?: PanRenderDiagnosticEvidence
 }
 
 declare global {
@@ -124,11 +129,14 @@ async function main(): Promise<void> {
       edge.label = `Edge ${index}`
     })
   const fixtureGenerationMs = performance.now() - fixtureStartedAt
+  const panDiagnostics =
+    query.get('diagnostics') === 'pan' ? new PanRenderDiagnostics() : undefined
   const renderer = new MeasuredCanvasGraphRenderer()
   const engineStartedAt = performance.now()
   const engine = createGraphEngine({
     graph,
     renderer,
+    ...(panDiagnostics ? { renderScheduler: panDiagnostics.scheduler } : {}),
     displayDetail: { mode: displayDetail },
     viewport: createViewport({
       width: container.clientWidth,
@@ -236,8 +244,10 @@ async function main(): Promise<void> {
         graph,
         engine,
         renderer,
-        evidence.measurements
+        evidence.measurements,
+        panDiagnostics
       )
+      if (panDiagnostics) evidence.panDiagnostics = panDiagnostics.evidence
       container.dataset.interactionReady = 'true'
       updateStatus('Pan, zoom, picking and highlight workload complete.')
     } finally {
@@ -250,7 +260,8 @@ async function runInteractionWorkload(
   graph: PerformanceGraph,
   engine: ReturnType<typeof createGraphEngine>,
   renderer: MeasuredCanvasGraphRenderer,
-  measurements: PerformanceMeasurements
+  measurements: PerformanceMeasurements,
+  panDiagnostics?: PanRenderDiagnostics
 ): Promise<NonNullable<PerformanceEvidence['workload']>> {
   const fittedViewport = engine.getViewport()
   const targetNodeId = mostConnectedNodeId(graph)
@@ -260,7 +271,7 @@ async function runInteractionWorkload(
   if (targetNode?.position === null || targetNode?.position === undefined)
     throw new Error('Picking workload target did not have a layout position.')
 
-  measurements.panRenderBoundaryMs = await measureRenderBoundary(() => {
+  const pan = () => {
     engine.setViewport({
       center: {
         x: fittedViewport.center.x + 24 / fittedViewport.zoom,
@@ -268,7 +279,12 @@ async function runInteractionWorkload(
       },
       zoom: fittedViewport.zoom
     })
-  })
+  }
+  measurements.panRenderBoundaryMs = panDiagnostics
+    ? await panDiagnostics.measure(engine, renderer, () =>
+        measureRenderBoundary(() => panDiagnostics.update(pan))
+      )
+    : await measureRenderBoundary(pan)
 
   engine.setViewport(fittedViewport)
   await afterTwoAnimationFrames()
