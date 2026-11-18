@@ -800,7 +800,16 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       const next = normalize(input)
       if (disposed) throw new Error('Layout update controller is disposed.')
       if (equalPolicy(policy, next)) return
+      const samePins = (a: readonly GraphId[], b: readonly GraphId[]) => {
+        const keys = new Set(a.map(String))
+        return keys.size === b.length && b.every((id) => keys.has(String(id)))
+      }
+      const pinsChanged =
+        !samePins(policy.fixed, next.fixed) ||
+        !samePins(policy.controlled, next.controlled)
       const ownGeneration = ++generation
+      if (pinsChanged) host?.cancelPositionWork()
+      if (disposed || generation !== ownGeneration) return
       policy = next
       policyRevision++
       baseline.clear()
