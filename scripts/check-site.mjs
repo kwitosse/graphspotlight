@@ -179,14 +179,20 @@ for (const sourcePath of [
   'examples/react/explorer/src/workspace-data.ts',
   'examples/react/explorer/src/workspace-dependencies.json',
   'scripts/workspace-dependency-dataset.mjs',
-  'scripts/capture-workspace-showcase.mjs'
+  'scripts/capture-workspace-showcase.mjs',
+  'examples/shared/saved-query-demo.ts',
+  'examples/shared/saved-query-demo.css',
+  'examples/shared/graph-query-builder.ts',
+  'examples/shared/saved-query-view.ts',
+  'examples/shared/investigation-data.ts',
+  'examples/shared/saved-queries.vite.config.ts'
 ]) {
   await checkResource(`source/${sourcePath}`)
   if (!remote) {
     assert.equal(
       await read(`source/${sourcePath}`),
       await readFile(path.join(root, sourcePath), 'utf8'),
-      `Real showcase source drift: ${sourcePath}`
+      `Public example source drift: ${sourcePath}`
     )
   }
 }

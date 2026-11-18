@@ -5,7 +5,7 @@ for (const flavor of ['vanilla', 'react']) {
   }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.goto(`/examples/${flavor}/saved-queries/`)
+    await page.goto(`/${flavor}/saved-queries/`)
     const builder = page.getByRole('region', {
       name: 'Saved graph query builder'
     })

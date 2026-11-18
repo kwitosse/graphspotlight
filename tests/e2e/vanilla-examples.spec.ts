@@ -92,7 +92,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-layers',
       'vanilla-csv-import',
       'vanilla-graphml',
-      'vanilla-gexf'
+      'vanilla-gexf',
+      'vanilla-saved-queries'
     ])
   })
 
