@@ -123,7 +123,8 @@ and isolated [actual companion](https://github.com/kwitosse/graph-tool-research/
 at `/controller.html`. Build the library, then use that workspace's
 `pnpm typecheck` and `pnpm test:controller`. After building the package,
 `pnpm --filter @graphora/adapter-maplibre check:consumer` verifies the isolated
-root/provider ownership claims. Map saved views, dateline/location semantics,
+root/provider ownership claims. The saved-mode slice below is implemented;
+dateline/location semantics,
 providers/CSP, complete product-level Vanilla/React integration,
 performance/native retention/devices and composite export remain separate Geo cards.
 
@@ -145,7 +146,7 @@ treated as cancellation. No RAF, repaint loop or gesture recognizer is added.
 Use the [input integration recipe](https://kwitosse.github.io/graph-tool-research/guides/maplibre-overlay.html#compose-native-map-input-and-source-exploration)
 and actual `/input.html` Vanilla/React companion. Keep keyboard/form ownership
 separate from the map's native canvas. Browser emulation does not certify physical
-touch devices, screen readers or complete map-mode persistence.
+touch devices or screen readers. The bounded saved-mode bridge below is optional.
 
 ## Portable geographic checkpoints
 
