@@ -15,7 +15,8 @@ interface ServiceNodeData {
 }
 
 const container = document.querySelector<HTMLDivElement>('#graph')
-const status = document.querySelector<HTMLSpanElement>('#status')
+const status = document.querySelector<HTMLOutputElement>('#status')
+const compare = document.querySelector<HTMLButtonElement>('#compare')!
 
 if (container === null || status === null) {
   throw new Error('Missing clustering example elements.')
@@ -47,7 +48,8 @@ async function main(): Promise<void> {
   const clusteredGraph = createClusteredGraph(source.snapshot(), {
     getClusterId: (node) =>
       node.data?.domain === 'external' ? null : node.data?.domain,
-    clusterNodeLabel: (cluster) => `${String(cluster.id)} services`,
+    clusterNodeLabel: (cluster) =>
+      `${String(cluster.id)} (${cluster.nodes.length})`,
     clusterNodeAttributes: (cluster) => ({
       [GRAPHORA_STYLE_ATTRIBUTE]: {
         fill: clusterFill(String(cluster.id)),
@@ -86,7 +88,7 @@ async function main(): Promise<void> {
 
   engine.mount(container)
   await engine.runLayout()
-  const stopFit = observeDemoFit(container, engine, () => {
+  const sceneBounds = () => {
     const bounds = engine.store.getBounds()
     if (!bounds) return null
     return {
@@ -95,13 +97,51 @@ async function main(): Promise<void> {
       maxX: bounds.maxX + 57,
       maxY: bounds.maxY + 57
     }
+  }
+  const stopFit = observeDemoFit(container, engine, sceneBounds)
+  function describe(expanded: boolean) {
+    status!.textContent = expanded
+      ? '7 original services. Both links from ingest to model are visible.'
+      : '3 clusters and Partner. The thicker ingest-to-model edge represents 2 original links.'
+  }
+  let expanded = false
+  compare.addEventListener('click', async () => {
+    compare.disabled = true
+    expanded = !expanded
+    try {
+      const snapshot = source.snapshot()
+      engine.loadGraph(
+        expanded
+          ? {
+              nodes: snapshot.nodes.map((node) => ({
+                id: node.id,
+                label: node.label,
+                attributes: {
+                  [GRAPHORA_STYLE_ATTRIBUTE]: {
+                    fill: clusterFill(node.data!.domain)
+                  }
+                }
+              })),
+              edges: snapshot.edges
+            }
+          : clusteredGraph
+      )
+      await engine.runLayout()
+      const scene = sceneBounds()
+      if (scene) engine.zoomToRectangle(scene, { padding: 16 })
+      compare.setAttribute('aria-pressed', String(expanded))
+      compare.textContent = expanded ? 'Show clusters' : 'Show all services'
+      describe(expanded)
+    } finally {
+      compare.disabled = false
+    }
   })
   window.addEventListener('pagehide', (event) => {
     if (event.persisted) return
     stopFit()
     engine.destroy()
   })
-  status.textContent = `${source.snapshot().nodes.length} source nodes -> ${clusteredGraph.nodes.length} visible nodes`
+  describe(false)
 }
 
 function clusterFill(clusterId: string): string {

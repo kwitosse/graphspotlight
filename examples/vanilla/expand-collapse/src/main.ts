@@ -72,7 +72,13 @@ const engine = createGraphEngine({
     backgroundColor: '#f7faf8',
     node: { fill: '#a5b9c8', stroke: '#344753', radius: 16 },
     edge: { stroke: '#526773', strokeWidth: 2, arrow: { end: true } },
-    label: { fill: '#132824', fontSize: 14, fontWeight: '600' }
+    label: {
+      fill: '#132824',
+      fontSize: 14,
+      fontWeight: '600',
+      backgroundFill: '#f7faf8',
+      backgroundPadding: 2
+    }
   }
 })
 

@@ -6,7 +6,7 @@ import {
   type GraphEngine,
   type SavedViewHistory
 } from '@graphora/engine'
-import { CanvasGraphRenderer } from '@graphora/renderer'
+import { CanvasGraphRenderer, fitBounds } from '@graphora/renderer'
 import {
   createSelectionState,
   type FocusTarget,
@@ -305,6 +305,15 @@ export function createVisitorApp(
       })
     }
   }
+  function fitTopology(engine: GraphEngine<ServiceData>) {
+    const viewport = engine.getViewport()
+    if (viewport.width <= 120 || viewport.height <= 60) return
+    engine.setViewport(
+      fitBounds(viewport, engine.store.getBounds(), {
+        padding: { left: 58, right: 58, top: 24, bottom: 35 }
+      })
+    )
+  }
   function rendererFactory() {
     pending = map
       ? createMapLibreAdapter<ServiceData>({
@@ -369,6 +378,22 @@ export function createVisitorApp(
     })
     const offGraph = engine.on('graph:changed', refreshRows)
     const offView = engine.onLifecycle('view:changed', refreshRows)
+    let topologyFrame = 0
+    let sceneWidth = surface.clientWidth
+    let sceneHeight = surface.clientHeight
+    const topologyResize = new ResizeObserver(() => {
+      const width = surface.clientWidth,
+        height = surface.clientHeight
+      if (width === sceneWidth && height === sceneHeight) return
+      sceneWidth = width
+      sceneHeight = height
+      cancelAnimationFrame(topologyFrame)
+      topologyFrame = requestAnimationFrame(() => {
+        if (mode?.getMode() !== 'geo') fitTopology(engine)
+      })
+    })
+    topologyResize.observe(surface)
+    if (mode?.getMode() !== 'geo') fitTopology(engine)
     current = {
       engine,
       geo,
@@ -376,6 +401,8 @@ export function createVisitorApp(
       mode,
       history,
       dispose() {
+        topologyResize.disconnect()
+        cancelAnimationFrame(topologyFrame)
         offGeo?.()
         offGraph()
         offView()
@@ -434,6 +461,7 @@ export function createVisitorApp(
       current.mode.setMode(
         current.mode.getMode() === 'geo' ? 'topology' : 'geo'
       )
+      if (current.mode.getMode() === 'topology') fitTopology(current.engine)
     } catch {
       element('status').textContent =
         'Map is preparing its local style. Source and topology remain available.'

@@ -595,7 +595,7 @@
         "interaction": false
       },
       "guidePath": "/docs/concepts/graph-data.html",
-      "prompt": "Follow the arrows between clusters. The cluster labels tell you which services each summary represents."
+      "prompt": "Choose Show all services to see the original links behind the thicker arrow from ingest to model."
     },
     {
       "id": "vanilla-expand-collapse",

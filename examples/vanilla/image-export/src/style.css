@@ -96,3 +96,15 @@ output {
     min-height: 360px;
   }
 }
+
+#export-preview {
+  margin: 1rem 1.5rem;
+}
+
+#export-preview img {
+  display: block;
+  max-width: min(100%, 48rem);
+  max-height: 32rem;
+  margin-bottom: 0.75rem;
+  object-fit: contain;
+}

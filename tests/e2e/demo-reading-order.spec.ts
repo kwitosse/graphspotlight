@@ -125,3 +125,106 @@ function screenPositions(
 ): Promise<Record<string, { x: number; y: number }>> {
   return surface.evaluate((node) => JSON.parse(node.dataset.screen ?? '{}'))
 }
+
+test('shows the exported PNG and offers that exact file for download', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/vanilla/image-export/')
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).click()
+  const image = page.getByRole('img', {
+    name: 'Exported service dependency graph'
+  })
+  await expect(image).toBeVisible()
+  await expect
+    .poll(() =>
+      image.evaluate((element: HTMLImageElement) => element.naturalWidth)
+    )
+    .toBeGreaterThan(0)
+  await expect(
+    page.getByRole('link', { name: 'Download image' })
+  ).toHaveAttribute('href', (await image.getAttribute('src'))!)
+})
+
+test('switches between clusters and the original service network', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/vanilla/clustering/')
+  const canvas = page.locator('#graph canvas')
+  await expect(page.locator('#status')).toContainText('3 clusters and Partner')
+  const clusters = await canvas.evaluate((element: HTMLCanvasElement) =>
+    element.toDataURL()
+  )
+  await page.getByRole('button', { name: 'Show all services' }).click()
+  await expect(page.locator('#status')).toContainText('7 original services')
+  await expect
+    .poll(() =>
+      canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+    )
+    .not.toBe(clusters)
+  await page.getByRole('button', { name: 'Show clusters' }).click()
+  await expect(page.locator('#status')).toContainText('3 clusters and Partner')
+})
+
+test('keeps all seven topology nodes painted inside the geographic example on resize', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/geo-maplibre/vanilla/')
+  await page.getByRole('button', { name: 'Show topology' }).click()
+  const canvas = page.locator(
+    '#overlay canvas[data-graphora-renderer="canvas-2d"]'
+  )
+  for (const width of [390, 320, 1440, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect
+      .poll(() =>
+        canvas.evaluate((element: HTMLCanvasElement) => {
+          const { width, height } = element
+          const pixels = element
+            .getContext('2d')!
+            .getImageData(0, 0, width, height).data
+          const isNode = (index: number) =>
+            pixels[index * 4] === 18 &&
+            pixels[index * 4 + 1] === 107 &&
+            pixels[index * 4 + 2] === 134 &&
+            pixels[index * 4 + 3] === 255
+          const visited = new Uint8Array(width * height)
+          let bodies = 0
+          for (let index = 0; index < visited.length; index++) {
+            if (visited[index] || !isNode(index)) continue
+            const next = [index]
+            visited[index] = 1
+            let size = 0
+            while (next.length) {
+              const point = next.pop()!
+              const x = point % width
+              const y = Math.floor(point / width)
+              if (x < 5 || x >= width - 5 || y < 5 || y >= height - 5) return -1
+              size++
+              for (const neighbor of [
+                point - 1,
+                point + 1,
+                point - width,
+                point + width
+              ]) {
+                if (
+                  neighbor < 0 ||
+                  neighbor >= visited.length ||
+                  visited[neighbor] ||
+                  !isNode(neighbor)
+                )
+                  continue
+                visited[neighbor] = 1
+                next.push(neighbor)
+              }
+            }
+            if (size > 4) bodies++
+          }
+          return bodies
+        })
+      )
+      .toBe(7)
+  }
+})

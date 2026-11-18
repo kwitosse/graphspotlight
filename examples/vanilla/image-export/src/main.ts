@@ -267,10 +267,20 @@ async function main(): Promise<void> {
     }
   )
 
+  function showExport(dataUrl: string, extension: 'png' | 'svg'): void {
+    const preview = requiredElement<HTMLElement>('#export-preview')
+    const image = requiredElement<HTMLImageElement>('#exported-image')
+    const download = requiredElement<HTMLAnchorElement>('#download-image')
+    image.src = dataUrl
+    download.href = dataUrl
+    download.download = `graphora-dependencies.${extension}`
+    preview.hidden = false
+  }
   function exportImage(options: GraphImageExportOptions = {}): void {
     const image = renderer.exportImage({ type: 'image/png', ...options })
     status!.value = `${image.type} ${image.width}x${image.height} ${image.backgroundColor}`
     status!.dataset.imageUrl = image.dataUrl
+    showExport(image.dataUrl, 'png')
     status!.dataset.metadata = JSON.stringify({ ...image, dataUrl: undefined })
   }
   exportButton!.addEventListener('click', () => exportImage())
@@ -288,6 +298,7 @@ async function main(): Promise<void> {
       dataUrl: undefined
     })
     status.dataset.svg = image.svg
+    showExport(image.dataUrl, 'svg')
   })
   document
     .querySelector('#export-graph')!

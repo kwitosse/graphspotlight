@@ -125,3 +125,12 @@ h1 {
 [tabindex='0']:focus-visible {
   outline: 3px solid #1d4ed8;
 }
+
+.keyboard-panel input,
+.status-panel button {
+  max-inline-size: 100%;
+}
+
+.status-panel button {
+  white-space: normal;
+}
