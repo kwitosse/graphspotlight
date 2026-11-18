@@ -1310,6 +1310,19 @@ function inputFixture(options: Omit<GeoInputOptions<Data>, 'surface'> = {}) {
   }
 }
 describe('native MapLibre input composition', () => {
+  it('keeps a completed visibility barrier valid when the renderer requests its next animation sample', () => {
+    const clicked = vi.fn(),
+      f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) })
+    Reflect.set(f.target, 'frame', { needsFrame: () => true, onError() {} })
+    f.map.emit('mousemove', {
+      point: { x: 400, y: 300 },
+      originalEvent: Object.assign(new Event('mousemove'), { buttons: 0 })
+    })
+    f.click()
+    expect(clicked).toHaveBeenCalledOnce()
+    expect(f.engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+    f.close()
+  })
   it('paints one unchanged own hover publication before an immediate native click and never repaints unchanged hover', () => {
     const clicked = vi.fn(),
       f = inputFixture({ callbacks: () => ({ onNodeClick: clicked }) }),

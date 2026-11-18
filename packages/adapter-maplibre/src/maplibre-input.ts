@@ -732,6 +732,8 @@ export function attachGeoInput<N, E>(
       context.onCleanup(engine.on('graph:changed', reconcile))
       context.onCleanup(
         engine.onLifecycle('render:scheduled', (event) => {
+          // A future animation sample is not a foreign geometry mutation.
+          if (event.reason === 'renderer-frame') return
           if (event.reason !== 'interaction' || !ownWrite) {
             visibilityEpoch++
             pendingPaint = null
