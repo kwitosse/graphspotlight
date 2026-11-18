@@ -8,7 +8,7 @@ Current status: unpublished Graphora preview, development packages `0.0.0`. Read
 | View JSON structural contract                                | [SavedView schema v1](/schemas/v1/saved-view.schema.json)                                 |
 | Semantic, opaque-data, migration and callback boundaries     | [JSON contracts](concepts/machine-readable-docs.md)                                       |
 | Executable public-export recipe (included directly in guide) | [JSON contracts recipe](concepts/machine-readable-docs.md#checked-public-consumer-recipe) |
-| Core/engine public declarations                              | [API reference](api/index.md)                                                             |
+| Core/engine public declarations                              | [API reference](api/reference/index.html)                                                 |
 | First graph with rendering                                   | [Vanilla](getting-started/vanilla.md), [React](getting-started/react.md)                  |
 | Installed consumer constraints                               | [Isolated consumers](getting-started/isolated-consumers.md)                               |
 

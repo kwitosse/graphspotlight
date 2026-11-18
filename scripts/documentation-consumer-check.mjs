@@ -84,7 +84,9 @@ console.log(JSON.stringify({status:'passed',visibleIds:result.visibleIds,phases:
         ) + '\n'
       )
     },
-    { consumerDependencies: ['@graphora/core', '@graphora/engine'] }
+    {
+      consumerDependencies: ['@graphora/core', '@graphora/engine', 'typescript']
+    }
   )
 } catch (error) {
   throw new Error(
