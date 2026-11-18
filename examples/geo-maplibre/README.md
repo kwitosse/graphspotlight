@@ -25,8 +25,16 @@ There are no external tile URLs, keys, fonts or data fetches.
 
 See [the task guide](../../docs/guides/geographic-infrastructure.md) and
 [bounded spec](../../../product/specs/geo-infrastructure-demo.md). Source links in
-the public preview deliberately point to this complete directory; the gallery's
+the public preview download `source.tar`, generated after Vite from the same
+committed revision. It contains all tracked files in this example workspace and
+the Graphora license, including shared helpers and styles. The gallery's
 single-file source view alone is only the framework owner.
+
+The source archive does not include the SDK or local dependencies. Build the
+example inside the matching SDK workspace, or adapt its public-package aliases
+to installed Graphora artifacts. The separate minimal copy bundle below remains
+the standalone-consumer path. Source packaging refuses dirty tracked example or
+license files so a build cannot silently offer stale committed source.
 
 The copy disclosure supplies a complete file bundle: index.html, main.ts/tsx,
 vite.config.ts, package.json and public license notices. Runtime input data is

@@ -1,3 +1,7 @@
+import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import process from 'node:process'
 import { test, expect } from '@playwright/test'
 for (const framework of ['vanilla', 'react']) {
   test(`${framework}: visitor source, map/topology, checkpoint and own data`, async ({
@@ -245,4 +249,45 @@ test('pending native worker/style permits topology escape and gates map return',
   await expect(page.locator('#status')).toContainText('Map ready')
   await expect(page.locator('#selection')).toContainText('[0]')
   expect(errors).toEqual([])
+})
+
+test('both visitor entries download the complete committed example workspace', async ({
+  page,
+  request
+}) => {
+  const archive = new URL(
+    '../../../dist/examples/geo-maplibre/source.tar',
+    import.meta.url
+  )
+  const expected = await readFile(archive)
+  const verification = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        fileURLToPath(
+          new URL('../scripts/verify-source-archive.mjs', import.meta.url)
+        )
+      ],
+      { encoding: 'utf8', maxBuffer: 1024 * 1024 }
+    )
+  ) as { files: Record<string, unknown> }
+  expect(
+    Object.hasOwn(
+      verification.files,
+      'graph-library/examples/geo-maplibre/shared/app.ts'
+    )
+  ).toBe(true)
+  expect(Object.hasOwn(verification.files, 'graph-library/LICENSE')).toBe(true)
+  for (const framework of ['vanilla', 'react']) {
+    await page.goto(`/${framework}/`)
+    const link = page.getByRole('link', {
+      name: 'Download complete example workspace'
+    })
+    await expect(link).toHaveAttribute('href', '../source.tar')
+    const response = await request.get(
+      new URL('../source.tar', page.url()).href
+    )
+    expect(response.ok()).toBe(true)
+    expect((await response.body()).equals(expected)).toBe(true)
+  }
 })

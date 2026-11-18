@@ -12,12 +12,16 @@ connections between original endpoints; they do not show routing, outages,
 geographic distance, causal inference or a real customer deployment. The local
 reference grid is synthetic and has no basemap tile provider.
 
-Open the [Vanilla example](/geo-maplibre/vanilla/index.html) or
-[React example](/geo-maplibre/react/index.html). Both use the same source and UI;
+Open the <a href="../../geo-maplibre/vanilla/index.html">Vanilla example</a> or
+<a href="../../geo-maplibre/react/index.html">React example</a>. Both use the same source and UI;
 React is the real `Graph` owner under StrictMode, with a controlled selection and
-`GraphResultList` portal. The [complete source directory](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/examples/geo-maplibre)
-includes shared application/data/styles; the gallery's short source file is the
-framework entrypoint.
+`GraphResultList` portal. The <a href="../../geo-maplibre/source.tar" download>complete example workspace archive</a>
+contains this deployment's committed Vanilla/React owners, shared application,
+data helpers, styles, tests and license. The gallery's short source file is the
+framework entrypoint. The archive still requires the matching SDK workspace or
+installed public Graphora packages and appropriate build aliases; it does not
+bundle the SDK or local dependencies. The separate copy panel supplies the
+minimal standalone consumer files.
 
 1. Search Berlin and activate its service result. Original numeric ID `0`
    remains visible. Its Paris endpoint retains original empty-string ID `""`.
