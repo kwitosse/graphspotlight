@@ -114,7 +114,9 @@ The engine applies layout results when callers use `runLayout()` or
 `applyLayoutResult()`.
 
 See [layout artifact stages](layout-artifacts.md) for custom polylines and measured
-label centers, including stage invalidation and renderer support.
+label centers, including stage invalidation and renderer support. For one atomic
+position → optional repair/packing → routing → labels computation, see
+[layout composition](layout-pipeline.md).
 
 ## Examples
 

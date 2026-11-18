@@ -2,6 +2,13 @@
 
 Package name: `@graphora/layouts`
 
+`createLayoutPipeline` optionally composes positioning, measured repair/packing,
+routing and application label layouts on one temporary candidate. It returns one
+final `GraphLayout` result to the existing Engine; late failure/cancellation
+cannot publish intermediate positions. Explicit constraint declarations are
+verified, and unsupported repair/packing region/rank combinations fail before
+execution. See [atomic layout composition](../../docs/concepts/layout-pipeline.md).
+
 `createLocalInsertionLayout` is an optional measured insertion layout. It first
 places new components around unchanged padded obstacles, then may create space
 only through explicit old `movableNodeKeys` with a positive
