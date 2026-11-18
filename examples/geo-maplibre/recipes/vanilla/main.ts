@@ -58,8 +58,8 @@ async function start() {
     surface: overlay,
     callbacks: () => ({
       onActivate: (target) => {
-        document.querySelector('#status')!.textContent =
-          `Original ${target.type} selected`
+        document.querySelector('#picked')!.textContent =
+          `Selected ${target.type}: ${target.type === 'node' ? target.nodeId : target.edgeId}`
       }
     })
   })

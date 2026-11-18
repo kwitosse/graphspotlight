@@ -604,9 +604,10 @@ function integer(
 const defaultClock: GraphAnimationScheduler = {
   now: () =>
     typeof performance === 'undefined' ? Date.now() : performance.now(),
+  // rAF's frame timestamp can precede the performance.now() sampled at start.
   requestFrame: (callback) =>
     typeof requestAnimationFrame === 'function'
-      ? requestAnimationFrame(callback)
+      ? requestAnimationFrame(() => callback(defaultClock.now()))
       : setTimeout(() => callback(defaultClock.now()), 16),
   cancelFrame: (handle) => {
     if (typeof cancelAnimationFrame === 'function')

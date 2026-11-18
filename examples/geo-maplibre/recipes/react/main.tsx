@@ -111,7 +111,15 @@ async function start() {
         surface = overlay.querySelector<HTMLElement>('.graph')
       if (!engine || !geo || !surface) throw Error('Missing actual Graph owner')
       const attachment = geo.attach(engine, map)
-      const input = geo.attachInput({ surface })
+      const input = geo.attachInput({
+        surface,
+        callbacks: () => ({
+          onActivate: (target) => {
+            document.querySelector('#picked')!.textContent =
+              `Selected ${target.type}: ${target.type === 'node' ? target.nodeId : target.edgeId}`
+          }
+        })
+      })
       const off = geo.subscribe((state) => {
         document.querySelector('#status')!.textContent =
           `${state.status}: ${state.anchors?.nodes.filter((node) => node.status === 'valid').length ?? 0} usable source locations`
