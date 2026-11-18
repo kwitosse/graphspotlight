@@ -91,6 +91,8 @@ try {
   incremental.dispose()
 }
 assert.equal(JSON.stringify(snapshot), original)
+const { runCustomLayoutConsumer } = await import('./layout-author-consumer.mjs')
+const customLayoutAuthoring = await runCustomLayoutConsumer()
 const React = await import('react')
 const { renderToString } = await import('react-dom/server')
 const { Graph } = await import('@graphora/react')
@@ -112,12 +114,14 @@ log(
   JSON.stringify({
     resolutions,
     windowReads,
+    customLayoutAuthoring,
     checks: [
       'guarded-root-imports',
       'analytics-path',
       'seeded-force',
       'fixed-incremental',
       'immutable-snapshot',
+      'installed-custom-layout-authoring',
       'react-server-container'
     ],
     html

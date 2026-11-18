@@ -22,8 +22,11 @@ See [project status](docs/project-status.md) and [release policy](docs/releases.
 - JSON/CSV/TSV, bounded GraphML/static GEXF, explicit Graphology capture/pull and
   independently editable consumer payloads.
 - Browser image/SVG export and packaged Node/Chromium PNG/SVG/single-page PDF jobs.
-- Pure geographic anchor diagnostics; a separate flat MapLibre integration spike
-  is verified while production geographic capabilities remain in progress.
+- Pure geographic anchor diagnostics and an optional flat MapLibre 6.19.0
+  presentation/controller, with explicit projection/picking, scoped lifecycle
+  and unsupported states; broader geographic workflows remain separate.
+- Compiled application-owned custom-layout recipes with measured bodies/pins,
+  synchronous/asynchronous examples and actual installed-consumer evidence.
 
 Examples demonstrate supported compositions rather than a general application
 SDK. The [guides](docs/examples/index.md) distinguish library contracts from

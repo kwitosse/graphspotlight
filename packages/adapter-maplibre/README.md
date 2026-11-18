@@ -1,9 +1,9 @@
 # @graphora/adapter-maplibre
 
-Optional geographic data boundary for Graphora. This first entrypoint resolves
-explicit WGS84 anchors without creating or importing MapLibre. Actual map
-attachment, camera, drawing and interaction remain GEO-03/04 work. Core,
-Engine and React consumers gain no map dependency.
+Optional geographic data and flat presentation boundary for Graphora. The root
+entrypoint resolves explicit WGS84 anchors without importing MapLibre or DOM
+types. The separate `/maplibre` subpath provides a scoped renderer facade and
+explicit geographic controller. Core/Engine/React gain no map dependency.
 
 ```ts
 import { createGraphStore } from '@graphora/core'
@@ -61,7 +61,68 @@ Opaque in-place data changes need explicit refresh. This helper owns no
 subscription, timer, cache, DOM, worker or map. Node import needs no MapLibre,
 provider account, network or GPU.
 
-The [GEO-01 spike](../../spikes/geo-maplibre/README.md) separately verifies flat
-MapLibre 6.19.0 projection. Neither helper units nor that spike constitute
-production rendering, physical-device accessibility, native-resource or
-performance acceptance.
+## Scoped flat presentation
+
+```ts
+import { createMapLibreAdapter } from '@graphora/adapter-maplibre/maplibre'
+const geo = createMapLibreAdapter({ binding })
+const engine = createGraphEngine({ graph, renderer: geo.renderer })
+const attachment = geo.attach(engine, appOwnedMap)
+engine.mount(appOwnedOverlayHost)
+// Idempotent scoped controls; the application keeps owning its map.
+attachment.disable()
+attachment.enable()
+attachment.dispose()
+engine.destroy()
+geo.dispose()
+```
+
+The map must be exactly 6.19.0, north-up Mercator, pitch/bearing/roll 0, without
+terrain/world copies. Unsupported capabilities hide the owned overlay and
+invalidate picks without rewriting the host state. The source and its topology
+camera stay canonical; only real host resizing updates ordinary engine viewport
+dimensions. Projected body/marker/label sizes are CSS pixels, with shared DPR.
+
+The root declaration/runtime graph stays provider-free. Public root consumers
+are checked with NodeNext, ES2022 plus Node types, skipLibCheck false and no
+resolvable MapLibre package. Node types satisfy existing Core AbortSignal types;
+this is not a promise of ECMAScript-only declarations. The provider subpath uses
+DOM types and a minimal structural public Map interface, with actual native 6.19
+assignability checks. It imports no MapLibre class and creates no map at import
+or factory construction. Its Node import/default factory is checked with a
+MapLibre import blocker and no browser globals.
+
+An exact optional MapLibre peer records the tested host. Optional does not mean
+every package manager omits resolution/install: pnpm workspace validation resolves
+the peer and its external closure. Anchor-only users do not require provider
+types at compilation; ordinary foundation-package consumers remain independent.
+
+`projectGeo`, `unprojectGeo`, `pickGeo`, `fitGeoBounds` and `focusGeo` explicitly
+separate named longitude/latitude from presentation screen coordinates.
+`getState`/`subscribe` expose detached anchor outcomes and bounded omission/revision
+diagnostics. A projection change invalidates old hits even if source version
+stays the same. Generic worldPoint is presentation CSS here, never geographic.
+
+One triggerRepaint request per mounted activation/remount obtains the initial
+actual host frame. No request comes from render/idle callbacks or ordinary graph
+updates. Current valid style plus an actual render after context restoration is
+required; recovery does not assume a new style.load for an intact style.
+Cleanup removes owned listeners/DOM/observers and never calls map.remove.
+
+Disabled mode paints current topology; no historical source rollback. Existing
+topology routes/curves/layout label centers suspend Geo. Synthetic items and
+dateline/coincident relationship shapes are explicitly omitted, with evidence;
+no arbitrary group anchor is inferred. Layers must be explicitly authorized for
+presentation CSS coordinates through geoLayerIds. Missing optional renderer
+capabilities remain missing, and dynamic functions preserve their real receivers.
+Active Geo image/SVG export rejects; no composite-map export is claimed.
+
+See the [integration guide](../../docs/guides/maplibre-overlay.md),
+[accepted contract](https://github.com/kwitosse/graph-tool-research/blob/main/product/specs/maplibre-lifecycle-projection.md)
+and isolated [actual companion](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre)
+at `/controller.html`. Build the library, then use that workspace's
+`pnpm typecheck` and `pnpm test:controller`. After building the package,
+`pnpm --filter @graphora/adapter-maplibre check:consumer` verifies the isolated
+root/provider ownership claims. Full input composition, map saved views,
+dateline/location semantics, providers/CSP, complete Vanilla/React integration,
+performance/native retention/devices and composite export remain separate Geo cards.

@@ -22,6 +22,42 @@ await withPackedConsumer(
       path.join(root, 'scripts/artifact-consumer.mjs'),
       path.join(consumer, 'consumer.mjs')
     )
+    const authorSources = []
+    for (const filename of ['custom-layouts.ts', 'custom-layouts.types.ts']) {
+      await copyFile(
+        path.join(root, 'examples/shared', filename),
+        path.join(consumer, filename)
+      )
+      authorSources.push({
+        path: `examples/shared/${filename}`,
+        sha256: createHash('sha256')
+          .update(await readFile(path.join(consumer, filename)))
+          .digest('hex')
+      })
+    }
+    await copyFile(
+      path.join(root, 'scripts/layout-author-consumer.mjs'),
+      path.join(consumer, 'layout-author-consumer.mjs')
+    )
+    // Compile the unchanged application-owned modules against installed tarballs.
+    run(
+      process.execPath,
+      [
+        'node_modules/typescript/bin/tsc',
+        '--strict',
+        '--module',
+        'NodeNext',
+        '--moduleResolution',
+        'NodeNext',
+        '--target',
+        'ES2022',
+        '--outDir',
+        'author-build',
+        'custom-layouts.ts',
+        'custom-layouts.types.ts'
+      ],
+      consumer
+    )
     const oldNames = process.env.GRAPHORA_CONSUMER_PACKAGES
     process.env.GRAPHORA_CONSUMER_PACKAGES = JSON.stringify(
       packages.map(({ name }) => name)
@@ -120,6 +156,12 @@ await withPackedConsumer(
         lib: 'TypeScript defaults include DOM; not a DOM-free declaration contract'
       },
       registry: 'no consumer registry fallback',
+      customLayoutAuthoring: {
+        status: result.customLayoutAuthoring.status,
+        sources: authorSources,
+        types:
+          'strict NodeNext compile against installed package declarations, without skipLibCheck'
+      },
       serverExport: 'not tested or provided by this check'
     }
     if (process.argv[2])

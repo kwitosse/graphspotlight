@@ -7,6 +7,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@graphora/adapter-maplibre/maplibre': new URL(
+        './packages/adapter-maplibre/src/maplibre.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/adapter-gexf': new URL(
         './packages/adapter-gexf/src/index.ts',
         import.meta.url

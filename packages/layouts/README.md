@@ -248,3 +248,19 @@ per-edge success/reuse/fallback and bounded work. `cancel()` aborts active work;
 `dispose()` also releases cached paths. Direct `run` contexts accept an optional
 AbortSignal. See [the concept and example](../../docs/concepts/obstacle-routing.md)
 for defaults, selective rerouting after drag, parallel lanes, loops and limits.
+
+## Author application-owned layouts
+
+Implement the existing `GraphLayout.run(snapshot, context?)` with plain sync or
+async results. No registry, extra store, Engine/React dependency or private
+validator import belongs in the author module. LayoutInput accepts public Core
+snapshots and optional typed visible-view identity. Copy owner IDs/keys exactly;
+positions are partial patches while measured bounds cover the complete final
+arrangement, including retained pins.
+
+The [custom layout author guide](../../docs/guides/custom-layouts.md) and compiled
+application-owned domain-lane examples explain measured bodies, hard pins,
+geometry provenance, output requests and cooperative cancellation. The same
+modules are compiled and exercised through the isolated installed-tarball
+consumer. These example factories are not new package exports or a generic
+Engine pin policy.

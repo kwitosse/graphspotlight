@@ -33,7 +33,8 @@ const descriptions = {
   'adapter-graphology': 'Structural Graphology graph adapter',
   'adapter-graphml': 'GraphML graph data import and export',
   'adapter-gexf': 'GEXF graph data import and export',
-  'adapter-maplibre': 'Geographic graph anchor validation and projection data',
+  'adapter-maplibre':
+    'Geographic graph anchors and scoped MapLibre presentation',
   'layer-minimap': 'Interactive graph overview minimap layer',
   'export-browser':
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'

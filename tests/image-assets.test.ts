@@ -28,6 +28,59 @@ function resource(width = 10, height = 10) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('bounded reference-owned image cache', () => {
+  it('coalesces duplicate listeners and keeps old unsubscribe calls from removing a fresh subscription', async () => {
+    const image = resource()
+    const cache = createCanvasImageCache({ load: async () => image })
+    const asset = cache.acquire('shared')
+    const listener = vi.fn()
+    const first = asset.subscribe(listener)
+    const duplicate = asset.subscribe(listener)
+    await settle()
+    expect(listener).toHaveBeenCalledOnce()
+    first()
+    const fresh = asset.subscribe(listener)
+    duplicate()
+    asset.dispose()
+    expect(listener.mock.calls.map(([state]) => state.status)).toEqual([
+      'ready',
+      'disposed'
+    ])
+    fresh()
+    fresh()
+    cache.dispose()
+    expect(image.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('publishes terminal state reentrantly without delivering stale ready events or releasing a peer', async () => {
+    const image = resource()
+    const cache = createCanvasImageCache({ load: async () => image })
+    const asset = cache.acquire('shared')
+    const peer = cache.acquire('shared')
+    const first: string[] = []
+    const second: string[] = []
+    asset.subscribe((state) => {
+      first.push(state.status)
+      if (state.status === 'ready') asset.dispose()
+    })
+    const unsubscribe = asset.subscribe((state) => second.push(state.status))
+    await settle()
+    expect(first).toEqual(['ready', 'disposed'])
+    expect(second).toEqual(['disposed'])
+    expect(asset.getState()).toEqual({
+      status: 'disposed',
+      url: 'shared',
+      exportReady: false
+    })
+    expect(peer.getState().status).toBe('ready')
+    expect(image.dispose).not.toHaveBeenCalled()
+    expect(() => asset.retry()).toThrow('released')
+    expect(() => asset.subscribe(() => {})).toThrow('released')
+    unsubscribe()
+    peer.dispose()
+    cache.dispose()
+    expect(image.dispose).toHaveBeenCalledOnce()
+  })
+
   it('rejects invalid cache budgets and empty sources without starting loads', () => {
     expect(() => createCanvasImageCache({ maxEntries: 0 })).toThrow(
       'positive safe integer'

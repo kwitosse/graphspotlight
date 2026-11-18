@@ -1,0 +1,1261 @@
+import { describe, it, expect, vi } from 'vitest'
+import {
+  createGraphEngine,
+  type GraphEngineRenderScheduler
+} from '@graphora/engine'
+import type {
+  GraphRenderer,
+  RenderSnapshot,
+  ScreenPoint,
+  GraphLayer,
+  GraphLayerHandle
+} from '@graphora/renderer'
+import { createViewport } from '@graphora/renderer'
+import {
+  createMapLibreAdapter,
+  GeoAdapterError,
+  type MapLibreHost,
+  type GeoMapEvent
+} from '@graphora/adapter-maplibre/maplibre'
+type Data = { longitude?: number; latitude?: number }
+class Observer {
+  static active = new Set<Observer>()
+  callback: () => void
+  constructor(callback: () => void) {
+    this.callback = callback
+  }
+  observe() {
+    Observer.active.add(this)
+  }
+  disconnect() {
+    Observer.active.delete(this)
+  }
+}
+class HostWindow extends EventTarget {
+  ResizeObserver = Observer
+}
+class Element {
+  style: Record<string, string> = {}
+  dataset: Record<string, string> = {}
+  children: Element[] = []
+  parent: Element | null = null
+  width = 800
+  height = 600
+  left = 123
+  top = 67
+  isConnected = true
+  nodeType = 1
+  ownerDocument: { defaultView: HostWindow; createElement: () => Element }
+  constructor(document?: Element['ownerDocument']) {
+    this.ownerDocument = document ?? {
+      defaultView: new HostWindow(),
+      createElement: () => new Element(this.ownerDocument)
+    }
+  }
+  get clientWidth(): number {
+    return this.parent?.clientWidth ?? this.width
+  }
+  get clientHeight(): number {
+    return this.parent?.clientHeight ?? this.height
+  }
+  getBoundingClientRect(): {
+    left: number
+    top: number
+    width: number
+    height: number
+  } {
+    return (
+      this.parent?.getBoundingClientRect() ?? {
+        left: this.left,
+        top: this.top,
+        width: this.width,
+        height: this.height
+      }
+    )
+  }
+  appendChild(child: Element) {
+    this.children.push(child)
+    child.parent = this
+    return child
+  }
+  remove() {
+    if (this.parent)
+      this.parent.children.splice(this.parent.children.indexOf(this), 1)
+    this.parent = null
+    this.isConnected = false
+  }
+}
+class HostMap implements MapLibreHost {
+  version = '6.19.0'
+  container: Element
+  canvas: Element
+  loaded = true
+  ratio = 1
+  center = { lng: 0, lat: 0 }
+  zoom = 3
+  pitch = 0
+  bearing = 0
+  roll = 0
+  terrain: unknown = null
+  projection = 'mercator'
+  copies = false
+  listeners = new Map<string, Set<() => void>>()
+  calls = { fit: 0, focus: 0, remove: 0, project: 0, repaint: 0 }
+  projectHook: (() => void) | null = null
+  constructor(container: Element) {
+    this.container = container
+    this.canvas = new Element(container.ownerDocument)
+    this.canvas.width = container.width
+    this.canvas.height = container.height
+    this.canvas.left = container.left
+    this.canvas.top = container.top
+    this.canvas.parent = container
+  }
+  on(type: GeoMapEvent, listener: () => void) {
+    const set = this.listeners.get(type) ?? new Set()
+    set.add(listener)
+    this.listeners.set(type, set)
+    return { unsubscribe: () => this.off(type, listener) }
+  }
+  off(type: GeoMapEvent, listener: () => void) {
+    this.listeners.get(type)?.delete(listener)
+    return undefined
+  }
+  emit(type: GeoMapEvent) {
+    for (const listener of [...(this.listeners.get(type) ?? [])]) listener()
+  }
+  listenerCount() {
+    return [...this.listeners.values()].reduce((n, set) => n + set.size, 0)
+  }
+  getContainer() {
+    return this.container as unknown as HTMLElement
+  }
+  getCanvasContainer() {
+    return this.getContainer()
+  }
+  getCanvas() {
+    return this.canvas as unknown as HTMLCanvasElement
+  }
+  getCenter() {
+    return this.center
+  }
+  getZoom() {
+    return this.zoom
+  }
+  getMinZoom() {
+    return 0
+  }
+  getMaxZoom() {
+    return 24
+  }
+  getPitch() {
+    return this.pitch
+  }
+  getBearing() {
+    return this.bearing
+  }
+  getRoll() {
+    return this.roll
+  }
+  getProjection() {
+    return { type: this.projection }
+  }
+  getTerrain() {
+    return this.terrain
+  }
+  getRenderWorldCopies() {
+    return this.copies
+  }
+  getPixelRatio() {
+    return this.ratio
+  }
+  getPadding() {
+    return { top: 0, right: 0, bottom: 0, left: 0 }
+  }
+  triggerRepaint() {
+    this.calls.repaint++
+    this.emit('render')
+  }
+  isStyleLoaded() {
+    return this.loaded
+  }
+  project(p: { lng: number; lat: number }) {
+    this.calls.project++
+    this.projectHook?.()
+    return {
+      x: this.container.width / 2 + (p.lng - this.center.lng) * 10,
+      y: this.container.height / 2 - (p.lat - this.center.lat) * 10
+    }
+  }
+  unproject(p: [number, number]) {
+    return {
+      lng: (p[0] - this.container.width / 2) / 10 + this.center.lng,
+      lat: -(p[1] - this.container.height / 2) / 10 + this.center.lat
+    }
+  }
+  fitBounds() {
+    this.calls.fit++
+    this.emit('move')
+    this.emit('render')
+  }
+  easeTo(options: { center: [number, number]; zoom?: number }) {
+    this.calls.focus++
+    this.center = { lng: options.center[0], lat: options.center[1] }
+    if (options.zoom !== undefined) this.zoom = options.zoom
+    this.emit('move')
+    this.emit('render')
+  }
+}
+class ReceiverRenderer implements GraphRenderer<Data> {
+  #brand = true
+  snapshots: RenderSnapshot<Data>[] = []
+  frames: unknown[] = []
+  unmounts = 0
+  destroys = 0
+  mounts = 0
+  invalidator: (() => void) | null = null
+  renderHook: (() => void) | null = null
+  assert() {
+    if (!this.#brand) throw Error('wrong receiver')
+  }
+  mount() {
+    this.assert()
+    this.mounts++
+  }
+  unmount() {
+    this.assert()
+    this.unmounts++
+  }
+  destroy() {
+    this.assert()
+    this.destroys++
+  }
+  resize() {
+    this.assert()
+  }
+  render(snapshot: RenderSnapshot<Data>, frame?: unknown) {
+    this.assert()
+    this.snapshots.push(snapshot)
+    this.frames.push(frame)
+    this.renderHook?.()
+  }
+  setInvalidationHandler(callback: (() => void) | null) {
+    this.assert()
+    this.invalidator = callback
+  }
+  pick(point: ScreenPoint, snapshot?: RenderSnapshot<Data>) {
+    this.assert()
+    const node = snapshot?.nodes.find(
+      (n) =>
+        Math.hypot(point.x - n.position.x, point.y - n.position.y) <= n.radius
+    )
+    return node
+      ? {
+          type: 'node' as const,
+          nodeId: node.id,
+          node,
+          screenPoint: point,
+          worldPoint: point
+        }
+      : null
+  }
+  customCapability() {
+    this.assert()
+    return this.snapshots.length
+  }
+  addLayer(
+    layer: GraphLayer<Data>,
+    options?: { enabled?: boolean }
+  ): GraphLayerHandle {
+    this.assert()
+    let enabled = options?.enabled !== false,
+      disposed = false
+    const brand = {}
+    return {
+      id: layer.id,
+      get enabled() {
+        return enabled
+      },
+      get disposed() {
+        return disposed
+      },
+      enable() {
+        if (this.id !== layer.id || !brand) throw Error('receiver')
+        enabled = true
+      },
+      disable() {
+        enabled = false
+      },
+      dispose() {
+        disposed = true
+        enabled = false
+      }
+    }
+  }
+}
+function clock() {
+  let next = 0
+  const pending = new Map<number, () => void>()
+  return {
+    scheduler: {
+      schedule(callback: () => void) {
+        const id = next++
+        pending.set(id, callback)
+        return id
+      },
+      cancel(id: unknown) {
+        pending.delete(id as number)
+      }
+    } as GraphEngineRenderScheduler,
+    flushOne() {
+      const callbacks = [...pending.values()]
+      pending.clear()
+      for (const callback of callbacks) callback()
+    },
+    flush() {
+      for (let i = 0; pending.size && i < 10; i++) {
+        const callbacks = [...pending.values()]
+        pending.clear()
+        for (const callback of callbacks) callback()
+      }
+      if (pending.size) throw Error('unbounded frame loop')
+    },
+    pending
+  }
+}
+const graph = () => ({
+  nodes: [
+    {
+      id: 'a',
+      position: { x: 1234, y: -800 },
+      data: { longitude: 0, latitude: 0 }
+    },
+    {
+      id: 'b',
+      position: { x: 2345, y: 900 },
+      data: { longitude: 10, latitude: 10 }
+    },
+    { id: 'missing', position: { x: 0, y: 0 } }
+  ],
+  edges: [
+    { id: 'ab', source: 'a', target: 'b' },
+    { id: 'am', source: 'a', target: 'missing' }
+  ]
+})
+function fixture(
+  options: {
+    mount?: boolean
+    attach?: boolean
+    loaded?: boolean
+    renderer?: ReceiverRenderer
+    presentationLimits?: Parameters<
+      typeof createMapLibreAdapter<Data>
+    >[0]['presentationLimits']
+    read?: (
+      node: Parameters<
+        Parameters<typeof createMapLibreAdapter<Data>>[0]['binding']['read']
+      >[0]
+    ) => unknown
+  } = {}
+) {
+  const host = new Element(),
+    map = new HostMap(host),
+    target = options.renderer ?? new ReceiverRenderer(),
+    read = vi.fn(options.read ?? ((node) => node.data)),
+    geo = createMapLibreAdapter<Data, unknown, ReceiverRenderer>({
+      binding: { id: 'locations', read },
+      presentationLimits: options.presentationLimits,
+      createRenderer: () => target
+    }),
+    timer = clock(),
+    engine = createGraphEngine<Data>({
+      graph: graph(),
+      renderer: geo.renderer,
+      resizeObserverFactory: null,
+      renderScheduler: timer.scheduler,
+      viewport: createViewport({ center: { x: 12, y: 34 }, zoom: 2 })
+    })
+  map.loaded = options.loaded ?? true
+  const handle = options.attach === false ? null : geo.attach(engine, map)
+  if (options.mount !== false) {
+    engine.mount(host as unknown as HTMLElement)
+    timer.flush()
+  }
+  return {
+    host,
+    map,
+    target,
+    read,
+    geo,
+    engine,
+    timer,
+    handle,
+    close: () => {
+      engine.destroy()
+      geo.dispose()
+    }
+  }
+}
+describe('scoped MapLibre facade', () => {
+  it('projects one presentation without changing source positions/camera and retains explicit outcomes', () => {
+    const f = fixture(),
+      source = JSON.stringify(f.engine.snapshot()),
+      viewport = f.engine.getViewport(),
+      state = f.geo.getState()
+    expect(state.status).toBe('ready')
+    expect(state.anchors?.report).toMatchObject({
+      validNodes: 2,
+      missingNodes: 1,
+      eligibleEdges: 1,
+      omittedEdges: 1
+    })
+    const painted = f.target.snapshots.at(-1)!
+    expect(painted.nodes.map((n) => n.position)).toEqual([
+      { x: 400, y: 300 },
+      { x: 500, y: 200 }
+    ])
+    expect(painted.edges).toHaveLength(1)
+    expect(painted.viewport).toMatchObject({
+      center: { x: 400, y: 300 },
+      zoom: 1,
+      width: 800,
+      height: 600
+    })
+    const picked = f.geo.pickGeo({ x: 400, y: 300 })!
+    expect(picked.hit).toMatchObject({
+      type: 'node',
+      nodeId: 'a',
+      provenance: { kind: 'source' }
+    })
+    expect(picked.anchor).toEqual({ longitude: 0, latitude: 0 })
+    expect(picked.lngLat).toEqual({ longitude: 0, latitude: 0 })
+    expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+    expect(f.engine.getViewport()).toEqual(viewport)
+    f.close()
+    expect(f.host.children).toHaveLength(0)
+    expect(f.map.listenerCount()).toBe(0)
+    expect(Observer.active.size).toBe(0)
+  })
+  it('invalidates picking immediately on camera changes and publishes only the actual next map frame', () => {
+    const f = fixture(),
+      version = f.engine.snapshot().version,
+      viewport = f.engine.getViewport(),
+      revision = f.geo.getState().revision!
+    f.map.center = { lng: 5, lat: 5 }
+    f.map.emit('move')
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+    expect(f.geo.getState().revision).toBeNull()
+    f.map.emit('render')
+    const next = f.geo.getState().revision!
+    expect(next.sequence).toBeGreaterThan(revision.sequence)
+    expect(next.sourceVersion).toBe(version)
+    expect(f.geo.pickGeo({ x: 350, y: 350 })?.hit).toMatchObject({
+      type: 'node',
+      nodeId: 'a'
+    })
+    expect(f.engine.getViewport()).toEqual(viewport)
+    expect(f.read).toHaveBeenCalledTimes(3)
+    const frames = f.geo.getState().paintedFrames
+    f.map.emit('render')
+    f.map.emit('render')
+    expect(f.geo.getState().paintedFrames).toBe(frames)
+    f.close()
+  })
+  it('recovers real render epochs with or without a new style.load and never publishes at contextrestored alone', () => {
+    const f = fixture(),
+      before = f.geo.getState().revision!
+    f.map.emit('webglcontextlost')
+    expect(f.geo.getState().revision).toBeNull()
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+    f.map.emit('webglcontextrestored')
+    expect(f.geo.getState().revision).toBeNull()
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.geo.getState().revision!.context).toBeGreaterThan(before.context)
+    f.map.loaded = false
+    f.map.emit('styledataloading')
+    f.map.emit('render')
+    expect(f.geo.getState().status).not.toBe('ready')
+    f.map.loaded = true
+    f.map.emit('style.load')
+    expect(f.geo.getState().revision).toBeNull()
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('handles a map already loaded and an unloaded map without inventing load events', () => {
+    const f = fixture({ loaded: false })
+    expect(f.geo.getState().reason).toBe('style-not-loaded')
+    expect(f.geo.getState().anchors?.sourceVersion).toBe(
+      f.engine.snapshot().version
+    )
+    expect(f.geo.getState().anchors?.report.validNodes).toBeGreaterThan(0)
+    f.map.loaded = true
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it.each([
+    'pitch',
+    'bearing',
+    'roll',
+    'terrain',
+    'projection',
+    'copies',
+    'center'
+  ] as const)(
+    'suspends unsupported %s without repairing host state',
+    (field) => {
+      const f = fixture()
+      const value =
+        field === 'terrain'
+          ? {}
+          : field === 'projection'
+            ? 'globe'
+            : field === 'copies'
+              ? true
+              : field === 'center'
+                ? { lng: 360, lat: 0 }
+                : 10
+      Reflect.set(f.map, field, value)
+      f.map.emit('move')
+      f.map.emit('render')
+      expect(f.geo.getState().status).toBe('suspended')
+      expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+      expect(Reflect.get(f.map, field)).toBe(value)
+      f.close()
+    }
+  )
+  it('keeps actual resize dimensions separate from canonical camera center/zoom', () => {
+    const f = fixture(),
+      before = f.engine.getViewport()
+    f.host.width = 640
+    f.host.height = 400
+    f.map.canvas.width = 640
+    f.map.canvas.height = 400
+    f.map.emit('resize')
+    f.map.emit('render')
+    f.timer.flush()
+    expect(f.engine.getViewport()).toMatchObject({
+      center: before.center,
+      zoom: before.zoom,
+      width: 640,
+      height: 400
+    })
+    expect(f.geo.getState().revision).toMatchObject({ width: 640, height: 400 })
+    f.close()
+  })
+  it('bounds source callbacks by source/binding revisions while view filters still change presentation', () => {
+    const f = fixture()
+    f.engine.setViewFilters([
+      { id: 'one', kind: 'node-filter', predicate: (n) => n.key !== 'b' }
+    ])
+    f.timer.flush()
+    expect(f.target.snapshots.at(-1)!.nodes.map((n) => n.key)).toEqual(['a'])
+    expect(f.read).toHaveBeenCalledTimes(3)
+    f.engine.store.updateNodeData('a', { longitude: 2, latitude: 3 })
+    f.timer.flush()
+    expect(f.read).toHaveBeenCalledTimes(6)
+    expect(f.geo.pickGeo({ x: 420, y: 270 })?.anchor).toEqual({
+      longitude: 2,
+      latitude: 3
+    })
+    f.geo.refresh()
+    f.timer.flush()
+    expect(f.read).toHaveBeenCalledTimes(9)
+    f.close()
+  })
+  it('returns to current topology on disable, restores no old source and removes only its own listeners', () => {
+    const f = fixture(),
+      foreign = vi.fn()
+    f.map.on('move', foreign)
+    f.handle!.disable()
+    expect(f.map.listenerCount()).toBe(1)
+    expect(f.geo.getState().status).toBe('disabled')
+    expect(f.target.snapshots.at(-1)!.nodes[0].position).toEqual({
+      x: 1234,
+      y: -800
+    })
+    f.engine.store.updateNodePosition('a', { x: 77, y: 88 })
+    f.timer.flush()
+    f.handle!.enable()
+    f.timer.flush()
+    f.handle!.disable()
+    expect(f.target.snapshots.at(-1)!.nodes[0].position).toEqual({
+      x: 77,
+      y: 88
+    })
+    f.map.emit('move')
+    expect(foreign).toHaveBeenCalledOnce()
+    f.close()
+    expect(f.map.listenerCount()).toBe(1)
+  })
+  it('disposes geographic ownership but leaves the engine-owned renderer usable in topology mode', () => {
+    const f = fixture()
+    f.handle!.disable()
+    f.geo.dispose()
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    expect(f.target.destroys).toBe(0)
+    f.engine.render()
+    expect(f.target.snapshots.at(-1)!.nodes[0].position).toEqual({
+      x: 1234,
+      y: -800
+    })
+    f.engine.destroy()
+    expect(f.target.destroys).toBe(1)
+    expect(f.host.children).toHaveLength(0)
+  })
+  it('preserves missing optional capabilities and dynamically binds original method/frame receivers', () => {
+    const f = fixture()
+    expect(f.geo.renderer.exportImage).toBeUndefined()
+    expect('exportImage' in f.geo.renderer).toBe(false)
+    expect(f.geo.renderer.pickLabel).toBeUndefined()
+    expect(f.geo.renderer.frame).toBeUndefined()
+    expect(f.geo.renderer.customCapability()).toBe(f.target.snapshots.length)
+    const replacement = vi.fn(function (this: ReceiverRenderer) {
+      this.assert()
+      return 17
+    })
+    f.target.customCapability = replacement
+    expect(f.geo.renderer.customCapability()).toBe(17)
+    const frame = {
+      value: false,
+      needsFrame() {
+        return this.value
+      },
+      onError() {
+        this.value = false
+      }
+    }
+    Reflect.set(f.target, 'frame', frame)
+    expect(f.geo.renderer.frame?.needsFrame()).toBe(false)
+    frame.value = true
+    expect(f.geo.renderer.frame?.needsFrame()).toBe(true)
+    f.map.pitch = 10
+    f.map.emit('move')
+    expect(f.geo.renderer.frame?.needsFrame()).toBe(false)
+    f.geo.renderer.frame?.onError(Error())
+    expect(frame.value).toBe(false)
+    const render = f.target.render
+    f.target.render = function (...args) {
+      this.assert()
+      return render.apply(this, args)
+    }
+    f.map.pitch = 0
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('does not advertise a geographic image export and forwards real exports after topology publication', () => {
+    const f = fixture()
+    const exportImage = vi.fn(function (this: ReceiverRenderer) {
+      this.assert()
+      return {
+        type: 'image/png',
+        dataUrl: 'data:image/png,',
+        width: 1,
+        height: 1
+      }
+    })
+    Reflect.set(f.target, 'exportImage', exportImage)
+    expect(() => f.geo.renderer.exportImage!()).toThrow(
+      /geo-export-unsupported/
+    )
+    expect(exportImage).not.toHaveBeenCalled()
+    f.handle!.disable()
+    expect(f.geo.renderer.exportImage!()).toMatchObject({ type: 'image/png' })
+    expect(exportImage).toHaveBeenCalledOnce()
+    f.close()
+  })
+  it('requires explicit layer authorization and preserves app handle state when Geo is disabled', () => {
+    const f = fixture(),
+      handle = f.geo.renderer.addLayer({
+        id: 'topology-world',
+        type: 'canvas',
+        draw() {}
+      })
+    f.timer.flush()
+    expect(f.geo.getState().reason).toBe('unlisted-layer')
+    handle.disable()
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    handle.enable()
+    f.timer.flush()
+    f.handle!.disable()
+    expect(handle.enabled).toBe(true)
+    f.close()
+  })
+  it('keeps replacement layer tracking and its budget when an old handle is disposed twice', () => {
+    const f = fixture(),
+      layer: GraphLayer<Data> = { id: 'reused', type: 'canvas', draw() {} },
+      old = f.geo.renderer.addLayer(layer)
+    old.dispose()
+    const replacement = f.geo.renderer.addLayer(layer)
+    old.dispose()
+    f.timer.flush()
+    expect(replacement.disposed).toBe(false)
+    expect(f.geo.getState().reason).toBe('unlisted-layer')
+    for (let i = 0; i < 255; i++)
+      f.geo.renderer.addLayer({ ...layer, id: `layer-${i}` })
+    expect(() => f.geo.renderer.addLayer({ ...layer, id: 'overflow' })).toThrow(
+      /tracked layers/
+    )
+    f.close()
+  })
+  it('keeps a layer replacing itself reentrantly during the old native disposal', () => {
+    const f = fixture(),
+      add = f.target.addLayer,
+      layer: GraphLayer<Data> = { id: 'reentrant', type: 'canvas', draw() {} }
+    let replacement: GraphLayerHandle | undefined
+    f.target.addLayer = function (...args) {
+      const handle = add.apply(this, args)
+      return {
+        ...handle,
+        get enabled() {
+          return handle.enabled
+        },
+        get disposed() {
+          return handle.disposed
+        },
+        dispose() {
+          handle.dispose()
+          if (!replacement) replacement = f.geo.renderer.addLayer(layer)
+        }
+      }
+    }
+    const old = f.geo.renderer.addLayer(layer)
+    old.dispose()
+    f.timer.flush()
+    expect(replacement?.disposed).toBe(false)
+    expect(f.geo.getState().reason).toBe('unlisted-layer')
+    f.close()
+  })
+  it('cleans on unmount/remount and app map removal without destroying the foreign map', () => {
+    const f = fixture()
+    f.engine.unmount()
+    expect(f.map.listenerCount()).toBe(0)
+    expect(Observer.active.size).toBe(0)
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    f.map.emit('remove')
+    expect(f.map.listenerCount()).toBe(0)
+    expect(f.host.children).toHaveLength(0)
+    expect(f.map.calls.remove).toBe(0)
+    f.close()
+  })
+  it('unmounts after map removal even when a disposal observer throws', () => {
+    const f = fixture(),
+      off = f.geo.subscribe((state) => {
+        if (state.status === 'detached') throw Error('observer failure')
+      })
+    f.map.emit('remove')
+    expect(f.host.children).toHaveLength(0)
+    expect(f.map.listenerCount()).toBe(0)
+    off()
+    f.close()
+  })
+  it('rejects whole over-budget presentations without painting a partial graph or changing source', () => {
+    const f = fixture({ presentationLimits: { maxNodes: 1 } })
+    expect(f.geo.getState().status).toBe('suspended')
+    expect(f.geo.getState().revision).toBeNull()
+    expect(f.target.snapshots).toHaveLength(0)
+    expect(f.engine.snapshot().nodes).toHaveLength(3)
+    expect(f.geo.getState().anchors?.report.validNodes).toBe(2)
+    expect(f.map.listenerCount()).toBeGreaterThan(0)
+    f.close()
+  })
+  it('rejects unknown MapLibre versions before taking ownership and allows a correct retry', () => {
+    const f = fixture({ attach: false })
+    f.map.version = '6.18.0'
+    expect(() => f.geo.attach(f.engine, f.map)).toThrow(/map-version/)
+    expect(f.map.listenerCount()).toBe(0)
+    f.map.version = '6.19.0'
+    f.geo.attach(f.engine, f.map)
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('rejects nested attach before a real handle exists and keeps later attach idempotent', () => {
+    const f = fixture({ attach: false, mount: false }),
+      nested = vi.fn(),
+      off = f.geo.subscribe((state) => {
+        if (state.status !== 'waiting') return
+        nested()
+        expect(() => f.geo.attach(f.engine, f.map)).toThrow(
+          /attach-in-progress/
+        )
+      })
+    const handle = f.geo.attach(f.engine, f.map)
+    expect(nested).toHaveBeenCalledOnce()
+    expect(f.geo.attach(f.engine, f.map)).toBe(handle)
+    off()
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    handle.dispose()
+    expect(f.map.listenerCount()).toBe(0)
+    expect(f.geo.getState().resources.engineListeners).toBe(0)
+    f.close()
+  })
+  it('continues every inverse after transient host removal and renderer unmount errors', () => {
+    const f = fixture(),
+      off = f.map.off
+    let first = true
+    f.map.off = function (...args) {
+      if (first) {
+        first = false
+        throw Error('transient off')
+      }
+      return off.apply(this, args)
+    }
+    f.target.unmount = () => {
+      throw Error('target unmount')
+    }
+    expect(() => f.engine.unmount()).toThrow()
+    expect(f.host.children).toHaveLength(0)
+    expect(f.map.listenerCount()).toBe(0)
+    expect(Observer.active.size).toBe(0)
+    expect(f.geo.getState().resources.engineListeners).toBe(0)
+    f.target.unmount = () => undefined
+    f.close()
+  })
+  it('releases a partially mounted renderer and root when its mount throws', () => {
+    const f = fixture({ mount: false })
+    f.target.mount = () => {
+      throw Error('partial mount')
+    }
+    expect(() => f.engine.mount(f.host as unknown as HTMLElement)).toThrow()
+    expect(f.target.unmounts).toBe(1)
+    expect(f.host.children).toHaveLength(0)
+    expect(f.map.listenerCount()).toBe(0)
+    f.close()
+  })
+  it('disconnects an acquired observer when observe throws after retaining the root', () => {
+    const f = fixture({ mount: false }),
+      original = Observer.prototype.observe
+    Observer.prototype.observe = function () {
+      original.call(this)
+      throw Error('observe acquisition failed')
+    }
+    try {
+      expect(() => f.engine.mount(f.host as unknown as HTMLElement)).toThrow()
+      expect(Observer.active.size).toBe(0)
+      expect(f.host.children).toHaveLength(0)
+      expect(f.map.listenerCount()).toBe(0)
+    } finally {
+      Observer.prototype.observe = original
+      f.close()
+    }
+  })
+  it('cleans every earlier listener when native registration registers then throws', () => {
+    const f = fixture({ attach: false }),
+      on = f.map.on
+    let calls = 0
+    f.map.on = function (...args) {
+      const result = on.apply(this, args)
+      if (++calls === 5) throw Error('registration failure')
+      return result
+    }
+    expect(() => f.geo.attach(f.engine, f.map)).toThrow()
+    expect(f.map.listenerCount()).toBe(0)
+    expect(f.geo.getState().resources.engineListeners).toBe(0)
+    f.map.on = on
+    f.geo.attach(f.engine, f.map)
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('preserves visible current topology after partial attach rolls back', () => {
+    const f = fixture({ attach: false }),
+      off = f.map.on,
+      source = JSON.stringify(f.engine.snapshot())
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    f.map.on = function (...args) {
+      off.apply(this, args)
+      throw Error('attach failed')
+    }
+    expect(() => f.geo.attach(f.engine, f.map)).toThrow()
+    expect(f.geo.getState().status).toBe('detached')
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    expect(f.target.snapshots.at(-1)!.nodes[0].position).toEqual(
+      f.engine.snapshot().nodes[0].position
+    )
+    expect(f.map.listenerCount()).toBe(0)
+    expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+    expect(f.map.calls.remove).toBe(0)
+    f.close()
+  })
+  it('removes a late registered callback when on reentrantly disposes before registering', () => {
+    const f = fixture({ attach: false }),
+      on = f.map.on
+    let once = true
+    f.map.on = function (...args) {
+      if (once) {
+        once = false
+        f.geo.dispose()
+      }
+      return on.apply(this, args)
+    }
+    expect(() => f.geo.attach(f.engine, f.map)).toThrow()
+    expect(f.map.listenerCount()).toBe(0)
+    expect(f.geo.getState().resources.engineListeners).toBe(0)
+    f.engine.destroy()
+  })
+  it('prevents stale publication after mapper/source/binding reentrancy and stops subsequent callbacks', () => {
+    const f = fixture({ attach: false })
+    let calls = 0
+    f.geo.setBinding({
+      id: 'racing',
+      read(node) {
+        calls++
+        if (calls === 1)
+          f.engine.store.updateNodeData('a', { longitude: 7, latitude: 8 })
+        return node.data
+      }
+    })
+    f.geo.attach(f.engine, f.map)
+    f.timer.flush()
+    expect(f.geo.getState().anchors?.sourceVersion).toBe(
+      f.engine.snapshot().version
+    )
+    expect(f.geo.pickGeo({ x: 470, y: 220 })?.anchor).toEqual({
+      longitude: 7,
+      latitude: 8
+    })
+    f.close()
+  })
+  it('does not publish a painted candidate superseded during renderer callback', () => {
+    const f = fixture()
+    let once = true
+    f.target.renderHook = () => {
+      if (once) {
+        once = false
+        f.engine.store.updateNodeData('a', { longitude: 4, latitude: 5 })
+      }
+    }
+    f.map.center = { lng: 1, lat: 1 }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().revision).toBeNull()
+    f.timer.flush()
+    f.map.emit('render')
+    expect(f.geo.pickGeo({ x: 430, y: 260 })?.anchor).toEqual({
+      longitude: 4,
+      latitude: 5
+    })
+    f.close()
+  })
+  it('closes resources after observer failure and can recover through explicit refresh', () => {
+    const f = fixture(),
+      off = f.geo.subscribe(() => {
+        throw Error('private observer details')
+      })
+    f.map.emit('move')
+    expect(f.geo.getState().status).toBe('error')
+    expect(f.map.listenerCount()).toBe(0)
+    expect(f.geo.getState().resources.engineListeners).toBe(0)
+    expect(JSON.stringify(f.geo.getState())).not.toContain('private observer')
+    off()
+    f.geo.refresh()
+    f.timer.flush()
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('keeps all own resources bounded in repeated lightweight lifecycle units', () => {
+    for (let i = 0; i < 30; i++) {
+      const f = fixture()
+      f.handle!.disable()
+      f.handle!.enable()
+      f.timer.flush()
+      f.close()
+      expect(f.host.children).toHaveLength(0)
+      expect(f.map.listenerCount()).toBe(0)
+      expect(f.timer.pending.size).toBe(0)
+    }
+    expect(Observer.active.size).toBe(0)
+  })
+  it.each(['fit', 'focus'] as const)(
+    'does not perform %s after camera-action subscribers dispose, disable or refresh',
+    (action) => {
+      for (const interrupt of ['dispose', 'disable', 'refresh'] as const) {
+        const f = fixture(),
+          off = f.geo.subscribe((state) => {
+            if (state.reason !== 'camera-action') return
+            if (interrupt === 'disable') f.handle!.disable()
+            else f.geo[interrupt]()
+          })
+        expect(() =>
+          action === 'fit'
+            ? f.geo.fitGeoBounds({ west: -1, south: -1, east: 1, north: 1 })
+            : f.geo.focusGeo({ nodeId: 'a' })
+        ).toThrow(/camera-action-superseded/)
+        expect(f.map.calls.fit).toBe(0)
+        expect(f.map.calls.focus).toBe(0)
+        off()
+        f.close()
+      }
+    }
+  )
+  it('keeps a newer reentrant ready publication visible when the older paint becomes stale', () => {
+    const f = fixture()
+    let reenter = true,
+      nestedSequence: number | undefined
+    f.target.renderHook = () => {
+      if (!reenter) return
+      reenter = false
+      f.engine.render()
+      nestedSequence = f.geo.getState().revision?.sequence
+    }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.geo.getState().revision).not.toBeNull()
+    expect(nestedSequence).toBeDefined()
+    expect(f.geo.getState().revision!.sequence).toBe(nestedSequence)
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit.type).toBe('node')
+    f.close()
+  })
+  it('validates explicit camera actions atomically and uses only the map camera', () => {
+    const f = fixture(),
+      viewport = f.engine.getViewport(),
+      source = JSON.stringify(f.engine.snapshot())
+    expect(() =>
+      f.geo.fitGeoBounds({ west: 170, east: -170, south: 0, north: 1 })
+    ).toThrow()
+    expect(() => f.geo.focusGeo({ nodeId: 'missing' })).toThrow()
+    expect(() => f.geo.focusGeo({ longitude: Infinity, latitude: 0 })).toThrow()
+    expect(f.map.calls.fit + f.map.calls.focus).toBe(0)
+    f.geo.fitGeoBounds(
+      { west: 0, east: 10, south: 0, north: 10 },
+      { padding: { top: 10, right: 20, bottom: 10, left: 20 }, duration: 0 }
+    )
+    expect(f.map.calls.fit).toBe(1)
+    f.geo.focusGeo({ nodeId: 'a' }, { zoom: 4, duration: 0 })
+    expect(f.map.calls.focus).toBe(1)
+    expect(f.engine.getViewport()).toEqual(viewport)
+    expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+    f.close()
+  })
+  it('requests one real initial barrier per mounted activation and no requests for graph or idle work', () => {
+    const f = fixture({ mount: false })
+    expect(f.map.calls.repaint).toBe(0)
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    expect(f.map.calls.repaint).toBe(1)
+    f.map.emit('render')
+    f.map.emit('render')
+    f.engine.store.updateNodeData('a', { longitude: 1, latitude: 2 })
+    f.timer.flush()
+    expect(f.map.calls.repaint).toBe(1)
+    f.handle!.disable()
+    expect(f.map.calls.repaint).toBe(1)
+    f.handle!.enable()
+    f.timer.flush()
+    expect(f.map.calls.repaint).toBe(2)
+    f.engine.unmount()
+    expect(f.map.calls.repaint).toBe(2)
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    expect(f.map.calls.repaint).toBe(3)
+    expect(f.geo.getState().initialRepaints).toBe(3)
+    f.close()
+  })
+  it('uses a committed host frame when the new source render arrives later, without demanding another Map frame', () => {
+    const f = fixture()
+    f.engine.store.updateNodeData('a', { longitude: 2, latitude: 3 })
+    f.map.center = { lng: 1, lat: 1 }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().status).not.toBe('ready')
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.geo.pickGeo({ x: 410, y: 280 })?.anchor).toEqual({
+      longitude: 2,
+      latitude: 3
+    })
+    expect(f.map.calls.repaint).toBe(1)
+    f.close()
+  })
+  it('handles a no-op map camera action without leaving the valid overlay waiting forever', () => {
+    const f = fixture()
+    f.map.easeTo = function () {
+      this.calls.focus++
+    }
+    f.geo.focusGeo({ longitude: 0, latitude: 0 })
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit.type).toBe('node')
+    f.close()
+  })
+  it('normalizes numeric source aliases and permits empty IDs for geographic focus and picks', () => {
+    const f = fixture()
+    f.engine.loadGraph({
+      nodes: [
+        {
+          id: 0,
+          data: { longitude: 0, latitude: 0 },
+          position: { x: 999, y: 888 }
+        },
+        {
+          id: '',
+          data: { longitude: 10, latitude: 10 },
+          position: { x: 998, y: 887 }
+        }
+      ]
+    })
+    f.timer.flush()
+    f.geo.focusGeo({ nodeId: '0' })
+    expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit).toMatchObject({
+      type: 'node',
+      nodeId: 0
+    })
+    f.geo.focusGeo({ nodeId: '' })
+    expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit).toMatchObject({
+      type: 'node',
+      nodeId: ''
+    })
+    f.close()
+  })
+  it('forwards frame arguments unchanged and keeps the currently painted frame visible while a future frame is scheduled', () => {
+    const f = fixture(),
+      cap = {
+        needsFrame() {
+          return false
+        },
+        onError() {}
+      }
+    Reflect.set(f.target, 'frame', cap)
+    f.engine.invalidateRender()
+    f.timer.flushOne()
+    expect(f.target.frames.at(-1)).toMatchObject({ timeMs: expect.any(Number) })
+    const before = f.geo.getState().revision
+    cap.needsFrame = () => true
+    f.engine.invalidateRender()
+    f.timer.flushOne()
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.geo.getState().revision!.sequence).toBeGreaterThan(
+      before!.sequence
+    )
+    expect(f.host.children[0].style.visibility).toBe('visible')
+    cap.needsFrame = () => false
+    f.timer.flush()
+    f.close()
+  })
+  it('does not issue a second barrier or allocate resources after reentrant disposal inside triggerRepaint', () => {
+    const f = fixture({ attach: false })
+    f.map.triggerRepaint = function () {
+      this.calls.repaint++
+      f.geo.dispose()
+      this.emit('render')
+    }
+    expect(() => f.geo.attach(f.engine, f.map)).toThrow()
+    expect(f.map.calls.repaint).toBe(1)
+    expect(f.map.listenerCount()).toBe(0)
+    expect(f.geo.getState().resources.engineListeners).toBe(0)
+    f.engine.destroy()
+  })
+  it('rejects non-data binding configuration without executing accessors and copies accepted bindings', () => {
+    const f = fixture(),
+      getter = vi.fn(() => () => undefined),
+      bad = { id: 'bad' }
+    Object.defineProperty(bad, 'read', { get: getter })
+    expect(() => f.geo.setBinding(bad as never)).toThrow(GeoAdapterError)
+    expect(getter).not.toHaveBeenCalled()
+    const binding = {
+      id: 'copied',
+      read: () => ({ longitude: 1, latitude: 1 })
+    }
+    f.geo.setBinding(binding)
+    binding.read = () => ({ longitude: 9, latitude: 9 })
+    binding.id = 'changed'
+    f.timer.flush()
+    expect(f.geo.getState().anchors?.bindingId).toBe('copied')
+    expect(f.geo.pickGeo({ x: 410, y: 290 })?.anchor).toEqual({
+      longitude: 1,
+      latitude: 1
+    })
+    f.close()
+  })
+  it('omits dateline, self/coincident relationship shapes explicitly while keeping original nodes and source records', () => {
+    const f = fixture()
+    f.engine.loadGraph({
+      nodes: [
+        { id: 'east', data: { longitude: 179, latitude: 0 } },
+        { id: 'west', data: { longitude: -179, latitude: 0 } },
+        { id: 'same', data: { longitude: 179, latitude: 0 } }
+      ],
+      edges: [
+        { id: 'date', source: 'east', target: 'west' },
+        { id: 'self', source: 'east', target: 'east' },
+        { id: 'same', source: 'east', target: 'same' }
+      ]
+    })
+    f.timer.flush()
+    expect(
+      f.geo
+        .getState()
+        .omissions.filter((o) => o.ownerType === 'edge')
+        .map((o) => o.reason)
+    ).toEqual(['dateline', 'relationship-shape', 'relationship-shape'])
+    expect(f.target.snapshots.at(-1)!.nodes).toHaveLength(3)
+    expect(f.target.snapshots.at(-1)!.edges).toHaveLength(0)
+    expect(f.engine.snapshot().edges).toHaveLength(3)
+    f.close()
+  })
+  it('retains offscreen endpoints for relationship segments crossing the viewport', () => {
+    const f = fixture()
+    f.engine.loadGraph({
+      nodes: [
+        { id: 'l', data: { longitude: -50, latitude: 0 } },
+        { id: 'r', data: { longitude: 50, latitude: 0 } }
+      ],
+      edges: [{ id: 'cross', source: 'l', target: 'r' }]
+    })
+    f.timer.flush()
+    const edge = f.target.snapshots.at(-1)!.edges[0]
+    expect(edge.sourcePoint.x).toBeLessThan(0)
+    expect(edge.targetPoint.x).toBeGreaterThan(800)
+    f.close()
+  })
+  it('shares DPR1/2 in the renderer factory and rejects clamped or misaligned map surfaces', () => {
+    const f = fixture()
+    f.map.ratio = 2
+    f.map.canvas.width = 1600
+    f.map.canvas.height = 1200
+    f.map.emit('resize')
+    f.map.emit('render')
+    f.timer.flush()
+    expect(f.geo.getState().revision?.pixelRatio).toBe(2)
+    f.map.canvas.width = 1200
+    f.map.emit('resize')
+    f.map.emit('render')
+    expect(f.geo.getState().reason).toBe('pixel-ratio-clamped')
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).toBeNull()
+    f.close()
+  })
+  it('accepts native-like Point instances while refusing coordinate accessors without evaluation', () => {
+    const f = fixture()
+    class Point {
+      constructor(
+        readonly x: number,
+        readonly y: number
+      ) {}
+    }
+    expect(f.geo.pickGeo(new Point(400, 300))?.hit).toMatchObject({
+      type: 'node',
+      nodeId: 'a'
+    })
+    expect(f.geo.unprojectGeo(new Point(400, 300))).toEqual({
+      longitude: 0,
+      latitude: 0
+    })
+    const getter = vi.fn(() => 400),
+      bad = { y: 300 }
+    Object.defineProperty(bad, 'x', { get: getter })
+    expect(() => f.geo.pickGeo(bad as ScreenPoint)).toThrow(GeoAdapterError)
+    expect(getter).not.toHaveBeenCalled()
+    f.close()
+  })
+})

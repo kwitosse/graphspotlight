@@ -76,6 +76,115 @@ interface Entry {
   loaded?: LoadedCanvasImage
 }
 
+interface AssetOwner {
+  getState(): CanvasImageState
+  retry(): void
+  release(consumer: Consumer): void
+  report(error: unknown): void
+}
+interface AssetListener {
+  callback: ((state: CanvasImageState) => void) | null
+}
+type AssetListeners = Map<(state: CanvasImageState) => void, AssetListener>
+interface AssetCell {
+  readonly url: string
+  owner: AssetOwner | null
+  terminal: CanvasImageState | null
+  readonly listeners: AssetListeners
+  consumer?: Consumer
+}
+
+// These factories live outside the cache/acquire lexical scope. Retained terminal
+// facades and unsubscribe functions must not keep a cache, entry or loader alive.
+function unsubscribeAssetListener(
+  listeners: AssetListeners,
+  listener: AssetListener
+): () => void {
+  return () => {
+    if (listener.callback) listeners.delete(listener.callback)
+    listener.callback = null
+  }
+}
+
+function emitAssetState(
+  cell: AssetCell,
+  state: CanvasImageState,
+  report: AssetOwner['report']
+) {
+  for (const listener of [...cell.listeners.values()]) {
+    if (
+      !listener.callback ||
+      cell.listeners.get(listener.callback) !== listener
+    )
+      continue
+    try {
+      listener.callback(state)
+    } catch (error) {
+      report(error)
+    }
+  }
+}
+
+function closeAsset(cell: AssetCell, status: 'cancelled' | 'disposed') {
+  const owner = cell.owner
+  if (!owner) return
+  const terminal: CanvasImageState = Object.freeze({
+    status,
+    url: cell.url,
+    exportReady: false
+  })
+  cell.terminal = terminal
+  cell.owner = null
+  try {
+    owner.release(cell.consumer!)
+    emitAssetState(cell, terminal, owner.report)
+  } finally {
+    for (const listener of cell.listeners.values()) listener.callback = null
+    cell.listeners.clear()
+  }
+}
+
+function imageAssetFacade(cell: AssetCell): CanvasImageAsset {
+  return {
+    url: cell.url,
+    getState: () => cell.terminal ?? cell.owner!.getState(),
+    subscribe(callback) {
+      if (!cell.owner) throw new Error('Canvas image asset has been released.')
+      const listener = cell.listeners.get(callback) ?? { callback }
+      cell.listeners.set(callback, listener)
+      return unsubscribeAssetListener(cell.listeners, listener)
+    },
+    retry() {
+      if (!cell.owner) throw new Error('Canvas image asset has been released.')
+      cell.owner.retry()
+    },
+    cancel: () => closeAsset(cell, 'cancelled'),
+    dispose: () => closeAsset(cell, 'disposed')
+  }
+}
+
+function imageAssetConsumer(cell: AssetCell): Consumer {
+  return {
+    notify(state) {
+      const owner = cell.owner
+      if (owner) emitAssetState(cell, state, owner.report)
+    },
+    close: () => closeAsset(cell, 'disposed')
+  }
+}
+
+function createImageAsset(url: string, owner: AssetOwner) {
+  const cell: AssetCell = {
+    url,
+    owner,
+    terminal: null,
+    listeners: new Map()
+  }
+  const consumer = imageAssetConsumer(cell)
+  cell.consumer = consumer
+  return { consumer, asset: imageAssetFacade(cell) }
+}
+
 /** A bounded, reference-owned browser image cache with no engine dependency. */
 export function createCanvasImageCache(
   options: CanvasImageCacheOptions = {}
@@ -262,60 +371,22 @@ export function createCanvasImageCache(
       }
       entry.touched = ++clock
       const owned = entry
-      let terminal: CanvasImageState | null = null
-      const listeners = new Set<(state: CanvasImageState) => void>()
-      function emit(state: CanvasImageState) {
-        for (const listener of [...listeners]) {
-          if (!listeners.has(listener)) continue
-          try {
-            listener(state)
-          } catch (error) {
-            report(error)
-          }
-        }
-      }
-      function close(status: 'cancelled' | 'disposed') {
-        if (terminal !== null) return
-        terminal = Object.freeze({ status, url, exportReady: false })
-        owned.consumers.delete(consumer)
-        owned.touched = ++clock
-        if (owned.consumers.size === 0 && owned.state.status === 'loading')
-          discard(owned)
-        emit(terminal)
-        listeners.clear()
-      }
-      const consumer: Consumer = {
-        notify(state) {
-          if (terminal === null) emit(state)
-        },
-        close() {
-          close('disposed')
-        }
-      }
-      owned.consumers.add(consumer)
-      return {
-        url,
-        getState: () => terminal ?? owned.state,
-        subscribe(listener) {
-          if (terminal !== null)
-            throw new Error('Canvas image asset has been released.')
-          listeners.add(listener)
-          return () => {
-            listeners.delete(listener)
-          }
+      const handle = createImageAsset(url, {
+        getState: () => owned.state,
+        report,
+        release(consumer) {
+          owned.consumers.delete(consumer)
+          owned.touched = ++clock
+          if (owned.consumers.size === 0 && owned.state.status === 'loading')
+            discard(owned)
         },
         retry() {
-          if (terminal !== null || disposed)
-            throw new Error('Canvas image asset has been released.')
+          if (disposed) throw new Error('Canvas image asset has been released.')
           if (owned.state.status === 'error') start(owned)
-        },
-        cancel() {
-          close('cancelled')
-        },
-        dispose() {
-          close('disposed')
         }
-      }
+      })
+      owned.consumers.add(handle.consumer)
+      return handle.asset
     },
     dispose() {
       if (disposed) return
