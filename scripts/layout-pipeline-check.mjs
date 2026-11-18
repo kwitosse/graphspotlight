@@ -54,7 +54,7 @@ await withPackedConsumer(
       run(process.execPath, ['build/pipeline.js'], consumer)
     )
     const probe =
-      "import {realpathSync} from 'node:fs'; import {fileURLToPath} from 'node:url'; const names=JSON.parse(process.argv[1]); for(const name of names){const p=realpathSync(fileURLToPath(import.meta.resolve(name)));if(!p.startsWith(process.cwd()+'/node_modules/')||p.includes('/packages/'))throw new Error(p);await import(name)} log(JSON.stringify(names))"
+      "import {log} from 'node:console'; import {realpathSync} from 'node:fs'; import {fileURLToPath} from 'node:url'; const names=JSON.parse(process.argv[1]); for(const name of names){const p=realpathSync(fileURLToPath(import.meta.resolve(name)));if(!p.startsWith(process.cwd()+'/node_modules/')||p.includes('/packages/'))throw new Error(p);await import(name)} log(JSON.stringify(names))"
     const imports = JSON.parse(
       run(
         process.execPath,
