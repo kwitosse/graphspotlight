@@ -7,6 +7,7 @@ import {
   operationSpans,
   nativeCadence,
   nativeMetricCells,
+  assertCurrentCanvasMiss,
   type EvidenceWindow,
   type TaggedSpan
 } from '../spikes/geo-maplibre/src/native-fixtures'
@@ -191,4 +192,30 @@ describe('phase windows exclude validation and delayed observations', () => {
       )
     ).toBe(true)
   })
+})
+
+it('requires a current canvas miss and rejects graph hits, null and stale revisions', () => {
+  const revision = { sequence: 4, sourceVersion: 2 }
+  expect(() =>
+    assertCurrentCanvasMiss({ hit: { type: 'canvas' }, revision }, revision)
+  ).not.toThrow()
+  for (const type of ['node', 'edge', 'label'])
+    expect(() =>
+      assertCurrentCanvasMiss({ hit: { type }, revision }, revision)
+    ).toThrow('current canvas background miss')
+  expect(() => assertCurrentCanvasMiss(null, revision)).toThrow(
+    'current canvas background miss'
+  )
+  expect(() =>
+    assertCurrentCanvasMiss(
+      { hit: { type: 'canvas' }, revision: { ...revision, sequence: 3 } },
+      revision
+    )
+  ).toThrow('current canvas background miss')
+  expect(() =>
+    assertCurrentCanvasMiss(
+      { hit: { type: 'canvas' }, revision: { ...revision, sourceVersion: 1 } },
+      revision
+    )
+  ).toThrow('current canvas background miss')
 })
