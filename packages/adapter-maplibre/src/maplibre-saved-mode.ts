@@ -217,19 +217,19 @@ export function attachGeoSavedMode<N, E>(
   }
   const baseGuard = (c: Command) => {
     const { owner: e, parent: p } = requireOwner()
-    if (
-      command !== c ||
-      intent !== c.id ||
-      e.store.getVersion() !== c.source ||
-      viewKey() !== c.view ||
-      e.getPositionRevision() !== c.position ||
-      visualKey() !== c.visual ||
-      nativeKey(p.stamp()) !== nativeKey(c.native) ||
-      weakId(e.getViewport()) !== c.camera ||
-      weakId(e.getLayoutGeometry()) !== c.geometry ||
-      weakId(e.getLayoutArtifacts()) !== c.artifacts
-    )
-      throw new GeoAdapterError('stale', 'saved-mode-command-superseded')
+    let changed: string | null = null
+    if (command !== c || intent !== c.id) changed = 'command'
+    else if (e.store.getVersion() !== c.source) changed = 'source'
+    else if (viewKey() !== c.view) changed = 'view'
+    else if (e.getPositionRevision() !== c.position) changed = 'position'
+    else if (visualKey() !== c.visual) changed = 'visual'
+    else if (nativeKey(p.stamp()) !== nativeKey(c.native)) changed = 'native'
+    else if (weakId(e.getViewport()) !== c.camera) changed = 'camera'
+    else if (weakId(e.getLayoutGeometry()) !== c.geometry) changed = 'geometry'
+    else if (weakId(e.getLayoutArtifacts()) !== c.artifacts)
+      changed = 'artifacts'
+    if (changed)
+      throw new GeoAdapterError('stale', `saved-mode-${changed}-superseded`)
   }
   const begin = (): Command => {
     const { owner: e, parent: p } = requireOwner()
