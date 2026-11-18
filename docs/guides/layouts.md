@@ -8,6 +8,8 @@ at engine creation, applies the result atomically, and can fit the viewport.
 or open the focused [force layout](../../vanilla/force-layout/index.html) and
 [grid layout](../../vanilla/grid-layout/index.html) examples.
 
+[Compare full and local placement in the Layout Lab](layout-lab.md).
+
 ## Choose a built-in layout
 
 | Layout       | Use it for                                                     | Current boundary                                                     |
