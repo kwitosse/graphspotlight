@@ -51,10 +51,13 @@ test.describe('vanilla browser examples', () => {
 
       await expect(page).toHaveTitle(/Graphora/)
       await expect(page.getByRole('heading').first()).toBeVisible()
-      await expectNonBlankGraphCanvas(
-        page,
+      const canvases = page.locator(
         'canvas[data-graphora-renderer="canvas-2d"]'
       )
+      await expect(canvases.first()).toBeVisible()
+      for (const canvas of await canvases.all()) {
+        await expectNonBlankGraphCanvas(page, canvas)
+      }
       expect(runtimeErrors).toEqual([])
     })
   }
@@ -390,9 +393,10 @@ function watchRuntimeErrors(page: Page): string[] {
 
 async function expectNonBlankGraphCanvas(
   page: Page,
-  selector = '#graph canvas[data-graphora-renderer="canvas-2d"]'
+  canvas: Locator = page.locator(
+    '#graph canvas[data-graphora-renderer="canvas-2d"]'
+  )
 ): Promise<Locator> {
-  const canvas = page.locator(selector)
   await expect(canvas).toBeVisible()
 
   await expect
