@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./maplibre": {
+      "types": "./dist/maplibre.d.ts",
+      "import": "./dist/maplibre.js"
     }
   },
   "files": [
@@ -16,10 +20,13 @@
   ],
   "scripts": {
     "build": "tsc -b",
-    "clean": "tsc -b --clean && rimraf dist"
+    "clean": "tsc -b --clean && rimraf dist",
+    "check:consumer": "node scripts/check-consumer.mjs"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*"
+    "@graphora/core": "workspace:*",
+    "@graphora/engine": "workspace:*",
+    "@graphora/renderer": "workspace:*"
   },
   "license": "MIT",
   "author": "Graphora contributors",
@@ -38,5 +45,19 @@
     "graph",
     "visualization",
     "adapter-maplibre"
-  ]
+  ],
+  "typedocOptions": {
+    "entryPoints": [
+      "src/index.ts",
+      "src/maplibre.ts"
+    ]
+  },
+  "peerDependencies": {
+    "maplibre-gl": "6.19.0"
+  },
+  "peerDependenciesMeta": {
+    "maplibre-gl": {
+      "optional": true
+    }
+  }
 }

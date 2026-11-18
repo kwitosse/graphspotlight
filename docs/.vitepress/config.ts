@@ -79,6 +79,7 @@ export default defineConfig({
           { text: 'Import CSV and TSV', link: '/guides/csv-import.html' },
           { text: 'Exchange GraphML', link: '/guides/graphml-exchange.html' },
           { text: 'Exchange GEXF', link: '/guides/gexf-exchange.html' },
+          { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
           { text: 'Choose a layout', link: '/guides/layouts.html' },
           { text: 'Style nodes and edges', link: '/guides/styling.html' },
           { text: 'Add interactions', link: '/guides/interactions.html' },
