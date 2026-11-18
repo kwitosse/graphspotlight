@@ -63,6 +63,27 @@ test('performance example runs force layout in a real browser Worker', async ({
   expect(errors).toEqual([])
 })
 
+test('readable appearance reduces label collisions on the same fixture', async ({
+  page
+}) => {
+  const path = '/performance/medium-graph/?nodes=180&seed=20260910'
+  const evidence = async (url: string) => {
+    await page.goto(url)
+    await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
+    return (await page.evaluate(() => window.__GRAPHORA_PERFORMANCE__))!
+  }
+  const baseline = await evidence(path)
+  const readable = await evidence(`${path}&appearance=readable`)
+  expect(readable.fixture).toEqual(baseline.fixture)
+  expect(readable.labelWorkload.sourceLabels).toBe(
+    baseline.labelWorkload.sourceLabels
+  )
+  expect(readable.labelWorkload.drawnLabels).toBeGreaterThan(0)
+  expect(readable.labelWorkload.drawnLabels).toBeLessThanOrEqual(
+    baseline.labelWorkload.drawnLabels
+  )
+})
+
 function watchErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

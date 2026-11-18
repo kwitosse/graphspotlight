@@ -55,7 +55,7 @@ const interactionStyles = {
 const fitOptions = { padding: 65 }
 const rendererFactory = () =>
   new CanvasGraphRenderer<ComponentData, ConnectionData>({
-    labels: { mode: 'automatic', minZoom: 0.65, edgeMinZoom: 1.35 }
+    labels: { mode: 'automatic', minZoom: 0.65, showEdgeLabels: false }
   })
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
 const initialPath = { source: 'storefront', target: 'postgres' }
@@ -364,8 +364,18 @@ function App(): React.ReactElement {
               </li>
             ))}
           </ul>
+          {selectedNode && (
+            <a className="compact-inspector-link" href="#selection-details">
+              View {selectedNode.label} details
+            </a>
+          )}
         </aside>
-        <section className="canvas-panel" aria-label="Graph exploration">
+        <section
+          className="canvas-panel"
+          id="graph-exploration"
+          aria-label="Graph exploration"
+          tabIndex={-1}
+        >
           <div className="toolbar">
             <label>
               Layout{' '}
@@ -509,7 +519,7 @@ function App(): React.ReactElement {
               {graph.nodes.length} components · {graph.edges.length} connections
             </span>
             <span>
-              Drag background to pan · Scroll to zoom · Click to inspect
+              Drag to pan · Scroll to zoom · Inspect connections for protocols
             </span>
           </footer>
           <div className="highlight-result" aria-live="polite">
@@ -530,6 +540,14 @@ function App(): React.ReactElement {
               </button>
             )}
           </div>
+          {(selectedNode || selectedEdge) && (
+            <a
+              className="compact-inspector-link canvas-inspector-link"
+              href="#selection-details"
+            >
+              View selection details
+            </a>
+          )}
           <ExplorerInvestigations
             source={investigationSource}
             visible={investigationVisible}
@@ -546,7 +564,15 @@ function App(): React.ReactElement {
             </p>
           )}
         </section>
-        <aside className="panel details" aria-label="Selection details">
+        <aside
+          className="panel details"
+          id="selection-details"
+          aria-label="Selection details"
+          tabIndex={-1}
+        >
+          <a className="compact-inspector-link" href="#graph-exploration">
+            Back to graph
+          </a>
           <p className="eyebrow">Inspect</p>
           {!selectedNode && !selectedEdge && (
             <>

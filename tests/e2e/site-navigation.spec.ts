@@ -16,6 +16,36 @@ test.describe('complete site navigation', () => {
     await expect(page.locator('body')).toContainText('@graphora/engine')
   })
 
+  test('keeps the hero heading intact beside the rendered graph', async ({
+    page
+  }) => {
+    for (const width of [320, 390, 768, 981, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 1000 })
+      await page.goto('/gallery/')
+      await expect(
+        page.locator('#hero-graph[data-ready="true"] canvas')
+      ).toBeVisible()
+      const word = await page
+        .locator('#hero-title span')
+        .evaluate(async (word) => {
+          await document.fonts.ready
+          const bounds = word.getBoundingClientRect()
+          const heading = word.parentElement!.getBoundingClientRect()
+          return {
+            lines: word.getClientRects().length,
+            overflow: Math.max(
+              heading.left - bounds.left,
+              bounds.right - heading.right
+            )
+          }
+        })
+      expect(word.lines, `dependency. at ${width}px`).toBe(1)
+      expect(word.overflow, `hero overflow at ${width}px`).toBeLessThanOrEqual(
+        0
+      )
+    }
+  })
+
   for (const example of manifest.examples) {
     test(`gallery opens ${example.id}`, async ({ page }) => {
       const errors: string[] = []
