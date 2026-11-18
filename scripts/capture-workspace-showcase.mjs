@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
+import process from 'node:process'
+import console from 'node:console'
 import { chromium, expect } from '@playwright/test'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -22,7 +24,7 @@ if (git('status', '--porcelain')) {
   )
 }
 const servedRevision = (
-  await (await fetch(new URL('/revision.txt', baseURL))).text()
+  await (await globalThis.fetch(new URL('/revision.txt', baseURL))).text()
 ).trim()
 if (servedRevision !== codeRevision)
   throw new Error('Served site revision differs from source HEAD')

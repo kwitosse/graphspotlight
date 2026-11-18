@@ -2,7 +2,9 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
+import process from 'node:process'
+import console from 'node:console'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const revision = '6ffcd3bc64a404146ceac11e3bd5813ac03b89c6'
