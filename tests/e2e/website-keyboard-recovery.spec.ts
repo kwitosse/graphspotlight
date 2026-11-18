@@ -107,12 +107,12 @@ for (const width of [1440, 390]) {
         page.getByRole('heading', { name: 'Orders', exact: true })
       ).toBeVisible()
       await activate(page, 'Clear selection')
-      await expect(
+      await visibleFocus(
         page.getByRole('complementary', {
           name: 'Selection details',
           exact: true
         })
-      ).toBeFocused()
+      )
       await expect(
         page.getByRole('heading', { name: 'Follow a dependency', exact: true })
       ).toBeVisible()

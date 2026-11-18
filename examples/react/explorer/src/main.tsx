@@ -91,11 +91,18 @@ function App(): React.ReactElement {
   const [selected, reportSelection] = React.useState<Selected>(null)
   const searchField = React.useRef<HTMLInputElement>(null)
   const detailsRegion = React.useRef<HTMLElement>(null)
+  const pendingDetailsFocus = React.useRef(false)
   const traceControl = React.useRef<HTMLElement>(null)
   const tableSlot = React.useRef<HTMLDivElement>(null)
   const table = React.useRef<ReturnType<
     typeof attachInvestigationTable
   > | null>(null)
+  React.useLayoutEffect(() => {
+    if (pendingDetailsFocus.current && selected === null) {
+      pendingDetailsFocus.current = false
+      detailsRegion.current?.focus()
+    }
+  }, [selected])
   const investigationSource = useGraphSelector(engine, snapshotSelector)
   const setSelected = (item: Selected) => {
     api.current?.setSelection({
@@ -807,8 +814,8 @@ function App(): React.ReactElement {
             <button
               className="clear"
               onClick={() => {
+                pendingDetailsFocus.current = true
                 setSelected(null)
-                detailsRegion.current?.focus()
               }}
             >
               Clear selection
