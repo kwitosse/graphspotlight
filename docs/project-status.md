@@ -58,6 +58,8 @@ projection, explicit geographic picking/camera methods and scoped lifecycle.
 It preserves source/topology coordinates and rejects unsupported map capabilities
 and composite exports. Input composition, saved mode state, dateline/provider
 semantics, full product demos and quality remain separately tracked.
+The [combined evidence](./geo-layout-evidence.html) records the actual package,
+custom-layout and geographic checks with their limits and original failures.
 
 ## Evidence boundaries
 
