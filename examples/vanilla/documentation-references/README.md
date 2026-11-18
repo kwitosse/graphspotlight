@@ -62,13 +62,22 @@ pnpm exec vite build examples/vanilla/documentation-references \
 ```
 
 Global manifest/build/navigation registration belongs to coordinator integration.
-This source slice does not claim SDK build, installed-consumer, Vite, browser,
-device, complete-site or accessibility acceptance. Existing Geo/workspace
-recordings and browser reports remain evidence for their named revisions only.
+The focused consumer now has its own SDK TypeScript build, strict source
+typecheck, targeted Vite build, lint and two Chromium visitor cases. The private
+repository archive is `graph-library/review-artifacts/documentation-references-2026-11-18/`,
+outside the automatically published site tree. It preserves original failures,
+raw logs, screenshots, trace and exact source/build/snapshot hashes. This does
+not claim installed-consumer, physical-device, complete-site or assistive
+technology acceptance. Existing Geo/workspace recordings and browser reports
+remain evidence for their named revisions only.
 No new recording, publication, account or external data is involved.
 
 Source-slice checks executed on 2026-11-18: **5/5 Node tests passed**, including
 the two actual Saved views backlinks, extraction exclusions, exact immutable
 snapshot bytes and all source/MIT hashes. The generator's separate `--check`
 passed. The new handwritten files were formatted with the workspace's existing
-Prettier. These checks do not establish that the browser consumer has run.
+Prettier. Final browser test freeze `d625eefe` passes 2/2 cases in one coherent
+run with one worker and zero retries: actual question, original directed link,
+immutable source line, table selection/filter, details and reset on the same
+Canvas, plus the 390px workflow. The runtime files remain byte-identical to
+`8e33ce62`; the test-freeze changes are harness and generator lint cleanup only.
