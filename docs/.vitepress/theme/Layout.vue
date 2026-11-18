@@ -1,7 +1,74 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
+import { nextTick, onMounted, onUnmounted } from 'vue'
 
 const { Layout } = DefaultTheme
+
+// VitePress 1.6 can activate its search focus trap after focusing the input,
+// losing the opening element as its return target. Keep one origin per session.
+let searchOrigin: HTMLElement | undefined
+let returnFocusTimer: ReturnType<typeof setTimeout> | undefined
+let searchRemovalObserver: MutationObserver | undefined
+function rememberSearchTrigger(event: MouseEvent) {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('#local-search button')
+  if (button) {
+    clearTimeout(returnFocusTimer)
+    searchOrigin = button
+  }
+}
+function handleSearchKey(event: KeyboardEvent) {
+  const open = document.querySelector('.VPLocalSearchBox')
+  if (!open) {
+    const active = document.activeElement
+    const editing =
+      active instanceof HTMLElement &&
+      (active.isContentEditable ||
+        /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName))
+    if (
+      (event.key === 'k' && (event.ctrlKey || event.metaKey)) ||
+      (event.key === '/' && !editing)
+    ) {
+      clearTimeout(returnFocusTimer)
+      searchOrigin = active instanceof HTMLElement ? active : undefined
+    }
+    return
+  }
+  if (event.key !== 'Escape') return
+  const origin = searchOrigin
+  searchOrigin = undefined
+  if (!origin) return
+  void nextTick(() => {
+    // The trap schedules its own focus restoration; enqueue ours after release.
+    returnFocusTimer = setTimeout(() => {
+      if (origin.isConnected && !document.querySelector('.VPLocalSearchBox'))
+        origin.focus()
+    }, 0)
+  })
+}
+onMounted(() => {
+  document.addEventListener('click', rememberSearchTrigger, true)
+  document.addEventListener('keydown', handleSearchKey, true)
+  // VitePress teleports this modal directly under body. Observe only removal of
+  // that root, covering result navigation, backdrop and the close button too.
+  searchRemovalObserver = new MutationObserver((records) => {
+    if (
+      records.some((record) =>
+        [...record.removedNodes].some(
+          (node) => node instanceof Element && node.matches('.VPLocalSearchBox')
+        )
+      )
+    )
+      searchOrigin = undefined
+  })
+  searchRemovalObserver.observe(document.body, { childList: true })
+})
+onUnmounted(() => {
+  document.removeEventListener('click', rememberSearchTrigger, true)
+  document.removeEventListener('keydown', handleSearchKey, true)
+  searchRemovalObserver?.disconnect()
+  clearTimeout(returnFocusTimer)
+})
 </script>
 
 <template>
