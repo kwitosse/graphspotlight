@@ -527,8 +527,15 @@ export class LocalInsertionLayout<
             ) {
               overlaps++
               record(first, second)
-              if (round < limits.repairRounds)
+              if (round < limits.repairRounds) {
                 changed = separateMeasuredPair(first, second, fixed) || changed
+                for (const node of [first, second])
+                  if (fixed.has(node.key)) {
+                    const point = old.get(node.key)!
+                    node.position.x = point.x
+                    node.position.y = point.y
+                  }
+              }
             }
           }
           if (!overlaps) {

@@ -147,6 +147,39 @@ const rectangle = (minX: number, minY: number, maxX: number, maxY: number) => ({
 })
 
 describe('bounded measured local insertion kernel', () => {
+  it('preserves fixed signed zero while preparing a mixed new component', async () => {
+    vi.spyOn(IncrementalLayout.prototype, 'run').mockImplementation(
+      async (snapshot, context) => ({
+        positions: snapshot.nodes
+          .filter((node) => node.position === null)
+          .map((node) => ({
+            id: node.id,
+            key: node.key,
+            position: { x: 0, y: 0 }
+          })),
+        bounds: null,
+        provenance: context!.geometry!.provenance
+      })
+    )
+    const fixture = setup(
+      {
+        nodes: [
+          { id: 'offered', position: { x: -0, y: -0 } },
+          { id: 'moving' }
+        ],
+        edges: [{ id: 'mixed', source: 'offered', target: 'moving' }]
+      },
+      { addedNodeKeys: ['offered', 'moving'] }
+    )
+    const result = await run(fixture.layout, fixture.source, fixture.geometry)
+    expect(result.positions.map((node) => node.key)).toEqual(['moving'])
+    expect(fixture.layout.getReport()).toMatchObject({
+      status: 'inserted',
+      authoritativeCount: 1,
+      affectedVerification: 'complete'
+    })
+    verify(fixture.source, result, fixture.geometry, ['offered', 'moving'])
+  })
   it.each([100000, 2])(
     'uses retained HTML boxes within the shared pair budget %i',
     async (pairChecks) => {
