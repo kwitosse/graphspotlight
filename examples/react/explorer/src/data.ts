@@ -2,21 +2,27 @@ import type { RawGraph } from '@graphora/core'
 import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
 
 export const kinds = ['Client', 'Service', 'Data store', 'Messaging'] as const
-export type Kind = (typeof kinds)[number]
+export type Kind = (typeof kinds)[number] | 'Package'
 export interface ComponentData {
   kind: Kind
   description: string
   owner: string
+  version?: string
+  license?: string
+  manifestPath?: string
 }
 export interface ConnectionData {
   purpose: string
   protocol: string
+  range?: string
+  manifestPath?: string
 }
 export const colors: Record<Kind, string> = {
   Client: '#0c0c09',
   Service: '#312c85',
   'Data store': '#167044',
-  Messaging: '#ad5700'
+  Messaging: '#ad5700',
+  Package: '#312c85'
 }
 const components: [string, string, Kind, string, string][] = [
   [

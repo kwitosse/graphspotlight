@@ -166,6 +166,24 @@ for (const example of manifest.examples) {
   await checkResource(`source/${example.sourcePath}`)
 }
 
+await checkHtml(new URL('react/explorer/index.html?dataset=workspace', base))
+for (const sourcePath of [
+  'examples/react/explorer/src/data.ts',
+  'examples/react/explorer/src/workspace-data.ts',
+  'examples/react/explorer/src/workspace-dependencies.json',
+  'scripts/workspace-dependency-dataset.mjs',
+  'scripts/capture-workspace-showcase.mjs'
+]) {
+  await checkResource(`source/${sourcePath}`)
+  if (!remote) {
+    assert.equal(
+      await read(`source/${sourcePath}`),
+      await readFile(path.join(root, sourcePath), 'utf8'),
+      `Real showcase source drift: ${sourcePath}`
+    )
+  }
+}
+
 for (const name of await sourceMarkdownFiles(path.join(root, 'docs'))) {
   const source = await readFile(path.join(root, 'docs', name), 'utf8')
   assert.equal(

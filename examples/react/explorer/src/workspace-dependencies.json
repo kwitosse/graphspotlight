@@ -1,0 +1,324 @@
+{
+  "provenance": {
+    "repository": "https://github.com/kwitosse/graph-tool-research",
+    "revision": "6ffcd3bc64a404146ceac11e3bd5813ac03b89c6",
+    "license": "MIT",
+    "licensePath": "graph-library/LICENSE",
+    "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
+    "licenseNotice": "MIT License\n\nCopyright (c) 2026 Graphora contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
+    "scope": "Internal workspace dependencies, peerDependencies and optionalDependencies only; excludes external and development dependencies. Declared ranges, not installed resolutions.",
+    "access": "Private source repository; unpublished SDK preview. Not customer or production usage evidence."
+  },
+  "packages": [
+    {
+      "name": "@graphora/adapter-csv",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: CSV and TSV graph data import",
+      "manifestPath": "graph-library/packages/adapter-csv/package.json",
+      "manifestSha256": "3c0f9b81786edd1301d0c4c10d40fa55a6832884e88e4cb91ef91a3601d5fdc0"
+    },
+    {
+      "name": "@graphora/adapter-gexf",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: GEXF graph data import and export",
+      "manifestPath": "graph-library/packages/adapter-gexf/package.json",
+      "manifestSha256": "8c3384ff8c76ee7d0b16e98a474cb155a52ad88f23606841d7136b8ff2640a0e"
+    },
+    {
+      "name": "@graphora/adapter-graphml",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: GraphML graph data import and export",
+      "manifestPath": "graph-library/packages/adapter-graphml/package.json",
+      "manifestSha256": "974c40bc98bcf3b05e547010e258d6dee747800da5d7f1ad2058547d44d2d8d6"
+    },
+    {
+      "name": "@graphora/adapter-graphology",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Structural Graphology graph adapter",
+      "manifestPath": "graph-library/packages/adapter-graphology/package.json",
+      "manifestSha256": "37349b8e2f097d3b162aa4df63f72641bba23adb55e73743bc293c03a249a9f3"
+    },
+    {
+      "name": "@graphora/adapter-maplibre",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Geographic graph anchors and scoped MapLibre presentation",
+      "manifestPath": "graph-library/packages/adapter-maplibre/package.json",
+      "manifestSha256": "5075420fbb3bebe0092718e92e90e8443f4ac35988dfc7d2ce4ca98e2ebe9ce5"
+    },
+    {
+      "name": "@graphora/analytics",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Pure graph analysis over public graph snapshots",
+      "manifestPath": "graph-library/packages/analytics/package.json",
+      "manifestSha256": "e65af4e9ab0c92bf575da7034e31d68fba1e3cdf31c80e0c15432c4764ff7110"
+    },
+    {
+      "name": "@graphora/core",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Graph model, snapshots, mutations and serialization",
+      "manifestPath": "graph-library/packages/core/package.json",
+      "manifestSha256": "e905866d7aca9d08f489116735de3b1321e44ff86a9782337811e83ffa70bd23"
+    },
+    {
+      "name": "@graphora/engine",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Framework-independent graph orchestration and lifecycle",
+      "manifestPath": "graph-library/packages/engine/package.json",
+      "manifestSha256": "4b762535d051c5e39ae1a06acad492df0b6bee06c392477ab55f635cca532442"
+    },
+    {
+      "name": "@graphora/export-browser",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Explicit bounded Chromium PNG, SVG and PDF graph export jobs",
+      "manifestPath": "graph-library/packages/export-browser/package.json",
+      "manifestSha256": "dc1a3e1a7e2f7ca764aac74507870f95c43db26c7a9f6d349ac9f7759451bbf1"
+    },
+    {
+      "name": "@graphora/interactions",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Graph pointer, keyboard and exploration interactions",
+      "manifestPath": "graph-library/packages/interactions/package.json",
+      "manifestSha256": "9f903842351928834f36dc6183ead00212982e4c16751f7b7495f925a631509b"
+    },
+    {
+      "name": "@graphora/layer-minimap",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Interactive graph overview minimap layer",
+      "manifestPath": "graph-library/packages/layer-minimap/package.json",
+      "manifestSha256": "bc3b04339972e11eefd98eb7e97b278dfcc30e705c28b08622ae58958bff2a81"
+    },
+    {
+      "name": "@graphora/layouts",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: CPU graph layouts and browser worker adapters",
+      "manifestPath": "graph-library/packages/layouts/package.json",
+      "manifestSha256": "4ebd26a7fdc0ee0db1898a201d8d6a8e035ae9e92758eb32d472e5c54ad9b07a"
+    },
+    {
+      "name": "@graphora/react",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Thin React bindings for the Graphora engine",
+      "manifestPath": "graph-library/packages/react/package.json",
+      "manifestSha256": "111cf6d13d5ee4d5c5e89d02505302a7d4e1d1dcf9208c76ae17e0c06b7cf2a9"
+    },
+    {
+      "name": "@graphora/renderer",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "Graphora: Canvas graph rendering, picking and SVG/image export",
+      "manifestPath": "graph-library/packages/renderer/package.json",
+      "manifestSha256": "dfbf51508ffb801d2904b93c4c3700d4699646d08ff00e856615e8524d073bc3"
+    }
+  ],
+  "dependencies": [
+    {
+      "source": "@graphora/adapter-csv",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-csv/package.json"
+    },
+    {
+      "source": "@graphora/adapter-gexf",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-gexf/package.json"
+    },
+    {
+      "source": "@graphora/adapter-graphml",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-graphml/package.json"
+    },
+    {
+      "source": "@graphora/adapter-graphology",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-graphology/package.json"
+    },
+    {
+      "source": "@graphora/adapter-maplibre",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+    },
+    {
+      "source": "@graphora/adapter-maplibre",
+      "target": "@graphora/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+    },
+    {
+      "source": "@graphora/adapter-maplibre",
+      "target": "@graphora/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+    },
+    {
+      "source": "@graphora/adapter-maplibre",
+      "target": "@graphora/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+    },
+    {
+      "source": "@graphora/analytics",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/analytics/package.json"
+    },
+    {
+      "source": "@graphora/engine",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/engine/package.json"
+    },
+    {
+      "source": "@graphora/engine",
+      "target": "@graphora/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/engine/package.json"
+    },
+    {
+      "source": "@graphora/engine",
+      "target": "@graphora/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/engine/package.json"
+    },
+    {
+      "source": "@graphora/export-browser",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/export-browser/package.json"
+    },
+    {
+      "source": "@graphora/export-browser",
+      "target": "@graphora/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/export-browser/package.json"
+    },
+    {
+      "source": "@graphora/export-browser",
+      "target": "@graphora/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/export-browser/package.json"
+    },
+    {
+      "source": "@graphora/export-browser",
+      "target": "@graphora/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/export-browser/package.json"
+    },
+    {
+      "source": "@graphora/interactions",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/interactions/package.json"
+    },
+    {
+      "source": "@graphora/interactions",
+      "target": "@graphora/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/interactions/package.json"
+    },
+    {
+      "source": "@graphora/layer-minimap",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/layer-minimap/package.json"
+    },
+    {
+      "source": "@graphora/layer-minimap",
+      "target": "@graphora/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/layer-minimap/package.json"
+    },
+    {
+      "source": "@graphora/layer-minimap",
+      "target": "@graphora/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/layer-minimap/package.json"
+    },
+    {
+      "source": "@graphora/layouts",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/layouts/package.json"
+    },
+    {
+      "source": "@graphora/react",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/react/package.json"
+    },
+    {
+      "source": "@graphora/react",
+      "target": "@graphora/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/react/package.json"
+    },
+    {
+      "source": "@graphora/react",
+      "target": "@graphora/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/react/package.json"
+    },
+    {
+      "source": "@graphora/react",
+      "target": "@graphora/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/react/package.json"
+    },
+    {
+      "source": "@graphora/react",
+      "target": "@graphora/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/react/package.json"
+    },
+    {
+      "source": "@graphora/renderer",
+      "target": "@graphora/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "graph-library/packages/renderer/package.json"
+    }
+  ]
+}

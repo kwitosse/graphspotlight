@@ -22,8 +22,8 @@ import {
 import { Graph, useGraphSelector, type GraphRef } from '@graphora/react'
 import { CanvasGraphRenderer, panBy, zoomAt } from '@graphora/renderer'
 import {
-  sourceGraph,
-  kinds,
+  sourceGraph as commerceGraph,
+  kinds as commerceKinds,
   colors,
   type Kind,
   type ComponentData,
@@ -36,6 +36,17 @@ import {
   emptyExplorerHighlight
 } from './highlighting'
 
+import {
+  workspaceGraph,
+  workspaceDataset,
+  manifestUrl
+} from './workspace-data.js'
+
+const realWorkspace =
+  new URLSearchParams(window.location.search).get('dataset') === 'workspace'
+const sourceGraph = realWorkspace ? workspaceGraph : commerceGraph
+const kinds: readonly Kind[] = realWorkspace ? ['Package'] : commerceKinds
+const entryNode = realWorkspace ? '@graphora/react' : 'orders'
 const theme = {
   backgroundColor: '#f4f4f1',
   node: { radius: 17, stroke: '#ffffff', strokeWidth: 2 },
@@ -58,7 +69,9 @@ const rendererFactory = () =>
     labels: { mode: 'automatic', minZoom: 0.65, showEdgeLabels: false }
   })
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
-const initialPath = { source: 'storefront', target: 'postgres' }
+const initialPath = realWorkspace
+  ? { source: '@graphora/react', target: '@graphora/core' }
+  : { source: 'storefront', target: 'postgres' }
 const initialSource = createGraphStore(sourceGraph).snapshot()
 const snapshotSelector = (
   snapshot: GraphSnapshot<ComponentData, ConnectionData> | null
@@ -305,12 +318,71 @@ function App(): React.ReactElement {
           <p className="eyebrow">Explore a system</p>
           <h1>Dependency explorer</h1>
           <p className="muted">
-            A fictional commerce system. Follow a request from storefront to
-            storage.
+            {realWorkspace
+              ? 'Real Graphora workspace manifests. Arrows point from a declaring package to its dependency.'
+              : 'A fictional commerce system. Follow a request from storefront to storage.'}
           </p>
         </div>
-        <a href="../../gallery/#quickstart">Quickstart</a>
+        <nav aria-label="Showcase datasets">
+          <a
+            href="?dataset=workspace"
+            aria-current={realWorkspace ? 'page' : undefined}
+          >
+            Real workspace showcase
+          </a>
+          {' · '}
+          <a
+            href="?dataset=commerce"
+            aria-current={!realWorkspace ? 'page' : undefined}
+          >
+            Fictional commerce
+          </a>
+        </nav>
       </header>
+      {realWorkspace && (
+        <section
+          className="panel dataset-provenance"
+          aria-label="Dataset provenance"
+        >
+          <p>
+            <strong>
+              14 actual packages · {workspaceDataset.dependencies.length}{' '}
+              declared dependencies · MIT
+            </strong>
+          </p>
+          <p>
+            Source revision <code>{workspaceDataset.provenance.revision}</code>.{' '}
+            {workspaceDataset.provenance.access}
+          </p>
+          <p>{workspaceDataset.provenance.scope}</p>
+          <p>
+            Try: search @graphora/react → inspect its engine dependency →
+            inspect engine details → choose Hierarchical → Reset view.
+          </p>
+          <p>
+            Feature sources:{' '}
+            <a href="../../docs/api/reference/modules/_graphora_react.html">
+              React Graph API
+            </a>
+            {' · '}
+            <a href="../../docs/api/reference/functions/_graphora_analytics.investigateGraph.html">
+              Public analysis APIs
+            </a>
+            {' · '}
+            <a href="../../docs/api/reference/functions/_graphora_layouts.createHierarchicalLayout.html">
+              Layout APIs
+            </a>
+            {' · '}
+            <a href="../../source/examples/react/explorer/src/main.tsx">
+              Selection and explorer source
+            </a>
+            {' · '}
+            <a href="../../docs/guides/dependency-explorer.html#real-workspace-provenance">
+              App-owned manifest mapping
+            </a>
+          </p>
+        </section>
+      )}
       <div className="workspace">
         <aside className="panel browse" aria-label="Find components">
           <h2>Components</h2>
@@ -318,7 +390,9 @@ function App(): React.ReactElement {
           <input
             id="search"
             type="search"
-            placeholder="Try Orders or payment…"
+            placeholder={
+              realWorkspace ? 'Try @graphora/react…' : 'Try Orders or payment…'
+            }
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -490,7 +564,7 @@ function App(): React.ReactElement {
               }
               fitToViewOnLayout={fitOptions}
               className="graph-surface"
-              ariaLabel="Commerce dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view."
+              ariaLabel={`${realWorkspace ? 'Workspace package' : 'Commerce'} dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view.`}
               onReady={(ref) => setEngine(ref.getEngine())}
               onNodeClick={({ nodeId }) =>
                 table.current?.focus({ type: 'node', nodeId })
@@ -519,7 +593,9 @@ function App(): React.ReactElement {
               {graph.nodes.length} components · {graph.edges.length} connections
             </span>
             <span>
-              Drag to pan · Scroll to zoom · Inspect connections for protocols
+              {realWorkspace
+                ? 'Declared package → dependency · Inspect manifest sections'
+                : 'Drag to pan · Scroll to zoom · Inspect connections for protocols'}
             </span>
           </footer>
           <div className="highlight-result" aria-live="polite">
@@ -583,14 +659,15 @@ function App(): React.ReactElement {
               </p>
               <button
                 className="primary"
-                disabled={!graph.nodes.some((node) => node.id === 'orders')}
-                onClick={() => inspectNode('orders', true)}
+                disabled={!graph.nodes.some((node) => node.id === entryNode)}
+                onClick={() => inspectNode(entryNode, true)}
               >
-                Explore Orders
+                {realWorkspace ? 'Explore @graphora/react' : 'Explore Orders'}
               </button>
               <p className="muted">
-                Arrows point from a caller or producer to its dependency or
-                consumer. All data is illustrative.
+                {realWorkspace
+                  ? 'Arrows show declared dependencies, not runtime usage or health. Colors and layout are app-owned presentation.'
+                  : 'Arrows point from a caller or producer to its dependency or consumer. All data is illustrative.'}
               </p>
             </>
           )}
@@ -600,6 +677,20 @@ function App(): React.ReactElement {
               <p className="badge">{selectedNode.data!.kind}</p>
               <p>{selectedNode.data!.description}</p>
               <dl>
+                {selectedNode.data!.version && (
+                  <>
+                    <dt>Version</dt>
+                    <dd>{selectedNode.data!.version}</dd>
+                    <dt>License</dt>
+                    <dd>{selectedNode.data!.license}</dd>
+                    <dt>Source manifest</dt>
+                    <dd>
+                      <a href={manifestUrl(selectedNode.data!.manifestPath!)}>
+                        {selectedNode.data!.manifestPath}
+                      </a>
+                    </dd>
+                  </>
+                )}
                 <dt>Owner</dt>
                 <dd>{selectedNode.data!.owner}</dd>
               </dl>
@@ -621,8 +712,12 @@ function App(): React.ReactElement {
                     <li key={edge.id}>
                       <span className="muted">
                         {outgoing
-                          ? 'Depends on / sends to'
-                          : 'Called by / receives from'}
+                          ? realWorkspace
+                            ? 'Declares dependency'
+                            : 'Depends on / sends to'
+                          : realWorkspace
+                            ? 'Declared by'
+                            : 'Called by / receives from'}
                       </span>
                       <button
                         disabled={!visible}
@@ -654,8 +749,20 @@ function App(): React.ReactElement {
               </p>
               <p>{selectedEdge.data!.purpose}</p>
               <dl>
-                <dt>Protocol</dt>
+                <dt>{realWorkspace ? 'Manifest section' : 'Protocol'}</dt>
                 <dd>{selectedEdge.data!.protocol}</dd>
+                {selectedEdge.data!.range && (
+                  <>
+                    <dt>Declared range</dt>
+                    <dd>{selectedEdge.data!.range}</dd>
+                    <dt>Source manifest</dt>
+                    <dd>
+                      <a href={manifestUrl(selectedEdge.data!.manifestPath!)}>
+                        {selectedEdge.data!.manifestPath}
+                      </a>
+                    </dd>
+                  </>
+                )}
               </dl>
               <div className="endpoint-actions">
                 <button onClick={() => inspectNode(selectedEdge.source, true)}>
