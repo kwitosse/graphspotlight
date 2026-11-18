@@ -1,4 +1,18 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Locator } from '@playwright/test'
+
+async function visibleFocus(target: Locator): Promise<void> {
+  await expect(target).toBeFocused()
+  await expect(target).toBeInViewport()
+  const outline = await target.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return {
+      width: Number.parseFloat(style.outlineWidth),
+      style: style.outlineStyle
+    }
+  })
+  expect(outline.width).toBeGreaterThan(0)
+  expect(outline.style).not.toBe('none')
+}
 
 async function activate(page: Page, name: string): Promise<void> {
   const button = page.getByRole('button', { name, exact: true })
@@ -32,12 +46,16 @@ for (const width of [1440, 390]) {
       page
     }) => {
       await page.goto('/')
+      await expect(page).toHaveURL(/\/gallery\/$/)
+      await expect(
+        page.getByRole('searchbox', { name: 'Search examples', exact: true })
+      ).toBeVisible()
       await page.keyboard.press('Tab')
       const skip = page.getByRole('link', {
         name: 'Skip to example search',
         exact: true
       })
-      await expect(skip).toBeFocused()
+      await visibleFocus(skip)
       await expect(skip).toBeInViewport()
       await page.keyboard.press('Enter')
       await expect(
@@ -60,7 +78,7 @@ for (const width of [1440, 390]) {
       })
       await search.fill('no-such-component')
       await activate(page, 'Clear search and filters')
-      await expect(search).toBeFocused()
+      await visibleFocus(search)
       await expect(search).toHaveValue('')
       await expect(page.locator('.component-list button')).toHaveCount(12)
     })
@@ -99,9 +117,14 @@ for (const width of [1440, 390]) {
         page.getByRole('heading', { name: 'Follow a dependency', exact: true })
       ).toBeVisible()
       await page.keyboard.press('Tab')
-      await expect(
-        page.getByRole('link', { name: 'Back to graph', exact: true })
-      ).toBeFocused()
+      if (width <= 1150)
+        await expect(
+          page.getByRole('link', { name: 'Back to graph', exact: true })
+        ).toBeFocused()
+      else
+        await expect(
+          page.getByRole('button', { name: 'Explore Orders', exact: true })
+        ).toBeFocused()
     })
 
     test('clearing a path highlight returns focus to the trace control', async ({
@@ -115,7 +138,7 @@ for (const width of [1440, 390]) {
       await activate(page, 'Show directed path')
       await activate(page, 'Clear highlight')
       const trace = page.locator('summary').filter({ hasText: 'Trace a path' })
-      await expect(trace).toBeFocused()
+      await visibleFocus(trace)
       await expect(
         page.getByRole('button', { name: 'Clear highlight', exact: true })
       ).toHaveCount(0)
