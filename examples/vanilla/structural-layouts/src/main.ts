@@ -83,8 +83,8 @@ const engine = createGraphEngine({
   layout,
   graph: fixtureGraph('cyclic'),
   theme: {
-    label: { visible: false },
-    edge: { stroke: '#94a3b8', strokeWidth: 1 }
+    label: { fill: '#172033', fontSize: 13, fontWeight: '600' },
+    edge: { stroke: '#64748b', strokeWidth: 1, arrow: { end: true } }
   }
 })
 engine.mount(container)

@@ -109,7 +109,7 @@ h1 {
 
 @media (max-width: 820px) {
   .callback-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

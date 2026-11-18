@@ -11,6 +11,7 @@ import {
   type HtmlNodeCardContext,
   type GraphLayerHandle
 } from '@graphora/renderer'
+import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
@@ -187,6 +188,8 @@ function evidence() {
 }
 engine.onLifecycle('render:after', evidence)
 engine.mount(surface)
+const cardScene = { minX: -285, maxX: 285, minY: -264, maxY: 264 }
+const stopFit = observeDemoFit(surface, engine, () => cardScene)
 const detach = attachGraphInput(surface, engine, renderer)
 installCards()
 document
@@ -219,7 +222,7 @@ document
 document
   .querySelector('#reset')!
   .addEventListener('click', () =>
-    engine.setViewport({ center: { x: 0, y: 0 }, zoom: 1 })
+    engine.zoomToRectangle(cardScene, { padding: 16 })
   )
 document.querySelector('#layout')!.addEventListener('click', () => {
   void engine.runLayout({ fitToView: { padding: 80 } }).catch((error) => {
@@ -271,6 +274,7 @@ document.querySelector('#export')!.addEventListener('click', () => {
 function destroy() {
   if (destroyed) return
   destroyed = true
+  stopFit()
   detach()
   cards.dispose()
   engine.destroy()

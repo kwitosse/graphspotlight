@@ -294,7 +294,7 @@ async function main(): Promise<void> {
     })
     groupControls.append(button)
   }
-  container.before(groupControls)
+  container.after(groupControls)
   const arrange = document.createElement('button')
   arrange.textContent = 'Arrange frontend locally (pin Web)'
   arrange.addEventListener('click', () => {

@@ -49,3 +49,14 @@
 :root[data-graphora-theme='dark'] .example-introduction a {
   color: #d0ccff;
 }
+
+/* A canvas has a pixel-sized intrinsic width. Let its host shrink first so
+   the renderer can observe the new size and redraw at the correct resolution. */
+:where(:has(> canvas[data-graphora-renderer='canvas-2d'])) {
+  contain: inline-size;
+  min-inline-size: 0;
+}
+
+canvas[data-graphora-renderer='canvas-2d'] {
+  max-inline-size: 100%;
+}

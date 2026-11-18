@@ -1,4 +1,5 @@
 import type { RawGraph } from '@graphora/core'
+import { observeDemoFit } from './demo-fit.js'
 import {
   createGroupBackgroundLayer,
   createLocalGroupLayoutController,
@@ -146,6 +147,12 @@ export function attachLocalGroupDemo(
   const backgrounds = renderer.addLayer(
     createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
   )
+  const stopFit = observeDemoFit(surface, engine, () => ({
+    minX: -450,
+    maxX: 520,
+    minY: -365,
+    maxY: 365
+  }))
   const detach = attachGraphInput(surface, engine, renderer)
   const buttons: HTMLButtonElement[] = []
   const button = (label: string, action: () => unknown) => {
@@ -226,6 +233,7 @@ export function attachLocalGroupDemo(
     dispose() {
       if (disposed) return
       disposed = true
+      stopFit()
       unsubscribe()
       source()
       detach()

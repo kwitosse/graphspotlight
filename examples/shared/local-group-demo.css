@@ -70,3 +70,7 @@ pre {
     height: 420px;
   }
 }
+
+#graph {
+  overflow: hidden;
+}

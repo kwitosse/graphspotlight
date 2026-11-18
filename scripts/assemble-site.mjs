@@ -159,8 +159,8 @@ async function addDemoIntroduction(
     '<a href="/gallery/#examples" target="_top">Gallery</a>' +
     `<a href="${guidePath}" target="_top">Read the guide</a>` +
     `<a href="${sourceHref}" target="_top">View source</a>` +
-    '<a href="/docs/examples/" target="_top">All examples</a></nav>' +
-    `<p>${escapeHtml(description)} <strong>${escapeHtml(prompt)}</strong></p></div>`
+    '</nav>' +
+    `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
   await writeFile(
     previewFile,
     previewHtml

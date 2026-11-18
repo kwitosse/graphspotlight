@@ -13,54 +13,56 @@
           Explore dependencies or dependents. Blue marks the starting service;
           amber marks reached services.
         </p>
-        <form id="controls">
-          <label
-            >Starting service<select id="root">
-              <option value="api">API</option>
-              <option value="worker">Worker</option>
-              <option value="cache">Cache</option>
-              <option value="db">Database</option>
-              <option value="archive">Archive</option>
-              <option value="client">Client</option>
-              <option value="isolated">Isolated</option>
-            </select></label
-          >
-          <label
-            >Direction<select id="direction">
-              <option value="out">Dependencies (outgoing)</option>
-              <option value="in">Dependents (incoming)</option>
-              <option value="both">Both directions</option>
-            </select></label
-          >
-          <label
-            >Maximum hops<input
-              id="depth"
-              type="number"
-              min="0"
-              max="20"
-              step="1"
-              value="2"
-              required
-          /></label>
-          <label
-            >Maximum services<input
-              id="budget"
-              type="number"
-              min="1"
-              max="100"
-              step="1"
-              value="10"
-              required
-          /></label>
-          <button type="submit">Explore</button>
-        </form>
-        <output id="status" aria-live="polite"></output>
       </header>
       <div class="exploration">
-        <div
-          id="graph"
-          aria-label="Service dependencies with traversal results"
-        ></div>
+        <div class="graph-scene">
+          <div
+            id="graph"
+            aria-label="Service dependencies with traversal results"
+          ></div>
+          <form id="controls">
+            <label
+              >Starting service<select id="root">
+                <option value="api">API</option>
+                <option value="worker">Worker</option>
+                <option value="cache">Cache</option>
+                <option value="db">Database</option>
+                <option value="archive">Archive</option>
+                <option value="client">Client</option>
+                <option value="isolated">Isolated</option>
+              </select></label
+            >
+            <label
+              >Direction<select id="direction">
+                <option value="out">Dependencies (outgoing)</option>
+                <option value="in">Dependents (incoming)</option>
+                <option value="both">Both directions</option>
+              </select></label
+            >
+            <label
+              >Maximum hops<input
+                id="depth"
+                type="number"
+                min="0"
+                max="20"
+                step="1"
+                value="2"
+                required
+            /></label>
+            <label
+              >Maximum services<input
+                id="budget"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                value="10"
+                required
+            /></label>
+            <button type="submit">Explore</button>
+          </form>
+          <output id="status" aria-live="polite"></output>
+        </div>
         <section aria-label="Reached services">
           <h2>How each service was reached</h2>
           <p>
