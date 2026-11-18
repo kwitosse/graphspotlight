@@ -92,7 +92,7 @@ const stopFit = observeDemoFit(
     minY: -156,
     maxY: 204
   }),
-  reportPositions
+  { afterFit: reportPositions }
 )
 container.addEventListener('click', (event) => {
   if (!(event.target instanceof HTMLCanvasElement)) return

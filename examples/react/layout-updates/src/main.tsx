@@ -5,6 +5,7 @@ import { CanvasGraphRenderer } from '@graphora/renderer'
 import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,
+  layoutDemoStartingZoom,
   layoutDemoTheme,
   layoutDemoInteractionStyles,
   type LayoutDemoNode
@@ -64,7 +65,7 @@ function App() {
                 graphUpdatePolicy="preserve"
                 theme={layoutDemoTheme}
                 interactionStyles={layoutDemoInteractionStyles}
-                defaultViewport={{ zoom: 0.65 }}
+                defaultViewport={{ zoom: layoutDemoStartingZoom }}
                 interactive={false}
                 rendererFactory={rendererFactory}
                 onReady={ready}

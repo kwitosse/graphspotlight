@@ -163,12 +163,49 @@ test('displayed recipe build relocates under a separate-origin subpath', async (
   // A second origin serves the same production consumer artifact with user-owned
   // static input files. The compiled sources are the exact ?raw copy targets.
   for (const framework of ['vanilla', 'react']) {
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`http://127.0.0.1:4190/consumer/recipes/${framework}/`)
     await expect(page.locator('#status')).toContainText(
       'ready: 2 usable source locations'
     )
     await expect(page.locator('canvas')).toHaveCount(2)
     await page.screenshot({ path: `test-results/copied-${framework}.png` })
+    const canvas = page.locator('canvas[data-graphora-renderer="canvas-2d"]')
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect
+        .poll(() =>
+          canvas.evaluate((element: HTMLCanvasElement) => {
+            const { width: w, height: h } = element
+            if (
+              Math.abs(w - element.closest<HTMLElement>('#map')!.clientWidth) >
+              2
+            )
+              return false
+            const pixels = element
+              .getContext('2d')!
+              .getImageData(0, 0, w, h).data
+            let west = 0
+            let east = 0
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                const i = (y * w + x) * 4
+                if (
+                  pixels[i] !== 37 ||
+                  pixels[i + 1] !== 99 ||
+                  pixels[i + 2] !== 235
+                )
+                  continue
+                if (x < 8 || x >= w - 8 || y < 8 || y >= h - 8) return false
+                if (x < w / 2) west++
+                else east++
+              }
+            }
+            return west > 100 && east > 100
+          })
+        )
+        .toBe(true)
+    }
   }
 })
 
