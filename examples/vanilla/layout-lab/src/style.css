@@ -1,0 +1,96 @@
+:root {
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: #172e35;
+  background: #fbfdfd;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 67rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+h1 {
+  margin: 0;
+}
+
+.actions,
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1rem;
+  margin-block: 0.8rem;
+}
+
+fieldset {
+  margin-inline: 0;
+  min-width: 0;
+  border: 1px solid #aebfc4;
+}
+
+button,
+select {
+  padding: 0.35rem 0.55rem;
+  font: inherit;
+}
+
+#graph {
+  position: relative;
+  height: clamp(260px, 45vh, 460px);
+  overflow: hidden;
+  border: 1px solid #aebfc4;
+  border-radius: 0.5rem;
+}
+
+#status {
+  min-height: 1.5em;
+}
+
+#comparison {
+  padding-inline-start: 1.4rem;
+}
+
+#lab-source pre {
+  max-height: 28rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  border: 1px solid #aebfc4;
+  border-radius: 0.5rem;
+  background: #f1f6f6;
+}
+
+#source-status {
+  min-width: 0;
+}
+
+#graph {
+  background: #f1f6f6;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #f4f4f1;
+  background: #171713;
+}
+
+:root[data-theme='dark'] #graph {
+  background: #11110f;
+}
+
+:root[data-theme='dark'] a {
+  color: #b9b5ff;
+}
+
+:root[data-theme='dark'] #lab-source pre {
+  background: #20201c;
+  border-color: #5a5a51;
+}
