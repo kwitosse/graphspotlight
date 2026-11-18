@@ -454,6 +454,20 @@ function fixture(
   }
 }
 describe('saved geographic mode over the existing view pipeline', () => {
+  it('validates the existing adapter surface when native canvas-container has zero layout height', () => {
+    const f = fixture()
+    const nativeContainer = new Element(f.host.ownerDocument)
+    nativeContainer.height = 0
+    f.map.getCanvasContainer = () => nativeContainer as unknown as HTMLElement
+    const bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    expect(state.presentation?.codecId).toBe(bridge.codec.id)
+    bridge.resetGeo()
+    expect(f.map.savedCalls).toEqual({ stop: 1, jump: 1 })
+    f.close()
+  })
   it('leaves a newer pending Engine owner alive when a stale native command is disposed', async () => {
     const f = fixture(),
       bridge = f.geo.attachSavedMode(savedModeOptions())

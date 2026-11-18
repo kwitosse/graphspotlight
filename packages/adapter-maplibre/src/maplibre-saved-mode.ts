@@ -43,6 +43,7 @@ export interface GeoModeOwner {
   mode(value: boolean): void
   hold(): () => void
   state(): GeoAdapterState
+  surface(): HTMLElement | null
   subscribe(listener: () => void): () => void
 }
 let sequence = 0
@@ -184,7 +185,10 @@ export function attachGeoSavedMode<N, E>(
       )
     if (p.bindingId() !== identity.bindingId)
       throw new GeoAdapterError('unsupported', 'saved-binding-mismatch')
-    const size = surface(h, h.getCanvasContainer())
+    const root = p.surface()
+    if (!root)
+      throw new GeoAdapterError('state', 'saved-mode-surface-unavailable')
+    const size = surface(h, root)
     if (camera.zoom < h.getMinZoom() || camera.zoom > h.getMaxZoom())
       throw new GeoAdapterError('unsupported', 'saved-zoom-policy')
     if (

@@ -1431,6 +1431,7 @@ export function createMapLibreAdapter<
               return release
             },
             state,
+            surface: () => root,
             subscribe: (listener) => api.subscribe(listener)
           },
           options,
