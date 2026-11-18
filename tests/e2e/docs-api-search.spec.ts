@@ -82,3 +82,39 @@ test('local search handles no results, clearing, Escape and focus return', async
   await search.press('Escape')
   await expect(trigger).toBeFocused()
 })
+
+test('search shortcut returns to its current origin after an earlier result close', async ({
+  page
+}) => {
+  await page.goto('/docs/api/tasks.html')
+  await page
+    .getByRole('button', { name: /search/i })
+    .first()
+    .click()
+  const search = page.getByRole('searchbox')
+  await search.fill('createSavedViewHistory')
+  await page
+    .locator(
+      '.VPLocalSearchBox a[href*="api/tasks.html#createsavedviewhistory"]'
+    )
+    .click()
+  await expect(search).toBeHidden()
+  const origin = page
+    .getByRole('link', {
+      name: 'Task: Save and revisit an exploration',
+      exact: true
+    })
+    .first()
+  await origin.focus()
+  await expect(origin).toBeFocused()
+  await origin.press('Control+k')
+  await expect(search).toBeFocused()
+  await search.press('Escape')
+  await expect(search).toBeHidden()
+  await expect(origin).toBeFocused()
+  await origin.press('/')
+  await expect(search).toBeFocused()
+  await search.press('Escape')
+  await expect(search).toBeHidden()
+  await expect(origin).toBeFocused()
+})
