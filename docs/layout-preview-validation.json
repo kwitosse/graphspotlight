@@ -1,0 +1,136 @@
+{
+  "sourceCommit": "def3f41c1d650f92a944b74ba8fbf86021381e49",
+  "nodeVersion": "v22.23.5",
+  "freshReview": "accepted def3f41c with no blockers",
+  "unitChecks": {
+    "passed": 214,
+    "files": 12,
+    "log": "/tmp/lay06-camera-correction-final.log"
+  },
+  "sources": [
+    {
+      "path": "packages/engine/src/index.ts",
+      "sha256": "c30a5e8a67fdf6dadfb16e972c07014e396dd6fd5dfadd7b5d46da9a03041fea"
+    },
+    {
+      "path": "packages/engine/src/layout-preview.ts",
+      "sha256": "82ba637c08f1ee57e457c2ca7ad32e874c6597131198c534003bf667fe427c7a"
+    },
+    {
+      "path": "examples/shared/layout-preview-demo.ts",
+      "sha256": "c531647a679378d3d14188de67f9073646c9896fb1612df8245f9ec1019260c4"
+    },
+    {
+      "path": "tests/e2e/layout-preview.spec.ts",
+      "sha256": "a482bcf6a34cf821bb0f1dfc407d2ae1579a194028000eafa8e880a0bb0516be"
+    }
+  ],
+  "buildChecks": [
+    {
+      "name": "SDK TypeScript build",
+      "passed": true,
+      "rawLog": "/tmp/lay06-heavy-package-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Native Vanilla typecheck",
+      "passed": true,
+      "rawLog": "/tmp/lay06-heavy-vanilla-types.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Native React typecheck",
+      "passed": true,
+      "rawLog": "/tmp/lay06-heavy-react-types.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vanilla Vite build",
+      "passed": true,
+      "rawLog": "/tmp/lay06-heavy-vanilla-build.log",
+      "sha256": "40b0b17d6a9c5e96e0f3b0f7698c536974d058e1b7b531b24169dfbd2e2311be"
+    },
+    {
+      "name": "React Vite build",
+      "passed": true,
+      "rawLog": "/tmp/lay06-heavy-react-build.log",
+      "sha256": "12bec1f692f0b8c353268be1bed13a9a0776487458df01c5e88ee62e7e8cfaa4"
+    }
+  ],
+  "browserChecks": [
+    {
+      "report": "/tmp/lay06-preview-browser-first.json",
+      "sha256": "7c842e4e7c4b54e317c031953355fbcd1ddf377e01acd802a573ba1705b07bd2",
+      "workers": 1,
+      "retries": 0,
+      "cases": [
+        {
+          "title": "vanilla: preview, real click/details/export, discard, atomic apply and position-only restore",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "vanilla: actual preview drag and controlled updates defeat stale Apply",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "react: preview, real click/details/export, discard, atomic apply and position-only restore",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "react: actual preview drag and controlled updates defeat stale Apply",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        }
+      ]
+    },
+    {
+      "report": "/tmp/lay06-layout-updates-regression.json",
+      "sha256": "31dcd73e366734925474ff7a3b558fabfebb121e51d9843e4d0469899d8dbe80",
+      "workers": 1,
+      "retries": 0,
+      "cases": [
+        {
+          "title": "vanilla: explicit loader placement preserves held positions, user camera and full source text",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "react: explicit loader placement preserves held positions, user camera and full source text",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "real shared pointer drag wins before a delayed neighbor response and is preserved by placement",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "cancelled real fetch cannot publish a late page or placement",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "source deletion invalidates a delayed request without recreating its anchor",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "hidden additions remain full-text source results without a false visible placement",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        },
+        {
+          "title": "thin React teardown/remount has one presenter and an old fetch cannot affect its successor",
+          "statuses": ["passed"],
+          "retryIndexes": [0]
+        }
+      ]
+    }
+  ],
+  "serverClosed": true,
+  "generatedApiDocs": "deferred to coordinator",
+  "globalSiteValidation": "deferred to coordinator"
+}
