@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   fixture,
   measurementContract,
-  timed
+  timed,
+  EvidenceTrace,
+  operationSpans,
+  nativeCadence,
+  nativeMetricCells,
+  type EvidenceWindow,
+  type TaggedSpan
 } from '../spikes/geo-maplibre/src/native-fixtures'
 describe('predeclared native evidence contract', () => {
   it('keeps deterministic representative workloads and original coordinates', () => {
@@ -42,5 +48,147 @@ describe('predeclared native evidence contract', () => {
     expect(spans.map((span) => span.phase)).toEqual(['inner', 'outer'])
     expect(spans[0]!.start).toBeGreaterThanOrEqual(spans[1]!.start)
     expect(spans[0]!.end).toBeLessThanOrEqual(spans[1]!.end)
+  })
+})
+
+describe('phase windows exclude validation and delayed observations', () => {
+  const windows: EvidenceWindow[] = [
+    {
+      id: 0,
+      phase: 'initialization',
+      purpose: 'operation',
+      start: 0,
+      end: 10,
+      outcome: 'complete'
+    },
+    {
+      id: 1,
+      phase: 'pixels',
+      purpose: 'validation',
+      start: 10,
+      end: 20,
+      outcome: 'complete'
+    },
+    {
+      id: 2,
+      phase: 'panZoom',
+      purpose: 'operation',
+      start: 20,
+      end: 30,
+      outcome: 'complete'
+    },
+    {
+      id: 3,
+      phase: 'failed-update',
+      purpose: 'operation',
+      start: 30,
+      end: 40,
+      outcome: 'failure'
+    },
+    {
+      id: 4,
+      phase: 'pending-update',
+      purpose: 'operation',
+      start: 40,
+      end: null,
+      outcome: null
+    }
+  ]
+  it('retains only spans entirely within completed operation windows, without summing nested calls', () => {
+    const span = (
+      windowId: number | null,
+      start: number,
+      end: number,
+      purpose: TaggedSpan['purpose'] = 'operation'
+    ): TaggedSpan => ({
+      phase: 'projection',
+      windowId,
+      purpose,
+      start,
+      end,
+      durationMs: end - start
+    })
+    const samples = [
+      span(0, 2, 8),
+      span(0, 3, 4),
+      span(1, 12, 13, 'validation'),
+      span(0, 9, 11),
+      span(1, 12, 13),
+      span(3, 31, 32),
+      span(4, 41, 42),
+      span(null, 50, 51, 'idle')
+    ]
+    expect(operationSpans(samples, windows)).toEqual(samples.slice(0, 2))
+    expect(samples).toHaveLength(8)
+  })
+  it('qualifies cadence only when both endpoints remain inside the same operation window', () => {
+    const events = [
+      { at: 1, windowId: 0, purpose: 'operation' as const },
+      { at: 2, windowId: 0, purpose: 'operation' as const },
+      { at: 11, windowId: 1, purpose: 'validation' as const },
+      { at: 12, windowId: 1, purpose: 'validation' as const },
+      { at: 21, windowId: 2, purpose: 'operation' as const },
+      { at: 22, windowId: 2, purpose: 'operation' as const },
+      { at: 31, windowId: 2, purpose: 'operation' as const }
+    ]
+    const intervals = nativeCadence(events, windows)
+    expect(intervals).toHaveLength(6)
+    expect(
+      intervals
+        .filter(
+          (interval) =>
+            interval.classification === 'diagnostic-operation-interval'
+        )
+        .map((interval) => interval.durationMs)
+    ).toEqual([1, 1])
+    expect(
+      intervals
+        .filter((interval) => interval.classification === 'excluded')
+        .every((interval) => interval.reason)
+    ).toBe(true)
+  })
+  it('keeps an async operation window active until its caller settles and preserves validation spans separately', async () => {
+    const trace = new EvidenceTrace()
+    trace.run('control-project', 'validation', () =>
+      trace.time('projection', () => 1)
+    )
+    const window = trace.begin('panZoom', 'operation')
+    await Promise.resolve()
+    expect(window.end).toBeNull()
+    trace.time('projection', () => trace.time('canvasDraw', () => 2))
+    trace.renderEvent()
+    trace.end(window)
+    expect(trace.spans).toHaveLength(3)
+    expect(
+      operationSpans(trace.spans, trace.windows).map((span) => span.phase)
+    ).toEqual(['canvasDraw', 'projection'])
+    expect(() => {
+      const active = trace.begin('one', 'operation')
+      try {
+        trace.begin('two', 'validation')
+      } finally {
+        trace.end(active)
+      }
+    }).toThrow('must not overlap')
+  })
+  it('keeps missing/nonfinite native cells unavailable while a measured zero remains available', () => {
+    const cells = nativeMetricCells([
+      { name: 'Nodes', value: 0 },
+      { name: 'Documents', value: NaN }
+    ])
+    expect(cells.Nodes).toEqual({ status: 'available', value: 0 })
+    expect(cells.Documents).toMatchObject({
+      status: 'unavailable',
+      value: null
+    })
+    expect(cells.JSHeapUsedSize).toMatchObject({
+      status: 'unavailable',
+      value: null
+    })
+    expect(
+      Object.values(nativeMetricCells(undefined)).every(
+        (cell) => cell.status === 'unavailable' && cell.value === null
+      )
+    ).toBe(true)
   })
 })
