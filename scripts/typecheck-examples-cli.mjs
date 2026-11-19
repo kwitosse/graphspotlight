@@ -231,6 +231,19 @@ async function main() {
     throw new Error(
       'Usage: node scripts/typecheck-examples-cli.mjs [report.json]'
     )
+  const geoPackage = new URL(
+    '../examples/geo-maplibre/package.json',
+    import.meta.url
+  )
+  try {
+    createRequire(geoPackage).resolve('maplibre-gl/package.json')
+  } catch (cause) {
+    throw new Error(
+      'The Geo example has a separate lockfile. From graph-library, run ' +
+        'pnpm --dir examples/geo-maplibre install --frozen-lockfile, then rerun pnpm typecheck.',
+      { cause }
+    )
+  }
   const configs = JSON.parse(
     await readFile(
       new URL('./example-typecheck-projects.json', import.meta.url),
