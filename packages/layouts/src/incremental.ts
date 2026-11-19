@@ -56,9 +56,13 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
   E
 > {
   readonly name = 'incremental'
-  readonly capabilities = Object.freeze({ nodeGeometry: 'optional' as const })
+  readonly capabilities = Object.freeze({
+    nodeGeometry: 'optional' as const,
+    abortSignal: true
+  })
   private options: IncrementalLayoutOptions
   private generation = 0
+  private resumePendingChunk?: () => void
   private disposed = false
   constructor(options: IncrementalLayoutOptions = {}) {
     this.options = normalize(options)
@@ -71,6 +75,7 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
   }
   cancel(): void {
     this.generation++
+    this.resumePendingChunk?.()
   }
   dispose(): void {
     this.cancel()
@@ -81,7 +86,15 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
     context?: LayoutRunContext
   ): Promise<LayoutResult> {
     this.assertActive()
-    const generation = ++this.generation
+    const signal = context?.signal
+    if (signal?.aborted)
+      throw new Error('Incremental layout was cancelled or superseded.')
+    this.cancel()
+    const generation = this.generation
+    const assertCurrent = (): void => {
+      if (generation !== this.generation || signal?.aborted)
+        throw new Error('Incremental layout was cancelled or superseded.')
+    }
     const options = this.options
     const geometry =
       context?.geometry === undefined
@@ -301,9 +314,9 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
     try {
       for (let tick = 0; tick < options.iterations!; tick++) {
         if (tick % 8 === 0) {
-          await new Promise<void>((resolve) => setTimeout(resolve, 0))
-          if (generation !== this.generation || this.disposed)
-            throw new Error('Incremental layout was cancelled or superseded.')
+          assertCurrent()
+          await this.yieldChunk(signal)
+          assertCurrent()
         }
         simulation.tick()
         for (const body of bodies)
@@ -318,8 +331,7 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
             )
           }
       }
-      if (generation !== this.generation || this.disposed)
-        throw new Error('Incremental layout was cancelled or superseded.')
+      assertCurrent()
       for (const body of bodies)
         validatePoint({ x: body.x!, y: body.y! }, 'Incremental result')
       const bounds = boundsFromGeometryBoxes(
@@ -348,6 +360,20 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
       simulation.stop()
     }
   }
+  private yieldChunk(signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const resume = (): void => {
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', resume)
+        this.resumePendingChunk = undefined
+        resolve()
+      }
+      const timer = setTimeout(resume, 0)
+      this.resumePendingChunk = resume
+      signal?.addEventListener('abort', resume, { once: true })
+    })
+  }
+
   private assertActive(): void {
     if (this.disposed) throw new Error('Incremental layout has been disposed.')
   }

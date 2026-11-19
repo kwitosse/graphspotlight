@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createGraphStore } from '@graphora/core'
 import { createGraphEngine, groupViewNodeId } from '@graphora/engine'
 import {
@@ -242,6 +242,50 @@ describe('incremental layout', () => {
     await expect(disposed).rejects.toThrow(/cancelled/)
     await expect(layout.run(snapshot())).rejects.toThrow(/disposed/)
   })
+  it.each(['cancel', 'source', 'view', 'supersession', 'destroy'] as const)(
+    'stops the actual pending solver on engine %s without advancing a timer',
+    async (change) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const engine = createGraphEngine({ graph })
+      try {
+        const layout = createIncrementalLayout({ iterations: 80 })
+        const solver = vi.spyOn(layout, 'run')
+        const job = engine.startLayout(layout)
+        const work = solver.mock.results[0].value as Promise<LayoutResult>
+        const failedJob = expect(job.finished).rejects.toThrow()
+        const failedWork = expect(work).rejects.toThrow(
+          /cancelled or superseded/
+        )
+        expect(vi.getTimerCount()).toBeGreaterThan(0)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(vi.getTimerCount()).toBeGreaterThan(0)
+
+        if (change === 'cancel') job.cancel()
+        if (change === 'source')
+          engine.store.updateNodePosition('a', { x: 7, y: 8 })
+        if (change === 'view')
+          engine.setViewFilters([
+            { id: 'hide', kind: 'node-filter', predicate: (n) => n.id !== 'c' }
+          ])
+        if (change === 'supersession')
+          await engine.startLayout({
+            name: 'empty',
+            run: () => ({ positions: [], bounds: null })
+          }).finished
+        if (change === 'destroy') engine.destroy()
+
+        await Promise.all([failedJob, failedWork])
+        expect(vi.getTimerCount()).toBe(0)
+        expect(engine.store.getNode('c')?.position).toBeNull()
+        expect(engine.store.getNode('a')?.position).toEqual(
+          change === 'source' ? { x: 7, y: 8 } : { x: 0, y: 0 }
+        )
+      } finally {
+        engine.destroy()
+        vi.useRealTimers()
+      }
+    }
+  )
   it('copies key/region configuration and ignores keys hidden by a filter', async () => {
     const keys = ['c'],
       options = { iterations: 8, movableNodeKeys: keys }
