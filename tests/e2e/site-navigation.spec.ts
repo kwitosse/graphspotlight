@@ -129,7 +129,7 @@ async function expectPlayground(page: Page): Promise<void> {
   ).toHaveAttribute('aria-current', 'page')
 }
 
-for (const width of [1280, 390, 320]) {
+for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
   test(`persistent Playground entry from gallery and demo at ${width}px`, async ({
     page
   }, testInfo) => {
@@ -206,7 +206,7 @@ for (const width of [1280, 390, 320]) {
     const docsPath = '/docs/getting-started/react.html'
     await page.goto(docsPath)
     await expect(page.locator('.vp-doc h1')).toBeVisible()
-    const mobile = width < 768
+    const mobile = width < 1200
     const menu = page.getByRole('button', {
       name: 'mobile navigation',
       exact: true
@@ -223,6 +223,9 @@ for (const width of [1280, 390, 320]) {
     })
     await expectPlaygroundLink(entry)
     await expect(entry).toHaveAttribute('target', '_self')
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width + 1)
     if (mobile) {
       for (
         let step = 0;
