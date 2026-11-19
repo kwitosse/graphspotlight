@@ -1498,7 +1498,7 @@ export class CanvasGraphRenderer<
       )
       context.fillStyle = label.style.fill
     }
-    context.strokeStyle = backgroundColor
+    context.strokeStyle = label.style.backgroundFill ?? backgroundColor
     context.lineWidth = 3
     context.lineJoin = 'round'
     // Preserve existing Canvas em-box anchors for unformatted single lines.
