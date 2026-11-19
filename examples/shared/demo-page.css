@@ -20,7 +20,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 0.875rem;
+  gap: 0 0.625rem;
   margin: 0;
   padding: 0;
 }
@@ -28,10 +28,15 @@
 .example-introduction a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 28px;
+  max-width: 100%;
   color: #34308d;
   font-weight: 650;
   text-underline-offset: 0.22em;
+}
+
+.example-introduction nav > a {
+  min-height: 32px;
   white-space: nowrap;
 }
 
@@ -44,7 +49,7 @@
   outline-offset: 2px;
 }
 
-.example-introduction p {
+.example-introduction > p {
   grid-area: instructions;
   max-width: 82ch;
   margin: 0;
@@ -54,12 +59,16 @@
   font-weight: 750;
 }
 
-@media (min-width: 860px) {
-  .example-introduction {
-    grid-template: 'instructions navigation' auto / minmax(0, 1fr) auto;
+@media (min-width: 960px) {
+  .example-introduction:not(:has(.example-context[open])) {
+    grid-template: 'instructions navigation' auto / minmax(0, 1fr) 23rem;
     align-items: center;
     gap: 1.5rem;
     padding-block: 0.5rem;
+  }
+
+  .example-introduction:not(:has(.example-context[open])) nav {
+    justify-content: flex-end;
   }
 }
 
@@ -84,4 +93,61 @@
 
 canvas[data-graphora-renderer='canvas-2d'] {
   max-inline-size: 100%;
+}
+
+/* App-level details cards must not decorate the shared navigation disclosure. */
+.example-context {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.example-context summary {
+  display: list-item;
+  min-height: 28px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.example-context summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.example-context[open] {
+  flex-basis: 100%;
+}
+
+.example-context-body {
+  padding-block: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.example-context-body p {
+  margin: 0.25rem 0;
+}
+
+/* Give a published disclosure its own track on the narrowest pages. The
+   four destination links retain their positions at different font widths. */
+@media (min-width: 320px) and (max-width: 379px) {
+  .example-introduction nav {
+    display: grid;
+    grid-template-columns: repeat(3, max-content) minmax(max-content, 1fr);
+  }
+
+  .example-introduction nav:has(.example-context) {
+    grid-template-rows: auto minmax(28px, auto);
+  }
+
+  .example-context {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    contain: inline-size;
+    min-width: 0;
+  }
 }

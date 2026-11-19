@@ -259,6 +259,29 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
   page
 }) => {
   await ready(page)
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true })
+  const retry = page.getByRole('button', { name: 'Retry', exact: true })
+  const availability = async (processing: boolean, retryAvailable: boolean) => {
+    if (processing) await expect(cancel).toBeEnabled()
+    else await expect(cancel).toBeDisabled()
+    if (retryAvailable) await expect(retry).toBeEnabled()
+    else await expect(retry).toBeDisabled()
+    const cancelCopy = processing
+      ? 'Cancel stops local processing and keeps the current graph.'
+      : 'Cancel is unavailable: nothing is processing.'
+    const retryCopy = processing
+      ? 'Retry is unavailable while processing locally.'
+      : retryAvailable
+        ? 'Retry repeats the last action with the current input.'
+        : 'Retry is unavailable: no failed or cancelled attempt.'
+    await expect(page.locator('#cancel-help')).toHaveText(cancelCopy)
+    await expect(page.locator('#retry-help')).toHaveText(retryCopy)
+    await expect(page.locator('#cancel-help')).toBeVisible()
+    await expect(page.locator('#retry-help')).toBeVisible()
+    await expect(cancel).toHaveAccessibleDescription(cancelCopy)
+    await expect(retry).toHaveAccessibleDescription(retryCopy)
+  }
+  await availability(false, false)
   await page.getByLabel('Choose or drop a node file').setInputFiles({
     name: 'nodes.csv',
     mimeType: 'text/csv',
@@ -276,6 +299,7 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
     .fill('source,target\nx,y,extra')
   await importGraph(page).click()
   await expect(diagnostics(page)).toContainText('edges line 2')
+  await availability(false, true)
   await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
   await page.getByLabel('Choose or drop a node file').setInputFiles({
     name: 'oversized.csv',
@@ -311,6 +335,11 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
     .getByRole('combobox', { name: 'Edge target', exact: true })
     .selectOption('to')
 
+  const retainedRecipe = await page.locator('#recipe').inputValue()
+  const retainedCanvas = await page
+    .locator('#graph canvas')
+    .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const retainedEdges = await page.locator('#edges').inputValue()
   let release!: () => void
   let intercepted!: () => void
   const blocked = new Promise<void>((done) => {
@@ -332,17 +361,28 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
     await importGraph(page).click()
     await workerRequested
     await expect(status(page)).toHaveText('Processing locally…')
-    const cancel = page.getByRole('button', { name: 'Cancel' })
+    await availability(true, false)
     await cancel.focus()
     await page.keyboard.press('Enter')
     await expect(status(page)).toContainText('Processing cancelled')
     await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
     await expect(page.getByRole('button', { name: 'Retry' })).toBeFocused()
+    await availability(false, true)
+    await expect(page.locator('#recipe')).toHaveValue(retainedRecipe)
+    await expect(page.locator('#edges')).toHaveValue(retainedEdges)
+    await expect(page.locator('#node-filename')).toHaveText('nodes.tsv')
+    expect(
+      await page
+        .locator('#graph canvas')
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+    ).toBe(retainedCanvas)
   } finally {
     release()
   }
   await page.keyboard.press('Enter')
   await expect(ids(page)).toHaveAttribute('data-node-ids', '["001","002"]')
+  await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
+  await availability(false, false)
   await page.getByRole('button', { name: 'Reset' }).click()
   await expect(ids(page)).toHaveAttribute(
     'data-node-ids',
@@ -488,5 +528,26 @@ test('fresh Vanilla and React consumers import the downloaded graph and reproduc
     server.closeAllConnections()
     server.close()
     await rm(workspace, { recursive: true, force: true })
+  }
+})
+
+test('Cancel and Retry explain initial availability before the app starts', async ({
+  page
+}) => {
+  await page.route('**/*.js', (route) => route.abort())
+  await page.goto('/vanilla/csv-import/')
+  for (const [name, id, description] of [
+    ['Cancel', 'cancel-help', 'Cancel is unavailable: nothing is processing.'],
+    [
+      'Retry',
+      'retry-help',
+      'Retry is unavailable: no failed or cancelled attempt.'
+    ]
+  ]) {
+    const button = page.getByRole('button', { name, exact: true })
+    await expect(button).toBeDisabled()
+    await expect(page.locator(`#${id}`)).toHaveText(description)
+    await expect(page.locator(`#${id}`)).toBeVisible()
+    await expect(button).toHaveAccessibleDescription(description)
   }
 })

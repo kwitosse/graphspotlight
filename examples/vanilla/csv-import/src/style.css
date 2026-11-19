@@ -97,6 +97,10 @@ select {
   flex-wrap: wrap;
   gap: 12px;
 }
+.mapping > label {
+  min-width: 0;
+  max-width: 100%;
+}
 .mapping select {
   display: block;
   margin-top: 6px;
@@ -205,4 +209,9 @@ html[data-appearance] .example-introduction {
 }
 html[data-appearance] .example-introduction a {
   color: var(--shell-link);
+}
+
+.availability-help p {
+  margin: 4px 0;
+  font-size: 13px;
 }
