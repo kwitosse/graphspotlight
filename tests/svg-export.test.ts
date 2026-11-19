@@ -290,6 +290,7 @@ describe('standalone vector export', () => {
     expect(image.svg).toContain('<polygon')
     expect(image.svg).toContain('&lt;script&gt;&amp;&quot;')
     expect(image.svg).not.toContain('<script>')
+    expect(image.svg).toMatch(/<text [^>]*xml:space="preserve"/)
     expect(image.svg.match(/<tspan /g)).toHaveLength(2)
     expect(image.fontFamilies).toEqual([snapshot.theme.label.fontFamily])
     expect(
