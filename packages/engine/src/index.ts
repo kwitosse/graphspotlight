@@ -664,10 +664,12 @@ export class GraphEngine<
   private readonly cleanups = new Set<Unsubscribe>()
   private readonly lifecycleListenersByType = new Map<
     GraphEngineLifecycleEventType,
-    Set<GraphEngineLifecycleListener>
+    Map<GraphEngineLifecycleListener, Unsubscribe>
   >()
-  private readonly anyLifecycleListeners =
-    new Set<GraphEngineLifecycleListener>()
+  private readonly anyLifecycleListeners = new Map<
+    GraphEngineLifecycleListener,
+    Unsubscribe
+  >()
   private readonly lifecycleEventQueue: QueuedLifecycleEvent[] = []
   private dispatchingLifecycle = false
   private pendingRender: PendingRender | null = null
@@ -3010,26 +3012,17 @@ export class GraphEngine<
     ) => void
   ): Unsubscribe {
     this.assertActive()
-    const listeners = this.lifecycleListenersByType.get(type) ?? new Set()
+    const listeners = this.lifecycleListenersByType.get(type) ?? new Map()
     const listener = handler as GraphEngineLifecycleListener
-    listeners.add(listener)
     this.lifecycleListenersByType.set(type, listeners)
-
-    return this.trackLifecycleCleanup(() => {
-      listeners.delete(listener)
-      if (listeners.size === 0) {
-        this.lifecycleListenersByType.delete(type)
-      }
+    return subscribeLifecycle(listeners, listener, () => {
+      if (listeners.size === 0) this.lifecycleListenersByType.delete(type)
     })
   }
 
   onAnyLifecycle(handler: GraphEngineLifecycleListener): Unsubscribe {
     this.assertActive()
-    this.anyLifecycleListeners.add(handler)
-
-    return this.trackLifecycleCleanup(() => {
-      this.anyLifecycleListeners.delete(handler)
-    })
+    return subscribeLifecycle(this.anyLifecycleListeners, handler)
   }
 
   on<TType extends GraphEvent<NodeData, EdgeData>['type']>(
@@ -3159,33 +3152,12 @@ export class GraphEngine<
   }
 
   private trackCleanup(cleanup: Unsubscribe): Unsubscribe {
-    let active = true
-    const trackedCleanup = (): void => {
-      if (!active) {
-        return
-      }
-
-      active = false
-      this.cleanups.delete(trackedCleanup)
+    const unsubscribe = unsubscribeOnce(() => {
+      this.cleanups.delete(unsubscribe)
       cleanup()
-    }
-
-    this.cleanups.add(trackedCleanup)
-
-    return trackedCleanup
-  }
-
-  private trackLifecycleCleanup(cleanup: Unsubscribe): Unsubscribe {
-    let active = true
-
-    return () => {
-      if (!active) {
-        return
-      }
-
-      active = false
-      cleanup()
-    }
+    })
+    this.cleanups.add(unsubscribe)
+    return unsubscribe
   }
 
   private assertActive(): void {
@@ -3774,8 +3746,8 @@ export class GraphEngine<
         const listeners = this.lifecycleListenersByType.get(queued.event.type)
 
         for (const listener of [
-          ...(listeners ?? []),
-          ...this.anyLifecycleListeners
+          ...(listeners?.keys() ?? []),
+          ...this.anyLifecycleListeners.keys()
         ]) {
           try {
             listener(queued.event)
@@ -3789,6 +3761,11 @@ export class GraphEngine<
         }
 
         if (queued.event.type === 'engine:destroyed') {
+          for (const subscriptions of this.lifecycleListenersByType.values()) {
+            for (const unsubscribe of subscriptions.values()) unsubscribe()
+          }
+          for (const unsubscribe of this.anyLifecycleListeners.values())
+            unsubscribe()
           this.lifecycleListenersByType.clear()
           this.anyLifecycleListeners.clear()
           this.lifecycleEventQueue.length = 0
@@ -4240,6 +4217,29 @@ function sameViewIdentity(
       first.id === second.id &&
       first.version === second.version)
   )
+}
+
+function subscribeLifecycle(
+  listeners: Map<GraphEngineLifecycleListener, Unsubscribe>,
+  listener: GraphEngineLifecycleListener,
+  prune?: () => void
+): Unsubscribe {
+  const existing = listeners.get(listener)
+  if (existing !== undefined) return existing
+  const unsubscribe = unsubscribeOnce(() => {
+    listeners.delete(listener)
+    prune?.()
+  })
+  listeners.set(listener, unsubscribe)
+  return unsubscribe
+}
+
+function unsubscribeOnce(cleanup: Unsubscribe | undefined): Unsubscribe {
+  return () => {
+    const pending = cleanup
+    cleanup = undefined
+    pending?.()
+  }
 }
 
 function currentViewIdentity<NodeData, EdgeData>(
