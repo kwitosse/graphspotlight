@@ -527,6 +527,9 @@ describe('CanvasGraphRenderer', () => {
       { type: 'fillRect', width: 127, height: 124 },
       { type: 'setTransform', a: 1.25, d: 1.25 }
     ])
+    expect(detached.commands.filter(({ type }) => type === 'fillRect')).toEqual(
+      [{ type: 'fillRect', width: 127, height: 124 }]
+    )
   })
 
   it('keeps live label placement and picking caches across detached PNG and SVG exports', () => {

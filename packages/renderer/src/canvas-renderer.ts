@@ -609,10 +609,12 @@ export class CanvasGraphRenderer<
         (options.offset ?? 0) * options.ratio,
         (options.offset ?? 0) * options.ratio
       )
-      context.clearRect(0, 0, width, height)
       context.globalAlpha = 1
-      context.fillStyle = snapshot.theme.backgroundColor
-      context.fillRect(0, 0, width, height)
+      if (options.live) {
+        context.clearRect(0, 0, width, height)
+        context.fillStyle = snapshot.theme.backgroundColor
+        context.fillRect(0, 0, width, height)
+      }
 
       this.layers.drawCanvas('background', context, snapshot, options.layerIds)
       const scene = this.spatialScene(snapshot)
