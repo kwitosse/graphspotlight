@@ -411,6 +411,10 @@ dd {
   display: none;
 }
 @media (max-width: 1150px) {
+  .path-tools-popover {
+    right: 0;
+    left: auto;
+  }
   .compact-inspector-link {
     display: inline-block;
     margin: 8px 0;

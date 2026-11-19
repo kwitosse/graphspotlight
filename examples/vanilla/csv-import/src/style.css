@@ -97,6 +97,10 @@ select {
   flex-wrap: wrap;
   gap: 12px;
 }
+.mapping > label {
+  min-width: 0;
+  max-width: 100%;
+}
 .mapping select {
   display: block;
   margin-top: 6px;
