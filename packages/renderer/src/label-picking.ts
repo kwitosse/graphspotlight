@@ -18,18 +18,23 @@ export function pickRenderLabel<NodeData, EdgeData>(
     return null
   for (let index = labels.length - 1; index >= 0; index--) {
     const item = labels[index]
-    const bounds = {
-      left: item.screenPoint.x - item.textLayout.width / 2,
-      right: item.screenPoint.x + item.textLayout.width / 2,
-      top: item.screenPoint.y - item.textLayout.height / 2,
-      bottom: item.screenPoint.y + item.textLayout.height / 2
-    }
-    if (!Object.values(bounds).every(Number.isFinite)) continue
+    const left = item.screenPoint.x - item.textLayout.width / 2
+    const right = item.screenPoint.x + item.textLayout.width / 2
     if (
-      point.x < bounds.left ||
-      point.x > bounds.right ||
-      point.y < bounds.top ||
-      point.y > bounds.bottom
+      point.x < left ||
+      point.x > right ||
+      !Number.isFinite(left) ||
+      !Number.isFinite(right)
+    )
+      continue
+
+    const top = item.screenPoint.y - item.textLayout.height / 2
+    const bottom = item.screenPoint.y + item.textLayout.height / 2
+    if (
+      point.y < top ||
+      point.y > bottom ||
+      !Number.isFinite(top) ||
+      !Number.isFinite(bottom)
     )
       continue
     const label = Object.freeze({
@@ -42,7 +47,7 @@ export function pickRenderLabel<NodeData, EdgeData>(
       ...(item.layoutCenter === undefined
         ? {}
         : { layoutCenter: Object.freeze({ ...item.layoutCenter }) }),
-      bounds: Object.freeze(bounds),
+      bounds: Object.freeze({ left, right, top, bottom }),
       screenCenter: Object.freeze({ ...item.screenPoint })
     })
     const base = {
