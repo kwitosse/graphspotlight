@@ -27,8 +27,9 @@ in `unboundedLayerIds`.
 SVG consumes the same measured multiline label layout and placement as Canvas.
 Rendered labels retain repeated spaces. If a label has a backplate, its text
 halo uses that backplate color. This preserves legibility when the export
-background differs from the area behind the text. Font family stacks are escaped and
-reported in `fontFamilies`. Font weight is emitted in the SVG text attributes.
+background differs from the area behind the text. Font family stacks are
+escaped and reported in `fontFamilies`. Font weight is emitted in the SVG text
+attributes.
 Fonts remain system/browser resources: this exporter does not fetch or embed
 font files, and another computer may substitute a font with different metrics.
 When exact appearance across hosts matters, inspect a reopened SVG on those
