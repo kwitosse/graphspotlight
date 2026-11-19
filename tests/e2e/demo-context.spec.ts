@@ -34,6 +34,9 @@ for (const path of [
       await summary.press('Enter')
       await expect(details).toHaveAttribute('open', '')
       await expect(details.getByText(/Startup context/)).toBeVisible()
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
       await summary.press('Tab')
       await expect(details.getByRole('link').first()).toBeFocused()
       await summary.focus()
