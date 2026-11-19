@@ -373,6 +373,73 @@ describe('measured HTML node layer', () => {
     engine.destroy()
   })
 
+  it('reuses observed card offsets without skipping resize or owner checks', () => {
+    const { engine, root, scope } = fixture()
+    let resize = () => {}
+    const layer = createReactHtmlNodeLayer({
+      measurements: engine,
+      createRoot: () => ({ render() {}, unmount() {} }),
+      getCardRenderKey: () => 'same',
+      renderCard: () => null,
+      resizeObserver(callback) {
+        resize = callback
+        return { observe() {}, disconnect() {} }
+      }
+    })
+    const host = root as unknown as HTMLElement
+    layer.mount(host, scope())
+    const shell = root.children[0]
+    let offsetHeight = 60
+    const readHeight = vi.fn(() => offsetHeight)
+    Object.defineProperty(shell, 'offsetHeight', { get: readHeight })
+
+    layer.update!(host, scope())
+    expect(readHeight).not.toHaveBeenCalled()
+    offsetHeight = 90
+    resize()
+    expect(readHeight).toHaveBeenCalledOnce()
+    expect(engine.getNodeMeasurements()).toEqual([
+      { id: 'a', width: 120, height: 90 }
+    ])
+
+    const replacement = {}
+    expect(
+      engine.updateNodeMeasurements([{ id: 'a', width: 120, height: 90 }], {
+        owner: replacement,
+        claim: true
+      })
+    ).toBe(true)
+    readHeight.mockClear()
+    layer.update!(host, scope())
+    expect(readHeight).not.toHaveBeenCalled()
+    expect(shell.style.visibility).toBe('hidden')
+    layer.dispose!()
+    expect(engine.getNodeMeasurements()).toEqual([
+      { id: 'a', width: 120, height: 90 }
+    ])
+    engine.destroy()
+  })
+
+  it('reads changed card dimensions when no resize observer exists', () => {
+    const { engine, root, scope } = fixture()
+    const layer = createReactHtmlNodeLayer({
+      measurements: engine,
+      createRoot: () => ({ render() {}, unmount() {} }),
+      getCardRenderKey: () => 'same',
+      renderCard: () => null,
+      resizeObserver: () => null
+    })
+    const host = root as unknown as HTMLElement
+    layer.mount(host, scope())
+    root.children[0].offsetHeight = 94
+    layer.update!(host, scope())
+    expect(engine.getNodeMeasurements()).toEqual([
+      { id: 'a', width: 120, height: 94 }
+    ])
+    layer.dispose!()
+    engine.destroy()
+  })
+
   it('rolls back partial card mounts and delegates React root cleanup exactly once', () => {
     const { engine, root, scope, cleanups } = fixture()
     const cleanup = vi.fn()

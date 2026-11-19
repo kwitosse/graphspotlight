@@ -39,22 +39,23 @@ export function createReactHtmlNodeLayer<N = unknown, E = unknown>(
       }
       context.onCleanup(cleanup)
       let signal = context.signal
+      let skippedUpdate = false
       let renderKey = getCardRenderKey?.(context)
       root.render(renderCard(context))
       return {
         update(next) {
           if (disposed) return
           const key = getCardRenderKey?.(next)
-          if (
+          skippedUpdate =
             getCardRenderKey !== undefined &&
             signal === next.signal &&
             Object.is(renderKey, key)
-          )
-            return
+          if (skippedUpdate) return
           root.render(renderCard(next))
           signal = next.signal
           renderKey = key
         },
+        shouldMeasureAfterUpdate: () => !skippedUpdate,
         dispose: cleanup
       }
     }
