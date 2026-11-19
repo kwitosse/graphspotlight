@@ -15,15 +15,7 @@ graph-library/docs/.vitepress/cache/
 graph-library/playwright-report/
 graph-library/test-results/
 
-# Scraper HTTP caches
-reagraph/.cache/
-react-flow/.cache/
-ogma js/scraped-examples/.cache/
-
-# Generated scrape/export outputs
-# yfiles/output/
-# ogma js/scraped-examples/output/
-# research/raw-exports/
-
-
-ogma js/scraped-examples/.cache/*
+# Scraper HTTP caches (generated research exports remain tracked)
+/research/library-exports/reagraph/.cache/
+/research/library-exports/react-flow/.cache/
+/research/library-exports/ogma-js/scraped-examples/.cache/

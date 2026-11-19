@@ -12,6 +12,7 @@ Use Node.js **22.13+** and pnpm **11.7.0**. From a repository checkout:
 ```bash
 cd graph-library
 pnpm install --frozen-lockfile
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm site:build
 pnpm exec vite preview --outDir dist/site --host 127.0.0.1
 ```
