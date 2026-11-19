@@ -54,9 +54,9 @@ export function createVisitorApp(
   framework: 'Vanilla' | 'React'
 ) {
   root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Seven fictional services on a local reference grid.</p></header>
-  <div class="toolbar" aria-label="Presentation"><button id="mode">Show topology</button><button id="fit">Fit locations</button><button id="reset">Reset map</button></div>
-  <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><button id="focus">Focus location</button> <button id="close">Close details</button></section></section>
-  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><div class="toolbar" aria-label="Saved views"><button id="record">Record view</button><button id="bookmark">Bookmark</button><button id="restore">Restore bookmark</button><button id="back">Back</button><button id="forward">Forward</button></div><div id="attribution">Local synthetic reference grid · Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). No tiles or geocoding. Geographic lines are schematic.</div><p id="status" role="status">Preparing local map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
+  <div class="toolbar" aria-label="Presentation"><button id="mode" aria-describedby="mode-availability">Show topology</button><button id="fit" aria-describedby="camera-availability">Fit locations</button><button id="reset" aria-describedby="camera-availability">Reset map</button></div><p id="mode-availability"></p><p id="camera-availability"></p>
+  <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><p id="focus-availability"></p><button id="focus" aria-describedby="focus-availability location-status">Focus location</button> <button id="close">Close details</button></section></section>
+  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><div class="toolbar" aria-label="Saved views"><button id="record" aria-describedby="capture-availability">Record view</button><button id="bookmark" aria-describedby="capture-availability">Bookmark</button><button id="restore" aria-describedby="restore-availability">Restore bookmark</button><button id="back" aria-describedby="back-availability">Back</button><button id="forward" aria-describedby="forward-availability">Forward</button></div><p id="capture-availability"></p><p><span id="back-availability"></span> <span id="forward-availability"></span> <span id="restore-availability"></span></p><div id="attribution">Local synthetic reference grid · Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). No tiles or geocoding. Geographic lines are schematic.</div><p id="status" role="status">Preparing local map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
   <nav aria-label="Learn and reuse"><a href="../../docs/guides/geographic-infrastructure.html">Task & own-data guide</a><a href="../../docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html">Public adapter API</a><a href="../../vanilla/csv-import/index.html">Import your JSON / CSV / TSV</a><a href="../source.tar" download>Download complete example workspace</a></nav>
   <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Create every file below at its shown path, then install dependencies and run npm run build. The SDK version placeholders identify this repository artifact; use matching published versions or locally packed Graphora packages. Supply your own public/graph.json (Vanilla) or public/nodes.csv and public/edges.csv (React). Keep the complete emitted worker, CSS and license assets. Source files contain no business data or credentials.</p><label for="recipe-file">Complete consumer files</label><select id="recipe-file"></select><button id="copy-recipe">Copy selected file</button><button id="copy-bundle">Copy complete file bundle (JSON)</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
   const element = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -177,6 +177,16 @@ export function createVisitorApp(
     for (const id of ['fit', 'reset'])
       element<HTMLButtonElement>(id).disabled =
         !geoMode || !map?.isStyleLoaded()
+    element('mode-availability').textContent = mapFailed
+      ? 'Show map unavailable: the local map could not start. Use source results and topology.'
+      : !geoMode && !map?.isStyleLoaded()
+        ? 'Show map unavailable while the local map style loads.'
+        : ''
+    element('camera-availability').textContent = !geoMode
+      ? 'Fit locations and Reset map require map mode. Choose Show map first.'
+      : !map?.isStyleLoaded()
+        ? 'Fit locations and Reset map are unavailable while the local map style loads.'
+        : ''
     const selectedTarget = target
     const anchor =
       selectedTarget?.type === 'node'
@@ -188,6 +198,11 @@ export function createVisitorApp(
         : null
     element<HTMLButtonElement>('focus').disabled =
       !geoMode || anchor?.status !== 'valid'
+    element('focus-availability').textContent = !geoMode
+      ? 'Focus location requires map mode. Choose Show map first.'
+      : anchor?.status !== 'valid'
+        ? 'Focus location requires a selected service with a usable location.'
+        : ''
     element('location-status').textContent =
       target?.type === 'edge'
         ? 'Relationship endpoints retain their original identities. Lines are schematic, not geographic routes.'
@@ -197,11 +212,29 @@ export function createVisitorApp(
     const canCapture = !geoMode || map?.isStyleLoaded() === true
     for (const id of ['record', 'bookmark'])
       element<HTMLButtonElement>(id).disabled = !canCapture
+    element('capture-availability').textContent = canCapture
+      ? ''
+      : 'Record view and Bookmark are unavailable while the local map style loads.'
     const history = current?.history.getState()
     element<HTMLButtonElement>('back').disabled = !history?.canBack
     element<HTMLButtonElement>('forward').disabled = !history?.canForward
     element<HTMLButtonElement>('restore').disabled =
       !current?.history.getBookmarks().length
+    const noRecords = !history?.entries.length
+    element('back-availability').textContent = history?.canBack
+      ? ''
+      : noRecords
+        ? 'Back unavailable: record a view first.'
+        : 'Back unavailable: this is the first recorded checkpoint.'
+    element('forward-availability').textContent = history?.canForward
+      ? ''
+      : noRecords
+        ? 'Forward unavailable: record a view first.'
+        : 'Forward unavailable: this is the latest recorded checkpoint.'
+    element('restore-availability').textContent =
+      current?.history.getBookmarks().length
+        ? ''
+        : 'Restore bookmark unavailable: bookmark a view first.'
   }
   function showDetails(value: Exclude<FocusTarget, null>) {
     if (!current) return
