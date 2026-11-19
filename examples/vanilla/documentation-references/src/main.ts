@@ -42,7 +42,11 @@ const engine = createGraphEngine({
     width: surface.clientWidth,
     height: surface.clientHeight
   }),
-  theme: { node: { radius: 17 }, label: { fontSize: 11 } }
+  theme: {
+    node: { radius: 17 },
+    edge: { curved: true },
+    label: { fontSize: 11 }
+  }
 })
 engine.setStyleRules({
   nodes: [
