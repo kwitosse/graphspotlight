@@ -153,6 +153,37 @@ test('derives catalogue entries and filters from the manifest', async ({
   }
 })
 
+test('puts search before recommendations and brings filtered cards forward on a phone', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/gallery/#examples')
+
+  const search = page.getByRole('searchbox', { name: 'Search examples' })
+  const recommendations = page.locator('#featured-examples')
+  await expect(recommendations).toBeVisible()
+  await expect
+    .poll(async () => (await search.boundingBox())!.y)
+    .toBeLessThan(180)
+  expect((await search.boundingBox())!.y).toBeLessThan(
+    (await recommendations.boundingBox())!.y
+  )
+
+  await search.fill('Basic Vanilla Graph')
+  await expect(recommendations).toBeHidden()
+  const card = page.locator('[data-example-id="vanilla-basic"]')
+  await expect(card).toBeVisible()
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(560)
+
+  await page.goBack()
+  await expect(search).toHaveValue('')
+  await expect(recommendations).toBeVisible()
+  await page.goForward()
+  await expect(search).toHaveValue('Basic Vanilla Graph')
+  await expect(recommendations).toBeHidden()
+})
+
 test('loads static previews at narrow and wide sizes and recovers a broken image', async ({
   page
 }) => {

@@ -45,6 +45,24 @@ for (const example of manifest.examples) {
 
       for (const width of [390, 320, 1440, 390]) {
         await page.setViewportSize({ width, height: 844 })
+        if (width <= 390) {
+          const navigation = intro.getByRole('navigation')
+          await expect(navigation.getByRole('link')).toHaveCount(4)
+          await expect
+            .poll(() =>
+              navigation
+                .getByRole('link')
+                .evaluateAll(
+                  (links) =>
+                    new Set(
+                      links.map((link) =>
+                        Math.round(link.getBoundingClientRect().top)
+                      )
+                    ).size
+                )
+            )
+            .toBe(1)
+        }
         await expect
           .poll(
             async () => {
