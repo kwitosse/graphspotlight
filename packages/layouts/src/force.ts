@@ -75,9 +75,7 @@ interface ForceSimulationNode extends SimulationNodeDatum {
   readonly layoutIndex: number
 }
 
-interface ForceSimulationLink extends SimulationLinkDatum<ForceSimulationNode> {
-  readonly key: InternalGraphId
-}
+type ForceSimulationLink = SimulationLinkDatum<ForceSimulationNode>
 
 export class ForceLayout<
   NodeData = unknown,
@@ -128,8 +126,20 @@ export function runWithCompiledForces<N, E>(
   return runForceKernel(snapshot, options, profile, current)
 }
 
-function runForceKernel<NodeData, EdgeData>(
-  snapshot: LayoutInput<NodeData, EdgeData>,
+/** The fields consumed by the one-shot solver, in input order. */
+export interface ForceKernelInput {
+  readonly nodes: readonly Pick<
+    LayoutInput['nodes'][number],
+    'id' | 'key' | 'position'
+  >[]
+  readonly edges: readonly Pick<
+    LayoutInput['edges'][number],
+    'sourceKey' | 'targetKey'
+  >[]
+}
+
+export function runForceKernel(
+  snapshot: ForceKernelInput,
   options: ResolvedForceLayoutOptions,
   profile?: CompiledForceProfile,
   current: () => boolean = () => true
@@ -180,7 +190,6 @@ function runForceKernel<NodeData, EdgeData>(
       (edge) => nodeKeys.has(edge.sourceKey) && nodeKeys.has(edge.targetKey)
     )
     .map((edge) => ({
-      key: edge.key,
       source: edge.sourceKey,
       target: edge.targetKey
     }))
