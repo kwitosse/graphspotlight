@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { expect, test, type Locator } from '@playwright/test'
 
 const manifest = JSON.parse(
@@ -114,12 +115,17 @@ for (const example of manifest.examples) {
         expect(context.navigationRows).toBeLessThanOrEqual(2)
       }
     } finally {
-      await testInfo.attach('closed-context-geometry', {
-        body: JSON.stringify(
+      const geometryFile = testInfo.outputPath('closed-context-geometry.json')
+      await writeFile(
+        geometryFile,
+        JSON.stringify(
           { id: example.id, measurements: contextGeometry },
           null,
           2
-        ),
+        )
+      )
+      await testInfo.attach('closed-context-geometry', {
+        path: geometryFile,
         contentType: 'application/json'
       })
       await context.close()
