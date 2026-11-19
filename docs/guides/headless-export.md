@@ -5,7 +5,7 @@ JSON. Packed dist contains the browser code: consumers need no repository,
 TypeScript aliases, Vite or development server. Existing public renderer APIs
 supply scene geometry/metadata. Chromium prints that exact SVG into a real PDF.
 
-Playwright1.61.1 and matching Chromium/host libraries are explicit operator
+Playwright 1.61.1 and matching Chromium/host libraries are explicit operator
 prerequisites. Existing browser caches or a trusted `executablePath` may be used.
 No browser download, launch, port or DOM access occurs at package import/SSR.
 This is not a hosted export service or registry-publication authorization.
@@ -13,7 +13,7 @@ This is not a hosted export service or registry-publication authorization.
 ## Local tarball adoption
 
 Local consumers install built core/renderer/layouts/engine/export-browser tarballs
-and the Playwright peer. In pnpm11, use file dependencies **and local overrides**
+and the Playwright peer. In pnpm 11, use file dependencies **and local overrides**
 so internal 0.0.0 package dependencies never fall through to a registry:
 
 ```json
@@ -88,7 +88,9 @@ URL fonts/images, arbitrary scripts, custom visuals and HTML layers are outside
 this slice. Per-item graphora:style is explicitly rejected to prevent bypassing
 font/color/size bounds; use the bounded global job style.
 
-PDF is one-page aspect-fit of the whole SVG. A4, Letter, or custom80–500mm sides
+PDF is one-page aspect-fit of the whole SVG. A wide graph or large margins
+reduce the printed label size. Open the PDF at its intended paper size, and
+adjust the job's `style.fontSize`, paper or margins if labels are too small. A4, Letter, or custom80–500mm sides
 and0–30mm margins are supported. No multipage flow, poster tiling, physical
 printer fidelity, arbitrary HTML or hydration is claimed. This is a
 browser-backed Node job, not a new DOM-free Canvas backend.
@@ -110,7 +112,8 @@ force-kill fallback; cleanup errors preserve the primary failure.
 artifact:check stays import/CPU/SSR-container evidence. export:check proves real
 installed-tarball API/CLI jobs, PNG/SVG reopen and geometry, independent PDF-parser
 page count/MediaBox, denied-network controls, abort/missing executable and owned
-browser exits. It is not a performance benchmark or physical-print test.
+browser exits. Run `pnpm export:check /absolute/new-directory` to retain the
+input JSON, PNG/SVG/PDF bytes, their hashes and the exact consumer revision. It is not a performance benchmark or physical-print test.
 
 The [dated execution record and raw outputs](../server-export-evidence.md)
 identify the exact consumer revision, browser, checks and remaining limits.

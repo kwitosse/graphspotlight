@@ -215,3 +215,35 @@ html[data-appearance] .example-introduction a {
   margin: 4px 0;
   font-size: 13px;
 }
+
+/* Keep the complete current-graph text local, including unbroken source IDs. */
+#current-graph-table .table-controls > label {
+  min-width: 0;
+  max-width: 100%;
+}
+#current-graph-table input[type='search'] {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--shell-border);
+  border-radius: 4px;
+  background: var(--shell-control);
+}
+#current-graph-table .table-scroll {
+  max-width: 100%;
+  padding: 6px;
+}
+#current-graph-table table {
+  table-layout: fixed;
+  min-width: 880px;
+}
+#current-graph-table :is(th, td) {
+  overflow-wrap: anywhere;
+  border-color: var(--shell-rule);
+}
+#current-graph-table :is(p, li) {
+  overflow-wrap: anywhere;
+}
+#current-graph-table :is(button, input):focus-visible {
+  outline: 3px solid var(--shell-focus);
+  outline-offset: 3px;
+}

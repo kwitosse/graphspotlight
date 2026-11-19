@@ -532,6 +532,34 @@ describe('CanvasGraphRenderer', () => {
     )
   })
 
+  it('uses the label backplate color for the halo on a dark bitmap export', () => {
+    const renderer = new CanvasGraphRenderer({ labels: { mode: 'all' } })
+    const container = new FakeContainer(new FakeCanvas(new FakeCanvasContext()))
+    renderer.mount(container as unknown as HTMLElement)
+    const snapshot = createSnapshot()
+    renderer.render({
+      ...snapshot,
+      labels: [
+        {
+          ...snapshot.labels[0],
+          style: { ...snapshot.labels[0].style, backgroundFill: '#f8fafc' }
+        }
+      ]
+    })
+    const detached = new FakeCanvasContext()
+    const halos: string[] = []
+    vi.spyOn(detached, 'strokeText').mockImplementation(() => {
+      halos.push(detached.strokeStyle)
+    })
+    vi.spyOn(container.ownerDocument, 'createElement').mockReturnValue(
+      new FakeCanvas(detached)
+    )
+
+    renderer.exportImage({ scope: 'graph', backgroundColor: '#1e293b' })
+
+    expect(halos).toEqual(['#f8fafc'])
+  })
+
   it('keeps live label placement and picking caches across detached PNG and SVG exports', () => {
     const context = new FakeCanvasContext()
     const renderer = new CanvasGraphRenderer({
@@ -1528,6 +1556,62 @@ describe('immutable spatial scenes', () => {
           )
         }
     }
+  })
+
+  it('keeps exact long-route ties and tolerance across scene revisions', () => {
+    const renderer = new CanvasGraphRenderer()
+    const reference = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const edges = Array.from({ length: 48 }, (_, index) => {
+      const id = `route-${index}`
+      const y = 30 + Math.floor(index / 2) * 12
+      const sourcePoint = { x: -3000, y: 0 }
+      const targetPoint = { x: 3000, y }
+      return {
+        ...base.edges[0],
+        id,
+        key: id,
+        directed: false,
+        sourcePoint,
+        targetPoint,
+        route: [sourcePoint, { x: -2000, y }, targetPoint]
+      }
+    })
+    const frame = {
+      ...base,
+      nodes: [],
+      labels: [],
+      viewport: createViewport({ width: 1200, height: 800, zoom: 1 }),
+      edges
+    }
+    const before = freezeRenderSnapshot(frame)
+    const changed = {
+      ...frame,
+      edges: edges.slice(1).map((edge) => ({
+        ...edge,
+        route: edge.route.map(({ x, y }) => ({ x, y: y + 40 })),
+        sourcePoint: { ...edge.sourcePoint, y: edge.sourcePoint.y + 40 },
+        targetPoint: { ...edge.targetPoint, y: edge.targetPoint.y + 40 },
+        style: { ...edge.style, visible: edge.id !== 'route-1' }
+      }))
+    }
+    for (const [input, prepared] of [
+      [frame, before],
+      [changed, freezeRenderSnapshot(changed)],
+      [frame, before]
+    ] as const) {
+      for (const y of [420, 430, 436, 436.01, 442, 470, 520, 699, 750]) {
+        const point = { x: 600, y }
+        expect(renderer.pick(point, prepared)).toEqual(
+          reference.pick(point, input)
+        )
+      }
+    }
+    expect(renderer.pick({ x: 600, y: 430 }, before)).toMatchObject({
+      type: 'edge',
+      edgeId: 'route-1'
+    })
+    expect(renderer.pick({ x: 600, y: 420 }, before)?.type).toBe('canvas')
   })
 
   it('isolates cached geometry and honors later mutable caller changes', () => {
