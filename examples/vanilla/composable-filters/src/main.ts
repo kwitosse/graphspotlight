@@ -232,6 +232,12 @@ async function main(): Promise<void> {
     const state = history.getState()
     back.disabled = !state.canBack
     forward.disabled = !state.canForward
+    requiredElement('#history-back-help').textContent = state.canBack
+      ? 'Back restores the earlier recorded view.'
+      : 'Back is unavailable: there is no earlier recorded view.'
+    requiredElement('#history-forward-help').textContent = state.canForward
+      ? 'Forward restores the later recorded view.'
+      : 'Forward is unavailable: there is no later recorded view.'
     const frontend = engine
       .getViewConfiguration()
       .filters.some((filter) => filter.id === 'frontend-services')

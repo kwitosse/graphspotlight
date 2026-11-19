@@ -6,7 +6,7 @@ import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 import manifest from '../../manifest.json'
 
 import './style.css'
-import { mountAppearance } from './appearance.js'
+import { mountAppearance, type ColorMode } from './appearance.js'
 import { HeroRenderer } from './hero-renderer.js'
 
 type ExampleMetadata = {
@@ -148,6 +148,7 @@ if (
 }
 
 exampleCount.textContent = String(examples.length)
+exampleCount.removeAttribute('aria-label')
 
 renderDocs(docsList)
 renderFeaturedExamples(featuredList)
@@ -166,113 +167,155 @@ async function mountHeroGraph(
   container: HTMLDivElement,
   status: Element
 ): Promise<void> {
-  const renderer = new HeroRenderer()
-  const engine = createGraphEngine({
-    graph: {
-      nodes: [
-        createStyledNode('storefront', 'Storefront', '#0C0C09', 25),
-        createStyledNode('gateway', 'API', '#312C85', 31),
-        createStyledNode('checkout', 'Checkout', '#0C0C09', 25),
-        createStyledNode('orders', 'Orders', '#16A34A', 24),
-        createStyledNode('inventory', 'Inventory', '#D97706', 23),
-        createStyledNode('payments', 'Payments', '#312C85', 23),
-        createStyledNode('notify', 'Notify', '#0C0C09', 20)
-      ],
-      edges: [
-        createStyledEdge(
-          'storefront-gateway',
-          'storefront',
-          'gateway',
-          '#312C85',
-          true
-        ),
-        createStyledEdge(
-          'gateway-checkout',
-          'gateway',
-          'checkout',
-          '#312C85',
-          true
-        ),
-        createStyledEdge(
-          'checkout-orders',
-          'checkout',
-          'orders',
-          '#16A34A',
-          true
-        ),
-        createStyledEdge(
-          'checkout-inventory',
-          'checkout',
-          'inventory',
-          '#D97706',
-          true
-        ),
-        createStyledEdge(
-          'checkout-payments',
-          'checkout',
-          'payments',
-          '#312C85',
-          false
-        ),
-        createStyledEdge('orders-notify', 'orders', 'notify', '#77766E', false),
-        createStyledEdge(
-          'inventory-orders',
-          'inventory',
-          'orders',
-          '#77766E',
-          false
-        )
-      ]
-    },
-    renderer,
-    layout: createCircularLayout({ radius: 168, startAngle: -Math.PI / 2 }),
-    viewport: createViewport({
-      width: container.clientWidth,
-      height: container.clientHeight
-    }),
-    interactionStyles: {
-      hover: {
-        node: { stroke: '#d97706', strokeWidth: 4 },
-        edge: { stroke: '#d97706', strokeWidth: 4 }
-      },
-      selection: {
-        node: { stroke: '#d97706', strokeWidth: 5 },
-        edge: { stroke: '#7868db', strokeWidth: 4 }
-      },
-      focus: {
-        node: { stroke: '#d97706', strokeWidth: 3 },
-        edge: { stroke: '#d97706', strokeWidth: 3 }
-      }
-    },
-    theme: {
-      backgroundColor: '#F4F4F1',
-      node: {
-        fill: '#0C0C09',
-        stroke: '#F4F4F1',
-        strokeWidth: 3,
-        radius: 22
-      },
-      edge: {
-        stroke: '#77766E',
-        strokeWidth: 2,
-        arrow: { end: true, size: 8 }
-      },
-      label: {
-        fill: '#0C0C09',
-        fontSize: 13,
-        fontWeight: '700'
+  const fallback = container.querySelector<HTMLElement>('#hero-fallback')!
+  const message = fallback.querySelector<HTMLElement>('p')!
+  const cleanups: (() => void)[] = []
+  let disposed = false
+  let repaintHero: ((mode: ColorMode) => void) | null = null
+  let colorMode: ColorMode = 'light'
+  let disposeAppearance = () => {}
+  const disposeHero = () => {
+    repaintHero = null
+    for (const cleanup of cleanups.splice(0).reverse()) {
+      try {
+        cleanup()
+      } catch {
+        // Continue releasing other owners even if one cleanup fails.
       }
     }
-  })
+  }
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    window.removeEventListener('pagehide', onHide)
+    disposeHero()
+    disposeAppearance()
+  }
+  const onHide = (event: PageTransitionEvent) => {
+    if (!event.persisted) dispose()
+  }
+  window.addEventListener('pagehide', onHide)
+  try {
+    disposeAppearance = mountAppearance(
+      document.documentElement,
+      document.querySelector<HTMLSelectElement>('#appearance')!,
+      matchMedia('(prefers-color-scheme: dark)'),
+      () => localStorage,
+      (mode) => {
+        colorMode = mode
+        repaintHero?.(mode)
+      }
+    )
+    const renderer = new HeroRenderer()
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          createStyledNode('storefront', 'Storefront', '#0C0C09', 25),
+          createStyledNode('gateway', 'API', '#312C85', 31),
+          createStyledNode('checkout', 'Checkout', '#0C0C09', 25),
+          createStyledNode('orders', 'Orders', '#16A34A', 24),
+          createStyledNode('inventory', 'Inventory', '#D97706', 23),
+          createStyledNode('payments', 'Payments', '#312C85', 23),
+          createStyledNode('notify', 'Notify', '#0C0C09', 20)
+        ],
+        edges: [
+          createStyledEdge(
+            'storefront-gateway',
+            'storefront',
+            'gateway',
+            '#312C85',
+            true
+          ),
+          createStyledEdge(
+            'gateway-checkout',
+            'gateway',
+            'checkout',
+            '#312C85',
+            true
+          ),
+          createStyledEdge(
+            'checkout-orders',
+            'checkout',
+            'orders',
+            '#16A34A',
+            true
+          ),
+          createStyledEdge(
+            'checkout-inventory',
+            'checkout',
+            'inventory',
+            '#D97706',
+            true
+          ),
+          createStyledEdge(
+            'checkout-payments',
+            'checkout',
+            'payments',
+            '#312C85',
+            false
+          ),
+          createStyledEdge(
+            'orders-notify',
+            'orders',
+            'notify',
+            '#77766E',
+            false
+          ),
+          createStyledEdge(
+            'inventory-orders',
+            'inventory',
+            'orders',
+            '#77766E',
+            false
+          )
+        ]
+      },
+      renderer,
+      layout: createCircularLayout({ radius: 168, startAngle: -Math.PI / 2 }),
+      viewport: createViewport({
+        width: container.clientWidth,
+        height: container.clientHeight
+      }),
+      interactionStyles: {
+        hover: {
+          node: { stroke: '#d97706', strokeWidth: 4 },
+          edge: { stroke: '#d97706', strokeWidth: 4 }
+        },
+        selection: {
+          node: { stroke: '#d97706', strokeWidth: 5 },
+          edge: { stroke: '#7868db', strokeWidth: 4 }
+        },
+        focus: {
+          node: { stroke: '#d97706', strokeWidth: 3 },
+          edge: { stroke: '#d97706', strokeWidth: 3 }
+        }
+      },
+      theme: {
+        backgroundColor: '#F4F4F1',
+        node: {
+          fill: '#0C0C09',
+          stroke: '#F4F4F1',
+          strokeWidth: 3,
+          radius: 22
+        },
+        edge: {
+          stroke: '#77766E',
+          strokeWidth: 2,
+          arrow: { end: true, size: 8 }
+        },
+        label: {
+          fill: '#0C0C09',
+          fontSize: 13,
+          fontWeight: '700'
+        }
+      }
+    })
 
-  engine.mount(container)
-  const disposeInput = attachGraphInput(container, engine, renderer)
-  const disposeAppearance = mountAppearance(
-    document.documentElement,
-    document.querySelector<HTMLSelectElement>('#appearance')!,
-    matchMedia('(prefers-color-scheme: dark)'),
-    () => localStorage,
-    (mode) => {
+    cleanups.push(() => engine.destroy())
+    engine.mount(container)
+    const disposeInput = attachGraphInput(container, engine, renderer)
+    cleanups.push(disposeInput)
+    repaintHero = (mode) => {
       engine.setStyleRules({
         nodes: [
           {
@@ -285,16 +328,21 @@ async function mountHeroGraph(
         ]
       })
     }
-  )
-  window.addEventListener('pagehide', (event) => {
-    if (event.persisted) return
-    disposeAppearance()
-    disposeInput()
-    engine.destroy()
-  })
-  await engine.runLayout({ fitToView: { padding: 48 } })
-  container.dataset.ready = 'true'
-  status.textContent = 'interactive'
+    repaintHero(colorMode)
+    await engine.runLayout({ fitToView: { padding: 48 } })
+    if (disposed) return
+    container.dataset.ready = 'true'
+    fallback.hidden = true
+    status.textContent = 'interactive'
+  } catch {
+    if (disposed) return
+    disposeHero()
+    container.dataset.ready = 'false'
+    message.textContent =
+      'The interactive sample could not start. You can still open the dependency explorer or read the getting started guide.'
+    fallback.hidden = false
+    status.textContent = 'sample unavailable'
+  }
 }
 
 function createStyledNode(

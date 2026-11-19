@@ -245,6 +245,8 @@ async function main(): Promise<void> {
   })
   selectButton.addEventListener('click', async () => {
     selectButton.disabled = true
+    document.querySelector('#interaction-help')!.textContent =
+      'Run interaction workload is unavailable while its current workload is running.'
     try {
       evidence.workload = await runInteractionWorkload(
         graph,
@@ -258,6 +260,7 @@ async function main(): Promise<void> {
       updateStatus('Pan, zoom, picking and highlight workload complete.')
     } finally {
       selectButton.disabled = false
+      document.querySelector('#interaction-help')!.textContent = ''
     }
   })
 }

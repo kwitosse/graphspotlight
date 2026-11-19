@@ -15,6 +15,7 @@ import {
 import '../../../shared/dependency-flow.css'
 
 function App(): React.ReactElement {
+  const guidance = React.useRef<HTMLDivElement>(null)
   const controls = React.useRef<HTMLDivElement>(null),
     source = React.useRef<HTMLDivElement>(null),
     results = React.useRef<HTMLDivElement>(null),
@@ -37,6 +38,7 @@ function App(): React.ReactElement {
       engine,
       renderer.current!,
       {
+        guidance: guidance.current!,
         controls: controls.current!,
         source: source.current!,
         results: results.current!,
@@ -56,6 +58,7 @@ function App(): React.ReactElement {
   return (
     <main>
       <h1>Dependency investigation journey</h1>
+      <div id="journey-guide" ref={guidance} />
       <div className="dependency-workspace">
         <div className="dependency-graph-column">
           {mounted ? (

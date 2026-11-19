@@ -82,6 +82,9 @@ window.__GRAPHORA_LIFECYCLE__ = runLifecycleWorkload
 const button = document.querySelector<HTMLButtonElement>('#lifecycle')
 button?.addEventListener('click', async () => {
   button.disabled = true
+  const help = document.querySelector('#lifecycle-help')!
+  help.textContent =
+    'Run lifecycle workload is unavailable while its current workload is running.'
   const output = document.querySelector('#lifecycle-status')!
   try {
     const result = await runLifecycleWorkload()
@@ -90,5 +93,6 @@ button?.addEventListener('click', async () => {
     output.textContent = String(error)
   } finally {
     button.disabled = false
+    help.textContent = ''
   }
 })

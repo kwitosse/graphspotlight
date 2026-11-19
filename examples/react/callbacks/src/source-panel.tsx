@@ -78,6 +78,7 @@ export const SourcePanel = React.memo(function SourcePanel({
       <button
         type="button"
         disabled={count > 4}
+        aria-describedby="source-add-help"
         onClick={() =>
           engine.store.addNode({
             id: 'subscription-extra',
@@ -88,6 +89,11 @@ export const SourcePanel = React.memo(function SourcePanel({
       >
         Add source service
       </button>
+      <p id="source-add-help">
+        {count > 4
+          ? 'Add source service is unavailable: this fixture already has its extra service.'
+          : 'This fixture allows one extra source service.'}
+      </p>
       <label>
         <input
           type="checkbox"

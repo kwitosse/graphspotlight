@@ -38,6 +38,15 @@ test('React selectors skip unrelated records and StrictMode owns one active exte
     .getByRole('button', { name: 'Add source service', exact: true })
     .click()
   await expect(panel).toHaveAttribute('data-count', '5')
+  const add = page.getByRole('button', {
+    name: 'Add source service',
+    exact: true
+  })
+  await expect(add).toBeDisabled()
+  await expect(page.locator('#source-add-help')).toBeVisible()
+  await expect(add).toHaveAccessibleDescription(
+    'Add source service is unavailable: this fixture already has its extra service.'
+  )
   expect(Number(await panel.getAttribute('data-renders'))).toBeGreaterThan(
     Number(renders)
   )
@@ -61,6 +70,10 @@ test('React selectors skip unrelated records and StrictMode owns one active exte
     .getByRole('button', { name: 'Show source panel', exact: true })
     .click()
   await expect(panel).toHaveAttribute('data-count', '5')
+  await expect(add).toBeDisabled()
+  await expect(add).toHaveAccessibleDescription(
+    'Add source service is unavailable: this fixture already has its extra service.'
+  )
   await expect.poll(async () => (await state()).active).toBe(1)
   expect((await state()).factories).toBeGreaterThan(factories)
   expect(errors).toEqual([])

@@ -29,13 +29,27 @@
         <div class="actions">
           <button id="save-view" type="button">Save view JSON</button>
           <button id="restore-view" type="button">Restore view JSON</button>
-          <button id="history-back" type="button">Back</button>
-          <button id="history-forward" type="button">Forward</button>
+          <button
+            id="history-back"
+            type="button"
+            aria-describedby="history-back-help"
+          >
+            Back
+          </button>
+          <button
+            id="history-forward"
+            type="button"
+            aria-describedby="history-forward-help"
+          >
+            Forward
+          </button>
           <button id="bookmark-view" type="button">Bookmark view</button>
           <button id="recall-view" type="button">Recall bookmark</button>
           <button id="zoom-step" type="button">Zoom gesture step</button>
           <button id="zoom-end" type="button">End zoom gesture</button>
         </div>
+        <p id="history-back-help">Back requires an earlier recorded view.</p>
+        <p id="history-forward-help">Forward requires a later recorded view.</p>
         <label
           >Saved view JSON<textarea
             id="saved-view-json"

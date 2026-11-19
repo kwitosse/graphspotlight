@@ -31,6 +31,21 @@ test('graph picks and keyboard table actions share selection, focus, filters and
     exact: true
   })
   await expect(
+    table.getByRole('checkbox', { name: 'Analysis results only' })
+  ).toHaveAccessibleDescription(/run an analysis first/)
+  await expect(
+    table.getByRole('button', { name: 'Show search matches on graph' })
+  ).toHaveAccessibleDescription(/enter a source search first/)
+  await expect(
+    table.getByRole('button', { name: 'Clear table filter' })
+  ).toHaveAccessibleDescription(/no table search filter is applied/)
+  await expect(
+    table.getByRole('button', { name: 'Find graph focus' })
+  ).toHaveAccessibleDescription(/focus an item/)
+  await expect(
+    table.getByRole('list', { name: 'Unavailable table actions' })
+  ).toContainText('run an analysis first')
+  await expect(
     table.getByRole('button', { name: 'Focus node web', exact: true })
   ).toBeEnabled()
   const before = await graphState(page)
@@ -66,6 +81,9 @@ test('graph picks and keyboard table actions share selection, focus, filters and
 
   const search = table.getByRole('searchbox')
   await search.fill('web')
+  await expect(
+    table.getByRole('button', { name: 'Show search matches on graph' })
+  ).toHaveAccessibleDescription('')
   await table
     .getByRole('button', { name: 'Show search matches on graph' })
     .click()
@@ -84,6 +102,9 @@ test('graph picks and keyboard table actions share selection, focus, filters and
   ).toContainText('Hidden')
   await page.getByRole('button', { name: 'Hide Commerce team' }).click()
   await table.getByRole('button', { name: 'Clear table filter' }).click()
+  await expect(
+    table.getByRole('button', { name: 'Clear table filter' })
+  ).toHaveAccessibleDescription(/no table search filter is applied/)
   await expect(focus).toBeDisabled()
   await page.getByRole('button', { name: 'Hide Commerce team' }).click()
   await expect(focus).toBeEnabled()
@@ -106,7 +127,19 @@ test('analysis retains the missing exact edge and large sources page bounded row
     exact: true
   })
   await page.getByRole('button', { name: 'Weighted path', exact: true }).click()
-  await table.getByRole('checkbox', { name: 'Analysis results only' }).check()
+  const resultsOnly = table.getByRole('checkbox', {
+    name: 'Analysis results only'
+  })
+  await expect(resultsOnly).toBeEnabled()
+  await expect(resultsOnly).toHaveAccessibleDescription('')
+  await resultsOnly.check()
+  await expect(table.getByRole('searchbox')).toBeDisabled()
+  await expect(table.getByRole('searchbox')).toHaveAccessibleDescription(
+    /Uncheck Analysis results only/
+  )
+  await expect(
+    table.getByRole('button', { name: 'Show search matches on graph' })
+  ).toHaveAccessibleDescription(/analysis-results mode/)
   const fast = table.getByRole('button', {
     name: 'Select edge gateway-orders-fast',
     exact: true
@@ -131,7 +164,14 @@ test('analysis retains the missing exact edge and large sources page bounded row
       exact: true
     })
   ).toHaveCount(0)
-  await table.getByRole('checkbox', { name: 'Analysis results only' }).uncheck()
+  await resultsOnly.uncheck()
+  await expect(table.getByRole('searchbox')).toBeEnabled()
+  await expect(table.getByRole('searchbox')).toHaveAccessibleDescription('')
+  await page
+    .getByRole('button', { name: 'Clear analysis', exact: true })
+    .click()
+  await expect(resultsOnly).toBeDisabled()
+  await expect(resultsOnly).toHaveAccessibleDescription(/run an analysis first/)
   const search = table.getByRole('searchbox')
   await search.fill('sample')
   await table
@@ -179,6 +219,12 @@ test('React table drives the existing inspector and view controls at a narrow vi
     name: 'Graph and table',
     exact: true
   })
+  await expect(
+    table.getByRole('button', { name: 'Clear table filter' })
+  ).toHaveAccessibleDescription(/no table search filter is applied/)
+  await expect(
+    table.getByRole('list', { name: 'Unavailable table actions' })
+  ).toBeVisible()
   await table.getByRole('searchbox').fill('orders')
   await table
     .getByRole('button', { name: 'Select node orders', exact: true })

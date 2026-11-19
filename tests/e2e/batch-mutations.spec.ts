@@ -12,6 +12,12 @@ test('successful and rejected batches update the canvas atomically', async ({
 
   await page.getByRole('button', { name: 'Apply successful batch' }).click()
   await expect(page.locator('#graph')).toHaveAttribute('data-node-count', '3')
+  const apply = page.getByRole('button', { name: 'Apply successful batch' })
+  await expect(apply).toBeDisabled()
+  await expect(page.locator('#batch-help')).toBeVisible()
+  await expect(apply).toHaveAccessibleDescription(
+    'The successful batch adds its fixture records once. After it commits, reload this example to run it again.'
+  )
   await expect(page.locator('#status')).toContainText(
     'Committed 4 operations at version 2'
   )
@@ -26,6 +32,9 @@ test('successful and rejected batches update the canvas atomically', async ({
 
   await page.getByRole('button', { name: 'Try rejected batch' }).click()
   await expect(page.locator('#graph')).toHaveAttribute('data-rollback', 'true')
+  await expect(apply).toHaveAccessibleDescription(
+    'The successful batch adds its fixture records once. After it commits, reload this example to run it again.'
+  )
   await expect(page.locator('#status')).toContainText(
     'graph and version are unchanged'
   )
