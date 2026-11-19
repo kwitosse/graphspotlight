@@ -164,17 +164,20 @@ function subscribe<Listener>(
 ): Unsubscribe {
   const existing = listeners.get(listener)
   if (existing !== undefined) return existing
-  let cleanup: Unsubscribe | undefined = () => {
+  const unsubscribe = unsubscribeOnce(() => {
     listeners.delete(listener)
     prune?.()
-  }
-  const unsubscribe = () => {
+  })
+  listeners.set(listener, unsubscribe)
+  return unsubscribe
+}
+
+function unsubscribeOnce(cleanup: Unsubscribe | undefined): Unsubscribe {
+  return () => {
     const pending = cleanup
     cleanup = undefined
     pending?.()
   }
-  listeners.set(listener, unsubscribe)
-  return unsubscribe
 }
 
 export class GraphStore<NodeData = unknown, EdgeData = unknown>
