@@ -3,6 +3,10 @@
 Render three service dependencies with the `Graph` component. React handles
 mounting and cleanup; your application owns the data.
 
+If you received preview tarballs, start with the
+[standalone installation](./isolated-consumers.md#install-a-supplied-preview-in-your-app)
+and then use the source snippets on this page.
+
 <div class="tutorial-preview">
   <iframe src="/react/first-graph/index.html" title="React tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
   <p>Expected result: a records form and three blue nodes in a circle, with arrows from Gateway to
@@ -169,7 +173,17 @@ Call the ref's `clearPositionMemory()` before an explicit reset.
 
 ## Continue with controlled callbacks and a ref
 
-Use controlled `selection` when another panel also needs to select graph items.
+Keep controlled `selection` in the parent when a detail panel also needs the
+selected IDs. Pass it into `Graph` and update it through `onSelectionChange`.
+If the callback supplies a proposal, apply it only while `proposal.isCurrent()`
+is true. Derive the displayed details from the current application records and
+clear or reconcile IDs when an update removes them.
+
+When a route or tab unmounts `Graph`, the binding disposes its runtime. Reopen
+the view by mounting a new `Graph` with the current props. Keep state above the
+route boundary if you want to restore it. Before mounting with
+`fitToViewOnLayout`, make sure the host has room for the configured padding.
+See [viewport sizing](../troubleshooting.md#the-canvas-is-blank-or-has-the-wrong-size).
 The [React callbacks example](../../react/callbacks/index.html) shows
 `onNodeClick`, `onCanvasClick`, `onSelectionChange`, `onReady`, and `GraphRef`.
 The [dependency explorer guide](../guides/dependency-explorer.html) shows a more
