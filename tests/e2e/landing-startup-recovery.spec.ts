@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 const firstGraphSource = readFileSync(
@@ -45,10 +45,22 @@ for (const width of [320, 390, 1280, 1440]) {
           () => document.documentElement.scrollWidth <= innerWidth
         )
       ).toBe(true)
-      await page.screenshot({
-        path: test.info().outputPath(`static-start-${width}.png`),
-        fullPage: true
-      })
+      // A held module keeps document.fonts.ready pending. Capture the actual
+      // native page without Playwright's font-ready wait or altering the page.
+      const capture = await page.context().newCDPSession(page)
+      try {
+        const { cssContentSize } = await capture.send('Page.getLayoutMetrics')
+        const { data } = await capture.send('Page.captureScreenshot', {
+          captureBeyondViewport: true,
+          clip: { ...cssContentSize, scale: 1 }
+        })
+        writeFileSync(
+          test.info().outputPath(`static-start-${width}.png`),
+          Buffer.from(data, 'base64')
+        )
+      } finally {
+        await capture.detach()
+      }
       await action.click()
       await expect(page).toHaveURL(/\/react\/explorer\/index.html$/)
       await expect(
