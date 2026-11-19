@@ -138,7 +138,10 @@ function destroy() {
   engine.destroy()
   document.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
     button.disabled = true
+    button.setAttribute('aria-describedby', 'controls-help')
   })
+  document.querySelector('#controls-help')!.textContent =
+    'Controls are unavailable: the engine has been destroyed. Reload this example to start again.'
   window.__GRAPHORA_LAYERS__ = {
     ...window.__GRAPHORA_LAYERS__!,
     mounts,

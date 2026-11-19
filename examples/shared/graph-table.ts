@@ -12,6 +12,7 @@ export const rowsPerPage = 25
 const nodeFilter = 'investigation-table-nodes'
 const edgeFilter = 'investigation-table-edges'
 const columns = ['Type', 'Source ID', 'Label'] as const
+let tableCount = 0
 type Column = (typeof columns)[number]
 type TableResult = GraphResultListRow & {
   readonly origin?: 'source' | 'visible'
@@ -112,10 +113,17 @@ export function createTableSearchFilters<N, E>(
   ]
 }
 
-/** App-owned table shared by the existing Vanilla and React examples. */
+/**
+ * App-owned table shared by the existing Vanilla and React examples.
+ * Source-only apps can omit analysis controls and expose connection endpoints.
+ */
 export function attachInvestigationTable<N, E>(
   container: HTMLElement,
-  engine: GraphEngine<N, E>
+  engine: GraphEngine<N, E>,
+  {
+    showAnalysisResults = true,
+    showEndpoints = false
+  }: { showAnalysisResults?: boolean; showEndpoints?: boolean } = {}
 ) {
   const document = container.ownerDocument
   const root = document.createElement('section')
@@ -145,6 +153,7 @@ export function attachInvestigationTable<N, E>(
   container.append(root)
   const search = root.querySelector<HTMLInputElement>('[type=search]')!
   const onlyResults = root.querySelector<HTMLInputElement>('[data-results]')!
+  onlyResults.closest('label')!.hidden = !showAnalysisResults
   const summary = root.querySelector<HTMLElement>('[data-summary]')!
   const error = root.querySelector<HTMLElement>('[data-error]')!
   const header = root.querySelector('thead tr')!
@@ -154,6 +163,32 @@ export function attachInvestigationTable<N, E>(
   const apply = root.querySelector<HTMLButtonElement>('[data-apply]')!
   const clear = root.querySelector<HTMLButtonElement>('[data-clear]')!
   const find = root.querySelector<HTMLButtonElement>('[data-find]')!
+  const availability = document.createElement('ul')
+  availability.setAttribute('aria-label', 'Unavailable table actions')
+  const helpPrefix = `graphora-table-${++tableCount}`
+  const help = new Map<HTMLElement, HTMLLIElement>()
+  for (const [name, control] of [
+    ['results', onlyResults],
+    ['search', search],
+    ['apply', apply],
+    ['clear', clear],
+    ['find', find]
+  ] as const) {
+    if (control === onlyResults && !showAnalysisResults) continue
+    const item = document.createElement('li')
+    item.id = `${helpPrefix}-${name}`
+    control.setAttribute('aria-describedby', item.id)
+    availability.append(item)
+    help.set(control, item)
+  }
+  root.querySelector('.table-controls')!.after(availability)
+  function explain(control: HTMLElement, reason: string | null) {
+    const item = help.get(control)
+    if (!item) return
+    item.textContent = reason ?? ''
+    item.hidden = reason === null
+    availability.hidden = [...help.values()].every((entry) => entry.hidden)
+  }
   const events = new AbortController()
   const options = { signal: events.signal }
   let results: readonly TableResult[] | null = null
@@ -215,7 +250,12 @@ export function attachInvestigationTable<N, E>(
     header.append(cell)
     return cell
   })
-  for (const name of ['Visibility', 'Focus', 'Select']) {
+  for (const name of [
+    ...(showEndpoints ? ['Source endpoint', 'Target endpoint'] : []),
+    'Visibility',
+    'Focus',
+    'Select'
+  ]) {
     const cell = document.createElement('th')
     cell.scope = 'col'
     cell.textContent = name
@@ -246,6 +286,40 @@ export function attachInvestigationTable<N, E>(
       .getViewConfiguration()
       .filters.some((filter) => filter.id === nodeFilter)
     find.disabled = state.focus === null || state.stale
+    explain(
+      onlyResults,
+      onlyResults.disabled
+        ? 'Analysis results only is unavailable: run an analysis first.'
+        : null
+    )
+    explain(
+      search,
+      search.disabled
+        ? 'Source search is unavailable in analysis-results mode. Uncheck Analysis results only to search source items.'
+        : null
+    )
+    explain(
+      apply,
+      onlyResults.checked
+        ? 'Show search matches is unavailable in analysis-results mode. Uncheck Analysis results only to filter the source graph.'
+        : apply.disabled
+          ? 'Show search matches is unavailable: enter a source search first.'
+          : null
+    )
+    explain(
+      clear,
+      clear.disabled
+        ? 'Clear table filter is unavailable: no table search filter is applied.'
+        : null
+    )
+    explain(
+      find,
+      state.stale
+        ? 'Find graph focus is unavailable while the graph view is unavailable. Resolve the view error first.'
+        : state.focus === null
+          ? 'Find graph focus is unavailable: focus an item on the graph or in the table first.'
+          : null
+    )
     sortableHeaders.forEach((cell, index) => {
       if (columns[index] === column)
         cell.setAttribute('aria-sort', descending ? 'descending' : 'ascending')
@@ -262,6 +336,7 @@ export function attachInvestigationTable<N, E>(
     const signature = JSON.stringify([
       state.stale,
       state.focus,
+      showEndpoints ? engine.snapshot().version : null,
       pageRows.map((row) => [
         row.target,
         row.label,
@@ -286,10 +361,17 @@ export function attachInvestigationTable<N, E>(
       ).has(String(id))
       const reason =
         row.reason ?? (state.stale ? 'Graph view unavailable.' : null)
+      const edge =
+        showEndpoints && row.target.type === 'edge'
+          ? engine.store.getEdge(id)
+          : undefined
       const values = [
         row.target.type,
         String(id),
         row.label,
+        ...(showEndpoints
+          ? [edge ? String(edge.source) : '—', edge ? String(edge.target) : '—']
+          : []),
         reason ?? 'Visible'
       ]
       for (const value of values) {
@@ -440,7 +522,15 @@ export function attachInvestigationTable<N, E>(
       const wasChecked = onlyResults.checked
       if (results === null) onlyResults.checked = false
       if (wasChecked) render()
-      else onlyResults.disabled = results === null
+      else {
+        onlyResults.disabled = results === null
+        explain(
+          onlyResults,
+          onlyResults.disabled
+            ? 'Analysis results only is unavailable: run an analysis first.'
+            : null
+        )
+      }
     },
     dispose
   }

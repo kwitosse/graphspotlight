@@ -20,6 +20,19 @@ for (const framework of ['vanilla', 'react']) {
     })
     await page.goto(`/${framework}/`)
     await expect(page.locator('#status')).toContainText('Map ready')
+    await expect(page.locator('#back-availability')).toHaveText(
+      'Back unavailable: record a view first.'
+    )
+    await expect(page.locator('#forward-availability')).toHaveText(
+      'Forward unavailable: record a view first.'
+    )
+    await expect(page.locator('#restore-availability')).toHaveText(
+      'Restore bookmark unavailable: bookmark a view first.'
+    )
+    await expect(page.locator('#restore')).toHaveAttribute(
+      'aria-describedby',
+      'restore-availability'
+    )
     await page.locator('#search').fill('Berlin gateway')
     await page.locator('#results button').first().click()
     await expect(page.locator('#detail-content')).toContainText('original ID 0')
@@ -41,17 +54,43 @@ for (const framework of ['vanilla', 'react']) {
     await expect(page.locator('#saved-status')).toContainText(
       '1 recorded checkpoints'
     )
+    await expect(page.locator('#back-availability')).toContainText(
+      'first recorded checkpoint'
+    )
+    await expect(page.locator('#forward-availability')).toContainText(
+      'latest recorded checkpoint'
+    )
     await page.locator('#bookmark').click()
+    await expect(page.locator('#restore-availability')).toBeEmpty()
     await page.locator('#mode').click()
     await expect(page.locator('#scene-title')).toHaveText(
       'Same source topology'
     )
     await expect(page.locator('#selection')).toContainText('[0]')
+    await expect(page.locator('#fit')).toBeDisabled()
+    await expect(page.locator('#reset')).toBeDisabled()
+    await expect(page.locator('#focus')).toBeDisabled()
+    await expect(page.locator('#camera-availability')).toContainText(
+      'require map mode'
+    )
+    await expect(page.locator('#focus-availability')).toContainText(
+      'requires map mode'
+    )
+    await expect(page.locator('#record')).toBeEnabled()
+    await expect(page.locator('#bookmark')).toBeEnabled()
     await page.locator('#record').click()
     await expect(page.locator('#saved-status')).toContainText(
       '2 recorded checkpoints'
     )
+    await expect(page.locator('#back-availability')).toBeEmpty()
+    await expect(page.locator('#forward-availability')).toContainText(
+      'latest recorded checkpoint'
+    )
     await page.locator('#back').click()
+    await expect(page.locator('#back-availability')).toContainText(
+      'first recorded checkpoint'
+    )
+    await expect(page.locator('#forward-availability')).toBeEmpty()
     await expect(page.locator('#scene-title')).toHaveText('Service locations')
     await page.locator('#forward').click()
     await expect(page.locator('#scene-title')).toHaveText(
@@ -85,6 +124,12 @@ for (const framework of ['vanilla', 'react']) {
     await expect(page.locator('#restore')).toBeDisabled()
     await expect(page.locator('#back')).toBeDisabled()
     await expect(page.locator('#forward')).toBeDisabled()
+    await expect(page.locator('#back-availability')).toContainText(
+      'record a view first'
+    )
+    await expect(page.locator('#restore-availability')).toContainText(
+      'bookmark a view first'
+    )
     await page.locator('#search').fill('Own Berlin')
     await page.locator('#results button').first().click()
     await expect(page.locator('#focus')).toBeEnabled()
@@ -231,6 +276,16 @@ for (const framework of ['vanilla', 'react']) {
     })
     await page.goto(`/${framework}/`)
     await expect(page.locator('#status')).toContainText('Map unavailable')
+    await expect(page.locator('#mode-availability')).toContainText(
+      'local map could not start'
+    )
+    await expect(page.locator('#mode')).toBeDisabled()
+    await expect(page.locator('#fit')).toHaveAccessibleDescription(
+      /local map could not start/
+    )
+    await expect(page.locator('#record')).toBeEnabled()
+    await expect(page.locator('#bookmark')).toBeEnabled()
+    await expect(page.locator('#capture-availability')).toBeEmpty()
     await expect(page.locator('#scene-title')).toHaveText(
       'Same source topology'
     )
@@ -240,6 +295,12 @@ for (const framework of ['vanilla', 'react']) {
       'Unlocated queue'
     )
     await expect(page.locator('#focus')).toBeDisabled()
+    await expect(page.locator('#reset')).toHaveAccessibleDescription(
+      /local map could not start/
+    )
+    await expect(page.locator('#focus')).toHaveAccessibleDescription(
+      /local map could not start/
+    )
   })
 }
 
@@ -273,15 +334,30 @@ test('pending native worker/style permits topology escape and gates map return',
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/vanilla/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#record')).toBeDisabled()
+  await expect(page.locator('#bookmark')).toBeDisabled()
+  await expect(page.locator('#capture-availability')).toContainText(
+    'local map style loads'
+  )
+  await expect(page.locator('#camera-availability')).toContainText(
+    'local map style loads'
+  )
   await page.locator('#mode').click()
   await expect(page.locator('#scene-title')).toHaveText('Same source topology')
   await expect(page.locator('#mode')).toBeDisabled()
+  await expect(page.locator('#mode-availability')).toContainText(
+    'local map style loads'
+  )
+  await expect(page.locator('#record')).toBeEnabled()
+  await expect(page.locator('#bookmark')).toBeEnabled()
+  await expect(page.locator('#capture-availability')).toBeEmpty()
   await expect(page.locator('#reset')).toBeDisabled()
   await page.locator('#search').fill('Berlin gateway')
   await page.locator('#results button').first().click()
   await expect(page.locator('#detail-content')).toContainText('original ID 0')
   release()
   await expect(page.locator('#mode')).toBeEnabled()
+  await expect(page.locator('#mode-availability')).toBeEmpty()
   await page.locator('#mode').click()
   await expect(page.locator('#status')).toContainText('Map ready')
   await expect(page.locator('#selection')).toContainText('[0]')

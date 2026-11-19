@@ -6,7 +6,7 @@ import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 import manifest from '../../manifest.json'
 
 import './style.css'
-import { mountAppearance } from './appearance.js'
+import { mountAppearance, type ColorMode } from './appearance.js'
 import { HeroRenderer } from './hero-renderer.js'
 
 type ExampleMetadata = {
@@ -90,35 +90,27 @@ const docsEntries: DocsEntry[] = [
 const featuredExamples = [
   {
     id: 'react-explorer',
-    task: 'Investigate a service dependency',
-    reason:
-      'Start here to trace impact across services with a ready-made dataset.'
+    task: 'Investigate a service dependency'
   },
   {
     id: 'vanilla-interaction',
-    task: 'Add direct graph interaction',
-    reason: 'Try selection and dragging together before wiring your own input.'
+    task: 'Add direct graph interaction'
   },
   {
     id: 'vanilla-custom-styles',
-    task: 'Encode meaning with styles',
-    reason: 'Compare data-driven rules and theme settings in the same graph.'
+    task: 'Encode meaning with styles'
   },
   {
     id: 'vanilla-csv-import',
-    task: 'Bring tabular data into a graph',
-    reason: 'See how CSV fields map to nodes and relationship endpoints.'
+    task: 'Bring tabular data into a graph'
   },
   {
     id: 'vanilla-structural-layouts',
-    task: 'Choose a layout for connected data',
-    reason: 'Compare tree, radial, and layered views on the same dataset.'
+    task: 'Choose a layout for connected data'
   },
   {
     id: 'vanilla-image-export',
-    task: 'Share an image of a graph',
-    reason:
-      'Try exporting the current view or fitting the full graph before export.'
+    task: 'Share an image of a graph'
   }
 ]
 
@@ -128,6 +120,8 @@ const exampleCount = document.querySelector('#example-count')
 const examplesList = document.querySelector('#examples-list')
 const docsList = document.querySelector('#docs-list')
 const featuredList = document.querySelector('#featured-list')
+const featuredSection =
+  document.querySelector<HTMLElement>('#featured-examples')
 const exampleSearch =
   document.querySelector<HTMLInputElement>('#example-search')
 const exampleFilters = document.querySelector('#example-filters')
@@ -143,6 +137,7 @@ if (
   examplesList === null ||
   docsList === null ||
   featuredList === null ||
+  featuredSection === null ||
   exampleSearch === null ||
   exampleFilters === null ||
   exampleFeature === null ||
@@ -153,6 +148,7 @@ if (
 }
 
 exampleCount.textContent = String(examples.length)
+exampleCount.removeAttribute('aria-label')
 
 renderDocs(docsList)
 renderFeaturedExamples(featuredList)
@@ -162,7 +158,8 @@ setupExampleCatalog(
   exampleFilters,
   exampleFeature,
   exampleReset,
-  examplesResultCount
+  examplesResultCount,
+  featuredSection
 )
 void mountHeroGraph(heroGraph, runtimeStatus)
 
@@ -170,113 +167,155 @@ async function mountHeroGraph(
   container: HTMLDivElement,
   status: Element
 ): Promise<void> {
-  const renderer = new HeroRenderer()
-  const engine = createGraphEngine({
-    graph: {
-      nodes: [
-        createStyledNode('storefront', 'Storefront', '#0C0C09', 25),
-        createStyledNode('gateway', 'API', '#312C85', 31),
-        createStyledNode('checkout', 'Checkout', '#0C0C09', 25),
-        createStyledNode('orders', 'Orders', '#16A34A', 24),
-        createStyledNode('inventory', 'Inventory', '#D97706', 23),
-        createStyledNode('payments', 'Payments', '#312C85', 23),
-        createStyledNode('notify', 'Notify', '#0C0C09', 20)
-      ],
-      edges: [
-        createStyledEdge(
-          'storefront-gateway',
-          'storefront',
-          'gateway',
-          '#312C85',
-          true
-        ),
-        createStyledEdge(
-          'gateway-checkout',
-          'gateway',
-          'checkout',
-          '#312C85',
-          true
-        ),
-        createStyledEdge(
-          'checkout-orders',
-          'checkout',
-          'orders',
-          '#16A34A',
-          true
-        ),
-        createStyledEdge(
-          'checkout-inventory',
-          'checkout',
-          'inventory',
-          '#D97706',
-          true
-        ),
-        createStyledEdge(
-          'checkout-payments',
-          'checkout',
-          'payments',
-          '#312C85',
-          false
-        ),
-        createStyledEdge('orders-notify', 'orders', 'notify', '#77766E', false),
-        createStyledEdge(
-          'inventory-orders',
-          'inventory',
-          'orders',
-          '#77766E',
-          false
-        )
-      ]
-    },
-    renderer,
-    layout: createCircularLayout({ radius: 168, startAngle: -Math.PI / 2 }),
-    viewport: createViewport({
-      width: container.clientWidth,
-      height: container.clientHeight
-    }),
-    interactionStyles: {
-      hover: {
-        node: { stroke: '#d97706', strokeWidth: 4 },
-        edge: { stroke: '#d97706', strokeWidth: 4 }
-      },
-      selection: {
-        node: { stroke: '#d97706', strokeWidth: 5 },
-        edge: { stroke: '#7868db', strokeWidth: 4 }
-      },
-      focus: {
-        node: { stroke: '#d97706', strokeWidth: 3 },
-        edge: { stroke: '#d97706', strokeWidth: 3 }
-      }
-    },
-    theme: {
-      backgroundColor: '#F4F4F1',
-      node: {
-        fill: '#0C0C09',
-        stroke: '#F4F4F1',
-        strokeWidth: 3,
-        radius: 22
-      },
-      edge: {
-        stroke: '#77766E',
-        strokeWidth: 2,
-        arrow: { end: true, size: 8 }
-      },
-      label: {
-        fill: '#0C0C09',
-        fontSize: 13,
-        fontWeight: '700'
+  const fallback = container.querySelector<HTMLElement>('#hero-fallback')!
+  const message = fallback.querySelector<HTMLElement>('p')!
+  const cleanups: (() => void)[] = []
+  let disposed = false
+  let repaintHero: ((mode: ColorMode) => void) | null = null
+  let colorMode: ColorMode = 'light'
+  let disposeAppearance = () => {}
+  const disposeHero = () => {
+    repaintHero = null
+    for (const cleanup of cleanups.splice(0).reverse()) {
+      try {
+        cleanup()
+      } catch {
+        // Continue releasing other owners even if one cleanup fails.
       }
     }
-  })
+  }
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    window.removeEventListener('pagehide', onHide)
+    disposeHero()
+    disposeAppearance()
+  }
+  const onHide = (event: PageTransitionEvent) => {
+    if (!event.persisted) dispose()
+  }
+  window.addEventListener('pagehide', onHide)
+  try {
+    disposeAppearance = mountAppearance(
+      document.documentElement,
+      document.querySelector<HTMLSelectElement>('#appearance')!,
+      matchMedia('(prefers-color-scheme: dark)'),
+      () => localStorage,
+      (mode) => {
+        colorMode = mode
+        repaintHero?.(mode)
+      }
+    )
+    const renderer = new HeroRenderer()
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          createStyledNode('storefront', 'Storefront', '#0C0C09', 25),
+          createStyledNode('gateway', 'API', '#312C85', 31),
+          createStyledNode('checkout', 'Checkout', '#0C0C09', 25),
+          createStyledNode('orders', 'Orders', '#16A34A', 24),
+          createStyledNode('inventory', 'Inventory', '#D97706', 23),
+          createStyledNode('payments', 'Payments', '#312C85', 23),
+          createStyledNode('notify', 'Notify', '#0C0C09', 20)
+        ],
+        edges: [
+          createStyledEdge(
+            'storefront-gateway',
+            'storefront',
+            'gateway',
+            '#312C85',
+            true
+          ),
+          createStyledEdge(
+            'gateway-checkout',
+            'gateway',
+            'checkout',
+            '#312C85',
+            true
+          ),
+          createStyledEdge(
+            'checkout-orders',
+            'checkout',
+            'orders',
+            '#16A34A',
+            true
+          ),
+          createStyledEdge(
+            'checkout-inventory',
+            'checkout',
+            'inventory',
+            '#D97706',
+            true
+          ),
+          createStyledEdge(
+            'checkout-payments',
+            'checkout',
+            'payments',
+            '#312C85',
+            false
+          ),
+          createStyledEdge(
+            'orders-notify',
+            'orders',
+            'notify',
+            '#77766E',
+            false
+          ),
+          createStyledEdge(
+            'inventory-orders',
+            'inventory',
+            'orders',
+            '#77766E',
+            false
+          )
+        ]
+      },
+      renderer,
+      layout: createCircularLayout({ radius: 168, startAngle: -Math.PI / 2 }),
+      viewport: createViewport({
+        width: container.clientWidth,
+        height: container.clientHeight
+      }),
+      interactionStyles: {
+        hover: {
+          node: { stroke: '#d97706', strokeWidth: 4 },
+          edge: { stroke: '#d97706', strokeWidth: 4 }
+        },
+        selection: {
+          node: { stroke: '#d97706', strokeWidth: 5 },
+          edge: { stroke: '#7868db', strokeWidth: 4 }
+        },
+        focus: {
+          node: { stroke: '#d97706', strokeWidth: 3 },
+          edge: { stroke: '#d97706', strokeWidth: 3 }
+        }
+      },
+      theme: {
+        backgroundColor: '#F4F4F1',
+        node: {
+          fill: '#0C0C09',
+          stroke: '#F4F4F1',
+          strokeWidth: 3,
+          radius: 22
+        },
+        edge: {
+          stroke: '#77766E',
+          strokeWidth: 2,
+          arrow: { end: true, size: 8 }
+        },
+        label: {
+          fill: '#0C0C09',
+          fontSize: 13,
+          fontWeight: '700'
+        }
+      }
+    })
 
-  engine.mount(container)
-  const disposeInput = attachGraphInput(container, engine, renderer)
-  const disposeAppearance = mountAppearance(
-    document.documentElement,
-    document.querySelector<HTMLSelectElement>('#appearance')!,
-    matchMedia('(prefers-color-scheme: dark)'),
-    () => localStorage,
-    (mode) => {
+    cleanups.push(() => engine.destroy())
+    engine.mount(container)
+    const disposeInput = attachGraphInput(container, engine, renderer)
+    cleanups.push(disposeInput)
+    repaintHero = (mode) => {
       engine.setStyleRules({
         nodes: [
           {
@@ -289,16 +328,21 @@ async function mountHeroGraph(
         ]
       })
     }
-  )
-  window.addEventListener('pagehide', (event) => {
-    if (event.persisted) return
-    disposeAppearance()
-    disposeInput()
-    engine.destroy()
-  })
-  await engine.runLayout({ fitToView: { padding: 48 } })
-  container.dataset.ready = 'true'
-  status.textContent = 'interactive'
+    repaintHero(colorMode)
+    await engine.runLayout({ fitToView: { padding: 48 } })
+    if (disposed) return
+    container.dataset.ready = 'true'
+    fallback.hidden = true
+    status.textContent = 'interactive'
+  } catch {
+    if (disposed) return
+    disposeHero()
+    container.dataset.ready = 'false'
+    message.textContent =
+      'The interactive sample could not start. You can still open the dependency explorer or read the getting started guide.'
+    fallback.hidden = false
+    status.textContent = 'sample unavailable'
+  }
 }
 
 function createStyledNode(
@@ -375,8 +419,9 @@ function renderFeaturedExamples(container: Element): void {
       continue
     }
 
-    const article = document.createElement('article')
-    article.className = 'featured-card'
+    const link = document.createElement('a')
+    link.className = 'featured-card'
+    link.href = example.previewPath
 
     const task = document.createElement('p')
     task.className = 'doc-label'
@@ -385,16 +430,8 @@ function renderFeaturedExamples(container: Element): void {
     const title = document.createElement('h4')
     title.textContent = example.title
 
-    const description = document.createElement('p')
-    description.textContent = featured.reason
-
-    const link = document.createElement('a')
-    link.href = example.previewPath
-    link.textContent = 'Open example'
-    link.setAttribute('aria-label', `Open example: ${example.title}`)
-
-    article.append(task, title, description, link)
-    container.append(article)
+    link.append(title, task)
+    container.append(link)
   }
 }
 
@@ -404,7 +441,8 @@ function setupExampleCatalog(
   filters: Element,
   featureSelect: HTMLSelectElement,
   reset: HTMLButtonElement,
-  resultCount: Element
+  resultCount: Element,
+  recommendations: HTMLElement
 ): void {
   const sections = [...new Set(examples.map(({ section }) => section))].sort(
     compareSections
@@ -531,6 +569,7 @@ function setupExampleCatalog(
 
     const query = search.value.trim().toLowerCase()
     const feature = featureSelect.value
+    recommendations.hidden = Boolean(query || activeSection || feature)
     let count = 0
     for (const { section, element, list, cards } of groups) {
       const visibleCards = cards.filter((card) => {
@@ -599,6 +638,12 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
   const description = document.createElement('p')
   description.textContent = example.description
 
+  const open = createAction('Open example', example.previewPath, 'primary')
+  open.setAttribute('aria-label', `Open example: ${example.title}`)
+  content.append(title, description, open)
+
+  const metadata = document.createElement('div')
+  metadata.className = 'example-metadata'
   const features = document.createElement('ul')
   features.className = 'feature-list'
   features.setAttribute('aria-label', `${example.title} feature tags`)
@@ -609,12 +654,9 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     features.append(featureItem)
   }
 
-  content.append(title, description, features)
-
   const links = document.createElement('div')
   links.className = 'example-actions'
   links.append(
-    createAction('Open example', example.previewPath, 'primary'),
     createAction('View source', `../source/${example.sourcePath}`),
     createAction('Read guide', guidePathFor(example))
   )
@@ -623,8 +665,8 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     link.setAttribute('aria-label', `${link.textContent}: ${example.title}`)
   }
 
-  content.append(links)
-  row.append(content, createPreview(example))
+  metadata.append(links, features)
+  row.append(content, createPreview(example), metadata)
   return row
 }
 

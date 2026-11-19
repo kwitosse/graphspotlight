@@ -1,6 +1,6 @@
 # Project status
 
-Graphora is an unreleased development preview, updated November 18, 2026.
+Graphora is an unreleased development preview, updated November 19, 2026.
 The source repository is private and all fourteen SDK packages remain `0.0.0`,
 unpublished on npm.
 The hosted site demonstrates repository builds; local packed-package adoption
@@ -74,8 +74,11 @@ existing companion/list paths and verify them with the actual target users and
 devices. Application-owned forms and accessible controls remain important.
 
 [Performance evidence](./performance-evidence.html) retains its exact fixtures,
-hosts, phases, raw failures and measured revisions. Native SVG resource
-retention, scenario variance and the device/GPU matrix remain separate open
+hosts, phases, raw failures and measured revisions. The native SVG
+READY-disposal correction passed its unchanged strict DOM gate on the
+[recorded revision](./full-lifecycle-ready-2026-11-18.html), was integrated
+via PR #142 and closed PERF-02 #123. Decoder-memory plateau, sustained mixed
+workloads, scenario variance and the device/GPU matrix remain separate open
 gates. Functional checks, owned-handle cleanup and isolated optimizations do not
 establish general graph-size, frame-rate or physical-paint guarantees.
 

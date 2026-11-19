@@ -1,6 +1,6 @@
 # Graphora development preview
 
-Status: unreleased, updated November 18, 2026. Manifests remain at `0.0.0`;
+Status: unreleased, updated November 19, 2026. Manifests remain at `0.0.0`;
 no stable API or public registry release is claimed.
 See [project status](docs/project-status.md) and [release policy](docs/releases.md).
 
@@ -45,9 +45,14 @@ Use `pnpm artifact:check` for installed Node/CPU/SSR/declaration evidence and
 also verifies the activated public revision. Feature-specific proofs and exact
 measured revisions are retained in the documentation/evidence archives.
 
-Physical device/screen-reader coverage, native SVG resource retention, scenario
-variance and broader GPU/performance acceptance remain open. Browser automation,
-a small synthetic fixture or a successful export does not close those gates.
+The bounded native READY-disposal correction passed the unchanged strict native
+DOM gate on its [recorded revision](docs/full-lifecycle-ready-2026-11-18.md)
+and was integrated via PR #142, closing PERF-02 #123. Historical failed runs
+remain in that evidence; this is not a new current-main resource measurement.
+Decoder-memory plateau, sustained mixed workloads, physical device/screen-reader
+coverage, scenario variance and broader GPU/performance acceptance remain open.
+Browser automation, a small synthetic fixture or a successful export does not
+close those gates.
 
 ## Compatibility preparation (unreleased)
 

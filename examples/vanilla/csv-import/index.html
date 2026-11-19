@@ -50,6 +50,13 @@
           Theme colors the graph preview. Appearance colors this page; the graph
           keeps its own light background.
         </p>
+        <p>
+          <a href="#current-graph-table">Explore the current graph as a table</a
+          >. The table lists all nodes and edges from the last successful
+          import. Editing input or reading columns only changes the draft
+          preview; rejected imports keep the current graph and table.
+        </p>
+        <div id="current-graph-table"></div>
         <div id="presentation" class="mapping">
           <label
             >Layout
@@ -186,10 +193,18 @@
           <button type="button" id="download-config">
             Download configuration
           </button>
-          <button type="button" id="download-graph" disabled>
+          <button
+            type="button"
+            id="download-graph"
+            disabled
+            aria-describedby="download-help"
+          >
             Download graph
           </button>
         </div>
+        <p id="download-help">
+          Download graph is unavailable until an import succeeds.
+        </p>
         <output id="export-status" role="status"></output>
       </section>
     </main>

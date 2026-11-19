@@ -17,7 +17,11 @@
           </p>
         </div>
         <div class="actions">
-          <button id="apply-success" type="button">
+          <button
+            id="apply-success"
+            type="button"
+            aria-describedby="batch-help"
+          >
             Apply successful batch
           </button>
           <button id="highlight-downstream" type="button">
@@ -27,6 +31,10 @@
         </div>
         <output id="status" aria-live="polite">Ready at version 1.</output>
       </div>
+      <p id="batch-help">
+        The successful batch adds its fixture records once. After it commits,
+        reload this example to run it again.
+      </p>
       <div id="graph" aria-label="Graphora atomic batch graph"></div>
     </main>
   </body>

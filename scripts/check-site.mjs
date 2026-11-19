@@ -295,10 +295,16 @@ for (const route of [
   'docs/troubleshooting.html',
   'docs/project-status.html',
   'docs/contributing.html',
-  'docs/releases.html'
+  'docs/releases.html',
+  'docs/changelog.html'
 ]) {
   await checkHtml(route)
 }
+
+// An unresolved Markdown include can render an empty page without dead links.
+const changelogHtml = await read('docs/changelog.html')
+assert.match(changelogHtml, /Compatibility preparation \(unreleased\)/)
+assert.doesNotMatch(changelogHtml, /<!--\s*@include:/)
 
 if (!remote) {
   const files = await listFiles(output)

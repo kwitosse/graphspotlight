@@ -10,7 +10,7 @@ import {
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 async function ready(page: Page): Promise<void> {
   await page.goto('/vanilla/csv-import/')
@@ -300,6 +300,14 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
   await importGraph(page).click()
   await expect(diagnostics(page)).toContainText('edges line 2')
   await availability(false, true)
+  await expect(
+    page.getByRole('button', { name: 'Download graph', exact: true })
+  ).toBeEnabled()
+  await expect(
+    page.getByRole('button', { name: 'Download graph', exact: true })
+  ).toHaveAccessibleDescription(
+    'Download graph saves the last successfully imported graph, even if a later import fails.'
+  )
   await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
   await page.getByLabel('Choose or drop a node file').setInputFiles({
     name: 'oversized.csv',
@@ -348,15 +356,23 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
   const workerRequested = new Promise<void>((done) => {
     intercepted = done
   })
-  await page.route(
-    '**/import-worker-*.js',
-    async (route) => {
-      intercepted()
+  let finishRoute!: () => void
+  let routeStarted = false
+  const routeFinished = new Promise<void>((done) => {
+    finishRoute = done
+  })
+  const pattern = '**/import-worker-*.js'
+  const holdWorker = async (route: Route) => {
+    routeStarted = true
+    intercepted()
+    try {
       await blocked
       await route.abort().catch(() => {})
-    },
-    { times: 1 }
-  )
+    } finally {
+      finishRoute()
+    }
+  }
+  await page.route(pattern, holdWorker, { times: 1 })
   try {
     await importGraph(page).click()
     await workerRequested
@@ -378,7 +394,12 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
     ).toBe(retainedCanvas)
   } finally {
     release()
+    if (routeStarted) await routeFinished
+    // times: 1 removes the handler before its browser interception is torn down.
+    // Finish that controlled transport barrier before starting the real retry.
+    await page.unroute(pattern, holdWorker)
   }
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(ids(page)).toHaveAttribute('data-node-ids', '["001","002"]')
   await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
@@ -513,14 +534,37 @@ test('fresh Vanilla and React consumers import the downloaded graph and reproduc
       modules.set(`/${kind}.js`, bundle.outputFiles[0].text)
       const consumer = await context.newPage()
       await consumer.goto(`http://127.0.0.1:${address.port}/${kind}`)
+      // Hold the actual File read to exercise the exported recipe's busy input.
+      await consumer.evaluate(() => {
+        const read = File.prototype.text
+        const pending = new Promise<void>((resolve) => {
+          Object.defineProperty(window, 'releaseRecipeRead', { value: resolve })
+        })
+        File.prototype.text = async function () {
+          await pending
+          return read.call(this)
+        }
+      })
       await consumer.getByLabel('Graph file').setInputFiles({
         name: 'graph.json',
         mimeType: 'application/json',
         buffer: exported
       })
+      await expect(consumer.getByLabel('Graph file')).toBeDisabled()
+      await expect(consumer.locator('#recipe-file-availability')).toBeVisible()
+      await expect(
+        consumer.getByLabel('Graph file')
+      ).toHaveAccessibleDescription(
+        'Choose another file after this local graph finishes loading.'
+      )
+      await consumer.evaluate(() =>
+        (window as unknown as { releaseRecipeRead(): void }).releaseRecipeRead()
+      )
       await expect(consumer.getByRole('status')).toHaveText(
         'Loaded 3 nodes and 2 edges.'
       )
+      await expect(consumer.getByLabel('Graph file')).toBeEnabled()
+      await expect(consumer.locator('#recipe-file-availability')).toBeEmpty()
       await expect.poll(() => fillCounts(consumer)).toBeGreaterThan(100)
       await consumer.close()
     }
@@ -531,13 +575,18 @@ test('fresh Vanilla and React consumers import the downloaded graph and reproduc
   }
 })
 
-test('Cancel and Retry explain initial availability before the app starts', async ({
+test('Import actions explain initial availability before the app starts', async ({
   page
 }) => {
   await page.route('**/*.js', (route) => route.abort())
   await page.goto('/vanilla/csv-import/')
   for (const [name, id, description] of [
     ['Cancel', 'cancel-help', 'Cancel is unavailable: nothing is processing.'],
+    [
+      'Download graph',
+      'download-help',
+      'Download graph is unavailable until an import succeeds.'
+    ],
     [
       'Retry',
       'retry-help',

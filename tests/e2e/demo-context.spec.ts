@@ -47,6 +47,30 @@ for (const path of [
   })
 }
 
+test('the closed navigation holds its place with wider system-font metrics', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/vanilla/basic/')
+  await page.addStyleTag({
+    content: '.example-introduction { font-family: monospace; }'
+  })
+  const canvas = page.locator('canvas').first()
+  await expect(canvas).toBeVisible()
+  const details = page.locator('.example-context')
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const graphTop = (await canvas.boundingBox())!.y
+    await details.evaluate((element) => {
+      element.hidden = true
+    })
+    expect((await canvas.boundingBox())!.y).toBe(graphTop)
+    await details.evaluate((element) => {
+      element.hidden = false
+    })
+  }
+})
+
 for (const dataset of ['commerce', 'workspace']) {
   test(`open context retains ${dataset} graph state and correct real Canvas picking`, async ({
     page

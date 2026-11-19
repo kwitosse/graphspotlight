@@ -145,6 +145,15 @@ test('packing separates rendered component bounds', async ({ page }) => {
   await page.goto('/vanilla/layout-geometry/')
   const status = page.locator('#layout-status')
   await expect(status).toHaveAttribute('data-ready', 'true')
+  const pack = page.getByRole('button', {
+    name: 'Pack components',
+    exact: true
+  })
+  await expect(pack).toBeDisabled()
+  await expect(page.locator('#pack-help')).toBeVisible()
+  await expect(pack).toHaveAccessibleDescription(
+    'Pack components becomes available after Overlap components.'
+  )
   await page
     .getByRole('button', { name: 'Overlap components', exact: true })
     .click()
@@ -182,6 +191,12 @@ test('Canvas renders accepted route stages, picks their path and invalidates aft
   const status = page.locator('#layout-status')
   const canvas = page.locator('#graph canvas')
   await expect(status).toHaveAttribute('data-ready', 'true')
+  const move = page.getByRole('button', { name: 'Move gateway', exact: true })
+  await expect(move).toBeDisabled()
+  await expect(page.locator('#move-help')).toBeVisible()
+  await expect(move).toHaveAccessibleDescription(
+    'Move gateway becomes available after the first Apply routed view.'
+  )
   await page
     .getByRole('button', { name: 'Apply routed view', exact: true })
     .click()

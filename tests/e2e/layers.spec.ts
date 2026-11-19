@@ -117,6 +117,15 @@ test('repeated remounts release HTML roots and external listeners; destroy is te
   }
   await page.click('#destroy')
   await expect(
+    page.getByRole('button', { name: 'Remount renderer' })
+  ).toBeDisabled()
+  await expect(page.locator('#controls-help')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Remount renderer' })
+  ).toHaveAccessibleDescription(
+    'Controls are unavailable: the engine has been destroyed. Reload this example to start again.'
+  )
+  await expect(
     page.locator('[data-graphora-layer], #graph canvas')
   ).toHaveCount(0)
   await page.evaluate(() =>

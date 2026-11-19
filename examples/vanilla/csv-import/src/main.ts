@@ -25,6 +25,8 @@ import {
 } from './presentation'
 import { createRecipe, type RecipeKind } from './recipes'
 import { mountAppearance } from './appearance'
+import { attachInvestigationTable } from '../../../shared/graph-table'
+import '../../../shared/graph-table.css'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {
@@ -73,6 +75,14 @@ const engine = createGraphEngine({
   theme: createTheme(config)
 })
 engine.mount(graph)
+const graphTable = attachInvestigationTable(
+  required('#current-graph-table'),
+  engine,
+  {
+    showAnalysisResults: false,
+    showEndpoints: true
+  }
+)
 
 function fitGraph(): void {
   engine.setViewport(
@@ -291,6 +301,7 @@ function complete(job: Job, outcome: Outcome): void {
   }
   if (job.action === 'preview') return
   engine.loadGraph(outcome.graph)
+  if (job.action === 'import') graphTable.clearFilter()
   config = job.config
   applyTheme()
   fitGraph()
@@ -304,6 +315,8 @@ function complete(job: Job, outcome: Outcome): void {
       ? `Imported ${engine.store.getNodes().length} nodes and ${count} ${count === 1 ? 'edge' : 'edges'}.`
       : 'Presentation applied.'
   exportButton.disabled = false
+  required('#download-help').textContent =
+    'Download graph saves the last successfully imported graph, even if a later import fails.'
   updateRecipe()
 }
 
@@ -588,6 +601,7 @@ on(window, 'pagehide', (event) => {
   unmountAppearance()
   lifecycle.abort()
   observer.disconnect()
+  graphTable.dispose()
   engine.destroy()
 })
 
