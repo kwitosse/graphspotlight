@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { expect, test, type Locator } from '@playwright/test'
 
 const manifest = JSON.parse(
@@ -17,7 +18,7 @@ for (const example of manifest.examples) {
   test(`${example.id} introduces the graph and fits a narrow touch viewport`, async ({
     browser,
     baseURL
-  }) => {
+  }, testInfo) => {
     const context = await browser.newContext({
       baseURL,
       viewport: { width: 390, height: 844 },
@@ -25,6 +26,7 @@ for (const example of manifest.examples) {
       hasTouch: true,
       reducedMotion: 'reduce'
     })
+    const contextGeometry: unknown[] = []
     try {
       const page = await context.newPage()
       await page.goto(
@@ -43,7 +45,7 @@ for (const example of manifest.examples) {
         .first()
       await expect(canvas).toBeVisible()
 
-      for (const width of [390, 320, 1440, 390]) {
+      for (const width of [390, 320, 768, 1440, 390]) {
         await page.setViewportSize({ width, height: 844 })
         await expect
           .poll(
@@ -64,8 +66,68 @@ for (const example of manifest.examples) {
             { message: `Graph starts in view at ${width} × 844` }
           )
           .toBe('fits')
+        const context = await intro.evaluate((element) => {
+          const details =
+            element.querySelector<HTMLDetailsElement>('.example-context')!
+          const summary = details.querySelector('summary')!
+          const canvas = document.querySelector(
+            'canvas[data-graphora-renderer="canvas-2d"]'
+          )!
+          const box = (node: Element) => {
+            const style = getComputedStyle(node)
+            return {
+              bounds: node.getBoundingClientRect().toJSON(),
+              margin: style.margin,
+              padding: style.padding,
+              borderWidth: style.borderWidth,
+              fontSize: style.fontSize,
+              lineHeight: style.lineHeight,
+              background: style.backgroundColor
+            }
+          }
+          const graph = canvas.getBoundingClientRect().toJSON()
+          const disclosure = box(details)
+          const summaryBox = box(summary)
+          details.hidden = true
+          const absentGraphY = canvas.getBoundingClientRect().y
+          details.hidden = false
+          return {
+            width: innerWidth,
+            graph,
+            absentGraphY,
+            closedHeightDelta: graph.y - absentGraphY,
+            disclosure,
+            summary: summaryBox,
+            navigationRows: [
+              ...new Set(
+                [...details.parentElement!.children].map((node) =>
+                  Math.round(node.getBoundingClientRect().top)
+                )
+              )
+            ].length
+          }
+        })
+        contextGeometry.push(context)
+        expect(
+          context.closedHeightDelta,
+          `Closed context adds no startup height at ${width}px`
+        ).toBe(0)
+        expect(context.navigationRows).toBeLessThanOrEqual(2)
       }
     } finally {
+      const geometryFile = testInfo.outputPath('closed-context-geometry.json')
+      await writeFile(
+        geometryFile,
+        JSON.stringify(
+          { id: example.id, measurements: contextGeometry },
+          null,
+          2
+        )
+      )
+      await testInfo.attach('closed-context-geometry', {
+        path: geometryFile,
+        contentType: 'application/json'
+      })
       await context.close()
     }
   })

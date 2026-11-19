@@ -95,6 +95,17 @@ function clearIssues(): void {
   diagnostics.hidden = true
 }
 
+function updateAvailability(): void {
+  required('#cancel-help').textContent = active
+    ? 'Cancel stops local processing and keeps the current graph.'
+    : 'Cancel is unavailable: nothing is processing.'
+  required('#retry-help').textContent = active
+    ? 'Retry is unavailable while processing locally.'
+    : retryButton.disabled
+      ? 'Retry is unavailable: no failed or cancelled attempt.'
+      : 'Retry repeats the last action with the current input.'
+}
+
 function showIssues(issues: string[]): void {
   diagnostics.replaceChildren(
     ...issues.map((issue) => {
@@ -106,6 +117,7 @@ function showIssues(issues: string[]): void {
   diagnostics.hidden = false
   status.value = `Import rejected. Current graph retained.${issues[0] ? ` ${issues[0]}` : ''}`
   retryButton.disabled = false
+  updateAvailability()
 }
 
 function populate(
@@ -246,6 +258,7 @@ function stopJob(): boolean {
   active.worker.terminate()
   active = undefined
   cancelButton.disabled = true
+  updateAvailability()
   return true
 }
 
@@ -255,6 +268,7 @@ function cancelJob(): void {
   stopJob()
   status.value = 'Processing cancelled. Current graph retained.'
   retryButton.disabled = false
+  updateAvailability()
   if (restoreFocus) retryButton.focus()
 }
 
@@ -298,6 +312,7 @@ function run(action: Job['action']): void {
   lastAttempt = action
   clearIssues()
   retryButton.disabled = true
+  updateAvailability()
   try {
     const draft = readDraft()
     const usesEdges = draft.format !== 'json'
@@ -339,6 +354,7 @@ function run(action: Job['action']): void {
       }, deadline)
     }
     cancelButton.disabled = false
+    updateAvailability()
     status.value = 'Processing locally…'
     worker.onmessage = (event: MessageEvent<Outcome>) => {
       if (active?.worker !== worker) return
