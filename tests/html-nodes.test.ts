@@ -339,6 +339,40 @@ describe('measured HTML node layer', () => {
     engine.destroy()
   })
 
+  it('skips React card updates only for equal keys within the same content epoch', () => {
+    const { engine, root, scope } = fixture()
+    const render = vi.fn()
+    const unmount = vi.fn()
+    const renderCard = vi.fn((context) =>
+      React.createElement('span', null, context.node.label)
+    )
+    let display = 'normal'
+    const layer = createReactHtmlNodeLayer({
+      measurements: engine,
+      createRoot: () => ({ render, unmount }),
+      getCardRenderKey: () => display,
+      renderCard
+    })
+    const host = root as unknown as HTMLElement
+    layer.mount(host, scope())
+    layer.update!(host, scope())
+    expect(render).toHaveBeenCalledTimes(1)
+    display = 'expanded'
+    layer.update!(host, scope())
+    expect(render).toHaveBeenCalledTimes(2)
+
+    // A replacement signal still reaches the React tree when the key matches.
+    const oldSignal = renderCard.mock.calls[1][0].signal
+    engine.store.updateNodeData('a', { changed: true })
+    layer.update!(host, scope())
+    expect(oldSignal.aborted).toBe(true)
+    expect(renderCard.mock.calls[2][0].signal.aborted).toBe(false)
+    expect(render).toHaveBeenCalledTimes(3)
+    layer.dispose!()
+    expect(unmount).toHaveBeenCalledOnce()
+    engine.destroy()
+  })
+
   it('rolls back partial card mounts and delegates React root cleanup exactly once', () => {
     const { engine, root, scope, cleanups } = fixture()
     const cleanup = vi.fn()

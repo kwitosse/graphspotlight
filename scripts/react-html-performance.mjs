@@ -73,6 +73,7 @@ try {
       )
       assert.deepEqual(selected.selected, ['0'])
       await record('data', () => page.locator('#patch').click())
+      assert.match(await first.locator('strong').innerText(), /Service 0 · 1/)
       assert.match(
         await page.locator('#inspector').innerText(),
         /24 \/ Service 0 \/ 1/
@@ -93,6 +94,26 @@ try {
         height(resized) > height(initial),
         'Keyboard expansion must update measured geometry'
       )
+      for (const action of ['filter', 'group']) {
+        await input.focus()
+        const toggle = () =>
+          page.locator('#' + action).evaluate((button) => button.click())
+        const hidden = await record(action + 'Out', toggle)
+        assert.equal(await first.count(), 0)
+        assert.equal(
+          await page
+            .getByRole('group', { name: 'Graph detail cards' })
+            .evaluate(
+              (element) => globalThis.document.activeElement === element
+            ),
+          true
+        )
+        assert.equal(height(hidden), height(resized))
+        const shown = await record(action + 'In', toggle)
+        assert.equal(await input.inputValue(), 'retained text')
+        assert.equal(height(shown), height(resized))
+        assert.equal(shown.mounted, 8)
+      }
       const disposed = await record('destroy', () =>
         page.locator('#destroy').click()
       )

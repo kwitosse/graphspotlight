@@ -13,7 +13,9 @@ import {
 
 const surface = document.querySelector<HTMLElement>('#surface')!
 const inspector = document.querySelector<HTMLElement>('#inspector')!
-const vanilla = new URLSearchParams(location.search).get('mode') === 'vanilla'
+const params = new URLSearchParams(location.search)
+const vanilla = params.get('mode') === 'vanilla'
+const stableCards = params.get('cards') === 'stable'
 const renderer = new CanvasGraphRenderer<{ revision: number }>()
 const engine = createGraphEngine<{ revision: number }>({
   graph: {
@@ -114,7 +116,20 @@ function Inspector() {
   return <output>{[count, label, revision].join(' / ')}</output>
 }
 
+const notes = new Map<string, string>()
+const expanded = new Set<string>()
+
+function setExpanded(id: string, open: boolean) {
+  if (open) expanded.add(id)
+  else expanded.delete(id)
+}
+
+function titleText(context: CardContext) {
+  return `${context.node.label} · ${context.node.data?.revision ?? 0}`
+}
+
 function Card({ context }: { context: CardContext }) {
+  const id = String(context.node.id)
   counts.cardRenders++
   React.useLayoutEffect(() => {
     counts.cardCommits++
@@ -127,11 +142,21 @@ function Card({ context }: { context: CardContext }) {
   }, [])
   return (
     <article>
-      <strong>{context.node.label}</strong>
+      <strong>{titleText(context)}</strong>
       <label>
-        Note <input aria-label={`Note ${context.node.id}`} />
+        Note{' '}
+        <input
+          aria-label={`Note ${context.node.id}`}
+          defaultValue={notes.get(String(context.node.id)) ?? ''}
+          onChange={(event) =>
+            notes.set(String(context.node.id), event.target.value)
+          }
+        />
       </label>
-      <details>
+      <details
+        open={expanded.has(id)}
+        onToggle={(event) => setExpanded(id, event.currentTarget.open)}
+      >
         <summary>Details</summary>
         <div>Deployment notes for this service.</div>
       </details>
@@ -157,21 +182,35 @@ const cards = renderer.addLayer(
           article.innerHTML =
             '<strong></strong><label>Note <input></label><details><summary>Details</summary><div>Deployment notes for this service.</div></details>'
           const title = article.querySelector('strong')!
-          article
-            .querySelector('input')!
-            .setAttribute('aria-label', `Note ${context.node.id}`)
+          const input = article.querySelector('input')!
+          const id = String(context.node.id)
+          input.setAttribute('aria-label', `Note ${id}`)
+          input.value = notes.get(id) ?? ''
+          const saveNote = () => notes.set(id, input.value)
+          input.addEventListener('input', saveNote)
+          const details = article.querySelector('details')!
+          details.open = expanded.has(id)
+          const saveExpansion = () => setExpanded(id, details.open)
+          details.addEventListener('toggle', saveExpansion)
           const update = (next: CardContext) => {
             counts.cardRequests++
-            title.textContent = next.node.label ?? ''
+            title.textContent = titleText(next)
           }
           update(context)
           element.append(article)
-          return { update }
+          return {
+            update,
+            dispose() {
+              input.removeEventListener('input', saveNote)
+              details.removeEventListener('toggle', saveExpansion)
+            }
+          }
         }
       })
     : createReactHtmlNodeLayer({
         ...shared,
         createRoot,
+        getCardRenderKey: stableCards ? ({ node }) => node.data : undefined,
         renderCard(context: CardContext) {
           counts.cardRequests++
           return (
@@ -205,6 +244,29 @@ document.querySelector('#pan')!.addEventListener('click', () => {
 })
 document.querySelector('#select')!.addEventListener('click', () => {
   engine.setInteractionState({ selectedNodeIds: ['0'] })
+})
+let filtered = false
+let collapsed = false
+document.querySelector('#filter')!.addEventListener('click', () => {
+  filtered = !filtered
+  engine.setViewFilters(
+    filtered
+      ? [
+          {
+            id: 'hide-first',
+            kind: 'node-filter',
+            predicate: (node) => node.id !== '0'
+          }
+        ]
+      : []
+  )
+})
+document.querySelector('#group')!.addEventListener('click', () => {
+  collapsed = !collapsed
+  engine.setViewGroups({
+    groups: [{ id: 'services', nodeIds: ['0', '1'] }],
+    collapsedGroupIds: collapsed ? ['services'] : []
+  })
 })
 document.querySelector('#destroy')!.addEventListener('click', () => {
   if (destroyed) return
