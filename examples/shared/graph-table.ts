@@ -113,10 +113,17 @@ export function createTableSearchFilters<N, E>(
   ]
 }
 
-/** App-owned table shared by the existing Vanilla and React examples. */
+/**
+ * App-owned table shared by the existing Vanilla and React examples.
+ * Source-only apps can omit analysis controls and expose connection endpoints.
+ */
 export function attachInvestigationTable<N, E>(
   container: HTMLElement,
-  engine: GraphEngine<N, E>
+  engine: GraphEngine<N, E>,
+  {
+    showAnalysisResults = true,
+    showEndpoints = false
+  }: { showAnalysisResults?: boolean; showEndpoints?: boolean } = {}
 ) {
   const document = container.ownerDocument
   const root = document.createElement('section')
@@ -146,6 +153,7 @@ export function attachInvestigationTable<N, E>(
   container.append(root)
   const search = root.querySelector<HTMLInputElement>('[type=search]')!
   const onlyResults = root.querySelector<HTMLInputElement>('[data-results]')!
+  onlyResults.closest('label')!.hidden = !showAnalysisResults
   const summary = root.querySelector<HTMLElement>('[data-summary]')!
   const error = root.querySelector<HTMLElement>('[data-error]')!
   const header = root.querySelector('thead tr')!
@@ -166,6 +174,7 @@ export function attachInvestigationTable<N, E>(
     ['clear', clear],
     ['find', find]
   ] as const) {
+    if (control === onlyResults && !showAnalysisResults) continue
     const item = document.createElement('li')
     item.id = `${helpPrefix}-${name}`
     control.setAttribute('aria-describedby', item.id)
@@ -174,7 +183,8 @@ export function attachInvestigationTable<N, E>(
   }
   root.querySelector('.table-controls')!.after(availability)
   function explain(control: HTMLElement, reason: string | null) {
-    const item = help.get(control)!
+    const item = help.get(control)
+    if (!item) return
     item.textContent = reason ?? ''
     item.hidden = reason === null
     availability.hidden = [...help.values()].every((entry) => entry.hidden)
@@ -240,7 +250,12 @@ export function attachInvestigationTable<N, E>(
     header.append(cell)
     return cell
   })
-  for (const name of ['Visibility', 'Focus', 'Select']) {
+  for (const name of [
+    ...(showEndpoints ? ['Source endpoint', 'Target endpoint'] : []),
+    'Visibility',
+    'Focus',
+    'Select'
+  ]) {
     const cell = document.createElement('th')
     cell.scope = 'col'
     cell.textContent = name
@@ -321,6 +336,7 @@ export function attachInvestigationTable<N, E>(
     const signature = JSON.stringify([
       state.stale,
       state.focus,
+      showEndpoints ? engine.snapshot().version : null,
       pageRows.map((row) => [
         row.target,
         row.label,
@@ -345,10 +361,17 @@ export function attachInvestigationTable<N, E>(
       ).has(String(id))
       const reason =
         row.reason ?? (state.stale ? 'Graph view unavailable.' : null)
+      const edge =
+        showEndpoints && row.target.type === 'edge'
+          ? engine.store.getEdge(id)
+          : undefined
       const values = [
         row.target.type,
         String(id),
         row.label,
+        ...(showEndpoints
+          ? [edge ? String(edge.source) : '—', edge ? String(edge.target) : '—']
+          : []),
         reason ?? 'Visible'
       ]
       for (const value of values) {
