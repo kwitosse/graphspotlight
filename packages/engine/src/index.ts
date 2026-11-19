@@ -735,13 +735,8 @@ export class GraphEngine<
       projection: options.viewProjection,
       edgeAggregation: options.viewEdgeAggregation
     })
-    this.syntheticInteractionMembership = new Map(
-      [
-        ...this.viewRuntime.snapshot().provenance.nodes,
-        ...this.viewRuntime.snapshot().provenance.edges
-      ]
-        .filter((p) => p.kind !== 'source')
-        .map((p) => [p.visibleKey, syntheticMembership(p)])
+    this.syntheticInteractionMembership = collectSyntheticMembership(
+      this.viewRuntime.snapshot().provenance
     )
 
     this.trackCleanup(
@@ -957,6 +952,7 @@ export class GraphEngine<
       errors.push(error)
     }
     this.viewRuntime.destroy()
+    this.syntheticInteractionMembership.clear()
     this.styleEvaluation = null
     this.nodeMeasurements.clear()
     this.styleRules = normalizeStyleRules({})
@@ -3046,6 +3042,10 @@ export class GraphEngine<
     reason: GraphViewRefreshReason,
     result: GraphViewRefreshResult<NodeData, EdgeData>
   ): void {
+    if (result.ok && !this.isCurrentViewSnapshot(result.snapshot)) {
+      this.finishViewRefreshBody(reason, result)
+      return
+    }
     this.publishWithRegionInvalidation('view-changed', () =>
       this.finishViewRefreshBody(reason, result)
     )
@@ -3055,9 +3055,11 @@ export class GraphEngine<
     reason: GraphViewRefreshReason,
     result: GraphViewRefreshResult<NodeData, EdgeData>
   ): void {
-    if (reason !== 'source') this.nodeDragViewRevision++
     if (result.ok) {
-      if (this.nodeMeasurements.size) {
+      if (this.destroyed) return
+      const current = this.isCurrentViewSnapshot(result.snapshot)
+      if (current && reason !== 'source') this.nodeDragViewRevision++
+      if (current && this.nodeMeasurements.size) {
         const validMeasurementKeys = new Set(
           [...this.snapshot().nodes, ...result.snapshot.nodes].map(
             (node) => node.key
@@ -3066,55 +3068,11 @@ export class GraphEngine<
         if (this.nodeMeasurements.prune(validMeasurementKeys))
           this.invalidateNodeMeasurementGeometry()
       }
-      const previous = this.syntheticInteractionMembership
-      const next = new Map(
-        [
-          ...result.snapshot.provenance.nodes,
-          ...result.snapshot.provenance.edges
-        ]
-          .filter((p) => p.kind !== 'source')
-          .map((p) => [p.visibleKey, syntheticMembership(p)])
-      )
-      const keep = (id: GraphId | null): boolean =>
-        id === null ||
-        !previous.has(String(id)) ||
-        previous.get(String(id)) === next.get(String(id))
-      this.syntheticInteractionMembership = next
-      if (
-        [
-          ...this.interaction.selectedNodeIds,
-          ...this.interaction.selectedEdgeIds,
-          ...this.interaction.highlightedNodeIds,
-          ...this.interaction.highlightedEdgeIds,
-          this.interaction.focusedNodeId,
-          this.interaction.focusedEdgeId,
-          this.interaction.hoveredNodeId,
-          this.interaction.hoveredEdgeId,
-          this.interaction.draggingNodeId
-        ].some((id) => !keep(id))
-      )
-        this.interaction = mergeInteractionRenderState({
-          ...this.interaction,
-          selectedNodeIds: this.interaction.selectedNodeIds.filter(keep),
-          selectedEdgeIds: this.interaction.selectedEdgeIds.filter(keep),
-          highlightedNodeIds: this.interaction.highlightedNodeIds.filter(keep),
-          highlightedEdgeIds: this.interaction.highlightedEdgeIds.filter(keep),
-          focusedNodeId: keep(this.interaction.focusedNodeId)
-            ? this.interaction.focusedNodeId
-            : null,
-          focusedEdgeId: keep(this.interaction.focusedEdgeId)
-            ? this.interaction.focusedEdgeId
-            : null,
-          hoveredNodeId: keep(this.interaction.hoveredNodeId)
-            ? this.interaction.hoveredNodeId
-            : null,
-          hoveredEdgeId: keep(this.interaction.hoveredEdgeId)
-            ? this.interaction.hoveredEdgeId
-            : null,
-          draggingNodeId: keep(this.interaction.draggingNodeId)
-            ? this.interaction.draggingNodeId
-            : null
-        })
+      // Layout terminal observers can publish a newer view or destroy the
+      // engine before this refresh reaches its interaction bookkeeping.
+      if (this.isCurrentViewSnapshot(result.snapshot))
+        this.reconcileSyntheticInteraction(result.snapshot)
+      if (this.destroyed) return
       if (reason !== 'source' || result.snapshot.view !== undefined) {
         this.emitLifecycle({
           type: 'view:changed',
@@ -3127,13 +3085,16 @@ export class GraphEngine<
           edgeCount: result.snapshot.edges.length
         })
       }
+      if (!this.isCurrentViewSnapshot(result.snapshot)) return
       this.scheduleRenderIfMounted(
         result.snapshot.view === undefined ? 'graph' : 'view'
       )
-      if (reason !== 'source') this.nodeDragGroup?.end('view-changed')
+      if (reason !== 'source' && this.isCurrentViewSnapshot(result.snapshot))
+        this.nodeDragGroup?.end('view-changed')
       return
     }
 
+    if (reason !== 'source') this.nodeDragViewRevision++
     this.emitLifecycle({
       type: 'view:error',
       reason,
@@ -3149,6 +3110,61 @@ export class GraphEngine<
       this.deferredRenderReasons.clear()
     }
     if (reason !== 'source') this.nodeDragGroup?.end('view-changed')
+  }
+
+  private isCurrentViewSnapshot(
+    snapshot: GraphViewSnapshot<NodeData, EdgeData>
+  ): boolean {
+    if (this.destroyed) return false
+    const state = this.viewRuntime.getState()
+    return state.status === 'current' && state.snapshot === snapshot
+  }
+
+  private reconcileSyntheticInteraction(
+    snapshot: GraphViewSnapshot<NodeData, EdgeData>
+  ): void {
+    const previous = this.syntheticInteractionMembership
+    const next = collectSyntheticMembership(snapshot.provenance)
+    const keep = (id: GraphId | null): boolean =>
+      id === null ||
+      !previous.has(String(id)) ||
+      previous.get(String(id)) === next.get(String(id))
+    this.syntheticInteractionMembership = next
+    if (
+      [
+        ...this.interaction.selectedNodeIds,
+        ...this.interaction.selectedEdgeIds,
+        ...this.interaction.highlightedNodeIds,
+        ...this.interaction.highlightedEdgeIds,
+        this.interaction.focusedNodeId,
+        this.interaction.focusedEdgeId,
+        this.interaction.hoveredNodeId,
+        this.interaction.hoveredEdgeId,
+        this.interaction.draggingNodeId
+      ].some((id) => !keep(id))
+    )
+      this.interaction = mergeInteractionRenderState({
+        ...this.interaction,
+        selectedNodeIds: this.interaction.selectedNodeIds.filter(keep),
+        selectedEdgeIds: this.interaction.selectedEdgeIds.filter(keep),
+        highlightedNodeIds: this.interaction.highlightedNodeIds.filter(keep),
+        highlightedEdgeIds: this.interaction.highlightedEdgeIds.filter(keep),
+        focusedNodeId: keep(this.interaction.focusedNodeId)
+          ? this.interaction.focusedNodeId
+          : null,
+        focusedEdgeId: keep(this.interaction.focusedEdgeId)
+          ? this.interaction.focusedEdgeId
+          : null,
+        hoveredNodeId: keep(this.interaction.hoveredNodeId)
+          ? this.interaction.hoveredNodeId
+          : null,
+        hoveredEdgeId: keep(this.interaction.hoveredEdgeId)
+          ? this.interaction.hoveredEdgeId
+          : null,
+        draggingNodeId: keep(this.interaction.draggingNodeId)
+          ? this.interaction.draggingNodeId
+          : null
+      })
   }
 
   private trackCleanup(cleanup: Unsubscribe): Unsubscribe {
@@ -4680,6 +4696,19 @@ function createRenderLabels<NodeData, EdgeData>(
     }
   }
   return labels
+}
+
+function collectSyntheticMembership(
+  provenance: GraphViewSnapshot['provenance']
+): Map<string, string> {
+  const membership = new Map<string, string>()
+  for (const entries of [provenance.nodes, provenance.edges]) {
+    for (const entry of entries) {
+      if (entry.kind !== 'source')
+        membership.set(entry.visibleKey, syntheticMembership(entry))
+    }
+  }
+  return membership
 }
 
 function syntheticMembership(
