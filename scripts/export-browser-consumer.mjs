@@ -20,7 +20,7 @@ assert.ok(
 )
 const graphJson = JSON.stringify({
   nodes: [
-    { id: 'a', label: 'Alpha <&>', position: { x: -100, y: 0 } },
+    { id: 'a', label: 'Alpha  <&>', position: { x: -100, y: 0 } },
     { id: 'b', label: 'Beta', position: { x: 100, y: 0 } },
     { id: 'c', label: 'Literal <script>', position: { x: 0, y: 120 } }
   ],
@@ -51,7 +51,7 @@ let result,
 try {
   let busy
   result = await runGraphExportJob(
-    { graphJson },
+    { graphJson, pixelRatio: 1.25 },
     {
       timeoutMs: 30000,
       onPhase(phase) {
@@ -196,11 +196,25 @@ try {
         data[i + 3] === 255
       )
         teal++
-    return { width: image.width, height: image.height, teal }
+    const corner = ctx.getImageData(image.width - 1, image.height - 1, 1, 1)
+    return {
+      width: image.width,
+      height: image.height,
+      teal,
+      bottomRight: [...corner.data]
+    }
   }, Buffer.from(png.bytes).toString('base64'))
   assert.equal(pixels.width, result.manifest.png.width)
   assert.equal(pixels.height, result.manifest.png.height)
   assert.ok(pixels.teal > 50, 'Actual PNG must contain rendered node pixels')
+  const svgSize = result.manifest.svg
+  assert.ok(
+    [svgSize.width, svgSize.height].some(
+      (size) => !Number.isInteger(size * 1.25)
+    ),
+    'The fixture must produce at least one fractional backing dimension'
+  )
+  assert.deepEqual(pixels.bottomRight, [255, 255, 255, 255])
   geometry = await page.evaluate(async (markup) => {
     const xml = new DOMParser().parseFromString(markup, 'image/svg+xml')
     if (xml.querySelector('parsererror,script,image,foreignObject'))
@@ -217,17 +231,23 @@ try {
         return [center.x, center.y]
       }
     )
+    const label = [...root.querySelectorAll('tspan')].find(
+      (line) => line.textContent === 'Alpha  <&>'
+    )
+    const labelCharacters = label?.getNumberOfChars()
     root.remove()
     const image = new Image()
     image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(markup)))}`
     await image.decode()
     return {
       positions,
+      labelCharacters,
       viewBox: xml.documentElement.getAttribute('viewBox'),
       width: image.width,
       height: image.height
     }
   }, svgText)
+  assert.equal(geometry.labelCharacters, 'Alpha  <&>'.length)
   assert.equal(geometry.positions.length, 3)
   const [a, b, c] = geometry.positions
   assert.ok(a && b && c)
