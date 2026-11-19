@@ -38,7 +38,9 @@ a public support contact and response-time promise are not established.
 
 ## Validate a candidate
 
-Use the repository's Node 22/pnpm toolchain in an authorized checkout:
+Use the repository's Node 22/pnpm toolchain in an authorized checkout with
+Git history. For a shallow checkout, fetch the history with
+`git fetch --unshallow origin` before validating the candidate:
 
 ```sh
 pnpm install --frozen-lockfile

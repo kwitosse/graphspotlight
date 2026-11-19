@@ -21,7 +21,9 @@ MIT with separate third-party notices. APIs may change.
 
 ## Run the complete site
 
-Use Node.js **22.13+** and pnpm **11.7.0**. From this directory:
+Use Node.js **22.13+** and pnpm **11.7.0**. The full build verifies example
+datasets against earlier commits. If your checkout is shallow, run
+`git fetch --unshallow origin` first. From this directory:
 
 ```bash
 corepack pnpm install --frozen-lockfile
