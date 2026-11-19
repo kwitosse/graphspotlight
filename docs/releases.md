@@ -30,8 +30,7 @@ and old evidence reports describe their particular revisions.
 
 For current contracts, read [project status](./project-status.html), the
 [API reference](./api/reference/index.html) and the guides together. The
-[unreleased changelog](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/RELEASE_NOTES.md)
-requires repository access. There is no published-version migration guarantee;
+[unreleased changelog](./changelog.html) is readable on this site. There is no published-version migration guarantee;
 pin a checkout and compare API/guide changes before upgrading. Use the
 [contribution and support paths](./contributing.html) or the
 [synthetic reproduction guide](./support-reproduction.html) to report a problem;
