@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cp, mkdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
@@ -15,9 +15,12 @@ await withPackedConsumer(
   root,
   async ({ consumer, run, artifacts, versionChecks }) => {
     const fixture = path.join(consumer, 'fixture')
-    await cp(path.join(root, 'examples/performance/react-html'), fixture, {
-      recursive: true
-    })
+    await mkdir(fixture)
+    for (const name of ['index.html', 'main.tsx'])
+      await copyFile(
+        path.join(root, 'examples/performance/react-html', name),
+        path.join(fixture, name)
+      )
     run(
       process.execPath,
       [
@@ -38,19 +41,17 @@ await withPackedConsumer(
       consumer
     )
     const verifyImports = `
-    import { realpathSync } from 'node:fs';
+    import { realpathSync, writeFileSync } from 'node:fs';
     import { fileURLToPath } from 'node:url';
     const imports = ['@graphora/engine', '@graphora/renderer',
       '@graphora/interactions', '@graphora/react', 'react', 'react-dom/client'];
-    console.log(JSON.stringify(imports.map(name =>
+    writeFileSync('resolutions.json', JSON.stringify(imports.map(name =>
       realpathSync(fileURLToPath(import.meta.resolve(name))))));
   `
+    await writeFile(path.join(consumer, 'verify-imports.mjs'), verifyImports)
+    run(process.execPath, ['verify-imports.mjs'], consumer)
     const resolutions = JSON.parse(
-      run(
-        process.execPath,
-        ['--input-type=module', '-e', verifyImports],
-        consumer
-      )
+      await readFile(path.join(consumer, 'resolutions.json'), 'utf8')
     )
     for (const resolution of resolutions)
       assert(
