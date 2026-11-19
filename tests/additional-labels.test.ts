@@ -355,6 +355,43 @@ describe('shared label offsets and owner picking', () => {
     expect(pickRenderLabel({ x: -1, y: 10 }, input, resolved.labels)).toBeNull()
     engine.destroy()
   })
+  it('skips stale owners and non-finite bounds before returning the top valid label', () => {
+    const { engine, frame } = harness()
+    const input = frame()
+    const layout = resolveRenderLabelLayouts(input, measure).labels.at(-1)!
+    const displayed = [
+      layout,
+      { ...layout, id: 'wrong-owner', ownerId: 'missing' },
+      {
+        ...layout,
+        id: 'non-finite',
+        textLayout: { ...layout.textLayout, width: Infinity }
+      }
+    ]
+    const { x, y } = layout.screenPoint
+    const right = x + layout.textLayout.width / 2
+    const pick = pickRenderLabel({ x: right, y }, input, displayed)
+    expect(pick).toMatchObject({
+      type: 'edge',
+      edgeId: layout.ownerId,
+      distance: 0,
+      label: { id: layout.id, bounds: { right } }
+    })
+    expect(pickRenderLabel({ x: right + 0.01, y }, input, displayed)).toBeNull()
+    expect(pickRenderLabel({ x: NaN, y }, input, displayed)).toBeNull()
+    expect(
+      pickRenderLabel({ x, y }, { ...input, edges: [] }, displayed)
+    ).toBeNull()
+    const invisible = {
+      ...input,
+      edges: input.edges.map((edge) => ({
+        ...edge,
+        style: { ...edge.style, opacity: 0 }
+      }))
+    }
+    expect(pickRenderLabel({ x, y }, invisible, displayed)).toBeNull()
+    engine.destroy()
+  })
   it('does not pick labels suppressed by zoom, visibility, collision or LOD', () => {
     const { engine, frame } = harness()
     const input = frame()

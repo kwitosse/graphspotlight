@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createGraphStore } from '@graphora/core'
 import { createGraphEngine, groupViewNodeId } from '@graphora/engine'
 import {
@@ -82,6 +82,24 @@ describe('incremental layout', () => {
     engine.applyLayoutResult(result)
     expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
     expect(engine.store.getNode('c')?.position).toEqual({ x: 1000, y: 0 })
+  })
+  it('keeps complete bounds for a fully fixed graph', async () => {
+    const layout = createIncrementalLayout({ iterations: 80 })
+    const source = createGraphStore({
+      nodes: graph.nodes.slice(0, 2),
+      edges: [{ source: 'a', target: 'b' }]
+    }).snapshot()
+    await expect(layout.run(source)).resolves.toEqual({
+      positions: [],
+      bounds: {
+        minX: -14,
+        minY: -14,
+        maxX: 134,
+        maxY: 14,
+        width: 148,
+        height: 28
+      }
+    })
   })
   it('uses deterministic seeds for disconnected/coincident nodes and neighbor chains', async () => {
     const source = createGraphStore({
@@ -242,6 +260,67 @@ describe('incremental layout', () => {
     await expect(disposed).rejects.toThrow(/cancelled/)
     await expect(layout.run(snapshot())).rejects.toThrow(/disposed/)
   })
+  it.each(['cancel', 'source', 'view', 'supersession', 'destroy'] as const)(
+    'stops the actual pending solver on engine %s without advancing a timer',
+    async (change) => {
+      const originalSchedule = globalThis.setTimeout
+      const originalClear = globalThis.clearTimeout
+      const chunks: Array<ReturnType<typeof setTimeout>> = []
+      const pending = new Map<ReturnType<typeof setTimeout>, () => void>()
+      vi.stubGlobal('setTimeout', (callback: () => void, delay?: number) => {
+        if (delay !== 0) return originalSchedule(callback, delay)
+        const handle = {} as ReturnType<typeof setTimeout>
+        chunks.push(handle)
+        pending.set(handle, callback)
+        return handle
+      })
+      vi.stubGlobal('clearTimeout', (handle: ReturnType<typeof setTimeout>) => {
+        if (!pending.delete(handle)) originalClear(handle)
+      })
+      const engine = createGraphEngine({ graph })
+      try {
+        const layout = createIncrementalLayout({ iterations: 80 })
+        const solver = vi.spyOn(layout, 'run')
+        const job = engine.startLayout(layout)
+        const work = solver.mock.results[0].value as Promise<LayoutResult>
+        const failedJob = expect(job.finished).rejects.toThrow()
+        const failedWork = expect(work).rejects.toThrow(
+          /cancelled or superseded/
+        )
+        expect(chunks).toHaveLength(1)
+        pending.get(chunks[0])!()
+        await Promise.resolve()
+        expect(chunks).toHaveLength(2)
+        const pendingChunk = chunks[1]
+        expect(pending.has(pendingChunk)).toBe(true)
+
+        if (change === 'cancel') job.cancel()
+        if (change === 'source')
+          engine.store.updateNodePosition('a', { x: 7, y: 8 })
+        if (change === 'view')
+          engine.setViewFilters([
+            { id: 'hide', kind: 'node-filter', predicate: (n) => n.id !== 'c' }
+          ])
+        if (change === 'supersession')
+          await engine.startLayout({
+            name: 'empty',
+            run: () => ({ positions: [], bounds: null })
+          }).finished
+        if (change === 'destroy') engine.destroy()
+
+        await Promise.all([failedJob, failedWork])
+        expect(pending.has(pendingChunk)).toBe(false)
+        expect(chunks).toHaveLength(2)
+        expect(engine.store.getNode('c')?.position).toBeNull()
+        expect(engine.store.getNode('a')?.position).toEqual(
+          change === 'source' ? { x: 7, y: 8 } : { x: 0, y: 0 }
+        )
+      } finally {
+        engine.destroy()
+        vi.unstubAllGlobals()
+      }
+    }
+  )
   it('copies key/region configuration and ignores keys hidden by a filter', async () => {
     const keys = ['c'],
       options = { iterations: 8, movableNodeKeys: keys }
