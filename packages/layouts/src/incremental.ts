@@ -56,9 +56,13 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
   E
 > {
   readonly name = 'incremental'
-  readonly capabilities = Object.freeze({ nodeGeometry: 'optional' as const })
+  readonly capabilities = Object.freeze({
+    nodeGeometry: 'optional' as const,
+    abortSignal: true
+  })
   private options: IncrementalLayoutOptions
   private generation = 0
+  private resumePendingChunk?: () => void
   private disposed = false
   constructor(options: IncrementalLayoutOptions = {}) {
     this.options = normalize(options)
@@ -71,6 +75,7 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
   }
   cancel(): void {
     this.generation++
+    this.resumePendingChunk?.()
   }
   dispose(): void {
     this.cancel()
@@ -81,7 +86,15 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
     context?: LayoutRunContext
   ): Promise<LayoutResult> {
     this.assertActive()
-    const generation = ++this.generation
+    const signal = context?.signal
+    if (signal?.aborted)
+      throw new Error('Incremental layout was cancelled or superseded.')
+    this.cancel()
+    const generation = this.generation
+    const assertCurrent = (): void => {
+      if (generation !== this.generation || signal?.aborted)
+        throw new Error('Incremental layout was cancelled or superseded.')
+    }
     const options = this.options
     const geometry =
       context?.geometry === undefined
@@ -264,50 +277,29 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
         ...(movable ? {} : { fx: point.x, fy: point.y })
       }
     })
-    const links: Link[] = snapshot.edges.map((edge) => ({
-      source: edge.sourceKey,
-      target: edge.targetKey
-    }))
-    let randomState = 1
-    const random = (): number => {
-      randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0
-      return randomState / 4294967296
-    }
-    const simulation = forceSimulation<Body>(bodies)
-      .stop()
-      .randomSource(random)
-      .force(
-        'link',
-        forceLink<Body, Link>(links)
-          .id((node) => node.key)
-          .distance(options.linkDistance!)
-      )
-      .force(
-        'collision',
-        forceCollide<Body>((node) => node.radius)
-      )
-      .force(
-        'x',
-        forceX<Body>((node) => node.anchor.x).strength(
-          options.stabilityStrength!
-        )
-      )
-      .force(
-        'y',
-        forceY<Body>((node) => node.anchor.y).strength(
-          options.stabilityStrength!
-        )
-      )
+    const movableBodies = bodies.filter((body) => body.movable)
+    const constrainedBodies = movableBodies.filter(
+      (body): body is Body & Required<Pick<Body, 'region'>> =>
+        body.region !== undefined
+    )
+    // Every D3 tick restores fixed positions exactly. With no movable
+    // bodies there is no solver state used by the result.
+    const simulation =
+      movableBodies.length === 0
+        ? undefined
+        : createIncrementalSimulation(bodies, snapshot.edges, options)
     try {
-      for (let tick = 0; tick < options.iterations!; tick++) {
-        if (tick % 8 === 0) {
-          await new Promise<void>((resolve) => setTimeout(resolve, 0))
-          if (generation !== this.generation || this.disposed)
-            throw new Error('Incremental layout was cancelled or superseded.')
-        }
-        simulation.tick()
-        for (const body of bodies)
-          if (body.movable && body.region !== undefined) {
+      await this.yieldChunk(signal)
+      assertCurrent()
+      if (simulation !== undefined)
+        for (let tick = 0; tick < options.iterations!; tick++) {
+          if (tick > 0 && tick % 8 === 0) {
+            assertCurrent()
+            await this.yieldChunk(signal)
+            assertCurrent()
+          }
+          simulation.tick()
+          for (const body of constrainedBodies) {
             body.x = Math.max(
               body.region.minX,
               Math.min(body.region.maxX, body.x!)
@@ -317,9 +309,8 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
               Math.min(body.region.maxY, body.y!)
             )
           }
-      }
-      if (generation !== this.generation || this.disposed)
-        throw new Error('Incremental layout was cancelled or superseded.')
+        }
+      assertCurrent()
       for (const body of bodies)
         validatePoint({ x: body.x!, y: body.y! }, 'Incremental result')
       const bounds = boundsFromGeometryBoxes(
@@ -334,23 +325,72 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
       )
         throw new Error('Incremental result bounds exceed finite coordinates.')
       return freezeLayoutResult(
-        bodies
-          .filter((body) => body.movable)
-          .map((body) => ({
-            id: body.id,
-            key: body.key,
-            position: { x: body.x!, y: body.y! }
-          })),
+        movableBodies.map((body) => ({
+          id: body.id,
+          key: body.key,
+          position: { x: body.x!, y: body.y! }
+        })),
         bounds,
         geometry?.provenance
       )
     } finally {
-      simulation.stop()
+      simulation?.stop()
     }
   }
+  private yieldChunk(signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const resume = (): void => {
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', resume)
+        this.resumePendingChunk = undefined
+        resolve()
+      }
+      const timer = setTimeout(resume, 0)
+      this.resumePendingChunk = resume
+      signal?.addEventListener('abort', resume, { once: true })
+    })
+  }
+
   private assertActive(): void {
     if (this.disposed) throw new Error('Incremental layout has been disposed.')
   }
+}
+
+function createIncrementalSimulation(
+  bodies: Body[],
+  edges: LayoutInput['edges'],
+  options: IncrementalLayoutOptions
+) {
+  const links: Link[] = edges.map((edge) => ({
+    source: edge.sourceKey,
+    target: edge.targetKey
+  }))
+  let randomState = 1
+  const random = (): number => {
+    randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0
+    return randomState / 4294967296
+  }
+  return forceSimulation<Body>(bodies)
+    .stop()
+    .randomSource(random)
+    .force(
+      'link',
+      forceLink<Body, Link>(links)
+        .id((node) => node.key)
+        .distance(options.linkDistance!)
+    )
+    .force(
+      'collision',
+      forceCollide<Body>((node) => node.radius)
+    )
+    .force(
+      'x',
+      forceX<Body>((node) => node.anchor.x).strength(options.stabilityStrength!)
+    )
+    .force(
+      'y',
+      forceY<Body>((node) => node.anchor.y).strength(options.stabilityStrength!)
+    )
 }
 
 export function createIncrementalLayout<N = unknown, E = unknown>(

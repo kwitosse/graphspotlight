@@ -44,6 +44,20 @@ const box = (minX: number, minY: number, maxX: number, maxY: number) => ({
 })
 
 describe('opt-in stable incremental profile', () => {
+  it('reports zero ticks when all input nodes are protected', async () => {
+    const layout = createStableIncrementalLayout({ iterations: 48 })
+    const source = createGraphStore({
+      nodes: [{ id: 'protected', position: { x: 1, y: 2 } }]
+    }).snapshot()
+    await expect(layout.run(source)).resolves.toMatchObject({ positions: [] })
+    expect(layout.getReport()).toMatchObject({
+      status: 'completed',
+      movableCount: 0,
+      iterationsCompleted: 0,
+      iterationBudget: 48,
+      budgetEnded: false
+    })
+  })
   it('uses useful soft relaxation while retaining authoritative pins and the coordinate frame', async () => {
     const source = fixture(),
       engine = createGraphEngine({
