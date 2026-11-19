@@ -95,6 +95,7 @@ for (const framework of ['vanilla', 'react']) {
 // Public provenance includes the showcase facts and shared query implementation.
 for (const sourcePath of [
   'examples/vanilla/csv-import/src/appearance.ts',
+  'examples/react/explorer/src/appearance.ts',
   'examples/react/explorer/src/data.ts',
   'examples/react/explorer/src/workspace-data.ts',
   'examples/react/explorer/src/workspace-dependencies.json',
@@ -188,6 +189,7 @@ async function addDemoIntroduction(
     '<div class="example-introduction">' +
     '<nav aria-label="Example documentation">' +
     '<a href="/gallery/#examples" target="_top">Gallery</a>' +
+    `<a href="/vanilla/csv-import/index.html" target="_top"${previewFile === path.join(output, 'vanilla/csv-import/index.html') ? ' aria-current="page"' : ''}>Playground</a>` +
     `<a href="${guidePath}" target="_top">Read the guide</a>` +
     `<a href="${sourceHref}" target="_top">View source</a>` +
     '</nav>' +
