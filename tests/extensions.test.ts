@@ -216,3 +216,29 @@ it('holds installation ownership until all terminal callbacks finish, even after
   expect(replacement.enabled).toBe(true)
   engine.destroy()
 })
+
+it('cannot reactivate a disabled extension from an earlier destroy observer', () => {
+  const engine = createGraphEngine()
+  const activate = vi.fn()
+  let activationError: unknown
+  engine.onLifecycle('engine:destroyed', () => {
+    try {
+      handle.enable()
+    } catch (error) {
+      activationError = error
+    }
+  })
+  const handle = installGraphExtension(
+    engine,
+    { id: 'disabled-during-destroy', category: 'plugin', activate },
+    { enabled: false }
+  )
+
+  engine.destroy()
+
+  expect(activationError).toMatchObject({
+    message: expect.stringContaining('destroyed')
+  })
+  expect(activate).not.toHaveBeenCalled()
+  expect(handle.disposed).toBe(true)
+})
