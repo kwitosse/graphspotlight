@@ -85,6 +85,7 @@ describe('incremental layout', () => {
   })
   it('keeps complete bounds with one cancellable boundary and no fully fixed ticks', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const schedule = vi.spyOn(globalThis, 'setTimeout')
     try {
       const layout = createIncrementalLayout({ iterations: 80 })
       const source = createGraphStore({
@@ -93,7 +94,9 @@ describe('incremental layout', () => {
       }).snapshot()
       const result = layout.run(source)
       await vi.advanceTimersByTimeAsync(0)
-      expect(vi.getTimerCount()).toBe(0)
+      expect(schedule.mock.calls.filter((call) => call[1] === 0)).toHaveLength(
+        1
+      )
       await expect(result).resolves.toEqual({
         positions: [],
         bounds: {
@@ -273,6 +276,8 @@ describe('incremental layout', () => {
     'stops the actual pending solver on engine %s without advancing a timer',
     async (change) => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const schedule = vi.spyOn(globalThis, 'setTimeout')
+      const clear = vi.spyOn(globalThis, 'clearTimeout')
       const engine = createGraphEngine({ graph })
       try {
         const layout = createIncrementalLayout({ iterations: 80 })
@@ -283,9 +288,16 @@ describe('incremental layout', () => {
         const failedWork = expect(work).rejects.toThrow(
           /cancelled or superseded/
         )
-        expect(vi.getTimerCount()).toBeGreaterThan(0)
+        const scheduledChunks = () =>
+          schedule.mock.results.flatMap(({ value }, index) =>
+            schedule.mock.calls[index][1] === 0 ? [value] : []
+          )
+        expect(scheduledChunks()).toHaveLength(1)
         await vi.advanceTimersByTimeAsync(0)
-        expect(vi.getTimerCount()).toBeGreaterThan(0)
+        const chunks = scheduledChunks()
+        expect(chunks).toHaveLength(2)
+        const pendingChunk = chunks[1]
+        expect(clear).not.toHaveBeenCalledWith(pendingChunk)
 
         if (change === 'cancel') job.cancel()
         if (change === 'source')
@@ -302,13 +314,16 @@ describe('incremental layout', () => {
         if (change === 'destroy') engine.destroy()
 
         await Promise.all([failedJob, failedWork])
-        expect(vi.getTimerCount()).toBe(0)
+        expect(clear).toHaveBeenCalledWith(pendingChunk)
+        expect(scheduledChunks()).toHaveLength(2)
         expect(engine.store.getNode('c')?.position).toBeNull()
         expect(engine.store.getNode('a')?.position).toEqual(
           change === 'source' ? { x: 7, y: 8 } : { x: 0, y: 0 }
         )
       } finally {
         engine.destroy()
+        clear.mockRestore()
+        schedule.mockRestore()
         vi.useRealTimers()
       }
     }
