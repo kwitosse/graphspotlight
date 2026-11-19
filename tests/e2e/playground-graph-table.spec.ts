@@ -68,6 +68,12 @@ test('current imported text survives draft preview and rejection, with complete 
   const search = table.getByRole('searchbox', { name: 'Search source items' })
   await search.focus()
   await page.keyboard.type('zzzz node')
+  // Source search includes edge endpoints as well as IDs and labels.
+  await expect(table.locator('tbody tr')).toHaveCount(2)
+  await expect(
+    table.getByRole('button', { name: 'Focus edge edge-last', exact: true })
+  ).toBeVisible()
+  await search.fill('complete label')
   await expect(table.locator('tbody tr')).toHaveCount(1)
   const focus = table.getByRole('button', {
     name: `Focus node ${longId}`,
