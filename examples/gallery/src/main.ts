@@ -290,15 +290,12 @@ async function mountHeroGraph(
       })
     }
   )
-  window.addEventListener(
-    'pagehide',
-    () => {
-      disposeAppearance()
-      disposeInput()
-      engine.destroy()
-    },
-    { once: true }
-  )
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return
+    disposeAppearance()
+    disposeInput()
+    engine.destroy()
+  })
   await engine.runLayout({ fitToView: { padding: 48 } })
   container.dataset.ready = 'true'
   status.textContent = 'interactive'
