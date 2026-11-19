@@ -376,8 +376,9 @@ export class StableIncrementalLayout<
       current()
       report = {
         ...report,
-        iterationsCompleted: this.options.iterations!,
-        budgetEnded: true
+        iterationsCompleted:
+          movable.length === 0 ? 0 : this.options.iterations!,
+        budgetEnded: movable.length > 0
       }
       const candidates = new Map(
         candidate.positions.map((node) => [node.key, node])
