@@ -10,7 +10,7 @@ import {
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 async function ready(page: Page): Promise<void> {
   await page.goto('/vanilla/csv-import/')
@@ -356,15 +356,23 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
   const workerRequested = new Promise<void>((done) => {
     intercepted = done
   })
-  await page.route(
-    '**/import-worker-*.js',
-    async (route) => {
-      intercepted()
+  let finishRoute!: () => void
+  let routeStarted = false
+  const routeFinished = new Promise<void>((done) => {
+    finishRoute = done
+  })
+  const pattern = '**/import-worker-*.js'
+  const holdWorker = async (route: Route) => {
+    routeStarted = true
+    intercepted()
+    try {
       await blocked
       await route.abort().catch(() => {})
-    },
-    { times: 1 }
-  )
+    } finally {
+      finishRoute()
+    }
+  }
+  await page.route(pattern, holdWorker, { times: 1 })
   try {
     await importGraph(page).click()
     await workerRequested
@@ -386,7 +394,12 @@ test('CSV file, TSV drop, row and input limits, cancellation, retry and reset', 
     ).toBe(retainedCanvas)
   } finally {
     release()
+    if (routeStarted) await routeFinished
+    // times: 1 removes the handler before its browser interception is torn down.
+    // Finish that controlled transport barrier before starting the real retry.
+    await page.unroute(pattern, holdWorker)
   }
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(ids(page)).toHaveAttribute('data-node-ids', '["001","002"]')
   await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
