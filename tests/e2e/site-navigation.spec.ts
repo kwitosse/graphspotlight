@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -93,7 +93,186 @@ test.describe('complete site navigation', () => {
           .getByRole('navigation', { name: 'Example documentation' })
           .getByRole('link', { name: 'Read the guide' })
       ).toHaveAttribute('href', example.guidePath ?? '/docs/examples/')
+      await expectPlaygroundLink(
+        page
+          .getByRole('navigation', { name: 'Example documentation' })
+          .getByRole('link', { name: 'Playground', exact: true })
+      )
       expect(errors).toEqual([])
     })
   }
 })
+
+const playgroundPath = '/vanilla/csv-import/index.html'
+
+async function expectPlaygroundLink(link: Locator): Promise<void> {
+  await expect(link).toBeVisible()
+  expect(
+    await link.evaluate(
+      (anchor: HTMLAnchorElement) => new URL(anchor.href).pathname
+    )
+  ).toBe(playgroundPath)
+}
+
+async function expectPlayground(page: Page): Promise<void> {
+  await expect(page).toHaveURL(
+    new RegExp(`${playgroundPath.replaceAll('.', '\\.')}$`)
+  )
+  await expect(page.locator('#status')).toHaveText(
+    'Imported 3 nodes and 2 edges.'
+  )
+  await expect(page.locator('#graph canvas')).toBeVisible()
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Example documentation' })
+      .getByRole('link', { name: 'Playground', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
+}
+
+for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
+  test(`persistent Playground entry from gallery and demo at ${width}px`, async ({
+    page
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/gallery/')
+    const primary = page
+      .getByRole('navigation', { name: 'Primary', exact: true })
+      .getByRole('link', { name: 'Playground', exact: true })
+    const footer = page
+      .getByRole('navigation', { name: 'Project links' })
+      .getByRole('link', { name: 'Playground', exact: true })
+    await expectPlaygroundLink(primary)
+    await expectPlaygroundLink(footer)
+    await page.screenshot({
+      path: testInfo.outputPath('gallery-navigation.png'),
+      animations: 'disabled'
+    })
+    await primary.focus()
+    await primary.press('Enter')
+    await expectPlayground(page)
+    await page.screenshot({
+      path: testInfo.outputPath('playground.png'),
+      animations: 'disabled'
+    })
+    const documentation = page.getByRole('navigation', {
+      name: 'Example documentation'
+    })
+    await expect(
+      documentation.getByRole('link', { name: 'Read the guide' })
+    ).toHaveAttribute('href', '/docs/guides/csv-import.html')
+    await expect(
+      documentation.getByRole('link', { name: 'View source' })
+    ).toHaveAttribute('href', '/source/examples/vanilla/csv-import/src/main.ts')
+    await documentation
+      .getByRole('link', { name: 'Gallery', exact: true })
+      .click()
+    await expect(page).toHaveURL(/\/gallery\/#examples$/)
+    await page.goBack()
+    await expectPlayground(page)
+    await page.goForward()
+    await expect(page).toHaveURL(/\/gallery\/#examples$/)
+    await footer.click()
+    await expectPlayground(page)
+
+    await page.goto('/vanilla/first-graph/index.html')
+    const demo = page.getByRole('navigation', { name: 'Example documentation' })
+    const entry = demo.getByRole('link', { name: 'Playground', exact: true })
+    await expectPlaygroundLink(entry)
+    await expect(entry).not.toHaveAttribute('aria-current', 'page')
+    await expect(
+      demo.getByRole('link', { name: 'Read the guide' })
+    ).toHaveAttribute('href', '/docs/getting-started/vanilla.html')
+    await expect(
+      demo.getByRole('link', { name: 'View source' })
+    ).toHaveAttribute(
+      'href',
+      '/source/examples/vanilla/first-graph/src/main.ts'
+    )
+    await entry.click()
+    await expectPlayground(page)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/vanilla\/first-graph\/index.html$/)
+    await expect(
+      demo.getByRole('link', { name: 'Gallery', exact: true })
+    ).toBeVisible()
+    await page.goForward()
+    await expectPlayground(page)
+  })
+
+  test(`persistent Playground entry from direct docs with native return at ${width}px`, async ({
+    page
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 })
+    const docsPath = '/docs/getting-started/react.html'
+    await page.goto(docsPath)
+    await expect(page.locator('.vp-doc h1')).toBeVisible()
+    const mobile = width < 1200
+    const menu = page.getByRole('button', {
+      name: 'mobile navigation',
+      exact: true
+    })
+    if (mobile) {
+      await menu.focus()
+      await menu.press('Enter')
+      await expect(menu).toHaveAttribute('aria-expanded', 'true')
+    }
+    const navigation = page.locator(mobile ? '#VPNavScreen' : '.VPNavBar')
+    const entry = navigation.getByRole('link', {
+      name: 'Playground',
+      exact: true
+    })
+    await expectPlaygroundLink(entry)
+    await expect(entry).toHaveAttribute('target', '_self')
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width + 1)
+    if (mobile) {
+      for (
+        let step = 0;
+        step < 30 &&
+        !(await entry.evaluate(
+          (element) => element === document.activeElement
+        ));
+        step++
+      ) {
+        await page.keyboard.press('Tab')
+      }
+      await expect(entry).toBeFocused()
+    } else {
+      await entry.focus()
+    }
+    await page.screenshot({
+      path: testInfo.outputPath('docs-navigation.png'),
+      animations: 'disabled'
+    })
+    await entry.press('Enter')
+    await expectPlayground(page)
+    await page.goBack()
+    await expect(page).toHaveURL(
+      new RegExp(`${docsPath.replaceAll('.', '\\.')}$`)
+    )
+    await expect(page.locator('.vp-doc h1')).toBeVisible()
+    await page.goForward()
+    await expectPlayground(page)
+
+    // Preserve the existing independent Product demo return, including menu dismissal.
+    await page.goto(docsPath)
+    if (mobile) {
+      await menu.click()
+      await expect(menu).toHaveAttribute('aria-expanded', 'true')
+      await menu.press('Enter')
+      await expect(menu).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.locator('#VPNavScreen')).toBeHidden()
+      await menu.press('Enter')
+    }
+    await navigation
+      .getByRole('link', {
+        name: mobile ? 'Open product demo' : 'Product demo',
+        exact: true
+      })
+      .click()
+    await expect(page).toHaveURL(/\/gallery\/$/)
+    await page.goBack()
+    await expect(page.locator('.vp-doc h1')).toBeVisible()
+  })
+}
