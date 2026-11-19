@@ -21,11 +21,13 @@ button.addEventListener('pointerdown', (event) => {
     })
 })
 
-function graph() {
+function graph(initialMovable = false) {
   const nodes = Array.from({ length: 1000 }, (_, id) => ({
     id,
     label: `Service ${id}`,
-    position: { x: 24 * (id % 40), y: 24 * Math.floor(id / 40) },
+    ...(initialMovable && id === 999
+      ? {}
+      : { position: { x: 24 * (id % 40), y: 24 * Math.floor(id / 40) } }),
     data: { note: `service-${id}-`.repeat(48) }
   }))
   const edges = Array.from({ length: 1800 }, (_, id) => ({
@@ -97,9 +99,9 @@ function observeTimers(report) {
 
 window.takeInputSamples = () => inputSamples.splice(0)
 
-window.createLayoutCase = (mode, instrument, sizePayload) => {
+window.createLayoutCase = (mode, instrument, sizePayload, initialMovable) => {
   const engine = createGraphEngine({
-    graph: graph(),
+    graph: graph(mode === 'incremental' && initialMovable),
     renderer: new CanvasGraphRenderer(),
     viewport: createViewport({ width: 800, height: 500, zoom: 0.75 })
   })
@@ -151,6 +153,8 @@ window.createLayoutCase = (mode, instrument, sizePayload) => {
       apply: [],
       workers: [],
       zeroDelayTimers: [],
+      incrementalTicks: instrument && mode === 'incremental' ? 0 : null,
+      incrementalTickMs: instrument && mode === 'incremental' ? 0 : null,
       sizePayload
     }
     const restoreWorker = instrument ? observeWorker(report) : () => {}
@@ -173,6 +177,11 @@ window.createLayoutCase = (mode, instrument, sizePayload) => {
       }
     }
     active = report
+    if (report.incrementalTicks !== null)
+      window.__graphoraRecordLayoutTick = (ms) => {
+        report.incrementalTicks++
+        report.incrementalTickMs += ms
+      }
     try {
       report.start = clock()
       const run = engine.startLayout(measured)
@@ -196,6 +205,7 @@ window.createLayoutCase = (mode, instrument, sizePayload) => {
       return report
     } finally {
       active = undefined
+      delete window.__graphoraRecordLayoutTick
       restoreTimers()
       restoreWorker()
     }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -19,7 +19,11 @@ const lifecycle = process.env.GRAPHORA_LAYOUT_CANCELLATION === '1'
 const sizePayload = process.env.GRAPHORA_LAYOUT_SIZE_PAYLOAD === '1'
 assert.ok(Number.isInteger(samples) && samples >= 1 && samples <= 30)
 assert.ok((!sizePayload && !lifecycle) || instrument)
-const modes = ['force', 'worker', 'incremental']
+const available = ['force', 'worker', 'incremental']
+const modes = process.env.GRAPHORA_LAYOUT_MODES?.split(',') ?? available
+assert.ok(modes.length > 0 && modes.every((mode) => available.includes(mode)))
+const initialMovable = process.env.GRAPHORA_LAYOUT_INITIAL_MOVABLE === '1'
+const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const scenarios = ['first', 'repeat', 'small-change']
 
 // A diagnostic-only Vite worker build. No messages other than the production
@@ -53,12 +57,29 @@ function observeWorkerEntry() {
   }
 }
 
+function observeIncrementalTicks() {
+  return {
+    name: 'graphora-layout-runtime-incremental-ticks',
+    transform(source, id) {
+      if (!id.endsWith('/layouts/dist/incremental.js')) return
+      assert.ok(source.includes('simulation.tick();'))
+      return source.replace(
+        'simulation.tick();',
+        `const tickStart = performance.now();
+        simulation.tick();
+        globalThis.__graphoraRecordLayoutTick?.(performance.now() - tickStart);`
+      )
+    }
+  }
+}
+
 let server, browser
 try {
   await build({
     root: fixture,
     configFile: path.join(library, 'examples/vanilla/vite.config.ts'),
     base: '/',
+    plugins: instrument ? [observeIncrementalTicks()] : [],
     worker: { plugins: () => (instrument ? [observeWorkerEntry()] : []) },
     build: { outDir: dist, emptyOutDir: true }
   })
@@ -73,6 +94,13 @@ try {
     executablePath: process.env.GRAPHORA_CHROMIUM,
     headless: true
   })
+  const artifacts = Object.fromEntries(
+    await Promise.all(
+      (await readdir(path.join(dist, 'assets'))).sort().map(async (name) => {
+        return [name, hash(await readFile(path.join(dist, 'assets', name)))]
+      })
+    )
+  )
   process.stdout.write(
     JSON.stringify({
       type: 'conditions',
@@ -84,7 +112,10 @@ try {
       os: os.release(),
       samples,
       instrument,
-      sizePayload
+      sizePayload,
+      modes,
+      initialMovable,
+      artifacts
     }) + '\n'
   )
   for (let repeat = 0; repeat < samples; repeat++) {
@@ -99,9 +130,9 @@ try {
         page.on('pageerror', (error) => errors.push(error.message))
         await page.goto(origin)
         await page.evaluate(
-          ([kind, phases, payload]) =>
-            window.createLayoutCase(kind, phases, payload),
-          [mode, instrument, sizePayload]
+          ([kind, phases, payload, movable]) =>
+            window.createLayoutCase(kind, phases, payload, movable),
+          [mode, instrument, sizePayload, initialMovable]
         )
         const button = await page.locator('#input').boundingBox()
         assert.ok(button)
@@ -136,9 +167,7 @@ try {
               inputs,
               beforeHeap,
               afterHeap,
-              positionHash: createHash('sha256')
-                .update(JSON.stringify(positions))
-                .digest('hex')
+              positionHash: hash(JSON.stringify(positions))
             }) + '\n'
           )
         }
