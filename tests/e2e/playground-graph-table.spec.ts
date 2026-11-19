@@ -44,7 +44,7 @@ test('current imported text survives draft preview and rejection, with complete 
     table.getByRole('button', { name: 'Previous rows' })
   ).toBeFocused()
   const node = table.getByRole('row').filter({
-    has: table.getByRole('button', {
+    has: page.getByRole('button', {
       name: `Focus node ${longId}`,
       exact: true
     })
@@ -53,7 +53,7 @@ test('current imported text survives draft preview and rejection, with complete 
   await expect(node.getByRole('cell').nth(1)).toHaveText(longId)
   await expect(node.getByRole('cell').nth(2)).toHaveText(longLabel)
   const edge = table.getByRole('row').filter({
-    has: table.getByRole('button', {
+    has: page.getByRole('button', {
       name: 'Focus edge edge-last',
       exact: true
     })
