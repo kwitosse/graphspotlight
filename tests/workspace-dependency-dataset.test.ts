@@ -9,12 +9,20 @@ import {
 import { createDirectedPathHighlight } from '../examples/react/explorer/src/highlighting.js'
 
 test('checked-in facts match the immutable source manifests and license', () => {
-  const read = (path: string) =>
-    execFileSync(
-      'git',
-      ['show', `${workspaceDataset.provenance.revision}:${path}`],
-      { encoding: 'utf8' }
+  const { revision } = workspaceDataset.provenance
+  try {
+    execFileSync('git', ['cat-file', '-e', `${revision}^{commit}`], {
+      stdio: 'ignore'
+    })
+  } catch (cause) {
+    throw new Error(
+      `The workspace dependency dataset needs Git commit ${revision}. ` +
+        `For a shallow clone, run: git fetch --depth=1 origin ${revision}`,
+      { cause }
     )
+  }
+  const read = (path: string) =>
+    execFileSync('git', ['show', `${revision}:${path}`], { encoding: 'utf8' })
   const sha256 = (value: string) =>
     createHash('sha256').update(value).digest('hex')
   expect(workspaceDataset.packages).toHaveLength(14)

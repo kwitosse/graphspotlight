@@ -4,7 +4,75 @@ Graphora's package names are development identities, not evidence of an availabl
 registry release. The checks below build real local tarballs and install them in
 fresh projects outside the monorepo. They require no npm account or publishing.
 
-## Reproduce the checks
+## Install a supplied preview in your app
+
+Ask for the tarballs you need from one revision and the URL or copy of the docs
+built from that same revision. During the preview, `0.0.0` is shared by multiple
+commits. Compare the artifact source commit with the docs site's
+[revision record](../releases.md#identify-the-preview-you-are-using). Keep the
+tarballs and your application's lockfile together. See [releases](../releases.md)
+before replacing them with another set.
+
+For the Vanilla tutorial, place these five tarballs in `graphora-preview/`
+relative to your app's `package.json`. With npm, install the whole set in one
+command so the unpacked Graphora dependencies can resolve to the same family:
+
+```sh
+npm install ./graphora-preview/graphora-core-0.0.0.tgz \
+  ./graphora-preview/graphora-engine-0.0.0.tgz \
+  ./graphora-preview/graphora-interactions-0.0.0.tgz \
+  ./graphora-preview/graphora-layouts-0.0.0.tgz \
+  ./graphora-preview/graphora-renderer-0.0.0.tgz
+```
+
+For React, include `./graphora-preview/graphora-react-0.0.0.tgz` in the same
+command. The examples use React and React DOM 18. Keep these dependencies in
+your application when using the React binding. Import from the regular
+`@graphora/…` package names. An `E404` for an unpublished Graphora dependency
+usually means a required tarball is missing from the install or belongs to a
+different package family. Inspect its packed `package/package.json` and retry
+with the matching set.
+
+The [Vanilla](./vanilla.md) and [React](./react.md) tutorials display the HTML,
+TypeScript, application CSS and shared `first-own-graph.ts` module. In a fresh
+Vite TypeScript app, copy the snippets, preserving their relative imports or
+adjusting them for your file layout. With the tutorial layout, keep the shared
+module at `examples/shared/first-own-graph.ts` and the three application files
+under `examples/<framework>/first-graph/`. Start Vite with that example
+directory as the root, using your app's Vite installation:
+
+```sh
+npx vite examples/vanilla/first-graph
+# For React: npx vite examples/react/first-graph
+```
+
+In an existing app, use its bundler configuration. The tutorial's repository
+Vite configs are for workspace sources. The copied code imports documented
+package entry points, and its stylesheet is application-owned.
+
+### Create the tarballs from an authorized checkout
+
+Build once at the same revision as the docs, then use pnpm to replace
+`workspace:` dependency ranges with the package versions as it packs:
+
+```sh
+cd graph-library
+pnpm install --frozen-lockfile
+pnpm build
+packs="$(mktemp -d)"
+(
+  for package in core engine interactions layouts renderer react; do
+    (cd "packages/$package" && pnpm pack --pack-destination "$packs") || exit 1
+  done
+  git rev-parse HEAD > "$packs/revision.txt"
+  printf '%s\n' "$packs"
+)
+```
+
+Copy the tarballs and `revision.txt` from that directory. If packing fails,
+resolve the error and create a fresh complete set before installing.
+
+## Reproduce the repository checks
 
 From `graph-library`, with the documented Node22/pnpm11.7 toolchain and an
 installed Playwright Chromium:

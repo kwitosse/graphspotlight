@@ -3,6 +3,10 @@
 Add **Payments** to the JSON and connect **Orders → Payments**. Select
 **Load records** to see four services.
 
+If you received preview tarballs, start with the
+[standalone installation](./isolated-consumers.md#install-a-supplied-preview-in-your-app)
+and then use the source snippets on this page.
+
 <div class="tutorial-preview">
   <iframe src="/vanilla/first-graph/index.html" title="Vanilla tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
   <p>Expected result: a records form and three blue nodes in a circle, with arrows from Gateway to

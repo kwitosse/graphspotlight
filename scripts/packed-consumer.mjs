@@ -50,6 +50,9 @@ export async function withPackedConsumer(
   try {
     run('pnpm', ['clean'])
     run('pnpm', ['build'])
+    const workspace = JSON.parse(
+      await readFile(path.join(root, 'package.json'), 'utf8')
+    )
     const packs = path.join(work, 'packs')
     const consumer = path.join(work, 'consumer')
     await mkdir(packs)
@@ -207,6 +210,10 @@ export async function withPackedConsumer(
       JSON.stringify({
         private: true,
         type: 'module',
+        // Corepack resolves the version from this isolated project, outside the workspace.
+        ...(packageManager === 'pnpm'
+          ? { packageManager: workspace.packageManager }
+          : {}),
         dependencies: directDependencies,
         ...(packageManager === 'npm' && consumerDependencies !== undefined
           ? { overrides }
@@ -233,7 +240,7 @@ export async function withPackedConsumer(
     }
     const installation = {
       packageManager,
-      version: run(packageManager, ['--version']).trim(),
+      version: run(packageManager, ['--version'], consumer).trim(),
       args: installArgs
     }
     const externalPacking = {
