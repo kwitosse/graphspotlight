@@ -12,9 +12,9 @@ thin binding over the same runtime.
   <a href="./react.html"><strong>React →</strong><span>Render the same graph with a component and automatic cleanup.</span></a>
 </div>
 
-Each path includes the exact runnable source, a live preview, and a first
-change: turn the three blue nodes teal. You will see **Gateway → Orders →
-Database**, then learn to load your own data and add interactions.
+Both paths start with **Gateway → Orders → Database**. Add a fourth service in
+the live preview, then use the exact runnable source to change the node color
+or load your own data.
 
 **Just exploring?** The [dependency explorer](../../react/explorer/index.html)
 runs in your browser without installation or repository access.

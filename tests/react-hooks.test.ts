@@ -76,6 +76,34 @@ describe('React source selectors', () => {
     engine.destroy()
   })
 
+  it('does not allocate another source snapshot for same-version reads', () => {
+    const engine = makeEngine()
+    const snapshot = vi.spyOn(engine, 'snapshot')
+    const select = (source: ReturnType<Engine['snapshot']> | null) =>
+      source?.nodes.length ?? 0
+    function Panel() {
+      return React.createElement(
+        'output',
+        null,
+        useGraphSelector(engine, select)
+      )
+    }
+    let root!: ReactTestRenderer
+    act(() => {
+      root = create(React.createElement(Panel))
+    })
+    expect(snapshot).toHaveBeenCalledTimes(1)
+    act(() => root.update(React.createElement(Panel)))
+    expect(snapshot).toHaveBeenCalledTimes(1)
+    act(() => engine.store.addNode({ id: 'next' }))
+    expect(root.root.findByType('output').children).toEqual(['2'])
+    snapshot.mockClear()
+    act(() => root.update(React.createElement(Panel)))
+    expect(snapshot).not.toHaveBeenCalled()
+    act(() => root.unmount())
+    engine.destroy()
+  })
+
   it('observes a source mutation between render and subscription', () => {
     const engine = makeEngine()
     const original = engine.on.bind(engine)
