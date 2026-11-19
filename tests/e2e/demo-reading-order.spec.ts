@@ -25,6 +25,7 @@ for (const example of manifest.examples) {
       hasTouch: true,
       reducedMotion: 'reduce'
     })
+    const contextGeometry: unknown[] = []
     try {
       const page = await context.newPage()
       await page.goto(
@@ -43,7 +44,6 @@ for (const example of manifest.examples) {
         .first()
       await expect(canvas).toBeVisible()
 
-      const contextGeometry: unknown[] = []
       for (const width of [390, 320, 768, 1440, 390]) {
         await page.setViewportSize({ width, height: 844 })
         await expect
@@ -113,6 +113,7 @@ for (const example of manifest.examples) {
         ).toBe(0)
         expect(context.navigationRows).toBeLessThanOrEqual(2)
       }
+    } finally {
       await testInfo.attach('closed-context-geometry', {
         body: JSON.stringify(
           { id: example.id, measurements: contextGeometry },
@@ -121,7 +122,6 @@ for (const example of manifest.examples) {
         ),
         contentType: 'application/json'
       })
-    } finally {
       await context.close()
     }
   })

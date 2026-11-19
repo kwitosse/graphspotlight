@@ -10,6 +10,8 @@
 }
 
 .example-introduction nav {
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem 1rem;
