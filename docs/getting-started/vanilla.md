@@ -17,7 +17,8 @@ and then use the source snippets on this page.
 <!--@include: ../.vitepress/partials/first-graph-help.md-->
 
 ::: info Preview availability
-Requires repository access, Node.js 22.13+ and pnpm 11.7.0 for local setup.
+Building the workspace from source requires repository access, Node.js 22.13+
+and pnpm 11.7.0.
 Packages are not published to npm. [Project status](../project-status.html).
 :::
 
