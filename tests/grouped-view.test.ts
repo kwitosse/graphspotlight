@@ -69,6 +69,49 @@ describe('nested grouped engine views', () => {
         ?.sourceNodeKeys
     ).toEqual(['a'])
   })
+  it('retains group positions and provenance across a small filtered update', () => {
+    const engine = createGraphEngine({ graph, viewGroups: groups })
+    engine.setViewFilters([
+      {
+        id: 'show-active',
+        kind: 'node-filter',
+        predicate: (node) => node.label !== 'hidden'
+      }
+    ])
+    const before = engine.viewSnapshot()
+    const key = groupViewNodeId('services')
+    const initialPosition = before.nodes.find(
+      (node) => node.key === key
+    )?.position
+    engine.store.applyBatch([
+      { type: 'update-node-label', id: 'c', label: 'renamed' }
+    ])
+    const renamed = engine.viewSnapshot()
+    expect(renamed.view).toEqual(before.view)
+    expect(renamed.provenance).toEqual(before.provenance)
+    expect(renamed.nodes.find((node) => node.key === key)?.position).toEqual(
+      initialPosition
+    )
+    expect(before.nodes.find((node) => node.key === 'c')?.label).toBeUndefined()
+    engine.store.applyBatch([
+      { type: 'update-node-label', id: 'a', label: 'hidden' }
+    ])
+    const hidden = engine.viewSnapshot()
+    expect(hidden.view!.version).toBe(renamed.view!.version + 1)
+    expect(
+      hidden.provenance.nodes.find((item) => item.visibleKey === key)
+        ?.sourceNodeKeys
+    ).toEqual(['b'])
+    expect(
+      before.provenance.nodes.find((item) => item.visibleKey === key)
+        ?.sourceNodeKeys
+    ).toEqual(['a', 'b'])
+    expect(hidden.nodes.find((node) => node.key === key)?.position).toEqual(
+      initialPosition
+    )
+    engine.destroy()
+  })
+
   it('aggregates undirected crossing edges independent of orientation and preserves directed pairs', () => {
     const engine = createGraphEngine({
       graph: {

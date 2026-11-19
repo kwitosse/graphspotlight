@@ -709,16 +709,20 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       for (const key of this.syntheticPositions.keys()) {
         if (!configuredGroups.has(key)) this.syntheticPositions.delete(key)
       }
-      if (grouped !== undefined)
-        for (const node of grouped.nodes) {
+      if (grouped !== undefined) {
+        // Grouping emits each node and its provenance in the same order.
+        for (const [index, provenance] of grouped.provenance.nodes.entries()) {
           if (
-            grouped.provenance.nodes.some(
-              (p) => p.visibleKey === node.key && p.kind === 'group'
-            ) &&
-            !this.syntheticPositions.has(node.key)
-          )
-            this.syntheticPositions.set(node.key, node.position)
+            provenance.kind === 'group' &&
+            !this.syntheticPositions.has(provenance.visibleKey)
+          ) {
+            this.syntheticPositions.set(
+              provenance.visibleKey,
+              grouped.nodes[index].position
+            )
+          }
         }
+      }
       this.currentSnapshot = snapshot
       this.state = Object.freeze({ status: 'current', snapshot })
 
@@ -872,35 +876,37 @@ function createViewSnapshot<NodeData, EdgeData>(
     aggregated === undefined
       ? undefined
       : new Map(aggregated.provenance.map((p) => [p.visibleKey, p]))
-  const provenance = Object.freeze({
-    nodes: Object.freeze(
-      frozenNodes.map((node): SourceViewNodeProvenance =>
-        Object.freeze({
-          kind: 'source',
-          visibleKey: node.key,
-          sourceNodeKeys: Object.freeze([node.key]) as readonly [
-            InternalGraphId
-          ],
-          sourceEdgeKeys: Object.freeze([]) as readonly []
-        })
-      )
-    ),
-    edges: Object.freeze(
-      frozenEdges.map(
-        (edge): ViewEdgeProvenance =>
-          aggregatedByKey?.get(edge.key) ??
-          projectedByKey?.get(edge.key) ??
+  const provenance =
+    groupedProvenance ??
+    Object.freeze({
+      nodes: Object.freeze(
+        frozenNodes.map((node): SourceViewNodeProvenance =>
           Object.freeze({
             kind: 'source',
-            visibleKey: edge.key,
-            sourceNodeKeys: Object.freeze([]) as readonly [],
-            sourceEdgeKeys: Object.freeze([edge.key]) as readonly [
+            visibleKey: node.key,
+            sourceNodeKeys: Object.freeze([node.key]) as readonly [
               InternalGraphId
-            ]
+            ],
+            sourceEdgeKeys: Object.freeze([]) as readonly []
           })
+        )
+      ),
+      edges: Object.freeze(
+        frozenEdges.map(
+          (edge): ViewEdgeProvenance =>
+            aggregatedByKey?.get(edge.key) ??
+            projectedByKey?.get(edge.key) ??
+            Object.freeze({
+              kind: 'source',
+              visibleKey: edge.key,
+              sourceNodeKeys: Object.freeze([]) as readonly [],
+              sourceEdgeKeys: Object.freeze([edge.key]) as readonly [
+                InternalGraphId
+              ]
+            })
+        )
       )
-    )
-  })
+    })
 
   return Object.freeze({
     version: source.version,
@@ -910,7 +916,7 @@ function createViewSnapshot<NodeData, EdgeData>(
     edges: frozenEdges,
     bounds: calculateBounds(frozenNodes),
     viewAdjacency: createAdjacency(frozenNodes, frozenEdges),
-    provenance: groupedProvenance ?? provenance,
+    provenance,
     ...(groups === undefined ? {} : { groups }),
     ...(projected === undefined ? {} : { projectionReport: projected.report }),
     ...(aggregated === undefined
