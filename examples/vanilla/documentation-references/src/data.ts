@@ -25,18 +25,26 @@ const documentLabels: Record<string, string> = {
   'dependency-explorer.md': 'Dependencies',
   'geographic-infrastructure.md': 'Geographic\ninfrastructure'
 }
+// Small fixture-owned offsets keep captions between nearby reference midpoints.
+const captionClearance: Record<string, number> = {
+  'graph-data.md': -40,
+  'graph-investigations.md': 40,
+  'index.md': -120,
+  'vanilla.md': 120
+}
 export const documentPositions = new Map(
   dataset.documents.map((document) => {
     const peers = dataset.documents.filter(
       (item) => item.category === document.category
     )
     const row = peers.indexOf(document) - (peers.length - 1) / 2
+    const clearance = captionClearance[document.id.split('/').at(-1)!] ?? 0
     return [
       document.id,
       {
         x: categories.indexOf(document.category) * 350 - 350,
         // Unequal row gaps separate reference midpoints in a directory column.
-        y: row * 150 + row * row * 8
+        y: row * 150 + row * row * 8 + clearance
       }
     ]
   })
