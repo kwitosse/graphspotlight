@@ -517,6 +517,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.destroyed = true
     this.evaluationGeneration += 1
     this.filters = Object.freeze([])
+    this.grouping = undefined
     this.projection = undefined
     this.edgeAggregation = undefined
     if (!this.evaluating) {
