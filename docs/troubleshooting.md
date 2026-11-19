@@ -32,6 +32,14 @@ when the browser provides it.
 }
 ```
 
+If you see `Viewport padding must leave positive width and height.`, the
+available width or height is too small for the requested fit padding. This can
+happen when a React tab mounts a graph while its container is hidden and
+`fitToViewOnLayout` is enabled. Mount the graph after the tab is visible and
+the host is sized, or defer the fit until then. For 36 pixels of padding on
+each side, both dimensions must exceed 72 CSS pixels. A resize updates the
+viewport dimensions. Run an explicit fit if you previously deferred it.
+
 Also check that the graph has nodes, the container exists, and a renderer was
 given to `createGraphEngine()`. Nodes without positions start at the origin
 until a layout result is applied. Run the configured layout and fit it:

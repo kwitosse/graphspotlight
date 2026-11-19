@@ -21,10 +21,13 @@ MIT with separate third-party notices. APIs may change.
 
 ## Run the complete site
 
-Use Node.js **22.13+** and pnpm **11.7.0**. From this directory:
+Use Node.js **22.13+** and pnpm **11.7.0**. The full build verifies example
+datasets against earlier commits. If your checkout is shallow, run
+`git fetch --unshallow origin` first. From this directory:
 
 ```bash
 corepack pnpm install --frozen-lockfile
+corepack pnpm --dir examples/geo-maplibre install --frozen-lockfile
 corepack pnpm site:build
 corepack pnpm exec vite preview --outDir dist/site --host 127.0.0.1
 ```
@@ -50,6 +53,9 @@ application using these packages.
 | `pnpm site:build`    | Build and validate the complete deployable site |
 | `pnpm test:e2e`      | Run browser checks against the complete site    |
 | `pnpm release:check` | Run the full local release gate                 |
+
+The full `typecheck`, site build and release gate include the Geo example.
+Install its separate frozen lockfile with the command above.
 
 The full release gate also requires Python **3.10+**, Bash and a Unix environment
 (Linux, macOS or WSL) for the deployment receiver tests and archive rehearsal.

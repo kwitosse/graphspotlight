@@ -122,6 +122,18 @@ export function readSource(path) {
 }
 
 export function generateDataset() {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${revision}^{commit}`], {
+      cwd: root,
+      stdio: 'ignore'
+    })
+  } catch (cause) {
+    throw new Error(
+      `The documentation reference dataset needs Git commit ${revision}. ` +
+        `For a shallow clone, run: git fetch --depth=1 origin ${revision}`,
+      { cause }
+    )
+  }
   const admitted = new Set(curatedPaths)
   const documents = curatedPaths.map((path) => {
     const bytes = readSource(path)

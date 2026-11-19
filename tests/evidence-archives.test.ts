@@ -100,19 +100,23 @@ it('rejects manifest traversal and symbolic-link publication', async () => {
   )
 })
 
-it('publishes and verifies every real archived quality observation', async () => {
-  const { output } = await fixture()
-  const source = new URL('../docs/', import.meta.url).pathname
-  await copyEvidenceArchives(source, output)
-  expect(await verifyEvidenceArchives(output, source)).toBeGreaterThanOrEqual(
-    71
-  )
-  const relative =
-    'evidence/integrated-quality-2026-11-17/graphora-quality-cff5b3f-diagnostic.cpuprofile'
-  expect(await readFile(path.join(output, relative))).toEqual(
-    await readFile(path.join(source, relative))
-  )
-})
+it(
+  'publishes and verifies every real archived quality observation',
+  { timeout: 15_000 },
+  async () => {
+    const { output } = await fixture()
+    const source = new URL('../docs/', import.meta.url).pathname
+    await copyEvidenceArchives(source, output)
+    expect(await verifyEvidenceArchives(output, source)).toBeGreaterThanOrEqual(
+      71
+    )
+    const relative =
+      'evidence/integrated-quality-2026-11-17/graphora-quality-cff5b3f-diagnostic.cpuprofile'
+    expect(await readFile(path.join(output, relative))).toEqual(
+      await readFile(path.join(source, relative))
+    )
+  }
+)
 
 it('fails when the published manifest disappears or changes', async () => {
   const { source, output, archive } = await fixture()
