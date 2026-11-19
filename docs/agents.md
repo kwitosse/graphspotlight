@@ -1,6 +1,9 @@
 # Agent discovery index
 
-Current status: unpublished Graphora preview, development packages `0.0.0`. Read the [library guide](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/AGENTS.md) and source revision before editing. Installed local tarballs provide reproducibility; they are not registry publication evidence.
+Graphora preview packages use `0.0.0` across multiple revisions. Match supplied
+tarballs to [the docs revision](./releases.md#identify-the-preview-you-are-using)
+and start with [standalone installation](./getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
+The guides, schemas and API reference below describe this docs build.
 
 | Need                                                         | Exact entry                                                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -10,6 +13,6 @@ Current status: unpublished Graphora preview, development packages `0.0.0`. Read
 | Executable public-export recipe (included directly in guide) | [JSON contracts recipe](concepts/machine-readable-docs.md#checked-public-consumer-recipe) |
 | Core/engine public declarations                              | [API reference](api/reference/index.html)                                                 |
 | First graph with rendering                                   | [Vanilla](getting-started/vanilla.md), [React](getting-started/react.md)                  |
-| Installed consumer constraints                               | [Isolated consumers](getting-started/isolated-consumers.md)                               |
+| Package installation, Worker and SSR                         | [Isolated consumers](getting-started/isolated-consumers.md)                               |
 
 Run `pnpm docs:contracts:check` for the classified schema/runtime matrix, `pnpm docs:consumer:check OUTPUT.json` for exact recipe typing and execution from installed public packages, and `pnpm docs:api:check` for declaration/reference drift. A failing current recipe is a release gate: update its source and docs against the public API and rerun; do not bypass it with private source imports or loosened types. Agent discovery is documentation only; Graphora adds no chat/MCP engine subsystem.

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -7,6 +7,9 @@ import process from 'node:process'
 import { createRequire } from 'node:module'
 import { runExampleCliProjects } from '../scripts/typecheck-examples-cli.mjs'
 import ts from 'typescript'
+
+// Each parity case may start several native TypeScript processes in sequence.
+vi.setConfig({ testTimeout: 30_000 })
 
 const compiler = createRequire(import.meta.url).resolve('typescript/lib/tsc.js')
 async function nativePool(configs: string[]) {
