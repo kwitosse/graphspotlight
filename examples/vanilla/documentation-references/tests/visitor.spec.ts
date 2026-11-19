@@ -163,3 +163,55 @@ test('narrow source-first workflow keeps actual legend categories and visible de
     fullPage: false
   })
 })
+
+test('short display labels retain every document and literal reference in coupled source details', async ({
+  page
+}) => {
+  const { default: dataset } = await import('../src/dataset.json', {
+    with: { type: 'json' }
+  })
+  await page.goto('/')
+  await expect(page.locator('[data-summary]')).toContainText('1–25 of 25 rows.')
+  for (const document of dataset.documents) {
+    await page
+      .getByRole('button', {
+        name: `Focus node ${document.id}`,
+        exact: true
+      })
+      .click()
+    const details = page.locator('#details')
+    await expect(details).toContainText(document.title)
+    await expect(details).toContainText(`Original document ID: ${document.id}`)
+    await expect(details).toContainText(document.sha256)
+  }
+  for (const reference of dataset.references) {
+    await page
+      .getByRole('button', {
+        name: `Focus edge ${reference.id}`,
+        exact: true
+      })
+      .click()
+    const details = page.locator('#details')
+    await expect(details).toContainText(`Original link ID: ${reference.id}`)
+    await expect(details).toContainText(
+      `${reference.source} → ${reference.target}`
+    )
+    await expect(details).toContainText(
+      `Line ${reference.line}, occurrence ${reference.ordinal}: [${reference.label}](${reference.destination})`
+    )
+  }
+  await page.locator('#query').fill('Couple the graph and table')
+  await expect(
+    page
+      .getByRole('list', { name: 'Document search results', exact: true })
+      .getByRole('button')
+  ).toHaveCount(1)
+  await page
+    .locator('#query')
+    .fill('JSON contracts and executable documentation')
+  await expect(
+    page
+      .getByRole('list', { name: 'Document search results', exact: true })
+      .getByRole('button')
+  ).toHaveCount(1)
+})
