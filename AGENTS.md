@@ -1,10 +1,24 @@
 # Graphora Agent Guide
 
-This folder is reserved for the implementation of Graphora, the new graph visualization library.
+This workspace contains Graphora packages, public docs, examples, and validation.
 
 ## Current State
 
-Implementation has begun. Check `../product/backlog/agent-task-board.md`, `../product/task-plans/`, and package READMEs before adding or changing source files.
+Use [the contributor checks](../CONTRIBUTING.md#make-and-check-a-change) from
+this directory. For behavior, start in the owning package's `package.json`
+(`exports`), `src/index.ts`, and the matching files in `tests/`. Use the
+[capability evidence](../product/backlog/capability-evidence.md) when a historical
+task card and current code disagree.
+
+- Graph input and mutations: [core contract](../product/specs/engine-core-design-brief.md)
+  and [data-model ADR](../product/decisions/0004-core-graph-data-model-api.md).
+- Mount, updates, and teardown: [lifecycle ADR](../product/decisions/0011-public-lifecycle-contract.md)
+  and [React boundary](../product/decisions/0008-react-api-boundary.md).
+- Public docs and copied examples: [first-graph spec](../product/specs/docs-first-graph-journey.md),
+  the [docs entry](docs/getting-started/index.md), and the source included by the page.
+- Package artifacts and compatibility: [release policy](docs/releases.md),
+  [packaging ADR](../product/decisions/0030-package-publishing-metadata-provenance.md),
+  and the [installed consumer guide](docs/getting-started/isolated-consumers.md).
 
 The demo is deployed on the existing VPS through GitHub Actions, Docker and
 Traefik. Before deployment work, read [the runbook](deploy/README.md) and
