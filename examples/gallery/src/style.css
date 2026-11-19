@@ -625,8 +625,11 @@ button:focus-visible {
 
 .example-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
-  gap: var(--space-5);
+  grid-template:
+    'content preview' auto
+    'metadata preview' 1fr
+    / minmax(0, 1fr) minmax(0, 380px);
+  gap: var(--space-4) var(--space-5);
   padding: var(--space-5);
 }
 
@@ -635,6 +638,7 @@ button:focus-visible {
 }
 
 .example-preview {
+  grid-area: preview;
   min-width: 0;
   display: grid;
   place-items: center;
@@ -666,11 +670,24 @@ button:focus-visible {
   line-height: 1.2;
 }
 
+.example-content {
+  grid-area: content;
+}
+
+.example-content > .example-action {
+  margin-top: var(--space-3);
+}
+
+.example-metadata {
+  grid-area: metadata;
+  min-width: 0;
+}
+
 .feature-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin: var(--space-4) 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -690,7 +707,6 @@ button:focus-visible {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-content: start;
-  margin-top: var(--space-4);
 }
 
 .example-action {
@@ -840,7 +856,11 @@ button:focus-visible {
   }
 
   .example-row {
-    grid-template-columns: 1fr;
+    grid-template:
+      'content'
+      'preview'
+      'metadata'
+      / minmax(0, 1fr);
   }
 
   .start-paths,

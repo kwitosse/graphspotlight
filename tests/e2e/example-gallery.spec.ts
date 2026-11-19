@@ -175,6 +175,12 @@ test('puts search before recommendations and brings filtered cards forward on a 
   const card = page.locator('[data-example-id="vanilla-basic"]')
   await expect(card).toBeVisible()
   await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(560)
+  const preview = card.getByRole('img')
+  const source = card.getByRole('link', { name: /^View source:/ })
+  await expect(preview).toBeVisible()
+  expect((await preview.boundingBox())!.y).toBeLessThan(
+    (await source.boundingBox())!.y
+  )
 
   await page.goBack()
   await expect(search).toHaveValue('')

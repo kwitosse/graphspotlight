@@ -164,3 +164,37 @@ test('narrow source-first workflow keeps actual legend categories and visible de
     fullPage: false
   })
 })
+
+test('a narrow view puts the topic picker first and redraws its incoming arrows', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/vanilla/documentation-references/')
+
+  const canvas = page.locator('#graph canvas')
+  const topic = page.getByLabel('Referenced document')
+  await expect(topic).toHaveValue(topicId)
+  await expect(canvas).toBeVisible()
+  const picker = (await topic.boundingBox())!
+  expect(picker.y + picker.height).toBeLessThan((await canvas.boundingBox())!.y)
+
+  const emphasizedPixels = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => {
+      const pixels = element
+        .getContext('2d')!
+        .getImageData(0, 0, element.width, element.height).data
+      let count = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] === 15 && pixels[i + 1] === 65 && pixels[i + 2] === 92)
+          count++
+      }
+      return count
+    })
+  await expect.poll(emphasizedPixels).toBeGreaterThan(30)
+  const incomingTopicPixels = await emphasizedPixels()
+  await topic.selectOption('graph-library/docs/concepts/README.md')
+  await expect(page.locator('#incoming')).toContainText(
+    '0 direct authored links'
+  )
+  await expect.poll(emphasizedPixels).toBeLessThan(incomingTopicPixels)
+})

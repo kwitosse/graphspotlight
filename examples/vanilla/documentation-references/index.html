@@ -8,13 +8,15 @@
   </head>
   <body>
     <main>
-      <header>
-        <p>Real first-party documentation · Vanilla public consumer</p>
-        <h1>Where is this topic referenced?</h1>
-        <nav aria-label="View controls">
-          <button id="fit">Fit graph</button>
-          <button id="reset">Reset investigation</button>
-        </nav>
+      <header class="reference-heading">
+        <div>
+          <p>Real first-party documentation · Vanilla public consumer</p>
+          <h1>Where is this topic referenced?</h1>
+        </div>
+        <label class="topic-picker">
+          Referenced document
+          <select id="topic"></select>
+        </label>
       </header>
       <div class="workspace">
         <section aria-label="Document reference graph">
@@ -22,15 +24,19 @@
             id="graph"
             aria-label="Curated document references; equivalent source items in the table below"
           ></div>
+          <nav class="view-controls" aria-label="View controls">
+            <button id="fit">Fit graph</button>
+            <button id="reset">Reset investigation</button>
+          </nav>
           <ul
             id="legend"
             aria-label="Directory categories used by the graph"
           ></ul>
           <p>
-            Directory columns and short document names are presentation.
-            Reference labels L25.1 mean source line 25, occurrence 1; select a
-            reference for its full authored text and source path. Search and
-            selection keep the camera still.
+            Bold arrows point to the chosen document. Reference labels L25.1
+            mean source line 25, occurrence 1. Select a reference for its full
+            authored text and source path. Search and selection keep the camera
+            still.
           </p>
         </section>
         <aside>
@@ -41,13 +47,7 @@
           </p>
           <p id="provenance"></p>
           <section class="question" aria-labelledby="question-title">
-            <h2 id="question-title">
-              Which curated pages link directly to this topic?
-            </h2>
-            <label
-              >Referenced document
-              <select id="topic"></select
-            ></label>
+            <h2 id="question-title">Direct incoming links</h2>
             <p>
               Only the curated snapshot is searched. An empty answer does not
               mean no other documentation links here.

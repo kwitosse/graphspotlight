@@ -562,6 +562,12 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
   const description = document.createElement('p')
   description.textContent = example.description
 
+  const open = createAction('Open example', example.previewPath, 'primary')
+  open.setAttribute('aria-label', `Open example: ${example.title}`)
+  content.append(title, description, open)
+
+  const metadata = document.createElement('div')
+  metadata.className = 'example-metadata'
   const features = document.createElement('ul')
   features.className = 'feature-list'
   features.setAttribute('aria-label', `${example.title} feature tags`)
@@ -572,12 +578,9 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     features.append(featureItem)
   }
 
-  content.append(title, description, features)
-
   const links = document.createElement('div')
   links.className = 'example-actions'
   links.append(
-    createAction('Open example', example.previewPath, 'primary'),
     createAction('View source', `../source/${example.sourcePath}`),
     createAction('Read guide', guidePathFor(example))
   )
@@ -586,8 +589,8 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     link.setAttribute('aria-label', `${link.textContent}: ${example.title}`)
   }
 
-  content.append(links)
-  row.append(content, createPreview(example))
+  metadata.append(links, features)
+  row.append(content, createPreview(example), metadata)
   return row
 }
 
