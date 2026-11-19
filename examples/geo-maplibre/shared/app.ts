@@ -182,11 +182,13 @@ export function createVisitorApp(
       : !geoMode && !map?.isStyleLoaded()
         ? 'Show map unavailable while the local map style loads.'
         : ''
-    element('camera-availability').textContent = !geoMode
-      ? 'Fit locations and Reset map require map mode. Choose Show map first.'
-      : !map?.isStyleLoaded()
-        ? 'Fit locations and Reset map are unavailable while the local map style loads.'
-        : ''
+    element('camera-availability').textContent = mapFailed
+      ? 'Fit locations and Reset map unavailable: the local map could not start. Use source results and topology.'
+      : !geoMode
+        ? 'Fit locations and Reset map require map mode. Choose Show map first.'
+        : !map?.isStyleLoaded()
+          ? 'Fit locations and Reset map are unavailable while the local map style loads.'
+          : ''
     const selectedTarget = target
     const anchor =
       selectedTarget?.type === 'node'
@@ -198,11 +200,13 @@ export function createVisitorApp(
         : null
     element<HTMLButtonElement>('focus').disabled =
       !geoMode || anchor?.status !== 'valid'
-    element('focus-availability').textContent = !geoMode
-      ? 'Focus location requires map mode. Choose Show map first.'
-      : anchor?.status !== 'valid'
-        ? 'Focus location requires a selected service with a usable location.'
-        : ''
+    element('focus-availability').textContent = mapFailed
+      ? 'Focus location unavailable: the local map could not start. Use source details and topology.'
+      : !geoMode
+        ? 'Focus location requires map mode. Choose Show map first.'
+        : anchor?.status !== 'valid'
+          ? 'Focus location requires a selected service with a usable location.'
+          : ''
     element('location-status').textContent =
       target?.type === 'edge'
         ? 'Relationship endpoints retain their original identities. Lines are schematic, not geographic routes.'

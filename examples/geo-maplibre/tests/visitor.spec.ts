@@ -280,8 +280,8 @@ for (const framework of ['vanilla', 'react']) {
       'local map could not start'
     )
     await expect(page.locator('#mode')).toBeDisabled()
-    await expect(page.locator('#camera-availability')).toContainText(
-      'require map mode'
+    await expect(page.locator('#fit')).toHaveAccessibleDescription(
+      /local map could not start/
     )
     await expect(page.locator('#record')).toBeEnabled()
     await expect(page.locator('#bookmark')).toBeEnabled()
@@ -295,6 +295,12 @@ for (const framework of ['vanilla', 'react']) {
       'Unlocated queue'
     )
     await expect(page.locator('#focus')).toBeDisabled()
+    await expect(page.locator('#reset')).toHaveAccessibleDescription(
+      /local map could not start/
+    )
+    await expect(page.locator('#focus')).toHaveAccessibleDescription(
+      /local map could not start/
+    )
   })
 }
 
