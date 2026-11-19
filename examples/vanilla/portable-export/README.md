@@ -22,6 +22,17 @@ independently reopen representative outputs. Supply a new output directory.
 node examples/vanilla/portable-export/check.mjs http://127.0.0.1:4192 /tmp/graphora-portable
 ```
 
+The installed UI check builds and packs with the shared consumer helper,
+installs the React and Vanilla public packages into a fresh directory, and
+bundles only those installed imports. It verifies equal PNG/SVG bytes for the
+same fixture and confirms that unmount and destroy remove both canvases.
+This check runs a clean package build, so run it separately from the preview
+build and other builds.
+
+```sh
+node examples/vanilla/portable-export/check-installed.mjs /tmp/graphora-export-ui.json
+```
+
 | Status                 | Export coverage                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Existing contract      | Viewport, visible graph and selection; measured body and route bounds; bounded PNG/SVG; explicit Canvas/HTML omissions; separate single-page Chromium PDF.                                                                                                                                                                                                                                   |
