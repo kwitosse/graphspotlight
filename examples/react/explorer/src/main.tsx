@@ -20,7 +20,13 @@ import {
   createHierarchicalLayout
 } from '@graphora/layouts'
 import { Graph, useGraphSelector, type GraphRef } from '@graphora/react'
-import { CanvasGraphRenderer, panBy, zoomAt } from '@graphora/renderer'
+import {
+  CanvasGraphRenderer,
+  panBy,
+  zoomAt,
+  type RenderSnapshot,
+  type GraphRenderFrame
+} from '@graphora/renderer'
 import {
   sourceGraph as commerceGraph,
   kinds as commerceKinds,
@@ -30,6 +36,7 @@ import {
   type ConnectionData
 } from './data'
 import './style.css'
+import { mountAppearance, type ColorMode } from './appearance.js'
 import {
   createDirectedPathHighlight,
   createDirectNeighborhoodHighlight,
@@ -47,25 +54,79 @@ const realWorkspace =
 const sourceGraph = realWorkspace ? workspaceGraph : commerceGraph
 const kinds: readonly Kind[] = realWorkspace ? ['Package'] : commerceKinds
 const entryNode = realWorkspace ? '@graphora/react' : 'orders'
-const theme = {
+const lightTheme = {
   backgroundColor: '#f4f4f1',
   node: { radius: 17, stroke: '#ffffff', strokeWidth: 2 },
   edge: { stroke: '#93938c', strokeWidth: 1.7, arrow: { end: true, size: 8 } },
   label: { fill: '#24241f', fontSize: 12, fontWeight: '600' }
 }
 const interactionStyles = {
+  // Stable constructor tokens; the paint adapter resolves their dark colors.
+  dimmed: { label: { fill: '#66665d' } },
+  highlight: { label: { fill: '#134e4a', fontWeight: '700' } },
+  focus: {
+    node: { stroke: '#c46d00', strokeWidth: 3 },
+    edge: { stroke: '#c46d00', strokeWidth: 3 }
+  },
   hover: {
-    node: { stroke: '#ad5700', strokeWidth: 4 },
-    edge: { stroke: '#ad5700', strokeWidth: 4 }
+    node: { stroke: '#c46d00', strokeWidth: 4 },
+    edge: { stroke: '#c46d00', strokeWidth: 4 }
   },
   selection: {
-    node: { stroke: '#ad5700', strokeWidth: 5 },
-    edge: { stroke: '#312c85', strokeWidth: 4 }
+    node: { stroke: '#c46d00', strokeWidth: 5 },
+    edge: { stroke: '#7868db', strokeWidth: 4 }
   }
 }
+const darkTheme = {
+  ...lightTheme,
+  backgroundColor: '#171d29',
+  node: { ...lightTheme.node, stroke: '#e3e9f3' },
+  edge: { ...lightTheme.edge, stroke: '#9ba9bf' },
+  label: { ...lightTheme.label, fill: '#f1f5fb' }
+}
 const fitOptions = { padding: 65 }
+// Graph theme props are construction options. Adapt only the public paint
+// snapshot background and interaction-label contrast; engine.setStyleRules
+// updates normal item/label styles. super.render retains the adapted snapshot
+// for later paint/export, without mutating the engine snapshot or source data.
+class ExplorerRenderer extends CanvasGraphRenderer<
+  ComponentData,
+  ConnectionData
+> {
+  override render(
+    snapshot: RenderSnapshot<ComponentData, ConnectionData>,
+    frame?: GraphRenderFrame
+  ): void {
+    const dark = document.documentElement.dataset.graphoraTheme === 'dark'
+    super.render(
+      {
+        ...snapshot,
+        labels: dark
+          ? snapshot.labels.map((label) => {
+              const fill =
+                label.style.fill === interactionStyles.highlight.label.fill
+                  ? '#a1f0dc'
+                  : label.style.fill === interactionStyles.dimmed.label.fill
+                    ? '#b6c1d2'
+                    : label.style.fill
+              return fill === label.style.fill
+                ? label
+                : { ...label, style: { ...label.style, fill } }
+            })
+          : snapshot.labels,
+        theme: {
+          ...snapshot.theme,
+          backgroundColor: dark
+            ? darkTheme.backgroundColor
+            : lightTheme.backgroundColor
+        }
+      },
+      frame
+    )
+  }
+}
 const rendererFactory = () =>
-  new CanvasGraphRenderer<ComponentData, ConnectionData>({
+  new ExplorerRenderer({
     labels: { mode: 'automatic', minZoom: 0.65, showEdgeLabels: false }
   })
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
@@ -79,6 +140,20 @@ const snapshotSelector = (
 const typeFilter = 'explorer-component-types'
 
 function App(): React.ReactElement {
+  const [colorMode, setColorMode] = React.useState<ColorMode>(() =>
+    document.documentElement.dataset.graphoraTheme === 'dark' ? 'dark' : 'light'
+  )
+  React.useEffect(
+    () =>
+      mountAppearance(
+        document.documentElement,
+        document.querySelector<HTMLSelectElement>('#appearance')!,
+        matchMedia('(prefers-color-scheme: dark)'),
+        () => localStorage,
+        setColorMode
+      ),
+    []
+  )
   const api = React.useRef<GraphRef<ComponentData, ConnectionData> | null>(null)
   const [query, setQuery] = React.useState('')
   const [types, setTypes] = React.useState<readonly Kind[]>(kinds)
@@ -87,6 +162,30 @@ function App(): React.ReactElement {
     ComponentData,
     ConnectionData
   > | null>(null)
+  React.useEffect(() => {
+    if (!engine) return
+    const theme = colorMode === 'dark' ? darkTheme : lightTheme
+    engine.setStyleRules({
+      nodes: [
+        {
+          id: 'explorer-appearance',
+          appearance: {
+            node: { stroke: theme.node.stroke },
+            label: { fill: theme.label.fill }
+          }
+        }
+      ],
+      edges: [
+        {
+          id: 'explorer-appearance',
+          appearance: {
+            edge: { stroke: theme.edge.stroke },
+            label: { fill: theme.label.fill }
+          }
+        }
+      ]
+    })
+  }, [engine, colorMode])
   const [visible, setVisible] = React.useState(initialSource)
   const [selected, reportSelection] = React.useState<Selected>(null)
   const searchField = React.useRef<HTMLInputElement>(null)
@@ -577,7 +676,7 @@ function App(): React.ReactElement {
               graphUpdatePolicy="preserve"
               layout={layout}
               rendererFactory={rendererFactory}
-              theme={theme}
+              theme={lightTheme}
               interactionStyles={interactionStyles}
               highlight={
                 investigationProjection

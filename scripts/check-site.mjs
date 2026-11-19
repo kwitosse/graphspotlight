@@ -224,6 +224,7 @@ for (const example of manifest.examples) {
 await checkHtml(new URL('react/explorer/index.html?dataset=workspace', base))
 for (const sourcePath of [
   'examples/vanilla/csv-import/src/appearance.ts',
+  'examples/react/explorer/src/appearance.ts',
   'examples/react/explorer/src/data.ts',
   'examples/react/explorer/src/workspace-data.ts',
   'examples/react/explorer/src/workspace-dependencies.json',
