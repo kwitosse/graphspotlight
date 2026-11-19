@@ -1,8 +1,7 @@
 # Your first vanilla graph
 
-**Try it in the browser.** Add **Payments** to the JSON below and connect
-**Orders → Payments**. Choose **Load records**, then look for four services
-and the new arrow.
+Add **Payments** to the JSON and connect **Orders → Payments**. Select
+**Load records** to see four services.
 
 <div class="tutorial-preview">
   <iframe src="/vanilla/first-graph/index.html" title="Vanilla tutorial: Gateway, Orders and Database" loading="lazy"></iframe>

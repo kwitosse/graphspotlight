@@ -70,7 +70,7 @@ for (const flavor of ['vanilla', 'react']) {
         const preview = page.locator('.tutorial-preview iframe')
         const task = page
           .locator('.vp-doc p')
-          .filter({ hasText: 'Try it in the browser.' })
+          .filter({ hasText: 'Add Payments to the JSON' })
         await expect(task).toContainText('Orders → Payments')
         const taskBox = (await task.boundingBox())!
         expect(taskBox.y + taskBox.height).toBeLessThan(
