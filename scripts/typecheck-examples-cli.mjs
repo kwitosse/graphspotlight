@@ -236,7 +236,7 @@ async function main() {
     import.meta.url
   )
   try {
-    createRequire(geoPackage).resolve('maplibre-gl')
+    createRequire(geoPackage).resolve('maplibre-gl/package.json')
   } catch (cause) {
     throw new Error(
       'The Geo example has a separate lockfile. From graph-library, run ' +
