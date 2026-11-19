@@ -30,6 +30,9 @@ async function deadline(promise, ms) {
   }
 }
 async function main() {
+  const nativeAttribution = process.env.GRAPHORA_DIAGNOSTIC_NATIVE_ATTRIBUTION
+  if (nativeAttribution !== undefined && nativeAttribution !== '1')
+    throw new Error('GRAPHORA_DIAGNOSTIC_NATIVE_ATTRIBUTION must be unset or 1')
   const args = process.argv.slice(2),
     options = {}
   for (let i = 0; i < args.length; i += 2) {
@@ -126,6 +129,10 @@ async function main() {
     page.on('console', (entry) => {
       if (entry.type() === 'error') note(entry.text())
     })
+    if (nativeAttribution === '1')
+      await page.addInitScript(() => {
+        globalThis.__GRAPHORA_NATIVE_ATTRIBUTION__ = true
+      })
     await page.goto(`http://127.0.0.1:${port}/`, {
       waitUntil: 'domcontentloaded',
       timeout: 30000

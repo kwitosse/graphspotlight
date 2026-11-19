@@ -70,7 +70,7 @@ test.describe('documentation adoption journey', () => {
     await expect(page.locator('.vp-doc')).toContainText('createGraphEngine')
     await page.screenshot({ path: testInfo.outputPath('guide-desktop.png') })
     await expect(
-      page.locator('.vp-doc div[class*="language-"]').first()
+      page.locator('.vp-doc .language-ts code').first()
     ).toBeVisible()
 
     await page
