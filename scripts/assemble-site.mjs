@@ -192,8 +192,8 @@ async function addDemoIntroduction(
     '<nav aria-label="Example documentation">' +
     '<a href="/gallery/#examples" target="_top">Gallery</a>' +
     `<a href="/vanilla/csv-import/index.html" target="_top"${previewFile === path.join(output, 'vanilla/csv-import/index.html') ? ' aria-current="page"' : ''}>Playground</a>` +
-    `<a href="${guidePath}" target="_top">Read the guide</a>` +
-    `<a href="${sourceHref}" target="_top">View source</a>` +
+    `<a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>` +
+    `<a href="${sourceHref}" target="_top" aria-label="View source">Source</a>` +
     context +
     '</nav>' +
     `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
