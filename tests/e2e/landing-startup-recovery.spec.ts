@@ -1,0 +1,151 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+
+const firstGraphSource = readFileSync(
+  new URL('../../examples/vanilla/first-graph/src/main.ts', import.meta.url),
+  'utf8'
+)
+
+for (const width of [320, 390, 1280, 1440]) {
+  test(`delayed module keeps usable navigation and recipe at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    let release!: () => void
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/gallery/assets/*.js', async (route) => {
+      await held
+      await route.continue().catch(() => {
+        // Navigating away can cancel this intentionally held document request.
+      })
+    })
+    try {
+      await page.goto('/gallery/', { waitUntil: 'commit' })
+      const fallback = page.locator('#hero-fallback')
+      await expect(fallback).toBeVisible()
+      await expect(fallback).toContainText('takes a while')
+      await expect(page.locator('#hero-title')).toBeVisible()
+      const action = page.getByRole('link', {
+        name: 'Open the dependency explorer',
+        exact: true
+      })
+      await expect(action).toBeVisible()
+      const recipe = page.locator('.landing-recipe code')
+      await expect(recipe).toContainText('createGraphEngine')
+      expect(firstGraphSource).toContain((await recipe.textContent())!.trim())
+      for (const target of [fallback, action, recipe]) {
+        const bounds = await target.boundingBox()
+        expect(bounds!.x).toBeGreaterThanOrEqual(0)
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width)
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        )
+      ).toBe(true)
+      await page.screenshot({
+        path: test.info().outputPath(`static-start-${width}.png`),
+        fullPage: true
+      })
+      await action.click()
+      await expect(page).toHaveURL(/\/react\/explorer\/index.html$/)
+      await expect(
+        page.getByRole('searchbox', { name: 'Find a component', exact: true })
+      ).toBeVisible()
+    } finally {
+      release()
+    }
+  })
+}
+
+test('an unavailable module leaves the static sample explanation and guide usable', async ({
+  page
+}) => {
+  await page.route('**/gallery/assets/*.js', (route) => route.abort('failed'))
+  await page.goto('/gallery/')
+  await expect(page.locator('#hero-fallback')).toBeVisible()
+  await page
+    .locator('#hero-fallback')
+    .getByRole('link', { name: 'Read the getting started guide' })
+    .click()
+  await expect(page).toHaveURL(/\/docs\/getting-started\/$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
+test('a real partially mounted Canvas failure is caught and releases its canvas', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      'width'
+    )!
+    Object.defineProperty(HTMLCanvasElement.prototype, 'width', {
+      ...descriptor,
+      set(value: number) {
+        if (this.isConnected && this.parentElement?.id === 'hero-graph') {
+          Object.defineProperty(
+            HTMLCanvasElement.prototype,
+            'width',
+            descriptor
+          )
+          document.documentElement.dataset.partialHeroCanvas = 'observed'
+          throw new Error('Canvas allocation unavailable')
+        }
+        descriptor.set!.call(this, value)
+      }
+    })
+  })
+  await page.goto('/gallery/')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-partial-hero-canvas',
+    'observed'
+  )
+  await expect(page.locator('#runtime-status')).toHaveText('sample unavailable')
+  await expect(page.locator('#hero-fallback')).toContainText('could not start')
+  await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
+  await page.screenshot({
+    path: test.info().outputPath('canvas-startup-failure.png'),
+    fullPage: true
+  })
+  await page
+    .getByRole('link', { name: 'Open the dependency explorer', exact: true })
+    .click()
+  await expect(
+    page.getByRole('searchbox', { name: 'Find a component', exact: true })
+  ).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('the exact recipe opens its real editable three-service example', async ({
+  page
+}) => {
+  await page.goto('/gallery/')
+  await expect(page.locator('#hero-graph')).toHaveAttribute(
+    'data-ready',
+    'true'
+  )
+  await expect(page.locator('#hero-fallback')).toBeHidden()
+  await expect(
+    page.getByRole('link', { name: 'Read the full recipe source' })
+  ).toHaveAttribute(
+    'href',
+    '../source/examples/vanilla/first-graph/src/main.ts'
+  )
+  await page.getByRole('link', { name: 'Try the first graph example' }).click()
+  await expect(page).toHaveURL(/\/vanilla\/first-graph\/index.html$/)
+  await expect(page.locator('#graph canvas')).toBeVisible()
+  await expect(page.locator('#status')).toContainText('3')
+  await page.locator('#records').fill(
+    JSON.stringify({
+      services: [{ key: 'one', name: 'One service' }],
+      dependencies: []
+    })
+  )
+  await page.getByRole('button', { name: 'Load records', exact: true }).click()
+  await expect(page.locator('#status')).toContainText('1')
+})

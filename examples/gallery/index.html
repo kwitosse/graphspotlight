@@ -124,9 +124,22 @@
         >
           <div class="visual-header">
             <span>commerce service map</span>
-            <span id="runtime-status">loading graph</span>
+            <span id="runtime-status" role="status">loading graph</span>
           </div>
-          <div id="hero-graph" class="hero-graph" data-ready="false"></div>
+          <div id="hero-graph" class="hero-graph" data-ready="false">
+            <div id="hero-fallback" class="hero-fallback">
+              <p>
+                The interactive sample is starting. If it takes a while or does
+                not appear, you can still explore the demos and guides.
+              </p>
+              <a href="../react/explorer/index.html"
+                >Explore the dependency demo</a
+              >
+              <a href="../docs/getting-started/"
+                >Read the getting started guide</a
+              >
+            </div>
+          </div>
           <dl class="runtime-pipeline" aria-label="Ways to explore the graph">
             <div>
               <dt>Find</dt>
@@ -235,6 +248,42 @@
             </p>
             <a href="../docs/project-status.html">Read the project status</a>
           </aside>
+        </div>
+      </section>
+
+      <section class="quickstart" aria-labelledby="recipe-title">
+        <div class="section-heading">
+          <p class="eyebrow">From the working example</p>
+          <h2 id="recipe-title">Mount your first service graph.</h2>
+        </div>
+        <p>
+          This excerpt comes from the Vanilla first graph example. Its full
+          source sets up the container, service records, renderer and theme,
+          then adds layout and click controls. The example starts with three
+          services.
+        </p>
+        <pre class="landing-recipe"><code>const engine = createGraphEngine({
+  graph,
+  renderer,
+  layout: createCircularLayout({ radius: 120 }),
+  viewport: createViewport({
+    width: container.clientWidth,
+    height: container.clientHeight
+  }),
+  theme: themes.blue // Choose themes.teal for a different default node color.
+})
+engine.mount(container)</code></pre>
+        <div class="hero-actions">
+          <a
+            class="button button-secondary"
+            href="../vanilla/first-graph/index.html"
+            >Try the first graph example</a
+          >
+          <a
+            class="button button-secondary"
+            href="../source/examples/vanilla/first-graph/src/main.ts"
+            >Read the full recipe source</a
+          >
         </div>
       </section>
 
