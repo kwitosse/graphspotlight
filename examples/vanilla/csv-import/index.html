@@ -32,6 +32,10 @@
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
+        <script>
+          document.getElementById('appearance').value =
+            document.documentElement.dataset.appearancePreference || 'system'
+        </script>
         <h1>Graphora own-data playground</h1>
         <p>
           Paste, choose or drop local data, then preview the fields and import.
