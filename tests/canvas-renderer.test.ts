@@ -532,6 +532,34 @@ describe('CanvasGraphRenderer', () => {
     )
   })
 
+  it('uses the label backplate color for the halo on a dark bitmap export', () => {
+    const renderer = new CanvasGraphRenderer({ labels: { mode: 'all' } })
+    const container = new FakeContainer(new FakeCanvas(new FakeCanvasContext()))
+    renderer.mount(container as unknown as HTMLElement)
+    const snapshot = createSnapshot()
+    renderer.render({
+      ...snapshot,
+      labels: [
+        {
+          ...snapshot.labels[0],
+          style: { ...snapshot.labels[0].style, backgroundFill: '#f8fafc' }
+        }
+      ]
+    })
+    const detached = new FakeCanvasContext()
+    const halos: string[] = []
+    vi.spyOn(detached, 'strokeText').mockImplementation(() => {
+      halos.push(detached.strokeStyle)
+    })
+    vi.spyOn(container.ownerDocument, 'createElement').mockReturnValue(
+      new FakeCanvas(detached)
+    )
+
+    renderer.exportImage({ scope: 'graph', backgroundColor: '#1e293b' })
+
+    expect(halos).toEqual(['#f8fafc'])
+  })
+
   it('keeps live label placement and picking caches across detached PNG and SVG exports', () => {
     const context = new FakeCanvasContext()
     const renderer = new CanvasGraphRenderer({
