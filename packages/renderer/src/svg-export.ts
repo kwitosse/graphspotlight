@@ -415,7 +415,7 @@ export function paintSvgSnapshot<N, E>(input: {
         }
       ])
     writer.append(
-      `<text xml:space="preserve" x="${num(label.screenPoint.x)}" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(style.fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(snapshot.theme.backgroundColor)}" stroke-width="3" stroke-linejoin="round" paint-order="stroke fill">`
+      `<text x="${num(label.screenPoint.x)}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(style.fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(snapshot.theme.backgroundColor)}" stroke-width="3" stroke-linejoin="round" paint-order="stroke fill">`
     )
     for (const line of layout.lines)
       writer.append(
