@@ -17,3 +17,32 @@ describe('bounded screen index', () => {
     expect(new ScreenIndex([]).query({ x: 0, y: 0 })).toEqual([])
   })
 })
+
+describe('screen index against a linear scan', () => {
+  it('matches inclusive bounds in source order for wide, tall and dense bounds', () => {
+    const bounds = Array.from({ length: 80 }, (_, i) => [
+      { minX: -4096, maxX: 4096, minY: i * 16, maxY: i * 16 + 8 },
+      { minX: i * 16, maxX: i * 16 + 8, minY: -4096, maxY: 4096 },
+      { minX: i, maxX: 256, minY: -256, maxY: 0 },
+      { minX: -6400, maxX: 4096, minY: -4096, maxY: 6400 }
+    ]).flat()
+    for (const offset of [0, -256, 119]) {
+      const shifted = bounds.map((box) => ({
+        minX: box.minX + offset,
+        maxX: box.maxX + offset,
+        minY: box.minY - offset,
+        maxY: box.maxY - offset
+      }))
+      const index = new ScreenIndex(shifted)
+      for (const x of [-10000, -4096, -256, -1, 0, 8, 9, 255, 256, 257, 4096])
+        for (const y of [-4096, -256, -1, 0, 8, 9, 255, 256, 257, 4096, 10000])
+          expect(index.query({ x, y })).toEqual(
+            shifted.flatMap((box, i) =>
+              x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY
+                ? [i]
+                : []
+            )
+          )
+    }
+  })
+})

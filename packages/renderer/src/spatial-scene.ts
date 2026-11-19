@@ -24,9 +24,11 @@ export interface ScreenBounds {
   readonly maxY: number
 }
 
-/** A bounded uniform grid; large rectangles use the overflow path. */
+/** Bounded grid with one-axis buckets for long, narrow rectangles. */
 export class ScreenIndex {
   private readonly buckets = new Map<string, number[]>()
+  private columns?: Map<number, number[]>
+  private rows?: Map<number, number[]>
   private readonly overflow: number[] = []
   private readonly envelope: ScreenBounds
   constructor(private readonly bounds: readonly ScreenBounds[]) {
@@ -43,34 +45,66 @@ export class ScreenIndex {
         right = cell(box.maxX)
       const top = cell(box.minY),
         bottom = cell(box.maxY)
-      if (
-        ![left, right, top, bottom].every(Number.isSafeInteger) ||
-        (right - left + 1) * (bottom - top + 1) > 16
-      ) {
+      if (![left, right, top, bottom].every(Number.isSafeInteger)) {
         this.overflow.push(index)
         return
       }
+      const columns = right - left + 1
+      const rows = bottom - top + 1
+      if (columns * rows > 16) {
+        // A route can cross many grid cells while staying within a few rows or
+        // columns. Index only the shorter axis and still test both coordinates.
+        if (columns <= rows && columns <= 4) {
+          this.columns ??= new Map()
+          for (let x = left; x <= right; x++)
+            addToBucket(this.columns, x, index)
+        } else if (rows <= 4) {
+          this.rows ??= new Map()
+          for (let y = top; y <= bottom; y++) addToBucket(this.rows, y, index)
+        } else this.overflow.push(index)
+        return
+      }
       for (let x = left; x <= right; x += 1)
-        for (let y = top; y <= bottom; y += 1) {
-          const key = `${x}:${y}`
-          const bucket = this.buckets.get(key)
-          if (bucket === undefined) this.buckets.set(key, [index])
-          else bucket.push(index)
-        }
+        for (let y = top; y <= bottom; y += 1)
+          addToBucket(this.buckets, `${x}:${y}`, index)
     })
     this.envelope = { minX, minY, maxX, maxY }
   }
 
   query(point: ScreenPoint): readonly number[] {
     if (!contains(this.envelope, point)) return []
-    const candidates = [
-      ...(this.buckets.get(`${cell(point.x)}:${cell(point.y)}`) ?? []),
-      ...this.overflow
-    ]
-    return candidates
-      .filter((index) => contains(this.bounds[index], point))
-      .sort((a, b) => a - b)
+    const x = cell(point.x)
+    const y = cell(point.y)
+    const result: number[] = []
+    let contributingLists = 0
+    for (const bucket of [
+      this.buckets.get(`${x}:${y}`),
+      this.columns?.get(x),
+      this.rows?.get(y),
+      this.overflow
+    ]) {
+      if (!bucket?.length) continue
+      const previousLength = result.length
+      for (const index of bucket) {
+        if (contains(this.bounds[index], point)) result.push(index)
+      }
+      if (result.length > previousLength) contributingLists++
+    }
+    // Each list is already in scene order. Merge order matters only when
+    // several lists contribute, because equal-distance ties favor later edges.
+    if (contributingLists > 1) result.sort((a, b) => a - b)
+    return result
   }
+}
+
+function addToBucket<Key>(
+  buckets: Map<Key, number[]>,
+  key: Key,
+  index: number
+): void {
+  const bucket = buckets.get(key)
+  if (bucket) bucket.push(index)
+  else buckets.set(key, [index])
 }
 
 export interface SpatialScene {

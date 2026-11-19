@@ -58,3 +58,41 @@ Focused non-browser checks:
 pnpm exec vitest run tests/incremental-diagnostic.test.ts --minWorkers=1 --maxWorkers=1
 pnpm exec tsc -p examples/performance/incremental-diagnostic --noEmit
 ```
+
+## Optional native caller attribution (PERF-04)
+
+Set `GRAPHORA_DIAGNOSTIC_NATIVE_ATTRIBUTION=1` on the existing driver command
+only after the coordinator releases a quiet diagnostic window. The driver sets
+the flag before module execution; leaving it unset preserves the original case.
+Keep the same clean-source/runtime ref, independently built artifact, provenance,
+served-byte freeze and original single-case controls. Do not reuse the old build:
+the sampler changes diagnostic entry bytes, never package/fixture/workload bytes.
+
+The sampler records locations at native call ordinals
+`1,16,128,512,1024,2048,2822,4096,8192` separately for each render invocation and
+for an outside-render bucket (`render:0`). Renderer identity is separate from
+invocation. Up to nine records per bucket, 192 total, eight frames/2048 characters
+per stack; saturation is reported as `capped`. No arguments, label text, metrics
+or contexts are retained. First/intermediate/late ordinals avoid sampling only
+initial auxiliary calls; sparse sampling still cannot establish caller frequency
+or cache hit/miss rates. Calls beyond the last ordinal are not sampled.
+
+A native preflight checks a known caller, exact forwarding/results, saturation
+at a two-record cap, and descriptor restoration before workload observers install.
+Its calls are excluded from workload counters. Both observer layers restore in
+reverse installation order on success/failure. Existing counters, cleanup and
+controls remain required; attribution also requires bounded output/restoration.
+
+Offline mapping (no additional browser run):
+
+```bash
+node scripts/map-native-attribution.mjs /tmp/graphora-perf125-native-single.jsonl dist/diagnostics/incremental-await > /tmp/graphora-perf125-native-mapped.jsonl
+```
+
+This checks the exact recorded artifact hash before using adjacent Vite `.js.map`
+files with Node's built-in `SourceMap.findEntry` (zero-based offsets). Raw frames
+and unmapped locations remain in the mapped output. Map package `dist` locations
+back to their recorded source separately if Vite maps do not include TypeScript.
+Inspect cache/custom/minimap/HTML caller paths before proposing any runtime
+change. Instrumented duration is not speed acceptance; never add nested intervals.
+No build/browser run or performance outcome is claimed by this preparation.
