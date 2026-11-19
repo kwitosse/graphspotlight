@@ -95,3 +95,23 @@ canvas[data-graphora-renderer='canvas-2d'] {
   padding-block: 0.25rem;
   overflow-wrap: anywhere;
 }
+
+/* Keep four links and their disclosure in the same two narrow-screen rows,
+   even when native system-font widths differ between browser environments. */
+@media (max-width: 480px) {
+  .example-introduction nav {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    column-gap: 0.5rem;
+  }
+
+  .example-introduction nav > a:nth-child(4) {
+    grid-column: span 2;
+  }
+
+  .example-context[open] {
+    grid-column: 1 / -1;
+    contain: inline-size;
+    min-width: 0;
+  }
+}
