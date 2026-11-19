@@ -73,6 +73,98 @@ describe('browser Worker force layout', () => {
     expect(worker.terminate).toHaveBeenCalledOnce()
   })
 
+  it('posts only force solver inputs to the built-in Worker', async () => {
+    const worker = new MockWorker()
+    vi.stubGlobal('Worker', function () {
+      return worker
+    })
+    try {
+      worker.postMessage.mockImplementation((message) =>
+        structuredClone(message)
+      )
+      const snapshot = createGraphStore({
+        nodes: [
+          { id: 'a', data: { getWeight: () => 1 }, position: { x: 3, y: 4 } },
+          { id: 'b' }
+        ],
+        edges: [{ source: 'a', target: 'b', label: 'Unused by force' }]
+      }).snapshot()
+      const layout = createBrowserWorkerForceLayout()
+      const pending = layout.run(snapshot)
+      expect(worker.postMessage).toHaveBeenCalledWith({
+        runId: 1,
+        options: expect.any(Object),
+        snapshot: {
+          nodes: [
+            { id: 'a', key: snapshot.nodes[0].key, position: { x: 3, y: 4 } },
+            { id: 'b', key: snapshot.nodes[1].key, position: null }
+          ],
+          edges: [
+            {
+              sourceKey: snapshot.nodes[0].key,
+              targetKey: snapshot.nodes[1].key
+            }
+          ]
+        }
+      })
+      worker.respond({
+        type: 'result',
+        runId: 1,
+        result: { positions: [], bounds: null }
+      })
+      await pending
+      expect(worker.terminate).toHaveBeenCalledOnce()
+      layout.dispose()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.each(['source', 'view', 'supersession', 'destroy'] as const)(
+    'terminates the owned Worker on engine %s and ignores its late response',
+    async (change) => {
+      const worker = new MockWorker()
+      const engine = createGraphEngine({ graph: { nodes: [{ id: 'a' }] } })
+      const layout = createBrowserWorkerForceLayout({
+        workerFactory: () => worker
+      })
+      try {
+        const job = engine.startLayout(layout)
+        const failed = expect(job.finished).rejects.toThrow()
+        expect(worker.postMessage).toHaveBeenCalledOnce()
+        expect(worker.postMessage.mock.calls[0][0].context).not.toHaveProperty(
+          'signal'
+        )
+        if (change === 'source') engine.store.addNode({ id: 'b' })
+        if (change === 'view')
+          engine.setViewFilters([
+            { id: 'hide', kind: 'node-filter', predicate: () => false }
+          ])
+        if (change === 'supersession')
+          await engine.startLayout({
+            name: 'empty',
+            run: () => ({ positions: [], bounds: null })
+          }).finished
+        if (change === 'destroy') engine.destroy()
+        expect(worker.terminate).toHaveBeenCalledOnce()
+        worker.respond({
+          type: 'result',
+          runId: 1,
+          result: {
+            positions: [{ id: 'a', key: 'a', position: { x: 99, y: 99 } }],
+            bounds: null
+          }
+        })
+        await failed
+        expect(engine.store.getNode('a')?.position).toBeNull()
+      } finally {
+        engine.destroy()
+        layout.dispose()
+      }
+      expect(worker.terminate).toHaveBeenCalledOnce()
+    }
+  )
+
   it('structured-clones a filtered view snapshot for Worker transport', async () => {
     const worker = new MockWorker()
     worker.postMessage.mockImplementation((message) => structuredClone(message))
