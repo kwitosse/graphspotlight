@@ -32,6 +32,7 @@ await withPackedConsumer(
       await mkdir(destination)
       const files = {}
       for (const source of [
+        'graph.json',
         'api-graph.png',
         'api-graph.svg',
         'api-graph.pdf',
