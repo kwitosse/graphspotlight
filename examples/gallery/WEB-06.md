@@ -68,3 +68,16 @@ Both captures use the same combined search and filter state (`/gallery/?q=depend
 The browser cases cover the combined filter state, keyboard focus and result status, reset and zero results, deep links and history, widths from 320 to 1440 px, image loading and failure, and the actual demo, source and guide targets. The manifest assertions cover all 40 entries, including the four added by #223. The image check compares each served asset to its checked-in bytes. The gallery also passed an additional strict TypeScript check with Vite client types.
 
 Platform sections already identify the framework or performance category. The historical request for structured per-example prerequisites remains open. Physical touch and assistive-technology behavior still have no device or screen reader evidence from this run.
+
+## Documentation-reference preview refresh — 2026-11-19
+
+The existing `vanilla-documentation-references.webp` now shows the app-owned
+short names and line/occurrence captions from source `c7c44280`. It is a native
+640 × 360 Canvas WebP captured in Chromium at DPR 1 after public Fit, with the
+default topic, all 25 source items and no selection. An explicit 642 × 362 graph
+border box yields that native client surface; there is no offline crop, resize
+or image editing. At this thumbnail height labels are tighter than the reviewed
+320/390/1440 app views; no collision-free thumbnail claim is made. Original
+capture script, stable RGBA hashes, source/build hashes and receipt are retained
+in the private `review-artifacts/web11-reference-readability-2026-11-19/` archive.
+No gallery filters, manifest registrations or navigation changed.
