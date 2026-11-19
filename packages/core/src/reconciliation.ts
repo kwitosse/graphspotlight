@@ -1,6 +1,5 @@
 import { GraphError } from './errors.js'
 import { isValidGraphId, normalizeGraphId } from './ids.js'
-import { snapshotToRawGraph } from './data-interchange.js'
 import type { GraphStore } from './graph-store.js'
 import type {
   GraphBatchMutationResult,
@@ -8,7 +7,7 @@ import type {
   GraphId,
   RawGraph
 } from './types.js'
-import { validateRawGraph } from './validate.js'
+import { validateRawGraph, validateReconciliationEdges } from './validate.js'
 
 export interface GraphReconciliationOptions<N = unknown, E = unknown> {
   readonly mode?: 'replace' | 'upsert'
@@ -108,32 +107,22 @@ export function reconcileGraph<N = unknown, E = unknown>(
   }
   const before = store.snapshot(),
     version = before.version
-  const previousRaw = snapshotToRawGraph(before)
-  const incomingNodes = new Map(
-    input.nodes.map((node) => [normalizeGraphId(node.id), node])
+  const incomingNodeKeys = new Set(
+    input.nodes.map((node) => normalizeGraphId(node.id))
   )
-  const finalNodes =
-    mode === 'upsert'
-      ? new Map(
-          previousRaw.nodes.map((node) => [normalizeGraphId(node.id), node])
-        )
-      : new Map()
-  const finalEdges =
-    mode === 'upsert'
-      ? new Map(
-          previousRaw.edges!.map((edge) => [normalizeGraphId(edge.id!), edge])
-        )
-      : new Map()
-  for (const node of input.nodes)
-    finalNodes.set(normalizeGraphId(node.id), node)
-  for (const edge of incomingEdges)
-    finalEdges.set(normalizeGraphId(edge.id!), edge)
-  validateRawGraph({
-    nodes: [...finalNodes.values()],
-    edges: [...finalEdges.values()]
-  })
   const oldNodes = new Map(before.nodes.map((node) => [node.key, node])),
     oldEdges = new Map(before.edges.map((edge) => [edge.key, edge]))
+  let nextEdgeIndex = before.edges.length
+  validateReconciliationEdges(
+    incomingEdges,
+    (key) =>
+      incomingNodeKeys.has(key) || (mode === 'upsert' && oldNodes.has(key)),
+    (index) =>
+      mode === 'replace'
+        ? index
+        : (oldEdges.get(normalizeGraphId(incomingEdges[index].id!))?.index ??
+          nextEdgeIndex++)
+  )
   const operations: GraphBatchOperation<N, E>[] = []
   const addedNodeIds: GraphId[] = [],
     updatedNodeIds: GraphId[] = [],
@@ -150,8 +139,8 @@ export function reconcileGraph<N = unknown, E = unknown>(
         'The source graph changed during reconciliation callbacks.'
       )
   }
-  for (const edge of before.edges)
-    if (!finalEdges.has(edge.key)) {
+  for (const edge of mode === 'replace' ? before.edges : [])
+    if (!incomingEdgeKeys.has(edge.key)) {
       operations.push({ type: 'remove-edge', id: edge.id })
       removedEdgeIds.push(edge.id)
     }
@@ -243,14 +232,14 @@ export function reconcileGraph<N = unknown, E = unknown>(
     )
   }
   // Rewire retained edges before removal of their old endpoints.
-  for (const node of before.nodes)
-    if (!finalNodes.has(node.key)) {
+  for (const node of mode === 'replace' ? before.nodes : [])
+    if (!incomingNodeKeys.has(node.key)) {
       operations.push({ type: 'remove-node', id: node.id })
       removedNodeIds.push(node.id)
     }
   if (mode === 'upsert') {
     for (const node of before.nodes)
-      if (!incomingNodes.has(node.key)) unchangedNodeIds.push(node.id)
+      if (!incomingNodeKeys.has(node.key)) unchangedNodeIds.push(node.id)
     for (const edge of before.edges)
       if (!incomingEdgeKeys.has(edge.key)) unchangedEdgeIds.push(edge.id)
   }

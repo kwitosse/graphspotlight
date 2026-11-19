@@ -292,56 +292,12 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
     nodeKeys.set(key, rawNode.id)
   }
 
-  for (const [index, rawEdge] of rawEdges.entries()) {
-    if (!validateEdge(rawEdge, index, issues)) {
-      continue
-    }
-
-    if (rawEdge.id !== undefined && isValidGraphId(rawEdge.id)) {
-      const key = normalizeGraphId(rawEdge.id)
-      const existingId = explicitEdgeKeys.get(key)
-
-      if (existingId !== undefined) {
-        issues.push({
-          code: 'DUPLICATE_EDGE_ID',
-          message: `Edge id ${describeId(rawEdge.id)} duplicates existing edge id ${describeId(existingId)} after normalization.`,
-          itemType: 'edge',
-          itemId: rawEdge.id,
-          field: 'id'
-        })
-      } else {
-        explicitEdgeKeys.set(key, rawEdge.id)
-      }
-    }
-
-    if (isValidGraphId(rawEdge.source)) {
-      const sourceKey = normalizeGraphId(rawEdge.source)
-
-      if (!nodeKeys.has(sourceKey)) {
-        issues.push({
-          code: 'MISSING_EDGE_SOURCE',
-          message: `Edge source ${describeId(rawEdge.source)} does not reference an existing node.`,
-          itemType: 'edge',
-          itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
-          field: 'source'
-        })
-      }
-    }
-
-    if (isValidGraphId(rawEdge.target)) {
-      const targetKey = normalizeGraphId(rawEdge.target)
-
-      if (!nodeKeys.has(targetKey)) {
-        issues.push({
-          code: 'MISSING_EDGE_TARGET',
-          message: `Edge target ${describeId(rawEdge.target)} does not reference an existing node.`,
-          itemType: 'edge',
-          itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
-          field: 'target'
-        })
-      }
-    }
-  }
+  collectEdgeIssues(
+    rawEdges,
+    (key) => nodeKeys.has(key),
+    explicitEdgeKeys,
+    issues
+  )
 
   for (const [index, rawEdge] of rawEdges.entries()) {
     if (!isRecord(rawEdge) || rawEdge.id !== undefined) {
@@ -373,4 +329,76 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
   if (issues.length > 0) {
     throw new GraphError(issues)
   }
+}
+
+function collectEdgeIssues(
+  rawEdges: readonly unknown[],
+  hasNode: (key: string) => boolean,
+  explicitEdgeKeys: Map<string, GraphId>,
+  issues: GraphIssue[],
+  edgeIndex: (index: number) => number = (index) => index
+): void {
+  for (const [inputIndex, rawEdge] of rawEdges.entries()) {
+    const index = edgeIndex(inputIndex)
+    if (!validateEdge(rawEdge, index, issues)) {
+      continue
+    }
+
+    if (rawEdge.id !== undefined && isValidGraphId(rawEdge.id)) {
+      const key = normalizeGraphId(rawEdge.id)
+      const existingId = explicitEdgeKeys.get(key)
+
+      if (existingId !== undefined) {
+        issues.push({
+          code: 'DUPLICATE_EDGE_ID',
+          message: `Edge id ${describeId(rawEdge.id)} duplicates existing edge id ${describeId(existingId)} after normalization.`,
+          itemType: 'edge',
+          itemId: rawEdge.id,
+          field: 'id'
+        })
+      } else {
+        explicitEdgeKeys.set(key, rawEdge.id)
+      }
+    }
+
+    if (isValidGraphId(rawEdge.source)) {
+      const sourceKey = normalizeGraphId(rawEdge.source)
+
+      if (!hasNode(sourceKey)) {
+        issues.push({
+          code: 'MISSING_EDGE_SOURCE',
+          message: `Edge source ${describeId(rawEdge.source)} does not reference an existing node.`,
+          itemType: 'edge',
+          itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
+          field: 'source'
+        })
+      }
+    }
+
+    if (isValidGraphId(rawEdge.target)) {
+      const targetKey = normalizeGraphId(rawEdge.target)
+
+      if (!hasNode(targetKey)) {
+        issues.push({
+          code: 'MISSING_EDGE_TARGET',
+          message: `Edge target ${describeId(rawEdge.target)} does not reference an existing node.`,
+          itemType: 'edge',
+          itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
+          field: 'target'
+        })
+      }
+    }
+  }
+}
+
+// Reconciliation has already checked explicit IDs and validated incoming nodes.
+// Retained runtime records are canonical and need no second attribute traversal.
+export function validateReconciliationEdges(
+  edges: readonly RawEdge[],
+  hasNode: (key: string) => boolean,
+  edgeIndex: (index: number) => number
+): void {
+  const issues: GraphIssue[] = []
+  collectEdgeIssues(edges, hasNode, new Map(), issues, edgeIndex)
+  if (issues.length > 0) throw new GraphError(issues)
 }

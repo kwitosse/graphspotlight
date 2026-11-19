@@ -94,6 +94,66 @@ describe('atomic graph reconciliation', () => {
     expect(store.getNode('c')).toBe(existing)
     expect(store.snapshot().edges).toHaveLength(3)
   })
+  it('matches an explicit batch for a partial update with retained endpoints', () => {
+    const store = fixture()
+    const reference = fixture()
+    const before = store.snapshot()
+    const data = new Map([['opaque', 1]])
+    const events: unknown[] = []
+    const referenceEvents: unknown[] = []
+    store.onAny((event) => events.push(event))
+    reference.onAny((event) => referenceEvents.push(event))
+    const edge = { id: 'parallel', source: 'b', target: 'c', data }
+    const loop = { id: 'loop', source: 'c', target: 'c' }
+    const result = reconcileGraph(
+      store,
+      { nodes: [], edges: [edge, loop] },
+      { mode: 'upsert' }
+    )
+    reference.applyBatch([
+      { type: 'add-edge', edge },
+      { type: 'add-edge', edge: loop }
+    ])
+    expect(store.snapshot()).toEqual(reference.snapshot())
+    expect(events).toEqual(referenceEvents)
+    expect(result.unchangedNodeIds).toEqual([1, 'b', 'c'])
+    expect(result.unchangedEdgeIds).toEqual(['ab', 'bc'])
+    expect(store.getEdge('parallel')?.data).toBe(data)
+    expect(store.getIncidentEdges('c').map((item) => item.id)).toEqual([
+      'bc',
+      'parallel',
+      'loop'
+    ])
+    expect(before.edges.map((item) => item.id)).toEqual(['ab', 'bc'])
+  })
+
+  it('rejects invalid upsert endpoints before calling opaque-data equality', () => {
+    const store = fixture()
+    const before = store.snapshot()
+    const events: unknown[] = []
+    store.onAny((event) => events.push(event))
+    let compared = false
+    expect(() =>
+      reconcileGraph(
+        store,
+        {
+          nodes: [{ id: 'b', label: 'unpublished' }],
+          edges: [{ id: 'ab', source: 'b', target: 'absent' }]
+        },
+        {
+          mode: 'upsert',
+          equalNodeData: () => {
+            compared = true
+            return true
+          }
+        }
+      )
+    ).toThrow(GraphError)
+    expect(compared).toBe(false)
+    expect(store.snapshot()).toEqual(before)
+    expect(events).toEqual([])
+  })
+
   it('replaces requested coordinates, clears omitted labels/data/attributes and preserves generated-ID provenance', () => {
     const store = createGraphStore({
       nodes: [
