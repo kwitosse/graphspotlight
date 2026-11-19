@@ -10,7 +10,8 @@ const rootDocs = new Set([
   'project-status.html',
   'troubleshooting.html',
   'contributing.html',
-  'releases.html'
+  'releases.html',
+  'changelog.html'
 ])
 
 export function isPublicHtml(file) {
