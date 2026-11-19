@@ -14,7 +14,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/geographic-infrastructure.html"
+      "guidePath": "/docs/guides/geographic-infrastructure.html",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with the fictional service-location catalog, including missing and invalid locations. The existing import controls can replace it with explicitly supplied local data; the map is not a real infrastructure inventory."
+      },
+      "apiLinks": [
+        {
+          "label": "MapLibre adapter",
+          "path": "/docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html"
+        }
+      ]
     },
     {
       "id": "vanilla-local-groups",
@@ -36,7 +46,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/local-groups.html"
+      "guidePath": "/docs/guides/local-groups.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in nested service/group fixture. Card sizes and outside positions are application-owned sample presentation."
+      },
+      "apiLinks": [
+        {
+          "label": "Local group layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layout-updates",
@@ -62,7 +82,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/layout-updates.html"
+      "guidePath": "/docs/concepts/layout-updates.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service fixture returned by initialLayoutDemoGraph. Added neighbors are simulated sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Layout updates",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layout-lab",
@@ -78,7 +108,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/layout-updates.html"
+      "guidePath": "/docs/concepts/layout-updates.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the fictional Gateway, Cache and Storage fixture. Neighbor pages are simulated sample data; source controls export this application recipe."
+      },
+      "apiLinks": [
+        {
+          "label": "Stable incremental layout",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createStableIncrementalLayout.html"
+        }
+      ]
     },
     {
       "id": "vanilla-version-comparison",
@@ -99,7 +139,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/version-comparison.html"
+      "guidePath": "/docs/concepts/version-comparison.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with two hardcoded service snapshots for before/after comparison. Changes are authored sample facts, not a live deployment history."
+      },
+      "apiLinks": [
+        {
+          "label": "Snapshot comparison",
+          "path": "/docs/api/reference/functions/_graphora_core.compareGraphSnapshots.html"
+        }
+      ]
     },
     {
       "id": "vanilla-structural-layouts",
@@ -124,7 +174,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/structural-layouts.html"
+      "guidePath": "/docs/concepts/structural-layouts.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with built-in graph bodies and edges designed to compare structural layout constraints. Sizes, priorities and positions are sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Structural layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "vanilla-dependency-flow",
@@ -148,7 +208,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/dependency-flow.html"
+      "guidePath": "/docs/concepts/dependency-flow.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional dependency-flow fixture. Dependency and cycle operations use those sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Dependency analysis",
+          "path": "/docs/api/reference/modules/_graphora_analytics.html"
+        }
+      ]
     },
     {
       "id": "vanilla-investigations",
@@ -170,7 +240,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/graph-investigations.html"
+      "guidePath": "/docs/concepts/graph-investigations.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional investigation graph. Analysis and table results describe those sample services and connections."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph investigation",
+          "path": "/docs/api/reference/functions/_graphora_analytics.investigateGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-edge-bundling",
@@ -192,7 +272,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/edge-bundling.html"
+      "guidePath": "/docs/concepts/edge-bundling.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with a generated bundling fixture. Bundled paths summarize its synthetic connections, not measured network traffic."
+      },
+      "apiLinks": [
+        {
+          "label": "Edge bundling renderer",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createEdgeBundlingRenderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-exploration",
@@ -216,7 +306,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/reusable-exploration.html"
+      "guidePath": "/docs/concepts/reusable-exploration.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with hardcoded service records in the example source. Search, neighbors and result lists explore that fictional graph."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph exploration",
+          "path": "/docs/api/reference/functions/_graphora_interactions.createGraphExploration.html"
+        }
+      ]
     },
     {
       "id": "vanilla-basic",
@@ -239,7 +339,17 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/vanilla.html"
+      "guidePath": "/docs/getting-started/vanilla.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional API, Worker, Database and Queue records defined in the example source."
+      },
+      "apiLinks": [
+        {
+          "label": "Engine creation",
+          "path": "/docs/api/reference/functions/_graphora_engine.createGraphEngine.html"
+        }
+      ]
     },
     {
       "id": "vanilla-data-roundtrip",
@@ -262,7 +372,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/data.html"
+      "guidePath": "/docs/guides/data.html",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with built-in sample records. The existing JSON editor lets you explicitly load local input; export describes the applied graph and the source shows the record mapping."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph data and serialization",
+          "path": "/docs/api/reference/modules/_graphora_core.html"
+        }
+      ]
     },
     {
       "id": "vanilla-force-layout",
@@ -286,7 +406,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/structural-force-accessors.html"
+      "guidePath": "/docs/concepts/structural-force-accessors.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service-force fixture. Service attributes and edge weights are synthetic layout inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Force layout",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createForceLayout.html"
+        }
+      ]
     },
     {
       "id": "vanilla-grid-layout",
@@ -302,7 +432,17 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/guides/layouts.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the hardcoded team records and relationships in the example source. Node sizes are sample presentation inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Grid layout",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createGridLayout.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layout-geometry",
@@ -325,7 +465,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/guides/layouts.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with built-in service nodes and measured shape geometry. The example compares layout and overlap handling on these sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Measured no-overlap",
+          "path": "/docs/api/reference/functions/_graphora_layouts.applyMeasuredNoOverlap.html"
+        }
+      ]
     },
     {
       "id": "vanilla-interaction",
@@ -348,7 +498,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/interactions.html"
+      "guidePath": "/docs/guides/interactions.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the fictional Plan, Build, Verify and Ship workflow in the example source. Picking and keyboard commands act on this sample."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph input",
+          "path": "/docs/api/reference/functions/_graphora_interactions.attachGraphInput.html"
+        }
+      ]
     },
     {
       "id": "vanilla-custom-styles",
@@ -364,7 +524,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/styling.html"
+      "guidePath": "/docs/guides/styling.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in graph shown in light and dark renderer styles. The paired views demonstrate styling on sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Renderer styling",
+          "path": "/docs/api/reference/modules/_graphora_renderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-visual-recipes",
@@ -380,7 +550,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/style-scales.html"
+      "guidePath": "/docs/concepts/style-scales.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the small generated service fixture. Scene controls choose other built-in sample fixtures; style values are presentation, not observed service health."
+      },
+      "apiLinks": [
+        {
+          "label": "Style scales",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createCategoricalStyleScale.html"
+        }
+      ]
     },
     {
       "id": "vanilla-composable-filters",
@@ -402,7 +582,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/composable-views.html"
+      "guidePath": "/docs/concepts/composable-views.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with hardcoded fictional services and active/area attributes. Filtering and derived views operate on these sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph view filters",
+          "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
     },
     {
       "id": "vanilla-clustering",
@@ -424,7 +614,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/graph-data.html"
+      "guidePath": "/docs/concepts/graph-data.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service network. Cluster nodes and grouped edges summarize that fictional source graph."
+      },
+      "apiLinks": [
+        {
+          "label": "Clustered graph",
+          "path": "/docs/api/reference/functions/_graphora_engine.createClusteredGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-expand-collapse",
@@ -446,7 +646,17 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/concepts/graph-data.html"
+      "guidePath": "/docs/concepts/graph-data.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in Backend service group. The collapsed node represents fictional Gateway, Jobs and Cache records."
+      },
+      "apiLinks": [
+        {
+          "label": "Collapsed graph",
+          "path": "/docs/api/reference/functions/_graphora_engine.createCollapsedGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-image-export",
@@ -467,7 +677,17 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/concepts/rendering-and-layouts.html"
+      "guidePath": "/docs/concepts/rendering-and-layouts.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in dependency graph. Image exports capture this sample and the current presentation chosen in the example."
+      },
+      "apiLinks": [
+        {
+          "label": "Image export options",
+          "path": "/docs/api/reference/interfaces/_graphora_renderer.GraphImageExportOptions.html"
+        }
+      ]
     },
     {
       "id": "vanilla-node-shapes",
@@ -483,7 +703,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/styling.html"
+      "guidePath": "/docs/guides/styling.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with one sample node per built-in shape and authored connections. Custom visuals change presentation of those sample nodes."
+      },
+      "apiLinks": [
+        {
+          "label": "Canvas renderer",
+          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-batch-mutations",
@@ -504,7 +734,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/graph-data.html"
+      "guidePath": "/docs/concepts/graph-data.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the hardcoded service graph. Valid and rejected batch operations are authored sample edits."
+      },
+      "apiLinks": [
+        {
+          "label": "Engine batch operations",
+          "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
     },
     {
       "id": "vanilla-first-graph",
@@ -526,7 +766,17 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/vanilla.html"
+      "guidePath": "/docs/getting-started/vanilla.html",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with fictional Gateway, Orders and Database records. Load records explicitly applies your edited local service/dependency JSON after validation."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ]
     },
     {
       "id": "vanilla-obstacle-routing",
@@ -549,7 +799,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/layouts.html"
+      "guidePath": "/docs/guides/layouts.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional API, Database, Worker and Queue nodes plus an authored blocker. Its positions are sample routing constraints."
+      },
+      "apiLinks": [
+        {
+          "label": "Obstacle router",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createObstacleRouter.html"
+        }
+      ]
     },
     {
       "id": "vanilla-bounded-traversal",
@@ -570,7 +830,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/analytics.html"
+      "guidePath": "/docs/guides/analytics.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service dependency graph. Hop limits, path results and analysis describe these fictional records."
+      },
+      "apiLinks": [
+        {
+          "label": "Neighborhood traversal",
+          "path": "/docs/api/reference/functions/_graphora_analytics.traverseNeighborhood.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layers",
@@ -591,7 +861,17 @@
       "qa": {
         "canvas": true,
         "interaction": true
-      }
+      },
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional API and Worker nodes and their authored connection. Annotations and screen markers are sample presentation layers."
+      },
+      "apiLinks": [
+        {
+          "label": "Canvas renderer layers",
+          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-csv-import",
@@ -607,7 +887,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/csv-import.html"
+      "guidePath": "/docs/guides/csv-import.html",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts by importing the built-in SAMPLE service records. Import graph replaces them with your explicitly chosen local JSON, CSV or TSV input; files and text are processed in your browser."
+      },
+      "apiLinks": [
+        {
+          "label": "CSV adapter",
+          "path": "/docs/api/reference/modules/_graphora_adapter-csv.html"
+        }
+      ]
     },
     {
       "id": "vanilla-graphml",
@@ -629,7 +919,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/graphml-exchange.html"
+      "guidePath": "/docs/guides/graphml-exchange.html",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts by loading the embedded SAMPLE GraphML service document. Import explicitly applies edited local XML; invalid input keeps the last valid graph."
+      },
+      "apiLinks": [
+        {
+          "label": "GraphML parser",
+          "path": "/docs/api/reference/functions/_graphora_adapter-graphml.parseGraphMl.html"
+        }
+      ]
     },
     {
       "id": "vanilla-gexf",
@@ -651,7 +951,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/gexf-exchange.html"
+      "guidePath": "/docs/guides/gexf-exchange.html",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts by loading the embedded SAMPLE GEXF service document. Import explicitly applies edited local XML; invalid input keeps the last valid graph."
+      },
+      "apiLinks": [
+        {
+          "label": "GEXF parser",
+          "path": "/docs/api/reference/functions/_graphora_adapter-gexf.parseGexf.html"
+        }
+      ]
     },
     {
       "id": "vanilla-saved-queries",
@@ -675,7 +985,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/concepts/saved-graph-queries.html"
+      "guidePath": "/docs/concepts/saved-graph-queries.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional investigation graph. Saved queries serialize bounded query choices, not an external live dataset."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph query execution",
+          "path": "/docs/api/reference/functions/_graphora_analytics.queryGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-documentation-references",
@@ -699,7 +1019,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/real-workflows-and-recipes.html"
+      "guidePath": "/docs/guides/real-workflows-and-recipes.html",
+      "dataContext": {
+        "kind": "pinned-source",
+        "description": "Starts with curated authored documentation references pinned at fb0c3ec2a9322359e64ec258e88156275223ff41. Existing provenance and guide explain extraction limits and private source access; these are literal links, not usage or prerequisite measurements."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph exploration",
+          "path": "/docs/api/reference/functions/_graphora_interactions.createGraphExploration.html"
+        }
+      ]
     },
     {
       "id": "vanilla-integration-inspector",
@@ -720,7 +1050,17 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/integration-inspector.html"
+      "guidePath": "/docs/guides/integration-inspector.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the known synthetic Inspector fixture. Its competing styles, filters and interrupted jobs are local reproductions, not production telemetry."
+      },
+      "apiLinks": [
+        {
+          "label": "Runtime diagnostics",
+          "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
     }
   ]
 }

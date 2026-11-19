@@ -23,7 +23,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/geographic-infrastructure.html",
-      "prompt": "Switch to topology and check which services stay connected when geography is removed."
+      "prompt": "Switch to topology and check which services stay connected when geography is removed.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with the fictional service-location catalog, including missing and invalid locations. The existing import controls can replace it with explicitly supplied local data; the map is not a real infrastructure inventory."
+      },
+      "apiLinks": [
+        {
+          "label": "MapLibre adapter",
+          "path": "/docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html"
+        }
+      ]
     },
     {
       "id": "vanilla-geographic-infrastructure",
@@ -40,7 +50,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/geographic-infrastructure.html",
-      "prompt": "Switch to topology and check which services stay connected when geography is removed."
+      "prompt": "Switch to topology and check which services stay connected when geography is removed.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with the fictional service-location catalog, including missing and invalid locations. The existing import controls can replace it with explicitly supplied local data; the map is not a real infrastructure inventory."
+      },
+      "apiLinks": [
+        {
+          "label": "MapLibre adapter",
+          "path": "/docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html"
+        }
+      ]
     },
     {
       "id": "react-local-groups",
@@ -64,7 +84,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/local-groups.html",
-      "prompt": "Open services, then open the nested team. Grow the API card and watch which neighbors can move."
+      "prompt": "Open services, then open the nested team. Grow the API card and watch which neighbors can move.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in nested service/group fixture. Card sizes and outside positions are application-owned sample presentation."
+      },
+      "apiLinks": [
+        {
+          "label": "Local group layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "vanilla-local-groups",
@@ -87,7 +117,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/local-groups.html",
-      "prompt": "Open services, then open the nested team. Grow the API card and watch which neighbors can move."
+      "prompt": "Open services, then open the nested team. Grow the API card and watch which neighbors can move.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in nested service/group fixture. Card sizes and outside positions are application-owned sample presentation."
+      },
+      "apiLinks": [
+        {
+          "label": "Local group layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layout-updates",
@@ -114,7 +154,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/layout-updates.html",
-      "prompt": "Load Gateway neighbors and look for the new services. Use Focus new nodes to bring them into view."
+      "prompt": "Load Gateway neighbors and look for the new services. Use Focus new nodes to bring them into view.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service fixture returned by initialLayoutDemoGraph. Added neighbors are simulated sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Layout updates",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layout-lab",
@@ -131,7 +181,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/layout-updates.html",
-      "prompt": "Load neighbors, then preview an arrangement. Compare which existing cards move in each mode."
+      "prompt": "Load neighbors, then preview an arrangement. Compare which existing cards move in each mode.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the fictional Gateway, Cache and Storage fixture. Neighbor pages are simulated sample data; source controls export this application recipe."
+      },
+      "apiLinks": [
+        {
+          "label": "Stable incremental layout",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createStableIncrementalLayout.html"
+        }
+      ]
     },
     {
       "id": "react-layout-updates",
@@ -159,7 +219,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/layout-updates.html",
-      "prompt": "Load Gateway neighbors and look for the new services. Use Focus new nodes to bring them into view."
+      "prompt": "Load Gateway neighbors and look for the new services. Use Focus new nodes to bring them into view.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service fixture returned by initialLayoutDemoGraph. Added neighbors are simulated sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Layout updates",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "performance-combined-quality",
@@ -183,7 +253,17 @@
         "interaction": true
       },
       "guidePath": "/docs/quality-evidence.html",
-      "prompt": "Start the 180-node workload and compare the preview with the reported rendering and export results."
+      "prompt": "Start the 180-node workload and compare the preview with the reported rendering and export results.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Uses generated synthetic quality fixtures. Displayed measurements belong to the workload and environment that actually ran, not a production dataset or universal performance claim."
+      },
+      "apiLinks": [
+        {
+          "label": "Canvas renderer",
+          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-version-comparison",
@@ -205,7 +285,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/version-comparison.html",
-      "prompt": "Find green additions, red removals and amber changes. Use the list to check which items only moved."
+      "prompt": "Find green additions, red removals and amber changes. Use the list to check which items only moved.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with two hardcoded service snapshots for before/after comparison. Changes are authored sample facts, not a live deployment history."
+      },
+      "apiLinks": [
+        {
+          "label": "Snapshot comparison",
+          "path": "/docs/api/reference/functions/_graphora_core.compareGraphSnapshots.html"
+        }
+      ]
     },
     {
       "id": "vanilla-structural-layouts",
@@ -231,7 +321,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/structural-layouts.html",
-      "prompt": "Compare BFS rings with degree rings. Watch which service moves to the center and which edges cross rings."
+      "prompt": "Compare BFS rings with degree rings. Watch which service moves to the center and which edges cross rings.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with built-in graph bodies and edges designed to compare structural layout constraints. Sizes, priorities and positions are sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Structural layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
     },
     {
       "id": "vanilla-dependency-flow",
@@ -256,7 +356,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/dependency-flow.html",
-      "prompt": "Load the next neighbor page and find the newly connected cards. Mark dependency cycles to inspect the exact edges."
+      "prompt": "Load the next neighbor page and find the newly connected cards. Mark dependency cycles to inspect the exact edges.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional dependency-flow fixture. Dependency and cycle operations use those sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Dependency analysis",
+          "path": "/docs/api/reference/modules/_graphora_analytics.html"
+        }
+      ]
     },
     {
       "id": "react-dependency-flow",
@@ -282,7 +392,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/dependency-flow.html",
-      "prompt": "Load the next neighbor page and find the newly connected cards. Mark dependency cycles to inspect the exact edges."
+      "prompt": "Load the next neighbor page and find the newly connected cards. Mark dependency cycles to inspect the exact edges.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional dependency-flow fixture. Dependency and cycle operations use those sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Dependency analysis",
+          "path": "/docs/api/reference/modules/_graphora_analytics.html"
+        }
+      ]
     },
     {
       "id": "vanilla-investigations",
@@ -305,7 +425,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/graph-investigations.html",
-      "prompt": "Run Weighted path from Web to Archive and compare the highlighted edges with the result list."
+      "prompt": "Run Weighted path from Web to Archive and compare the highlighted edges with the result list.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional investigation graph. Analysis and table results describe those sample services and connections."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph investigation",
+          "path": "/docs/api/reference/functions/_graphora_analytics.investigateGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-edge-bundling",
@@ -328,7 +458,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/edge-bundling.html",
-      "prompt": "Switch to individual edges, then restore corridors and inspect the largest bundle."
+      "prompt": "Switch to individual edges, then restore corridors and inspect the largest bundle.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with a generated bundling fixture. Bundled paths summarize its synthetic connections, not measured network traffic."
+      },
+      "apiLinks": [
+        {
+          "label": "Edge bundling renderer",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createEdgeBundlingRenderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-exploration",
@@ -353,7 +493,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/reusable-exploration.html",
-      "prompt": "Find API in the list and select it. Check that the Canvas and the list show the same selection."
+      "prompt": "Find API in the list and select it. Check that the Canvas and the list show the same selection.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with hardcoded service records in the example source. Search, neighbors and result lists explore that fictional graph."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph exploration",
+          "path": "/docs/api/reference/functions/_graphora_interactions.createGraphExploration.html"
+        }
+      ]
     },
     {
       "id": "react-html-nodes",
@@ -377,7 +527,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/measured-html-nodes.html",
-      "prompt": "Type in a card or open Details, then switch between React and vanilla cards."
+      "prompt": "Type in a card or open Details, then switch between React and vanilla cards.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in HTML-card graph. Card content and measured geometry belong to this sample application."
+      },
+      "apiLinks": [
+        {
+          "label": "React HTML node layer",
+          "path": "/docs/api/reference/functions/_graphora_react.createReactHtmlNodeLayer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-basic",
@@ -401,7 +561,17 @@
         "interaction": false
       },
       "guidePath": "/docs/getting-started/vanilla.html",
-      "prompt": "Follow the arrows between Client, API, Worker and Database. Use Render graph to run an explicit frame."
+      "prompt": "Follow the arrows between Client, API, Worker and Database. Use Render graph to run an explicit frame.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional API, Worker, Database and Queue records defined in the example source."
+      },
+      "apiLinks": [
+        {
+          "label": "Engine creation",
+          "path": "/docs/api/reference/functions/_graphora_engine.createGraphEngine.html"
+        }
+      ]
     },
     {
       "id": "vanilla-data-roundtrip",
@@ -425,7 +595,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/data.html",
-      "prompt": "Add a neighbor from the sample data or edit the saved JSON and reload it to see the graph change."
+      "prompt": "Add a neighbor from the sample data or edit the saved JSON and reload it to see the graph change.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with built-in sample records. The existing JSON editor lets you explicitly load local input; export describes the applied graph and the source shows the record mapping."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph data and serialization",
+          "path": "/docs/api/reference/modules/_graphora_core.html"
+        }
+      ]
     },
     {
       "id": "vanilla-force-layout",
@@ -450,7 +630,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/structural-force-accessors.html",
-      "prompt": "Start a simulation and drag a service. Compare where it settles with the weighted simulation."
+      "prompt": "Start a simulation and drag a service. Compare where it settles with the weighted simulation.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service-force fixture. Service attributes and edge weights are synthetic layout inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Force layout",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createForceLayout.html"
+        }
+      ]
     },
     {
       "id": "vanilla-grid-layout",
@@ -467,7 +657,17 @@
         "interaction": false
       },
       "guidePath": "/docs/guides/layouts.html",
-      "prompt": "Read from Ingest to Release. The grid stays regular even where a dependency crosses between rows."
+      "prompt": "Read from Ingest to Release. The grid stays regular even where a dependency crosses between rows.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the hardcoded team records and relationships in the example source. Node sizes are sample presentation inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Grid layout",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createGridLayout.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layout-geometry",
@@ -491,7 +691,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/layouts.html",
-      "prompt": "Crowd the nodes, then choose Separate rectangles. Watch the blue and green bodies pull apart."
+      "prompt": "Crowd the nodes, then choose Separate rectangles. Watch the blue and green bodies pull apart.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with built-in service nodes and measured shape geometry. The example compares layout and overlap handling on these sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Measured no-overlap",
+          "path": "/docs/api/reference/functions/_graphora_layouts.applyMeasuredNoOverlap.html"
+        }
+      ]
     },
     {
       "id": "vanilla-interaction",
@@ -515,7 +725,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/interactions.html",
-      "prompt": "Tap a node to select it or drag it to a new position. Region tools show how multi-selection works."
+      "prompt": "Tap a node to select it or drag it to a new position. Region tools show how multi-selection works.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the fictional Plan, Build, Verify and Ship workflow in the example source. Picking and keyboard commands act on this sample."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph input",
+          "path": "/docs/api/reference/functions/_graphora_interactions.attachGraphInput.html"
+        }
+      ]
     },
     {
       "id": "vanilla-custom-styles",
@@ -532,7 +752,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/styling.html",
-      "prompt": "Highlight the dependency path and compare which nodes and edges stand out in both scenes."
+      "prompt": "Highlight the dependency path and compare which nodes and edges stand out in both scenes.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in graph shown in light and dark renderer styles. The paired views demonstrate styling on sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Renderer styling",
+          "path": "/docs/api/reference/modules/_graphora_renderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-visual-recipes",
@@ -549,7 +779,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/style-scales.html",
-      "prompt": "Change the recipe and watch node sizes, labels and connections change together."
+      "prompt": "Change the recipe and watch node sizes, labels and connections change together.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the small generated service fixture. Scene controls choose other built-in sample fixtures; style values are presentation, not observed service health."
+      },
+      "apiLinks": [
+        {
+          "label": "Style scales",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createCategoricalStyleScale.html"
+        }
+      ]
     },
     {
       "id": "vanilla-composable-filters",
@@ -572,7 +812,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/composable-views.html",
-      "prompt": "Choose Frontend only, then All active. Watch services disappear and return without shifting the surviving nodes."
+      "prompt": "Choose Frontend only, then All active. Watch services disappear and return without shifting the surviving nodes.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with hardcoded fictional services and active/area attributes. Filtering and derived views operate on these sample records."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph view filters",
+          "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
     },
     {
       "id": "vanilla-clustering",
@@ -595,7 +845,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/graph-data.html",
-      "prompt": "Choose Show all services to see the original links behind the thicker arrow from ingest to model."
+      "prompt": "Choose Show all services to see the original links behind the thicker arrow from ingest to model.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service network. Cluster nodes and grouped edges summarize that fictional source graph."
+      },
+      "apiLinks": [
+        {
+          "label": "Clustered graph",
+          "path": "/docs/api/reference/functions/_graphora_engine.createClusteredGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-expand-collapse",
@@ -618,7 +878,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/graph-data.html",
-      "prompt": "Tap Backend in the graph to reveal its three services. Watch the arrows reconnect to the individual nodes."
+      "prompt": "Tap Backend in the graph to reveal its three services. Watch the arrows reconnect to the individual nodes.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in Backend service group. The collapsed node represents fictional Gateway, Jobs and Cache records."
+      },
+      "apiLinks": [
+        {
+          "label": "Collapsed graph",
+          "path": "/docs/api/reference/functions/_graphora_engine.createCollapsedGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-image-export",
@@ -640,7 +910,17 @@
         "interaction": false
       },
       "guidePath": "/docs/concepts/rendering-and-layouts.html",
-      "prompt": "Choose Export PNG and compare the image preview with the live canvas."
+      "prompt": "Choose Export PNG and compare the image preview with the live canvas.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in dependency graph. Image exports capture this sample and the current presentation chosen in the example."
+      },
+      "apiLinks": [
+        {
+          "label": "Image export options",
+          "path": "/docs/api/reference/interfaces/_graphora_renderer.GraphImageExportOptions.html"
+        }
+      ]
     },
     {
       "id": "vanilla-node-shapes",
@@ -657,7 +937,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/styling.html",
-      "prompt": "Tap each shape to see its name. Switch on custom visuals and compare where the edges meet the nodes."
+      "prompt": "Tap each shape to see its name. Switch on custom visuals and compare where the edges meet the nodes.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with one sample node per built-in shape and authored connections. Custom visuals change presentation of those sample nodes."
+      },
+      "apiLinks": [
+        {
+          "label": "Canvas renderer",
+          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-batch-mutations",
@@ -679,7 +969,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/graph-data.html",
-      "prompt": "Apply the valid batch. Then try the rejected batch and check that the graph keeps its last valid state."
+      "prompt": "Apply the valid batch. Then try the rejected batch and check that the graph keeps its last valid state.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the hardcoded service graph. Valid and rejected batch operations are authored sample edits."
+      },
+      "apiLinks": [
+        {
+          "label": "Engine batch operations",
+          "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
     },
     {
       "id": "react-basic",
@@ -703,7 +1003,17 @@
         "interaction": false
       },
       "guidePath": "/docs/getting-started/react.html",
-      "prompt": "Follow the directed edges from Client through the service network. Read the source to see the graph passed as props."
+      "prompt": "Follow the directed edges from Client through the service network. Read the source to see the graph passed as props.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional Ingest, Model, Render and Interact records passed as React props."
+      },
+      "apiLinks": [
+        {
+          "label": "React Graph",
+          "path": "/docs/api/reference/modules/_graphora_react.html"
+        }
+      ]
     },
     {
       "id": "react-callbacks",
@@ -728,7 +1038,17 @@
         "interaction": false
       },
       "guidePath": "/docs/concepts/react.html",
-      "prompt": "Select a node and watch the selection status update. Use the keyboard or region controls to change the selection."
+      "prompt": "Select a node and watch the selection status update. Use the keyboard or region controls to change the selection.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the fictional Plan, Build, Verify and Ship workflow passed to the React wrapper. Selection callbacks and source subscriptions act on this sample."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphora_react.html"
+        }
+      ]
     },
     {
       "id": "performance-medium-graph",
@@ -752,7 +1072,17 @@
         "interaction": false
       },
       "guidePath": "/docs/guides/layouts.html",
-      "prompt": "Select the benchmark node and look for the highlighted item in the dense graph."
+      "prompt": "Select the benchmark node and look for the highlighted item in the dense graph.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Generates a deterministic synthetic network. Existing URL options configure the fixture and workload; its measurements describe that actual run and environment."
+      },
+      "apiLinks": [
+        {
+          "label": "Force layout",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createForceLayout.html"
+        }
+      ]
     },
     {
       "id": "react-explorer",
@@ -781,7 +1111,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/dependency-explorer.html",
-      "prompt": "Search for API Gateway, select it, then follow one of its neighbors in the details panel."
+      "prompt": "Search for API Gateway, select it, then follow one of its neighbors in the details panel.",
+      "dataContext": {
+        "kind": "sample-or-pinned-source",
+        "description": "The ordinary URL starts with fictional commerce services. The existing ?dataset=workspace link instead loads package manifests pinned at 6ffcd3bc64a404146ceac11e3bd5813ac03b89c6. The guide explains provenance and private source access; this description does not track the selected dataset."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphora_react.html"
+        }
+      ]
     },
     {
       "id": "vanilla-first-graph",
@@ -804,7 +1144,17 @@
         "interaction": false
       },
       "guidePath": "/docs/getting-started/vanilla.html",
-      "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial."
+      "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with fictional Gateway, Orders and Database records. Load records explicitly applies your edited local service/dependency JSON after validation."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ]
     },
     {
       "id": "react-first-graph",
@@ -827,7 +1177,17 @@
         "interaction": true
       },
       "guidePath": "/docs/getting-started/react.html",
-      "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial."
+      "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with fictional Gateway, Orders and Database records. Load records explicitly applies your edited local service/dependency JSON after validation."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ]
     },
     {
       "id": "vanilla-obstacle-routing",
@@ -851,7 +1211,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/layouts.html",
-      "prompt": "Move the blocker onto the route and watch the blue connection bend around it."
+      "prompt": "Move the blocker onto the route and watch the blue connection bend around it.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional API, Database, Worker and Queue nodes plus an authored blocker. Its positions are sample routing constraints."
+      },
+      "apiLinks": [
+        {
+          "label": "Obstacle router",
+          "path": "/docs/api/reference/functions/_graphora_layouts.createObstacleRouter.html"
+        }
+      ]
     },
     {
       "id": "vanilla-bounded-traversal",
@@ -873,7 +1243,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/analytics.html",
-      "prompt": "Increase the maximum hops, choose Explore, and compare the highlighted paths with the reached services."
+      "prompt": "Increase the maximum hops, choose Explore, and compare the highlighted paths with the reached services.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the built-in service dependency graph. Hop limits, path results and analysis describe these fictional records."
+      },
+      "apiLinks": [
+        {
+          "label": "Neighborhood traversal",
+          "path": "/docs/api/reference/functions/_graphora_analytics.traverseNeighborhood.html"
+        }
+      ]
     },
     {
       "id": "vanilla-layers",
@@ -896,7 +1276,17 @@
         "interaction": true
       },
       "prompt": "Toggle zoom and watch the purple band move with the graph while the green marker stays in place.",
-      "guidePath": "/docs/concepts/custom-layers.html"
+      "guidePath": "/docs/concepts/custom-layers.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional API and Worker nodes and their authored connection. Annotations and screen markers are sample presentation layers."
+      },
+      "apiLinks": [
+        {
+          "label": "Canvas renderer layers",
+          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+        }
+      ]
     },
     {
       "id": "vanilla-csv-import",
@@ -913,7 +1303,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/csv-import.html",
-      "prompt": "Import the sample records and compare the mapped IDs and edges with the graph. Export a recipe to reuse the setup."
+      "prompt": "Import the sample records and compare the mapped IDs and edges with the graph. Export a recipe to reuse the setup.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts by importing the built-in SAMPLE service records. Import graph replaces them with your explicitly chosen local JSON, CSV or TSV input; files and text are processed in your browser."
+      },
+      "apiLinks": [
+        {
+          "label": "CSV adapter",
+          "path": "/docs/api/reference/modules/_graphora_adapter-csv.html"
+        }
+      ]
     },
     {
       "id": "vanilla-graphml",
@@ -936,7 +1336,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/graphml-exchange.html",
-      "prompt": "Change a value and validate the import. Try the unsupported fixture to see the last valid graph stay visible."
+      "prompt": "Change a value and validate the import. Try the unsupported fixture to see the last valid graph stay visible.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts by loading the embedded SAMPLE GraphML service document. Import explicitly applies edited local XML; invalid input keeps the last valid graph."
+      },
+      "apiLinks": [
+        {
+          "label": "GraphML parser",
+          "path": "/docs/api/reference/functions/_graphora_adapter-graphml.parseGraphMl.html"
+        }
+      ]
     },
     {
       "id": "vanilla-gexf",
@@ -959,7 +1369,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/gexf-exchange.html",
-      "prompt": "Change a value and validate the import. Try the unsupported fixture to see the last valid graph stay visible."
+      "prompt": "Change a value and validate the import. Try the unsupported fixture to see the last valid graph stay visible.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts by loading the embedded SAMPLE GEXF service document. Import explicitly applies edited local XML; invalid input keeps the last valid graph."
+      },
+      "apiLinks": [
+        {
+          "label": "GEXF parser",
+          "path": "/docs/api/reference/functions/_graphora_adapter-gexf.parseGexf.html"
+        }
+      ]
     },
     {
       "id": "vanilla-saved-queries",
@@ -984,7 +1404,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/saved-graph-queries.html",
-      "prompt": "Run the preset and match the highlighted service IDs to the result list. Export the query for reuse."
+      "prompt": "Run the preset and match the highlighted service IDs to the result list. Export the query for reuse.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional investigation graph. Saved queries serialize bounded query choices, not an external live dataset."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph query execution",
+          "path": "/docs/api/reference/functions/_graphora_analytics.queryGraph.html"
+        }
+      ]
     },
     {
       "id": "react-saved-queries",
@@ -1010,7 +1440,17 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/saved-graph-queries.html",
-      "prompt": "Run the preset and match the highlighted service IDs to the result list. Export the query for reuse."
+      "prompt": "Run the preset and match the highlighted service IDs to the result list. Export the query for reuse.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional investigation graph. Saved queries serialize bounded query choices, not an external live dataset."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph query execution",
+          "path": "/docs/api/reference/functions/_graphora_analytics.queryGraph.html"
+        }
+      ]
     },
     {
       "id": "vanilla-documentation-references",
@@ -1035,7 +1475,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/real-workflows-and-recipes.html",
-      "prompt": "Choose a referenced document, then select an incoming link to inspect its original authored source line."
+      "prompt": "Choose a referenced document, then select an incoming link to inspect its original authored source line.",
+      "dataContext": {
+        "kind": "pinned-source",
+        "description": "Starts with curated authored documentation references pinned at fb0c3ec2a9322359e64ec258e88156275223ff41. Existing provenance and guide explain extraction limits and private source access; these are literal links, not usage or prerequisite measurements."
+      },
+      "apiLinks": [
+        {
+          "label": "Graph exploration",
+          "path": "/docs/api/reference/functions/_graphora_interactions.createGraphExploration.html"
+        }
+      ]
     },
     {
       "id": "vanilla-integration-inspector",
@@ -1057,7 +1507,17 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/integration-inspector.html",
-      "prompt": "Enable recording, apply the filter and competing fills, then read once to inspect their contributions."
+      "prompt": "Enable recording, apply the filter and competing fills, then read once to inspect their contributions.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the known synthetic Inspector fixture. Its competing styles, filters and interrupted jobs are local reproductions, not production telemetry."
+      },
+      "apiLinks": [
+        {
+          "label": "Runtime diagnostics",
+          "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
     }
   ]
 }
