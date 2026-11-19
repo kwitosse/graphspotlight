@@ -29,6 +29,14 @@ import './style.css'
 const element = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T
 const surface = element<HTMLDivElement>('graph')
+const topic = element<HTMLSelectElement>('topic')
+for (const item of dataset.documents) {
+  const option = document.createElement('option')
+  option.value = item.id
+  option.textContent = `${item.title} (${item.category})`
+  topic.append(option)
+}
+topic.value = initialTopic
 const palette = createCategoricalStyleScale({
   categories,
   colors: ['#1d4ed8', '#047857', '#a21caf'],
@@ -45,19 +53,41 @@ const engine = createGraphEngine({
   theme: {
     node: { radius: 17 },
     edge: { curved: true },
-    label: { fontSize: 11 }
+    label: { fontSize: 11, maxWidth: 82, maxLines: 2 }
   }
 })
-engine.setStyleRules({
-  nodes: [
-    {
-      id: 'document-directory',
-      appearance: (node) => ({
-        node: { fill: palette.map(node.data?.category) }
-      })
-    }
-  ]
-})
+function styleTopic() {
+  const target = topic.value
+  engine.setStyleRules({
+    nodes: [
+      {
+        id: 'document-directory',
+        appearance: (node) => ({
+          node: { fill: palette.map(node.data?.category) }
+        })
+      },
+      {
+        id: 'chosen-document',
+        when: (node) => node.id === target,
+        appearance: {
+          node: { stroke: '#0f415c', strokeWidth: 3 },
+          label: { fontWeight: '700' }
+        }
+      }
+    ],
+    edges: [
+      {
+        id: 'incoming-references',
+        when: (edge) => edge.target === target,
+        appearance: {
+          edge: { stroke: '#0f415c', strokeWidth: 3 },
+          label: { fill: '#0f415c', fontWeight: '700' }
+        }
+      }
+    ]
+  })
+}
+styleTopic()
 engine.mount(surface)
 let table = attachInvestigationTable(element('graph-table'), engine)
 const exploration = createGraphExploration(engine, {
@@ -107,14 +137,6 @@ function sourceLink(parent: HTMLElement, path: string, line?: number) {
   link.textContent = `Immutable source: ${path}${line === undefined ? '' : `:${line}`}`
   parent.append(link)
 }
-const topic = element<HTMLSelectElement>('topic')
-for (const item of dataset.documents) {
-  const option = document.createElement('option')
-  option.value = item.id
-  option.textContent = `${item.title} (${item.category})`
-  topic.append(option)
-}
-topic.value = initialTopic
 for (const item of palette.legend) {
   if (item.kind === 'missing') continue // All admitted documents have a real directory category.
   const row = document.createElement('li')
@@ -299,7 +321,14 @@ element<HTMLInputElement>('query').addEventListener(
   },
   { signal: events.signal }
 )
-topic.addEventListener('change', refresh, { signal: events.signal })
+topic.addEventListener(
+  'change',
+  () => {
+    styleTopic()
+    refresh()
+  },
+  { signal: events.signal }
+)
 element('fit').addEventListener('click', fit, { signal: events.signal })
 element('reset').addEventListener(
   'click',
@@ -310,6 +339,7 @@ element('reset').addEventListener(
     element<HTMLInputElement>('query').value = ''
     exploration.setQuery('')
     topic.value = initialTopic
+    styleTopic()
     engine.setInteractionState({})
     engine.applyLayoutResult({
       positions: engine.snapshot().nodes.map((node) => ({

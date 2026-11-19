@@ -90,35 +90,27 @@ const docsEntries: DocsEntry[] = [
 const featuredExamples = [
   {
     id: 'react-explorer',
-    task: 'Investigate a service dependency',
-    reason:
-      'Start here to trace impact across services with a ready-made dataset.'
+    task: 'Investigate a service dependency'
   },
   {
     id: 'vanilla-interaction',
-    task: 'Add direct graph interaction',
-    reason: 'Try selection and dragging together before wiring your own input.'
+    task: 'Add direct graph interaction'
   },
   {
     id: 'vanilla-custom-styles',
-    task: 'Encode meaning with styles',
-    reason: 'Compare data-driven rules and theme settings in the same graph.'
+    task: 'Encode meaning with styles'
   },
   {
     id: 'vanilla-csv-import',
-    task: 'Bring tabular data into a graph',
-    reason: 'See how CSV fields map to nodes and relationship endpoints.'
+    task: 'Bring tabular data into a graph'
   },
   {
     id: 'vanilla-structural-layouts',
-    task: 'Choose a layout for connected data',
-    reason: 'Compare tree, radial, and layered views on the same dataset.'
+    task: 'Choose a layout for connected data'
   },
   {
     id: 'vanilla-image-export',
-    task: 'Share an image of a graph',
-    reason:
-      'Try exporting the current view or fitting the full graph before export.'
+    task: 'Share an image of a graph'
   }
 ]
 
@@ -128,6 +120,8 @@ const exampleCount = document.querySelector('#example-count')
 const examplesList = document.querySelector('#examples-list')
 const docsList = document.querySelector('#docs-list')
 const featuredList = document.querySelector('#featured-list')
+const featuredSection =
+  document.querySelector<HTMLElement>('#featured-examples')
 const exampleSearch =
   document.querySelector<HTMLInputElement>('#example-search')
 const exampleFilters = document.querySelector('#example-filters')
@@ -143,6 +137,7 @@ if (
   examplesList === null ||
   docsList === null ||
   featuredList === null ||
+  featuredSection === null ||
   exampleSearch === null ||
   exampleFilters === null ||
   exampleFeature === null ||
@@ -162,7 +157,8 @@ setupExampleCatalog(
   exampleFilters,
   exampleFeature,
   exampleReset,
-  examplesResultCount
+  examplesResultCount,
+  featuredSection
 )
 void mountHeroGraph(heroGraph, runtimeStatus)
 
@@ -375,8 +371,9 @@ function renderFeaturedExamples(container: Element): void {
       continue
     }
 
-    const article = document.createElement('article')
-    article.className = 'featured-card'
+    const link = document.createElement('a')
+    link.className = 'featured-card'
+    link.href = example.previewPath
 
     const task = document.createElement('p')
     task.className = 'doc-label'
@@ -385,16 +382,8 @@ function renderFeaturedExamples(container: Element): void {
     const title = document.createElement('h4')
     title.textContent = example.title
 
-    const description = document.createElement('p')
-    description.textContent = featured.reason
-
-    const link = document.createElement('a')
-    link.href = example.previewPath
-    link.textContent = 'Open example'
-    link.setAttribute('aria-label', `Open example: ${example.title}`)
-
-    article.append(task, title, description, link)
-    container.append(article)
+    link.append(title, task)
+    container.append(link)
   }
 }
 
@@ -404,7 +393,8 @@ function setupExampleCatalog(
   filters: Element,
   featureSelect: HTMLSelectElement,
   reset: HTMLButtonElement,
-  resultCount: Element
+  resultCount: Element,
+  recommendations: HTMLElement
 ): void {
   const sections = [...new Set(examples.map(({ section }) => section))].sort(
     compareSections
@@ -531,6 +521,7 @@ function setupExampleCatalog(
 
     const query = search.value.trim().toLowerCase()
     const feature = featureSelect.value
+    recommendations.hidden = Boolean(query || activeSection || feature)
     let count = 0
     for (const { section, element, list, cards } of groups) {
       const visibleCards = cards.filter((card) => {
@@ -599,6 +590,12 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
   const description = document.createElement('p')
   description.textContent = example.description
 
+  const open = createAction('Open example', example.previewPath, 'primary')
+  open.setAttribute('aria-label', `Open example: ${example.title}`)
+  content.append(title, description, open)
+
+  const metadata = document.createElement('div')
+  metadata.className = 'example-metadata'
   const features = document.createElement('ul')
   features.className = 'feature-list'
   features.setAttribute('aria-label', `${example.title} feature tags`)
@@ -609,12 +606,9 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     features.append(featureItem)
   }
 
-  content.append(title, description, features)
-
   const links = document.createElement('div')
   links.className = 'example-actions'
   links.append(
-    createAction('Open example', example.previewPath, 'primary'),
     createAction('View source', `../source/${example.sourcePath}`),
     createAction('Read guide', guidePathFor(example))
   )
@@ -623,8 +617,8 @@ function createExampleRow(example: ExampleMetadata): HTMLElement {
     link.setAttribute('aria-label', `${link.textContent}: ${example.title}`)
   }
 
-  content.append(links)
-  row.append(content, createPreview(example))
+  metadata.append(links, features)
+  row.append(content, createPreview(example), metadata)
   return row
 }
 

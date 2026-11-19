@@ -251,21 +251,8 @@
         class="examples-section"
         aria-labelledby="examples-title"
       >
-        <div class="section-heading examples-heading">
-          <div>
-            <p class="eyebrow">Examples</p>
-            <h2 id="examples-title">Start with the task in front of you.</h2>
-          </div>
-          <p>
-            <a href="#example-search">Search examples</a> by what you want to
-            build, or filter by framework and feature. Each live example gives
-            you a first task and links to its guide and source.
-          </p>
-        </div>
-
-        <div class="featured-examples" aria-labelledby="featured-title">
-          <h3 id="featured-title">Recommended starting points</h3>
-          <div id="featured-list" class="featured-grid"></div>
+        <div class="section-heading">
+          <h2 id="examples-title">Graph examples</h2>
         </div>
 
         <div class="catalog-tools" role="search" aria-label="Filter examples">
@@ -273,7 +260,7 @@
           <input
             id="example-search"
             type="search"
-            placeholder="Try “layout”, “selection”, or “React”"
+            placeholder="Try “layout” or “React”"
             autocomplete="off"
           />
           <div
@@ -294,9 +281,18 @@
           <p id="examples-result-count" class="result-count" role="status"></p>
         </div>
         <p class="catalog-note">
-          Source links open the exact files included with this hosted preview.
-          Cloning the full repository still requires private access.
+          Source links open the published files. The full repository requires
+          access.
         </p>
+
+        <div
+          id="featured-examples"
+          class="featured-examples"
+          aria-labelledby="featured-title"
+        >
+          <h3 id="featured-title">Recommended starting points</h3>
+          <div id="featured-list" class="featured-grid"></div>
+        </div>
 
         <div
           id="examples-list"
