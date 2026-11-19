@@ -661,7 +661,7 @@ export class GraphEngine<
   private viewportConstraints: Readonly<ViewportConstraints> | undefined
   private viewportGeneration = 0
   private interaction: InteractionRenderState
-  private readonly cleanups = new Map<Unsubscribe, Unsubscribe>()
+  private readonly cleanups = new Set<Unsubscribe>()
   private readonly lifecycleListenersByType = new Map<
     GraphEngineLifecycleEventType,
     Map<GraphEngineLifecycleListener, Unsubscribe>
@@ -917,7 +917,7 @@ export class GraphEngine<
     this.layoutGeometry = null
     this.layoutGeometryGeneration += 1
 
-    for (const cleanup of [...this.cleanups.values()]) {
+    for (const cleanup of [...this.cleanups]) {
       try {
         cleanup()
       } catch (error) {
@@ -3152,13 +3152,11 @@ export class GraphEngine<
   }
 
   private trackCleanup(cleanup: Unsubscribe): Unsubscribe {
-    const existing = this.cleanups.get(cleanup)
-    if (existing !== undefined) return existing
     const unsubscribe = unsubscribeOnce(() => {
-      this.cleanups.delete(cleanup)
+      this.cleanups.delete(unsubscribe)
       cleanup()
     })
-    this.cleanups.set(cleanup, unsubscribe)
+    this.cleanups.add(unsubscribe)
     return unsubscribe
   }
 
