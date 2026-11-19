@@ -83,24 +83,74 @@ describe('incremental layout', () => {
     expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
     expect(engine.store.getNode('c')?.position).toEqual({ x: 1000, y: 0 })
   })
-  it('keeps complete bounds for a fully fixed graph', async () => {
-    const layout = createIncrementalLayout({ iterations: 80 })
-    const source = createGraphStore({
-      nodes: graph.nodes.slice(0, 2),
-      edges: [{ source: 'a', target: 'b' }]
-    }).snapshot()
-    await expect(layout.run(source)).resolves.toEqual({
-      positions: [],
-      bounds: {
-        minX: -14,
-        minY: -14,
-        maxX: 134,
-        maxY: 14,
-        width: 148,
-        height: 28
+  it.each(['complete', 'abort'] as const)(
+    'retains one cancellable yield for a fully fixed graph on %s',
+    async (outcome) => {
+      const originalSchedule = globalThis.setTimeout
+      const originalClear = globalThis.clearTimeout
+      const chunks: Array<ReturnType<typeof setTimeout>> = []
+      const pending = new Map<ReturnType<typeof setTimeout>, () => void>()
+      vi.stubGlobal('setTimeout', (callback: () => void, delay?: number) => {
+        if (delay !== 0) return originalSchedule(callback, delay)
+        const handle = {} as ReturnType<typeof setTimeout>
+        chunks.push(handle)
+        pending.set(handle, callback)
+        return handle
+      })
+      vi.stubGlobal('clearTimeout', (handle: ReturnType<typeof setTimeout>) => {
+        if (!pending.delete(handle)) originalClear(handle)
+      })
+      const layout = createIncrementalLayout({ iterations: 80 })
+      try {
+        const source = createGraphStore({
+          nodes: graph.nodes.slice(0, 2),
+          edges: [{ source: 'a', target: 'b' }]
+        }).snapshot()
+        const controller = new AbortController()
+        const work = layout.run(source, { signal: controller.signal })
+        let settled = false
+        void work.then(
+          () => {
+            settled = true
+          },
+          () => {
+            settled = true
+          }
+        )
+        await Promise.resolve()
+        expect(settled).toBe(false)
+        expect(chunks).toHaveLength(1)
+        const pendingChunk = chunks[0]
+        expect(pending.has(pendingChunk)).toBe(true)
+
+        if (outcome === 'abort') {
+          const failedWork = expect(work).rejects.toThrow(
+            /cancelled or superseded/
+          )
+          controller.abort()
+          await failedWork
+        } else {
+          pending.get(pendingChunk)!()
+          await expect(work).resolves.toEqual({
+            positions: [],
+            bounds: {
+              minX: -14,
+              minY: -14,
+              maxX: 134,
+              maxY: 14,
+              width: 148,
+              height: 28
+            }
+          })
+        }
+        expect(pending.has(pendingChunk)).toBe(false)
+        expect(chunks).toHaveLength(1)
+      } finally {
+        layout.dispose()
+        vi.unstubAllGlobals()
       }
-    })
-  })
+    }
+  )
   it('uses deterministic seeds for disconnected/coincident nodes and neighbor chains', async () => {
     const source = createGraphStore({
       nodes: [
