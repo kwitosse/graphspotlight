@@ -153,6 +153,7 @@ if (
 }
 
 exampleCount.textContent = String(examples.length)
+exampleCount.removeAttribute('aria-label')
 
 renderDocs(docsList)
 renderFeaturedExamples(featuredList)

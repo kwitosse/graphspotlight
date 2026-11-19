@@ -6,6 +6,15 @@ const firstGraphSource = readFileSync(
   'utf8'
 )
 
+const catalogCount = (
+  JSON.parse(
+    readFileSync(
+      new URL('../../examples/manifest.json', import.meta.url),
+      'utf8'
+    )
+  ) as { examples: unknown[] }
+).examples.length
+
 for (const width of [320, 390, 1280, 1440]) {
   test(`delayed module keeps usable navigation and recipe at ${width}px`, async ({
     page
@@ -25,6 +34,11 @@ for (const width of [320, 390, 1280, 1440]) {
       await page.goto('/gallery/', { waitUntil: 'commit' })
       const fallback = page.locator('#hero-fallback')
       await expect(fallback).toBeVisible()
+      await expect(page.locator('#example-count')).toHaveText('…')
+      await expect(page.locator('#example-count')).toHaveAttribute(
+        'aria-label',
+        'Example count loading'
+      )
       await expect(fallback).toContainText('takes a while')
       await expect(page.locator('#hero-title')).toBeVisible()
       const action = page.getByRole('link', {
@@ -78,6 +92,11 @@ test('an unavailable module leaves the static sample explanation and guide usabl
   await page.route('**/gallery/assets/*.js', (route) => route.abort('failed'))
   await page.goto('/gallery/')
   await expect(page.locator('#hero-fallback')).toBeVisible()
+  await expect(page.locator('#example-count')).toHaveText('…')
+  await expect(page.locator('#example-count')).toHaveAttribute(
+    'aria-label',
+    'Example count loading'
+  )
   await page
     .locator('#hero-fallback')
     .getByRole('link', { name: 'Read the getting started guide' })
@@ -149,6 +168,8 @@ test('the exact recipe opens its real editable three-service example', async ({
     'true'
   )
   await expect(page.locator('#hero-fallback')).toBeHidden()
+  await expect(page.locator('#example-count')).toHaveText(String(catalogCount))
+  await expect(page.locator('#example-count')).not.toHaveAttribute('aria-label')
   await expect(
     page.getByRole('link', { name: 'Read the full recipe source' })
   ).toHaveAttribute(
