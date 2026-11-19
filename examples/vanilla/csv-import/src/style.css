@@ -210,3 +210,8 @@ html[data-appearance] .example-introduction {
 html[data-appearance] .example-introduction a {
   color: var(--shell-link);
 }
+
+.availability-help p {
+  margin: 4px 0;
+  font-size: 13px;
+}
