@@ -186,10 +186,18 @@
           <button type="button" id="download-config">
             Download configuration
           </button>
-          <button type="button" id="download-graph" disabled>
+          <button
+            type="button"
+            id="download-graph"
+            disabled
+            aria-describedby="download-help"
+          >
             Download graph
           </button>
         </div>
+        <p id="download-help">
+          Download graph is unavailable until an import succeeds.
+        </p>
         <output id="export-status" role="status"></output>
       </section>
     </main>

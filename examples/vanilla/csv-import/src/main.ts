@@ -304,6 +304,8 @@ function complete(job: Job, outcome: Outcome): void {
       ? `Imported ${engine.store.getNodes().length} nodes and ${count} ${count === 1 ? 'edge' : 'edges'}.`
       : 'Presentation applied.'
   exportButton.disabled = false
+  required('#download-help').textContent =
+    'Download graph saves the last successfully imported graph, even if a later import fails.'
   updateRecipe()
 }
 
