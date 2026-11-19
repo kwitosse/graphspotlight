@@ -21,6 +21,10 @@ runs in your browser without installation or repository access.
 
 ## Before you start
 
+**Already have matching preview tarballs?** Use the
+[standalone installation path](./isolated-consumers.md#install-a-supplied-preview-in-your-app)
+for a new project or an existing app.
+
 The `@graphora/*` packages are not published to npm. The source repository is
 private, so local setup currently requires repository access. Package versions
 remain `0.0.0`. The library workspace uses the MIT license; registry publication
