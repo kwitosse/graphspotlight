@@ -42,6 +42,7 @@ Use the repository's Node 22/pnpm toolchain in an authorized checkout:
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm release:check
 ```
 
