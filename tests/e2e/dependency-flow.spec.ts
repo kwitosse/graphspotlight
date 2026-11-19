@@ -85,15 +85,28 @@ for (const adapter of ['vanilla', 'react'] as const)
       )
       const guide = page.locator('details.dependency-guide')
       const summary = guide.locator('summary')
-      const nextAction = guide.locator('.dependency-next-action')
+      const nextAction = page.locator('#journey-guide .dependency-next-action')
       await expect(nextAction).toContainText('Search API gateway')
+      await expect(guide).not.toHaveAttribute('open', '')
+      await expect(page.locator('#cancel-loading')).toHaveAccessibleDescription(
+        'Cancel: no neighbor request is running.'
+      )
+      await expect(page.locator('#retry-loading')).toHaveAccessibleDescription(
+        'Retry: first a neighbor request must fail or be cancelled before committing source data.'
+      )
+      await expect(page.locator('#restore-view')).toHaveAccessibleDescription(
+        'Restore: use Save investigation view first.'
+      )
+      await expect(page.locator('#history-back')).toHaveAccessibleDescription(
+        'Back: no earlier view checkpoint is available.'
+      )
       const beforeHelp = await state(page)
       await summary.focus()
       await page.keyboard.press('Enter')
-      await expect(guide).not.toHaveAttribute('open', '')
+      await expect(guide).toHaveAttribute('open', '')
       expect(await state(page)).toEqual(beforeHelp)
       await page.keyboard.press('Enter')
-      await expect(guide).toHaveAttribute('open', '')
+      await expect(guide).not.toHaveAttribute('open', '')
       expect(await state(page)).toEqual(beforeHelp)
       if (width < 400)
         await testInfo.attach('native-journey-guide', {
@@ -131,6 +144,11 @@ for (const adapter of ['vanilla', 'react'] as const)
         )
         await expect(page.locator('#journey-status')).toContainText('HTTP 503')
         await expect(nextAction).toContainText('Retry uncommitted request')
+        await expect(page.locator('#retry-loading')).toBeEnabled()
+        await expect(page.locator('#retry-loading-reason')).toBeHidden()
+        await expect(
+          page.locator('#cancel-loading')
+        ).toHaveAccessibleDescription('Cancel: no neighbor request is running.')
         const failed = await state(page)
         expect(failed.lastLoad).toMatchObject({
           phase: 'transport',
@@ -194,8 +212,6 @@ for (const adapter of ['vanilla', 'react'] as const)
           )?.position
         ).toEqual(position.position)
       await load(page, 'ledger')
-      await summary.focus()
-      await page.keyboard.press('Enter')
       await expect(guide).not.toHaveAttribute('open', '')
       await page
         .getByRole('button', {
@@ -254,6 +270,10 @@ for (const adapter of ['vanilla', 'react'] as const)
         .poll(async () => (await state(page)).bookmark !== null)
         .toBe(true)
       const saved = (await state(page)).bookmark!
+      await expect(page.locator('#restore-view')).toBeEnabled()
+      await expect(page.locator('#restore-view-reason')).toBeHidden()
+      await expect(page.locator('#history-back')).toBeEnabled()
+      await expect(page.locator('#history-back-reason')).toBeHidden()
       await page
         .getByRole('button', { name: 'Semantic detail', exact: true })
         .click()
@@ -365,6 +385,14 @@ for (const mode of ['cancel', 'stale', 'dispose'] as const)
       .getByRole('button', { name: 'Load next neighbor page', exact: true })
       .click()
     await expect.poll(() => requests).toBe(1)
+    await expect(page.locator('#load-neighbors')).toHaveAccessibleDescription(
+      'Load: wait for the current neighbor request to finish or cancel it.'
+    )
+    await expect(page.locator('#retry-loading')).toHaveAccessibleDescription(
+      'Retry: wait for the current neighbor request to finish or cancel it.'
+    )
+    await expect(page.locator('#cancel-loading')).toBeEnabled()
+    await expect(page.locator('#cancel-loading-reason')).toBeHidden()
     if (mode === 'cancel')
       await page
         .getByRole('button', { name: 'Cancel current loading', exact: true })
@@ -451,6 +479,11 @@ test('cancelling committed local animation retains data/cursor and prevents a la
     dataCommitted: true
   })
   expect(cancelled.sourceNodeIds).toContain('orders')
+  await expect(page.locator('#retry-loading')).toHaveAccessibleDescription(
+    'Retry: this result already committed source data; use Load next neighbor page to continue.'
+  )
+  await expect(page.locator('#retry-loading-reason')).toBeVisible()
+  await expect(page.locator('#load-neighbors')).toBeEnabled()
   await page.waitForTimeout(380)
   expect((await state(page)).sourcePositions).toEqual(cancelled.sourcePositions)
   expect((await state(page)).sourceVersion).toBe(cancelled.sourceVersion)

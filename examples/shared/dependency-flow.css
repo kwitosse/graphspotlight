@@ -204,3 +204,11 @@ select:focus-visible,
 .dependency-next-action {
   margin-bottom: 8px;
 }
+
+.dependency-availability {
+  font-size: 13px;
+  color: #394f5d;
+}
+.dependency-availability span:not([hidden]) {
+  display: block;
+}

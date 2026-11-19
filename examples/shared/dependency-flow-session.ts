@@ -82,7 +82,6 @@ export function createDependencyFlowSession(
   const cleanups: Array<() => void> = []
   const guide = slots.guidance.ownerDocument.createElement('details')
   guide.className = 'dependency-guide'
-  guide.open = true
   const summary = slots.guidance.ownerDocument.createElement('summary')
   summary.textContent = 'Journey guide'
   const nextAction = slots.guidance.ownerDocument.createElement('p')
@@ -98,10 +97,13 @@ export function createDependencyFlowSession(
     item.textContent = text
     steps.append(item)
   }
-  guide.append(summary, nextAction, steps)
-  slots.guidance.append(guide)
+  guide.append(summary, steps)
+  slots.guidance.append(nextAction, guide)
   // The native disclosure owns its open state; graph refresh never resets it.
-  cleanups.push(() => guide.remove())
+  cleanups.push(() => {
+    guide.remove()
+    nextAction.remove()
+  })
   const measurementOwner = {}
   const notes = new Map<string, string>()
   const cursors = new Map<string, number | null>()
@@ -279,6 +281,31 @@ export function createDependencyFlowSession(
   status.setAttribute('aria-live', 'polite')
   slots.controls.append(status)
   cleanups.push(() => status.remove())
+  const availability = slots.controls.ownerDocument.createElement('p')
+  availability.className = 'dependency-availability'
+  slots.controls.append(availability)
+  cleanups.push(() => availability.remove())
+  const disabledHints = new Map<string, HTMLElement>()
+  for (const id of [
+    'load-neighbors',
+    'cancel-loading',
+    'retry-loading',
+    'restore-view',
+    'history-back'
+  ]) {
+    const hint = slots.controls.ownerDocument.createElement('span')
+    hint.id = `${id}-reason`
+    availability.append(hint)
+    disabledHints.set(id, hint)
+  }
+  const explainDisabled = (id: string, reason: string) => {
+    const button = buttons.get(id)!
+    const hint = disabledHints.get(id)!
+    hint.hidden = !button.disabled
+    hint.textContent = reason
+    if (button.disabled) button.setAttribute('aria-describedby', hint.id)
+    else button.removeAttribute('aria-describedby')
+  }
   const report = (error: unknown) => {
     if (!disposed) {
       phase = 'error'
@@ -595,6 +622,27 @@ export function createDependencyFlowSession(
       (lastLoad?.status !== 'error' && lastLoad?.status !== 'cancelled')
     buttons.get('restore-view')!.disabled = bookmark === null
     buttons.get('history-back')!.disabled = !history.getState().canBack
+    explainDisabled(
+      'load-neighbors',
+      'Load: wait for the current neighbor request to finish or cancel it.'
+    )
+    explainDisabled('cancel-loading', 'Cancel: no neighbor request is running.')
+    explainDisabled(
+      'retry-loading',
+      pendingLoad !== null
+        ? 'Retry: wait for the current neighbor request to finish or cancel it.'
+        : lastLoad?.dataCommitted === true
+          ? 'Retry: this result already committed source data; use Load next neighbor page to continue.'
+          : 'Retry: first a neighbor request must fail or be cancelled before committing source data.'
+    )
+    explainDisabled(
+      'restore-view',
+      'Restore: use Save investigation view first.'
+    )
+    explainDisabled(
+      'history-back',
+      'Back: no earlier view checkpoint is available.'
+    )
     const suggestion = pendingLoad
       ? 'Wait for the neighbor page and local placement, or Cancel current loading.'
       : lastLoad?.status === 'error' && !lastLoad.dataCommitted
