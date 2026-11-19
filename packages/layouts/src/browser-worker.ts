@@ -19,6 +19,7 @@ import {
 } from './force-accessors.js'
 import {
   createForceLayout,
+  type ForceKernelInput,
   type ForceLayoutOptions,
   type ResolvedForceLayoutOptions
 } from './force.js'
@@ -77,13 +78,20 @@ interface ActiveWorkerRun {
   readonly reject: (error: Error) => void
   cancel(): void
 }
-/** Internal protocol extension; not a public profile application API. */
-export interface BrowserForceLayoutWireRequest<
-  N = unknown,
-  E = unknown
-> extends BrowserForceLayoutRequest<N, E> {
-  readonly forceProfile?: CompiledForceProfile
+/** Private protocol for the package-owned default worker. */
+interface BuiltinForceLayoutRequest {
+  readonly runId: number
+  readonly options: ResolvedForceLayoutOptions
+  readonly snapshot: ForceKernelInput
+  readonly forceProfile?: undefined
 }
+
+/** Explicit worker factories keep the existing request, minus any abort signal. */
+export type BrowserForceLayoutWireRequest =
+  | BuiltinForceLayoutRequest
+  | (BrowserForceLayoutRequest & {
+      readonly forceProfile?: CompiledForceProfile
+    })
 
 export class BrowserWorkerForceLayoutTransport<
   NodeData = unknown,
@@ -96,7 +104,9 @@ export class BrowserWorkerForceLayoutTransport<
   private readonly compiling = new Map<number, { cancelled: boolean }>()
   private readonly activeRuns = new Map<number, ActiveWorkerRun>()
   private disposed = false
-  readonly capabilities?: LayoutCapabilities
+  readonly capabilities?: LayoutCapabilities = Object.freeze({
+    abortSignal: true
+  })
 
   constructor(
     options: BrowserWorkerForceLayoutOptions<NodeData, EdgeData> = {}
@@ -108,13 +118,15 @@ export class BrowserWorkerForceLayoutTransport<
       accessors: this.accessors
     }).options
     this.workerFactory = workerFactory
-    if (this.accessors !== undefined)
-      this.capabilities = Object.freeze({ abortSignal: true })
   }
 
   run(request: WorkerLayoutRequest<NodeData, EdgeData>): Promise<LayoutResult> {
     if (this.disposed)
       return Promise.reject(new Error('Browser Worker layout is disposed.'))
+    if (request.context?.signal?.aborted)
+      return Promise.reject(
+        new Error('Browser Worker layout request was aborted.')
+      )
     const generation = ++this.requestGeneration
     const token = { cancelled: false }
     const current = (): boolean =>
@@ -273,6 +285,25 @@ export class BrowserWorkerForceLayoutTransport<
         if (closed) return
         worker.addEventListener('messageerror', onMessageError)
         if (closed) return
+        if (profile === undefined && this.workerFactory === undefined) {
+          const message: BuiltinForceLayoutRequest = {
+            runId: request.runId,
+            options: this.forceOptions,
+            snapshot: {
+              nodes: request.snapshot.nodes.map(({ id, key, position }) => ({
+                id,
+                key,
+                position: position && { x: position.x, y: position.y }
+              })),
+              edges: request.snapshot.edges.map(({ sourceKey, targetKey }) => ({
+                sourceKey,
+                targetKey
+              }))
+            }
+          }
+          if (!closed) worker.postMessage(message)
+          return
+        }
         let context = request.context
         if (context && 'signal' in context) {
           const wireContext = { ...context }
@@ -348,9 +379,7 @@ export function createBrowserWorkerForceLayout<
   return createWorkerLayout({
     name: options.name ?? 'force-worker',
     timeoutMs: options.timeoutMs,
-    ...(transport.capabilities === undefined
-      ? {}
-      : { capabilities: transport.capabilities }),
+    capabilities: transport.capabilities,
     transport
   })
 }
