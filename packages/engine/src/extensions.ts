@@ -61,26 +61,52 @@ export function installGraphExtension<NodeData, EdgeData>(
   ids.set(id, null)
   engines.set(engine, ids)
   installed.add(extension)
+  const owner = { engine, extension, ids, unsubscribe: () => {} }
+  const handle = createExtensionHandle(id, owner)
+  ids.set(id, handle)
+  try {
+    owner.unsubscribe = engine.onLifecycle('engine:destroyed', () =>
+      handle.dispose()
+    )
+    if (options.enabled !== false) handle.enable()
+    return handle
+  } catch (error) {
+    const errors: unknown[] = [error]
+    attempt(() => handle.dispose(), errors)
+    throwErrors(errors)
+    throw error
+  }
+}
+
+function createExtensionHandle<NodeData, EdgeData>(
+  id: string,
+  owner: {
+    engine: GraphEngine<NodeData, EdgeData>
+    extension: GraphExtension<NodeData, EdgeData>
+    ids: Map<string, GraphExtensionHandle | null>
+    unsubscribe: () => void
+  } | null
+): GraphExtensionHandle {
   let scope: ResourceScope | null = null
-  let disposed = false
-  let unsubscribe = () => {}
   const handle: GraphExtensionHandle = Object.freeze({
     id,
     get enabled() {
       return scope !== null
     },
     get disposed() {
-      return disposed
+      return owner === null
     },
     enable() {
-      if (disposed) throw new Error(`Extension ${id} is disposed.`)
+      const currentOwner = owner
+      if (currentOwner === null) throw new Error(`Extension ${id} is disposed.`)
       if (scope !== null) return
+      currentOwner.engine.getViewport()
       const current = new ResourceScope()
       scope = current
       try {
-        const cleanup = extension.activate(
+        const cleanup = currentOwner.extension.activate(
           Object.freeze({
-            engine,
+            engine: currentOwner.engine,
             signal: current.signal,
             onCleanup: (callback: () => void) => current.add(callback)
           })
@@ -99,28 +125,19 @@ export function installGraphExtension<NodeData, EdgeData>(
       previous?.close()
     },
     dispose() {
-      if (disposed) return
-      disposed = true
+      const current = owner
+      if (current === null) return
+      owner = null
       const errors: unknown[] = []
-      attempt(unsubscribe, errors)
+      attempt(current.unsubscribe, errors)
       attempt(() => handle.disable(), errors)
-      attempt(() => extension.dispose?.(), errors)
-      ids.delete(id)
-      installed.delete(extension)
+      attempt(() => current.extension.dispose?.(), errors)
+      current.ids.delete(id)
+      installed.delete(current.extension)
       throwErrors(errors)
     }
   })
-  ids.set(id, handle)
-  try {
-    unsubscribe = engine.onLifecycle('engine:destroyed', () => handle.dispose())
-    if (options.enabled !== false) handle.enable()
-    return handle
-  } catch (error) {
-    const errors: unknown[] = [error]
-    attempt(() => handle.dispose(), errors)
-    throwErrors(errors)
-    throw error
-  }
+  return handle
 }
 
 class ResourceScope {

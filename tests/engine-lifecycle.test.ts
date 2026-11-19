@@ -681,3 +681,17 @@ it('reuses frozen world items for camera changes and refreshes changed graph/sty
   ).toEqual(['b'])
   engine.destroy()
 })
+
+it('retires duplicate subscriptions together without affecting a later subscription', () => {
+  const engine = createGraphEngine()
+  const listener = vi.fn()
+  const first = engine.onLifecycle('engine:destroyed', listener)
+  const duplicate = engine.onLifecycle('engine:destroyed', listener)
+  first()
+  engine.onLifecycle('engine:destroyed', listener)
+  duplicate()
+
+  engine.destroy()
+
+  expect(listener).toHaveBeenCalledOnce()
+})
