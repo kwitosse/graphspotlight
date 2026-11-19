@@ -157,6 +157,26 @@ function validateAttributeUpdateMode(
   }
 }
 
+function subscribe<Listener>(
+  listeners: Map<Listener, Unsubscribe>,
+  listener: Listener,
+  prune?: () => void
+): Unsubscribe {
+  const existing = listeners.get(listener)
+  if (existing !== undefined) return existing
+  let cleanup: Unsubscribe | undefined = () => {
+    listeners.delete(listener)
+    prune?.()
+  }
+  const unsubscribe = () => {
+    const pending = cleanup
+    cleanup = undefined
+    pending?.()
+  }
+  listeners.set(listener, unsubscribe)
+  return unsubscribe
+}
+
 export class GraphStore<NodeData = unknown, EdgeData = unknown>
   implements
     GraphSelectors<NodeData, EdgeData>,
@@ -167,10 +187,11 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   private nextGeneratedEdgeSequence = 0
   private readonly listenersByType = new Map<
     GraphEventType,
-    Set<GraphEventListener<NodeData, EdgeData>>
+    Map<GraphEventListener<NodeData, EdgeData>, Unsubscribe>
   >()
-  private readonly anyListeners = new Set<
-    GraphEventListener<NodeData, EdgeData>
+  private readonly anyListeners = new Map<
+    GraphEventListener<NodeData, EdgeData>,
+    Unsubscribe
   >()
 
   constructor(graph?: RawGraph<NodeData, EdgeData>) {
@@ -1132,26 +1153,16 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       event: Extract<GraphEvent<NodeData, EdgeData>, { type: TType }>
     ) => void
   ): Unsubscribe {
-    const listeners = this.listenersByType.get(type) ?? new Set()
+    const listeners = this.listenersByType.get(type) ?? new Map()
     const listener = handler as GraphEventListener<NodeData, EdgeData>
-
-    listeners.add(listener)
     this.listenersByType.set(type, listeners)
-
-    return () => {
-      listeners.delete(listener)
-      if (listeners.size === 0) {
-        this.listenersByType.delete(type)
-      }
-    }
+    return subscribe(listeners, listener, () => {
+      if (listeners.size === 0) this.listenersByType.delete(type)
+    })
   }
 
   onAny(handler: (event: GraphEvent<NodeData, EdgeData>) => void): Unsubscribe {
-    this.anyListeners.add(handler)
-
-    return () => {
-      this.anyListeners.delete(handler)
-    }
+    return subscribe(this.anyListeners, handler)
   }
 
   getNode(id: GraphId): GraphNode<NodeData> | undefined {
@@ -1463,11 +1474,11 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   private emit(event: GraphEvent<NodeData, EdgeData>): void {
     const typeListeners = this.listenersByType.get(event.type)
 
-    for (const listener of [...(typeListeners ?? [])]) {
+    for (const listener of [...(typeListeners?.keys() ?? [])]) {
       listener(event)
     }
 
-    for (const listener of [...this.anyListeners]) {
+    for (const listener of [...this.anyListeners.keys()]) {
       listener(event)
     }
   }
