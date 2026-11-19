@@ -54,10 +54,10 @@ async function load(page: Page, node: string) {
 test.use({ reducedMotion: 'no-preference' })
 
 for (const adapter of ['vanilla', 'react'] as const)
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 390, 320]) {
     test(`${adapter} complete dependency journey at ${width}px preserves local pins and restores the canonical view`, async ({
       page
-    }) => {
+    }, testInfo) => {
       await page.setViewportSize({ width, height: 900 })
       const errors: string[] = [],
         requests: string[] = []
@@ -65,11 +65,41 @@ for (const adapter of ['vanilla', 'react'] as const)
       page.on('request', (request) => {
         if (apiPattern.test(request.url())) requests.push(request.url())
       })
+      if (width < 400) {
+        let first = true
+        await page.route(apiPattern, (route) => {
+          if (first) {
+            first = false
+            return route.fulfill({
+              status: 503,
+              body: 'temporarily unavailable'
+            })
+          }
+          return route.continue()
+        })
+      }
       await page.goto(`/${adapter}/dependency-flow/`)
       await expect(page.locator('#evidence')).toHaveAttribute(
         'data-state',
         /sourceNodeIds/
       )
+      const guide = page.locator('details.dependency-guide')
+      const summary = guide.locator('summary')
+      const nextAction = guide.locator('.dependency-next-action')
+      await expect(nextAction).toContainText('Search API gateway')
+      const beforeHelp = await state(page)
+      await summary.focus()
+      await page.keyboard.press('Enter')
+      await expect(guide).not.toHaveAttribute('open', '')
+      expect(await state(page)).toEqual(beforeHelp)
+      await page.keyboard.press('Enter')
+      await expect(guide).toHaveAttribute('open', '')
+      expect(await state(page)).toEqual(beforeHelp)
+      if (width < 400)
+        await testInfo.attach('native-journey-guide', {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: 'image/png'
+        })
       const search = page.getByRole('searchbox', {
         name: 'Search source services and connections',
         exact: true
@@ -88,10 +118,42 @@ for (const adapter of ['vanilla', 'react'] as const)
       await note.fill('Investigate timeout budget')
       expect((await state(page)).sourceVersion).toBe(beforeNote.sourceVersion)
       expect((await state(page)).viewport).toEqual(beforeNote.viewport)
+      const beforeRequest = await state(page)
       const initial = (await state(page)).sourcePositions
       await page
         .getByRole('button', { name: 'Load next neighbor page', exact: true })
         .click()
+      if (width < 400) {
+        await expect.poll(async () => (await state(page)).phase).toBe('error')
+        await expect(page.locator('#journey-status')).toHaveAttribute(
+          'role',
+          'alert'
+        )
+        await expect(page.locator('#journey-status')).toContainText('HTTP 503')
+        await expect(nextAction).toContainText('Retry uncommitted request')
+        const failed = await state(page)
+        expect(failed.lastLoad).toMatchObject({
+          phase: 'transport',
+          dataCommitted: false
+        })
+        expect(failed.sourceVersion).toBe(beforeRequest.sourceVersion)
+        expect(failed.sourceNodeIds).toEqual(beforeRequest.sourceNodeIds)
+        expect(failed.sourcePositions).toEqual(beforeRequest.sourcePositions)
+        expect(failed.viewport).toEqual(beforeRequest.viewport)
+        expect(failed.groups).toEqual(beforeRequest.groups)
+        expect(failed.selectedNodeIds).toEqual(beforeRequest.selectedNodeIds)
+        expect(failed.bookmark).toEqual(beforeRequest.bookmark)
+        await testInfo.attach('native-503-recovery', {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: 'image/png'
+        })
+        await page
+          .getByRole('button', {
+            name: 'Retry uncommitted request',
+            exact: true
+          })
+          .click()
+      }
       await expect
         .poll(async () => (await state(page)).phase, { intervals: [5, 10, 20] })
         .toBe('animating')
@@ -105,6 +167,22 @@ for (const adapter of ['vanilla', 'react'] as const)
         .poll(async () => (await state(page)).phase, { timeout: 10000 })
         .toBe('success')
       expect((await state(page)).sourceNodeIds).toContain('orders')
+      if (width < 400) {
+        expect(
+          requests.slice(0, 2).map((url) => {
+            const params = new URL(url).searchParams
+            return { node: params.get('node'), cursor: params.get('cursor') }
+          })
+        ).toEqual([
+          { node: 'gateway', cursor: '0' },
+          { node: 'gateway', cursor: '0' }
+        ])
+        await expect(page.locator('#journey-status')).toHaveAttribute(
+          'role',
+          'status'
+        )
+        await expect(nextAction).toContainText('Choose a loaded service')
+      }
       await load(page, 'gateway')
       expect((await state(page)).sourceNodeIds).toContain('queue')
       const pinned = (await state(page)).sourcePositions
@@ -116,6 +194,9 @@ for (const adapter of ['vanilla', 'react'] as const)
           )?.position
         ).toEqual(position.position)
       await load(page, 'ledger')
+      await summary.focus()
+      await page.keyboard.press('Enter')
+      await expect(guide).not.toHaveAttribute('open', '')
       await page
         .getByRole('button', {
           name: 'Mark exact dependency cycles',
@@ -130,6 +211,14 @@ for (const adapter of ['vanilla', 'react'] as const)
         'payments-ledger',
         'ledger-orders'
       ])
+      await expect(guide).not.toHaveAttribute('open', '')
+      const afterAnalysis = await state(page)
+      await summary.focus()
+      await page.keyboard.press('Enter')
+      await expect(nextAction).toContainText(
+        'Read the exact source connections'
+      )
+      expect(await state(page)).toEqual(afterAnalysis)
       await expect(
         page.getByRole('list', {
           name: 'Dependency cycle results',
@@ -200,6 +289,14 @@ for (const adapter of ['vanilla', 'react'] as const)
         saved.interaction.selectedNodeIds
       )
       expect((await state(page)).semantic.status).toBe('suspended')
+      await expect(nextAction).toContainText('Restore investigation view')
+      if (width < 400) {
+        await summary.scrollIntoViewIfNeeded()
+        await testInfo.attach('native-restored-view', {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: 'image/png'
+        })
+      }
       expect(
         (await state(page)).measurements.every(
           (size) => size.width === 184 && size.height === 112
@@ -230,6 +327,7 @@ for (const adapter of ['vanilla', 'react'] as const)
         'data-state',
         '{"disposed":true}'
       )
+      await expect(guide).toHaveCount(0)
       await expect(
         page.locator('#source-items .graphora-companion')
       ).toHaveCount(0)

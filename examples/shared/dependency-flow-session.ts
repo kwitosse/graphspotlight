@@ -35,6 +35,7 @@ import type { FlowNode, FlowEdge } from './dependency-flow-data.js'
 import { waitForAnimationFrame } from './abortable-frame.js'
 
 export interface DependencyFlowSlots {
+  readonly guidance: HTMLElement
   readonly controls: HTMLElement
   readonly source: HTMLElement
   readonly results: HTMLElement
@@ -78,11 +79,33 @@ export function createDependencyFlowSession(
   let lastLoad: NeighborLoadState | null = null
   let analysis: GraphInvestigationResult | null = null
   let bookmark: SavedView | null = null
+  const cleanups: Array<() => void> = []
+  const guide = slots.guidance.ownerDocument.createElement('details')
+  guide.className = 'dependency-guide'
+  guide.open = true
+  const summary = slots.guidance.ownerDocument.createElement('summary')
+  summary.textContent = 'Journey guide'
+  const nextAction = slots.guidance.ownerDocument.createElement('p')
+  nextAction.className = 'dependency-next-action'
+  const steps = slots.guidance.ownerDocument.createElement('ol')
+  for (const text of [
+    'Search API gateway in source exploration. Focus and select the result; its connections describe the loaded source graph.',
+    'Load next neighbor page adds services from the simulated API. Choose each newly loaded service to explore further; Mark exact dependency cycles lists the original connections in a cycle.',
+    'Group by teams, then Semantic overview to see team relationships. Hidden services remain searchable in the source list; Semantic detail makes their focus controls available again.',
+    'Inspect service or focus a source result for details. Save investigation view, explore another detail, then Restore investigation view to return to the saved camera, groups and selection.'
+  ]) {
+    const item = slots.guidance.ownerDocument.createElement('li')
+    item.textContent = text
+    steps.append(item)
+  }
+  guide.append(summary, nextAction, steps)
+  slots.guidance.append(guide)
+  // The native disclosure owns its open state; graph refresh never resets it.
+  cleanups.push(() => guide.remove())
   const measurementOwner = {}
   const notes = new Map<string, string>()
   const cursors = new Map<string, number | null>()
   const candidateCursors = new Map<number, number | null>()
-  const cleanups: Array<() => void> = []
   const incremental = createIncrementalLayout<FlowNode, FlowEdge>()
   const semantic = createSemanticZoomController(engine, {
     groups: [],
@@ -572,6 +595,23 @@ export function createDependencyFlowSession(
       (lastLoad?.status !== 'error' && lastLoad?.status !== 'cancelled')
     buttons.get('restore-view')!.disabled = bookmark === null
     buttons.get('history-back')!.disabled = !history.getState().canBack
+    const suggestion = pendingLoad
+      ? 'Wait for the neighbor page and local placement, or Cancel current loading.'
+      : lastLoad?.status === 'error' && !lastLoad.dataCommitted
+        ? 'Retry uncommitted request to fetch the same page; your existing graph and view are retained.'
+        : bookmark
+          ? 'Explore Semantic detail, then Restore investigation view to return to your saved camera, groups and selection.'
+          : view.provenance.nodes.some((node) => node.kind === 'group')
+            ? 'Search a hidden service in the source list, or use Semantic detail to inspect it. Save investigation view to keep this overview.'
+            : grouped
+              ? 'Use Semantic overview to see team relationships, then Semantic detail to inspect individual services.'
+              : analysis
+                ? 'Read the exact source connections in Dependency cycle results, then Group by teams to compare the overview.'
+                : source.nodes.length > 2
+                  ? 'Choose a loaded service and Load next neighbor page to follow its connections; Mark exact dependency cycles when ready.'
+                  : 'Search API gateway in source exploration, focus and select it, then Load next neighbor page.'
+    if (nextAction.textContent !== suggestion)
+      nextAction.textContent = suggestion
     if (status.textContent !== message) status.textContent = message
     slots.evidence.dataset.state = JSON.stringify({
       phase,
