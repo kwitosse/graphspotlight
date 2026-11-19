@@ -11,6 +11,7 @@ import {
 import type { LayoutResult, LayoutRunContext } from '@graphora/layouts'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport,
   type PickResult,
   type RenderSnapshot
 } from '@graphora/renderer'
@@ -597,4 +598,47 @@ describe('GraphEngine visible views', () => {
 
     pending.resolve({ positions: [], bounds: null })
   })
+})
+
+it('preserves the newer synthetic interaction when a stale layout observer changes the view', async () => {
+  const pending = deferred<LayoutResult>()
+  const engine = createGraphEngine({
+    graph,
+    viewport: createViewport({ width: 300, height: 200 }),
+    layout: { name: 'pending', run: () => pending.promise }
+  })
+  const first = {
+    groups: [{ id: 'first', nodeIds: ['a', 'b'] }],
+    collapsedGroupIds: ['first']
+  }
+  const second = {
+    groups: [{ id: 'second', nodeIds: ['a', 'b'] }],
+    collapsedGroupIds: ['second']
+  }
+  const viewChanged = vi.fn()
+  engine.onLifecycle('view:changed', viewChanged)
+  let capture: ReturnType<typeof engine.captureRegionSelection> | undefined
+  let selected: string | number | undefined
+  engine.onLifecycle('layout:stale', () => {
+    const result = engine.setViewGroups(second)
+    if (!result.ok) throw result.error
+    selected = result.snapshot.nodes.find((node) => node.id !== 'c')?.id
+    if (selected !== undefined)
+      engine.setInteractionState({ selectedNodeIds: [selected] })
+    capture = engine.captureRegionSelection()
+  })
+
+  const run = engine.runLayout()
+  const stale = expect(run).rejects.toThrow(/view|stale/i)
+  const old = engine.setViewGroups(first)
+  pending.resolve({ positions: [], bounds: null })
+  await stale
+
+  expect(old.ok).toBe(true)
+  expect(viewChanged).toHaveBeenCalledTimes(2)
+  expect(capture?.ok && capture.context.isCurrent()).toBe(true)
+  expect(selected).toBeDefined()
+  expect(engine.getInteractionState().selectedNodeIds).toEqual([selected])
+  expect(engine.viewSnapshot().nodes.map((node) => node.id)).toContain(selected)
+  engine.destroy()
 })
