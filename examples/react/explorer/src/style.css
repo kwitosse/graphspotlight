@@ -553,6 +553,28 @@ input {
 }
 @media (max-width: 650px) {
   .appearance-controls {
-    padding-inline: 14px;
+    padding: 4px 14px 0;
+  }
+  .explorer {
+    padding-top: 8px;
+  }
+  .explorer-header {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .explorer-header .eyebrow {
+    margin-bottom: 4px;
+  }
+  .explorer-header h1 {
+    margin-bottom: 8px;
+  }
+  .explorer-header nav {
+    line-height: 1.4;
+  }
+  .journey-entry {
+    margin-bottom: 8px;
+  }
+  .toolbar {
+    padding-block: 10px;
   }
 }
