@@ -40,13 +40,19 @@ For interaction work, also read `../research/final-reports/interaction-lessons-v
 - `packages/core/`: graph model, normalized store, mutations, events, selectors, serialization.
 - `packages/engine/`: framework-agnostic orchestration, graph store ownership, lifecycle, event forwarding, renderer/layout/interactions coordination.
 - `packages/renderer/`: renderer interface, viewport, camera, draw passes, labels, styles, picking.
-- `packages/layouts/`: layout interface, force layout, circular layout, future async layouts.
+- `packages/layouts/`: layout implementations, async layouts, and browser Worker transport.
 - `packages/interactions/`: pointer input, pan/zoom, hover, click, drag, selection.
 - `packages/react/`: component wrapper, lifecycle, refs, controlled/uncontrolled ergonomics.
 - `packages/adapter-graphology/`: optional structural bridge from
   Graphology-like graph instances to Graphora raw graph input.
 - `packages/analytics/`: optional pure graph analysis helpers over public core
   snapshots for visual workflows.
+- `packages/adapter-csv/`, `packages/adapter-graphml/`, and
+  `packages/adapter-gexf/`: optional file and table interchange.
+- `packages/adapter-maplibre/`: engine-to-map integration, including the
+  MapLibre-specific public subpath.
+- `packages/layer-minimap/`: optional minimap layer and viewport controls.
+- `packages/export-browser/`: optional browser-backed export job and CLI.
 
 ## Implementation Rule
 
