@@ -333,15 +333,28 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     return () => {
       runtime.active = false
-      if (latestPropsRef.current.graphUpdatePolicy === 'preserve') {
-        positionMemory.capture(runtime.engine.snapshot())
-        preservedViewportRef.current = runtime.engine.getViewport()
+      const errors: unknown[] = []
+      const release = (cleanup: () => void) => {
+        try {
+          cleanup()
+        } catch (error) {
+          errors.push(error)
+        }
       }
-      runtime.input.dispose()
-      graphCleanup()
-      runtime.engine.destroy()
+      if (latestPropsRef.current.graphUpdatePolicy === 'preserve') {
+        release(() => {
+          positionMemory.capture(runtime.engine.snapshot())
+          preservedViewportRef.current = runtime.engine.getViewport()
+        })
+      }
+      release(() => runtime.input.dispose())
+      release(graphCleanup)
+      release(() => runtime.engine.destroy())
       runtimeRef.current = null
       lastGraphRef.current = null
+      if (errors.length === 1) throw errors[0]
+      if (errors.length > 1)
+        throw new AggregateError(errors, 'React graph cleanup failed.')
     }
   }, [
     props.rendererFactory,

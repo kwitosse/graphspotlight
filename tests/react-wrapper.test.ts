@@ -348,6 +348,29 @@ describe('Graph React wrapper', () => {
     expect(mounted.ready().getEngine()).toBeNull()
   })
 
+  it('reports teardown errors after releasing all owned React resources', async () => {
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const mounted = await mountGraph()
+    const engine = mounted.ready().getEngine()!
+    vi.spyOn(engine, 'getInteractionState').mockImplementationOnce(() => {
+      throw new Error('Gesture state read failed during cleanup')
+    })
+
+    await act(async () => mounted.root.update(null))
+
+    expect(mounted.renderer.destroy).toHaveBeenCalledOnce()
+    expect(mounted.ready().getEngine()).toBeNull()
+    expect(mounted.container.removeEventListener).toHaveBeenCalledWith(
+      'wheel',
+      expect.any(Function)
+    )
+    // React 18 reports passive cleanup errors from the detached fiber.
+    expect(reported.mock.calls.flat()).toContain(
+      'AggregateError: Graph gesture cleanup failed.'
+    )
+    await act(async () => mounted.root.unmount())
+  })
+
   it('reloads graph data when the graph prop changes', async () => {
     const mounted = await mountGraph()
 
