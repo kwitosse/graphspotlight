@@ -43,7 +43,13 @@ export default defineConfig({
       const renderLink = md.renderer.rules.link_open!
       md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
         const token = tokens[index]
-        const href = token.attrGet('href') ?? ''
+        let href = token.attrGet('href') ?? ''
+        // RELEASE_NOTES.md is included from the library root without a copy.
+        // Its source links must resolve within this docs route on every origin.
+        if (env.relativePath === 'changelog.md' && href.startsWith('docs/')) {
+          href = `./${href.slice('docs/'.length)}`
+          token.attrSet('href', href)
+        }
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
         if (
@@ -204,7 +210,8 @@ export default defineConfig({
         items: [
           { text: 'Project status', link: '/project-status.html' },
           { text: 'Contributing', link: '/contributing.html' },
-          { text: 'Releases', link: '/releases.html' }
+          { text: 'Releases', link: '/releases.html' },
+          { text: 'Changelog', link: '/changelog.html' }
         ]
       }
     ],

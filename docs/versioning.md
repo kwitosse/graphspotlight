@@ -77,7 +77,7 @@ a list of internal commit subjects is insufficient. Link recipes and identify
 which checks ran against actual installed artifacts. Historical proofs keep
 their original revisions.
 
-The existing [unreleased notes](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/RELEASE_NOTES.md) (repository access required) cover the development preview.
+The existing [unreleased notes](./changelog.html) cover the development preview.
 A repeated prerelease cadence must first add fixed-family Changesets and generate
 reviewed release notes from those changes, as required by ADR0030. This policy and
 manifest check are not a replacement for that missing release infrastructure.
