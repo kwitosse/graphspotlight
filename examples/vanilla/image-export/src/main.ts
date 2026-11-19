@@ -290,10 +290,36 @@ async function main(): Promise<void> {
     const preview = requiredElement<HTMLElement>('#export-preview')
     const image = requiredElement<HTMLImageElement>('#exported-image')
     const download = requiredElement<HTMLAnchorElement>('#download-image')
+    image.alt = 'Exported service dependency graph'
     image.src = dataUrl
+    download.textContent = 'Download image'
     download.href = dataUrl
     download.download = `graphora-dependencies.${extension}`
     preview.hidden = false
+  }
+  function bindExport(
+    button: HTMLButtonElement,
+    format: 'PNG' | 'SVG',
+    action: () => void
+  ): void {
+    button.addEventListener('click', () => {
+      try {
+        action()
+      } catch (error) {
+        const diagnostic =
+          error instanceof Error && error.message.trim()
+            ? error.message.replace(/\s+/g, ' ').trim().slice(0, 300)
+            : 'The browser could not create this image. Check image resources and browser memory, then try again.'
+        const hasPrevious = Boolean(status.dataset.imageUrl)
+        status.value = `${format} export failed. ${diagnostic} Retry with “${button.textContent!.trim()}”.${hasPrevious ? ' The previous successful export is still available below.' : ''}`
+        if (hasPrevious) {
+          requiredElement<HTMLAnchorElement>('#download-image').textContent =
+            'Previous successful export — Download image'
+          requiredElement<HTMLImageElement>('#exported-image').alt =
+            'Previous successful export of the service dependency graph'
+        }
+      }
+    })
   }
   function exportImage(options: GraphImageExportOptions = {}): void {
     const image = renderer.exportImage({ type: 'image/png', ...options })
@@ -302,8 +328,8 @@ async function main(): Promise<void> {
     showExport(image.dataUrl, 'png')
     status!.dataset.metadata = JSON.stringify({ ...image, dataUrl: undefined })
   }
-  exportButton!.addEventListener('click', () => exportImage())
-  document.querySelector('#export-svg')!.addEventListener('click', () => {
+  bindExport(exportButton, 'PNG', () => exportImage())
+  bindExport(requiredElement<HTMLButtonElement>('#export-svg'), 'SVG', () => {
     const image = renderer.exportSvg({
       scope: 'graph',
       padding: 24,
@@ -319,20 +345,21 @@ async function main(): Promise<void> {
     status.dataset.svg = image.svg
     showExport(image.dataUrl, 'svg')
   })
-  document
-    .querySelector('#export-graph')!
-    .addEventListener('click', () =>
-      exportImage({ scope: 'graph', pixelRatio: 3, padding: 24 })
-    )
-  document.querySelector('#export-selection')!.addEventListener('click', () =>
-    exportImage({
-      scope: 'selection',
-      nodeIds: ['render', 'export'],
-      edgeIds: [],
-      pixelRatio: 2,
-      padding: 16,
-      layers: 'none'
-    })
+  bindExport(requiredElement<HTMLButtonElement>('#export-graph'), 'PNG', () =>
+    exportImage({ scope: 'graph', pixelRatio: 3, padding: 24 })
+  )
+  bindExport(
+    requiredElement<HTMLButtonElement>('#export-selection'),
+    'PNG',
+    () =>
+      exportImage({
+        scope: 'selection',
+        nodeIds: ['render', 'export'],
+        edgeIds: [],
+        pixelRatio: 2,
+        padding: 16,
+        layers: 'none'
+      })
   )
   document.querySelector('#crop-view')!.addEventListener('click', () => {
     stopFit()
