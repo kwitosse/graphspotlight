@@ -98,7 +98,7 @@ canvas[data-graphora-renderer='canvas-2d'] {
 
 /* Keep four links and their disclosure in the same two narrow-screen rows,
    even when native system-font widths differ between browser environments. */
-@media (max-width: 480px) {
+@media (min-width: 320px) and (max-width: 480px) {
   .example-introduction nav {
     display: grid;
     grid-template-columns: repeat(3, max-content);
