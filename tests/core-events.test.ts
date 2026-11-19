@@ -83,6 +83,19 @@ describe('graph events', () => {
     ])
   })
 
+  it('does not let an old unsubscribe remove a recreated event bucket', () => {
+    const store = createGraphStore()
+    const events: string[] = []
+    const unsubscribe = store.on('node:added', () => {})
+    unsubscribe()
+    store.on('node:added', (event) => events.push(String(event.nodeId)))
+
+    unsubscribe()
+    store.addNode({ id: 'current' })
+
+    expect(events).toEqual(['current'])
+  })
+
   it('emits loadGraph events with final version and counts', () => {
     const store = createGraphStore()
     const events: GraphEvent[] = []
