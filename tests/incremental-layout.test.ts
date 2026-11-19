@@ -83,6 +83,33 @@ describe('incremental layout', () => {
     expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
     expect(engine.store.getNode('c')?.position).toEqual({ x: 1000, y: 0 })
   })
+  it('keeps complete bounds with one cancellable boundary and no fully fixed ticks', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const layout = createIncrementalLayout({ iterations: 80 })
+      const source = createGraphStore({
+        nodes: graph.nodes.slice(0, 2),
+        edges: [{ source: 'a', target: 'b' }]
+      }).snapshot()
+      const result = layout.run(source)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(vi.getTimerCount()).toBe(0)
+      await expect(result).resolves.toEqual({
+        positions: [],
+        bounds: {
+          minX: -14,
+          minY: -14,
+          maxX: 134,
+          maxY: 14,
+          width: 148,
+          height: 28
+        }
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('uses deterministic seeds for disconnected/coincident nodes and neighbor chains', async () => {
     const source = createGraphStore({
       nodes: [
