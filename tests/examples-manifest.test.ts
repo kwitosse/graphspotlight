@@ -13,6 +13,8 @@ type ExampleMetadata = {
   id: string
   title: string
   section: string
+  dataContext?: { kind: string; description: string }
+  apiLinks?: { label: string; path: string }[]
   description?: string
   features: string[]
   path: string
@@ -187,6 +189,8 @@ describe('examples manifest', () => {
         path: example.path,
         sourcePath: example.sourcePath,
         previewPath: example.previewPath,
+        dataContext: example.dataContext,
+        apiLinks: example.apiLinks,
         buildScript: example.buildScript
       })
     }

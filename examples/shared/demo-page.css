@@ -60,3 +60,27 @@
 canvas[data-graphora-renderer='canvas-2d'] {
   max-inline-size: 100%;
 }
+
+.example-context summary {
+  display: list-item;
+  min-height: 28px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.example-context summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.example-context[open] {
+  flex-basis: 100%;
+}
+
+.example-context-body {
+  padding-block: 0.25rem;
+  overflow-wrap: anywhere;
+}
