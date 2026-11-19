@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { fileURLToPath, URL } from 'node:url'
@@ -67,6 +68,7 @@ for (const example of manifest.examples) {
     throw new Error(`Invalid example guide path: ${guidePath}`)
   }
   await addDemoIntroduction(previewFile, {
+    context: renderDemoContext(example, root),
     description: example.description,
     prompt: example.prompt,
     guidePath,
@@ -182,7 +184,7 @@ async function copyDocumentationSources(directory, relative = '') {
 
 async function addDemoIntroduction(
   previewFile,
-  { description, prompt, guidePath, sourceHref }
+  { description, prompt, guidePath, sourceHref, context = '' }
 ) {
   const previewHtml = await readFile(previewFile, 'utf8')
   const introduction =
@@ -192,6 +194,7 @@ async function addDemoIntroduction(
     `<a href="/vanilla/csv-import/index.html" target="_top"${previewFile === path.join(output, 'vanilla/csv-import/index.html') ? ' aria-current="page"' : ''}>Playground</a>` +
     `<a href="${guidePath}" target="_top">Read the guide</a>` +
     `<a href="${sourceHref}" target="_top">View source</a>` +
+    context +
     '</nav>' +
     `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
   await writeFile(

@@ -1,15 +1,13 @@
 import { attachGraphInput } from '@graphora/interactions'
 import { createGraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
-import {
-  CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 
 import manifest from '../../manifest.json'
 
 import './style.css'
+import { mountAppearance } from './appearance.js'
+import { HeroRenderer } from './hero-renderer.js'
 
 type ExampleMetadata = {
   id: string
@@ -172,7 +170,7 @@ async function mountHeroGraph(
   container: HTMLDivElement,
   status: Element
 ): Promise<void> {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new HeroRenderer()
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -236,6 +234,20 @@ async function mountHeroGraph(
       width: container.clientWidth,
       height: container.clientHeight
     }),
+    interactionStyles: {
+      hover: {
+        node: { stroke: '#d97706', strokeWidth: 4 },
+        edge: { stroke: '#d97706', strokeWidth: 4 }
+      },
+      selection: {
+        node: { stroke: '#d97706', strokeWidth: 5 },
+        edge: { stroke: '#7868db', strokeWidth: 4 }
+      },
+      focus: {
+        node: { stroke: '#d97706', strokeWidth: 3 },
+        edge: { stroke: '#d97706', strokeWidth: 3 }
+      }
+    },
     theme: {
       backgroundColor: '#F4F4F1',
       node: {
@@ -259,14 +271,31 @@ async function mountHeroGraph(
 
   engine.mount(container)
   const disposeInput = attachGraphInput(container, engine, renderer)
-  window.addEventListener(
-    'pagehide',
-    () => {
-      disposeInput()
-      engine.destroy()
-    },
-    { once: true }
+  const disposeAppearance = mountAppearance(
+    document.documentElement,
+    document.querySelector<HTMLSelectElement>('#appearance')!,
+    matchMedia('(prefers-color-scheme: dark)'),
+    () => localStorage,
+    (mode) => {
+      engine.setStyleRules({
+        nodes: [
+          {
+            id: 'gallery-appearance',
+            appearance: {
+              node: { stroke: mode === 'dark' ? '#e3e9f3' : '#f4f4f1' },
+              label: { fill: mode === 'dark' ? '#f1f5fb' : '#0c0c09' }
+            }
+          }
+        ]
+      })
+    }
   )
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return
+    disposeAppearance()
+    disposeInput()
+    engine.destroy()
+  })
   await engine.runLayout({ fitToView: { padding: 48 } })
   container.dataset.ready = 'true'
   status.textContent = 'interactive'
@@ -286,7 +315,6 @@ function createStyledNode(
         fill,
         radius,
         label: {
-          fill: '#0C0C09',
           fontWeight: '800'
         }
       }

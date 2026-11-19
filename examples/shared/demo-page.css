@@ -10,6 +10,8 @@
 }
 
 .example-introduction nav {
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem 1rem;
@@ -59,4 +61,57 @@
 
 canvas[data-graphora-renderer='canvas-2d'] {
   max-inline-size: 100%;
+}
+
+/* App-level details cards must not decorate the shared navigation disclosure. */
+.example-context {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.example-context summary {
+  display: list-item;
+  min-height: 28px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.example-context summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.example-context[open] {
+  flex-basis: 100%;
+}
+
+.example-context-body {
+  padding-block: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* Keep four links and their disclosure in the same two narrow-screen rows,
+   even when native system-font widths differ between browser environments. */
+@media (min-width: 320px) and (max-width: 480px) {
+  .example-introduction nav {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    column-gap: 0.5rem;
+  }
+
+  .example-introduction nav > a:nth-child(4) {
+    grid-column: span 2;
+  }
+
+  .example-context[open] {
+    grid-column: 1 / -1;
+    contain: inline-size;
+    min-width: 0;
+  }
 }

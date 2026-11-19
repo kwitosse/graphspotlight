@@ -127,9 +127,29 @@
           <button type="button" id="example">Load example input</button>
           <button type="button" id="preview">Read columns</button>
           <button type="submit" id="import">Import graph</button>
-          <button type="button" disabled id="cancel">Cancel</button>
-          <button type="button" disabled id="retry">Retry</button>
+          <button
+            type="button"
+            disabled
+            id="cancel"
+            aria-describedby="cancel-help"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled
+            id="retry"
+            aria-describedby="retry-help"
+          >
+            Retry
+          </button>
           <button type="button" id="reset">Reset</button>
+        </div>
+        <div class="availability-help">
+          <p id="cancel-help">Cancel is unavailable: nothing is processing.</p>
+          <p id="retry-help">
+            Retry is unavailable: no failed or cancelled attempt.
+          </p>
         </div>
         <p id="limits">
           Limits per import: 256 KiB and 262,144 characters per source, 1,000
