@@ -827,9 +827,10 @@ export class CanvasGraphRenderer<
         const plan = planImageExport(selected, bounds, config)
         scratch.width = plan.width
         scratch.height = plan.height
-        context.setTransform(config.pixelRatio, 0, 0, config.pixelRatio, 0, 0)
+        // Paint the entire backing store, including the final fractional CSS pixel.
         context.fillStyle = plan.snapshot.theme.backgroundColor
-        context.fillRect(0, 0, plan.displayWidth, plan.displayHeight)
+        context.fillRect(0, 0, plan.width, plan.height)
+        context.setTransform(config.pixelRatio, 0, 0, config.pixelRatio, 0, 0)
         context.save()
         if (config.scope === 'viewport') {
           context.beginPath()

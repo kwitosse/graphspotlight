@@ -502,6 +502,33 @@ describe('CanvasGraphRenderer', () => {
     )
   })
 
+  it('fills the entire bitmap before applying a fractional export scale', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    const container = new FakeContainer(new FakeCanvas(new FakeCanvasContext()))
+    renderer.mount(container as unknown as HTMLElement)
+    renderer.render({
+      ...createSnapshot(),
+      viewport: createViewport({ width: 101, height: 99 })
+    })
+    const detached = new FakeCanvasContext()
+    vi.spyOn(container.ownerDocument, 'createElement').mockReturnValue(
+      new FakeCanvas(detached)
+    )
+
+    const result = renderer.exportImage({ pixelRatio: 1.25 })
+
+    expect(result).toMatchObject({
+      displayWidth: 101,
+      displayHeight: 99,
+      width: 127,
+      height: 124
+    })
+    expect(detached.commands.slice(0, 2)).toEqual([
+      { type: 'fillRect', width: 127, height: 124 },
+      { type: 'setTransform', a: 1.25, d: 1.25 }
+    ])
+  })
+
   it('keeps live label placement and picking caches across detached PNG and SVG exports', () => {
     const context = new FakeCanvasContext()
     const renderer = new CanvasGraphRenderer({
