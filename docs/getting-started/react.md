@@ -189,5 +189,11 @@ The [React callbacks example](../../react/callbacks/index.html) shows
 The [dependency explorer guide](../guides/dependency-explorer.html) shows a more
 complete application.
 
+If TypeScript compares your `GraphRef<Stop>` with `GraphRef<unknown>`, give
+the component, ref and layout the same record types. For typed nodes, use
+`<Graph<Stop> … />`, `useRef<GraphRef<Stop>>(null)` and
+`createCircularLayout<Stop>()`. Supply the edge data type as the second
+argument when you also have typed edge records.
+
 See `GraphProps` and `GraphRef` in the
 [React API reference](../api/reference/modules/_graphora_react.html).

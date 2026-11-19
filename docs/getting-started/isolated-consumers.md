@@ -27,8 +27,8 @@ npm install ./graphora-preview/graphora-core-0.0.0.tgz \
 
 For React, include `./graphora-preview/graphora-react-0.0.0.tgz` in the same
 command. The examples use React and React DOM 18. Keep these dependencies in
-your application when using the React binding. Unpacked imports use the
-regular `@graphora/…` names. An `E404` for an unpublished Graphora dependency
+your application when using the React binding. Import from the regular
+`@graphora/…` package names. An `E404` for an unpublished Graphora dependency
 usually means a required tarball is missing from the install or belongs to a
 different package family. Inspect its packed `package/package.json` and retry
 with the matching set.
