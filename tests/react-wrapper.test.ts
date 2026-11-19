@@ -32,6 +32,78 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('reports a pending layout failure to the current error callback', async () => {
+    const previous = vi.fn()
+    const current = vi.fn()
+    let rejectLayout!: (error: Error) => void
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'pending',
+      run: () =>
+        new Promise((_resolve, reject) => {
+          rejectLayout = reject
+        })
+    }
+    const graph = { nodes: [{ id: 'a', data: { label: 'Alpha' } }] }
+    const mounted = await mountGraph({ graph, layout, onError: previous })
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          layout,
+          rendererFactory: mounted.rendererFactory,
+          onError: current
+        })
+      )
+    })
+    const failure = new Error('Active layout failed')
+    await act(async () => rejectLayout(failure))
+    expect(current.mock.calls).toEqual([[failure]])
+    expect(previous).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+  })
+
+  it('does not echo an equivalent controlled viewport back to its owner', async () => {
+    const viewport = { center: { x: 10, y: 20 }, zoom: 1.2 }
+    const graph = { nodes: [{ id: 'a', data: { label: 'Alpha' } }] }
+    const viewportChange = vi.fn()
+    const mounted = await mountGraph({
+      graph,
+      viewport,
+      onViewportChange: viewportChange
+    })
+    viewportChange.mockClear()
+    const engine = mounted.ready().getEngine()!
+    const publish = vi.spyOn(engine, 'setViewport')
+    const props = {
+      graph,
+      rendererFactory: mounted.rendererFactory,
+      onViewportChange: viewportChange
+    }
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          ...props,
+          viewport: { center: { ...viewport.center }, zoom: viewport.zoom }
+        })
+      )
+    })
+    expect(publish).not.toHaveBeenCalled()
+    expect(viewportChange).not.toHaveBeenCalled()
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          ...props,
+          viewport: { zoom: 1.5 }
+        })
+      )
+    })
+    expect(publish.mock.calls).toEqual([[{ zoom: 1.5 }]])
+    expect(viewportChange.mock.calls).toEqual([
+      [expect.objectContaining({ center: viewport.center, zoom: 1.5 })]
+    ])
+    await act(async () => mounted.root.unmount())
+  })
+
   it('keeps errors from a retired pending layout out of the replacement runtime', async () => {
     const onError = vi.fn()
     let rejectRetired!: (error: Error) => void

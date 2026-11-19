@@ -14,6 +14,11 @@ const image = renderer.exportImage({
 })
 ```
 
+In React, capture the mounted Canvas renderer created by
+`Graph`'s `rendererFactory` and export from that instance after the first render.
+Create a fresh renderer on each factory call and drop your reference when the
+graph unmounts. Vanilla and React use the same Canvas export methods.
+
 Export preserves live camera, picking, source positions, HTML sessions and the
 mounted Canvas. Pixel ratio changes backing resolution while retaining the
 current zoom and style sizes. Graph bounds include current node shapes, custom
@@ -40,6 +45,20 @@ Managed image presets report actually painted fallback resources in
 `assets: 'error'` rejects instead. Custom visuals may implement a pure
 `exportStatus()` hook. Managed images require origin-clean loading; unsafe custom
 Canvas/layer drawing can still cause encoding to fail with a CORS error.
+
+For a reproducible capture, request application fonts with `document.fonts.load()`
+and wait for `document.fonts.ready`. After fonts change, call
+`renderer.invalidateLabels()` and render before taking a viewport copy.
+Font readiness does not guarantee coverage for every glyph. Supply a fallback
+stack and inspect the exported text on the target host. Use `assets: 'error'`
+for a capture that requires ready managed images, and handle export errors
+without replacing an existing successful download.
+
+Use an explicit `pixelRatio` to choose a detached PNG backing resolution and
+`backgroundColor: 'transparent'` for alpha. A detached bitmap rounds its backing
+dimensions up to complete pixels. The default viewport copy uses the existing
+mounted bitmap. Export padding applies uniformly to all sides; configure
+asymmetric framing on the camera before exporting a viewport if needed.
 
 Allocation defaults are 4096 pixels per dimension and 16 million pixels total.
 `maxDimension`/`maxPixels` can lower these or raise them up to hard ceilings of

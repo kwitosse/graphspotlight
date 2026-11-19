@@ -1,7 +1,7 @@
 # Your first vanilla graph
 
-This tutorial creates a Graphora view without a framework. It uses local
-workspace packages because Graphora is not published to npm.
+Add **Payments** to the JSON and connect **Orders → Payments**. Select
+**Load records** to see four services.
 
 <div class="tutorial-preview">
   <iframe src="/vanilla/first-graph/index.html" title="Vanilla tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
@@ -9,6 +9,8 @@ workspace packages because Graphora is not published to npm.
   Orders and from Orders to Database.</p>
   <a href="../../vanilla/first-graph/index.html" target="_self">Open the live Vanilla tutorial</a>
 </div>
+
+<!--@include: ../.vitepress/partials/first-graph-help.md-->
 
 ::: info Preview availability
 Requires repository access, Node.js 22.13+ and pnpm 11.7.0 for local setup.
@@ -70,11 +72,9 @@ does not require you to rename your domain fields.
 
 <<< ../../examples/shared/first-own-graph.ts
 
-Edit the JSON in the form, then select **Load records**. For example, add
-`{"key":"payments","name":"Payments"}` to `services` and
-`{"from":"orders","to":"payments"}` to `dependencies`. A successful load
-replaces the graph and runs the layout. Click a node or connection: its ID appears
-below the form. Clicking the background clears that result.
+Edit the JSON in the form and select **Load records** to replace the graph
+and run the layout. Click a node or connection to see its ID below the form.
+Click the background to clear that result.
 
 Errors appear beside the form and keep the previous valid graph. IDs must be
 strings or finite numbers; numeric `1` and string `"1"` refer to the same ID, so
@@ -91,10 +91,10 @@ and [data guide](../guides/data.html).
 
 ## Make your first change
 
-Change `themes.blue` to `themes.teal` in the main source and save. Vite
-refreshes the page: all three nodes become teal. To choose your own default color,
-edit the shared theme's `node.fill`. [Item styles](../guides/styling.html) can
-override individual nodes.
+With the tutorial running locally, change `themes.blue` to `themes.teal` in
+the main source and save. Vite refreshes the page and all three nodes become
+teal. To choose your own default color, edit the shared theme's `node.fill`.
+[Item styles](../guides/styling.html) can override individual nodes.
 
 Your graph should show **Gateway → Orders → Database**. If the canvas is empty,
 check the container height and browser console; see
