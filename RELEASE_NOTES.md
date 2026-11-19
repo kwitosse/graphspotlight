@@ -48,3 +48,20 @@ measured revisions are retained in the documentation/evidence archives.
 Physical device/screen-reader coverage, native SVG resource retention, scenario
 variance and broader GPU/performance acceptance remain open. Browser automation,
 a small synthetic fixture or a successful export does not close those gates.
+
+## Compatibility preparation (unreleased)
+
+All SDK packages retain `0.0.0`. The release gate now rejects a partial family
+version bump or an independently pinned internal workspace dependency. This does
+not create a public release or change package APIs.
+
+Consumers importing nodes and edges in loops can opt into an
+[atomic-batch migration](docs/migrations/atomic-batches.md): a failed endpoint no
+longer leaves preceding nodes committed. Successful data remain equivalent,
+while notifications change from one per operation to one per batch. Existing
+individual methods remain supported. An isolated installed-tarball check runs
+both patterns and verifies rollback and event/version differences.
+
+[Version policy](docs/versioning.md) records breaking-change notices, deprecation
+and saved-schema expectations. Fixed-family Changesets and published-artifact
+provenance remain future release gates; no version bump or publishing is included.

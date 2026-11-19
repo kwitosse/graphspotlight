@@ -1,10 +1,11 @@
 # Project status
 
 Graphora is an unreleased development preview, updated November 18, 2026.
-The source repository is private and package versions remain `0.0.0`.
+The source repository is private and all fourteen SDK packages remain `0.0.0`,
+unpublished on npm.
 The hosted site demonstrates repository builds; local packed-package adoption
-is verified separately from npm publication. Check the site's revision marker
-when comparing deployed behavior with a newer checkout.
+is verified separately from npm publication. Use
+[release provenance](./releases.html#identify-the-preview-you-are-using) to compare the deployed site, its example sources and a newer checkout.
 
 [Browse the examples](./examples/) or open the
 [API reference](./api/reference/index.html). The library-owned implementation
@@ -56,8 +57,12 @@ The separate [MapLibre presentation](./guides/maplibre-overlay.html) entrypoint
 attaches an app-owned 6.19.0 map, with a flat Mercator contract, coherent CSS/DPR
 projection, explicit geographic picking/camera methods and scoped lifecycle.
 It preserves source/topology coordinates and rejects unsupported map capabilities
-and composite exports. Input composition, saved mode state, dateline/provider
-semantics, full product demos and quality remain separately tracked.
+and composite exports. The current source also includes explicit input
+composition, saved map/topology mode, bounded dateline policies and an
+[application-owned provider recipe](./guides/maplibre-providers.html). The
+[Vanilla/React infrastructure examples](./guides/geographic-infrastructure.html)
+use synthetic data and local assets; they do not establish production-provider,
+physical-device or general geographic quality acceptance.
 The [combined evidence](./geo-layout-evidence.html) records the actual package,
 custom-layout and geographic checks with their limits and original failures.
 

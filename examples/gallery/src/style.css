@@ -60,6 +60,22 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 1000;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  color: var(--color-panel);
+  background: var(--color-ink);
+  transform: translateY(calc(-100% - 24px));
+}
+.skip-link:focus {
+  color: var(--color-panel);
+  transform: translateY(0);
+}
+
 .site-shell {
   width: min(1240px, calc(100% - 32px));
   margin: 0 auto;

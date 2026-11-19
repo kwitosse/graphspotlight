@@ -99,6 +99,10 @@ p {
   color: #66665d;
   font-size: 13px;
 }
+.journey-entry {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
 .dataset-provenance {
   margin-bottom: 16px;
   overflow-wrap: anywhere;
@@ -426,7 +430,8 @@ dd {
   }
   .explorer-header {
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 10px;
+    margin-bottom: 12px;
   }
   .toolbar {
     display: grid;
@@ -453,7 +458,6 @@ dd {
     padding-inline: 7px;
   }
   .explorer-header > div {
-    order: 3;
     flex-basis: 100%;
   }
   .workspace {

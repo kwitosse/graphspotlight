@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { applySiteMetadata } from './site-metadata.mjs'
+import { createRootRecoveryPage } from './recovery-page.mjs'
 import { fileURLToPath, URL } from 'node:url'
 import {
   copyEvidenceArchives,
@@ -34,6 +35,13 @@ await cp(
   path.join(docsSource, 'api/reference'),
   path.join(output, 'docs/api/reference'),
   { recursive: true }
+)
+// Outside /docs/, never start its base-specific router on a missing URL.
+await writeFile(
+  path.join(output, '404.html'),
+  createRootRecoveryPage(
+    await readFile(path.join(docsBuild, '404.html'), 'utf8')
+  )
 )
 await copyDocumentationSources(docsSource)
 await copyEvidenceArchives(docsSource, path.join(output, 'docs'))
@@ -97,12 +105,34 @@ for (const sourcePath of [
   'examples/shared/graph-query-builder.ts',
   'examples/shared/saved-query-view.ts',
   'examples/shared/investigation-data.ts',
-  'examples/shared/saved-queries.vite.config.ts'
+  'examples/shared/saved-queries.vite.config.ts',
+  'examples/vanilla/documentation-references/src/data.ts',
+  'examples/vanilla/documentation-references/src/dataset.json',
+  'examples/vanilla/documentation-references/src/style.css',
+  'examples/vanilla/documentation-references/scripts/dataset.mjs',
+  'examples/vanilla/documentation-references/README.md',
+  'examples/shared/graph-table.ts',
+  'examples/shared/graph-table.css',
+  'examples/vanilla/integration-inspector/tsconfig.json',
+  'examples/vanilla/integration-inspector/src/main.ts',
+  'examples/vanilla/integration-inspector/src/inspector.ts',
+  'examples/vanilla/integration-inspector/src/fixture.ts',
+  'examples/vanilla/integration-inspector/src/reproduction.ts',
+  'examples/vanilla/integration-inspector/src/style.css',
+  'scripts/support-reproduction/fixture.ts'
 ]) {
   const destination = path.join(output, 'source', sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, sourcePath), destination)
 }
+// Original HTML is source text, not a second runnable page with rebased links.
+await cp(
+  path.join(root, 'examples/vanilla/integration-inspector/index.html'),
+  path.join(
+    output,
+    'source/examples/vanilla/integration-inspector/index.html.txt'
+  )
+)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeFile(
   path.join(output, 'index.html'),

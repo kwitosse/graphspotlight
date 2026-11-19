@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createRootRecoveryPage } from './recovery-page.mjs'
+
+const main =
+  '<main class="missing-page" aria-labelledby="title"><h1 id="title">Missing</h1><a href="/docs/api/tasks.html">Tasks</a></main>'
+const page =
+  '<head><link rel="preload stylesheet" href="/docs/assets/style.css" as="style"><script type="module" src="/docs/assets/app.js"></script></head><body><div id="app"></div><noscript><div class="Layout"><button>Search</button>' +
+  main +
+  '</div></noscript></body>'
+
+test('root recovery reuses themed content and styles without starting the Docs router', () => {
+  const result = createRootRecoveryPage(page)
+  assert.ok(result.includes(main))
+  assert.match(result, /href="\/docs\/assets\/style.css"/)
+  assert.match(result, /name="robots" content="noindex"/)
+  assert.doesNotMatch(result, /<script|<button|id="app"|<noscript/)
+})
+
+test('fails on missing themed content or relative stylesheet paths', () => {
+  assert.throws(
+    () => createRootRecoveryPage(page.replace('<noscript>', '<div>')),
+    /noscript recovery/
+  )
+  assert.throws(
+    () =>
+      createRootRecoveryPage(
+        page.replace('/docs/assets/style.css', './assets/style.css')
+      ),
+    /absolute/
+  )
+})

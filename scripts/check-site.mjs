@@ -233,7 +233,21 @@ for (const sourcePath of [
   'examples/shared/graph-query-builder.ts',
   'examples/shared/saved-query-view.ts',
   'examples/shared/investigation-data.ts',
-  'examples/shared/saved-queries.vite.config.ts'
+  'examples/shared/saved-queries.vite.config.ts',
+  'examples/vanilla/documentation-references/src/data.ts',
+  'examples/vanilla/documentation-references/src/dataset.json',
+  'examples/vanilla/documentation-references/src/style.css',
+  'examples/vanilla/documentation-references/scripts/dataset.mjs',
+  'examples/vanilla/documentation-references/README.md',
+  'examples/shared/graph-table.ts',
+  'examples/shared/graph-table.css',
+  'examples/vanilla/integration-inspector/tsconfig.json',
+  'examples/vanilla/integration-inspector/src/main.ts',
+  'examples/vanilla/integration-inspector/src/inspector.ts',
+  'examples/vanilla/integration-inspector/src/fixture.ts',
+  'examples/vanilla/integration-inspector/src/reproduction.ts',
+  'examples/vanilla/integration-inspector/src/style.css',
+  'scripts/support-reproduction/fixture.ts'
 ]) {
   await checkResource(`source/${sourcePath}`)
   if (!remote) {
@@ -243,6 +257,20 @@ for (const sourcePath of [
       `Public example source drift: ${sourcePath}`
     )
   }
+}
+
+const inspectorHtmlSource =
+  'source/examples/vanilla/integration-inspector/index.html.txt'
+await checkResource(inspectorHtmlSource)
+if (!remote) {
+  assert.equal(
+    await read(inspectorHtmlSource),
+    await readFile(
+      path.join(root, 'examples/vanilla/integration-inspector/index.html'),
+      'utf8'
+    ),
+    'Public inspector HTML source drift'
+  )
 }
 
 for (const name of await sourceMarkdownFiles(path.join(root, 'docs'))) {

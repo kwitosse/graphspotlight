@@ -78,6 +78,20 @@ test('curated sitemap excludes source/evidence/private and API details, without 
   assert.equal(canonicalFor('docs/index.html'), `${SITE_ORIGIN}/docs/`)
 })
 
+test('preserves TypeDoc filenames ending in dot-index.html in public canonicals', () => {
+  const file =
+    'docs/api/reference/modules/_graphora_adapter-maplibre.index.html'
+  const expected = `${SITE_ORIGIN}/${file}`
+  assert.equal(canonicalFor(file), expected)
+  const result = withMetadata(page, file)
+  assert.ok(result.includes(`rel="canonical" href="${expected}"`))
+  assert.ok(result.includes(`property="og:url" content="${expected}"`))
+  assert.equal(
+    canonicalFor('docs/api/reference/index.html'),
+    `${SITE_ORIGIN}/docs/api/reference/`
+  )
+})
+
 test('assembles actual routes/assets and leaves evidence bytes intact', async () => {
   const output = await mkdtemp(path.join(os.tmpdir(), 'graphora-metadata-'))
   try {
