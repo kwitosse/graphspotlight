@@ -100,11 +100,23 @@ onUnmounted(() => {
       </main>
     </template>
     <template #nav-bar-content-after>
+      <a
+        class="product-demo-link"
+        href="/vanilla/csv-import/index.html"
+        target="_self"
+        >Playground</a
+      >
       <a class="product-demo-link" href="/gallery/" target="_self"
         >Product demo</a
       >
     </template>
     <template #nav-screen-content-after>
+      <a
+        class="product-demo-link product-demo-link-mobile"
+        href="/vanilla/csv-import/index.html"
+        target="_self"
+        >Playground</a
+      >
       <a
         class="product-demo-link product-demo-link-mobile"
         href="/gallery/"
