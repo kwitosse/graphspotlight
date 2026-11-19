@@ -61,7 +61,7 @@
 
 @media (min-width: 960px) {
   .example-introduction:not(:has(.example-context[open])) {
-    grid-template: 'instructions navigation' auto / minmax(0, 1fr) 23rem;
+    grid-template: 'instructions navigation' auto / minmax(0, 1fr) 26rem;
     align-items: center;
     gap: 1.5rem;
     padding-block: 0.5rem;
@@ -132,9 +132,9 @@ canvas[data-graphora-renderer='canvas-2d'] {
   margin: 0.25rem 0;
 }
 
-/* Give a published disclosure its own track on the narrowest pages. The
+/* Give a published disclosure its own track on narrow pages. The
    four destination links retain their positions at different font widths. */
-@media (min-width: 320px) and (max-width: 379px) {
+@media (min-width: 320px) and (max-width: 480px) {
   .example-introduction nav {
     display: grid;
     grid-template-columns: repeat(3, max-content) minmax(max-content, 1fr);

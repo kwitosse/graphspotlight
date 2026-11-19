@@ -32,9 +32,6 @@ details {
   justify-content: space-between;
   gap: 12px;
 }
-.reference-heading p {
-  margin: 0;
-}
 .topic-picker {
   display: grid;
   gap: 4px;
