@@ -66,11 +66,16 @@ const fit = ${JSON.stringify(fit)}
 const container = document.querySelector('#graph')
 const input = document.querySelector('#recipe-input')
 const status = document.querySelector('#recipe-status')
+const availability = document.createElement('p')
+availability.id = 'recipe-file-availability'
+input.after(availability)
+input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), availability.id].filter(Boolean).join(' '))
 ${setup}
 input.addEventListener('change', async () => {
   const file = input.files[0]
   if (!file) return
   input.disabled = true
+  availability.textContent = 'Choose another file after this local graph finishes loading.'
   try {
     const graph = parseRawGraphJson(await file.text())
     await display(graph)
@@ -79,6 +84,7 @@ input.addEventListener('change', async () => {
     status.textContent = error instanceof Error ? error.message : String(error)
   } finally {
     input.disabled = false
+    availability.textContent = ''
     input.value = ''
   }
 })

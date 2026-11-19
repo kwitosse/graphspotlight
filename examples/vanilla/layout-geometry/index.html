@@ -20,15 +20,33 @@
         <button id="overlap-components" type="button" disabled>
           Overlap components
         </button>
-        <button id="pack-components" type="button" disabled>
+        <button
+          id="pack-components"
+          type="button"
+          disabled
+          aria-describedby="pack-help"
+        >
           Pack components
         </button>
         <button id="route-view" type="button" disabled>
           Apply routed view
         </button>
-        <button id="move-gateway" type="button" disabled>Move gateway</button>
+        <button
+          id="move-gateway"
+          type="button"
+          disabled
+          aria-describedby="move-help"
+        >
+          Move gateway
+        </button>
         <output id="layout-status" aria-live="polite">Running layout…</output>
       </div>
+      <p id="pack-help">
+        Pack components becomes available after Overlap components.
+      </p>
+      <p id="move-help">
+        Move gateway becomes available after the first Apply routed view.
+      </p>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>

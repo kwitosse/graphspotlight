@@ -12,6 +12,7 @@ export const rowsPerPage = 25
 const nodeFilter = 'investigation-table-nodes'
 const edgeFilter = 'investigation-table-edges'
 const columns = ['Type', 'Source ID', 'Label'] as const
+let tableCount = 0
 type Column = (typeof columns)[number]
 type TableResult = GraphResultListRow & {
   readonly origin?: 'source' | 'visible'
@@ -154,6 +155,30 @@ export function attachInvestigationTable<N, E>(
   const apply = root.querySelector<HTMLButtonElement>('[data-apply]')!
   const clear = root.querySelector<HTMLButtonElement>('[data-clear]')!
   const find = root.querySelector<HTMLButtonElement>('[data-find]')!
+  const availability = document.createElement('ul')
+  availability.setAttribute('aria-label', 'Unavailable table actions')
+  const helpPrefix = `graphora-table-${++tableCount}`
+  const help = new Map<HTMLElement, HTMLLIElement>()
+  for (const [name, control] of [
+    ['results', onlyResults],
+    ['search', search],
+    ['apply', apply],
+    ['clear', clear],
+    ['find', find]
+  ] as const) {
+    const item = document.createElement('li')
+    item.id = `${helpPrefix}-${name}`
+    control.setAttribute('aria-describedby', item.id)
+    availability.append(item)
+    help.set(control, item)
+  }
+  root.querySelector('.table-controls')!.after(availability)
+  function explain(control: HTMLElement, reason: string | null) {
+    const item = help.get(control)!
+    item.textContent = reason ?? ''
+    item.hidden = reason === null
+    availability.hidden = [...help.values()].every((entry) => entry.hidden)
+  }
   const events = new AbortController()
   const options = { signal: events.signal }
   let results: readonly TableResult[] | null = null
@@ -246,6 +271,40 @@ export function attachInvestigationTable<N, E>(
       .getViewConfiguration()
       .filters.some((filter) => filter.id === nodeFilter)
     find.disabled = state.focus === null || state.stale
+    explain(
+      onlyResults,
+      onlyResults.disabled
+        ? 'Analysis results only is unavailable: run an analysis first.'
+        : null
+    )
+    explain(
+      search,
+      search.disabled
+        ? 'Source search is unavailable in analysis-results mode. Uncheck Analysis results only to search source items.'
+        : null
+    )
+    explain(
+      apply,
+      onlyResults.checked
+        ? 'Show search matches is unavailable in analysis-results mode. Uncheck Analysis results only to filter the source graph.'
+        : apply.disabled
+          ? 'Show search matches is unavailable: enter a source search first.'
+          : null
+    )
+    explain(
+      clear,
+      clear.disabled
+        ? 'Clear table filter is unavailable: no table search filter is applied.'
+        : null
+    )
+    explain(
+      find,
+      state.stale
+        ? 'Find graph focus is unavailable while the graph view is unavailable. Resolve the view error first.'
+        : state.focus === null
+          ? 'Find graph focus is unavailable: focus an item on the graph or in the table first.'
+          : null
+    )
     sortableHeaders.forEach((cell, index) => {
       if (columns[index] === column)
         cell.setAttribute('aria-sort', descending ? 'descending' : 'ascending')
@@ -440,7 +499,15 @@ export function attachInvestigationTable<N, E>(
       const wasChecked = onlyResults.checked
       if (results === null) onlyResults.checked = false
       if (wasChecked) render()
-      else onlyResults.disabled = results === null
+      else {
+        onlyResults.disabled = results === null
+        explain(
+          onlyResults,
+          onlyResults.disabled
+            ? 'Analysis results only is unavailable: run an analysis first.'
+            : null
+        )
+      }
     },
     dispose
   }

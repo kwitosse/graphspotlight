@@ -28,6 +28,7 @@ const session = createDependencyFlowSession(
   engine,
   renderer,
   {
+    guidance: element('journey-guide'),
     controls: element('journey-controls'),
     source: element('source-items'),
     results: element('cycle-results'),

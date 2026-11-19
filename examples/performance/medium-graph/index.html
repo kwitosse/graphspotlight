@@ -14,14 +14,26 @@
           <span id="status">Preparing medium graph...</span>
         </div>
         <div class="actions">
-          <button id="select-benchmark-node" type="button">
+          <button
+            id="select-benchmark-node"
+            type="button"
+            aria-describedby="interaction-help"
+          >
             Run interaction workload
           </button>
-          <button id="lifecycle" type="button">Run lifecycle workload</button>
+          <button
+            id="lifecycle"
+            type="button"
+            aria-describedby="lifecycle-help"
+          >
+            Run lifecycle workload
+          </button>
           <span id="lifecycle-status" role="status"></span>
           <button id="fit" type="button">Fit</button>
         </div>
       </div>
+      <p id="interaction-help"></p>
+      <p id="lifecycle-help"></p>
       <div id="graph" aria-label="Graphora performance smoke graph"></div>
     </main>
   </body>

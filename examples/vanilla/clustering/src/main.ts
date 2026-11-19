@@ -107,6 +107,8 @@ async function main(): Promise<void> {
   let expanded = false
   compare.addEventListener('click', async () => {
     compare.disabled = true
+    document.querySelector('#compare-help')!.textContent =
+      'Comparison is unavailable while the current layout is running.'
     expanded = !expanded
     try {
       const snapshot = source.snapshot()
@@ -134,6 +136,7 @@ async function main(): Promise<void> {
       describe(expanded)
     } finally {
       compare.disabled = false
+      document.querySelector('#compare-help')!.textContent = ''
     }
   })
   window.addEventListener('pagehide', (event) => {

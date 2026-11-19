@@ -12,11 +12,17 @@
       </header>
       <div id="graph" aria-label="Clustered graph example"></div>
       <div class="toolbar">
-        <button type="button" id="compare" aria-pressed="false">
+        <button
+          type="button"
+          id="compare"
+          aria-pressed="false"
+          aria-describedby="compare-help"
+        >
           Show all services
         </button>
         <output id="status" aria-live="polite">Preparing clusters…</output>
       </div>
+      <p id="compare-help"></p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
