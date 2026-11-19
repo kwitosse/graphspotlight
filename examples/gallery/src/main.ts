@@ -6,7 +6,7 @@ import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 import manifest from '../../manifest.json'
 
 import './style.css'
-import { mountAppearance } from './appearance.js'
+import { mountAppearance, type ColorMode } from './appearance.js'
 import { HeroRenderer } from './hero-renderer.js'
 
 type ExampleMetadata = {
@@ -174,11 +174,12 @@ async function mountHeroGraph(
   const message = fallback.querySelector<HTMLElement>('p')!
   const cleanups: (() => void)[] = []
   let disposed = false
-  const dispose = () => {
-    if (disposed) return
-    disposed = true
-    window.removeEventListener('pagehide', onHide)
-    for (const cleanup of cleanups.reverse()) {
+  let repaintHero: ((mode: ColorMode) => void) | null = null
+  let colorMode: ColorMode = 'light'
+  let disposeAppearance = () => {}
+  const disposeHero = () => {
+    repaintHero = null
+    for (const cleanup of cleanups.splice(0).reverse()) {
       try {
         cleanup()
       } catch {
@@ -186,11 +187,28 @@ async function mountHeroGraph(
       }
     }
   }
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    window.removeEventListener('pagehide', onHide)
+    disposeHero()
+    disposeAppearance()
+  }
   const onHide = (event: PageTransitionEvent) => {
     if (!event.persisted) dispose()
   }
   window.addEventListener('pagehide', onHide)
   try {
+    disposeAppearance = mountAppearance(
+      document.documentElement,
+      document.querySelector<HTMLSelectElement>('#appearance')!,
+      matchMedia('(prefers-color-scheme: dark)'),
+      () => localStorage,
+      (mode) => {
+        colorMode = mode
+        repaintHero?.(mode)
+      }
+    )
     const renderer = new HeroRenderer()
     const engine = createGraphEngine({
       graph: {
@@ -300,26 +318,20 @@ async function mountHeroGraph(
     engine.mount(container)
     const disposeInput = attachGraphInput(container, engine, renderer)
     cleanups.push(disposeInput)
-    const disposeAppearance = mountAppearance(
-      document.documentElement,
-      document.querySelector<HTMLSelectElement>('#appearance')!,
-      matchMedia('(prefers-color-scheme: dark)'),
-      () => localStorage,
-      (mode) => {
-        engine.setStyleRules({
-          nodes: [
-            {
-              id: 'gallery-appearance',
-              appearance: {
-                node: { stroke: mode === 'dark' ? '#e3e9f3' : '#f4f4f1' },
-                label: { fill: mode === 'dark' ? '#f1f5fb' : '#0c0c09' }
-              }
+    repaintHero = (mode) => {
+      engine.setStyleRules({
+        nodes: [
+          {
+            id: 'gallery-appearance',
+            appearance: {
+              node: { stroke: mode === 'dark' ? '#e3e9f3' : '#f4f4f1' },
+              label: { fill: mode === 'dark' ? '#f1f5fb' : '#0c0c09' }
             }
-          ]
-        })
-      }
-    )
-    cleanups.push(disposeAppearance)
+          }
+        ]
+      })
+    }
+    repaintHero(colorMode)
     await engine.runLayout({ fitToView: { padding: 48 } })
     if (disposed) return
     container.dataset.ready = 'true'
@@ -327,7 +339,7 @@ async function mountHeroGraph(
     status.textContent = 'interactive'
   } catch {
     if (disposed) return
-    dispose()
+    disposeHero()
     container.dataset.ready = 'false'
     message.textContent =
       'The interactive sample could not start. You can still open the dependency explorer or read the getting started guide.'

@@ -77,6 +77,7 @@ test('an unavailable module leaves the static sample explanation and guide usabl
 test('a real partially mounted Canvas failure is caught and releases its canvas', async ({
   page
 }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => {
@@ -107,6 +108,12 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
   )
   await expect(page.locator('#runtime-status')).toHaveText('sample unavailable')
   await expect(page.locator('#hero-fallback')).toContainText('could not start')
+  await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
+  await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-graphora-theme',
+    'dark'
+  )
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
   await page.screenshot({
     path: test.info().outputPath('canvas-startup-failure.png'),
