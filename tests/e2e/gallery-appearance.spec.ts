@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { writeFile } from 'node:fs/promises'
 
 const key = 'graphora:gallery:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
@@ -164,9 +165,138 @@ for (const denied of [false, true]) {
   })
 }
 
+type PaintBox = { left: number; top: number; right: number; bottom: number }
+type HeroPaint = {
+  nodes: PaintBox[]
+  labels: { text: string; bounds: PaintBox }[]
+}
+type PaintedCanvas = HTMLCanvasElement & { galleryPaintBounds?: HeroPaint }
+
+async function observeHeroPaint(page: Page) {
+  // Observe native public Canvas operations without app hooks or engine internals.
+  await page.addInitScript(() => {
+    const prototype = CanvasRenderingContext2D.prototype
+    const clear = prototype.clearRect
+    const arc = prototype.arc
+    const fillText = prototype.fillText
+    function record(context: CanvasRenderingContext2D): HeroPaint {
+      const canvas = context.canvas as PaintedCanvas
+      return (canvas.galleryPaintBounds ??= { nodes: [], labels: [] })
+    }
+    function bounds(
+      context: CanvasRenderingContext2D,
+      box: PaintBox
+    ): PaintBox {
+      const transform = context.getTransform()
+      const points = [
+        [box.left, box.top],
+        [box.right, box.top],
+        [box.left, box.bottom],
+        [box.right, box.bottom]
+      ].map(([x, y]) => transform.transformPoint({ x, y }))
+      return {
+        left: Math.min(...points.map((point) => point.x)),
+        right: Math.max(...points.map((point) => point.x)),
+        top: Math.min(...points.map((point) => point.y)),
+        bottom: Math.max(...points.map((point) => point.y))
+      }
+    }
+    prototype.clearRect = function (...args) {
+      ;(this.canvas as PaintedCanvas).galleryPaintBounds = {
+        nodes: [],
+        labels: []
+      }
+      clear.apply(this, args)
+    }
+    prototype.arc = function (...args) {
+      const [x, y, radius, start, end] = args
+      if (radius > 5 && Math.abs(end - start) >= Math.PI * 2) {
+        const extent = radius + this.lineWidth / 2
+        record(this).nodes.push(
+          bounds(this, {
+            left: x - extent,
+            right: x + extent,
+            top: y - extent,
+            bottom: y + extent
+          })
+        )
+      }
+      arc.apply(this, args)
+    }
+    prototype.fillText = function (...args) {
+      const [text, x, y] = args
+      const metrics = this.measureText(text)
+      // Include the renderer's visible 3px text halo as well as actual glyph ink.
+      record(this).labels.push({
+        text,
+        bounds: bounds(this, {
+          left: x - metrics.actualBoundingBoxLeft - 1.5,
+          right: x + metrics.actualBoundingBoxRight + 1.5,
+          top: y - metrics.actualBoundingBoxAscent - 1.5,
+          bottom: y + metrics.actualBoundingBoxDescent + 1.5
+        })
+      })
+      fillText.apply(this, args)
+    }
+  })
+}
+
+async function heroPaintBounds(page: Page) {
+  return page
+    .locator('#hero-graph canvas')
+    .evaluate((canvas: PaintedCanvas) => {
+      const graph = document
+        .querySelector('#hero-graph')!
+        .getBoundingClientRect()
+      const hero = document
+        .querySelector('.hero-visual')!
+        .getBoundingClientRect()
+      const header = document
+        .querySelector('.visual-header')!
+        .getBoundingClientRect()
+      const footer = document
+        .querySelector('.runtime-pipeline')!
+        .getBoundingClientRect()
+      const rect = canvas.getBoundingClientRect()
+      const convert = (box: PaintBox): PaintBox => ({
+        left: rect.left + (box.left * rect.width) / canvas.width,
+        right: rect.left + (box.right * rect.width) / canvas.width,
+        top: rect.top + (box.top * rect.height) / canvas.height,
+        bottom: rect.top + (box.bottom * rect.height) / canvas.height
+      })
+      const paint = canvas.galleryPaintBounds!
+      return {
+        canvas: rect.toJSON(),
+        graph: graph.toJSON(),
+        header: header.toJSON(),
+        footer: footer.toJSON(),
+        helpers: [
+          ...document.querySelectorAll(
+            '.runtime-pipeline dt, .runtime-pipeline dd'
+          )
+        ].map((element) => ({
+          text: element.textContent!.trim(),
+          bounds: element.getBoundingClientRect().toJSON()
+        })),
+        usable: {
+          left: Math.max(graph.left, rect.left, hero.left + 1),
+          right: Math.min(graph.right, rect.right, hero.right - 1),
+          top: Math.max(graph.top, rect.top, header.bottom),
+          bottom: Math.min(graph.bottom, rect.bottom, footer.top)
+        },
+        nodes: paint.nodes.map(convert),
+        labels: paint.labels.map((label) => ({
+          text: label.text,
+          bounds: convert(label.bounds)
+        }))
+      }
+    })
+}
+
 test('native modes retain readable responsive navigation and keyboard focus', async ({
   page
 }) => {
+  await observeHeroPaint(page)
   await open(page)
   for (const width of [320, 390, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 })
@@ -201,6 +331,71 @@ test('native modes retain readable responsive navigation and keyboard focus', as
           .getByLabel('Appearance', { exact: true })
           .evaluate((node) => getComputedStyle(node).outlineStyle)
       ).toBe('solid')
+      const paintBounds = await heroPaintBounds(page)
+      if (evidence)
+        await writeFile(
+          `${evidence}/hero-bounds-${width}-${mode}.json`,
+          JSON.stringify(paintBounds, null, 2)
+        )
+      expect(paintBounds.graph.bottom).toBeLessThanOrEqual(
+        paintBounds.footer.top + 0.5
+      )
+      expect(paintBounds.helpers.map((helper) => helper.text)).toEqual([
+        'Find',
+        'a service',
+        'Trace',
+        'dependencies',
+        'Reframe',
+        'with layouts'
+      ])
+      for (const helper of paintBounds.helpers) {
+        expect(helper.bounds.top, helper.text).toBeGreaterThanOrEqual(
+          paintBounds.footer.top
+        )
+        expect(helper.bounds.bottom, helper.text).toBeLessThanOrEqual(
+          paintBounds.footer.bottom
+        )
+        expect(helper.bounds.left, helper.text).toBeGreaterThanOrEqual(
+          paintBounds.footer.left
+        )
+        expect(helper.bounds.right, helper.text).toBeLessThanOrEqual(
+          paintBounds.footer.right
+        )
+      }
+      expect(paintBounds.nodes).toHaveLength(7)
+      expect(paintBounds.labels.map((label) => label.text).sort()).toEqual(
+        [
+          'Storefront',
+          'API',
+          'Checkout',
+          'Orders',
+          'Inventory',
+          'Payments',
+          'Notify'
+        ].sort()
+      )
+      for (const [name, bounds] of [
+        ...paintBounds.nodes.map(
+          (box, index) => [`node ${index}`, box] as const
+        ),
+        ...paintBounds.labels.map(
+          (label) => [label.text, label.bounds] as const
+        )
+      ]) {
+        const context = `${width}px ${mode} ${name}: ${JSON.stringify(paintBounds)}`
+        expect(bounds.left, context).toBeGreaterThanOrEqual(
+          paintBounds.usable.left - 0.5
+        )
+        expect(bounds.right, context).toBeLessThanOrEqual(
+          paintBounds.usable.right + 0.5
+        )
+        expect(bounds.top, context).toBeGreaterThanOrEqual(
+          paintBounds.usable.top - 0.5
+        )
+        expect(bounds.bottom, context).toBeLessThanOrEqual(
+          paintBounds.usable.bottom + 0.5
+        )
+      }
       if (mode === 'dark') {
         const lightLabelPixels = await page
           .locator('canvas')

@@ -826,7 +826,7 @@ button:focus-visible {
   }
 
   .hero-visual {
-    grid-template-rows: auto 320px auto;
+    grid-template-rows: auto 360px auto;
     min-height: 480px;
   }
 
