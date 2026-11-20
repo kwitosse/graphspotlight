@@ -228,6 +228,11 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   regionSelection: false
 })
 
+const useCommittedEffect =
+  typeof globalThis.document === 'undefined'
+    ? React.useEffect
+    : React.useLayoutEffect
+
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
   props: GraphProps<NodeData, EdgeData>,
   ref: React.ForwardedRef<GraphRef<NodeData, EdgeData>>
@@ -246,9 +251,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     positionMemoryRef.current = createGraphPositionMemory()
   }
 
-  latestPropsRef.current = props
-
-  React.useEffect(() => {
+  useCommittedEffect(() => {
+    latestPropsRef.current = props
     const runtime = runtimeRef.current
 
     if (runtime !== null) {
@@ -377,6 +381,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     try {
+      if (matchesViewportPatch(runtime.engine.getViewport(), props.viewport))
+        return
       const viewport = runtime.engine.setViewport(props.viewport)
       latestPropsRef.current.onViewportChange?.(viewport)
     } catch (error) {
@@ -500,6 +506,22 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
 export const Graph = React.forwardRef(GraphInner) as GraphComponent
 
+function matchesViewportPatch(
+  current: ViewportState,
+  patch: ViewportPartial
+): boolean {
+  const center = patch.center ?? current.center
+  return (
+    Object.is(patch.width ?? current.width, current.width) &&
+    Object.is(patch.height ?? current.height, current.height) &&
+    Object.is(patch.zoom ?? current.zoom, current.zoom) &&
+    Object.is(patch.minZoom ?? current.minZoom, current.minZoom) &&
+    Object.is(patch.maxZoom ?? current.maxZoom, current.maxZoom) &&
+    Object.is(center.x, current.center.x) &&
+    Object.is(center.y, current.center.y)
+  )
+}
+
 function createGraphRef<NodeData, EdgeData>(
   runtimeRef: React.MutableRefObject<Runtime<NodeData, EdgeData> | null>,
   latestPropsRef: React.MutableRefObject<GraphProps<NodeData, EdgeData>>
@@ -545,7 +567,8 @@ function createGraphRef<NodeData, EdgeData>(
       const runtime = runtimeRef.current
       if (runtime === null) return Promise.resolve(null)
       return runtime.engine.runLayout(options).then((result) => {
-        runtime.positionMemory.capture(runtime.engine.snapshot())
+        if (runtime.active)
+          runtime.positionMemory.capture(runtime.engine.snapshot())
         return result
       })
     },
@@ -604,7 +627,7 @@ async function runLayoutForProps<NodeData, EdgeData>(
     if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
   } catch (error) {
-    if (runtime.active) handleError(error, props)
+    if (runtime.active) handleError(error, latestProps(runtime))
   }
 }
 
