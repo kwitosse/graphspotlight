@@ -181,7 +181,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await expect(entry).not.toHaveAttribute('aria-current', 'page')
     await expect(
       demo.getByRole('link', { name: 'Read the guide' })
-    ).toHaveAttribute('href', '/docs/getting-started/vanilla.html')
+    ).toHaveAttribute('href', '/docs/getting-started/vanilla-payments.html')
     await expect(
       demo.getByRole('link', { name: 'View source' })
     ).toHaveAttribute(

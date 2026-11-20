@@ -28,14 +28,15 @@ features:
 ## Choose a path
 
 <div class="start-paths">
-  <a href="/docs/getting-started/vanilla.html"><strong>JavaScript / TypeScript →</strong><span>A complete engine example, live result and first customization.</span></a>
+  <a href="/docs/getting-started/vanilla.html"><strong>JavaScript / TypeScript →</strong><span>Try the live starter, then run the same code in your app.</span></a>
   <a href="/docs/getting-started/react.html"><strong>React →</strong><span>The same three-node graph using the Graph component.</span></a>
 </div>
 
 ## Preview availability
 
-Hosted examples are available now. Local development requires repository access,
-Node.js 22.13+ and pnpm 11.7.0. Packages are not published to npm and their APIs
+Hosted examples run without installation. To start your own app, use a set of
+[matching preview tarballs](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
+Building the full site from source requires repository access. Packages are not published to npm and their APIs
 are not stable. See [project status](/project-status.html) for implemented
 capabilities and current limits, or [browse the examples](/examples/).
 

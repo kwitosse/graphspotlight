@@ -8,22 +8,24 @@ thin binding over the same runtime.
 ## Choose your first graph
 
 <div class="start-paths">
-  <a href="./vanilla.html"><strong>JavaScript / TypeScript →</strong><span>Create a graph directly with the engine. The tutorial uses TypeScript.</span></a>
+  <a href="./vanilla.html"><strong>JavaScript / TypeScript →</strong><span>Display a graph in TypeScript with a small local mount helper.</span></a>
   <a href="./react.html"><strong>React →</strong><span>Render the same graph with a component and automatic cleanup.</span></a>
 </div>
 
 Both paths start with **Gateway → Orders → Database**. Add a fourth service in
-the live preview, then use the exact runnable source to change the node color
-or load your own data.
+the live preview. Follow four tasks in each guide: display the graph, respond
+to a node, load your data, and color by data.
 
 **Just exploring?** The [dependency explorer](../../react/explorer/index.html)
 runs in your browser without installation or repository access.
 
-## Before you start
+## Run the starter in your own app
 
 **Already have matching preview tarballs?** Use the
 [standalone installation path](./isolated-consumers.md#install-a-supplied-preview-in-your-app)
 for a new project or an existing app.
+
+## Build from a source checkout
 
 The `@graphora/*` packages are not published to npm. Building from source
 requires access to the private repository. Package versions remain `0.0.0`.
@@ -44,7 +46,7 @@ The example applications import the local workspace packages. Run one from
 `graph-library/`:
 
 ```bash
-pnpm exec vite examples/vanilla/first-graph \
+pnpm exec vite examples/vanilla/quick-start \
   --config examples/vanilla/vite.config.ts
 ```
 
@@ -52,13 +54,15 @@ Vite prints the local URL. To use the React example instead, replace the final
 command with:
 
 ```bash
-pnpm exec vite examples/react/first-graph \
+pnpm exec vite examples/react/quick-start \
   --config examples/react/vite.config.ts
 ```
 
 The complete [examples catalog](../examples/) links every live preview and its
 source. Exact public signatures are in the
 [generated API reference](../api/reference/index.html).
+
+See the [complete site setup](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/README.md#run-the-complete-site) to build the full gallery and docs.
 
 ## What the preview includes
 

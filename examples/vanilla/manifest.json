@@ -747,8 +747,41 @@
       ]
     },
     {
+      "id": "vanilla-quick-start",
+      "title": "Vanilla Quick Start",
+      "section": "vanilla",
+      "description": "Click a service and add Payments to a three-node directed graph.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vanilla/quick-start",
+      "sourcePath": "examples/vanilla/quick-start/src/main.ts",
+      "previewPath": "../vanilla/quick-start/index.html",
+      "buildScript": "examples:build:vanilla-quick-start",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/getting-started/vanilla.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Fictional service dependencies."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ],
+      "prompt": "Inspect Orders, then add Payments."
+    },
+    {
       "id": "vanilla-first-graph",
-      "title": "Your First Vanilla Graph",
+      "title": "Lesson 2: Map records with Vanilla",
       "section": "vanilla",
       "description": "Turn three service records into a directed graph with TypeScript.",
       "features": [
@@ -766,7 +799,7 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/vanilla.html",
+      "guidePath": "/docs/getting-started/vanilla-payments.html",
       "dataContext": {
         "kind": "sample-or-local-input",
         "description": "Starts with fictional Gateway, Orders and Database records. Load records explicitly applies your edited local service/dependency JSON after validation."

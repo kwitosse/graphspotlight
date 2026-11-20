@@ -31,14 +31,16 @@ for (const name of [
 const browser = await chromium.launch({ headless: true })
 const cases = []
 try {
-  for (const { framework, mode } of [
+  for (const { framework, mode, lesson = 'first-graph' } of [
     { framework: 'vanilla', mode: 'production' },
     { framework: 'react', mode: 'production' },
-    { framework: 'react', mode: 'development' }
+    { framework: 'react', mode: 'development' },
+    { framework: 'vanilla', mode: 'production', lesson: 'quick-start' },
+    { framework: 'react', mode: 'production', lesson: 'quick-start' }
   ]) {
     // Separate roots preserve the exact HTML's /src/main entry, without rewriting it.
-    const root = path.resolve(`examples/${framework}/first-graph`)
-    const variant = `${framework}-${mode}`
+    const root = path.resolve(`examples/${framework}/${lesson}`)
+    const variant = `${framework}-${mode}-${lesson}`
     const entry =
       mode === 'development' ? 'index.development.html' : 'index.html'
     const dist = path.resolve(`dist-${variant}`)
@@ -148,6 +150,46 @@ try {
     }
     try {
       await page.goto(`${origin}/${entry}`)
+      if (lesson === 'quick-start') {
+        const firstClick = await clickNode('^Selected: (gateway|orders)$')
+        await page
+          .getByRole('button', { name: 'Inspect Orders' })
+          .press('Enter')
+        assert.equal(
+          await page.locator('#clicked').innerText(),
+          'Selected: orders'
+        )
+        const canvas = page.locator('canvas')
+        const pixels = () => canvas.evaluate((element) => element.toDataURL())
+        const before = await pixels()
+        await page.getByRole('button', { name: 'Add Payments' }).click()
+        await page.waitForFunction(
+          (original) =>
+            document.querySelector('canvas').toDataURL() !== original,
+          before
+        )
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.waitForFunction(
+          () =>
+            document.querySelector('canvas').width ===
+            390 * window.devicePixelRatio
+        )
+        await clickNode('^Selected: (gateway|orders|payments)$')
+        await page.screenshot({ path: path.join(output, `${variant}.png`) })
+        await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+        await page.waitForFunction(() => !document.querySelector('canvas'))
+        assert.deepEqual(errors, [])
+        assert.deepEqual(external, [])
+        cases.push({
+          framework,
+          lesson,
+          firstClick,
+          updated: true,
+          resized: true,
+          unmounted: true
+        })
+        continue
+      }
       let lifecycleBeforeUnmount = null
       if (mode === 'development') {
         await page.waitForFunction(

@@ -2,6 +2,8 @@
   "examples/react/explorer/tsconfig.json",
   "examples/shared/tsconfig.json",
   "examples/vanilla/first-graph/tsconfig.json",
+  "examples/vanilla/quick-start/tsconfig.json",
+  "examples/react/quick-start/tsconfig.json",
   "examples/react/first-graph/tsconfig.json",
   "examples/vanilla/obstacle-routing/tsconfig.json",
   "examples/vanilla/bounded-traversal/tsconfig.json",

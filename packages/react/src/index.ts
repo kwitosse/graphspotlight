@@ -237,6 +237,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const latestPropsRef = React.useRef(props)
   const lastGraphRef = React.useRef<RawGraph<NodeData, EdgeData> | null>(null)
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
+  const preservedAppearanceSelectionRef = React.useRef<SelectionState | null>(
+    null
+  )
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   const previousLayoutRef = React.useRef<
     GraphLayout<NodeData, EdgeData> | undefined
@@ -270,8 +273,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     const initialSelection = createSelectionState(
-      props.selection ?? props.defaultSelection
+      props.selection ??
+        preservedAppearanceSelectionRef.current ??
+        props.defaultSelection
     )
+    preservedAppearanceSelectionRef.current = null
     const renderer = props.rendererFactory?.() ?? new CanvasGraphRenderer()
     const positionMemory = positionMemoryRef.current!
     const preserveUpdates = props.graphUpdatePolicy === 'preserve'
@@ -332,6 +338,16 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       if (latestPropsRef.current.graphUpdatePolicy === 'preserve') {
         positionMemory.capture(runtime.engine.snapshot())
         preservedViewportRef.current = runtime.engine.getViewport()
+        const next = latestPropsRef.current
+        if (
+          next.graph === lastGraphRef.current &&
+          next.layout === props.layout &&
+          next.rendererFactory === props.rendererFactory &&
+          (next.theme !== props.theme ||
+            next.interactionStyles !== props.interactionStyles)
+        ) {
+          preservedAppearanceSelectionRef.current = runtime.selection
+        }
       }
       runtime.input.dispose()
       graphCleanup()

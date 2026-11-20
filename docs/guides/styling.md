@@ -7,6 +7,10 @@ feedback for hover, focus, selection, highlight, dimming, and drag.
 [Open the live custom styles example](../../vanilla/custom-styles/index.html) or
 [view its deployed source](../../source/examples/vanilla/custom-styles/src/main.ts).
 
+For a first change, set `data.kind` to `storage` in the
+[starter data](../getting-started/vanilla.md#_4-color-by-data). The data mapping
+gives storage nodes a teal fill.
+
 ## Set the base theme
 
 Pass the theme when the engine is created or through the React `Graph` prop:

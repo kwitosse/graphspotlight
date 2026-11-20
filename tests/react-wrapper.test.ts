@@ -350,6 +350,44 @@ describe('Graph React wrapper', () => {
     })
   })
 
+  it('retains camera and selection on parent rerender and preserve-mode theme change', async () => {
+    const graph = {
+      nodes: [{ id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }]
+    }
+    const theme = { backgroundColor: '#f8fafc' }
+    const mounted = await mountGraph({
+      graph,
+      graphUpdatePolicy: 'preserve',
+      theme
+    })
+    const api = mounted.ready()
+    const engine = api.getEngine()
+    const camera = { center: { x: 30, y: 40 }, zoom: 1.75 }
+    const selection = { selectedNodeIds: ['a'], selectedEdgeIds: [] }
+    api.setViewport(camera)
+    api.setSelection(selection)
+    const update = async (background: typeof theme) => {
+      await act(async () => {
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            graph,
+            theme: background,
+            graphUpdatePolicy: 'preserve',
+            rendererFactory: mounted.rendererFactory,
+            onNodeClick: () => {}
+          })
+        )
+      })
+      expect(api.getViewport()).toMatchObject(camera)
+      expect(api.getSelection()).toEqual(selection)
+    }
+    await update(theme)
+    expect(api.getEngine()).toBe(engine)
+    await update({ backgroundColor: '#0f172a' })
+    expect(api.getEngine()).not.toBe(engine)
+    await act(async () => mounted.root.unmount())
+  })
+
   it('keeps a controlled viewport authoritative during runtime recreation', async () => {
     const viewport = { center: { x: 20, y: 30 }, zoom: 1.4 }
     const graph = {

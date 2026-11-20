@@ -1124,8 +1124,41 @@
       ]
     },
     {
+      "id": "vanilla-quick-start",
+      "title": "Vanilla Quick Start",
+      "section": "vanilla",
+      "description": "Click a service and add Payments to a three-node directed graph.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vanilla/quick-start",
+      "sourcePath": "examples/vanilla/quick-start/src/main.ts",
+      "previewPath": "../vanilla/quick-start/index.html",
+      "buildScript": "examples:build:vanilla-quick-start",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/getting-started/vanilla.html",
+      "prompt": "Inspect Orders, then add Payments.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Fictional service dependencies."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-first-graph",
-      "title": "Your First Vanilla Graph",
+      "title": "Lesson 2: Map records with Vanilla",
       "section": "vanilla",
       "description": "Turn three service records into a directed graph with TypeScript.",
       "features": [
@@ -1143,7 +1176,7 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/vanilla.html",
+      "guidePath": "/docs/getting-started/vanilla-payments.html",
       "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial.",
       "dataContext": {
         "kind": "sample-or-local-input",
@@ -1157,8 +1190,41 @@
       ]
     },
     {
+      "id": "react-quick-start",
+      "title": "React Quick Start",
+      "section": "react",
+      "description": "Click a service and add Payments to a three-node directed graph.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/react/quick-start",
+      "sourcePath": "examples/react/quick-start/src/main.tsx",
+      "previewPath": "../react/quick-start/index.html",
+      "buildScript": "examples:build:react-quick-start",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/getting-started/react.html",
+      "prompt": "Inspect Orders, then add Payments.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Fictional service dependencies."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ]
+    },
+    {
       "id": "react-first-graph",
-      "title": "Your First React Graph",
+      "title": "Lesson 2: Map records with React",
       "section": "react",
       "description": "Turn three service records into a directed graph with React.",
       "features": [
@@ -1176,7 +1242,7 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/getting-started/react.html",
+      "guidePath": "/docs/getting-started/react-payments.html",
       "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial.",
       "dataContext": {
         "kind": "sample-or-local-input",

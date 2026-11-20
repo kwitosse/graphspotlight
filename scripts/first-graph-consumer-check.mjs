@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { createRequire } from 'node:module'
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
+import { quickStartSources } from './quick-start-sources.mjs'
 import { withPackedConsumer } from './packed-consumer.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -52,7 +53,7 @@ await withPackedConsumer(
         sources[relative] = createHash('sha256').update(original).digest('hex')
       }
       const docs = await readFile(
-        path.join(root, `docs/getting-started/${framework}.md`),
+        path.join(root, `docs/getting-started/${framework}-payments.md`),
         'utf8'
       )
       for (const file of [
@@ -62,6 +63,25 @@ await withPackedConsumer(
       ])
         assert.ok(docs.includes(`<<< ../../${directory}/${file}`))
       assert.ok(docs.includes('<<< ../../examples/shared/first-own-graph.ts'))
+    }
+    for (const framework of ['vanilla', 'react']) {
+      const docs = await readFile(
+        path.join(root, `docs/getting-started/${framework}.md`),
+        'utf8'
+      )
+      for (const relative of quickStartSources(framework)) {
+        assert.ok(docs.includes(`<<< ../../${relative}`), relative)
+        const original = await readFile(path.join(root, relative))
+        await mkdir(path.dirname(path.join(consumer, relative)), {
+          recursive: true
+        })
+        await cp(path.join(root, relative), path.join(consumer, relative))
+        assert.deepEqual(
+          await readFile(path.join(consumer, relative)),
+          original
+        )
+        sources[relative] = createHash('sha256').update(original).digest('hex')
+      }
     }
     const shared = 'examples/shared/first-own-graph.ts'
     await mkdir(path.join(consumer, 'examples/shared'), { recursive: true })

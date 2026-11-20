@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { quickStartSources } from './quick-start-sources.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
@@ -67,16 +68,29 @@ for (const example of manifest.examples) {
   if (!/^\/docs\/[a-z0-9/.-]+(?:\.html|\/)$/.test(guidePath)) {
     throw new Error(`Invalid example guide path: ${guidePath}`)
   }
-  await addDemoIntroduction(previewFile, {
-    context: renderDemoContext(example, root),
-    description: example.description,
-    prompt: example.prompt,
-    guidePath,
-    sourceHref: '/source/' + example.sourcePath
-  })
+  if (!example.path.endsWith('/quick-start'))
+    await addDemoIntroduction(previewFile, {
+      context: renderDemoContext(example, root),
+      description: example.description,
+      prompt: example.prompt,
+      guidePath,
+      sourceHref: '/source/' + example.sourcePath
+    })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
+}
+for (const framework of ['vanilla', 'react']) {
+  execFileSync(
+    'tar',
+    [
+      '-cf',
+      path.join(output, framework, 'quick-start/source.tar'),
+      ...quickStartSources(framework),
+      'LICENSE'
+    ],
+    { cwd: root }
+  )
 }
 // Linked standalone consumers ship inside the geographic example build.
 for (const framework of ['vanilla', 'react']) {

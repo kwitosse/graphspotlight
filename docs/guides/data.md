@@ -79,7 +79,7 @@ application.
 ## Update an existing view
 
 For React, keep graph identity stable until data changes and use
-[`graphUpdatePolicy="preserve"`](../getting-started/react.html#data-that-changes-during-rendering)
+[`graphUpdatePolicy="preserve"`](../getting-started/react-payments.html#data-that-changes-during-rendering)
 when filters should retain positions. For direct engine updates, see
 [graph mutations and batches](../concepts/graph-data.html).
 

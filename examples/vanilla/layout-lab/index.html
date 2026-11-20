@@ -11,7 +11,12 @@
       <h1>Layout lab</h1>
       <p>
         Load a neighbor batch and compare three arrangements before committing
-        positions.
+        positions. Select Gateway, load neighbors, choose
+        <strong>New nodes only</strong>, then preview and apply. Gateway stays
+        in place.
+        <a href="?example=gateway-neighbors"
+          >Open or share the Gateway neighbors example</a
+        >
       </p>
       <div id="graph" aria-label="Layout comparison graph" tabindex="0"></div>
       <div class="actions">
@@ -76,6 +81,7 @@
         <button id="highlight-anchor">Highlight anchor connections</button>
         <button id="clear-anchor-highlight">Clear highlight</button>
       </div>
+      <p id="selected-anchor" aria-live="polite"></p>
       <p id="anchor-connections"></p>
       <p id="status" role="status">
         Load neighbors or preview the initial graph.

@@ -33,22 +33,33 @@ usually means a required tarball is missing from the install or belongs to a
 different package family. Inspect its packed `package/package.json` and retry
 with the matching set.
 
-The [Vanilla](./vanilla.md) and [React](./react.md) tutorials display the HTML,
-TypeScript, application CSS and shared `first-own-graph.ts` module. In a fresh
-Vite TypeScript app, copy the snippets, preserving their relative imports or
-adjusting them for your file layout. With the tutorial layout, keep the shared
-module at `examples/shared/first-own-graph.ts` and the three application files
-under `examples/<framework>/first-graph/`. Start Vite with that example
-directory as the root, using your app's Vite installation:
+## Run the starter in a new project
+
+Use Node.js 22.13+ and npm. Obtain matching tarballs as described above.
+In an empty folder outside the checkout, initialize a project and install Vite:
 
 ```sh
-npx vite examples/vanilla/first-graph
-# For React: npx vite examples/react/first-graph
+npm init -y
+npm install --save-dev vite@5.4.21
 ```
 
-In an existing app, use its bundler configuration. The tutorial's repository
-Vite configs are for workspace sources. The copied code imports documented
-package entry points, and its stylesheet is application-owned.
+Run the five-tarball installation above. For React, add the sixth tarball
+in the same command and run `npm install react@18.3.1 react-dom@18.3.1`.
+
+Download [Vanilla source](../../vanilla/quick-start/source.tar) or
+[React source](../../react/quick-start/source.tar) from the matching docs build.
+Each archive includes the entry, graph data, styles and any local helper.
+Extract it into the new project and start the appropriate example:
+
+```sh
+tar -xf source.tar
+npx vite examples/vanilla/quick-start
+# For React: npx vite examples/react/quick-start
+```
+
+Open the URL Vite prints. Click a node and add Payments. To use your own
+data, edit `examples/shared/quick-start.ts`. With an existing app you can bring
+the same files into your bundler and adjust the relative imports.
 
 ### Create the tarballs from an authorized checkout
 

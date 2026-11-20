@@ -359,3 +359,7 @@
     display: block !important;
   }
 }
+
+.quick-start iframe {
+  height: 395px;
+}

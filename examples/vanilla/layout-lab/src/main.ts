@@ -117,6 +117,8 @@ function refresh() {
       anchor.value = currentAnchor
   }
   pin.checked = pins.has(anchor.value)
+  element('selected-anchor').textContent =
+    `Anchor: ${anchor.selectedOptions[0]?.textContent ?? 'None'}`
   graph.dataset.layoutState = JSON.stringify({
     status: state?.status ?? 'idle',
     camera: {
@@ -241,33 +243,30 @@ mode.addEventListener(
     ),
   listeners
 )
-load.addEventListener(
-  'click',
-  () => {
-    clearPreview('Loading the local neighbor batch…')
-    loading = true
-    refresh()
-    void loader
-      .load('gateway')
-      .then((result) => {
-        if (lifetime.signal.aborted) return
-        loaded = result.dataCommitted
-        status.textContent = loaded
-          ? 'Three neighbors are in the source graph. Preview where to place them.'
-          : result.error instanceof Error
-            ? result.error.message
-            : `Neighbor load: ${result.status}.`
-      })
-      .finally(() => {
-        loading = false
-        if (!lifetime.signal.aborted) {
-          refresh()
-          refreshSource()
-        }
-      })
-  },
-  listeners
-)
+async function loadNeighbors() {
+  clearPreview('Loading the local neighbor batch…')
+  loading = true
+  refresh()
+  try {
+    const result = await loader.load('gateway')
+    if (lifetime.signal.aborted) return
+    loaded = result.dataCommitted
+    status.textContent = loaded
+      ? 'Three neighbors are in the source graph. Preview where to place them.'
+      : result.error instanceof Error
+        ? result.error.message
+        : `Neighbor load: ${result.status}.`
+  } finally {
+    loading = false
+    if (!lifetime.signal.aborted) {
+      refresh()
+      refreshSource()
+    }
+  }
+}
+
+load.addEventListener('click', () => void loadNeighbors(), listeners)
+
 reset.addEventListener(
   'click',
   () => {
@@ -290,54 +289,53 @@ reset.addEventListener(
   listeners
 )
 
-preview.addEventListener(
-  'click',
-  () => {
-    clearPreview('Comparing all three modes…')
-    sourceBasis = sourceInput()
-    const selected = sourceBasis.mode
-    refreshSource()
-    try {
-      const next = engine.startLayoutPreview(
-        createLabComparison(sourceBasis.settings, selected, (results) => {
-          rows = results
-          comparison.replaceChildren(
-            ...results.map((row) => {
-              const item = document.createElement('li')
-              item.textContent = `${labModeLabels[row.mode]}: ${row.message}`
-              return item
-            })
-          )
-        }),
-        labPreviewOptions
-      )
-      job = next
-      const updateStatus = (message: string) => {
-        if (job !== next || lifetime.signal.aborted) return
-        status.textContent = message
-        refresh()
-      }
-      void next.ready.then(
-        () =>
-          updateStatus(
-            `Previewing ${labModeLabels[selected]}. Committed positions are unchanged.`
-          ),
-        (error: unknown) =>
-          updateStatus(
-            error instanceof Error ? error.message : 'Preview unavailable.'
-          )
-      )
-      void next.finished.catch((error: unknown) =>
-        updateStatus(error instanceof Error ? error.message : 'Layout ended.')
-      )
+function previewArrangement() {
+  clearPreview('Comparing all three modes…')
+  sourceBasis = sourceInput()
+  const selected = sourceBasis.mode
+  refreshSource()
+  try {
+    const next = engine.startLayoutPreview(
+      createLabComparison(sourceBasis.settings, selected, (results) => {
+        rows = results
+        comparison.replaceChildren(
+          ...results.map((row) => {
+            const item = document.createElement('li')
+            item.textContent = `${labModeLabels[row.mode]}: ${row.message}`
+            return item
+          })
+        )
+      }),
+      labPreviewOptions
+    )
+    job = next
+    const updateStatus = (message: string) => {
+      if (job !== next || lifetime.signal.aborted) return
+      status.textContent = message
       refresh()
-    } catch (error) {
-      status.textContent =
-        error instanceof Error ? error.message : 'Layout could not start.'
     }
-  },
-  listeners
-)
+    void next.ready.then(
+      () =>
+        updateStatus(
+          `Previewing ${labModeLabels[selected]}. Committed positions are unchanged.`
+        ),
+      (error: unknown) =>
+        updateStatus(
+          error instanceof Error ? error.message : 'Preview unavailable.'
+        )
+    )
+    void next.finished.catch((error: unknown) =>
+      updateStatus(error instanceof Error ? error.message : 'Layout ended.')
+    )
+    refresh()
+    return next
+  } catch (error) {
+    status.textContent =
+      error instanceof Error ? error.message : 'Layout could not start.'
+  }
+}
+
+preview.addEventListener('click', previewArrangement, listeners)
 
 apply.addEventListener(
   'click',
@@ -401,6 +399,23 @@ element('fit').addEventListener(
 
 const offRender = engine.onLifecycle('render:after', refresh)
 refresh()
+
+// A named public fixture, independent of the current browser's local state.
+if (
+  new URLSearchParams(location.search).get('example') === 'gateway-neighbors'
+) {
+  mode.value = 'new'
+  void loadNeighbors()
+    .then(async () => {
+      if (!loaded || lifetime.signal.aborted) return
+      const comparison = previewArrangement()
+      await comparison?.ready
+      if (comparison === job && !lifetime.signal.aborted) apply.click()
+    })
+    .catch((error: unknown) => {
+      if (!lifetime.signal.aborted) status.textContent = String(error)
+    })
+}
 window.addEventListener('pagehide', (event) => {
   if (event.persisted) return
   lifetime.abort()
