@@ -1,10 +1,6 @@
 import { serializeRawGraph, snapshotToRawGraph } from '@graphora/core'
 import { createGraphEngine } from '@graphora/engine'
-import {
-  CanvasGraphRenderer,
-  createViewport,
-  fitBounds
-} from '@graphora/renderer'
+import { createViewport, fitBounds } from '@graphora/renderer'
 import {
   defaultMapping,
   fieldNames,
@@ -24,9 +20,12 @@ import {
   type Presentation
 } from './presentation'
 import { createRecipe, type RecipeKind } from './recipes'
-import { mountAppearance } from './appearance'
+import { ProductRenderer } from '../../../shared/product-renderer.js'
+import { productPaint } from '../../../shared/product-paint.js'
+import { mountAppearance } from '../../../shared/product-appearance.js'
 import { attachInvestigationTable } from '../../../shared/graph-table'
 import '../../../shared/graph-table.css'
+import '../../../shared/product.css'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {
@@ -49,12 +48,6 @@ const recipe = required<HTMLTextAreaElement>('#recipe')
 const labels = required<HTMLInputElement>('#labels')
 const select = (id: string): HTMLSelectElement => required(`#${id}`)
 const separator = select('delimiter')
-const unmountAppearance = mountAppearance(
-  document.documentElement,
-  select('appearance'),
-  matchMedia('(prefers-color-scheme: dark)'),
-  () => localStorage
-)
 const lifecycle = new AbortController()
 const deadline = 10_000
 const files: { nodes?: File; edges?: File } = {}
@@ -70,11 +63,18 @@ let active: { worker: Worker; timeout: number } | undefined
 const size = () => ({ width: graph.clientWidth, height: graph.clientHeight })
 const engine = createGraphEngine({
   graph: { nodes: [] },
-  renderer: new CanvasGraphRenderer(),
+  renderer: new ProductRenderer(),
   viewport: createViewport(size()),
-  theme: createTheme(config)
+  theme: playgroundTheme()
 })
 engine.mount(graph)
+const unmountAppearance = mountAppearance(
+  document.documentElement,
+  select('appearance'),
+  matchMedia('(prefers-color-scheme: dark)'),
+  () => localStorage,
+  applyTheme
+)
 const graphTable = attachInvestigationTable(
   required('#current-graph-table'),
   engine,
@@ -244,8 +244,19 @@ function updateRecipe(): void {
   recipe.value = createRecipe(select('recipe-kind').value as RecipeKind, config)
 }
 
+function playgroundTheme() {
+  const palette = createTheme(config)
+  const { page, outline, edge, text } = productPaint()
+  return {
+    backgroundColor: page,
+    node: { ...palette.node, stroke: outline },
+    edge: { ...palette.edge, stroke: edge },
+    label: { ...palette.label, fill: text }
+  }
+}
+
 function applyTheme(): void {
-  const theme = createTheme(config)
+  const theme = playgroundTheme()
   engine.setStyleRules({
     nodes: [
       {

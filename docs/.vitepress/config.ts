@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { appearanceHead } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { vitepressInterNotices } from '../../scripts/vitepress-inter-notices.mjs'
 
@@ -17,6 +18,7 @@ export default defineConfig({
     if (page === '404.md')
       return [['meta', { name: 'robots', content: 'noindex' }]]
   },
+  appearance: false,
   lang: 'en-US',
   title: 'Graphora',
   description:
@@ -34,6 +36,7 @@ export default defineConfig({
   ],
   srcExclude: ['api/reference/**'],
   head: [
+    ['script', {}, appearanceHead('docs')],
     ['meta', { name: 'theme-color', content: '#f4f4f1' }],
     ['meta', { name: 'color-scheme', content: 'light dark' }]
   ],
@@ -74,6 +77,7 @@ export default defineConfig({
       { text: 'Getting started', link: '/getting-started/' },
       { text: 'Guides', link: '/guides/layouts.html' },
       { text: 'Examples', link: '/examples/' },
+      { text: 'Compare', link: '/compare/' },
       { text: 'API', link: '/api/reference/index.html', target: '_self' }
     ],
     sidebar: [

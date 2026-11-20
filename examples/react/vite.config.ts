@@ -1,3 +1,4 @@
+import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -10,7 +11,7 @@ function packageEntry(packagePath: string): string {
 }
 
 export default defineConfig({
-  plugins: [bundleNotices()],
+  plugins: [bundleNotices(), productAppearance('explorer')],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
-import { nextTick, onMounted, onUnmounted } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { mountAppearance } from '../../../examples/shared/product-appearance'
 
 const { Layout } = DefaultTheme
+const appearance = ref<HTMLSelectElement>()
+let stopAppearance: (() => void) | undefined
 
 // VitePress 1.6 can activate its search focus trap after focusing the input,
 // losing the opening element as its return target. Keep one origin per session.
@@ -47,6 +50,15 @@ function handleSearchKey(event: KeyboardEvent) {
   })
 }
 onMounted(() => {
+  if (appearance.value) {
+    stopAppearance = mountAppearance(
+      document.documentElement,
+      appearance.value,
+      matchMedia('(prefers-color-scheme: dark)'),
+      () => localStorage
+    )
+  }
+
   document.addEventListener('click', rememberSearchTrigger, true)
   document.addEventListener('keydown', handleSearchKey, true)
   // VitePress teleports this modal directly under body. Observe only removal of
@@ -64,6 +76,7 @@ onMounted(() => {
   searchRemovalObserver.observe(document.body, { childList: true })
 })
 onUnmounted(() => {
+  stopAppearance?.()
   document.removeEventListener('click', rememberSearchTrigger, true)
   document.removeEventListener('keydown', handleSearchKey, true)
   searchRemovalObserver?.disconnect()
@@ -73,6 +86,17 @@ onUnmounted(() => {
 
 <template>
   <Layout>
+    <template #nav-bar-content-before>
+      <select
+        ref="appearance"
+        aria-label="Appearance"
+        class="product-appearance-select"
+      >
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </template>
     <template #not-found>
       <main class="missing-page" aria-labelledby="missing-page-title">
         <p class="missing-page-code">404</p>

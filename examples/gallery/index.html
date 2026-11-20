@@ -3,34 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      ;(() => {
-        let preference = 'system'
-        try {
-          const stored = localStorage.getItem('graphora:gallery:appearance:v1')
-          if (['system', 'light', 'dark'].includes(stored)) preference = stored
-        } catch {}
-        const root = document.documentElement
-        root.dataset.appearancePreference = preference
-        root.dataset.graphoraTheme =
-          preference === 'system'
-            ? matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light'
-            : preference
-        root.style.colorScheme = root.dataset.graphoraTheme
-      })()
-    </script>
-    <style>
-      :root {
-        color: #0c0c09;
-        background: #f4f4f1;
-      }
-      :root[data-graphora-theme='dark'] {
-        color: #f1f5fb;
-        background: #171d29;
-      }
-    </style>
+    <!-- product-appearance -->
     <meta
       name="description"
       content="Explore service dependencies and connected data with Graphora, an interactive JavaScript graph visualization library in private preview."
@@ -89,16 +62,16 @@
             Map your system. Follow every <span>dependency.</span>
           </h1>
           <p class="hero-lede">
-            Graphora turns relationship data into an interactive canvas. Find
-            services, trace what they depend on, and understand downstream
-            impact without losing the wider system.
+            Graphora renders your relationship data in an interactive graph.
+            Inspect dependencies, respond to selections in your app, and keep
+            the current view as new data arrives.
           </p>
           <div class="hero-actions" aria-label="Primary actions">
             <a class="button button-primary" href="../react/explorer/index.html"
-              >Open the dependency explorer</a
+              >Explore dependencies</a
             >
             <a class="button button-secondary" href="../docs/getting-started/"
-              >Get started</a
+              >Build your first graph</a
             >
           </div>
           <p class="preview-note">

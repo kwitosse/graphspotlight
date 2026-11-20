@@ -5,9 +5,14 @@ import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 
 import manifest from '../../manifest.json'
 
+import '../../shared/product.css'
 import './style.css'
-import { mountAppearance, type ColorMode } from './appearance.js'
-import { HeroRenderer } from './hero-renderer.js'
+import {
+  paintProductStrokes,
+  productPaint
+} from '../../shared/product-paint.js'
+import { mountAppearance } from '../../shared/product-appearance.js'
+import { ProductRenderer } from '../../shared/product-renderer.js'
 
 type ExampleMetadata = {
   id: string
@@ -171,8 +176,7 @@ async function mountHeroGraph(
   const message = fallback.querySelector<HTMLElement>('p')!
   const cleanups: (() => void)[] = []
   let disposed = false
-  let repaintHero: ((mode: ColorMode) => void) | null = null
-  let colorMode: ColorMode = 'light'
+  let repaintHero: (() => void) | null = null
   let disposeAppearance = () => {}
   const disposeHero = () => {
     repaintHero = null
@@ -201,12 +205,17 @@ async function mountHeroGraph(
       document.querySelector<HTMLSelectElement>('#appearance')!,
       matchMedia('(prefers-color-scheme: dark)'),
       () => localStorage,
-      (mode) => {
-        colorMode = mode
-        repaintHero?.(mode)
-      }
+      () => repaintHero?.()
     )
-    const renderer = new HeroRenderer()
+    const paint = productPaint()
+    class GalleryRenderer extends ProductRenderer {
+      override render(
+        ...[snapshot, frame]: Parameters<ProductRenderer['render']>
+      ) {
+        super.render(paintProductStrokes(snapshot, paint), frame)
+      }
+    }
+    const renderer = new GalleryRenderer()
     const engine = createGraphEngine({
       graph: {
         nodes: [
@@ -219,55 +228,13 @@ async function mountHeroGraph(
           createStyledNode('notify', 'Notify', '#0C0C09', 20)
         ],
         edges: [
-          createStyledEdge(
-            'storefront-gateway',
-            'storefront',
-            'gateway',
-            '#312C85',
-            true
-          ),
-          createStyledEdge(
-            'gateway-checkout',
-            'gateway',
-            'checkout',
-            '#312C85',
-            true
-          ),
-          createStyledEdge(
-            'checkout-orders',
-            'checkout',
-            'orders',
-            '#16A34A',
-            true
-          ),
-          createStyledEdge(
-            'checkout-inventory',
-            'checkout',
-            'inventory',
-            '#D97706',
-            true
-          ),
-          createStyledEdge(
-            'checkout-payments',
-            'checkout',
-            'payments',
-            '#312C85',
-            false
-          ),
-          createStyledEdge(
-            'orders-notify',
-            'orders',
-            'notify',
-            '#77766E',
-            false
-          ),
-          createStyledEdge(
-            'inventory-orders',
-            'inventory',
-            'orders',
-            '#77766E',
-            false
-          )
+          createStyledEdge('storefront-gateway', 'storefront', 'gateway', true),
+          createStyledEdge('gateway-checkout', 'gateway', 'checkout', true),
+          createStyledEdge('checkout-orders', 'checkout', 'orders', true),
+          createStyledEdge('checkout-inventory', 'checkout', 'inventory', true),
+          createStyledEdge('checkout-payments', 'checkout', 'payments', false),
+          createStyledEdge('orders-notify', 'orders', 'notify', false),
+          createStyledEdge('inventory-orders', 'inventory', 'orders', false)
         ]
       },
       renderer,
@@ -278,33 +245,33 @@ async function mountHeroGraph(
       }),
       interactionStyles: {
         hover: {
-          node: { stroke: '#d97706', strokeWidth: 4 },
-          edge: { stroke: '#d97706', strokeWidth: 4 }
+          node: { stroke: paint.hover, strokeWidth: 4 },
+          edge: { stroke: paint.hover, strokeWidth: 4 }
         },
         selection: {
-          node: { stroke: '#d97706', strokeWidth: 5 },
-          edge: { stroke: '#7868db', strokeWidth: 4 }
+          node: { stroke: paint.accent, strokeWidth: 5 },
+          edge: { stroke: paint.accent, strokeWidth: 4 }
         },
         focus: {
-          node: { stroke: '#d97706', strokeWidth: 3 },
-          edge: { stroke: '#d97706', strokeWidth: 3 }
+          node: { stroke: paint.focus, strokeWidth: 3 },
+          edge: { stroke: paint.focus, strokeWidth: 3 }
         }
       },
       theme: {
-        backgroundColor: '#F4F4F1',
+        backgroundColor: paint.page,
         node: {
           fill: '#0C0C09',
-          stroke: '#F4F4F1',
+          stroke: paint.outline,
           strokeWidth: 3,
           radius: 22
         },
         edge: {
-          stroke: '#77766E',
+          stroke: paint.edge,
           strokeWidth: 2,
           arrow: { end: true, size: 8 }
         },
         label: {
-          fill: '#0C0C09',
+          fill: paint.text,
           fontSize: 13,
           fontWeight: '700'
         }
@@ -315,20 +282,27 @@ async function mountHeroGraph(
     engine.mount(container)
     const disposeInput = attachGraphInput(container, engine, renderer)
     cleanups.push(disposeInput)
-    repaintHero = (mode) => {
+    repaintHero = () => {
+      const paint = productPaint()
       engine.setStyleRules({
         nodes: [
           {
             id: 'gallery-appearance',
             appearance: {
-              node: { stroke: mode === 'dark' ? '#e3e9f3' : '#f4f4f1' },
-              label: { fill: mode === 'dark' ? '#f1f5fb' : '#0c0c09' }
+              node: { stroke: paint.outline },
+              label: { fill: paint.text }
             }
+          }
+        ],
+        edges: [
+          {
+            id: 'gallery-appearance',
+            appearance: { edge: { stroke: paint.edge } }
           }
         ]
       })
     }
-    repaintHero(colorMode)
+    repaintHero()
     await engine.runLayout({ fitToView: { padding: 48 } })
     if (disposed) return
     container.dataset.ready = 'true'
@@ -370,16 +344,15 @@ function createStyledEdge(
   id: string,
   source: string,
   target: string,
-  stroke: string,
   curved: boolean
 ) {
   return {
     id,
     source,
     target,
+    directed: true,
     attributes: {
       [GRAPHORA_STYLE_ATTRIBUTE]: {
-        stroke,
         strokeWidth: curved ? 2.5 : 1.5,
         curved
       }

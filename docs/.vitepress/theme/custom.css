@@ -1,39 +1,35 @@
+@import '../../../examples/shared/product.css';
+
 :root {
-  --vp-c-brand-1: #312c85;
-  --vp-c-brand-2: #443da8;
-  --vp-c-brand-3: #312c85;
-  --vp-c-brand-soft: rgb(49 44 133 / 12%);
-  --vp-c-bg: #f4f4f1;
-  --vp-c-bg-alt: #ecece7;
-  --vp-c-bg-elv: #fff;
-  --vp-c-bg-soft: #e8e8e2;
-  --vp-c-text-1: #0c0c09;
-  --vp-c-text-2: #45453d;
-  --vp-c-text-3: #68675f;
-  --vp-c-divider: #d8d7ce;
-  --vp-c-gutter: #d8d7ce;
-  --vp-font-family-base:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', sans-serif;
+  --vp-c-brand-1: var(--product-accent);
+  --vp-c-brand-2: var(--product-accent);
+  --vp-c-brand-3: var(--product-accent);
+  --vp-c-brand-soft: var(--product-active);
+  --vp-c-bg: var(--product-page);
+  --vp-c-bg-alt: var(--product-active);
+  --vp-c-bg-elv: var(--product-surface);
+  --vp-c-bg-soft: var(--product-surface);
+  --vp-c-text-1: var(--product-text);
+  --vp-c-text-2: var(--product-muted);
+  --vp-c-text-3: var(--product-muted);
+  --vp-c-divider: var(--product-line);
+  --vp-c-gutter: var(--product-line);
+  --vp-button-brand-text: var(--product-on-accent);
+  --vp-button-brand-hover-text: var(--product-on-accent);
+  --vp-font-family-base: var(--product-font);
   --vp-font-family-mono:
     Inconsolata, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --vp-layout-max-width: 1480px;
 }
 
-.dark {
-  --vp-c-brand-1: #b9b5ff;
-  --vp-c-brand-2: #cac7ff;
-  --vp-c-brand-3: #a29cff;
-  --vp-c-brand-soft: rgb(185 181 255 / 14%);
-  --vp-c-bg: #11110f;
-  --vp-c-bg-alt: #191916;
-  --vp-c-bg-elv: #20201c;
-  --vp-c-bg-soft: #252520;
-  --vp-c-text-1: #f4f4f1;
-  --vp-c-text-2: #c8c7be;
-  --vp-c-text-3: #96958b;
-  --vp-c-divider: #393933;
-  --vp-c-gutter: #393933;
+.product-appearance-select {
+  margin-inline-start: 14px;
+  padding: 4px 6px;
+  min-height: 32px;
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+  background: var(--product-surface);
+  font-size: 13px;
 }
 
 .VPNavBarTitle .title {
@@ -105,8 +101,9 @@
 .vp-doc a:focus-visible,
 .VPButton:focus-visible,
 .VPNav a:focus-visible,
-.DocSearch-Button:focus-visible {
-  outline: 3px solid #d97706;
+.DocSearch-Button:focus-visible,
+.product-appearance-select:focus-visible {
+  outline: 3px solid var(--product-focus);
   outline-offset: 3px;
 }
 
@@ -258,8 +255,8 @@
 .tutorial-preview iframe {
   display: block;
   width: 100%;
-  /* Include the shared introduction, records and feedback at narrow widths. */
-  height: 960px;
+  /* Allow room for the records form and feedback at narrow widths. */
+  height: 720px;
   border: 0;
   border-radius: 4px;
   background: #f8fafc;
@@ -358,4 +355,8 @@
   .VPNav .VPNavScreen {
     display: block !important;
   }
+}
+
+.quick-start iframe {
+  height: 395px;
 }

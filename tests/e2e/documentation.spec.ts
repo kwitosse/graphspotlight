@@ -8,7 +8,7 @@ test.describe('documentation adoption journey', () => {
     context
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-    await page.goto('/docs/getting-started/vanilla.html')
+    await page.goto('/docs/getting-started/')
     const block = page.locator('.vp-doc div.language-bash').first()
     const code = await block.locator('code').innerText()
     await block.hover()
@@ -73,12 +73,11 @@ test.describe('documentation adoption journey', () => {
       page.locator('.vp-doc .language-ts code').first()
     ).toBeVisible()
 
-    await page
-      .locator('.vp-doc a[href*="/vanilla/first-graph"]')
-      .first()
-      .click()
-    await expect(page).toHaveURL(/\/vanilla\/first-graph\/(?:index.html)?$/)
-    await expect(page.locator('canvas').first()).toBeVisible()
+    await page.locator('.vp-doc a[href*="vanilla-payments"]').first().click()
+    await expect(page).toHaveURL(/\/vanilla-payments\.html$/)
+    await expect(
+      page.frameLocator('.tutorial-preview iframe').locator('canvas')
+    ).toBeVisible()
     expect(errors).toEqual([])
   })
 
@@ -155,7 +154,7 @@ for (const kind of ['vanilla', 'react'] as const) {
     const extension = kind === 'react' ? 'tsx' : 'ts'
     const source = readFileSync(
       new URL(
-        `../../examples/${kind}/first-graph/src/main.${extension}`,
+        `../../examples/${kind}/quick-start/src/main.${extension}`,
         import.meta.url
       ),
       'utf8'
@@ -185,13 +184,9 @@ for (const kind of ['vanilla', 'react'] as const) {
         })
       )
       .toBeGreaterThan(100)
-    await page.locator('.tutorial-preview > a').click()
-    await expect(page).toHaveURL(new RegExp(`/${kind}/first-graph/index.html$`))
-    await page
-      .getByRole('link', { name: 'Read the guide', exact: true })
-      .click()
+    await page.getByRole('link', { name: 'lesson 2', exact: true }).click()
     await expect(page.locator('.vp-doc')).toContainText(
-      'Make your first change'
+      'Map your own domain records'
     )
     await page
       .locator('.vp-doc')

@@ -33,22 +33,52 @@ usually means a required tarball is missing from the install or belongs to a
 different package family. Inspect its packed `package/package.json` and retry
 with the matching set.
 
-The [Vanilla](./vanilla.md) and [React](./react.md) tutorials display the HTML,
-TypeScript, application CSS and shared `first-own-graph.ts` module. In a fresh
-Vite TypeScript app, copy the snippets, preserving their relative imports or
-adjusting them for your file layout. With the tutorial layout, keep the shared
-module at `examples/shared/first-own-graph.ts` and the three application files
-under `examples/<framework>/first-graph/`. Start Vite with that example
-directory as the root, using your app's Vite installation:
+## Run the starter in a new project
+
+Use Node.js 22.13+ and npm. Obtain matching tarballs as described above.
+In an empty folder outside the checkout, initialize a project and install Vite:
 
 ```sh
-npx vite examples/vanilla/first-graph
-# For React: npx vite examples/react/first-graph
+npm init -y
+npm install --save-dev vite@5.4.21 typescript@5.9.3
 ```
 
-In an existing app, use its bundler configuration. The tutorial's repository
-Vite configs are for workspace sources. The copied code imports documented
-package entry points, and its stylesheet is application-owned.
+Run the five-tarball installation above. For React, add the sixth tarball
+in the same command and install React and its declarations:
+
+```sh
+npm install react@18.3.1 react-dom@18.3.1
+npm install --save-dev @types/react@18.3.31 @types/react-dom@18.3.7
+```
+
+Download [Vanilla source](../../vanilla/quick-start/source.tar) or
+[React source](../../react/quick-start/source.tar) from the matching docs build.
+Each archive includes the entry, graph data, styles and any local helper.
+Extract it into the new project and start the appropriate example:
+
+```sh
+tar -xf source.tar
+npx vite examples/vanilla/quick-start
+# For React: npx vite examples/react/quick-start
+```
+
+Open the URL Vite prints. Click the Gateway → Orders edge and add Payments.
+The existing relationship stays selected. To use your own data, edit
+`examples/shared/quick-start.ts`. Keep the same public package imports in an
+existing app.
+
+To type-check and build from the new project's root:
+
+```sh
+npx tsc --noEmit --strict --module ESNext --moduleResolution Bundler \
+  --target ES2022 examples/vanilla/quick-start/src/main.ts
+npx vite build examples/vanilla/quick-start
+
+# In the React project
+npx tsc --noEmit --strict --module ESNext --moduleResolution Bundler \
+  --target ES2022 --jsx react-jsx examples/react/quick-start/src/main.tsx
+npx vite build examples/react/quick-start
+```
 
 ### Create the tarballs from an authorized checkout
 
@@ -68,6 +98,9 @@ packs="$(mktemp -d)"
   printf '%s\n' "$packs"
 )
 ```
+
+The Sigma comparison also uses the `adapter-graphology` package. Pack it
+from the same revision if you need that example.
 
 Copy the tarballs and `revision.txt` from that directory. If packing fails,
 resolve the error and create a fresh complete set before installing.

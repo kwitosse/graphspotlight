@@ -1,3 +1,4 @@
+import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -11,7 +12,7 @@ function packageEntry(packagePath: string): string {
 
 export default defineConfig({
   build: { assetsInlineLimit: 0 },
-  plugins: [bundleNotices()],
+  plugins: [bundleNotices(), productAppearance('gallery')],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Vanilla starter</title>
+  </head>
+  <body>
+    <div
+      id="graph"
+      class="graph"
+      role="img"
+      aria-label="Gateway connects to Orders, which connects to Database"
+    ></div>
+    <div class="controls">
+      <button id="inspect">Inspect Gateway → Orders</button>
+      <button id="payments">Add Payments</button>
+      <output id="clicked">Select a dependency.</output>
+      <output id="updated"></output>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

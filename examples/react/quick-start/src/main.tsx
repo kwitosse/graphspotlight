@@ -1,0 +1,81 @@
+/// <reference types="vite/client" />
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { createCircularLayout } from '@graphora/layouts'
+import { Graph, type GraphRef } from '@graphora/react'
+import type { GraphId, RawGraph } from '@graphora/core'
+import {
+  colors,
+  dependencyText,
+  firstDependency,
+  graph,
+  withPayments
+} from '../../../shared/quick-start'
+import './style.css'
+
+const layout = createCircularLayout({ preserveExistingPositions: true })
+
+function App() {
+  const view = React.useRef<GraphRef>(null)
+  const [data, setData] = React.useState<RawGraph>(graph)
+  const [edge, setEdge] = React.useState<GraphId>()
+  const [error, setError] = React.useState('')
+  const inspectFirst = () => {
+    view.current?.setSelection({ selectedEdgeIds: [firstDependency] })
+    setEdge(firstDependency)
+  }
+  return (
+    <>
+      <Graph
+        ref={view}
+        graph={data}
+        graphUpdatePolicy="preserve"
+        layout={layout}
+        theme={colors}
+        fitToViewOnLayout={{ padding: 40 }}
+        className="graph"
+        ariaLabel="Service dependencies"
+        onSelectionChange={({ selectedEdgeIds }) => setEdge(selectedEdgeIds[0])}
+        onError={(error) => setError(String(error))}
+      />
+      <div className="controls">
+        <button onClick={inspectFirst}>Inspect Gateway → Orders</button>
+        <button
+          disabled={data === withPayments}
+          onClick={() => setData(withPayments)}
+        >
+          Add Payments
+        </button>
+        <output id="clicked">
+          {error ||
+            (edge === undefined
+              ? 'Select a dependency.'
+              : dependencyText(data, edge))}
+        </output>
+        <output id="updated">
+          {data === withPayments ? 'Payments added.' : ''}
+        </output>
+      </div>
+    </>
+  )
+}
+
+const root = createRoot(document.querySelector('#root')!)
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)
+const lifetime = new AbortController()
+function dispose() {
+  lifetime.abort()
+  root.unmount()
+}
+window.addEventListener(
+  'pagehide',
+  (event) => {
+    if (!event.persisted) dispose()
+  },
+  { signal: lifetime.signal }
+)
+import.meta.hot?.dispose(dispose)

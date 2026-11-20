@@ -215,7 +215,7 @@ for (const width of [320, 390]) {
       expect(metrics.outline).toBe('solid')
       expect(metrics.outlineWidth).toBe('3px')
       expect(metrics.outlineColor).toBe(
-        appearance === 'dark' ? 'rgb(147, 197, 253)' : 'rgb(29, 78, 216)'
+        appearance === 'dark' ? 'rgb(255, 189, 98)' : 'rgb(173, 87, 0)'
       )
       expect(metrics.visible).toBe(true)
       expect(metrics.documentWidth).toBeLessThanOrEqual(width)

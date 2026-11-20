@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { quickStartSources } from './quick-start-sources.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
@@ -16,6 +17,7 @@ const output = path.join(root, 'dist/site')
 const docsSource = path.join(root, 'docs')
 const docsBuild = path.join(root, 'dist/docs')
 const examplesBuild = path.join(root, 'dist/examples')
+const firstGraphBuild = path.join(root, 'dist/first-graph-site')
 const revision =
   process.env.GRAPHORA_REVISION ??
   execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -28,7 +30,15 @@ if (!/^(local|[a-f0-9]{40})$/.test(revision)) {
 }
 
 await rm(output, { recursive: true, force: true })
-await cp(examplesBuild, output, { recursive: true })
+await cp(examplesBuild, output, {
+  recursive: true,
+  // Standalone builds can also be run individually in the workspace.
+  filter: (source) =>
+    !/^(vanilla|react)[\\/](first-graph|quick-start)$/.test(
+      path.relative(examplesBuild, source)
+    )
+})
+await cp(firstGraphBuild, output, { recursive: true })
 await cp(docsBuild, path.join(output, 'docs'), {
   recursive: true
 })
@@ -67,8 +77,13 @@ for (const example of manifest.examples) {
   if (!/^\/docs\/[a-z0-9/.-]+(?:\.html|\/)$/.test(guidePath)) {
     throw new Error(`Invalid example guide path: ${guidePath}`)
   }
+  if (/(first-graph|quick-start)$/.test(example.path)) {
+    // The docs already provide navigation around these embedded views.
+    await cp(previewFile, path.join(path.dirname(previewFile), 'embed.html'))
+  }
   await addDemoIntroduction(previewFile, {
     context: renderDemoContext(example, root),
+    title: example.path.endsWith('/quick-start') ? example.title : undefined,
     description: example.description,
     prompt: example.prompt,
     guidePath,
@@ -77,6 +92,18 @@ for (const example of manifest.examples) {
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
+}
+for (const framework of ['vanilla', 'react']) {
+  execFileSync(
+    'tar',
+    [
+      '-cf',
+      path.join(output, framework, 'quick-start/source.tar'),
+      ...quickStartSources(framework),
+      'LICENSE'
+    ],
+    { cwd: root }
+  )
 }
 // Linked standalone consumers ship inside the geographic example build.
 for (const framework of ['vanilla', 'react']) {
@@ -96,8 +123,11 @@ for (const framework of ['vanilla', 'react']) {
 }
 // Public provenance includes the showcase facts and shared query implementation.
 for (const sourcePath of [
-  'examples/vanilla/csv-import/src/appearance.ts',
-  'examples/react/explorer/src/appearance.ts',
+  'examples/shared/product-appearance.ts',
+  'examples/shared/product-paint.ts',
+  'examples/shared/product-renderer.ts',
+  'examples/shared/product.css',
+  'scripts/product-appearance-head.mjs',
   'examples/react/explorer/src/data.ts',
   'examples/react/explorer/src/workspace-data.ts',
   'examples/react/explorer/src/workspace-dependencies.json',
@@ -184,7 +214,7 @@ async function copyDocumentationSources(directory, relative = '') {
 
 async function addDemoIntroduction(
   previewFile,
-  { description, prompt, guidePath, sourceHref, context = '' }
+  { description, prompt, guidePath, sourceHref, title, context = '' }
 ) {
   const previewHtml = await readFile(previewFile, 'utf8')
   const introduction =
@@ -196,6 +226,7 @@ async function addDemoIntroduction(
     `<a href="${sourceHref}" target="_top" aria-label="View source">Source</a>` +
     context +
     '</nav>' +
+    (title ? `<h1>${escapeHtml(title)}</h1>` : '') +
     `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
   await writeFile(
     previewFile,

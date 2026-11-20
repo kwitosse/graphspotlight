@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const key = 'graphora:own-data:appearance:v1'
+const key = 'graphora:appearance:v1'
 async function ready(page: Page) {
   await page.goto('/vanilla/csv-import/')
   await expect(page.locator('#status')).toHaveText(
@@ -10,7 +10,7 @@ async function ready(page: Page) {
 const appearance = (page: Page) =>
   page.getByRole('combobox', { name: 'Appearance', exact: true })
 const scheme = (page: Page, value: string) =>
-  expect(page.locator('html')).toHaveAttribute('data-appearance', value)
+  expect(page.locator('html')).toHaveAttribute('data-graphora-theme', value)
 
 test('first content uses system preference; explicit choice survives reload and System follows OS', async ({
   page
@@ -22,7 +22,7 @@ test('first content uses system preference; explicit choice survives reload and 
       if (!document.body) return
       ;(
         window as unknown as { firstAppearance: string | undefined }
-      ).firstAppearance = document.documentElement.dataset.appearance
+      ).firstAppearance = document.documentElement.dataset.graphoraTheme
       observer.disconnect()
     }).observe(document, { childList: true, subtree: true })
   })
@@ -83,7 +83,7 @@ for (const mode of ['malformed', 'denied'] as const) {
   })
 }
 
-test('appearance retains graph, recipe, camera pixels and worker lifecycle even during processing and errors', async ({
+test('appearance repaints the graph and retains recipe, camera and worker lifecycle even during processing and errors', async ({
   page
 }) => {
   await page.addInitScript(() => {
@@ -108,14 +108,13 @@ test('appearance retains graph, recipe, camera pixels and worker lifecycle even 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.wheel(0, -120)
   await page.waitForTimeout(100)
+  const canvasPixels = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
   const snapshot = () =>
     page.evaluate(() => ({
       graph: document
         .querySelector('#graph')!
         .outerHTML.replace(/<canvas[\s\S]*?<\/canvas>/, ''),
-      pixels: (
-        document.querySelector('#graph canvas') as HTMLCanvasElement
-      ).toDataURL(),
       recipe: (document.querySelector('#recipe') as HTMLTextAreaElement).value,
       nodes: (document.querySelector('#nodes') as HTMLTextAreaElement).value,
       mapping: (document.querySelector('#node-id') as HTMLSelectElement).value,
@@ -125,8 +124,12 @@ test('appearance retains graph, recipe, camera pixels and worker lifecycle even 
       }
     }))
   const before = await snapshot()
+  const initialPixels = await canvasPixels()
   await appearance(page).selectOption('dark')
+  await expect.poll(canvasPixels).not.toBe(initialPixels)
+  expect(await snapshot()).toEqual(before)
   await appearance(page).selectOption('light')
+  await expect.poll(canvasPixels).toBe(initialPixels)
   expect(await snapshot()).toEqual(before)
   expect(
     JSON.parse(

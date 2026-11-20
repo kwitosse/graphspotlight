@@ -3,24 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      ;(() => {
-        let preference = 'system'
-        try {
-          const stored = localStorage.getItem('graphora:explorer:appearance:v1')
-          if (['system', 'light', 'dark'].includes(stored)) preference = stored
-        } catch {}
-        const root = document.documentElement
-        root.dataset.appearancePreference = preference
-        root.dataset.graphoraTheme =
-          preference === 'system'
-            ? matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light'
-            : preference
-        root.style.colorScheme = root.dataset.graphoraTheme
-      })()
-    </script>
+    <!-- product-appearance -->
     <title>Dependency Explorer — Graphora</title>
     <script type="module" src="/src/main.tsx"></script>
   </head>

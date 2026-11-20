@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 
-const key = 'graphora:explorer:appearance:v1'
+const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
 const root = (page: Page) => page.locator('html')
 async function open(page: Page) {
@@ -170,7 +170,7 @@ test('investigation, path, table and type-filter state survive System OS changes
   }
 })
 
-test('System follows OS, explicit choice persists and own-data preference is independent', async ({
+test('System follows OS and an explicit shared choice takes priority over a legacy value', async ({
   page
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -297,7 +297,9 @@ test('head and actual static selector resolve while the app module is paused', a
   page
 }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.addInitScript((key) => localStorage.setItem(key, 'dark'), key)
+  await page.addInitScript(() =>
+    localStorage.setItem('graphora:explorer:appearance:v1', 'dark')
+  )
   let release!: () => void
   const paused = new Promise<void>((resolve) => {
     release = resolve
@@ -315,6 +317,9 @@ test('head and actual static selector resolve while the app module is paused', a
     page.getByRole('navigation', { name: 'Example documentation' })
   ).toBeVisible()
   await expect(page.locator('#root')).toBeEmpty()
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(
+    'dark'
+  )
   if (evidence) {
     const session = await page.context().newCDPSession(page)
     const shot = await session.send('Page.captureScreenshot')
@@ -411,3 +416,130 @@ for (const mode of ['light', 'dark'])
         fullPage: true
       })
   })
+
+test('Commerce reference scene preserves Orders while Payments has keyboard focus', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await open(page)
+  const search = page.getByLabel('Find a component')
+  const list = page.locator('.component-list')
+  const orders = list.getByRole('button', { name: /^Orders/ })
+  const payments = list.getByRole('button', { name: /^Payments/ })
+  const inspector = page.getByRole('complementary', {
+    name: 'Selection details'
+  })
+  const canvas = page.locator('canvas')
+  await page.getByLabel('Layout', { exact: true }).selectOption('grid')
+  await page.getByRole('button', { name: 'Fit graph' }).click()
+  await search.fill('Orders')
+  await orders.click()
+  await page.getByRole('button', { name: 'Fit graph' }).click()
+  await page.getByRole('button', { name: 'Trace Orders → Payments' }).click()
+  await expect(inspector.getByRole('heading', { name: 'Orders' })).toBeVisible()
+  await expect(page.locator('.path-endpoints li')).toHaveText([
+    'Orders',
+    'Payments'
+  ])
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => scrollTo(0, 0))
+  if (evidence)
+    await page.screenshot({ path: `${evidence}/commerce-light.png` })
+
+  await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
+  await expect(root(page)).toHaveAttribute('data-graphora-theme', 'dark')
+  if (evidence) {
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.screenshot({ path: `${evidence}/commerce-dark.png` })
+  }
+  await page.getByLabel('Appearance', { exact: true }).selectOption('light')
+  await search.clear()
+  // Tab through actual DOM controls without activating either service.
+  await focusOrdersWithTab(page, orders)
+  await page.keyboard.press('Tab')
+  await expect(payments).toBeFocused()
+  await expect(orders).toHaveAttribute('aria-pressed', 'true')
+  await expect(payments).toHaveAttribute('aria-pressed', 'false')
+  await expect(inspector.getByRole('heading', { name: 'Orders' })).toBeVisible()
+  await expect
+    .poll(() =>
+      canvas.evaluate((element: HTMLCanvasElement) => {
+        const data = element
+          .getContext('2d')!
+          .getImageData(0, 0, element.width, element.height).data
+        let pixels = 0
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] === 173 && data[i + 1] === 87 && data[i + 2] === 0)
+            pixels++
+        }
+        return pixels
+      })
+    )
+    .toBeGreaterThan(12)
+  if (evidence) {
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.screenshot({ path: `${evidence}/commerce-focus.png` })
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await search.fill('Orders')
+  await page.getByRole('button', { name: 'Fit graph' }).click()
+  await expect(page.locator('.path-endpoints li')).toHaveText([
+    'Orders',
+    'Payments'
+  ])
+  await expect(orders).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390)
+  if (evidence) {
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.screenshot({
+      path: `${evidence}/commerce-narrow.png`,
+      fullPage: true
+    })
+  }
+})
+
+async function focusOrdersWithTab(
+  page: Page,
+  orders: ReturnType<Page['locator']>
+) {
+  await page.getByRole('checkbox', { name: 'Messaging', exact: true }).focus()
+  for (let step = 0; step < 5; step++) await page.keyboard.press('Tab')
+  await expect(orders).toBeFocused()
+}
+
+test('appearance follows a shared preference across the product and docs', async ({
+  page
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/gallery/')
+  const appearance = page.getByRole('combobox', {
+    name: 'Appearance',
+    exact: true
+  })
+  await appearance.selectOption('dark')
+  await page
+    .getByRole('link', { name: 'Explore dependencies', exact: true })
+    .click()
+  for (const navigate of [
+    () =>
+      page
+        .getByRole('link', { name: 'Build your first graph', exact: true })
+        .click(),
+    () => page.goto('/vanilla/csv-import/')
+  ]) {
+    await expect(appearance).toHaveValue('dark')
+    await expect(root(page)).toHaveAttribute('data-graphora-theme', 'dark')
+    await navigate()
+  }
+  await expect(appearance).toHaveValue('dark')
+  await appearance.selectOption('system')
+  await expect(root(page)).toHaveAttribute('data-graphora-theme', 'light')
+  await page.goto('/docs/getting-started/')
+  await expect(appearance).toHaveValue('system')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(root(page)).toHaveAttribute('data-graphora-theme', 'dark')
+})

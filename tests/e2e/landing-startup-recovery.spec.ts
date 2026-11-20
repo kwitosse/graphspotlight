@@ -42,7 +42,7 @@ for (const width of [320, 390, 1280, 1440]) {
       await expect(fallback).toContainText('takes a while')
       await expect(page.locator('#hero-title')).toBeVisible()
       const action = page.getByRole('link', {
-        name: 'Open the dependency explorer',
+        name: 'Explore dependencies',
         exact: true
       })
       await expect(action).toBeVisible()
@@ -151,7 +151,7 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
     fullPage: true
   })
   await page
-    .getByRole('link', { name: 'Open the dependency explorer', exact: true })
+    .getByRole('link', { name: 'Explore dependencies', exact: true })
     .click()
   await expect(
     page.getByRole('searchbox', { name: 'Find a component', exact: true })

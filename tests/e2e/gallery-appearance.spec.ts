@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 
-const key = 'graphora:gallery:appearance:v1'
+const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
 async function open(page: Page) {
   await page.goto('/gallery/')
@@ -316,7 +316,7 @@ test('native modes retain readable responsive navigation and keyboard focus', as
       ).toBeVisible()
       await expect(
         page.getByRole('link', {
-          name: 'Open the dependency explorer',
+          name: 'Explore dependencies',
           exact: true
         })
       ).toBeVisible()
@@ -474,24 +474,26 @@ test('the live hero remains selectable and appearance listeners clean up', async
     }
     throw new Error('Actual API/Payments node fill is absent')
   })
-  const selectionPixels = () =>
-    canvas.evaluate((node: HTMLCanvasElement) => {
+  const selectionPixels = (color = [49, 44, 133]) =>
+    canvas.evaluate((node: HTMLCanvasElement, [r, g, b]) => {
       const data = node
         .getContext('2d')!
         .getImageData(0, 0, node.width, node.height).data
       let count = 0
       for (let i = 0; i < data.length; i += 4)
-        if (data[i] === 217 && data[i + 1] === 119 && data[i + 2] === 6) count++
+        if (data[i] === r && data[i + 1] === g && data[i + 2] === b) count++
       return count
-    })
+    }, color)
   const unselected = await selectionPixels()
   await canvas.click({ position: point })
   await page.mouse.move(0, 0)
-  await expect.poll(selectionPixels).toBeGreaterThan(unselected + 100)
-  const selected = await selectionPixels()
+  await expect.poll(() => selectionPixels()).toBeGreaterThan(unselected + 100)
+  const selected = (await selectionPixels()) - unselected
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
   // Outline antialiasing changes at its boundary against the new background.
-  expect(await selectionPixels()).toBeGreaterThan(selected * 0.98)
+  await expect
+    .poll(() => selectionPixels([181, 169, 255]))
+    .toBeGreaterThan(selected * 0.8)
   expect(
     await page.evaluate(
       () =>

@@ -31,14 +31,16 @@ for (const name of [
 const browser = await chromium.launch({ headless: true })
 const cases = []
 try {
-  for (const { framework, mode } of [
+  for (const { framework, mode, lesson = 'first-graph' } of [
     { framework: 'vanilla', mode: 'production' },
     { framework: 'react', mode: 'production' },
-    { framework: 'react', mode: 'development' }
+    { framework: 'react', mode: 'development' },
+    { framework: 'vanilla', mode: 'production', lesson: 'quick-start' },
+    { framework: 'react', mode: 'production', lesson: 'quick-start' }
   ]) {
-    // Separate roots preserve the exact HTML's /src/main entry, without rewriting it.
-    const root = path.resolve(`examples/${framework}/first-graph`)
-    const variant = `${framework}-${mode}`
+    // Separate roots preserve the exact HTML entry, without rewriting it.
+    const root = path.resolve(`examples/${framework}/${lesson}`)
+    const variant = `${framework}-${mode}-${lesson}`
     const entry =
       mode === 'development' ? 'index.development.html' : 'index.html'
     const dist = path.resolve(`dist-${variant}`)
@@ -148,6 +150,105 @@ try {
     }
     try {
       await page.goto(`${origin}/${entry}`)
+      if (lesson === 'quick-start') {
+        const canvas = page.locator('canvas')
+        const pixels = () => canvas.evaluate((element) => element.toDataURL())
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('canvas')
+              ?.getContext('2d')
+              .getImageData(0, 0, 1, 1).data[3] === 255
+        )
+        const edgePoint = await canvas.evaluate((element) => {
+          const { width, height } = element
+          const data = element
+            .getContext('2d')
+            .getImageData(0, 0, width, height).data
+          for (let y = Math.floor(height / 4); y < height * 0.75; y++)
+            for (let x = Math.floor(width / 4); x < width / 2 - 15; x++) {
+              const offset = (y * width + x) * 4
+              if (
+                data[offset] === 112 &&
+                data[offset + 1] === 112 &&
+                data[offset + 2] === 105
+              )
+                return {
+                  x: (x * element.clientWidth) / width,
+                  y: (y * element.clientHeight) / height
+                }
+            }
+          return null
+        })
+        assert.ok(edgePoint, 'Gateway → Orders line must be painted')
+        await canvas.click({ position: edgePoint })
+        const firstClick = await page.locator('#clicked').innerText()
+        assert.equal(firstClick, 'Gateway → Orders')
+        const selectedColor = () =>
+          canvas.evaluate((element, point) => {
+            const x = Math.round(
+              (point.x * element.width) / element.clientWidth
+            )
+            const y = Math.round(
+              (point.y * element.height) / element.clientHeight
+            )
+            return Array.from(
+              element.getContext('2d').getImageData(x, y, 1, 1).data
+            )
+          }, edgePoint)
+        await page.mouse.move(0, 0)
+        await page.waitForFunction(
+          () => new Promise(window.requestAnimationFrame)
+        )
+        const color = await selectedColor()
+        assert.deepEqual(color, [124, 58, 237, 255], 'selected edge stroke')
+        const before = await pixels()
+        await page.getByRole('button', { name: 'Add Payments' }).click()
+        await page.waitForFunction(
+          (original) =>
+            document.querySelector('canvas').toDataURL() !== original,
+          before
+        )
+        assert.equal(
+          await page.locator('#updated').innerText(),
+          'Payments added.'
+        )
+        assert.equal(await page.locator('#clicked').innerText(), firstClick)
+        assert.deepEqual(
+          await selectedColor(),
+          color,
+          'selection and position survive the update'
+        )
+        const box = await canvas.boundingBox()
+        await canvas.click({
+          position: { x: box.width / 2, y: box.height / 2 + 12 }
+        })
+        assert.equal(
+          await page.locator('#clicked').innerText(),
+          'Orders → Payments'
+        )
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.waitForFunction(
+          () =>
+            document.querySelector('canvas').width ===
+            390 * window.devicePixelRatio
+        )
+        await page.screenshot({ path: path.join(output, `${variant}.png`) })
+        await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+        await page.waitForFunction(() => !document.querySelector('canvas'))
+        assert.deepEqual(errors, [])
+        assert.deepEqual(external, [])
+        cases.push({
+          framework,
+          lesson,
+          firstClick,
+          updated: true,
+          selectionRetained: true,
+          resized: true,
+          unmounted: true
+        })
+        continue
+      }
       let lifecycleBeforeUnmount = null
       if (mode === 'development') {
         await page.waitForFunction(

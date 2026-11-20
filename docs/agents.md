@@ -1,9 +1,16 @@
 # Agent discovery index
 
-Graphora preview packages use `0.0.0` across multiple revisions. Match supplied
-tarballs to [the docs revision](./releases.md#identify-the-preview-you-are-using)
-and start with [standalone installation](./getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
-The guides, schemas and API reference below describe this docs build.
+For a first dependency view, use the exact sources in the
+[Vanilla](getting-started/vanilla.md) or [React](getting-started/react.md) starter.
+Install [matching preview tarballs](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
+in a fresh project before copying the files. The Graphora packages use `0.0.0`
+across revisions. Check the [docs revision](./releases.md#identify-the-preview-you-are-using)
+against the tarball set.
+
+Acceptance: render Gateway → Orders → Database, click the first edge, add
+Payments, and verify the selection stays on Gateway → Orders. Give the host a
+height and use only the documented package imports. The same install page
+lists the strict TypeScript and production build commands.
 
 | Need                                                         | Exact entry                                                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |

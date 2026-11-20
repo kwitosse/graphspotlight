@@ -107,3 +107,39 @@ test('reports a measured local constraint conflict at narrow width', async ({
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390)
 })
+
+test('public Gateway arrangement reproduces the manual dependency expansion in a fresh session', async ({
+  page,
+  browser
+}, testInfo) => {
+  await page.goto('/vanilla/layout-lab/index.html')
+  const initial = await evidence(page.locator('#graph'))
+  await page.getByRole('button', { name: 'Load neighbors' }).click()
+  await expect(page.locator('#status')).toContainText('Three neighbors')
+  await page.getByLabel('Preview mode').selectOption('new')
+  await page.getByRole('button', { name: 'Compare and preview' }).click()
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await expect(page.locator('#status')).toContainText('Arrangement applied')
+  await expect(page.locator('#selected-anchor')).toHaveText('Anchor: Gateway')
+  const manual = await evidence(page.locator('#graph'))
+  expect(manual.positions.slice(0, 3)).toEqual(initial.positions)
+  expect(manual.camera).toEqual(initial.camera)
+
+  const link = await page
+    .getByRole('link', { name: 'Open or share the Gateway neighbors example' })
+    .getAttribute('href')
+  const fresh = await browser.newPage({ viewport: page.viewportSize()! })
+  try {
+    await fresh.goto(new URL(link!, page.url()).href)
+    await expect(fresh.locator('#status')).toContainText('Arrangement applied')
+    expect(await evidence(fresh.locator('#graph'))).toEqual(manual)
+    await expect(fresh.locator('#selected-anchor')).toHaveText(
+      'Anchor: Gateway'
+    )
+    await fresh
+      .locator('main')
+      .screenshot({ path: testInfo.outputPath('gateway-neighbors.png') })
+  } finally {
+    await fresh.close()
+  }
+})

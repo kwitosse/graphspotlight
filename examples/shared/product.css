@@ -1,0 +1,37 @@
+:root {
+  --product-font: Inter, ui-sans-serif, system-ui, sans-serif;
+  --product-radius: 8px;
+  --product-gap: 16px;
+  --product-page: #f4f4f1;
+  --product-surface: #fff;
+  --product-text: #24241f;
+  --product-muted: #626259;
+  --product-line: #d8d7ce;
+  --product-control: #85857a;
+  --product-accent: #312c85;
+  --product-on-accent: #fff;
+  --product-active: #eeecff;
+  --product-focus: #ad5700;
+  --product-hover: #036a9e;
+  --product-path: #0f766e;
+  --product-edge: #707069;
+  --product-node-outline: #fff;
+  --product-error: #991b1b;
+}
+:root[data-graphora-theme='dark'] {
+  --product-page: #171d29;
+  --product-surface: #222c3c;
+  --product-text: #f1f5fb;
+  --product-muted: #b6c1d2;
+  --product-line: #47546a;
+  --product-control: #8290a6;
+  --product-accent: #b5a9ff;
+  --product-on-accent: #171d29;
+  --product-active: #343051;
+  --product-focus: #ffbd62;
+  --product-hover: #80c9f4;
+  --product-path: #77dbcc;
+  --product-edge: #9ba9bf;
+  --product-node-outline: #e3e9f3;
+  --product-error: #fca5a5;
+}

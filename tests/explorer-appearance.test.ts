@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   mountAppearance,
   parseAppearance
-} from '../examples/react/explorer/src/appearance.js'
+} from '../examples/shared/product-appearance.js'
 
 describe('Explorer app-local appearance lifecycle', () => {
   it('validates exact preferences', () => {

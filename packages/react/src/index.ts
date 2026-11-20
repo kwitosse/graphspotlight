@@ -228,10 +228,12 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   regionSelection: false
 })
 
+// Refresh callback props before parent layout effects in a browser. Inspect
+// the realm without invoking a window/document getter in SSR consumers.
 const useCommittedEffect =
-  typeof globalThis.document === 'undefined'
-    ? React.useEffect
-    : React.useLayoutEffect
+  Object.prototype.toString.call(globalThis) === '[object Window]'
+    ? React.useLayoutEffect
+    : React.useEffect
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
   props: GraphProps<NodeData, EdgeData>,
@@ -242,6 +244,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const latestPropsRef = React.useRef(props)
   const lastGraphRef = React.useRef<RawGraph<NodeData, EdgeData> | null>(null)
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
+  const retiredSelectionRef = React.useRef<{
+    props: GraphProps<NodeData, EdgeData>
+    graph: RawGraph<NodeData, EdgeData> | null
+    selection: SelectionState
+  } | null>(null)
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   const previousLayoutRef = React.useRef<
     GraphLayout<NodeData, EdgeData> | undefined
@@ -273,12 +280,23 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       return undefined
     }
 
+    const retired = retiredSelectionRef.current
+    retiredSelectionRef.current = null
+    const preserveUpdates = props.graphUpdatePolicy === 'preserve'
+    const appearanceChanged =
+      preserveUpdates &&
+      retired !== null &&
+      retired.graph === props.graph &&
+      retired.props.layout === props.layout &&
+      retired.props.rendererFactory === props.rendererFactory &&
+      (retired.props.theme !== props.theme ||
+        retired.props.interactionStyles !== props.interactionStyles)
     const initialSelection = createSelectionState(
-      props.selection ?? props.defaultSelection
+      props.selection ??
+        (appearanceChanged ? retired.selection : props.defaultSelection)
     )
     const renderer = props.rendererFactory?.() ?? new CanvasGraphRenderer()
     const positionMemory = positionMemoryRef.current!
-    const preserveUpdates = props.graphUpdatePolicy === 'preserve'
     const initialGraph = preserveUpdates
       ? positionMemory.prepare(props.graph)
       : props.graph
@@ -322,6 +340,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       if (!runtime.active) return
       runtime.active = false
       if (runtimeRef.current === runtime) {
+        if (!hostDestroyed) {
+          retiredSelectionRef.current = {
+            props,
+            graph: lastGraphRef.current,
+            selection: runtime.selection
+          }
+        }
         runtimeRef.current = null
         lastGraphRef.current = null
         if (hostDestroyed) previousLayoutRef.current = undefined

@@ -1,47 +1,20 @@
 html {
-  color-scheme: light;
-  --shell-text: #172033;
-  --shell-bg: #f8fafc;
-  --shell-muted: #475569;
-  --shell-control: #ffffff;
-  --shell-border: #64748b;
-  --shell-rule: #cbd5e1;
-  --shell-error: #991b1b;
-  --shell-focus: #1d4ed8;
-  --shell-link: #1d4ed8;
-}
-html[data-appearance='dark'] {
-  color-scheme: dark;
-  --shell-text: #e2e8f0;
-  --shell-bg: #111827;
-  --shell-muted: #cbd5e1;
-  --shell-control: #1e293b;
-  --shell-border: #94a3b8;
-  --shell-rule: #64748b;
-  --shell-error: #fca5a5;
-  --shell-focus: #93c5fd;
-  --shell-link: #93c5fd;
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-appearance]) {
-    color-scheme: dark;
-    --shell-text: #e2e8f0;
-    --shell-bg: #111827;
-    --shell-muted: #cbd5e1;
-    --shell-control: #1e293b;
-    --shell-border: #94a3b8;
-    --shell-rule: #64748b;
-    --shell-error: #fca5a5;
-    --shell-focus: #93c5fd;
-    --shell-link: #93c5fd;
-  }
+  --shell-text: var(--product-text);
+  --shell-bg: var(--product-page);
+  --shell-muted: var(--product-muted);
+  --shell-control: var(--product-surface);
+  --shell-border: var(--product-control);
+  --shell-rule: var(--product-line);
+  --shell-error: var(--product-error);
+  --shell-focus: var(--product-focus);
+  --shell-link: var(--product-accent);
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--product-font);
   color: var(--shell-text);
   background: var(--shell-bg);
 }
@@ -86,7 +59,7 @@ select,
 button {
   padding: 8px;
   border: 1px solid var(--shell-border);
-  border-radius: 4px;
+  border-radius: var(--product-radius);
   background: var(--shell-control);
 }
 select {
@@ -115,8 +88,8 @@ button {
   font: inherit;
 }
 #import {
-  background: #1d4ed8;
-  color: white;
+  background: var(--product-accent);
+  color: var(--product-on-accent);
 }
 button:disabled {
   opacity: 0.6;
@@ -148,7 +121,7 @@ output {
 }
 .drop {
   border: 1px dashed var(--shell-border);
-  border-radius: 4px;
+  border-radius: var(--product-radius);
   padding: 8px;
 }
 .drop label {
@@ -225,7 +198,7 @@ html[data-appearance] .example-introduction a {
   width: 100%;
   padding: 8px;
   border: 1px solid var(--shell-border);
-  border-radius: 4px;
+  border-radius: var(--product-radius);
   background: var(--shell-control);
 }
 #current-graph-table .table-scroll {

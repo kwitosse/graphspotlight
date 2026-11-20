@@ -3,24 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      ;(() => {
-        let preference = 'system'
-        try {
-          const stored = localStorage.getItem('graphora:own-data:appearance:v1')
-          if (['system', 'light', 'dark'].includes(stored)) preference = stored
-        } catch {}
-        const root = document.documentElement
-        root.dataset.appearancePreference = preference
-        root.dataset.appearance =
-          preference === 'system'
-            ? matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light'
-            : preference
-        root.style.colorScheme = root.dataset.appearance
-      })()
-    </script>
+    <!-- product-appearance -->
     <title>Graphora Own-data Playground</title>
   </head>
   <body>
@@ -47,8 +30,8 @@
         <h2 id="display-heading">Graph presentation</h2>
         <div id="graph" aria-label="Imported graph"></div>
         <p id="theme-help">
-          Theme colors the graph preview. Appearance colors this page; the graph
-          keeps its own light background.
+          Theme sets the default node color. Appearance applies to the page and
+          the graph background, edges, and labels.
         </p>
         <p>
           <a href="#current-graph-table">Explore the current graph as a table</a

@@ -83,7 +83,7 @@ for (const width of [1440, 390, 320]) {
     await keyboardOpen(
       page,
       page.getByRole('link', {
-        name: 'Open the dependency explorer',
+        name: 'Explore dependencies',
         exact: true
       })
     )

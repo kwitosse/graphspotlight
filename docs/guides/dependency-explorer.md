@@ -7,19 +7,21 @@ work together.
 [Open the hosted dependency explorer](../../react/explorer/index.html) or
 [view its deployed source](../../source/examples/react/explorer/src/main.tsx).
 
-## Follow a request to storage
+## Trace Orders → Payments
 
-1. Search for `Storefront` and select it from the component list.
-2. Inspect its direct connections in the details panel.
-3. Open **Trace a path**, keep Storefront as the source, choose PostgreSQL as the
-   target, and select **Show directed path**.
-4. Use the result text as the exact path description; the same nodes and edges
-   are emphasized on the Canvas.
-5. Change the layout to **Hierarchical** to read the dependency direction from
-   left to right, then use **Fit graph**.
+1. Search for `Orders` and select it from the component list.
+2. Choose **Trace Orders → Payments** in the inspector. The arrow follows the
+   sample graph's HTTP dependency from Orders to Payments. Both endpoints are
+   named below the canvas.
+3. Choose **Inspect connection to Payments** to read the protocol and purpose.
+4. With Orders selected, clear the search and tab through the component list.
+   The focused component gets a dashed ring. The selected component keeps
+   its category fill, solid contour, and inspector details.
 
-The textual result matters: Canvas highlighting alone is not a complete
-accessible presentation of the path.
+Use **Trace a path** to follow longer routes, such as Storefront to PostgreSQL.
+Use **Hierarchical** and **Fit graph** to read left-to-right dependencies.
+
+[Build a dependency view with your data](../getting-started/).
 
 ## Filter without losing context
 

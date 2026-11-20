@@ -35,8 +35,17 @@ import {
   type ComponentData,
   type ConnectionData
 } from './data'
+import '../../../shared/product.css'
 import './style.css'
-import { mountAppearance, type ColorMode } from './appearance.js'
+import {
+  paintProductStrokes,
+  productMode,
+  productPaint
+} from '../../../shared/product-paint.js'
+import {
+  mountAppearance,
+  type ColorMode
+} from '../../../shared/product-appearance.js'
 import {
   createDirectedPathHighlight,
   createDirectNeighborhoodHighlight,
@@ -54,41 +63,38 @@ const realWorkspace =
 const sourceGraph = realWorkspace ? workspaceGraph : commerceGraph
 const kinds: readonly Kind[] = realWorkspace ? ['Package'] : commerceKinds
 const entryNode = realWorkspace ? '@graphora/react' : 'orders'
-const lightTheme = {
-  backgroundColor: '#f4f4f1',
-  node: { radius: 17, stroke: '#ffffff', strokeWidth: 2 },
-  edge: { stroke: '#93938c', strokeWidth: 1.7, arrow: { end: true, size: 8 } },
-  label: { fill: '#24241f', fontSize: 12, fontWeight: '600' }
+const initialPaint = productPaint()
+const graphTheme = {
+  backgroundColor: initialPaint.page,
+  node: { radius: 17, stroke: initialPaint.outline, strokeWidth: 2 },
+  edge: {
+    stroke: initialPaint.edge,
+    strokeWidth: 1.7,
+    arrow: { end: true, size: 9 }
+  },
+  label: { fill: initialPaint.text, fontSize: 12, fontWeight: '600' }
 }
 const interactionStyles = {
-  // Stable constructor tokens; the paint adapter resolves their dark colors.
-  dimmed: { label: { fill: '#66665d' } },
-  highlight: { label: { fill: '#134e4a', fontWeight: '700' } },
-  focus: {
-    node: { stroke: '#c46d00', strokeWidth: 3 },
-    edge: { stroke: '#c46d00', strokeWidth: 3 }
+  dimmed: { label: { fill: initialPaint.muted } },
+  highlight: {
+    node: { stroke: initialPaint.path, strokeWidth: 3 },
+    edge: { stroke: initialPaint.path, strokeWidth: 4, arrow: { size: 14 } },
+    label: { fill: initialPaint.text, fontWeight: '700' }
   },
+  focus: { node: { stroke: initialPaint.outline, strokeWidth: 2 } },
   hover: {
-    node: { stroke: '#c46d00', strokeWidth: 4 },
-    edge: { stroke: '#c46d00', strokeWidth: 4 }
+    node: { stroke: initialPaint.hover, strokeWidth: 4 },
+    edge: { stroke: initialPaint.hover, strokeWidth: 3 }
   },
   selection: {
-    node: { stroke: '#c46d00', strokeWidth: 5 },
-    edge: { stroke: '#7868db', strokeWidth: 4 }
+    node: { stroke: initialPaint.outline, strokeWidth: 2 },
+    edge: { stroke: initialPaint.accent, strokeWidth: 4, arrow: { size: 13 } }
   }
 }
-const darkTheme = {
-  ...lightTheme,
-  backgroundColor: '#171d29',
-  node: { ...lightTheme.node, stroke: '#e3e9f3' },
-  edge: { ...lightTheme.edge, stroke: '#9ba9bf' },
-  label: { ...lightTheme.label, fill: '#f1f5fb' }
-}
 const fitOptions = { padding: 65 }
-// Graph theme props are construction options. Adapt only the public paint
-// snapshot background and interaction-label contrast; engine.setStyleRules
-// updates normal item/label styles. super.render retains the adapted snapshot
-// for later paint/export, without mutating the engine snapshot or source data.
+
+// Theme is a construction option. The renderer resolves product paint without
+// replacing the engine, source data, camera or selection.
 class ExplorerRenderer extends CanvasGraphRenderer<
   ComponentData,
   ConnectionData
@@ -97,38 +103,66 @@ class ExplorerRenderer extends CanvasGraphRenderer<
     snapshot: RenderSnapshot<ComponentData, ConnectionData>,
     frame?: GraphRenderFrame
   ): void {
-    const dark = document.documentElement.dataset.graphoraTheme === 'dark'
+    const paint = productPaint()
     super.render(
       {
-        ...snapshot,
-        labels: dark
-          ? snapshot.labels.map((label) => {
-              const fill =
-                label.style.fill === interactionStyles.highlight.label.fill
-                  ? '#a1f0dc'
-                  : label.style.fill === interactionStyles.dimmed.label.fill
-                    ? '#b6c1d2'
-                    : label.style.fill
-              return fill === label.style.fill
-                ? label
-                : { ...label, style: { ...label.style, fill } }
-            })
-          : snapshot.labels,
-        theme: {
-          ...snapshot.theme,
-          backgroundColor: dark
-            ? darkTheme.backgroundColor
-            : lightTheme.backgroundColor
-        }
+        ...paintProductStrokes(snapshot, initialPaint),
+        labels: snapshot.labels.map((label) => {
+          const fill =
+            label.style.fill === initialPaint.muted ? paint.muted : paint.text
+          return fill === label.style.fill
+            ? label
+            : { ...label, style: { ...label.style, fill } }
+        }),
+        theme: { ...snapshot.theme, backgroundColor: paint.page }
       },
       frame
     )
   }
 }
-const rendererFactory = () =>
-  new ExplorerRenderer({
+const rendererFactory = () => {
+  const renderer = new ExplorerRenderer({
     labels: { mode: 'automatic', minZoom: 0.65, showEdgeLabels: false }
   })
+  renderer.addLayer({
+    id: 'explorer-node-rings',
+    type: 'canvas',
+    draw(context, { snapshot, viewport, worldToScreen }) {
+      const { selectedNodeIds, focusedNodeId } = snapshot.interaction
+      const paint = productPaint()
+      for (const node of snapshot.nodes) {
+        const selected = selectedNodeIds.includes(node.id)
+        const focused = focusedNodeId === node.id
+        if (!selected && !focused) continue
+        const center = worldToScreen(node.position)
+        const radius = node.radius * viewport.zoom
+        if (selected) {
+          context.strokeStyle = paint.accent
+          context.lineWidth = 3
+          context.beginPath()
+          context.arc(center.x, center.y, radius + 2, 0, 2 * Math.PI)
+          context.stroke()
+        }
+        if (focused) {
+          context.strokeStyle = paint.focus
+          context.lineWidth = 2.5
+          context.setLineDash([5, 3])
+          context.beginPath()
+          context.arc(
+            center.x,
+            center.y,
+            radius + (selected ? 8 : 6),
+            0,
+            2 * Math.PI
+          )
+          context.stroke()
+          context.setLineDash([])
+        }
+      }
+    }
+  })
+  return renderer
+}
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
 const initialPath = realWorkspace
   ? { source: '@graphora/react', target: '@graphora/core' }
@@ -140,9 +174,7 @@ const snapshotSelector = (
 const typeFilter = 'explorer-component-types'
 
 function App(): React.ReactElement {
-  const [colorMode, setColorMode] = React.useState<ColorMode>(() =>
-    document.documentElement.dataset.graphoraTheme === 'dark' ? 'dark' : 'light'
-  )
+  const [colorMode, setColorMode] = React.useState<ColorMode>(productMode)
   React.useEffect(
     () =>
       mountAppearance(
@@ -164,14 +196,14 @@ function App(): React.ReactElement {
   > | null>(null)
   React.useEffect(() => {
     if (!engine) return
-    const theme = colorMode === 'dark' ? darkTheme : lightTheme
+    const paint = productPaint()
     engine.setStyleRules({
       nodes: [
         {
           id: 'explorer-appearance',
           appearance: {
-            node: { stroke: theme.node.stroke },
-            label: { fill: theme.label.fill }
+            node: { stroke: paint.outline },
+            label: { fill: paint.text }
           }
         }
       ],
@@ -179,8 +211,8 @@ function App(): React.ReactElement {
         {
           id: 'explorer-appearance',
           appearance: {
-            edge: { stroke: theme.edge.stroke },
-            label: { fill: theme.label.fill }
+            edge: { stroke: paint.edge },
+            label: { fill: paint.text }
           }
         }
       ]
@@ -401,16 +433,24 @@ function App(): React.ReactElement {
           edge.source === selectedNode.id || edge.target === selectedNode.id
       )
     : []
-  const tracePath = () => {
+  const tracePath = ({ source, target } = pathEndpoints) => {
     setInvestigation(null)
     setHighlightResult(
       createDirectedPathHighlight(
         investigationSource,
         investigationVisible,
-        pathEndpoints.source,
-        pathEndpoints.target
+        source,
+        target
       )
     )
+  }
+  const focusComponent = (id: string | number | null) => {
+    const active = api.current?.getEngine()
+    if (active)
+      active.setInteractionState({
+        ...active.getInteractionState(),
+        focusedNodeId: id
+      })
   }
   const highlightNeighborhood = () => {
     setInvestigation(null)
@@ -433,7 +473,7 @@ function App(): React.ReactElement {
           <p className="muted">
             {realWorkspace
               ? 'Real Graphora workspace manifests. Arrows point from a declaring package to its dependency.'
-              : 'A fictional commerce system. Follow a request from storefront to storage.'}
+              : 'Search for Orders, then trace its dependency on Payments in this sample commerce system.'}
           </p>
         </div>
         <nav aria-label="Showcase datasets">
@@ -456,8 +496,8 @@ function App(): React.ReactElement {
         <a href="../../vanilla/dependency-flow/index.html">
           Open the sample investigation journey
         </a>
-        {' — '}its own SAMPLE dataset; simulated neighbors, groups and saved
-        views.
+        {' · its own SAMPLE dataset · '}
+        <a href="../../docs/getting-started/">Build your first graph</a>
       </section>
       {realWorkspace && (
         <section
@@ -542,6 +582,11 @@ function App(): React.ReactElement {
               <li key={node.id}>
                 <button
                   aria-pressed={selectedNode?.id === node.id}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(':focus-visible'))
+                      focusComponent(node.id)
+                  }}
+                  onBlur={() => focusComponent(null)}
                   onClick={() => inspectNode(node.id, true)}
                 >
                   <span>{node.label}</span>
@@ -569,9 +614,7 @@ function App(): React.ReactElement {
               id="search"
               type="search"
               placeholder={
-                realWorkspace
-                  ? 'Try @graphora/react…'
-                  : 'Try Orders or payment…'
+                realWorkspace ? 'Try @graphora/react…' : 'Try Orders…'
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -632,7 +675,7 @@ function App(): React.ReactElement {
                     ))}
                   </select>
                 </label>
-                <button className="primary" onClick={tracePath}>
+                <button className="primary" onClick={() => tracePath()}>
                   Show directed path
                 </button>
               </div>
@@ -676,7 +719,7 @@ function App(): React.ReactElement {
               graphUpdatePolicy="preserve"
               layout={layout}
               rendererFactory={rendererFactory}
-              theme={lightTheme}
+              theme={graphTheme}
               interactionStyles={interactionStyles}
               highlight={
                 investigationProjection
@@ -728,7 +771,14 @@ function App(): React.ReactElement {
           <div className="highlight-result" aria-live="polite">
             <span>{highlightResult.message}</span>
             {highlightResult.nodeIds.length > 0 && (
-              <ol aria-label="Highlighted component order">
+              <ol
+                className={
+                  highlightResult.status === 'path'
+                    ? 'path-endpoints'
+                    : undefined
+                }
+                aria-label="Highlighted component order"
+              >
                 {highlightResult.nodeIds.map((id) => (
                   <li key={id}>{label(id)}</li>
                 ))}
@@ -785,8 +835,9 @@ function App(): React.ReactElement {
             <>
               <h2>Follow a dependency</h2>
               <p>
-                Select a component or connection on the graph. You can also use
-                the searchable list.
+                {realWorkspace
+                  ? 'Select a package or declared dependency to inspect it.'
+                  : 'Start with Orders and trace where it sends payment authorization requests.'}
               </p>
               <button
                 className="primary"
@@ -825,6 +876,19 @@ function App(): React.ReactElement {
                 <dt>Owner</dt>
                 <dd>{selectedNode.data!.owner}</dd>
               </dl>
+              {!realWorkspace && selectedNode.id === 'orders' && (
+                <button
+                  className="primary dependency-action"
+                  disabled={!graph.nodes.some((node) => node.id === 'payments')}
+                  onClick={() => {
+                    const endpoints = { source: 'orders', target: 'payments' }
+                    setPathEndpoints(endpoints)
+                    tracePath(endpoints)
+                  }}
+                >
+                  Trace Orders → Payments
+                </button>
+              )}
               <button onClick={() => inspectNode(selectedNode.id, true)}>
                 Center component
               </button>

@@ -33,8 +33,10 @@ Choose a layout, palette, node size and label visibility, then select Vanilla or
 React under **Run this graph in your own app**. **Copy recipe** copies the module.
 **Download configuration** saves the applied version 1 presentation as JSON.
 **Download graph** explicitly saves the current normalized graph locally, including
-its data. The recipe contains the applied presentation. It reads its graph from
-the local file chooser.
+its data. The recipe carries the chosen layout, palette, size, and label
+visibility into your app. The playground's **Appearance** also changes its
+graph background and contrast colors. Your app can set its own theme. The
+recipe reads its graph from the local file chooser.
 
 In a local browser project with a bundler such as Vite, make the built
 `@graphora/core` and `@graphora/layouts` packages available as dependencies.

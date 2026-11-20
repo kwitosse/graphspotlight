@@ -1111,7 +1111,7 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/dependency-explorer.html",
-      "prompt": "Search for API Gateway, select it, then follow one of its neighbors in the details panel.",
+      "prompt": "In the Commerce sample, select Orders and trace Orders → Payments from the inspector.",
       "dataContext": {
         "kind": "sample-or-pinned-source",
         "description": "The ordinary URL starts with fictional commerce services. The existing ?dataset=workspace link instead loads package manifests pinned at 6ffcd3bc64a404146ceac11e3bd5813ac03b89c6. The guide explains provenance and private source access; this description does not track the selected dataset."
@@ -1124,8 +1124,41 @@
       ]
     },
     {
+      "id": "vanilla-quick-start",
+      "title": "Vanilla Quick Start",
+      "section": "vanilla",
+      "description": "Inspect a directed dependency, then add Payments while keeping the selection.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vanilla/quick-start",
+      "sourcePath": "examples/vanilla/quick-start/src/main.ts",
+      "previewPath": "../vanilla/quick-start/index.html",
+      "buildScript": "examples:build:vanilla-quick-start",
+      "qa": {
+        "canvas": true,
+        "interaction": false
+      },
+      "guidePath": "/docs/getting-started/vanilla.html",
+      "prompt": "Select Gateway → Orders, then add Payments.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Fictional service dependencies."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-first-graph",
-      "title": "Your First Vanilla Graph",
+      "title": "Lesson 2: Map records with Vanilla",
       "section": "vanilla",
       "description": "Turn three service records into a directed graph with TypeScript.",
       "features": [
@@ -1143,7 +1176,7 @@
         "canvas": true,
         "interaction": false
       },
-      "guidePath": "/docs/getting-started/vanilla.html",
+      "guidePath": "/docs/getting-started/vanilla-payments.html",
       "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial.",
       "dataContext": {
         "kind": "sample-or-local-input",
@@ -1157,8 +1190,41 @@
       ]
     },
     {
+      "id": "react-quick-start",
+      "title": "React Quick Start",
+      "section": "react",
+      "description": "Inspect a directed dependency, then add Payments while keeping the selection.",
+      "features": [
+        "graph-input",
+        "canvas-renderer",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/react/quick-start",
+      "sourcePath": "examples/react/quick-start/src/main.tsx",
+      "previewPath": "../react/quick-start/index.html",
+      "buildScript": "examples:build:react-quick-start",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/getting-started/react.html",
+      "prompt": "Select Gateway → Orders, then add Payments.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Fictional service dependencies."
+      },
+      "apiLinks": [
+        {
+          "label": "Business record mapping",
+          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+        }
+      ]
+    },
+    {
       "id": "react-first-graph",
-      "title": "Your First React Graph",
+      "title": "Lesson 2: Map records with React",
       "section": "react",
       "description": "Turn three service records into a directed graph with React.",
       "features": [
@@ -1176,7 +1242,7 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/getting-started/react.html",
+      "guidePath": "/docs/getting-started/react-payments.html",
       "prompt": "Select Gateway or a connection. Edit the records and reload to see the same graph built in the tutorial.",
       "dataContext": {
         "kind": "sample-or-local-input",

@@ -7,6 +7,10 @@ reported by **Local neighborhood** and **Full relayout**. The lab uses the same
 topology, start positions, measured bodies, seed, distance, and iteration budget
 for all three candidates.
 
+Use the [public Gateway neighbors link](../../vanilla/layout-lab/index.html?example=gateway-neighbors)
+to open the committed **New nodes only** arrangement in a fresh browser session.
+The link identifies a fixed sample and restores the same anchor and camera.
+
 ## Choose a layout for the task
 
 | Task                                                           | Start with                                                                                                           |

@@ -6,7 +6,7 @@ for (const flavor of ['vanilla', 'react']) {
       page
     }) => {
       await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 })
-      await page.goto(`/docs/getting-started/${flavor}.html`)
+      await page.goto(`/docs/getting-started/${flavor}-payments.html`)
       const preview = page.locator('.tutorial-preview iframe')
       await expect(preview).toHaveCount(1)
       const canvas = preview.contentFrame().locator('canvas')
@@ -66,7 +66,7 @@ for (const flavor of ['vanilla', 'react']) {
       })
       try {
         const page = await context.newPage()
-        await page.goto(`/docs/getting-started/${flavor}.html`)
+        await page.goto(`/docs/getting-started/${flavor}-payments.html`)
         const preview = page.locator('.tutorial-preview iframe')
         const task = page
           .locator('.vp-doc p')
@@ -127,3 +127,58 @@ for (const flavor of ['vanilla', 'react']) {
     })
   }
 }
+
+for (const [framework, width] of [
+  ['vanilla', 1440],
+  ['react', 390]
+] as const) {
+  test(`${framework} quick start exposes keyboard details and adds Payments at ${width}px`, async ({
+    page,
+    request
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`/docs/getting-started/${framework}.html`)
+    const preview = page.locator('.tutorial-preview')
+    const frame = preview.frameLocator('iframe')
+    const canvas = frame.locator('canvas')
+    await expect(canvas).toBeVisible()
+    await expect(frame.locator('nav')).toHaveCount(0)
+    const inspect = frame.getByRole('button', {
+      name: 'Inspect Gateway → Orders'
+    })
+    await inspect.focus()
+    await page.keyboard.press('Enter')
+    await expect(frame.locator('#clicked')).toHaveText('Gateway → Orders')
+    const pixels = () =>
+      canvas.evaluate((surface: HTMLCanvasElement) => surface.toDataURL())
+    const before = await pixels()
+    await frame.getByRole('button', { name: 'Add Payments' }).click()
+    await expect(frame.locator('#updated')).toHaveText('Payments added.')
+    await expect(frame.locator('#clicked')).toHaveText('Gateway → Orders')
+    await expect.poll(pixels).not.toBe(before)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width)
+    expect(
+      (await request.get(`/${framework}/quick-start/source.tar`)).ok()
+    ).toBe(true)
+    await preview.screenshot({ path: testInfo.outputPath('quick-start.png') })
+  })
+}
+
+test('Vanilla starter reports a zero-height graph before mounting', async ({
+  page
+}) => {
+  await page.route('**/first-graph-assets/*.css', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()) + '\n.graph { height: 0 }'
+    })
+  })
+  await page.goto('/vanilla/quick-start/index.html')
+  await expect(page.locator('#clicked')).toContainText(
+    'Give the graph container a width and height.'
+  )
+  await expect(page.locator('canvas')).toHaveCount(0)
+})

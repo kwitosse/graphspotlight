@@ -37,12 +37,12 @@ test('JSON file, typed mapping, endpoint and row diagnostics retain the valid ca
   await ready(page)
   const url = page.url()
   await page.getByLabel('Choose or drop a node file').setInputFiles({
-    name: 'private-input.json',
+    name: 'private-input-264.json',
     mimeType: 'application/json',
     buffer: Buffer.from(
       JSON.stringify({
         nodes: [
-          { service: 12, caption: 'Private Gateway' },
+          { service: 12, caption: 'PrivateGateway264Marker' },
           { service: '012', caption: 'Worker' }
         ],
         edges: [{ upstream: 12, downstream: '012' }]
@@ -51,7 +51,7 @@ test('JSON file, typed mapping, endpoint and row diagnostics retain the valid ca
   })
   await expect(
     page.getByRole('region', { name: 'nodes records' })
-  ).toContainText('Private Gateway')
+  ).toContainText('PrivateGateway264Marker')
   await page
     .getByRole('combobox', { name: 'Node ID', exact: true })
     .selectOption('service')
@@ -95,6 +95,9 @@ test('JSON file, typed mapping, endpoint and row diagnostics retain the valid ca
   await expect(diagnostics(page)).toContainText(/duplicate/i)
   await expect(ids(page)).toHaveAttribute('data-node-ids', '[12,"012"]')
   expect(page.url()).toBe(url)
+  expect(decodeURIComponent(page.url())).not.toMatch(
+    /PrivateGateway264Marker|private-input-264\.json/
+  )
   expect(
     requests.every((request) => new URL(request).origin === new URL(url).origin)
   ).toBe(true)

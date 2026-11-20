@@ -28,7 +28,7 @@ test.describe('Graphora landing page', () => {
       })
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Open the dependency explorer' })
+      page.getByRole('link', { name: 'Explore dependencies' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toHaveAttribute(
       'data-ready',
@@ -51,7 +51,9 @@ test.describe('Graphora landing page', () => {
     await expect(
       page.getByRole('link', { name: 'Graphora home' })
     ).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Get started' })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Build your first graph' })
+    ).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
     await expect(page.locator('#quickstart')).toContainText(
       'unpublished private preview'
