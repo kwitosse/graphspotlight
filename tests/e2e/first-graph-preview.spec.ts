@@ -166,7 +166,7 @@ for (const [framework, width] of [
 test('Vanilla starter reports a zero-height graph before mounting', async ({
   page
 }) => {
-  await page.route('**/vanilla/quick-start/assets/*.css', async (route) => {
+  await page.route('**/first-graph-assets/*.css', async (route) => {
     const response = await route.fetch()
     await route.fulfill({
       response,

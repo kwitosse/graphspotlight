@@ -38,7 +38,7 @@ try {
     { framework: 'vanilla', mode: 'production', lesson: 'quick-start' },
     { framework: 'react', mode: 'production', lesson: 'quick-start' }
   ]) {
-    // Separate roots preserve the exact HTML's /src/main entry, without rewriting it.
+    // Separate roots preserve the exact HTML entry, without rewriting it.
     const root = path.resolve(`examples/${framework}/${lesson}`)
     const variant = `${framework}-${mode}-${lesson}`
     const entry =

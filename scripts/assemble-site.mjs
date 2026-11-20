@@ -17,6 +17,7 @@ const output = path.join(root, 'dist/site')
 const docsSource = path.join(root, 'docs')
 const docsBuild = path.join(root, 'dist/docs')
 const examplesBuild = path.join(root, 'dist/examples')
+const firstGraphBuild = path.join(root, 'dist/first-graph-site')
 const revision =
   process.env.GRAPHORA_REVISION ??
   execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -29,7 +30,15 @@ if (!/^(local|[a-f0-9]{40})$/.test(revision)) {
 }
 
 await rm(output, { recursive: true, force: true })
-await cp(examplesBuild, output, { recursive: true })
+await cp(examplesBuild, output, {
+  recursive: true,
+  // Standalone builds can also be run individually in the workspace.
+  filter: (source) =>
+    !/^(vanilla|react)[\\/](first-graph|quick-start)$/.test(
+      path.relative(examplesBuild, source)
+    )
+})
+await cp(firstGraphBuild, output, { recursive: true })
 await cp(docsBuild, path.join(output, 'docs'), {
   recursive: true
 })
