@@ -23,7 +23,7 @@ export function useGraphSelector<N, E, Value>(
   const domain = useMemo(() => {
     let retired = false
     return {
-      read: () => (retired || engine === null ? null : engine.snapshot()),
+      source: () => (retired ? null : engine),
       subscribe(notify: () => void) {
         if (retired || engine === null) return () => {}
         const offGraph = engine.on('graph:changed', notify)
@@ -51,8 +51,12 @@ export function useGraphSelector<N, E, Value>(
     let version: number | undefined
     let selected: Value
     return () => {
-      const snapshot = domain.read()
-      if (initialized && version === snapshot?.version) return selected
+      const source = domain.source()
+      const currentVersion = source?.store.getVersion()
+      if (initialized && version === currentVersion) return selected
+      // The source version is live even between render and subscription.
+      // Avoid allocating a new snapshot wrapper for React's repeated reads.
+      const snapshot = source?.snapshot() ?? null
       const next = selector(snapshot)
       if (!initialized || !isEqual(selected, next)) selected = next
       version = snapshot?.version
