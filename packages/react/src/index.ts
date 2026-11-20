@@ -316,33 +316,66 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     graphRuntimeProps.set(runtime, latestPropsRef.current)
     runtime.input = createRuntimeInput(runtime, container)
     lastGraphRef.current = props.graph
+    const removeWheel = listenRuntimeWheel(runtime.input, container)
+
+    function retireRuntime(hostDestroyed: boolean) {
+      if (!runtime.active) return
+      runtime.active = false
+      if (runtimeRef.current === runtime) {
+        runtimeRef.current = null
+        lastGraphRef.current = null
+        if (hostDestroyed) previousLayoutRef.current = undefined
+      }
+      const errors: unknown[] = []
+      const release = (cleanup: () => void) => {
+        try {
+          cleanup()
+        } catch (error) {
+          errors.push(error)
+        }
+      }
+      if (
+        !hostDestroyed &&
+        latestPropsRef.current.graphUpdatePolicy === 'preserve'
+      ) {
+        release(() => {
+          positionMemory.capture(runtime.engine.snapshot())
+          preservedViewportRef.current = runtime.engine.getViewport()
+        })
+      }
+      release(offDestroy)
+      release(removeWheel)
+      release(() => runtime.input.dispose({ hostDestroyed }))
+      release(graphCleanup)
+      graphRuntimeProps.delete(runtime)
+      if (!hostDestroyed) release(() => runtime.engine.destroy())
+      if (errors.length === 1) throw errors[0]
+      if (errors.length > 1)
+        throw new AggregateError(errors, 'React graph cleanup failed.')
+    }
+    const offDestroy = engine.onLifecycle('engine:destroyed', () =>
+      retireRuntime(true)
+    )
 
     try {
       engine.mount(container)
-      latestPropsRef.current.onReady?.(
-        createGraphRef(runtimeRef, latestPropsRef)
-      )
-      const layoutChanged = previousLayoutRef.current !== props.layout
-      previousLayoutRef.current = props.layout
-      if (!preserveUpdates || layoutChanged) {
-        void runLayoutForProps(runtime, latestPropsRef.current)
+      if (runtime.active) {
+        latestPropsRef.current.onReady?.(
+          createGraphRef(runtimeRef, latestPropsRef)
+        )
+      }
+      if (runtime.active) {
+        const layoutChanged = previousLayoutRef.current !== props.layout
+        previousLayoutRef.current = props.layout
+        if (!preserveUpdates || layoutChanged) {
+          void runLayoutForProps(runtime, latestPropsRef.current)
+        }
       }
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
 
-    return () => {
-      runtime.active = false
-      if (latestPropsRef.current.graphUpdatePolicy === 'preserve') {
-        positionMemory.capture(runtime.engine.snapshot())
-        preservedViewportRef.current = runtime.engine.getViewport()
-      }
-      runtime.input.dispose()
-      graphCleanup()
-      runtime.engine.destroy()
-      runtimeRef.current = null
-      lastGraphRef.current = null
-    }
+    return () => retireRuntime(false)
   }, [
     props.rendererFactory,
     props.layout,
@@ -446,31 +479,6 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const handlePointerCancel = (event: React.PointerEvent<HTMLDivElement>) =>
     runtimeRef.current?.input.pointerCancel(event.pointerId)
   const handlePointerLeave = () => runtimeRef.current?.input.pointerLeave()
-
-  React.useEffect(() => {
-    const surface = containerRef.current
-    if (!surface) return
-    const wheel = (event: WheelEvent) => {
-      if (!isGraphInputTarget(surface, event.target)) return
-      const bounds = surface.getBoundingClientRect()
-      const delta =
-        event.deltaY *
-        (event.deltaMode === 1
-          ? 16
-          : event.deltaMode === 2
-            ? surface.clientHeight
-            : 1)
-      if (
-        runtimeRef.current?.input.wheel(
-          { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-          delta
-        )
-      )
-        event.preventDefault()
-    }
-    surface.addEventListener('wheel', wheel, { passive: false })
-    return () => surface.removeEventListener('wheel', wheel)
-  }, [])
 
   const inputPolicy = resolveInteractionOptions(props.interactive)
   return React.createElement('div', {
@@ -642,6 +650,32 @@ function layoutOptionsForProps<NodeData, EdgeData>(
     ...props.layoutOptions,
     fitToView: props.fitToViewOnLayout
   }
+}
+
+function listenRuntimeWheel(
+  input: GraphInputController,
+  surface: HTMLDivElement
+): () => void {
+  const wheel = (event: WheelEvent) => {
+    if (!isGraphInputTarget(surface, event.target)) return
+    const bounds = surface.getBoundingClientRect()
+    const delta =
+      event.deltaY *
+      (event.deltaMode === 1
+        ? 16
+        : event.deltaMode === 2
+          ? surface.clientHeight
+          : 1)
+    if (
+      input.wheel(
+        { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+        delta
+      )
+    )
+      event.preventDefault()
+  }
+  surface.addEventListener('wheel', wheel, { passive: false })
+  return () => surface.removeEventListener('wheel', wheel)
 }
 
 function createRuntimeInput<N, E>(

@@ -270,6 +270,31 @@ describe('shared pointer gestures', () => {
       vi.useRealTimers()
     }
   })
+  it('releases capture and timers without publishing to a destroyed host', () => {
+    vi.useFakeTimers()
+    try {
+      const input = setup({}, node)
+      input.controller.wheel({ x: 200, y: 150 }, -100)
+      input.controller.pointerDown(touch(1, 200))
+      const interaction = input.interaction()
+      expect(vi.getTimerCount()).toBeGreaterThan(0)
+
+      input.controller.dispose({ hostDestroyed: true })
+      input.controller.dispose()
+      expect(input.controller.pointerUp(touch(1, 200))).toBe(false)
+      expect(input.capture.mock.calls).toEqual([
+        [1, true],
+        [1, false]
+      ])
+      expect(input.interaction()).toBe(interaction)
+      expect(vi.getTimerCount()).toBe(0)
+      vi.advanceTimersByTime(1000)
+      expect(input.long).not.toHaveBeenCalled()
+      expect(input.onClick).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it('keeps selection externally controlled and ignores extra touch/non-primary mouse pointers', () => {
     const input = setup({}, node)
     input.controller.pointerDown(touch(1, 200))

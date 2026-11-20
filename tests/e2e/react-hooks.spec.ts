@@ -103,12 +103,14 @@ test('development StrictMode replays extension setup with one active owner', asy
     if (!address || typeof address === 'string')
       throw new Error('Missing local development port.')
     await page.goto(`http://127.0.0.1:${address.port}/`)
+    const status = page.locator('#react-extension-status')
+    await expect(status).toHaveAttribute('data-state', /\S+/)
     const state = async () =>
-      JSON.parse(
-        (await page
-          .locator('#react-extension-status')
-          .getAttribute('data-state'))!
-      ) as { factories: number; active: number; disposals: number }
+      JSON.parse((await status.getAttribute('data-state'))!) as {
+        factories: number
+        active: number
+        disposals: number
+      }
     await expect.poll(async () => (await state()).active).toBe(1)
     const initial = await state()
     expect(initial.factories).toBeGreaterThanOrEqual(2)
