@@ -137,7 +137,8 @@ export interface GraphInputController {
   cancelGesture(reason?: string): boolean
   pointerLeave(): void
   wheel(point: Readonly<Point>, deltaY: number): boolean
-  dispose(): void
+  /** Release owned input. A terminal host can no longer read or publish interaction state. */
+  dispose(options?: { readonly hostDestroyed?: boolean }): void
 }
 
 /** One pointer state machine, shared by native DOM and React adapters. */
@@ -736,21 +737,25 @@ export function createGraphInputController<N, E>(
           input,
           ...(group ? { group: group.session.getState() } : {})
         }
-  const endDrag = (input: GraphPointerInput, reason = 'completed'): void => {
+  const endDrag = (
+    input: GraphPointerInput,
+    reason = 'completed',
+    hostActive = true
+  ): void => {
     const captured = group,
       revision = gestureRevision
-    let event = dragEvent(input, drag.startNodePosition)
+    let event = hostActive ? dragEvent(input, drag.startNodePosition) : null
     group = null
     drag = DEFAULT_NODE_DRAG_STATE
     captured?.off()
     captured?.session.end(reason)
     if (event && captured)
       event = { ...event, group: captured.session.getState() }
-    if (!captured && revision === gestureRevision)
+    if (hostActive && !captured && revision === gestureRevision)
       sync({ draggingNodeId: null })
     if (event !== null) options.onDragEnd?.(event)
   }
-  const cancel = (reason = 'cancelled'): void => {
+  const cancel = (reason = 'cancelled', hostActive = true): void => {
     if (region) {
       const owned = region,
         pending = pendingRegion,
@@ -773,7 +778,6 @@ export function createGraphInputController<N, E>(
         throw new AggregateError(errors, 'Region input cleanup failed.')
       return
     }
-    invalidatePendingRegion(reason)
     const errors: unknown[] = []
     const attempt = (action: () => void) => {
       try {
@@ -782,6 +786,7 @@ export function createGraphInputController<N, E>(
         errors.push(error)
       }
     }
+    attempt(() => invalidatePendingRegion(reason))
     attempt(endGestureMotion)
     clearTimer()
     const ids = [...pointers.keys()]
@@ -789,32 +794,34 @@ export function createGraphInputController<N, E>(
     start = null
     pinch = null
     const captured = group
-    if (captured) attempt(() => endDrag(captured.input, reason))
+    if (captured) attempt(() => endDrag(captured.input, reason, hostActive))
     else drag = DEFAULT_NODE_DRAG_STATE
     pan = DEFAULT_PAN_STATE
     suppressClick = true
     longPressed = false
-    let previousHover: InteractionRenderState | undefined
-    attempt(() => {
-      previousHover = host.getInteractionState()
-    })
     const hadLabel = hoverLabel !== undefined
     hoverLabel = undefined
-    if (pointers.size === 0)
-      attempt(() =>
-        sync({
-          ...(captured ? {} : { draggingNodeId: null }),
-          hoveredNodeId: null,
-          hoveredEdgeId: null
-        })
+    if (hostActive) {
+      let previousHover: InteractionRenderState | undefined
+      attempt(() => {
+        previousHover = host.getInteractionState()
+      })
+      if (pointers.size === 0)
+        attempt(() =>
+          sync({
+            ...(captured ? {} : { draggingNodeId: null }),
+            hoveredNodeId: null,
+            hoveredEdgeId: null
+          })
+        )
+      if (
+        !disposed &&
+        (previousHover?.hoveredNodeId !== null ||
+          previousHover?.hoveredEdgeId !== null ||
+          hadLabel)
       )
-    if (
-      !disposed &&
-      (previousHover?.hoveredNodeId !== null ||
-        previousHover?.hoveredEdgeId !== null ||
-        hadLabel)
-    )
-      attempt(() => options.onHoverChange?.(null))
+        attempt(() => options.onHoverChange?.(null))
+    }
     for (const id of ids)
       if (!pointers.has(id)) attempt(() => options.onCapture?.(id, false))
     if (errors.length)
@@ -1311,13 +1318,13 @@ export function createGraphInputController<N, E>(
       options.onViewportChange?.(host.getViewport())
       return true
     },
-    dispose() {
+    dispose({ hostDestroyed = false } = {}) {
       if (disposed) return
       disposed = true
       try {
         endWheelMotion()
       } finally {
-        cancel('disposed')
+        cancel('disposed', !hostDestroyed)
       }
     }
   }

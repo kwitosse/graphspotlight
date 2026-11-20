@@ -371,6 +371,85 @@ describe('Graph React wrapper', () => {
     await act(async () => mounted.root.unmount())
   })
 
+  it('retires the React runtime if its engine is destroyed during an active pointer gesture', async () => {
+    const onError = vi.fn()
+    const onLongPress = vi.fn()
+    let rejectLayout!: (error: Error) => void
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'retired-layout',
+      run: () =>
+        new Promise((_resolve, reject) => {
+          rejectLayout = reject
+        })
+    }
+    const mounted = await mountGraph({
+      graphUpdatePolicy: 'preserve',
+      layout,
+      onError,
+      onLongPress
+    })
+    const ref = mounted.ready()
+    const engine = ref.getEngine()!
+    const div = mounted.root.root.findByType('div')
+    const touch = {
+      ...pointerEvent(mounted.container, { x: 100, y: 100 }),
+      pointerType: 'touch'
+    }
+    await act(async () => div.props.onPointerDown(touch))
+    expect(mounted.container.setPointerCapture).toHaveBeenCalledWith(1)
+    await act(async () => engine.destroy())
+    expect(ref.getEngine()).toBeNull()
+    expect(ref.getViewport()).toBeNull()
+    expect(mounted.container.releasePointerCapture).toHaveBeenCalledOnce()
+    expect(mounted.container.removeEventListener).toHaveBeenCalledWith(
+      'wheel',
+      expect.any(Function)
+    )
+    await act(async () => div.props.onPointerMove(touch))
+    const replacement = mockRenderer<TestNodeData>()
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: { nodes: [{ id: 'b', data: { label: 'Beta' } }] },
+          rendererFactory: () => replacement,
+          onError
+        })
+      )
+    })
+    expect(ref.getEngine()).not.toBe(engine)
+    expect(
+      ref
+        .getEngine()
+        ?.snapshot()
+        .nodes.map(({ id }) => id)
+    ).toEqual(['b'])
+    await act(async () => rejectLayout(new Error('Late layout failure')))
+    expect(onError).not.toHaveBeenCalled()
+    expect(onLongPress).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+    expect(mounted.renderer.destroy).toHaveBeenCalledOnce()
+    expect(replacement.destroy).toHaveBeenCalledOnce()
+    expect(mounted.container.releasePointerCapture).toHaveBeenCalledOnce()
+  })
+
+  it('does not start an automatic layout after onReady destroys its engine', async () => {
+    const onError = vi.fn()
+    const run = vi.fn(() => ({ positions: new Map(), bounds: null }))
+    const layout = { name: 'layout-after-ready', run }
+    const mounted = await mountGraph({
+      graphUpdatePolicy: 'preserve',
+      layout,
+      onReady: (value) => {
+        value.getEngine()!.destroy()
+      },
+      onError
+    })
+    expect(mounted.ready().getEngine()).toBeNull()
+    expect(run).not.toHaveBeenCalled()
+    expect(onError).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+  })
+
   it('reloads graph data when the graph prop changes', async () => {
     const mounted = await mountGraph()
 
@@ -620,10 +699,11 @@ async function mountGraph(
           ]
         },
         rendererFactory,
+        ...props,
         onReady: (api) => {
           graphRef = api
-        },
-        ...props
+          props.onReady?.(api)
+        }
       }),
       {
         createNodeMock: () => container
