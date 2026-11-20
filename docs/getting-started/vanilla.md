@@ -37,7 +37,8 @@ remove the input binding and release the canvas.
 
 Select **Add Payments** to add a service and a directed connection from Orders.
 In your app, replace the nodes and edges in the shared data file. Give each
-node a unique ID and reference those IDs in the edges.
+node a unique ID and reference those IDs in the edges. Update the example's
+Payments connection and **Inspect Orders** shortcut to use IDs from your data.
 
 <<< ../../examples/shared/quick-start.ts
 
