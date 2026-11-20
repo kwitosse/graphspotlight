@@ -83,6 +83,7 @@ for (const example of manifest.examples) {
   }
   await addDemoIntroduction(previewFile, {
     context: renderDemoContext(example, root),
+    title: example.path.endsWith('/quick-start') ? example.title : undefined,
     description: example.description,
     prompt: example.prompt,
     guidePath,
@@ -210,7 +211,7 @@ async function copyDocumentationSources(directory, relative = '') {
 
 async function addDemoIntroduction(
   previewFile,
-  { description, prompt, guidePath, sourceHref, context = '' }
+  { description, prompt, guidePath, sourceHref, title, context = '' }
 ) {
   const previewHtml = await readFile(previewFile, 'utf8')
   const introduction =
@@ -222,6 +223,7 @@ async function addDemoIntroduction(
     `<a href="${sourceHref}" target="_top" aria-label="View source">Source</a>` +
     context +
     '</nav>' +
+    (title ? `<h1>${escapeHtml(title)}</h1>` : '') +
     `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
   await writeFile(
     previewFile,

@@ -88,6 +88,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-image-export',
       'vanilla-node-shapes',
       'vanilla-batch-mutations',
+      'vanilla-quick-start',
       'vanilla-first-graph',
       'vanilla-obstacle-routing',
       'vanilla-bounded-traversal',
