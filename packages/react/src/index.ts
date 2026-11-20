@@ -242,9 +242,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const latestPropsRef = React.useRef(props)
   const lastGraphRef = React.useRef<RawGraph<NodeData, EdgeData> | null>(null)
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
-  const preservedAppearanceSelectionRef = React.useRef<SelectionState | null>(
-    null
-  )
+  const retiredSelectionRef = React.useRef<{
+    props: GraphProps<NodeData, EdgeData>
+    graph: RawGraph<NodeData, EdgeData> | null
+    selection: SelectionState
+  } | null>(null)
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   const previousLayoutRef = React.useRef<
     GraphLayout<NodeData, EdgeData> | undefined
@@ -276,15 +278,23 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       return undefined
     }
 
+    const retired = retiredSelectionRef.current
+    retiredSelectionRef.current = null
+    const preserveUpdates = props.graphUpdatePolicy === 'preserve'
+    const appearanceChanged =
+      preserveUpdates &&
+      retired !== null &&
+      retired.graph === props.graph &&
+      retired.props.layout === props.layout &&
+      retired.props.rendererFactory === props.rendererFactory &&
+      (retired.props.theme !== props.theme ||
+        retired.props.interactionStyles !== props.interactionStyles)
     const initialSelection = createSelectionState(
       props.selection ??
-        preservedAppearanceSelectionRef.current ??
-        props.defaultSelection
+        (appearanceChanged ? retired.selection : props.defaultSelection)
     )
-    preservedAppearanceSelectionRef.current = null
     const renderer = props.rendererFactory?.() ?? new CanvasGraphRenderer()
     const positionMemory = positionMemoryRef.current!
-    const preserveUpdates = props.graphUpdatePolicy === 'preserve'
     const initialGraph = preserveUpdates
       ? positionMemory.prepare(props.graph)
       : props.graph
@@ -327,8 +337,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     function retireRuntime(hostDestroyed: boolean) {
       if (!runtime.active) return
       runtime.active = false
-      const previousGraph = lastGraphRef.current
       if (runtimeRef.current === runtime) {
+        if (!hostDestroyed) {
+          retiredSelectionRef.current = {
+            props,
+            graph: lastGraphRef.current,
+            selection: runtime.selection
+          }
+        }
         runtimeRef.current = null
         lastGraphRef.current = null
         if (hostDestroyed) previousLayoutRef.current = undefined
@@ -348,16 +364,6 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         release(() => {
           positionMemory.capture(runtime.engine.snapshot())
           preservedViewportRef.current = runtime.engine.getViewport()
-          const next = latestPropsRef.current
-          if (
-            next.graph === previousGraph &&
-            next.layout === props.layout &&
-            next.rendererFactory === props.rendererFactory &&
-            (next.theme !== props.theme ||
-              next.interactionStyles !== props.interactionStyles)
-          ) {
-            preservedAppearanceSelectionRef.current = runtime.selection
-          }
         })
       }
       release(offDestroy)
