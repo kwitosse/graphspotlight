@@ -60,6 +60,10 @@ Install its separate frozen lockfile with the command above.
 The full release gate also requires Python **3.10+**, Bash and a Unix environment
 (Linux, macOS or WSL) for the deployment receiver tests and archive rehearsal.
 Install Chromium first with `pnpm exec playwright install --with-deps chromium`.
+If the environment already provides Chromium's OS dependencies, use
+`pnpm exec playwright install chromium` to download only the browser version
+required by the lockfile. For a read-only home directory, use
+[the contributor cache setup](../CONTRIBUTING.md#run-it-locally).
 
 See [deployment](deploy/README.md) for hosting and rollback. Running a build or
 release check does not publish npm packages.

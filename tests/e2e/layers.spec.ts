@@ -44,8 +44,8 @@ test('world and screen layers align after camera/resize and preserve input and e
   await page.goto('/vanilla/layers/')
   await expect(page.getByLabel('Annotation text')).toBeVisible()
   await aligned(page)
-  expect(await paint(page, 'band')).toEqual([196, 181, 253, 255])
-  expect(await paint(page, 'marker')).toEqual([34, 197, 94, 255])
+  await expect.poll(() => paint(page, 'band')).toEqual([196, 181, 253, 255])
+  await expect.poll(() => paint(page, 'marker')).toEqual([34, 197, 94, 255])
   const graph = (await page.locator('#graph').boundingBox())!
   let current = await state(page)
   await page.mouse.click(graph.x + current.node.x, graph.y + current.node.y)
@@ -66,8 +66,8 @@ test('world and screen layers align after camera/resize and preserve input and e
   await page.click('#zoom')
   await expect.poll(async () => (await state(page)).zoom).toBe(1.5)
   await aligned(page)
-  expect(await paint(page, 'band')).toEqual([196, 181, 253, 255])
-  expect(await paint(page, 'marker')).toEqual([34, 197, 94, 255])
+  await expect.poll(() => paint(page, 'band')).toEqual([196, 181, 253, 255])
+  await expect.poll(() => paint(page, 'marker')).toEqual([34, 197, 94, 255])
   current = await state(page)
   await page.setViewportSize({ width: 850, height: 800 })
   await expect
