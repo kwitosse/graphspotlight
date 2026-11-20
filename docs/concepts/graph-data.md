@@ -29,6 +29,11 @@ const store = createGraphStore({
 - Optional labels, directed flags, positions, and recursive attributes are
   validated alongside IDs and endpoints.
 
+Pointer callbacks expose the original ID value. For example, a hit on a node
+supplied with `id: 110` reports the number `110`. When joining those IDs to
+application records indexed by string keys, use `String(nodeId)` on lookup and
+build the index with `String(record.id)`. Use the same rule for edge IDs.
+
 ## JSON And Snapshots
 
 `RawGraph` is also the save/reload boundary. `parseRawGraphJson` parses and
