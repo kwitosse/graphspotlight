@@ -118,7 +118,7 @@ test('real question → original directed reference → source line → coupled 
   // The shared presenter is mounted once at a time; reset retires its old UI only.
   await expect(table).toHaveCount(1)
   await page.screenshot({
-    path: 'review-artifacts/documentation-references-2026-11-18/desktop.png',
+    path: test.info().outputPath('desktop.png'),
     fullPage: false
   })
 })
@@ -160,7 +160,7 @@ test('narrow source-first workflow keeps actual legend categories and visible de
     )
   ).toBe(true)
   await page.screenshot({
-    path: 'review-artifacts/documentation-references-2026-11-18/narrow-details.png',
+    path: test.info().outputPath('narrow-details.png'),
     fullPage: false
   })
 })
