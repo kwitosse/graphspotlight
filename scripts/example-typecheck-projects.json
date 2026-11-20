@@ -2,8 +2,6 @@
   "examples/react/explorer/tsconfig.json",
   "examples/shared/tsconfig.json",
   "examples/vanilla/first-graph/tsconfig.json",
-  "examples/vanilla/quick-start/tsconfig.json",
-  "examples/react/quick-start/tsconfig.json",
   "examples/react/first-graph/tsconfig.json",
   "examples/vanilla/obstacle-routing/tsconfig.json",
   "examples/vanilla/bounded-traversal/tsconfig.json",
@@ -38,5 +36,7 @@
   "examples/vanilla/visual-recipes/tsconfig.json",
   "examples/vanilla/documentation-references/tsconfig.json",
   "examples/vanilla/integration-inspector/tsconfig.json",
-  "examples/gallery/tsconfig.json"
+  "examples/gallery/tsconfig.json",
+  "examples/vanilla/quick-start/tsconfig.json",
+  "examples/react/quick-start/tsconfig.json"
 ]
