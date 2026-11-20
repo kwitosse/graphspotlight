@@ -32,6 +32,78 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('reports a pending layout failure to the current error callback', async () => {
+    const previous = vi.fn()
+    const current = vi.fn()
+    let rejectLayout!: (error: Error) => void
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'pending',
+      run: () =>
+        new Promise((_resolve, reject) => {
+          rejectLayout = reject
+        })
+    }
+    const graph = { nodes: [{ id: 'a', data: { label: 'Alpha' } }] }
+    const mounted = await mountGraph({ graph, layout, onError: previous })
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          layout,
+          rendererFactory: mounted.rendererFactory,
+          onError: current
+        })
+      )
+    })
+    const failure = new Error('Active layout failed')
+    await act(async () => rejectLayout(failure))
+    expect(current.mock.calls).toEqual([[failure]])
+    expect(previous).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+  })
+
+  it('does not echo an equivalent controlled viewport back to its owner', async () => {
+    const viewport = { center: { x: 10, y: 20 }, zoom: 1.2 }
+    const graph = { nodes: [{ id: 'a', data: { label: 'Alpha' } }] }
+    const viewportChange = vi.fn()
+    const mounted = await mountGraph({
+      graph,
+      viewport,
+      onViewportChange: viewportChange
+    })
+    viewportChange.mockClear()
+    const engine = mounted.ready().getEngine()!
+    const publish = vi.spyOn(engine, 'setViewport')
+    const props = {
+      graph,
+      rendererFactory: mounted.rendererFactory,
+      onViewportChange: viewportChange
+    }
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          ...props,
+          viewport: { center: { ...viewport.center }, zoom: viewport.zoom }
+        })
+      )
+    })
+    expect(publish).not.toHaveBeenCalled()
+    expect(viewportChange).not.toHaveBeenCalled()
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          ...props,
+          viewport: { zoom: 1.5 }
+        })
+      )
+    })
+    expect(publish.mock.calls).toEqual([[{ zoom: 1.5 }]])
+    expect(viewportChange.mock.calls).toEqual([
+      [expect.objectContaining({ center: viewport.center, zoom: 1.5 })]
+    ])
+    await act(async () => mounted.root.unmount())
+  })
+
   it('keeps errors from a retired pending layout out of the replacement runtime', async () => {
     const onError = vi.fn()
     let rejectRetired!: (error: Error) => void
@@ -274,6 +346,108 @@ describe('Graph React wrapper', () => {
     expect(mounted.renderer.unmount).toHaveBeenCalledTimes(1)
     expect(mounted.renderer.destroy).toHaveBeenCalledTimes(1)
     expect(mounted.ready().getEngine()).toBeNull()
+  })
+
+  it('reports teardown errors after releasing all owned React resources', async () => {
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const mounted = await mountGraph()
+    const engine = mounted.ready().getEngine()!
+    vi.spyOn(engine, 'getInteractionState').mockImplementationOnce(() => {
+      throw new Error('Gesture state read failed during cleanup')
+    })
+
+    await act(async () => mounted.root.update(null))
+
+    expect(mounted.renderer.destroy).toHaveBeenCalledOnce()
+    expect(mounted.ready().getEngine()).toBeNull()
+    expect(mounted.container.removeEventListener).toHaveBeenCalledWith(
+      'wheel',
+      expect.any(Function)
+    )
+    // React 18 reports passive cleanup errors from the detached fiber.
+    expect(reported.mock.calls.flat()).toContain(
+      'AggregateError: Graph gesture cleanup failed.'
+    )
+    await act(async () => mounted.root.unmount())
+  })
+
+  it('retires the React runtime if its engine is destroyed during an active pointer gesture', async () => {
+    const onError = vi.fn()
+    const onLongPress = vi.fn()
+    let rejectLayout!: (error: Error) => void
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'retired-layout',
+      run: () =>
+        new Promise((_resolve, reject) => {
+          rejectLayout = reject
+        })
+    }
+    const mounted = await mountGraph({
+      graphUpdatePolicy: 'preserve',
+      layout,
+      onError,
+      onLongPress
+    })
+    const ref = mounted.ready()
+    const engine = ref.getEngine()!
+    const div = mounted.root.root.findByType('div')
+    const touch = {
+      ...pointerEvent(mounted.container, { x: 100, y: 100 }),
+      pointerType: 'touch'
+    }
+    await act(async () => div.props.onPointerDown(touch))
+    expect(mounted.container.setPointerCapture).toHaveBeenCalledWith(1)
+    await act(async () => engine.destroy())
+    expect(ref.getEngine()).toBeNull()
+    expect(ref.getViewport()).toBeNull()
+    expect(mounted.container.releasePointerCapture).toHaveBeenCalledOnce()
+    expect(mounted.container.removeEventListener).toHaveBeenCalledWith(
+      'wheel',
+      expect.any(Function)
+    )
+    await act(async () => div.props.onPointerMove(touch))
+    const replacement = mockRenderer<TestNodeData>()
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: { nodes: [{ id: 'b', data: { label: 'Beta' } }] },
+          rendererFactory: () => replacement,
+          onError
+        })
+      )
+    })
+    expect(ref.getEngine()).not.toBe(engine)
+    expect(
+      ref
+        .getEngine()
+        ?.snapshot()
+        .nodes.map(({ id }) => id)
+    ).toEqual(['b'])
+    await act(async () => rejectLayout(new Error('Late layout failure')))
+    expect(onError).not.toHaveBeenCalled()
+    expect(onLongPress).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+    expect(mounted.renderer.destroy).toHaveBeenCalledOnce()
+    expect(replacement.destroy).toHaveBeenCalledOnce()
+    expect(mounted.container.releasePointerCapture).toHaveBeenCalledOnce()
+  })
+
+  it('does not start an automatic layout after onReady destroys its engine', async () => {
+    const onError = vi.fn()
+    const run = vi.fn(() => ({ positions: new Map(), bounds: null }))
+    const layout = { name: 'layout-after-ready', run }
+    const mounted = await mountGraph({
+      graphUpdatePolicy: 'preserve',
+      layout,
+      onReady: (value) => {
+        value.getEngine()!.destroy()
+      },
+      onError
+    })
+    expect(mounted.ready().getEngine()).toBeNull()
+    expect(run).not.toHaveBeenCalled()
+    expect(onError).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
   })
 
   it('reloads graph data when the graph prop changes', async () => {
@@ -563,10 +737,11 @@ async function mountGraph(
           ]
         },
         rendererFactory,
+        ...props,
         onReady: (api) => {
           graphRef = api
-        },
-        ...props
+          props.onReady?.(api)
+        }
       }),
       {
         createNodeMock: () => container

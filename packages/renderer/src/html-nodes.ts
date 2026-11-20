@@ -46,6 +46,8 @@ export interface HtmlNodeCardContext<N = unknown, E = unknown> {
 }
 export interface HtmlNodeCard<N = unknown, E = unknown> {
   update?(context: HtmlNodeCardContext<N, E>): void
+  /** False only when the last update made no synchronous DOM changes. Observer and owner checks remain active. */
+  shouldMeasureAfterUpdate?(): boolean
   dispose?(): void
 }
 export interface HtmlNodeResizeObserver {
@@ -160,7 +162,8 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
     function report(
       entry: CardEntry<N, E>,
       epoch: number,
-      snapshot: RenderSnapshot<N, E>
+      snapshot: RenderSnapshot<N, E>,
+      readOffsets = true
     ) {
       if (
         stopped ||
@@ -169,13 +172,16 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
         entry.lost
       )
         return
-      // React roots may commit after mount returns. Do not publish an empty shell
-      // as a tiny replacement for a retained offscreen measurement.
-      if (entry.content.offsetWidth <= 0 || entry.content.offsetHeight <= 0)
-        return
-      // offset dimensions include the unscaled border box, regardless of camera transform.
-      const width = entry.shell.offsetWidth,
+      let { width, height } = entry
+      if (readOffsets) {
+        // React roots may commit after mount returns. Do not publish an empty shell
+        // as a tiny replacement for a retained offscreen measurement.
+        if (entry.content.offsetWidth <= 0 || entry.content.offsetHeight <= 0)
+          return
+        // Offsets measure the unscaled border box, regardless of camera transform.
+        width = entry.shell.offsetWidth
         height = entry.shell.offsetHeight
+      }
       if (!(width > 0 && height > 0)) return
       const accepted = host.updateNodeMeasurements(
         [{ id: entry.node.id, width, height }],
@@ -338,13 +344,16 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
             entry.controller.abort()
             entry.controller = new AbortController()
           }
+          const borderWidth = Math.max(0, node.style.strokeWidth)
+          const changedBorder =
+            Math.max(0, entry.node.style.strokeWidth) !== borderWidth
           entry.node = node
           entry.snapshot = snapshot
           entry.context = contextFor(entry, layer)
           entry.shell.style.left = `${node.position.x}px`
           entry.shell.style.top = `${node.position.y}px`
           entry.shell.style.opacity = String(node.style.opacity)
-          entry.shell.style.border = `${Math.max(0, node.style.strokeWidth)}px solid ${node.style.stroke}`
+          entry.shell.style.border = `${borderWidth}px solid ${node.style.stroke}`
           if (created)
             entry.card = mountCard(entry.content, entry.context) ?? undefined
           else entry.card?.update?.(entry.context)
@@ -358,7 +367,13 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
             )
             entry.observer?.observe(entry.shell)
           }
-          report(entry, entry.observationEpoch, snapshot)
+          const readOffsets =
+            changedEpoch ||
+            changedBorder ||
+            entry.observer === null ||
+            !entry.claimed ||
+            entry.card?.shouldMeasureAfterUpdate?.() !== false
+          report(entry, entry.observationEpoch, snapshot, readOffsets)
           const matches =
             node.boundary === 'rectangle' &&
             node.size.width === entry.width &&
