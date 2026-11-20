@@ -8,7 +8,7 @@ If you received preview tarballs, start with the
 and then use the source snippets on this page.
 
 <div class="tutorial-preview">
-  <iframe src="/react/first-graph/index.html" title="React tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
+  <iframe src="/react/first-graph/embed.html" title="React tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
   <p>Expected result: a records form and three blue nodes in a circle, with arrows from Gateway to
   Orders and from Orders to Database.</p>
   <a href="../../react/first-graph/index.html" target="_self">Open the live React tutorial</a>

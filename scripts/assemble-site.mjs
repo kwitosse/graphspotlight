@@ -77,14 +77,17 @@ for (const example of manifest.examples) {
   if (!/^\/docs\/[a-z0-9/.-]+(?:\.html|\/)$/.test(guidePath)) {
     throw new Error(`Invalid example guide path: ${guidePath}`)
   }
-  if (!example.path.endsWith('/quick-start'))
-    await addDemoIntroduction(previewFile, {
-      context: renderDemoContext(example, root),
-      description: example.description,
-      prompt: example.prompt,
-      guidePath,
-      sourceHref: '/source/' + example.sourcePath
-    })
+  if (/(first-graph|quick-start)$/.test(example.path)) {
+    // The docs already provide navigation around these embedded views.
+    await cp(previewFile, path.join(path.dirname(previewFile), 'embed.html'))
+  }
+  await addDemoIntroduction(previewFile, {
+    context: renderDemoContext(example, root),
+    description: example.description,
+    prompt: example.prompt,
+    guidePath,
+    sourceHref: '/source/' + example.sourcePath
+  })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)

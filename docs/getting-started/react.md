@@ -6,7 +6,7 @@ Gateway connects to Orders, which connects to Database. Try the live graph
 here with no install, then [run these exact files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
 
 <div class="tutorial-preview quick-start">
-  <iframe src="/react/quick-start/index.html" title="React starter: service dependencies"></iframe>
+  <iframe src="/react/quick-start/embed.html" title="React starter: service dependencies"></iframe>
 </div>
 
 [Open the standalone preview](../../react/quick-start/index.html) · [Download these source files](../../react/quick-start/source.tar)

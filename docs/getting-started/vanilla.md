@@ -6,7 +6,7 @@ Gateway connects to Orders, which connects to Database. Try the live graph
 here with no install, then [run these exact files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
 
 <div class="tutorial-preview quick-start">
-  <iframe src="/vanilla/quick-start/index.html" title="Vanilla starter: service dependencies"></iframe>
+  <iframe src="/vanilla/quick-start/embed.html" title="Vanilla starter: service dependencies"></iframe>
 </div>
 
 [Open the standalone preview](../../vanilla/quick-start/index.html) · [Download these source files](../../vanilla/quick-start/source.tar)
