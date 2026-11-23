@@ -215,6 +215,8 @@ button:focus-visible {
 .hero-visual {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   grid-template-rows: auto minmax(360px, 48vh) auto;
   min-height: 520px;
   border: 1px solid var(--color-ink);
@@ -251,6 +253,7 @@ button:focus-visible {
 }
 
 .hero-graph {
+  min-width: 0;
   min-height: 360px;
 }
 
@@ -962,4 +965,71 @@ button:focus-visible {
   background: var(--color-panel);
   border: 1px solid var(--color-rule);
   color: var(--color-ink);
+}
+
+/* Keep the semantic sample alongside its canvas without expanding the hero. */
+.hero-items {
+  min-width: 0;
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-panel);
+  overflow-wrap: anywhere;
+}
+
+.hero-items summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.hero-items :is(summary, button, input):focus-visible {
+  outline: 3px solid var(--color-warning);
+  outline-offset: 3px;
+}
+
+.hero-items .graphora-companion {
+  max-height: 360px;
+  overflow: auto;
+  padding: var(--space-2);
+}
+
+.hero-items :is(button, input[type='search']) {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-2);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--product-control);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.hero-items input[type='search'] {
+  display: block;
+  width: 100%;
+  margin-block: var(--space-2);
+}
+
+.hero-items h2 {
+  font-size: 1rem;
+}
+
+.hero-items ul {
+  padding-inline-start: var(--space-4);
+}
+
+.hero-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.hero-items button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.hero-items li[data-focused='true'] button {
+  border-color: var(--color-secondary);
 }

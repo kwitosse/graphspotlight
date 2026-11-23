@@ -140,6 +140,15 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
   await expect(page.locator('#runtime-status')).toHaveText('sample unavailable')
   await expect(page.locator('#hero-fallback')).toContainText('could not start')
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
+  await page
+    .getByText('Explore sample services and connections as text', {
+      exact: true
+    })
+    .click()
+  await expect(page.locator('#hero-items-status')).toContainText(
+    'sample could not start'
+  )
+  await expect(page.locator('.graphora-companion')).toHaveCount(0)
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
   await expect(page.locator('html')).toHaveAttribute(
     'data-graphora-theme',
