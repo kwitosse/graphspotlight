@@ -36,11 +36,10 @@ for (const width of [320, 390, 1280, 1440]) {
       await page.goto('/gallery/', { waitUntil: 'commit' })
       const fallback = page.locator('#hero-fallback')
       await expect(fallback).toBeVisible()
-      await expect(page.locator('#example-count')).toHaveText('…')
-      await expect(page.locator('#example-count')).toHaveAttribute(
-        'aria-label',
-        'Example count loading'
+      await expect(page.locator('#example-count')).toHaveText(
+        String(catalogCount)
       )
+      await expect(page.locator('#example-search')).toBeDisabled()
       await expect(fallback).toContainText('takes a while')
       await expect(page.locator('#hero-title')).toBeVisible()
       const action = page.getByRole('link', {
@@ -51,10 +50,12 @@ for (const width of [320, 390, 1280, 1440]) {
       const recipe = page.locator('.landing-recipe code')
       await expect(recipe).toContainText('createGraphEngine')
       expect(firstGraphSource).toContain((await recipe.textContent())!.trim())
+      let capturedHeight = 900
       for (const target of [fallback, action, recipe]) {
         const bounds = await target.boundingBox()
         expect(bounds!.x).toBeGreaterThanOrEqual(0)
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width)
+        capturedHeight = Math.max(capturedHeight, bounds!.y + bounds!.height)
       }
       expect(
         await page.evaluate(
@@ -62,13 +63,13 @@ for (const width of [320, 390, 1280, 1440]) {
         )
       ).toBe(true)
       // A held module keeps document.fonts.ready pending. Capture the actual
-      // native page without Playwright's font-ready wait or altering the page.
+      // native landing and recipe without waiting for the held script.
       const capture = await page.context().newCDPSession(page)
       try {
         const { cssContentSize } = await capture.send('Page.getLayoutMetrics')
         const { data } = await capture.send('Page.captureScreenshot', {
           captureBeyondViewport: true,
-          clip: { ...cssContentSize, scale: 1 }
+          clip: { ...cssContentSize, height: capturedHeight, scale: 1 }
         })
         writeFileSync(
           test.info().outputPath(`static-start-${width}.png`),
@@ -94,11 +95,16 @@ test('an unavailable module leaves the static sample explanation and guide usabl
   await page.route('**/gallery/assets/*.js', (route) => route.abort('failed'))
   await page.goto('/gallery/')
   await expect(page.locator('#hero-fallback')).toBeVisible()
-  await expect(page.locator('#example-count')).toHaveText('…')
-  await expect(page.locator('#example-count')).toHaveAttribute(
-    'aria-label',
-    'Example count loading'
+  await expect(page.locator('#example-count')).toHaveText(String(catalogCount))
+  await expect(page.locator('#example-search')).toBeDisabled()
+  await expect(page.locator('#examples-list [data-example-id]')).toHaveCount(
+    catalogCount
   )
+  await expect(
+    page
+      .locator('[data-example-id="vanilla-basic"]')
+      .getByRole('link', { name: /^Open example:/ })
+  ).toBeVisible()
   await page
     .locator('#hero-fallback')
     .getByRole('link', { name: 'Read the getting started guide' })
@@ -126,7 +132,10 @@ test('a direct gallery visit uses the catalog before requesting the hero module'
   })
   try {
     await page.goto('/gallery/#examples', { waitUntil: 'commit' })
-    await expect(page.locator('#example-count')).toHaveText('…')
+    await expect(page.locator('#examples-list [data-example-id]')).toHaveCount(
+      catalogCount
+    )
+    await expect(page.locator('#example-search')).toBeDisabled()
     await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth')
     expect(heroRequests).toEqual([])
   } finally {
@@ -153,6 +162,58 @@ test('a direct gallery visit uses the catalog before requesting the hero module'
   await expect(page.locator('#hero-graph canvas')).toHaveCount(1)
   expect(heroRequests).toHaveLength(1)
   await expect(search).toHaveValue('Basic Vanilla Graph')
+})
+
+test('the held catalog enhances the existing reduced-motion gallery without moving its anchor', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const requestedHero: string[] = []
+  page.on('request', (request) => {
+    if (heroModule.test(request.url())) requestedHero.push(request.url())
+  })
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/gallery/assets/index-*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  const catalog = page.locator('#examples')
+  const search = page.getByRole('searchbox', { name: 'Search examples' })
+  const row = catalog.locator('[data-example-id="vanilla-basic"]')
+  const documentTop = () =>
+    catalog.evaluate((node) => node.getBoundingClientRect().top + scrollY)
+  let before: number
+  let originalRow
+  try {
+    await page.goto('/gallery/#examples', { waitUntil: 'commit' })
+    await expect(catalog.locator('[data-example-id]')).toHaveCount(catalogCount)
+    await expect(row.locator('.example-preview')).toHaveCSS(
+      'aspect-ratio',
+      '16 / 9'
+    )
+    await expect(search).toBeDisabled()
+    await expect(
+      row.getByRole('link', { name: /^Open example:/ })
+    ).toBeVisible()
+    before = await documentTop()
+    originalRow = await row.evaluateHandle((node) => node)
+  } finally {
+    release()
+  }
+
+  await expect(search).toBeEnabled()
+  await expect(page.locator('#examples-title')).toBeInViewport()
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto')
+  expect(Math.abs((await documentTop()) - before)).toBeLessThan(1)
+  expect(
+    await row.evaluate((node, original) => node === original, originalRow)
+  ).toBe(true)
+  await originalRow.dispose()
+  expect(requestedHero).toEqual([])
 })
 
 test('an unavailable hero module leaves the catalog and appearance controls usable', async ({
