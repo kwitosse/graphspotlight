@@ -1,8 +1,23 @@
 # Graphora development preview
 
-Status: unreleased, updated November 19, 2026. Manifests remain at `0.0.0`;
+Status: unreleased, updated November 23, 2026. Manifests remain at `0.0.0`;
 no stable API or public registry release is claimed.
 See [project status](docs/project-status.md) and [release policy](docs/releases.md).
+
+## Getting started and exploring dependencies
+
+- Build the same service graph in [Vanilla](docs/getting-started/vanilla.md) or
+  [React](docs/getting-started/react.md). Each guide has an interactive preview
+  and a source archive you can download to use with matching preview tarballs.
+  Select a dependency, then add Payments and see the selection persist.
+- Continue with the Payments exercise in [Vanilla lesson 2](docs/getting-started/vanilla-payments.md)
+  or [React lesson 2](docs/getting-started/react-payments.md) to map business
+  records into a graph and handle input validation.
+- In the [Dependency Explorer](docs/guides/dependency-explorer.md), trace
+  Orders → Payments in the commerce sample or inspect declared dependencies in
+  Graphora's workspace dataset.
+- Use the [comparison guides](docs/compare/index.md) to evaluate Graphora,
+  Sigma.js, Ogma, and yFiles for HTML for a dependency-view workflow.
 
 ## Current workspace
 
