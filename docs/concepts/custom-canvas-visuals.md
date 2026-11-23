@@ -72,3 +72,102 @@ Canvas. [Managed image assets](managed-visual-assets.md) provide shared loading,
 cleanup and export-readiness checks. [Measured HTML cards](measured-html-nodes.md)
 provide the explicit rectangle basis and thin React adapter; arbitrary custom
 outer attachment geometry remains separate work.
+
+## Path-bound edge strokes
+
+Use `createCanvasEdgeStrokeVisual(width, draw)` when your paint follows the
+resolved centerline. The callback receives `edge.data`, the resolved
+`edge.style` (including interaction styles), and `geometry`. Its Canvas
+context starts with the declared width, resolved stroke color and opacity.
+`traceEdgePath` appends the full path from source to target, with support for
+straight, quadratic, parallel, loop and explicitly routed polyline edges.
+
+Declare the widest stroke in CSS pixels and keep caps and joins inside that
+stroke envelope. The helper uses that width for culling, clipping and picking.
+The entire centerline is pickable within `max(6, width / 2)` CSS pixels even if
+the painted stroke is thinner, dashed or only partially filled. Use
+`CanvasEdgeVisual` directly when you need a different hit region. The
+renderer restores Canvas state and clears the current path after custom edge
+drawing. Return `null` from the resolver to keep the standard edge, or omit
+`simplified` to use the standard edge at reduced detail. Callback errors
+propagate after Canvas state is restored.
+
+### Vanilla
+
+```ts
+import {
+  CanvasGraphRenderer,
+  createCanvasEdgeStrokeVisual,
+  traceEdgePath
+} from '@graphora/renderer'
+
+type LinkData = { monitored: boolean }
+
+const monitoredLink = createCanvasEdgeStrokeVisual<unknown, LinkData>(
+  10,
+  (context, { geometry }) => {
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    context.beginPath()
+    traceEdgePath(context, geometry)
+    context.stroke()
+  }
+)
+
+const rendererFactory = () =>
+  new CanvasGraphRenderer<unknown, LinkData>({
+    visuals: {
+      edge: (edge) => (edge.data?.monitored ? monitoredLink : null)
+    }
+  })
+
+const renderer = rendererFactory()
+// Pass renderer to createGraphEngine({ graph, renderer }).
+```
+
+### React
+
+Keep the factory from the Vanilla snippet at module scope and pass it to
+`Graph`. The same typed edge data selects the visual when the graph updates.
+
+```tsx
+import { Graph } from '@graphora/react'
+
+export function MonitoredNetwork() {
+  return (
+    <Graph<unknown, LinkData>
+      graph={{
+        nodes: [
+          { id: 'core', position: { x: -80, y: 0 } },
+          { id: 'access', position: { x: 80, y: 0 } }
+        ],
+        edges: [
+          {
+            id: 'uplink',
+            source: 'core',
+            target: 'access',
+            data: { monitored: true }
+          }
+        ]
+      }}
+      rendererFactory={rendererFactory}
+      style={{ height: 360 }}
+    />
+  )
+}
+```
+
+### Waterpipe example
+
+The [Waterpipe demo](/vanilla/waterpipe/) reads utilization as a percentage
+from `edge.data.utilization`. It draws the whole pipe, then fills a prefix
+starting at the source. For quadratic curves it estimates cumulative arc length
+and uses that distance to split the original Bézier. Loops use their angle
+sweep and polylines use segment lengths.
+
+A pass-through [HTML layer](custom-layers.md) positions the badges at
+`geometry.label` for each render snapshot, so the badges follow camera and
+node changes. The PNG contains the pipe and its liquid fill. It omits HTML
+badges and reports their layer ID, `utilization-badges`, in
+`GraphImageExport.omittedLayerIds`. SVG export requires its own visual
+primitives.

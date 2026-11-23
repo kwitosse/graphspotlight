@@ -99,6 +99,7 @@
     "consumer:migration:check": "node scripts/migration-consumer-check.mjs",
     "examples:build:integration-inspector": "vite build examples/vanilla/integration-inspector --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/integration-inspector --emptyOutDir --base ./",
     "examples:build:network-topology": "vite build examples/vanilla/network-topology --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/network-topology --emptyOutDir --base ./",
+    "examples:build:waterpipe": "vite build examples/vanilla/waterpipe --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/waterpipe --emptyOutDir --base ./",
     "examples:build:node-visuals": "vite build examples/vanilla --config examples/vanilla/node-visuals.vite.config.ts --outDir ../../dist/examples/vanilla --base ./"
   },
   "devDependencies": {

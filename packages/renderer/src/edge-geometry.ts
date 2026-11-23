@@ -292,3 +292,156 @@ function polylinePath<NodeData>(
     label
   }
 }
+
+/** Append the resolved centerline. Begin a new Canvas path before calling. */
+export function traceEdgePath(
+  context: Pick<
+    CanvasRenderingContext2D,
+    'moveTo' | 'lineTo' | 'quadraticCurveTo' | 'arc'
+  >,
+  geometry: EdgePathGeometry
+): void {
+  if (geometry.kind === 'loop') {
+    context.arc(
+      geometry.center.x,
+      geometry.center.y,
+      geometry.radius,
+      geometry.startAngle,
+      geometry.endAngle,
+      geometry.counterclockwise
+    )
+    return
+  }
+  context.moveTo(geometry.source.x, geometry.source.y)
+  if (geometry.kind === 'polyline') {
+    for (const point of geometry.points.slice(1))
+      context.lineTo(point.x, point.y)
+  } else if (geometry.kind === 'quadratic') {
+    context.quadraticCurveTo(
+      geometry.control.x,
+      geometry.control.y,
+      geometry.target.x,
+      geometry.target.y
+    )
+  } else {
+    context.lineTo(geometry.target.x, geometry.target.y)
+  }
+}
+
+export function edgePathBounds(geometry: EdgePathGeometry, padding: number) {
+  if (geometry.kind === 'loop') {
+    const radius = geometry.radius + padding
+    return {
+      minX: geometry.center.x - radius,
+      maxX: geometry.center.x + radius,
+      minY: geometry.center.y - radius,
+      maxY: geometry.center.y + radius
+    }
+  }
+  const points =
+    geometry.kind === 'polyline'
+      ? geometry.points
+      : geometry.kind === 'quadratic'
+        ? [geometry.source, geometry.control, geometry.target]
+        : [geometry.source, geometry.target]
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity
+  for (const point of points) {
+    minX = Math.min(minX, point.x)
+    minY = Math.min(minY, point.y)
+    maxX = Math.max(maxX, point.x)
+    maxY = Math.max(maxY, point.y)
+  }
+  return {
+    minX: minX - padding,
+    minY: minY - padding,
+    maxX: maxX + padding,
+    maxY: maxY + padding
+  }
+}
+
+/** CSS-pixel distance to the resolved path used by built-in and custom picking. */
+export function distanceToEdgePath(
+  point: ScreenPoint,
+  geometry: EdgePathGeometry
+): number {
+  if (geometry.kind === 'polyline') {
+    let distance = Number.POSITIVE_INFINITY
+    for (let i = 1; i < geometry.points.length; i += 1) {
+      distance = Math.min(
+        distance,
+        segmentDistance(point, geometry.points[i - 1], geometry.points[i])
+      )
+    }
+    return distance
+  }
+  if (geometry.kind === 'line')
+    return segmentDistance(point, geometry.source, geometry.target)
+  if (geometry.kind === 'quadratic')
+    return curveDistance(
+      point,
+      geometry.source,
+      geometry.control,
+      geometry.target
+    )
+  let distance = Number.POSITIVE_INFINITY
+  let previous = circlePoint(
+    geometry.center,
+    geometry.radius,
+    geometry.startAngle
+  )
+  const sweepEnd = geometry.counterclockwise
+    ? geometry.endAngle - Math.PI * 2
+    : geometry.endAngle
+  for (let index = 1; index <= 32; index += 1) {
+    const angle =
+      geometry.startAngle + ((sweepEnd - geometry.startAngle) * index) / 32
+    const current = circlePoint(geometry.center, geometry.radius, angle)
+    distance = Math.min(distance, segmentDistance(point, previous, current))
+    previous = current
+  }
+  return distance
+}
+
+function segmentDistance(
+  point: ScreenPoint,
+  start: ScreenPoint,
+  end: ScreenPoint
+): number {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const lengthSquared = dx * dx + dy * dy
+  const t =
+    lengthSquared === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            1,
+            ((point.x - start.x) * dx + (point.y - start.y) * dy) /
+              lengthSquared
+          )
+        )
+  return Math.hypot(point.x - start.x - t * dx, point.y - start.y - t * dy)
+}
+
+function curveDistance(
+  point: ScreenPoint,
+  start: ScreenPoint,
+  control: ScreenPoint,
+  end: ScreenPoint,
+  depth = 0
+): number {
+  if (depth >= 12 || segmentDistance(control, start, end) <= 0.5) {
+    return segmentDistance(point, start, end)
+  }
+  const left = { x: (start.x + control.x) / 2, y: (start.y + control.y) / 2 }
+  const right = { x: (control.x + end.x) / 2, y: (control.y + end.y) / 2 }
+  const middle = { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 }
+  return Math.min(
+    curveDistance(point, start, left, middle, depth + 1),
+    curveDistance(point, middle, right, end, depth + 1)
+  )
+}

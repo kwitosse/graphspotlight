@@ -94,7 +94,9 @@ import {
   type ViewportSize
 } from './viewport.js'
 import {
+  distanceToEdgePath,
   resolveEdgeGeometries,
+  traceEdgePath,
   type EdgePathGeometry
 } from './edge-geometry.js'
 
@@ -1392,31 +1394,7 @@ export class CanvasGraphRenderer<
         context.lineDashOffset = dash.offset
       context.beginPath()
       if (crossing !== undefined) traceEdgeCrossingDisplay(context, crossing)
-      else if (geometry.kind === 'loop') {
-        context.arc(
-          geometry.center.x,
-          geometry.center.y,
-          geometry.radius,
-          geometry.startAngle,
-          geometry.endAngle,
-          geometry.counterclockwise
-        )
-      } else {
-        context.moveTo(geometry.source.x, geometry.source.y)
-        if (geometry.kind === 'polyline') {
-          for (const point of geometry.points.slice(1))
-            context.lineTo(point.x, point.y)
-        } else if (geometry.kind === 'quadratic') {
-          context.quadraticCurveTo(
-            geometry.control.x,
-            geometry.control.y,
-            geometry.target.x,
-            geometry.target.y
-          )
-        } else {
-          context.lineTo(geometry.target.x, geometry.target.y)
-        }
-      }
+      else traceEdgePath(context, geometry)
 
       context.stroke()
     }
@@ -1805,99 +1783,4 @@ function finiteNonNegative(
   return value === undefined || !Number.isFinite(value) || value < 0
     ? fallback
     : value
-}
-
-/** CSS-pixel distance to the resolved path used by built-in and custom picking. */
-export function distanceToEdgePath(
-  point: ScreenPoint,
-  geometry: EdgePathGeometry
-): number {
-  if (geometry.kind === 'polyline') {
-    let distance = Number.POSITIVE_INFINITY
-    for (let i = 1; i < geometry.points.length; i += 1) {
-      distance = Math.min(
-        distance,
-        segmentDistance(point, geometry.points[i - 1], geometry.points[i])
-      )
-    }
-    return distance
-  }
-  if (geometry.kind === 'line')
-    return segmentDistance(point, geometry.source, geometry.target)
-  if (geometry.kind === 'quadratic')
-    return curveDistance(
-      point,
-      geometry.source,
-      geometry.control,
-      geometry.target
-    )
-  let distance = Number.POSITIVE_INFINITY
-  let previous = circlePoint(
-    geometry.center,
-    geometry.radius,
-    geometry.startAngle
-  )
-  const sweepEnd = geometry.counterclockwise
-    ? geometry.endAngle - Math.PI * 2
-    : geometry.endAngle
-  for (let index = 1; index <= 32; index += 1) {
-    const angle =
-      geometry.startAngle + ((sweepEnd - geometry.startAngle) * index) / 32
-    const current = circlePoint(geometry.center, geometry.radius, angle)
-    distance = Math.min(distance, segmentDistance(point, previous, current))
-    previous = current
-  }
-  return distance
-}
-
-function circlePoint(
-  center: ScreenPoint,
-  radius: number,
-  angle: number
-): ScreenPoint {
-  return {
-    x: center.x + Math.cos(angle) * radius,
-    y: center.y + Math.sin(angle) * radius
-  }
-}
-
-function segmentDistance(
-  point: ScreenPoint,
-  start: ScreenPoint,
-  end: ScreenPoint
-): number {
-  const dx = end.x - start.x
-  const dy = end.y - start.y
-  const lengthSquared = dx * dx + dy * dy
-  const t =
-    lengthSquared === 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(
-            1,
-            ((point.x - start.x) * dx + (point.y - start.y) * dy) /
-              lengthSquared
-          )
-        )
-  return Math.hypot(point.x - start.x - t * dx, point.y - start.y - t * dy)
-}
-
-function curveDistance(
-  point: ScreenPoint,
-  start: ScreenPoint,
-  control: ScreenPoint,
-  end: ScreenPoint,
-  depth = 0
-): number {
-  if (depth >= 12 || segmentDistance(control, start, end) <= 0.5) {
-    return segmentDistance(point, start, end)
-  }
-  const left = { x: (start.x + control.x) / 2, y: (start.y + control.y) / 2 }
-  const right = { x: (control.x + end.x) / 2, y: (control.y + end.y) / 2 }
-  const middle = { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 }
-  return Math.min(
-    curveDistance(point, start, left, middle, depth + 1),
-    curveDistance(point, middle, right, end, depth + 1)
-  )
 }
