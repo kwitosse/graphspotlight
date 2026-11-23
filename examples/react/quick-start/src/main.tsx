@@ -44,7 +44,7 @@ function App() {
           Inspect Gateway → Orders
         </button>
         <button
-          aria-describedby="updated"
+          aria-describedby="updated-text"
           disabled={data === withPayments}
           onClick={(event) => {
             if (document.activeElement === event.currentTarget) {
@@ -62,7 +62,9 @@ function App() {
               : dependencyText(data, edge))}
         </output>
         <output id="updated">
-          {data === withPayments ? 'Payments added.' : ''}
+          <span id="updated-text">
+            {data === withPayments ? 'Payments added.' : ''}
+          </span>
         </output>
       </div>
     </>

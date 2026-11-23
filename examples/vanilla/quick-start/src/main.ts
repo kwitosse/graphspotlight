@@ -11,7 +11,7 @@ import './style.css'
 
 const container = document.querySelector<HTMLElement>('#graph')!
 const output = document.querySelector<HTMLOutputElement>('#clicked')!
-const status = document.querySelector<HTMLOutputElement>('#updated')!
+const status = document.querySelector<HTMLElement>('#updated-text')!
 let data: RawGraph = graph
 const show = (id: GraphId | undefined) => {
   output.value =
@@ -43,7 +43,7 @@ try {
           'aria-label',
           'Gateway connects to Orders, which connects to Database and Payments'
         )
-        status.value = 'Payments added.'
+        status.textContent = 'Payments added.'
         if (document.activeElement === payments) inspect.focus()
         payments.disabled = true
       } catch (error) {
