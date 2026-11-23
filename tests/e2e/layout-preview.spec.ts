@@ -132,13 +132,37 @@ for (const kind of ['vanilla', 'react']) {
     await expect(restore).toBeEnabled()
     await expect(restoreHelp).toBeHidden()
     await expect(restore).toHaveAccessibleDescription('')
-    await restore.click()
+    await restore.focus()
+    await expect(restore).toBeFocused()
+    await restore.press('Enter')
     await expect(page.locator('#graph')).toHaveAttribute(
       'data-preview-status',
       'restored'
     )
     await expect(restore).toBeDisabled()
     await expect(restoreHelp).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Preview arrangement', exact: true })
+    ).toBeFocused()
+    expect(await read(page, 'node-positions')).toBe(source)
+
+    await preview(page)
+    await page
+      .getByRole('button', { name: 'Apply arrangement', exact: true })
+      .click()
+    await expect(restore).toBeEnabled()
+    const fit = page.getByRole('button', {
+      name: 'Fit shown arrangement',
+      exact: true
+    })
+    await fit.focus()
+    // A programmatic activation does not move focus to Restore.
+    await restore.evaluate((button: HTMLButtonElement) => button.click())
+    await expect(page.locator('#graph')).toHaveAttribute(
+      'data-preview-status',
+      'restored'
+    )
+    await expect(fit).toBeFocused()
     expect(await read(page, 'node-positions')).toBe(source)
   })
   test(`${kind}: actual preview drag and controlled updates defeat stale Apply`, async ({

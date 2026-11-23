@@ -90,7 +90,7 @@ export function attachLayoutPreviewDemo(
     actions.append(node)
     return node
   }
-  button('Preview arrangement', async () => {
+  const preview = button('Preview arrangement', async () => {
     if (!engine.viewSnapshot().nodes.some((node) => !fixed.has(node.key))) {
       message = 'Load Gateway neighbors to preview the movable nodes.'
       return
@@ -120,7 +120,10 @@ export function attachLayoutPreviewDemo(
     message = 'Preview discarded; original arrangement shown.'
   })
   const restore = button('Restore previous arrangement', () => {
-    current?.restore()
+    if (!current) return
+    const ownedFocus = document.activeElement === restore
+    current.restore()
+    if (ownedFocus && document.activeElement === restore) preview.focus()
     message = 'Previous positions restored; graph data retained.'
   })
   button('Fit shown arrangement', () => {
