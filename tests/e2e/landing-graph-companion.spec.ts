@@ -191,3 +191,49 @@ test('expanded hero text stays locally scrollable in both appearances at narrow 
     }
   }
 })
+
+test('Tab scrolls the entire focus outline into view inside the hero companion', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/gallery/')
+  await expect(page.locator('#hero-graph')).toHaveAttribute(
+    'data-ready',
+    'true'
+  )
+  await page.getByText(disclosure, { exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('searchbox', { name: searchLabel })).toBeFocused()
+
+  const items = page.getByRole('region', {
+    name: 'Commerce sample graph items'
+  })
+  const controls = items.locator('li :is(button, input)')
+  await expect(controls).toHaveCount(28)
+  for (const control of await controls.all()) {
+    await page.keyboard.press('Tab')
+    await expect(control).toBeFocused()
+    const { clearance, outline } = await control.evaluate((element) => {
+      const viewport = element
+        .closest('.graphora-companion')!
+        .getBoundingClientRect()
+      const bounds = element.getBoundingClientRect()
+      const style = getComputedStyle(element)
+      return {
+        clearance: Math.min(
+          bounds.top - viewport.top,
+          viewport.bottom - bounds.bottom
+        ),
+        outline:
+          parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+      }
+    })
+    expect(outline).toBeGreaterThan(0)
+    // Allow for subpixel layout and integer scroll rounding.
+    expect(clearance).toBeGreaterThanOrEqual(outline - 1)
+  }
+  expect(await items.evaluate((element) => element.scrollTop)).toBeGreaterThan(
+    0
+  )
+})

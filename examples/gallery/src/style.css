@@ -989,6 +989,8 @@ button:focus-visible {
 .hero-items .graphora-companion {
   max-height: 360px;
   overflow: auto;
+  /* Leave room for the focus outline when Tab scrolls a control into view. */
+  scroll-padding-block: 6px;
   padding: var(--space-2);
 }
 
