@@ -10,7 +10,7 @@ import process from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { URL } from 'node:url'
 import { chromium } from '@playwright/test'
-import { artifactProof } from './incremental-diagnostic-provenance.mjs'
+import { artifactProof, sha256 } from './incremental-diagnostic-provenance.mjs'
 
 const viewport = { width: 390, height: 844 }
 const samplesPerRoute = 3
@@ -63,7 +63,8 @@ const routes = [
 ]
 
 function serveArtifact(root, files) {
-  return createServer((request, response) => {
+  const mismatchedFiles = new Set()
+  const server = createServer((request, response) => {
     void (async () => {
       const pathname = decodeURIComponent(
         new URL(request.url, 'http://127.0.0.1').pathname
@@ -75,6 +76,11 @@ function serveArtifact(root, files) {
         return
       }
       const bytes = await readFile(path.join(root, relative))
+      if (sha256(bytes) !== files[relative].sha256) {
+        mismatchedFiles.add(relative)
+        response.writeHead(409).end()
+        return
+      }
       response
         .writeHead(200, {
           'Cache-Control': 'no-store',
@@ -85,6 +91,7 @@ function serveArtifact(root, files) {
         .end(bytes)
     })().catch(() => response.writeHead(500).end())
   })
+  return { server, mismatchedFiles }
 }
 
 async function measure(browser, origin, route, sampleNumber) {
@@ -297,7 +304,7 @@ async function main() {
     'Commit the diagnostic before collecting evidence'
   )
   const before = artifactProof(root)
-  const server = serveArtifact(root, before.files)
+  const { server, mismatchedFiles } = serveArtifact(root, before.files)
   let browser
   let browserVersion
   const measured = []
@@ -329,7 +336,8 @@ async function main() {
       }
     }
   }
-  const unchanged = before.sha256 === artifactProof(root).sha256
+  const unchanged =
+    before.sha256 === artifactProof(root).sha256 && mismatchedFiles.size === 0
   process.stdout.write(
     JSON.stringify({
       kind: 'site-payload-diagnostic',
@@ -339,6 +347,7 @@ async function main() {
         revision,
         sha256: before.sha256,
         fileCount: Object.keys(before.files).length,
+        mismatchedFiles: [...mismatchedFiles].sort(),
         unchanged
       },
       environment: {
