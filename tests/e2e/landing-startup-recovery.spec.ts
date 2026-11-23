@@ -111,12 +111,30 @@ test('a direct gallery visit uses the catalog before requesting the hero module'
   page
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/gallery/assets/index-*.js', async (route) => {
+    await held
+    await route.continue()
+  })
   const heroRequests: string[] = []
   page.on('request', (request) => {
     if (heroModule.test(request.url())) heroRequests.push(request.url())
   })
-  await page.goto('/gallery/#examples')
+  try {
+    await page.goto('/gallery/#examples', { waitUntil: 'commit' })
+    await expect(page.locator('#example-count')).toHaveText('…')
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth')
+    expect(heroRequests).toEqual([])
+  } finally {
+    release()
+  }
   const search = page.getByRole('searchbox', { name: 'Search examples' })
+  await expect(page.locator('#examples-title')).toBeInViewport()
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth')
   await expect(search).toBeInViewport()
   await search.fill('Basic Vanilla Graph')
   await expect(page.locator('#examples-result-count')).toHaveText('1 example')

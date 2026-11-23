@@ -135,6 +135,7 @@ async function ownership(
 async function galleryHeroOwnership(page: Page) {
   // The gallery link opens the catalog. Bring the separate hero into view
   // before sampling its actual mounted handlers, including after history.
+  await page.locator('details.hero-items summary').focus()
   const hero = page.locator('#hero-graph')
   await hero.scrollIntoViewIfNeeded()
   await expect(hero).toHaveAttribute('data-ready', 'true')

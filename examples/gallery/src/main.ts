@@ -170,6 +170,8 @@ function setupHero(
   const companion = document.querySelector<HTMLElement>('#hero-items')!
   const companionStatus =
     document.querySelector<HTMLElement>('#hero-items-status')!
+  const catalogHeading = document.querySelector('#examples-title')!
+  const heroPanel = container.closest('aside') ?? container
   let hero: ReturnType<typeof import('./hero.js').mountHeroGraph> | undefined
   let observer: IntersectionObserver | undefined
   let disposed = false
@@ -210,12 +212,42 @@ function setupHero(
     }
   }
 
+  function stopWatchingInitialFragment(): void {
+    observer?.unobserve(catalogHeading)
+    window.removeEventListener('hashchange', onFragmentChange)
+    document.removeEventListener('scrollend', watchHero)
+    heroPanel.removeEventListener('focusin', watchHero)
+  }
+
+  function watchHero(): void {
+    stopWatchingInitialFragment()
+    observer?.observe(heroPanel)
+  }
+
+  function onFragmentChange(): void {
+    if (location.hash !== '#examples') watchHero()
+  }
+
   function observeHero(): void {
     observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) void startHero()
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        if (entry.target === catalogHeading) watchHero()
+        else void startHero()
+      }
     })
-    // The text companion is also an entry point to the sample.
-    observer.observe(container.closest('aside') ?? container)
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined
+    if (location.hash !== '#examples' || navigation?.type === 'back_forward') {
+      watchHero()
+      return
+    }
+    // A direct link can traverse the hero during native fragment scrolling.
+    // Observe the catalog heading first, unless the visitor changes course.
+    observer.observe(catalogHeading)
+    window.addEventListener('hashchange', onFragmentChange)
+    document.addEventListener('scrollend', watchHero)
+    heroPanel.addEventListener('focusin', watchHero)
   }
 
   function onHide(event: PageTransitionEvent): void {
@@ -223,6 +255,7 @@ function setupHero(
     disposed = true
     window.removeEventListener('pagehide', onHide)
     window.removeEventListener('load', observeHero)
+    stopWatchingInitialFragment()
     observer?.disconnect()
     hero?.dispose()
     hero = undefined
