@@ -152,8 +152,20 @@ for (const [framework, width] of [
     const pixels = () =>
       canvas.evaluate((surface: HTMLCanvasElement) => surface.toDataURL())
     const before = await pixels()
-    await frame.getByRole('button', { name: 'Add Payments' }).click()
-    await expect(frame.locator('#updated')).toHaveText('Payments added.')
+    const addPayments = frame.getByRole('button', { name: 'Add Payments' })
+    await page.keyboard.press('Tab')
+    await expect(addPayments).toBeFocused()
+    await page.keyboard.press('Enter')
+    const update = frame.locator('#updated')
+    await expect(update).toHaveText('Payments added.')
+    await expect(inspect).toBeFocused()
+    await expect(addPayments).toBeDisabled()
+    await expect(addPayments).toHaveAccessibleDescription('Payments added.')
+    if (framework === 'vanilla') {
+      await expect(frame.getByRole('img')).toHaveAccessibleName(
+        'Gateway connects to Orders, which connects to Database and Payments'
+      )
+    }
     await expect(frame.locator('#clicked')).toHaveText('Gateway → Orders')
     await expect.poll(pixels).not.toBe(before)
     expect(
@@ -163,6 +175,16 @@ for (const [framework, width] of [
       (await request.get(`/${framework}/quick-start/source.tar`)).ok()
     ).toBe(true)
     await preview.screenshot({ path: testInfo.outputPath('quick-start.png') })
+
+    await page.goto(`/${framework}/quick-start/index.html`)
+    const directAddPayments = page.getByRole('button', { name: 'Add Payments' })
+    await expect(directAddPayments).toBeVisible()
+    await expect(page.locator('body')).toBeFocused()
+    await directAddPayments.evaluate((button: HTMLButtonElement) =>
+      button.click()
+    )
+    await expect(page.locator('#updated')).toHaveText('Payments added.')
+    await expect(page.locator('body')).toBeFocused()
   })
 }
 

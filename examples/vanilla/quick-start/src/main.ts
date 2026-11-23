@@ -9,6 +9,7 @@ import {
 import { mountGraph } from './mount-graph'
 import './style.css'
 
+const container = document.querySelector<HTMLElement>('#graph')!
 const output = document.querySelector<HTMLOutputElement>('#clicked')!
 const status = document.querySelector<HTMLOutputElement>('#updated')!
 let data: RawGraph = graph
@@ -21,21 +22,16 @@ const report = (error: unknown) => {
 }
 
 try {
-  const view = mountGraph(
-    document.querySelector<HTMLElement>('#graph')!,
-    graph,
-    show
-  )
+  const view = mountGraph(container, graph, show)
   void view.ready.catch(report)
   const controls = new AbortController()
   const options = { signal: controls.signal }
-  document
-    .querySelector('#inspect')!
-    .addEventListener(
-      'click',
-      () => view.selectDependency(firstDependency),
-      options
-    )
+  const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
+  inspect.addEventListener(
+    'click',
+    () => view.selectDependency(firstDependency),
+    options
+  )
   const payments = document.querySelector<HTMLButtonElement>('#payments')!
   payments.addEventListener(
     'click',
@@ -43,8 +39,13 @@ try {
       try {
         view.load(withPayments)
         data = withPayments
-        payments.disabled = true
+        container.setAttribute(
+          'aria-label',
+          'Gateway connects to Orders, which connects to Database and Payments'
+        )
         status.value = 'Payments added.'
+        if (document.activeElement === payments) inspect.focus()
+        payments.disabled = true
       } catch (error) {
         report(error)
       }
