@@ -60,6 +60,16 @@ for (const kind of ['vanilla', 'react']) {
     page
   }, info) => {
     await open(page, kind)
+    const restore = page.getByRole('button', {
+      name: 'Restore previous arrangement',
+      exact: true
+    })
+    const restoreReason =
+      'Apply an arrangement before restoring its previous positions.'
+    const restoreHelp = page.getByText(restoreReason, { exact: true })
+    await expect(restore).toBeDisabled()
+    await expect(restoreHelp).toBeVisible()
+    await expect(restore).toHaveAccessibleDescription(restoreReason)
     const source = await read(page, 'node-positions'),
       version = await read(page, 'source-version'),
       camera = await read(page, 'camera'),
@@ -105,6 +115,8 @@ for (const kind of ['vanilla', 'react']) {
       'data-preview-status',
       'discarded'
     )
+    await expect(restore).toBeDisabled()
+    await expect(restoreHelp).toBeVisible()
     expect(await read(page, 'node-positions')).toBe(source)
     await preview(page)
     await page
@@ -117,16 +129,16 @@ for (const kind of ['vanilla', 'react']) {
     expect(Number(await read(page, 'position-commits'))).toBe(commits + 1)
     expect(await read(page, 'node-positions')).not.toBe(source)
     expect(await read(page, 'camera')).toBe(camera)
-    await page
-      .getByRole('button', {
-        name: 'Restore previous arrangement',
-        exact: true
-      })
-      .click()
+    await expect(restore).toBeEnabled()
+    await expect(restoreHelp).toBeHidden()
+    await expect(restore).toHaveAccessibleDescription('')
+    await restore.click()
     await expect(page.locator('#graph')).toHaveAttribute(
       'data-preview-status',
       'restored'
     )
+    await expect(restore).toBeDisabled()
+    await expect(restoreHelp).toBeVisible()
     expect(await read(page, 'node-positions')).toBe(source)
   })
   test(`${kind}: actual preview drag and controlled updates defeat stale Apply`, async ({
