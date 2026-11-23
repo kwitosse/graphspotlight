@@ -32,6 +32,11 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Reach the catalog fragment without scrolling through the deferred hero. */
+html:has(#examples:target) {
+  scroll-behavior: auto;
+}
+
 body {
   margin: 0;
   min-width: 320px;
