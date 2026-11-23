@@ -1,6 +1,44 @@
 {
   "examples": [
     {
+      "id": "vanilla-network-topology",
+      "title": "Network Topology · SVG Nodes",
+      "section": "vanilla",
+      "description": "A network of two routers and three switches rendered from bundled SVG files, with automatic image loading, device selection, pan/zoom and PNG export.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "selection",
+        "fit-to-view",
+        "image-export",
+        "labels"
+      ],
+      "path": "examples/vanilla/network-topology",
+      "sourcePath": "examples/vanilla/network-topology/src/main.ts",
+      "previewPath": "../vanilla/network-topology/index.html",
+      "buildScript": "examples:build:network-topology",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/network-topology.html",
+      "prompt": "Select a router or switch, inspect its role, then export the network as PNG.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Five fictional devices and private example IP addresses; this sample does not discover or connect to a real network."
+      },
+      "apiLinks": [
+        {
+          "label": "Managed image cache",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createCanvasImageCache.html"
+        },
+        {
+          "label": "Image node visual",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createCanvasImageVisual.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-geographic-infrastructure",
       "title": "Geographic Infrastructure",
       "section": "vanilla",

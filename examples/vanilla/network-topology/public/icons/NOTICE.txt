@@ -1,0 +1,6 @@
+Router and switch icons: Material Design Icons by Pictogrammers.
+Apache License 2.0.
+https://pictogrammers.com/library/mdi/icon/router/
+https://pictogrammers.com/library/mdi/icon/switch/
+https://github.com/Templarian/MaterialDesign/tree/master/svg
+Changes: added intrinsic 96 x 96 dimensions and fixed blue/teal fill colors.

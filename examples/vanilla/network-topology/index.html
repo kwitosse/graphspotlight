@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Network Topology · Graphora SVG Nodes</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">Graphora / SVG image nodes</p>
+          <h1>Network topology</h1>
+          <p>Two routers. Three switches. Real SVG files on the graph.</p>
+        </div>
+        <div class="actions">
+          <button id="fit" type="button">Fit network</button>
+          <button id="export" type="button" disabled>Export PNG</button>
+          <a id="download" download="network-topology.png" hidden
+            >Download PNG</a
+          >
+        </div>
+      </header>
+      <section class="network" aria-label="Interactive network topology">
+        <div class="legend" aria-label="Device types">
+          <span><img src="./icons/router.svg" alt="" /> Router</span>
+          <span><img src="./icons/switch.svg" alt="" /> Switch</span>
+          <output id="asset-status" aria-live="polite"
+            >Loading SVG icons…</output
+          >
+        </div>
+        <div
+          id="graph"
+          aria-label="Network graph: drag devices, pan and zoom"
+        ></div>
+        <p class="hint">
+          Drag a device to move it. Scroll to zoom. Select a device on the graph
+          or below.
+        </p>
+      </section>
+      <section class="inventory" aria-label="Network devices">
+        <div id="devices" aria-label="Select a device"></div>
+        <output id="selection" aria-live="polite"
+          >Select a router or switch to inspect its role.</output
+        >
+      </section>
+      <footer>
+        SVG icons:
+        <a href="https://pictogrammers.com/library/mdi/"
+          >Material Design Icons</a
+        >
+        · <a href="./icons/NOTICE.txt">Attribution</a> ·
+        <a href="./icons/LICENSE.txt">Apache 2.0</a>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

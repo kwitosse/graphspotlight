@@ -120,6 +120,10 @@ export default defineConfig({
             link: '/guides/custom-layouts.html'
           },
           { text: 'Style nodes and edges', link: '/guides/styling.html' },
+          {
+            text: 'Router and switch SVG nodes',
+            link: '/guides/network-topology.html'
+          },
           { text: 'Add interactions', link: '/guides/interactions.html' },
           { text: 'Explore dependencies', link: '/guides/analytics.html' },
           {

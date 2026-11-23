@@ -5,6 +5,9 @@ Runnable examples live under `graph-library/examples/` and use public
 
 ## Vanilla Examples
 
+- [Network topology with SVG nodes](../guides/network-topology.md): routers and
+  switches loaded from bundled SVGs, device selection and PNG export.
+
 - `examples/vanilla/bounded-traversal/`: bounded dependency/dependent exploration,
   exact traversal paths, partial-result explanations and Canvas highlights.
 

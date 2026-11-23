@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #eef2f6;
+  color: #172033;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 28px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+h1 {
+  margin: 2px 0 6px;
+  font-size: clamp(24px, 4vw, 34px);
+  letter-spacing: -1px;
+}
+p {
+  margin: 0;
+  color: #475569;
+}
+.eyebrow {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.actions,
+#devices,
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+button,
+#download {
+  padding: 9px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: white;
+  color: #172033;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+button[aria-pressed='true'] {
+  border-color: #2563eb;
+  background: #dbeafe;
+  color: #1e40af;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+.network {
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.legend {
+  min-height: 54px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+}
+.legend img {
+  width: 24px;
+  height: 24px;
+}
+#asset-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: #475569;
+}
+#asset-status[data-state='error'] {
+  color: #b91c1c;
+}
+#graph {
+  height: 490px;
+}
+.hint {
+  padding: 10px 20px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+.inventory {
+  display: grid;
+  gap: 14px;
+  padding: 20px 0;
+}
+#selection {
+  color: #334155;
+}
+footer {
+  color: #64748b;
+  font-size: 12px;
+}
+a {
+  color: #1d4ed8;
+}
+@media (max-width: 640px) {
+  main {
+    padding: 16px;
+  }
+  header {
+    align-items: start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  #asset-status {
+    width: 100%;
+    margin-left: 0;
+  }
+  #graph {
+    height: 420px;
+  }
+}

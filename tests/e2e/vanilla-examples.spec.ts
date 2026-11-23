@@ -64,6 +64,7 @@ test.describe('vanilla browser examples', () => {
 
   test('manifest entries are covered by browser smoke tests', () => {
     expect(examples.map((example) => example.id)).toEqual([
+      'vanilla-network-topology',
       'vanilla-geographic-infrastructure',
       'vanilla-local-groups',
       'vanilla-layout-updates',

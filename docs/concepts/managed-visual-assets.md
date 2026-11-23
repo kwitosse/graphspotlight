@@ -1,5 +1,7 @@
 # Managed images and reusable Canvas visuals
 
+[Try the router and switch SVG example](../guides/network-topology.md): two local SVG files, five image nodes, automatic loading and PNG export.
+
 Use `createCanvasImageCache` for image nodes with shared loading, explicit
 ownership, cancellation and export readiness. The cache is independent of the
 engine and framework. The [node shapes example](/vanilla/node-shapes/) includes

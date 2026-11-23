@@ -155,6 +155,8 @@ icon helpers within the configured node body.
 [Measured HTML nodes](../concepts/measured-html-nodes.md) provide explicit
 rectangular width and height. Arbitrary custom outer attachment geometry remains
 outside these contracts.
+The [network topology example](network-topology.md) renders router and switch
+nodes from locally bundled SVG files.
 
 ## Make interaction feedback visible
 

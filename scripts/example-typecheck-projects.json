@@ -38,5 +38,6 @@
   "examples/vanilla/integration-inspector/tsconfig.json",
   "examples/gallery/tsconfig.json",
   "examples/vanilla/quick-start/tsconfig.json",
-  "examples/react/quick-start/tsconfig.json"
+  "examples/react/quick-start/tsconfig.json",
+  "examples/vanilla/network-topology/tsconfig.json"
 ]
