@@ -230,6 +230,7 @@ async function main(): Promise<void> {
   const forward = document.querySelector<HTMLButtonElement>('#history-forward')!
   const refreshHistory = () => {
     const state = history.getState()
+    const focusedControl = document.activeElement
     back.disabled = !state.canBack
     forward.disabled = !state.canForward
     requiredElement('#history-back-help').textContent = state.canBack
@@ -238,6 +239,15 @@ async function main(): Promise<void> {
     requiredElement('#history-forward-help').textContent = state.canForward
       ? 'Forward restores the later recorded view.'
       : 'Forward is unavailable: there is no later recorded view.'
+    if (focusedControl === back && back.disabled && !forward.disabled) {
+      forward.focus()
+    } else if (
+      focusedControl === forward &&
+      forward.disabled &&
+      !back.disabled
+    ) {
+      back.focus()
+    }
     const frontend = engine
       .getViewConfiguration()
       .filters.some((filter) => filter.id === 'frontend-services')
