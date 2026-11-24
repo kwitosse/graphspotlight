@@ -5,14 +5,13 @@ import { resolve, join, relative } from 'node:path'
 import os from 'node:os'
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
-import { URL } from 'node:url'
+import { pathToFileURL, URL } from 'node:url'
 import { chromium, firefox, webkit } from '@playwright/test'
 import {
   summarizeQualitySamples,
   combinedTargetLimits
 } from './quality-comparison.mjs'
 
-const options = parse(process.argv.slice(2))
 const emit = (value) => process.stdout.write(`${JSON.stringify(value)}\n`)
 const git = (root, args) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
@@ -66,15 +65,37 @@ async function verifyServedArtifact(root, url) {
   )
     throw new Error('Served module does not match the declared build artifact.')
 }
-const inventory = Object.entries({ chromium, firefox, webkit }).map(
-  ([name, launcher]) => ({
-    name,
-    executable: launcher.executablePath(),
-    exists: existsSync(launcher.executablePath()),
-    launcher
-  })
-)
-async function main() {
+export function resolveQualityPage(baseUrl, phase) {
+  const base = new URL(baseUrl)
+  if (
+    !['http:', 'https:'].includes(base.protocol) ||
+    base.username ||
+    base.password
+  )
+    throw new Error('Invalid measurement base URL.')
+  if (phase === 'primitive' && base.href !== `${base.origin}/`)
+    throw new Error(
+      'Primitive measurements require --base-url at the origin root, without a path prefix, query or fragment.'
+    )
+  const path =
+    phase === 'primitive'
+      ? 'performance/medium-graph/'
+      : 'performance/combined-quality/'
+  const url = new URL(
+    path,
+    base.href.endsWith('/') ? base.href : `${base.href}/`
+  )
+  return { base, path, url }
+}
+async function main(options) {
+  const inventory = Object.entries({ chromium, firefox, webkit }).map(
+    ([name, launcher]) => ({
+      name,
+      executable: launcher.executablePath(),
+      exists: existsSync(launcher.executablePath()),
+      launcher
+    })
+  )
   if (options.phase === 'inventory') {
     for (const entry of inventory)
       emit({
@@ -86,31 +107,17 @@ async function main() {
       })
     return
   }
+  if (!options.baseUrl)
+    throw new Error(
+      'Provide --base-url for an independently built and served artifact.'
+    )
+  const { base, path, url } = resolveQualityPage(options.baseUrl, options.phase)
   const root = resolve(options.sourceRoot),
     stamp = source(root)
   if (stamp.sourceDirty && options.phase !== 'smoke')
     throw new Error(
       'Measurement requires a clean committed source tree; smoke is functional only.'
     )
-  if (!options.baseUrl)
-    throw new Error(
-      'Provide --base-url for an independently built and served artifact.'
-    )
-  const base = new URL(options.baseUrl)
-  if (
-    !['http:', 'https:'].includes(base.protocol) ||
-    base.username ||
-    base.password
-  )
-    throw new Error('Invalid measurement base URL.')
-  const path =
-    options.phase === 'primitive'
-      ? 'performance/medium-graph/'
-      : 'performance/combined-quality/'
-  const url = new URL(
-    path,
-    base.href.endsWith('/') ? base.href : `${base.href}/`
-  )
   const artifactRoot = resolve(
       options.artifactRoot ?? join(root, 'dist/examples', path)
     ),
@@ -497,10 +504,16 @@ function parse(args) {
     throw new Error('overview must be true/false.')
   return result
 }
-main().catch((error) => {
-  emit({
-    kind: 'quality-error',
-    message: error instanceof Error ? error.message : String(error)
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const options = parse(process.argv.slice(2))
+  main(options).catch((error) => {
+    emit({
+      kind: 'quality-error',
+      message: error instanceof Error ? error.message : String(error)
+    })
+    process.exitCode = 1
   })
-  process.exitCode = 1
-})
+}

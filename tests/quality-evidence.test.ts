@@ -14,6 +14,7 @@ import {
   summarizeQualitySamples,
   combinedTargetLimits
 } from '../scripts/quality-comparison.mjs'
+import { resolveQualityPage } from '../scripts/quality-evidence.mjs'
 
 function primitive(median = 10) {
   return {
@@ -52,6 +53,38 @@ function primitive(median = 10) {
   }
 }
 describe('quality evidence contract', () => {
+  it('verifies the same origin-root page the historical primitive runner visits', () => {
+    const { base, url } = resolveQualityPage(
+      'http://localhost:4188',
+      'primitive'
+    )
+
+    expect(url.href).toBe('http://localhost:4188/performance/medium-graph/')
+    expect(new URL('/performance/medium-graph/', base).href).toBe(url.href)
+  })
+
+  it.each([
+    'https://example.test/consumer',
+    'https://example.test/consumer/',
+    'https://example.test/?variant=other',
+    'https://example.test/#preview'
+  ])('rejects a primitive base outside the origin root: %s', (baseUrl) => {
+    expect(() => resolveQualityPage(baseUrl, 'primitive')).toThrow(
+      'Primitive measurements require --base-url at the origin root'
+    )
+  })
+
+  it.each(['combined', 'lifecycle', 'smoke'])(
+    'retains a path prefix for the %s runner',
+    (phase) => {
+      const { url } = resolveQualityPage('https://example.test/consumer', phase)
+
+      expect(url.href).toBe(
+        'https://example.test/consumer/performance/combined-quality/'
+      )
+    }
+  )
+
   it('reads the actual persisted primitive benchmark record schema', () => {
     const records = readFileSync(
       new URL('../docs/performance-evidence-2026-09-11.jsonl', import.meta.url),
