@@ -386,23 +386,26 @@ export function distanceToEdgePath(
       geometry.control,
       geometry.target
     )
-  let distance = Number.POSITIVE_INFINITY
-  let previous = circlePoint(
-    geometry.center,
-    geometry.radius,
-    geometry.startAngle
+  const { center, radius, startAngle, endAngle, counterclockwise } = geometry
+  const x = point.x - center.x
+  const y = point.y - center.y
+  const angle = Math.atan2(y, x)
+  const direction = counterclockwise ? -1 : 1
+  const turn = Math.PI * 2
+  const offset = (value: number) => ((value % turn) + turn) % turn
+  const sweep = direction * (endAngle - startAngle)
+  if (
+    sweep >= turn ||
+    offset(direction * (angle - startAngle)) <= offset(sweep)
   )
-  const sweepEnd = geometry.counterclockwise
-    ? geometry.endAngle - Math.PI * 2
-    : geometry.endAngle
-  for (let index = 1; index <= 32; index += 1) {
-    const angle =
-      geometry.startAngle + ((sweepEnd - geometry.startAngle) * index) / 32
-    const current = circlePoint(geometry.center, geometry.radius, angle)
-    distance = Math.min(distance, segmentDistance(point, previous, current))
-    previous = current
-  }
-  return distance
+    return Math.abs(Math.hypot(x, y) - radius)
+  return Math.min(
+    Math.hypot(
+      x - Math.cos(startAngle) * radius,
+      y - Math.sin(startAngle) * radius
+    ),
+    Math.hypot(x - Math.cos(endAngle) * radius, y - Math.sin(endAngle) * radius)
+  )
 }
 
 function segmentDistance(

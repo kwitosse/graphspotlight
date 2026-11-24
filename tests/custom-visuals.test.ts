@@ -4,7 +4,9 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createCanvasEdgeStrokeVisual,
+  createWaterpipeEdgeVisual,
   createViewport,
+  distanceToEdgePath,
   traceEdgePath,
   freezeRenderSnapshot,
   resolveDisplayDetail,
@@ -95,6 +97,52 @@ function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
 }
 
 describe('custom Canvas visuals', () => {
+  it('picks a wide Waterpipe and applies per-edge fallback without changing graph data', () => {
+    type Data = { load: number; width: number }
+    const renderer = new CanvasGraphRenderer<unknown, Data>({
+      visuals: {
+        edge: createWaterpipeEdgeVisual({
+          utilization: 'load',
+          width: 16,
+          getWidth: (edge) => edge.data?.width,
+          override: (edge) => (edge.data?.load === 0 ? null : undefined)
+        })
+      }
+    })
+    mounted(renderer)
+    const base = fixture()
+    const snapshot = (load: number, width: number) => ({
+      ...base,
+      edges: [{ ...base.edges[0], data: { load, width } }]
+    })
+    for (const [load, width, expected] of [
+      [72, 32, 'edge'],
+      [72, 16, 'canvas'],
+      [0, 32, 'canvas']
+    ] as const) {
+      const graph = snapshot(load, width)
+      renderer.render(graph)
+      expect(renderer.pick({ x: 150, y: 112 }, graph).type).toBe(expected)
+    }
+  })
+
+  it('measures the painted arc at large loop radii and excludes the gap', () => {
+    const geometry = {
+      kind: 'loop',
+      center: { x: 0, y: 0 },
+      radius: 512,
+      startAngle: 0.6,
+      endAngle: Math.PI - 0.6,
+      counterclockwise: true,
+      arrowFrom: { x: 0, y: 0 },
+      target: { x: 0, y: 0 },
+      label: { x: 0, y: -512 }
+    } as const
+    const point = { x: 442.0056045, y: -272.9675724 }
+    expect(distanceToEdgePath(point, geometry)).toBeCloseTo(7.5, 6)
+    expect(distanceToEdgePath({ x: 0, y: 512 }, geometry)).toBeGreaterThan(8)
+  })
+
   it('selects a path-bound visual per edge and keeps standard paint and picking as fallback', () => {
     type Data = { monitored: boolean }
     const draw = vi.fn<CanvasEdgeVisual<unknown, Data>['draw']>(
