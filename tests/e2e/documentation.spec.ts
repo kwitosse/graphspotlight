@@ -116,6 +116,60 @@ test.describe('documentation adoption journey', () => {
     await expect(page.locator('body')).toContainText('@graphora/engine')
   })
 
+  test('Graphology example connects the live workflow to its deployed source and API', async ({
+    page,
+    request
+  }) => {
+    await page.goto('/vanilla/data-roundtrip/index.html')
+    await page
+      .getByRole('button', { name: 'Change Graphology records' })
+      .click()
+    await page.getByRole('button', { name: 'Pull Graphology snapshot' }).click()
+    await expect(page.locator('#graphology-status')).toContainText(
+      'applied; committed: true'
+    )
+    await page.getByRole('link', { name: 'Read the guide' }).click()
+    await page
+      .getByRole('link', {
+        name: 'how to pull an explicit Graphology snapshot'
+      })
+      .click()
+    await expect(page).toHaveURL(
+      /\/docs\/concepts\/data-reconciliation\.html#explicit-graphology-adoption$/
+    )
+
+    const live = page.getByRole('link', { name: 'live Graphology workflow' })
+    const liveHref = await live.getAttribute('href')
+    expect(liveHref).toBeTruthy()
+    expect(new URL(liveHref!, page.url()).href).toBe(
+      new URL('/vanilla/data-roundtrip/index.html#graphology-panel', page.url())
+        .href
+    )
+    const source = page.getByRole('link', { name: 'Graphology example source' })
+    const sourceHref = await source.getAttribute('href')
+    expect(sourceHref).toBeTruthy()
+    const response = await request.get(new URL(sourceHref!, page.url()).href)
+    expect(response.status()).toBe(200)
+    expect(await response.body()).toEqual(
+      readFileSync(
+        new URL(
+          '../../examples/vanilla/data-roundtrip/src/graphology-demo.ts',
+          import.meta.url
+        )
+      )
+    )
+
+    await page.getByRole('link', { name: 'Graphology adapter API' }).click()
+    await expect(page).toHaveURL(
+      /\/docs\/api\/reference\/modules\/_graphora_adapter-graphology\.html$/
+    )
+    await expect(
+      page.locator('a[href^="../functions/"]').filter({
+        hasText: /^createGraphologyPullBridge$/
+      })
+    ).toBeVisible()
+  })
+
   test('mobile docs navigation stays usable without page overflow', async ({
     page
   }, testInfo) => {

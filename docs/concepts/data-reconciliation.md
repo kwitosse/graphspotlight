@@ -39,7 +39,9 @@ a fresh compatible Graphology consumer, import the payload, then publish your
 application reference after success. A foreign import can fail partway through;
 the adapter does not claim rollback. Default omitted opaque data is counted,
 and reserved label/x/y attribute collisions reject rather than overwrite data.
-See the [real Graphology workflow](https://graphora.194.164.194.141.sslip.io/vanilla/data-roundtrip/).
+Try the [live Graphology workflow](../../vanilla/data-roundtrip/index.html#graphology-panel),
+read its [Graphology example source](../../source/examples/vanilla/data-roundtrip/src/graphology-demo.ts),
+or open the [Graphology adapter API](../api/reference/modules/_graphora_adapter-graphology.html).
 
 Comparison uses label/direction/endpoint values, structural attribute equality and
 Object.is for opaque data. Optional `equalNodeData`/`equalEdgeData` callbacks can

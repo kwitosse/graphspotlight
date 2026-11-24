@@ -121,7 +121,7 @@ for (const framework of ['vanilla', 'react']) {
     }
   )
 }
-// Public provenance includes the showcase facts and shared query implementation.
+// Publish the supporting source files linked from guides and examples.
 for (const sourcePath of [
   'examples/shared/product-appearance.ts',
   'examples/shared/product-paint.ts',
@@ -147,6 +147,7 @@ for (const sourcePath of [
   'examples/vanilla/documentation-references/README.md',
   'examples/shared/graph-table.ts',
   'examples/shared/graph-table.css',
+  'examples/vanilla/data-roundtrip/src/graphology-demo.ts',
   'examples/vanilla/integration-inspector/tsconfig.json',
   'examples/vanilla/integration-inspector/src/main.ts',
   'examples/vanilla/integration-inspector/src/inspector.ts',
