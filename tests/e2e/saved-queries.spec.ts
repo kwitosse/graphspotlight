@@ -152,3 +152,93 @@ for (const flavor of ['vanilla', 'react']) {
     expect(errors).toEqual([])
   })
 }
+
+for (const [flavor, width] of [
+  ['vanilla', 1280],
+  ['react', 390]
+] as const) {
+  for (const variant of ['recipe', 'view and query'] as const) {
+    test(`${flavor}: rejected ${variant} restore preserves the active preview`, async ({
+      page
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(`/${flavor}/saved-queries/`)
+      const builder = page.getByRole('region', {
+        name: 'Saved graph query builder'
+      })
+      const scope = builder.getByLabel('Scope', { exact: true })
+      const conditions = builder.locator('[data-conditions]')
+      const status = builder.locator('[data-query-status]')
+      const results = builder.locator('[data-matches] li')
+      const canvas = page.locator('[data-graph] canvas')
+      const readFrame = () =>
+        canvas.evaluate(async (element: HTMLCanvasElement) => {
+          await new Promise(requestAnimationFrame)
+          return element.toDataURL()
+        })
+      const unhighlightedFrame = await readFrame()
+
+      await builder
+        .getByRole('button', { name: 'Preview query', exact: true })
+        .press('Enter')
+      await expect(status).toContainText('explained matches')
+      const currentConditions = await conditions.textContent()
+      const currentResults = await results.allTextContents()
+      expect(currentResults.length).toBeGreaterThan(0)
+      await expect
+        .poll(async () => (await readFrame()) !== unhighlightedFrame)
+        .toBe(true)
+      const highlightedFrame = await readFrame()
+
+      await builder
+        .getByRole('button', { name: `Save ${variant}`, exact: true })
+        .press('Enter')
+      const restore = builder.getByRole('button', {
+        name: `Restore ${variant}`,
+        exact: true
+      })
+      const input = builder.getByLabel(
+        variant === 'recipe'
+          ? 'Local query recipe JSON'
+          : 'Local view and query JSON'
+      )
+      const valid = await input.inputValue()
+      const invalid = JSON.parse(valid)
+      if (variant === 'recipe') {
+        invalid.scope = 'source'
+        invalid.version = 2
+      } else {
+        invalid.query.scope = 'source'
+        invalid.view.layoutId = 'missing-layout'
+      }
+      for (const [candidate, diagnostic] of [
+        ['{broken', /^Error:/],
+        [
+          JSON.stringify(invalid),
+          variant === 'recipe'
+            ? /Invalid v1 graph query descriptor/
+            : /unknown layoutId/
+        ]
+      ] as const) {
+        await input.fill(candidate)
+        await restore.press('Enter')
+        await expect(status).toContainText(diagnostic)
+        expect(await results.allTextContents()).toEqual(currentResults)
+        await expect(scope).toHaveValue('visible')
+        expect(await conditions.textContent()).toBe(currentConditions)
+        await expect(input).toHaveValue(candidate)
+        await expect(restore).toBeFocused()
+        expect(await readFrame()).toBe(highlightedFrame)
+      }
+
+      await input.fill(valid)
+      await restore.press('Enter')
+      await expect(status).toContainText('Preview to')
+      await expect(results).toHaveCount(0)
+      await builder
+        .getByRole('button', { name: 'Preview query', exact: true })
+        .press('Enter')
+      await expect(results).toHaveText(currentResults)
+    })
+  }
+}
