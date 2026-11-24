@@ -342,8 +342,12 @@ test('native source links from a previous deployment never open the current reci
   const view = page.getByRole('link', { name: 'View source' })
   for (const link of [raw, archive, view]) {
     const href = await link.getAttribute('href')
-    expect((await request.get(href!)).status()).toBe(404)
     expect(href).toContain(staleRevision)
+    // Do not let the preview server's HTML fallback serve a binary/text asset.
+    const missing = await request.get(href!, {
+      headers: { Accept: 'application/octet-stream' }
+    })
+    expect(missing.status()).toBe(404)
   }
   expect(
     (await request.get(sourceHref(revision, 'vanilla', 'first-graph'))).ok()
