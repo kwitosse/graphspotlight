@@ -163,11 +163,12 @@ test.describe('documentation adoption journey', () => {
     await expect(page).toHaveURL(
       /\/docs\/api\/reference\/modules\/_graphora_adapter-graphology\.html$/
     )
-    await expect(
-      page.locator('a[href^="../functions/"]').filter({
-        hasText: /^createGraphologyPullBridge$/
-      })
-    ).toBeVisible()
+    await page
+      .getByRole('link', { name: 'createGraphologyPullBridge', exact: true })
+      .click()
+    await expect(page).toHaveURL(
+      /\/docs\/api\/reference\/functions\/.*\.createGraphologyPullBridge\.html$/
+    )
   })
 
   test('mobile docs navigation stays usable without page overflow', async ({
