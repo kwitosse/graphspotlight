@@ -149,3 +149,52 @@ canvas[data-graphora-renderer='canvas-2d'] {
     min-width: 0;
   }
 }
+
+.example-source-panel {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+.example-source-panel summary {
+  min-block-size: 32px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.example-source-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.example-source-controls :is(button, select) {
+  min-block-size: 32px;
+  font: inherit;
+}
+
+.example-source-panel :is(summary, select, button, textarea):focus-visible {
+  outline: 2px solid var(--product-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.example-source-panel [role='status'] {
+  margin-block: 0.25rem;
+}
+
+.example-source-panel [role='status']:empty {
+  margin: 0;
+}
+
+.example-source-panel textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-block-size: 50vh;
+  resize: vertical;
+  overflow: auto;
+  tab-size: 2;
+  font:
+    0.8125rem/1.55 ui-monospace,
+    monospace;
+}
