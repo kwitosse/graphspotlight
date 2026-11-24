@@ -19,6 +19,77 @@ test.describe('documentation adoption journey', () => {
     expect(code).toContain('pnpm')
   })
 
+  test('release provenance and example source come from the visited site', async ({
+    page,
+    request
+  }) => {
+    await page.goto('/docs/releases.html')
+    const releases = page.locator('.vp-doc')
+    const site = new URL('../', page.url())
+
+    const revision = releases.getByRole('link', {
+      name: 'revision.txt',
+      exact: true
+    })
+    const revisionUrl = new URL('revision.txt', site)
+    expect(
+      new URL((await revision.getAttribute('href'))!, page.url()).href
+    ).toBe(revisionUrl.href)
+    await revision.click()
+    await expect(page).toHaveURL(revisionUrl.href)
+    await expect(page.locator('body')).toHaveText(
+      /^\s*(?:[0-9a-f]{40}|local)\s*$/
+    )
+
+    await page.goto('/docs/releases.html')
+    const manifestUrl = new URL('manifest.json', site)
+    const manifestResponse = page.waitForResponse(
+      (response) =>
+        response.url() === manifestUrl.href &&
+        response.request().isNavigationRequest()
+    )
+    await releases.getByRole('link', { name: 'example manifest' }).click()
+    await expect(page).toHaveURL(manifestUrl.href)
+    const response = await manifestResponse
+    expect(response.status()).toBe(200)
+    const manifest: {
+      examples: Array<{ id: string; path: string; sourcePath: string }>
+    } = await response.json()
+    const example = manifest.examples.find(
+      ({ id }) => id === 'vanilla-quick-start'
+    )
+    expect(example).toBeDefined()
+    const sourceResponse = await request.get(
+      new URL(`source/${example!.sourcePath}`, site).href
+    )
+    expect(sourceResponse.status()).toBe(200)
+    expect(await sourceResponse.body()).toEqual(
+      readFileSync(new URL(`../../${example!.sourcePath}`, import.meta.url))
+    )
+    await page.goto(
+      new URL(`${example!.path.replace(/^examples\//, '')}/index.html`, site)
+        .href
+    )
+    await expect(
+      page.locator('canvas[data-graphora-renderer="canvas-2d"]')
+    ).toBeVisible()
+
+    await page.goto('/docs/releases.html')
+    for (const name of [
+      'project status',
+      'API reference',
+      'unreleased changelog',
+      'contribution and support paths',
+      'synthetic reproduction guide',
+      'atomic-batch migration'
+    ]) {
+      const link = releases.getByRole('link', { name, exact: true }).first()
+      const target = new URL((await link.getAttribute('href'))!, page.url())
+      expect(target.origin).toBe(site.origin)
+      expect((await request.get(target.href)).status()).toBe(200)
+    }
+  })
+
   test('explorer guide leads to an inspectable dependency', async ({
     page
   }, testInfo) => {
