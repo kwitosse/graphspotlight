@@ -1,6 +1,6 @@
+import { once } from 'node:events'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { once } from 'node:events'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve, join, relative } from 'node:path'
 import os from 'node:os'
