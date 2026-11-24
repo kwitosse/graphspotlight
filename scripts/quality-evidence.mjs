@@ -50,15 +50,27 @@ function artifactStamp(root, sourceStamp) {
   }
 }
 async function verifyServedArtifact(root, url) {
+  const fetchDirect = async (target) => {
+    const response = await globalThis.fetch(target, { redirect: 'manual' })
+    if (
+      response.status >= 300 &&
+      response.status < 400 &&
+      response.headers.has('location')
+    )
+      throw new Error(
+        `Artifact URL must be served directly without redirect: ${target.href}`
+      )
+    return response
+  }
   const html = readFileSync(join(root, 'index.html'), 'utf8'),
-    response = await globalThis.fetch(url)
+    response = await fetchDirect(url)
   if (!response.ok || digest(await response.text()) !== digest(html))
     throw new Error(
       'Served HTML does not match the declared isolated build artifact.'
     )
   const script = html.match(/<script[^>]+\bsrc="([^"]+)"/)
   if (!script) throw new Error('Artifact has no module script.')
-  const module = await globalThis.fetch(new URL(script[1], url)),
+  const module = await fetchDirect(new URL(script[1], url)),
     local = readFileSync(join(root, script[1].replace(/^\.\//, '')))
   if (
     !module.ok ||
