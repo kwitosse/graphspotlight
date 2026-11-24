@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { resolve, join, relative } from 'node:path'
 import os from 'node:os'
 import process from 'node:process'
@@ -85,7 +85,7 @@ export function resolveQualityPage(baseUrl, phase) {
     path,
     base.href.endsWith('/') ? base.href : `${base.href}/`
   )
-  return { base, path, url }
+  return { origin: base.origin, path, url }
 }
 async function main(options) {
   const inventory = Object.entries({ chromium, firefox, webkit }).map(
@@ -111,7 +111,10 @@ async function main(options) {
     throw new Error(
       'Provide --base-url for an independently built and served artifact.'
     )
-  const { base, path, url } = resolveQualityPage(options.baseUrl, options.phase)
+  const { origin, path, url } = resolveQualityPage(
+    options.baseUrl,
+    options.phase
+  )
   const root = resolve(options.sourceRoot),
     stamp = source(root)
   if (stamp.sourceDirty && options.phase !== 'smoke')
@@ -152,7 +155,7 @@ async function main(options) {
     if (options.shape !== 'both') args.push('--shape', options.shape)
     const child = spawn(process.execPath, args, {
       cwd: root,
-      env: { ...process.env, GRAPHORA_BASE_URL: base.href },
+      env: { ...process.env, GRAPHORA_BASE_URL: origin },
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let buffer = '',
@@ -504,9 +507,12 @@ function parse(args) {
     throw new Error('overview must be true/false.')
   return result
 }
+const entry = process.argv[1]
 if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  entry &&
+  (import.meta.url === pathToFileURL(entry).href ||
+    (existsSync(entry) &&
+      import.meta.url === pathToFileURL(realpathSync(entry)).href))
 ) {
   const options = parse(process.argv.slice(2))
   main(options).catch((error) => {
