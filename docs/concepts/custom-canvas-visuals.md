@@ -76,9 +76,10 @@ outer attachment geometry remains separate work.
 ## Waterpipe edges
 
 Set a Waterpipe resolver once for the graph. It takes a percentage from edge
-data and draws the fill along the full path. At 0% the pipe is empty. The fill
-grows from the centerline toward both sides until it reaches the inner walls
-at 100%. Missing or non-finite values render as an empty pipe.
+data and draws a solid turquoise fill along the full path. At 0% the dark
+channel is empty. The fill grows from the centerline toward both sides until
+it reaches the inner walls at 100%. Missing or non-finite values render as
+an empty pipe.
 
 ```ts
 import {

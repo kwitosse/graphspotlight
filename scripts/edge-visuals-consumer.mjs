@@ -16,6 +16,7 @@ const source = fileURLToPath(
   new URL('./consumer-fixtures/edge-visuals/', import.meta.url)
 )
 const output = path.resolve(process.argv[2] ?? '/tmp/graphora-edge-visuals')
+const waterpipeFill = [34, 211, 238, 255]
 await mkdir(output, { recursive: true })
 const results = []
 const browser = await chromium.launch({
@@ -165,13 +166,13 @@ try {
                     count: fill.length,
                     from: fill[0],
                     to: fill.at(-1),
-                    contour: [...context.getImageData(x, y, 1, 1).data]
+                    centerColor: [...context.getImageData(x, y, 1, 1).data]
                   }
                 })
               )
             })
             for (const [empty, narrow, wide, full] of counters) {
-              assert.deepEqual(empty.contour, [13, 38, 56, 255])
+              assert.deepEqual(empty.centerColor, [13, 38, 56, 255])
               assert.equal(empty.count, 0)
               assert.ok(
                 narrow.count >= 8 && narrow.count <= 11,
@@ -185,11 +186,13 @@ try {
                 full.count >= 26 && full.count <= 29,
                 JSON.stringify(full)
               )
-              for (const row of [narrow, wide, full])
+              for (const row of [narrow, wide, full]) {
+                assert.deepEqual(row.centerColor, waterpipeFill)
                 assert.ok(
                   Math.abs(row.from + row.to + 1) <= 1,
                   JSON.stringify(row)
                 )
+              }
             }
             const graph = await page.locator('#graph').boundingBox()
             await page.mouse.click(graph.x + 400, graph.y + 253)
@@ -252,7 +255,7 @@ try {
                 })
               }, primaryPath)
             for (const pixel of curvedFill)
-              assert.deepEqual(pixel, [165, 243, 252, 255])
+              assert.deepEqual(pixel, waterpipeFill)
 
             const viewport = () =>
               page.evaluate(() => window.edgeFixture.position())
@@ -333,7 +336,7 @@ try {
                 wideCrop: window.edgeFixture.png('wide').height
               }
             })
-            assert.deepEqual(png.fullPixel, [165, 243, 252, 255])
+            assert.deepEqual(png.fullPixel, waterpipeFill)
             assert.ok(png.wideCrop >= 36 && png.narrowCrop < png.wideCrop)
             assert.equal(png.magentaPixels, 0)
             assert.deepEqual(png.layers.toSorted(), [
