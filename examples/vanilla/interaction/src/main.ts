@@ -227,15 +227,13 @@ async function main(
 
   container.addEventListener('keydown', openKeyboardMenu)
   container.addEventListener('contextmenu', (event) => {
-    if (
-      event.target !== container &&
-      !(event.target instanceof HTMLCanvasElement)
-    )
-      return
-    if (
-      event.button !== 2 &&
-      !(event instanceof PointerEvent && event.pointerType)
-    )
+    const canvasTarget = event.target instanceof HTMLCanvasElement
+    if (!canvasTarget && event.target !== container) return
+    // A native keyboard context menu can target the focused graph host
+    // without a right-button event. Touch and pen can target the canvas.
+    const pointer = event instanceof PointerEvent && event.pointerType !== ''
+    const controlClick = event.ctrlKey && event.button === 0
+    if (event.button !== 2 && !(canvasTarget && (pointer || controlClick)))
       return
     event.preventDefault()
 
