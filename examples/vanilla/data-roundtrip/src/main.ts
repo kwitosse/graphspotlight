@@ -200,7 +200,8 @@ function setupNeighbors(
 }
 
 async function renderSavedJson(): Promise<void> {
-  reload.disabled = true
+  if (reload.getAttribute('aria-disabled') === 'true') return
+  reload.setAttribute('aria-disabled', 'true')
   status.textContent = 'Reloading saved JSON…'
 
   try {
@@ -257,6 +258,7 @@ async function renderSavedJson(): Promise<void> {
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : String(error)
   } finally {
+    reload.removeAttribute('aria-disabled')
     reload.disabled = false
   }
 }
