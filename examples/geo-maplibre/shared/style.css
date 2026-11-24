@@ -131,10 +131,14 @@ header p {
   overflow-wrap: anywhere;
 }
 #location-status,
+#basemap-status,
 #status,
 #saved-status {
   font-size: 0.9rem;
   line-height: 1.4;
+}
+#basemap-status:empty {
+  display: none;
 }
 #status {
   min-height: 2.6em;

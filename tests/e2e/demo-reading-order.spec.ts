@@ -291,6 +291,9 @@ test('keeps all seven topology nodes painted inside the geographic example on re
   page
 }) => {
   // Hold geographic startup so the visitor can switch before the map paints.
+  await page.route('https://tiles.openfreemap.org/styles/positron', (route) =>
+    route.abort()
+  )
   await page.route('**/maplibre-gl-worker-*.mjs', (route) => route.abort())
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/geo-maplibre/vanilla/')
