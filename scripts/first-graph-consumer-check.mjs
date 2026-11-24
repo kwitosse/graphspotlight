@@ -5,7 +5,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { createRequire } from 'node:module'
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { quickStartSources } from './quick-start-sources.mjs'
+import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
 import { withPackedConsumer } from './packed-consumer.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -34,61 +34,31 @@ await withPackedConsumer(
   }) => {
     const sources = {}
     for (const framework of ['vanilla', 'react']) {
-      const directory = `examples/${framework}/first-graph`
-      for (const file of [
-        'index.html',
-        'src/style.css',
-        `src/main.${framework === 'react' ? 'tsx' : 'ts'}`
+      for (const [tutorial, recipe] of [
+        [`${framework}-payments`, firstGraphSources(framework)],
+        [framework, quickStartSources(framework)]
       ]) {
-        const relative = `${directory}/${file}`
-        const original = await readFile(path.join(root, relative))
-        await mkdir(path.dirname(path.join(consumer, relative)), {
-          recursive: true
-        })
-        await cp(path.join(root, relative), path.join(consumer, relative))
-        assert.deepEqual(
-          await readFile(path.join(consumer, relative)),
-          original
+        const docs = await readFile(
+          path.join(root, `docs/getting-started/${tutorial}.md`),
+          'utf8'
         )
-        sources[relative] = createHash('sha256').update(original).digest('hex')
-      }
-      const docs = await readFile(
-        path.join(root, `docs/getting-started/${framework}-payments.md`),
-        'utf8'
-      )
-      for (const file of [
-        'index.html',
-        'src/style.css',
-        `src/main.${framework === 'react' ? 'tsx' : 'ts'}`
-      ])
-        assert.ok(docs.includes(`<<< ../../${directory}/${file}`))
-      assert.ok(docs.includes('<<< ../../examples/shared/first-own-graph.ts'))
-    }
-    for (const framework of ['vanilla', 'react']) {
-      const docs = await readFile(
-        path.join(root, `docs/getting-started/${framework}.md`),
-        'utf8'
-      )
-      for (const relative of quickStartSources(framework)) {
-        assert.ok(docs.includes(`<<< ../../${relative}`), relative)
-        const original = await readFile(path.join(root, relative))
-        await mkdir(path.dirname(path.join(consumer, relative)), {
-          recursive: true
-        })
-        await cp(path.join(root, relative), path.join(consumer, relative))
-        assert.deepEqual(
-          await readFile(path.join(consumer, relative)),
-          original
-        )
-        sources[relative] = createHash('sha256').update(original).digest('hex')
+        for (const relative of recipe) {
+          assert.ok(docs.includes(`<<< ../../${relative}`), relative)
+          const original = await readFile(path.join(root, relative))
+          await mkdir(path.dirname(path.join(consumer, relative)), {
+            recursive: true
+          })
+          await cp(path.join(root, relative), path.join(consumer, relative))
+          assert.deepEqual(
+            await readFile(path.join(consumer, relative)),
+            original
+          )
+          sources[relative] = createHash('sha256')
+            .update(original)
+            .digest('hex')
+        }
       }
     }
-    const shared = 'examples/shared/first-own-graph.ts'
-    await mkdir(path.join(consumer, 'examples/shared'), { recursive: true })
-    await cp(path.join(root, shared), path.join(consumer, shared))
-    sources[shared] = createHash('sha256')
-      .update(await readFile(path.join(root, shared)))
-      .digest('hex')
     // Production entries stay byte-identical. A separate entry adds only a public
     // onReady extension probe to observe real development StrictMode cleanup.
     const reactRoot = path.join(consumer, 'examples/react/first-graph')

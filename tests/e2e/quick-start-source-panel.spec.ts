@@ -3,14 +3,14 @@ import { expect, test } from '@playwright/test'
 
 type Framework = 'vanilla' | 'react'
 
-function sourcePath(framework: Framework): string {
+function sourcePath(framework: Framework, recipe = 'quick-start'): string {
   const extension = framework === 'react' ? 'tsx' : 'ts'
-  return `examples/${framework}/quick-start/src/main.${extension}`
+  return `examples/${framework}/${recipe}/src/main.${extension}`
 }
 
-function sourceText(framework: Framework): string {
+function sourceText(framework: Framework, recipe?: string): string {
   return readFileSync(
-    new URL(`../../${sourcePath(framework)}`, import.meta.url),
+    new URL(`../../${sourcePath(framework, recipe)}`, import.meta.url),
     'utf8'
   )
 }
@@ -104,6 +104,73 @@ for (const [framework, width, touch] of [
       ).toBe(true)
       await expect(page.locator('#updated')).toHaveText('Payments added.')
       await expect(page.locator('#clicked')).toHaveText('Gateway → Orders')
+    } finally {
+      await context.close()
+    }
+  })
+}
+
+for (const [framework, width, touch] of [
+  ['vanilla', 1440, false],
+  ['react', 390, true]
+] as const) {
+  test(`the ${framework} First Graph keeps edited records when switching source at ${width}px`, async ({
+    browser,
+    baseURL,
+    request
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width, height: 900 },
+      hasTouch: touch,
+      isMobile: touch
+    })
+    try {
+      const page = await context.newPage()
+      const recipe = 'first-graph'
+      const demo = `/${framework}/${recipe}/index.html`
+      const other = framework === 'react' ? 'vanilla' : 'react'
+      await page.goto(demo)
+      const canvas = page.locator('canvas')
+      await expect(canvas).toBeVisible()
+      const mountedCanvas = await canvas.elementHandle()
+      const records = page.getByLabel('Your service records (JSON)')
+      const edited = JSON.parse(await records.inputValue())
+      edited.services.push({ key: 'payments', name: 'Payments' })
+      edited.dependencies.push({ from: 'orders', to: 'payments' })
+      const editedText = JSON.stringify(edited, null, 2)
+      await records.fill(editedText)
+      const load = page.getByRole('button', { name: 'Load records' })
+      if (touch) await load.tap()
+      else await load.press('Enter')
+      await expect(page.locator('#status')).toContainText('Loaded 4 services')
+
+      const panel = page.locator('.example-source-panel')
+      const summary = panel.locator('summary')
+      const code = panel.getByRole('textbox', { name: 'Starter source code' })
+      await expect(summary).toBeVisible({ timeout: 3000 })
+      if (touch) await summary.tap()
+      else await summary.press('Enter')
+      await expect(code).toHaveValue(sourceText(framework, recipe))
+      const selector = panel.getByRole('combobox', { name: 'Framework' })
+      if (touch) await selector.selectOption({ label: 'Vanilla' })
+      else await selector.press('ArrowDown')
+      await expect(code).toHaveValue(sourceText(other, recipe))
+      const archive = `/${other}/${recipe}/source.tar`
+      await expect(
+        panel.getByRole('link', { name: 'Download complete recipe' })
+      ).toHaveAttribute('href', archive)
+      expect((await request.get(archive)).ok()).toBe(true)
+
+      if (touch) await summary.tap()
+      else await summary.press('Enter')
+      await expect(code).toBeHidden()
+      await expect(page).toHaveURL(new URL(demo, baseURL).href)
+      expect(
+        await mountedCanvas?.evaluate((element) => element.isConnected)
+      ).toBe(true)
+      await expect(records).toHaveValue(editedText)
+      await expect(page.locator('#status')).toContainText('Loaded 4 services')
     } finally {
       await context.close()
     }
