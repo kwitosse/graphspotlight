@@ -614,10 +614,15 @@ export function createDependencyFlowSession(
       engine.store.getNode(interaction.focusedNodeId)
     )
       rootSelect.value = String(interaction.focusedNodeId)
-    buttons.get('load-neighbors')!.disabled = pendingLoad !== null
-    buttons.get('cancel-loading')!.disabled = pendingLoad === null
-    buttons.get('retry-loading')!.disabled =
-      pendingLoad !== null ||
+    const loadButton = buttons.get('load-neighbors')!
+    const cancelButton = buttons.get('cancel-loading')!
+    const retryButton = buttons.get('retry-loading')!
+    const focusedControl = slots.controls.ownerDocument.activeElement
+    const loading = pendingLoad !== null
+    loadButton.disabled = loading
+    cancelButton.disabled = !loading
+    retryButton.disabled =
+      loading ||
       lastLoad?.dataCommitted === true ||
       (lastLoad?.status !== 'error' && lastLoad?.status !== 'cancelled')
     buttons.get('restore-view')!.disabled = bookmark === null
@@ -643,6 +648,15 @@ export function createDependencyFlowSession(
       'history-back',
       'Back: no earlier view checkpoint is available.'
     )
+    if (
+      loading &&
+      (focusedControl === loadButton || focusedControl === retryButton)
+    ) {
+      cancelButton.focus()
+    } else if (!loading && focusedControl === cancelButton) {
+      const nextControl = retryButton.disabled ? loadButton : retryButton
+      nextControl.focus()
+    }
     const suggestion = pendingLoad
       ? 'Wait for the neighbor page and local placement, or Cancel current loading.'
       : lastLoad?.status === 'error' && !lastLoad.dataCommitted
