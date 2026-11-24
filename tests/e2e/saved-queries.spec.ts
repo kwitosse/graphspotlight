@@ -166,7 +166,10 @@ for (const [flavor, width] of [
       const builder = page.getByRole('region', {
         name: 'Saved graph query builder'
       })
-      const scope = builder.getByLabel('Scope', { exact: true })
+      const scope = builder.getByRole('combobox', {
+        name: 'Scope',
+        exact: true
+      })
       const conditions = builder.locator('[data-conditions]')
       const status = builder.locator('[data-query-status]')
       const results = builder.locator('[data-matches] li')
