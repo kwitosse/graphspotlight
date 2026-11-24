@@ -57,6 +57,8 @@ const donut: CanvasNodeVisual = {
 }
 function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
   const context = {
+    lineWidth: 0,
+    strokeStyle: '',
     save: vi.fn(),
     restore: vi.fn(),
     transform: vi.fn(),
@@ -97,6 +99,34 @@ function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
 }
 
 describe('custom Canvas visuals', () => {
+  it('paints the Waterpipe contour, reservoir and one solid utilization band', () => {
+    type Data = { load: number }
+    const renderer = new CanvasGraphRenderer<unknown, Data>({
+      visuals: {
+        edge: createWaterpipeEdgeVisual({ utilization: 'load', width: 20 })
+      }
+    })
+    const context = mounted(renderer)
+    const strokes: [string, number][] = []
+    context.stroke.mockImplementation(() => {
+      strokes.push([context.strokeStyle, context.lineWidth])
+    })
+    const base = fixture()
+    renderer.render({
+      ...base,
+      nodes: base.nodes.map((node) => ({
+        ...node,
+        style: { ...node.style, strokeWidth: 0 }
+      })),
+      edges: [{ ...base.edges[0], data: { load: 72 } }]
+    })
+    expect(strokes).toEqual([
+      [DEFAULT_RENDER_THEME.edge.stroke, 20],
+      ['#0d2638', 20 * 0.76],
+      ['#22d3ee', 20 * 0.76 * 0.72]
+    ])
+  })
+
   it('picks a wide Waterpipe and applies per-edge fallback without changing graph data', () => {
     type Data = { load: number; width: number }
     const renderer = new CanvasGraphRenderer<unknown, Data>({

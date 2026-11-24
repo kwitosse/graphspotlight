@@ -56,9 +56,6 @@ export function createWaterpipeEdgeVisual<
         context.strokeStyle = '#22d3ee'
         context.lineWidth = inside * fraction
         context.stroke()
-        context.strokeStyle = '#a5f3fc'
-        context.lineWidth = inside * fraction * 0.45
-        context.stroke()
       }
     )
     return { ...visual, simplified: visual }
