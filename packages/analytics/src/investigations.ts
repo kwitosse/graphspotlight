@@ -208,7 +208,7 @@ export function investigateGraph<N, E>(
         : analysis.value === 0
           ? 'No flow reaches the target in the chosen scope.'
           : analysis.minimumCut
-            ? `Maximum flow ${analysis.value} over ${analysis.paths.length} routes; minimum cut ${analysis.minimumCut.edgeIds.length} edges with capacity ${analysis.minimumCut.capacity}.`
+            ? `Maximum flow ${analysis.value} over ${analysis.paths.length} routes; minimum cut ${analysis.minimumCut.edgeIds.length} ${analysis.minimumCut.edgeIds.length === 1 ? 'edge' : 'edges'} with capacity ${analysis.minimumCut.capacity}.`
             : `Partial flow ${analysis.value} after ${analysis.edgeVisits} edge visits; work limit reached, no minimum cut.`
       break
     }

@@ -375,7 +375,7 @@ describe('path and flow investigations', () => {
       options: { capacity: (edge) => edge.data?.capacity ?? 1 }
     })
     expect(result.message).toBe(
-      'Maximum flow 4 over 2 routes; minimum cut 1 edges with capacity 4.'
+      'Maximum flow 4 over 2 routes; minimum cut 1 edge with capacity 4.'
     )
     expect(
       result.rows.find((row) => row.key === 'edge:ledger-archive')!.description

@@ -170,7 +170,7 @@ test('route alternatives and maximum flow expose exact parallel edges, capacitie
     .getByRole('button', { name: 'Maximum flow and minimum cut', exact: true })
     .click()
   await expect(status).toContainText(
-    'Maximum flow 4 over 2 routes; minimum cut 1 edges with capacity 4.'
+    'Maximum flow 4 over 2 routes; minimum cut 1 edge with capacity 4.'
   )
   await expect(list).toContainText(
     'Flow 4 of capacity 4 from ledger to archive; minimum-cut edge'
