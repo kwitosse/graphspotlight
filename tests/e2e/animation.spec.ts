@@ -105,19 +105,44 @@ test('animated layout commits once and camera focus redraws without source chang
   expect(errors).toEqual([])
 })
 
-test('Reduced Motion applies the animated target without waiting for intermediate frames', async ({
+test('Reduced Motion completes layout and camera actions before the next animation frame', async ({
   page
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/vanilla/composable-filters/')
   const graph = page.locator('#graph')
   await expect(graph).toHaveAttribute('data-worker-layout', 'complete')
-  await page
+  const beforeVersion = Number(await graph.getAttribute('data-source-version'))
+  const beforePositions = await graph.getAttribute('data-node-positions')
+  const layout = await page
     .getByRole('button', { name: 'Animate visible layout', exact: true })
-    .click()
-  await expect(graph).toHaveAttribute('data-layout-animation', 'complete')
-  await page
+    .evaluate(async (button: HTMLButtonElement) => {
+      const graph = button.ownerDocument.querySelector<HTMLElement>('#graph')!
+      button.click()
+      // Let the completed handle's promise update the demo in the same turn.
+      await Promise.resolve()
+      return {
+        complete: graph.dataset.layoutAnimation,
+        version: graph.dataset.sourceVersion,
+        positions: graph.dataset.nodePositions
+      }
+    })
+  expect(layout.complete).toBe('complete')
+  expect(layout.version).toBe(String(beforeVersion + 1))
+  expect(layout.positions).not.toBe(beforePositions)
+  const camera = await page
     .getByRole('button', { name: 'Animate camera focus', exact: true })
-    .click()
-  await expect(graph).toHaveAttribute('data-camera-animation', 'complete')
+    .evaluate(async (button: HTMLButtonElement) => {
+      const graph = button.ownerDocument.querySelector<HTMLElement>('#graph')!
+      button.click()
+      await Promise.resolve()
+      return {
+        complete: graph.dataset.cameraAnimation,
+        version: graph.dataset.sourceVersion,
+        zoom: Number(graph.dataset.viewportZoom)
+      }
+    })
+  expect(camera.complete).toBe('complete')
+  expect(camera.version).toBe(layout.version)
+  expect(camera.zoom).toBe(1.8)
 })
