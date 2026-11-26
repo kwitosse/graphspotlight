@@ -236,6 +236,7 @@ export type {
 
 export {
   pathAnchorCandidates,
+  pathAnchorOnPathCandidates,
   placeRenderLabels,
   samplePath
 } from './label-placement.js'

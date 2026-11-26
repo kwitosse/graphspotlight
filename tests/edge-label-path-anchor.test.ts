@@ -322,6 +322,68 @@ describe('path-anchored edge labels', () => {
     expect(statuses['call:in']).toBe('conflict')
   })
 
+  it('keeps labels visible on their own half in tight bundles and on small self-loops', () => {
+    const placement = (snapshot: RenderSnapshot) =>
+      Object.fromEntries(
+        resolveRenderLabelLayouts(snapshot, measure, {
+          mode: 'placement',
+          maxPlacementMs: 1000,
+          edgeMinZoom: 0
+        }).placementReport!.placements.map((item) => [item.id, item])
+      )
+    const bundle = frame({
+      graph: {
+        ...graph,
+        edges: [
+          { id: 'call', source: 'api', target: 'db' },
+          { id: 'reply', source: 'db', target: 'api' },
+          { id: 'call2', source: 'api', target: 'db' }
+        ]
+      },
+      additionalLabels: [
+        ...endLabels('call'),
+        ...endLabels('reply'),
+        ...endLabels('call2')
+      ]
+    })
+    const placed = placement(bundle)
+    for (const id of ['call', 'reply', 'call2']) {
+      const key = bundle.edges.find((edge) => edge.id === id)!.key
+      const out = placed[`${id}:out`],
+        inbound = placed[`${id}:in`]
+      expect(out.status).toBe('placed')
+      expect(inbound.status).toBe('placed')
+      expect(share(bundle, key, out.screenCenter!)).toBeLessThan(0.5)
+      expect(share(bundle, key, inbound.screenCenter!)).toBeGreaterThan(0.5)
+    }
+    // The middle edge has no free side: its labels sit on its own path.
+    const middle = bundle.edges.find((edge) => edge.id === 'call2')!.key
+    const points = samplePath(resolveEdgeGeometries(bundle).get(middle)!)
+    const onPath = (point: ScreenPoint) =>
+      Math.min(...points.map((item) => distance(item, point)))
+    expect(onPath(placed['call2:out'].screenCenter!)).toBeLessThan(8)
+
+    const loop = frame({
+      graph: {
+        nodes: [{ id: 'db', position: { x: 0, y: 0 } }],
+        edges: [{ id: 'self', source: 'db', target: 'db' }]
+      },
+      additionalLabels: [
+        ...endLabels('self').map((label) => ({ ...label, text: 'loop-end' }))
+      ]
+    })
+    const loopPlaced = placement(loop)
+    expect(loopPlaced['self:out'].status).toBe('placed')
+    expect(loopPlaced['self:in'].status).toBe('placed')
+    const arc = samplePath(resolveEdgeGeometries(loop).get(loop.edges[0].key)!)
+    const start = arc[0],
+      end = arc[arc.length - 1]
+    const a = loopPlaced['self:out'].screenCenter!,
+      b = loopPlaced['self:in'].screenCenter!
+    expect(distance(a, start)).toBeLessThan(distance(a, end))
+    expect(distance(b, end)).toBeLessThan(distance(b, start))
+  })
+
   it('ignores stale repair hints, keeps hidden/budget statuses and matches non-placement centers', () => {
     const input = frame()
     const layouts = resolveRenderLabelLayouts(

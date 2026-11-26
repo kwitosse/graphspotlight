@@ -295,10 +295,22 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       throw new RangeError('Preferred label centers must be finite.')
     // Path anchors follow current geometry; stale repair hints could sit at the
     // opposite end after reversal or rerouting, so they are not consulted.
+    const onPath = anchored
+      ? new Set(
+          pathAnchorOnPathCandidates(
+            sampled(geometries.get(label.ownerKey)!),
+            size,
+            label.pathAnchor!,
+            allowCheck
+          )
+        )
+      : null
     const candidates =
       preferred && !label.layoutCenter && !anchored
         ? [worldToScreen(snapshot.viewport, preferred), ...generated]
-        : generated
+        : onPath
+          ? [...generated, ...onPath]
+          : generated
     let placed = false
     for (const center of candidates) {
       if (!checkBudget()) break
@@ -332,7 +344,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         if (blocked) break
       }
       if (blocked) continue
-      for (const path of paths) {
+      for (const path of onPath?.has(center) ? [] : paths) {
         if (!checkBudget()) {
           blocked = true
           break
@@ -524,7 +536,9 @@ export function validatePathAnchor(anchor: EdgeLabelPathAnchor): void {
  *   that visible end. The center never passes 40% of the path from its own end,
  *   so source and target labels stay on their own halves on short paths,
  *   reversed and self-loop edges. Collision fallbacks slide toward the middle
- *   but stop at 45%; beyond that the placer reports `conflict`.
+ *   (up to 45%), then back toward the own end; see also
+ *   {@link pathAnchorOnPathCandidates}. Beyond that the placer reports
+ *   `conflict`.
  * - `center`: the path midpoint, then alternating slides within the middle.
  * - `side`: `left`/`right` relative to the source-to-target direction; `auto`
  *   tries left first, then right; self-loops try the outer side first.
@@ -538,10 +552,76 @@ export function pathAnchorCandidates(
   /** `auto` tries the side away from this point first, e.g. a loop center. */
   inside?: ScreenPoint
 ): readonly ScreenPoint[] {
+  const measured = pathAnchorOffsets(points, size, anchor, allowCheck)
+  if (measured === null) return []
+  const { cumulative, offsets } = measured
+  const side = anchor.side ?? 'auto'
+  const candidates: ScreenPoint[] = []
+  for (const offset of offsets) {
+    if (!allowCheck()) break
+    const frame = pathFrame(points, cumulative, offset)
+    // Screen y grows downward: left of travel (tx, ty) is (ty, -tx).
+    const leftX = frame.ty,
+      leftY = -frame.tx
+    const distance =
+      (Math.abs(leftX) * size.width) / 2 +
+      (Math.abs(leftY) * size.height) / 2 +
+      gap
+    const left = {
+      x: frame.x + leftX * distance,
+      y: frame.y + leftY * distance
+    }
+    const right = {
+      x: frame.x - leftX * distance,
+      y: frame.y - leftY * distance
+    }
+    if (side === 'right') candidates.push(right)
+    else if (side === 'left') candidates.push(left)
+    else if (
+      inside !== undefined &&
+      Math.hypot(right.x - inside.x, right.y - inside.y) >
+        Math.hypot(left.x - inside.x, left.y - inside.y)
+    )
+      candidates.push(right, left)
+    else candidates.push(left, right)
+  }
+  return candidates
+}
+
+/**
+ * Last-resort centers for a path-anchored label: directly on its own path at
+ * the same own-half positions as {@link pathAnchorCandidates}. The placer lets
+ * these cross edge strokes (the label then sits on its own line, e.g. inside a
+ * tight parallel bundle or on a small self-loop) but still rejects overlaps
+ * with nodes, markers, obstacles and other labels.
+ */
+export function pathAnchorOnPathCandidates(
+  points: readonly ScreenPoint[],
+  size: RenderSize,
+  anchor: EdgeLabelPathAnchor,
+  allowCheck: () => boolean = () => true
+): readonly ScreenPoint[] {
+  const measured = pathAnchorOffsets(points, size, anchor, allowCheck)
+  if (measured === null) return []
+  const candidates: ScreenPoint[] = []
+  for (const offset of measured.offsets) {
+    if (!allowCheck()) break
+    const frame = pathFrame(points, measured.cumulative, offset)
+    candidates.push({ x: frame.x, y: frame.y })
+  }
+  return candidates
+}
+
+function pathAnchorOffsets(
+  points: readonly ScreenPoint[],
+  size: RenderSize,
+  anchor: EdgeLabelPathAnchor,
+  allowCheck: () => boolean
+): { cumulative: readonly number[]; offsets: readonly number[] } | null {
   validatePathAnchor(anchor)
   const cumulative = [0]
   for (let index = 1; index < points.length; index++) {
-    if (!allowCheck()) return []
+    if (!allowCheck()) return null
     cumulative.push(
       cumulative[index - 1] +
         Math.hypot(
@@ -578,39 +658,16 @@ export function pathAnchorCandidates(
       if (value > fallbackLimit) break
       own.push(value)
     }
+    // Then back toward the own end, e.g. when the preferred spot was clamped
+    // on a short path or a small self-loop.
+    for (let k = 1; k <= PATH_ANCHOR_SLIDES; k++) {
+      const value = preferred - k * PATH_ANCHOR_STEP
+      if (value < PATH_ANCHOR_STEP / 2) break
+      own.push(value)
+    }
     for (const value of own) offsets.push(fromSource ? value : total - value)
   }
-  const side = anchor.side ?? 'auto'
-  const candidates: ScreenPoint[] = []
-  for (const offset of offsets) {
-    if (!allowCheck()) break
-    const frame = pathFrame(points, cumulative, offset)
-    // Screen y grows downward: left of travel (tx, ty) is (ty, -tx).
-    const leftX = frame.ty,
-      leftY = -frame.tx
-    const distance =
-      (Math.abs(leftX) * size.width) / 2 +
-      (Math.abs(leftY) * size.height) / 2 +
-      gap
-    const left = {
-      x: frame.x + leftX * distance,
-      y: frame.y + leftY * distance
-    }
-    const right = {
-      x: frame.x - leftX * distance,
-      y: frame.y - leftY * distance
-    }
-    if (side === 'right') candidates.push(right)
-    else if (side === 'left') candidates.push(left)
-    else if (
-      inside !== undefined &&
-      Math.hypot(right.x - inside.x, right.y - inside.y) >
-        Math.hypot(left.x - inside.x, left.y - inside.y)
-    )
-      candidates.push(right, left)
-    else candidates.push(left, right)
-  }
-  return candidates
+  return { cumulative, offsets }
 }
 
 export function loopCenter(

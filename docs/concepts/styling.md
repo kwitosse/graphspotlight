@@ -351,7 +351,10 @@ Rules and fallbacks:
 - An end-anchored center never passes 40% of the path from its own end, so on
   short paths source and target labels stay on their own halves.
 - In placement mode, collisions first try the other side (for `auto`), then
-  slide toward the middle in 12px steps up to 45% of the path. If nothing fits
+  slide toward the middle in 12px steps up to 45% of the path, then back toward
+  the own end. As a last resort the label sits directly on its own line at the
+  same positions; it may then cross edge strokes (for example inside a tight
+  parallel bundle) but never nodes, arrowheads or other labels. If nothing fits
   the label reports `conflict`; it is never moved to the opposite end. Local
   repair hints are not used for anchored labels.
 - Picking, PNG and SVG export use the same layout. The MapLibre adapter rejects
