@@ -4,8 +4,8 @@ The [integrated dependency journey](https://graphora.194.164.194.141.sslip.io/do
 contracts with loading, incremental animation, rich nodes, semantic grouping,
 minimap and view history in both Vanilla and React.
 
-`investigateGraph` from analytics dispatches existing weighted paths, dependency
-cycles, undirected critical connections, bounded communities and PageRank. It
+`investigateGraph` from analytics dispatches existing weighted paths, route
+alternatives, maximum flow with minimum cut, dependency cycles, undirected critical connections, bounded communities and PageRank. It
 retains exact algorithm IDs: a weighted path never infers additional parallel
 edges from its returned node sequence.
 
@@ -38,6 +38,12 @@ Requests use `scope: 'source' | 'visible'`. Other kinds are `cycles`,
 `critical-connections` (requires `projection: 'undirected'`), `communities`
 (requires `options: { projection: 'undirected' }`, optional `containingNode`),
 and `ranking` (existing PageRank options and positive integer `topK`, default10).
+`k-shortest-paths` (`source`, `target`, options `k`, `direction`, `weight`,
+`maxEdgeVisits`) returns loopless route alternatives in cost order; each row
+names the routes it belongs to. `maximum-flow` (`source`, `target`, options
+`capacity`, `projection`, `maxEdgeVisits`) returns edges carrying flow and the
+minimum cut; each row names flow, capacity and direction. The default unit
+capacity counts edge-disjoint routes. Parallel edges stay separate routes.
 Equal ranking scores retain graph order. Communities/ranking invent no edge
 results. Native `details` retain full algorithm diagnostics, including budget
 and convergence status. Weight callback/configuration errors propagate; they
@@ -87,7 +93,9 @@ alone. Applications own explicit `pending`, `error` and `idle` states.
 
 Computing a result does not select it. Activating a row is an explicit application
 action. The [Vanilla example](../../vanilla/investigations/index.html) includes
-unequal-cost parallel edges, a cycle, a bridge and a disconnected sandbox. The
+unequal-cost parallel edges, a cycle, a bridge and a disconnected sandbox.
+Its **Top 3 routes** uses edge costs; **Maximum flow and minimum cut** uses a
+separate application-owned capacity per edge. The
 [React Explorer](../../react/explorer/index.html) uses unit edge costs and preserves
 its existing search/path/neighborhood controls. Physical screen-reader testing
 remains separate from automated DOM and browser semantics checks.

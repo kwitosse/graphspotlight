@@ -340,6 +340,18 @@ export type {
   DependencyAnalysis,
   UndirectedConnectivity
 } from './dependencies.js'
+export { kShortestPaths, maximumFlow } from './paths-and-flows.js'
+export type {
+  PathSearchStatus,
+  KShortestPathsOptions,
+  KShortestPathsResult,
+  FlowProjection,
+  MaximumFlowOptions,
+  MaximumFlowResult,
+  EdgeFlow,
+  FlowPath,
+  MinimumCut
+} from './paths-and-flows.js'
 export type {
   NeighborhoodTraversalOptions,
   NeighborhoodTraversalResult,
