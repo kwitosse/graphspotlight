@@ -36,5 +36,5 @@ Headless APIs: `validateConnection`, `planReconnect`, `planCreateEdge`,
 `planDeleteEdges` and `commitEdgeEdit` (one atomic, version-checked batch).
 
 Contract and non-goals: [spec](../../../product/specs/ports-and-edge-editing.md),
-[ADR 0060](../../../product/decisions/0060-optional-editing-package-ports.md).
+[ADR 0067](../../../product/decisions/0067-optional-editing-package-ports.md).
 Example: `examples/vanilla/edge-editing`.
