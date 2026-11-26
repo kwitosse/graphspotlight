@@ -33,6 +33,16 @@ async function main() {
   const nativeAttribution = process.env.GRAPHORA_DIAGNOSTIC_NATIVE_ATTRIBUTION
   if (nativeAttribution !== undefined && nativeAttribution !== '1')
     throw new Error('GRAPHORA_DIAGNOSTIC_NATIVE_ATTRIBUTION must be unset or 1')
+  const cacheAccounting = process.env.GRAPHORA_DIAGNOSTIC_CACHE_ACCOUNTING
+  if (cacheAccounting !== undefined && cacheAccounting !== '1')
+    throw new Error('GRAPHORA_DIAGNOSTIC_CACHE_ACCOUNTING must be unset or 1')
+  const cacheLookupTrace = process.env.GRAPHORA_DIAGNOSTIC_CACHE_LOOKUP_TRACE
+  if (cacheLookupTrace !== undefined && cacheLookupTrace !== '1')
+    throw new Error('GRAPHORA_DIAGNOSTIC_CACHE_LOOKUP_TRACE must be unset or 1')
+  if (cacheLookupTrace === '1' && cacheAccounting !== '1')
+    throw new Error(
+      'GRAPHORA_DIAGNOSTIC_CACHE_LOOKUP_TRACE requires cache accounting'
+    )
   const args = process.argv.slice(2),
     options = {}
   for (let i = 0; i < args.length; i += 2) {
@@ -62,7 +72,9 @@ async function main() {
     build.sourceRevision !== proof.sourceRevision ||
     build.sourceDirty ||
     build.runtimeSourceTreeSha256 !== proof.runtimeSourceTreeSha256 ||
-    ordered(build.compiled) !== ordered(proof.compiled)
+    ordered(build.compiled) !== ordered(proof.compiled) ||
+    !build.harness ||
+    ordered(build.harness) !== ordered(proof.harness)
   )
     throw new Error(
       'Diagnostic artifact does not match the clean unchanged runtime/build'
@@ -132,6 +144,14 @@ async function main() {
     if (nativeAttribution === '1')
       await page.addInitScript(() => {
         globalThis.__GRAPHORA_NATIVE_ATTRIBUTION__ = true
+      })
+    if (cacheAccounting === '1')
+      await page.addInitScript(() => {
+        globalThis.__GRAPHORA_CACHE_ACCOUNTING__ = true
+      })
+    if (cacheLookupTrace === '1')
+      await page.addInitScript(() => {
+        globalThis.__GRAPHORA_CACHE_LOOKUP_TRACE__ = true
       })
     await page.goto(`http://127.0.0.1:${port}/`, {
       waitUntil: 'domcontentloaded',

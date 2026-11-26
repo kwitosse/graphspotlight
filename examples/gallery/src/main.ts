@@ -1,4 +1,8 @@
-import { attachGraphInput } from '@graphora/interactions'
+import {
+  attachGraphCompanion,
+  attachGraphInput,
+  createGraphExploration
+} from '@graphora/interactions'
 import { createGraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
 import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
@@ -174,6 +178,9 @@ async function mountHeroGraph(
 ): Promise<void> {
   const fallback = container.querySelector<HTMLElement>('#hero-fallback')!
   const message = fallback.querySelector<HTMLElement>('p')!
+  const companion = document.querySelector<HTMLElement>('#hero-items')!
+  const companionStatus =
+    document.querySelector<HTMLElement>('#hero-items-status')!
   const cleanups: (() => void)[] = []
   let disposed = false
   let repaintHero: (() => void) | null = null
@@ -193,6 +200,8 @@ async function mountHeroGraph(
     disposed = true
     window.removeEventListener('pagehide', onHide)
     disposeHero()
+    companionStatus.textContent =
+      'The sample has been released. Reload this page to explore its graph items.'
     disposeAppearance()
   }
   const onHide = (event: PageTransitionEvent) => {
@@ -305,9 +314,31 @@ async function mountHeroGraph(
     repaintHero()
     await engine.runLayout({ fitToView: { padding: 48 } })
     if (disposed) return
+    const exploration = createGraphExploration(engine, {
+      subscribe(refresh) {
+        return engine.onAnyLifecycle((event) => {
+          if (
+            event.type === 'view:changed' ||
+            event.type === 'view:error' ||
+            event.type === 'render:after'
+          ) {
+            refresh()
+          }
+        })
+      }
+    })
+    cleanups.push(() => exploration.destroy())
+    cleanups.push(
+      attachGraphCompanion(companion, exploration, {
+        label: 'Commerce sample graph items',
+        searchLabel: 'Find a sample service or connection'
+      })
+    )
     container.dataset.ready = 'true'
     fallback.hidden = true
     status.textContent = 'interactive'
+    companionStatus.textContent =
+      'Explore the same seven services and seven connections as the canvas. Focus an item or select it with the keyboard. Search matches source IDs, labels and connection endpoints.'
   } catch {
     if (disposed) return
     disposeHero()
@@ -316,6 +347,8 @@ async function mountHeroGraph(
       'The interactive sample could not start. You can still open the dependency explorer or read the getting started guide.'
     fallback.hidden = false
     status.textContent = 'sample unavailable'
+    companionStatus.textContent =
+      'Graph items are unavailable because the sample could not start. Open the dependency explorer or getting started guide above.'
   }
 }
 
