@@ -316,7 +316,9 @@ test('head and actual static selector resolve while the app module is paused', a
   await expect(
     page.getByRole('navigation', { name: 'Example documentation' })
   ).toBeVisible()
-  await expect(page.locator('#root')).toBeEmpty()
+  await expect(page.locator('#root').getByRole('status')).toHaveText(
+    /Loading the dependency explorer/
+  )
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(
     'dark'
   )
