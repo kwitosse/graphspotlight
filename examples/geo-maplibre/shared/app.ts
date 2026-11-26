@@ -1,4 +1,9 @@
-import { Map as NativeMap, NavigationControl, setWorkerUrl } from 'maplibre-gl'
+import {
+  Map as NativeMap,
+  NavigationControl,
+  setWorkerUrl,
+  type StyleSpecification
+} from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import {
@@ -49,14 +54,69 @@ const defaultCamera = {
   zoom: 4,
   padding: { top: 0, right: 0, bottom: 0, left: 0 }
 }
+const basemap = {
+  providerId: 'openfreemap',
+  styleId: 'positron',
+  styleUrl: 'https://tiles.openfreemap.org/styles/positron'
+}
+const referenceGrid: StyleSpecification = {
+  version: 8,
+  projection: { type: 'mercator' },
+  sources: {
+    grid: {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          ...[-10, 0, 10, 20, 30].map((x) => ({
+            type: 'Feature' as const,
+            properties: {},
+            geometry: {
+              type: 'LineString' as const,
+              coordinates: [
+                [x, 35],
+                [x, 65]
+              ]
+            }
+          })),
+          ...[40, 45, 50, 55, 60].map((y) => ({
+            type: 'Feature' as const,
+            properties: {},
+            geometry: {
+              type: 'LineString' as const,
+              coordinates: [
+                [-20, y],
+                [35, y]
+              ]
+            }
+          }))
+        ]
+      }
+    }
+  },
+  layers: [
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': '#edf1ea' }
+    },
+    {
+      id: 'reference-grid',
+      type: 'line',
+      source: 'grid',
+      paint: { 'line-color': '#c4d4cd', 'line-width': 1 }
+    }
+  ]
+}
+
 export function createVisitorApp(
   root: HTMLElement,
   framework: 'Vanilla' | 'React'
 ) {
-  root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Seven fictional services on a local reference grid.</p></header>
+  root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Seven fictional services mapped across Europe.</p></header>
   <div class="toolbar" aria-label="Presentation"><button id="mode" aria-describedby="mode-availability">Show topology</button><button id="fit" aria-describedby="camera-availability">Fit locations</button><button id="reset" aria-describedby="camera-availability">Reset map</button></div><p id="mode-availability"></p><p id="camera-availability"></p>
   <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><p id="focus-availability"></p><button id="focus" aria-describedby="focus-availability location-status">Focus location</button> <button id="close">Close details</button></section></section>
-  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><div class="toolbar" aria-label="Saved views"><button id="record" aria-describedby="capture-availability">Record view</button><button id="bookmark" aria-describedby="capture-availability">Bookmark</button><button id="restore" aria-describedby="restore-availability">Restore bookmark</button><button id="back" aria-describedby="back-availability">Back</button><button id="forward" aria-describedby="forward-availability">Forward</button></div><p id="capture-availability"></p><p><span id="back-availability"></span> <span id="forward-availability"></span> <span id="restore-availability"></span></p><div id="attribution">Local synthetic reference grid · Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). No tiles or geocoding. Geographic lines are schematic.</div><p id="status" role="status">Preparing local map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
+  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><p id="basemap-status" role="status">Loading OpenFreeMap…</p><div class="toolbar" aria-label="Saved views"><button id="record" aria-describedby="capture-availability">Record view</button><button id="bookmark" aria-describedby="capture-availability">Bookmark</button><button id="restore" aria-describedby="restore-availability">Restore bookmark</button><button id="back" aria-describedby="back-availability">Back</button><button id="forward" aria-describedby="forward-availability">Forward</button></div><p id="capture-availability"></p><p><span id="back-availability"></span> <span id="forward-availability"></span> <span id="restore-availability"></span></p><div id="attribution">Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). Geographic lines are schematic.</div><p id="status" role="status">Preparing map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
   <nav aria-label="Learn and reuse"><a href="../../docs/guides/geographic-infrastructure.html">Task & own-data guide</a><a href="../../docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html">Public adapter API</a><a href="../../vanilla/csv-import/index.html">Import your JSON / CSV / TSV</a><a href="../source.tar" download>Download complete example workspace</a></nav>
   <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Create every file below at its shown path, then install dependencies and run npm run build. The SDK version placeholders identify this repository artifact; use matching published versions or locally packed Graphora packages. Supply your own public/graph.json (Vanilla) or public/nodes.csv and public/edges.csv (React). Keep the complete emitted worker, CSS and license assets. Source files contain no business data or credentials.</p><label for="recipe-file">Complete consumer files</label><select id="recipe-file"></select><button id="copy-recipe">Copy selected file</button><button id="copy-bundle">Copy complete file bundle (JSON)</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
   const element = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -70,6 +130,7 @@ export function createVisitorApp(
     element(id).addEventListener(type, callback, { signal: events.signal })
   let map: NativeMap | null = null
   let mapFailed = false
+  const basemapStatus = element('basemap-status')
   setWorkerUrl(workerUrl)
   try {
     map = new NativeMap({
@@ -80,66 +141,40 @@ export function createVisitorApp(
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      attributionControl: false,
-      style: {
-        version: 8,
-        projection: { type: 'mercator' },
-        sources: {
-          grid: {
-            type: 'geojson',
-            data: {
-              type: 'FeatureCollection',
-              features: [
-                ...[-10, 0, 10, 20, 30].map((x) => ({
-                  type: 'Feature' as const,
-                  properties: {},
-                  geometry: {
-                    type: 'LineString' as const,
-                    coordinates: [
-                      [x, 35],
-                      [x, 65]
-                    ]
-                  }
-                })),
-                ...[40, 45, 50, 55, 60].map((y) => ({
-                  type: 'Feature' as const,
-                  properties: {},
-                  geometry: {
-                    type: 'LineString' as const,
-                    coordinates: [
-                      [-20, y],
-                      [35, y]
-                    ]
-                  }
-                }))
-              ]
-            }
-          }
-        },
-        layers: [
-          {
-            id: 'background',
-            type: 'background',
-            paint: { 'background-color': '#edf1ea' }
-          },
-          {
-            id: 'reference-grid',
-            type: 'line',
-            source: 'grid',
-            paint: { 'line-color': '#c4d4cd', 'line-width': 1 }
-          }
-        ]
-      }
+      style: basemap.styleUrl,
+      // The adapter requires an explicit Mercator projection.
+      transformStyle: (_previous, style) => ({
+        ...style,
+        projection: { type: 'mercator' }
+      })
     })
     map.touchZoomRotate.disableRotation()
     map.keyboard.disableRotation()
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    map.on('error', () => {
-      element('status').textContent =
-        'Local map resources unavailable. Use source results or Show topology.'
+    const nativeMap = map
+    let basemapLoaded = false
+    let usingReferenceGrid = false
+    nativeMap.once('load', () => {
+      basemapLoaded = true
+      if (!usingReferenceGrid) basemapStatus.textContent = ''
+    })
+    nativeMap.on('error', () => {
+      if (!basemapLoaded && !usingReferenceGrid) {
+        usingReferenceGrid = true
+        basemapStatus.textContent =
+          'OpenFreeMap unavailable. Showing the local reference grid.'
+        nativeMap.setStyle(referenceGrid, {
+          diff: false,
+          transformStyle: undefined
+        })
+      } else if (!usingReferenceGrid) {
+        basemapStatus.textContent =
+          'Some OpenFreeMap resources are unavailable.'
+      }
     })
   } catch {
     mapFailed = true
+    basemapStatus.textContent = ''
     element('status').textContent =
       'Map unavailable. Source results and topology remain available.'
   }
@@ -178,16 +213,16 @@ export function createVisitorApp(
       element<HTMLButtonElement>(id).disabled =
         !geoMode || !map?.isStyleLoaded()
     element('mode-availability').textContent = mapFailed
-      ? 'Show map unavailable: the local map could not start. Use source results and topology.'
+      ? 'Show map unavailable: the map could not start. Use source results and topology.'
       : !geoMode && !map?.isStyleLoaded()
-        ? 'Show map unavailable while the local map style loads.'
+        ? 'Show map unavailable while the map style loads.'
         : ''
     element('camera-availability').textContent = mapFailed
-      ? 'Fit locations and Reset map unavailable: the local map could not start. Use source results and topology.'
+      ? 'Fit locations and Reset map unavailable: the map could not start. Use source results and topology.'
       : !geoMode
         ? 'Fit locations and Reset map require map mode. Choose Show map first.'
         : !map?.isStyleLoaded()
-          ? 'Fit locations and Reset map are unavailable while the local map style loads.'
+          ? 'Fit locations and Reset map are unavailable while the map style loads.'
           : ''
     const selectedTarget = target
     const anchor =
@@ -201,7 +236,7 @@ export function createVisitorApp(
     element<HTMLButtonElement>('focus').disabled =
       !geoMode || anchor?.status !== 'valid'
     element('focus-availability').textContent = mapFailed
-      ? 'Focus location unavailable: the local map could not start. Use source details and topology.'
+      ? 'Focus location unavailable: the map could not start. Use source details and topology.'
       : !geoMode
         ? 'Focus location requires map mode. Choose Show map first.'
         : anchor?.status !== 'valid'
@@ -218,7 +253,7 @@ export function createVisitorApp(
       element<HTMLButtonElement>(id).disabled = !canCapture
     element('capture-availability').textContent = canCapture
       ? ''
-      : 'Record view and Bookmark are unavailable while the local map style loads.'
+      : 'Record view and Bookmark are unavailable while the map style loads.'
     const history = current?.history.getState()
     element<HTMLButtonElement>('back').disabled = !history?.canBack
     element<HTMLButtonElement>('forward').disabled = !history?.canForward
@@ -387,8 +422,8 @@ export function createVisitorApp(
     const mode =
       geo?.attachSavedMode({
         sourceScopeId: 'visitor-catalog',
-        providerId: 'local-synthetic-grid',
-        styleId: 'grid-v1',
+        providerId: basemap.providerId,
+        styleId: basemap.styleId,
         bindingId: 'service-location-v1',
         initialCamera
       }) ?? null
@@ -460,7 +495,7 @@ export function createVisitorApp(
     ) {
       pendingSave = { owner: current.engine, action }
       element('saved-status').textContent =
-        'Waiting for the local map frame to settle for this requested view action.'
+        'Waiting for the map frame to settle for this requested view action.'
       return
     }
     try {
@@ -500,7 +535,7 @@ export function createVisitorApp(
       )
     } catch {
       element('status').textContent =
-        'Map is preparing its local style. Source and topology remain available.'
+        'Map is preparing its style. Source and topology remain available.'
     }
     if (current.mode.getMode() === 'topology') {
       // Geo owns renderer sizing until its first native frame. Switching
@@ -516,7 +551,7 @@ export function createVisitorApp(
     if (!current || current.mode?.getMode() !== 'geo') return
     if (!map?.isStyleLoaded()) {
       element('status').textContent =
-        'Map is preparing its local style. Source and topology remain available.'
+        'Map is preparing its style. Source and topology remain available.'
       return
     }
     try {
