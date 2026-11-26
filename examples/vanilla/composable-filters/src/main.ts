@@ -332,23 +332,31 @@ async function main(): Promise<void> {
   groupControls.append(arrange)
   const animate = document.createElement('button')
   animate.textContent = 'Animate visible layout'
+  let pendingLayout:
+    { view: ReturnType<typeof engine.viewSnapshot> } | undefined
   animate.addEventListener('click', () => {
-    const target = createCircularLayout({ radius: 160 }).run(
-      engine.viewSnapshot()
-    )
+    const view = engine.viewSnapshot()
+    // The circular target is fixed for this snapshot.
+    if (pendingLayout?.view === view) return
+    const target = createCircularLayout({ radius: 160 }).run(view)
     const handle = engine.animateLayoutResult(target, {
       durationMs: 1000,
       fitToView: { padding: 72 }
     })
+    const action = { view }
+    pendingLayout = action
     void handle.finished
       .then((result) => {
-        if (result.status === 'completed') {
+        if (pendingLayout === action && result.status === 'completed') {
           container.dataset.layoutAnimation = 'complete'
           updateEvidence('Animated visible layout')
         }
       })
       .catch((error) => {
-        status.value = String(error)
+        if (pendingLayout === action) status.value = String(error)
+      })
+      .finally(() => {
+        if (pendingLayout === action) pendingLayout = undefined
       })
   })
   groupControls.append(animate)

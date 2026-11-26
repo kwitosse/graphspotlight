@@ -1,5 +1,81 @@
 import { expect, test } from '@playwright/test'
 
+test('repeating the same layout action preserves the in-flight frame and commits once', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/vanilla/composable-filters/')
+  const graph = page.locator('#graph')
+  const animate = page.getByRole('button', {
+    name: 'Animate visible layout',
+    exact: true
+  })
+  await expect(graph).toHaveAttribute('data-worker-layout', 'complete')
+  const version = Number(await graph.getAttribute('data-source-version'))
+  const canvas = graph.locator('canvas')
+  const initial = await canvas.evaluate((element: HTMLCanvasElement) =>
+    element.toDataURL()
+  )
+
+  await animate.scrollIntoViewIfNeeded()
+  const bounds = await animate.boundingBox()
+  expect(bounds).not.toBeNull()
+  const time = new Date('2026-11-23T00:00:00Z')
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.getTime() + 1000))
+  const click = () =>
+    page.mouse.click(
+      bounds!.x + bounds!.width / 2,
+      bounds!.y + bounds!.height / 2
+    )
+  await click()
+  await page.clock.runFor(250)
+  await expect(graph).not.toHaveAttribute('data-layout-animation', 'complete')
+  expect(
+    await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+  ).not.toBe(initial)
+
+  await animate.evaluate((button) => {
+    const graph = document.querySelector<HTMLElement>('#graph')!
+    const canvas = graph.querySelector('canvas')!
+    // Capture on either side of the app's existing click handler in one event.
+    let before = ''
+    button.addEventListener(
+      'click',
+      () => {
+        before = canvas.toDataURL()
+      },
+      { capture: true, once: true }
+    )
+    button.addEventListener(
+      'click',
+      (event) => {
+        graph.dataset.repeatPaint =
+          event.isTrusted && before === canvas.toDataURL() ? 'same' : 'changed'
+      },
+      { once: true }
+    )
+  })
+  await click()
+  await expect(graph).toHaveAttribute('data-repeat-paint', 'same')
+  await expect(graph).toHaveAttribute('data-source-version', String(version))
+  await page.clock.runFor(800)
+  await expect(graph).toHaveAttribute('data-layout-animation', 'complete')
+  await expect(graph).toHaveAttribute(
+    'data-source-version',
+    String(version + 1)
+  )
+
+  await page.clock.resume()
+  await page.getByRole('button', { name: 'Frontend only', exact: true }).click()
+  await expect(graph).toHaveAttribute('data-visible-count', '2')
+  await animate.click()
+  await expect(graph).toHaveAttribute(
+    'data-source-version',
+    String(version + 2)
+  )
+})
+
 test('picking follows the actual painted node during an intermediate layout frame', async ({
   page
 }) => {
