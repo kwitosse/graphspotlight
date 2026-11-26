@@ -5,6 +5,7 @@ import {
   DEFAULT_RENDER_THEME,
   createCanvasEdgeStrokeVisual,
   createViewport,
+  distanceToEdgePath,
   traceEdgePath,
   freezeRenderSnapshot,
   resolveDisplayDetail,
@@ -12,6 +13,23 @@ import {
   type CanvasEdgeVisual,
   type RenderSnapshot
 } from '@graphora/renderer'
+
+it('measures the painted arc at large loop radii and excludes the gap', () => {
+  const geometry = {
+    kind: 'loop',
+    center: { x: 0, y: 0 },
+    radius: 512,
+    startAngle: 0.6,
+    endAngle: Math.PI - 0.6,
+    counterclockwise: true,
+    arrowFrom: { x: 0, y: 0 },
+    target: { x: 0, y: 0 },
+    label: { x: 0, y: -512 }
+  } as const
+  const point = { x: 442.0056045, y: -272.9675724 }
+  expect(distanceToEdgePath(point, geometry)).toBeCloseTo(7.5, 6)
+  expect(distanceToEdgePath({ x: 0, y: 512 }, geometry)).toBeGreaterThan(8)
+})
 
 function fixture(): RenderSnapshot {
   const node = (id: string, x: number) => ({

@@ -148,12 +148,11 @@ document.querySelector('#export')!.addEventListener('click', () => {
   link.href = renderer.exportImage({ type: 'image/png' }).dataUrl
   link.click()
 })
-window.addEventListener(
-  'pagehide',
-  () => {
-    resize.disconnect()
-    detach()
-    engine.destroy()
-  },
-  { once: true }
-)
+function releaseOnExit(event: PageTransitionEvent) {
+  if (event.persisted) return
+  window.removeEventListener('pagehide', releaseOnExit)
+  resize.disconnect()
+  detach()
+  engine.destroy()
+}
+window.addEventListener('pagehide', releaseOnExit)
