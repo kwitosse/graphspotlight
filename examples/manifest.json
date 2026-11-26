@@ -393,6 +393,7 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/team-lanes.html",
+      "prompt": "Click postgres to see which teams an outage reaches, then hide a team or add a service and watch the other lanes stay put.",
       "dataContext": {
         "kind": "sample",
         "description": "A fictional service catalog with four teams and one service that has no owner. Sizes, teams and dependencies are sample inputs."
