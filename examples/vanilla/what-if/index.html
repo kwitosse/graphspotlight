@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora What-if Reachability</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>What-if reachability</h1>
+      <p class="lead">
+        Hypothetically remove services or links and compare which parts of the
+        platform the chosen entry point can still reach. The source graph, its
+        positions and your selection stay unchanged; discarding the scenario
+        restores the original view.
+      </p>
+      <p class="caveat">
+        Reachability only says whether a route exists in the modelled graph. It
+        is not a prediction of outages, load or business impact.
+      </p>
+      <div class="workspace">
+        <div id="graph" aria-label="Service platform graph"></div>
+        <aside aria-label="What-if scenario">
+          <form id="scope" aria-label="Analysis scope">
+            <label
+              >Entry point
+              <select id="root"></select></label
+            ><label
+              >Question
+              <select id="direction">
+                <option value="out">
+                  What can it still reach? (follows calls)
+                </option>
+                <option value="in">Who can still reach it? (reverse)</option>
+                <option value="both">
+                  Still connected? (ignores direction)
+                </option>
+              </select></label
+            >
+          </form>
+          <div class="scenario-actions">
+            <button id="start" type="button">Start what-if</button
+            ><button id="discard" type="button" disabled>
+              Discard scenario
+            </button>
+          </div>
+          <label class="hypothesis"
+            >Hypothesis
+            <input
+              id="hypothesis"
+              type="text"
+              placeholder="Generated from the removed items"
+              disabled
+          /></label>
+          <p id="mode" aria-live="polite">
+            Select items freely. Start a what-if to remove nodes or links
+            hypothetically.
+          </p>
+          <details open>
+            <summary>Remove nodes</summary>
+            <div id="node-toggles" class="toggles"></div>
+          </details>
+          <details>
+            <summary>Remove links</summary>
+            <div id="edge-toggles" class="toggles"></div>
+          </details>
+        </aside>
+      </div>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="swatch root"></span>Entry point</li>
+        <li><span class="swatch lost"></span>No route left</li>
+        <li><span class="swatch rerouted"></span>Reachable on another route</li>
+        <li><span class="swatch removed"></span>Hypothetically removed</li>
+        <li><span class="swatch path"></span>Shown route</li>
+        <li><span class="swatch outside"></span>Not reachable even before</li>
+      </ul>
+      <section id="results" aria-label="What-if result" aria-live="polite">
+        <p>No scenario yet.</p>
+      </section>
+      <nav aria-label="Source controls">
+        <button id="source-change" type="button">
+          Simulate a source update (adds a link)</button
+        ><button id="recompute" type="button" hidden>
+          Recompute on current source
+        </button>
+      </nav>
+      <output id="state" aria-live="off"></output>
+    </main>
+  </body>
+</html>

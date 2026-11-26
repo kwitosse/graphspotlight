@@ -362,3 +362,12 @@ export type {
   GraphQueryBudget,
   GraphQueryResult
 } from './graph-query.js'
+
+export { analyzeWhatIf, getWhatIfStaleness } from './what-if.js'
+export type {
+  WhatIfScenario,
+  WhatIfOptions,
+  WhatIfReachability,
+  WhatIfEvidence,
+  WhatIfAnalysis
+} from './what-if.js'

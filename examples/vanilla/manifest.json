@@ -291,6 +291,40 @@
       ]
     },
     {
+      "id": "vanilla-what-if",
+      "title": "What-if Reachability",
+      "section": "vanilla",
+      "description": "Hypothetically remove services or links and compare reachability with the baseline, with lost and rerouted nodes, path evidence and a reset that leaves the source graph untouched.",
+      "features": [
+        "canvas-renderer",
+        "directed-graph",
+        "style-rules",
+        "interaction-state",
+        "selection",
+        "graph-input"
+      ],
+      "path": "examples/vanilla/what-if",
+      "sourcePath": "examples/vanilla/what-if/src/main.ts",
+      "previewPath": "../vanilla/what-if/index.html",
+      "buildScript": "examples:build:what-if",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/graph-investigations.html",
+      "prompt": "Start a what-if, remove Load balancer A, then also Load balancer B, and compare which services the Storefront can still reach. Discard restores the original view.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional shop platform with 15 services and 20 dependencies. Reachability describes routes in this sample graph, not real outages."
+      },
+      "apiLinks": [
+        {
+          "label": "What-if analysis",
+          "path": "/docs/api/reference/functions/_graphora_analytics.analyzeWhatIf.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-edge-bundling",
       "title": "Inspectable Edge Corridors",
       "section": "vanilla",
