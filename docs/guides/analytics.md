@@ -199,3 +199,66 @@ callbacks must be pure. Per-node rescaling avoids sum overflow for very large
 finite weights, although extreme ratios can underflow to zero at machine
 precision. Records and arrays are frozen. Results do not subscribe to engine
 updates; recompute after relevant topology or weight changes.
+
+## Hide Redundant Dependency Edges
+
+`reduceTransitiveEdges` computes the transitive reduction of one explicitly
+scoped directed acyclic relationship class. A direct edge `a -> c` is redundant
+when `c` remains reachable through another kept path, for example
+`a -> b -> c`. Every ordered pair that is reachable in the scope stays reachable
+through the kept edges.
+
+```ts
+import { reduceTransitiveEdges } from '@graphora/analytics'
+
+const reduction = reduceTransitiveEdges(engine.snapshot(), {
+  edgeFilter: (edge) => edge.data?.kind === 'depends-on',
+  protectEdge: (edge) => edge.data?.contract === true,
+  maxNodes: 5000,
+  maxWork: 20_000_000
+})
+
+if (reduction.complete) {
+  const hidden = new Set(reduction.removedEdgeIds.map(String))
+  engine.setViewFilters([
+    ...otherFilters,
+    {
+      id: 'transitive-reduction',
+      kind: 'edge-filter',
+      predicate: (edge) => !hidden.has(String(edge.id))
+    }
+  ])
+} else {
+  showFullView(reduction.explanation, reduction.blockingEdgeIds)
+}
+
+// Full view stays one toggle away:
+engine.setViewFilterEnabled('transitive-reduction', false)
+```
+
+Scope is explicit. `nodeFilter` restricts the node subset; an edge belongs to the
+scope only when both endpoints are in it and `edgeFilter` accepts it. Edges
+outside the scope are never removed and never serve as evidence. Protected edges
+always remain and may be part of evidence paths. Parallel edges are distinguished
+by ID: if no longer alternative exists, the first edge in snapshot order, or every
+protected one, is kept and the others are reported with reason `parallel`.
+
+Each entry in `evidence` names the hidden edge's original ID, its endpoints and a
+shortest path of kept edges (`pathNodeIds`, `pathEdgeIds`). Use it to explain a
+hidden edge in a result list, including a selected edge that the filter hides.
+Results are frozen and deterministic for identical snapshot order and options.
+
+When the scope is not a DAG, `complete` is `false`, nothing is removed and
+`status` explains why: `cyclic`, `self-loop`, `undirected` (mixed direction),
+`nodes` (more scoped nodes than `maxNodes`, default 5,000) or `work` (the
+reachability and evidence work exceeded `maxWork`, default 20,000,000).
+`blockingEdgeIds` names the self-loops, undirected edges or edges inside cycles.
+`explanation` is a short English message for diagnostics.
+
+Reachability uses bitsets in reverse topological order: O(V · (V + E) / 32) time
+and O(V² / 32) memory, plus one breadth-first search over kept edges per source
+node with removed edges. This is a synchronous snapshot helper. `graphVersion`
+records the source version; recompute when it changes. The view filter only hides
+edges, so source data, IDs, positions, camera and selection stay unchanged. The
+separate virtual relationship projection, which adds edges through hidden
+intermediate nodes, is a different contract and is not affected.
