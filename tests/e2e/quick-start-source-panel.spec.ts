@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 
 type Framework = 'vanilla' | 'react'
 
@@ -13,6 +14,26 @@ function sourceText(framework: Framework, recipe?: string): string {
     new URL(`../../${sourcePath(framework, recipe)}`, import.meta.url),
     'utf8'
   )
+}
+
+function sourceHref(revision: string, framework: Framework, recipe?: string) {
+  return `/source/revisions/${revision}/${sourcePath(framework, recipe)}`
+}
+
+function archiveHref(
+  revision: string,
+  framework: Framework,
+  recipe = 'quick-start'
+) {
+  return `/${framework}/${recipe}/source-${revision}.tar.gz`
+}
+
+async function siteRevision(request: APIRequestContext) {
+  const response = await request.get('/revision.txt')
+  expect(response.ok()).toBe(true)
+  const revision = (await response.text()).trim()
+  expect(revision).toMatch(/^(local|[a-f0-9]{40})$/)
+  return revision
 }
 
 for (const [framework, width, touch] of [
@@ -32,6 +53,7 @@ for (const [framework, width, touch] of [
     })
     try {
       const page = await context.newPage()
+      const revision = await siteRevision(page.request)
       const requestedSources: string[] = []
       page.on('request', (request) => {
         const pathname = new URL(request.url()).pathname
@@ -60,24 +82,24 @@ for (const [framework, width, touch] of [
       if (touch) await summary.tap()
       else await summary.press('Enter')
       await expect(code).toHaveValue(sourceText(framework))
-      expect(requestedSources).toEqual([`/source/${sourcePath(framework)}`])
+      expect(requestedSources).toEqual([sourceHref(revision, framework)])
       await expect(
         page.getByRole('link', { name: 'View source' })
-      ).toHaveAttribute('href', `/source/${sourcePath(framework)}`)
+      ).toHaveAttribute('href', sourceHref(revision, framework))
 
       if (touch) await selector.selectOption({ label: 'Vanilla' })
       else await selector.press('ArrowDown')
       await expect(code).toHaveValue(sourceText(other))
       expect(requestedSources).toEqual([
-        `/source/${sourcePath(framework)}`,
-        `/source/${sourcePath(other)}`
+        sourceHref(revision, framework),
+        sourceHref(revision, other)
       ])
       await expect(
         panel.getByRole('link', { name: 'Open raw source' })
-      ).toHaveAttribute('href', `/source/${sourcePath(other)}`)
+      ).toHaveAttribute('href', sourceHref(revision, other))
       await expect(
         panel.getByRole('link', { name: 'Download complete recipe' })
-      ).toHaveAttribute('href', `/${other}/quick-start/source.tar`)
+      ).toHaveAttribute('href', archiveHref(revision, other))
 
       if (touch) await copy.tap()
       else await copy.press('Enter')
@@ -127,6 +149,7 @@ for (const [framework, width, touch] of [
     })
     try {
       const page = await context.newPage()
+      const revision = await siteRevision(request)
       const recipe = 'first-graph'
       const demo = `/${framework}/${recipe}/index.html`
       const other = framework === 'react' ? 'vanilla' : 'react'
@@ -156,7 +179,7 @@ for (const [framework, width, touch] of [
       if (touch) await selector.selectOption({ label: 'Vanilla' })
       else await selector.press('ArrowDown')
       await expect(code).toHaveValue(sourceText(other, recipe))
-      const archive = `/${other}/${recipe}/source.tar`
+      const archive = archiveHref(revision, other, recipe)
       await expect(
         panel.getByRole('link', { name: 'Download complete recipe' })
       ).toHaveAttribute('href', archive)
@@ -180,7 +203,7 @@ for (const [framework, width, touch] of [
 test('source failures retain the raw link and can be retried', async ({
   page
 }) => {
-  const source = `/source/${sourcePath('vanilla')}`
+  const source = sourceHref(await siteRevision(page.request), 'vanilla')
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: {
@@ -253,8 +276,10 @@ test('source from another site revision is not offered for copying', async ({
 
 test('the source and complete-recipe links work as a native disclosure without JavaScript', async ({
   browser,
-  baseURL
+  baseURL,
+  request
 }) => {
+  const revision = await siteRevision(request)
   const context = await browser.newContext({
     baseURL,
     javaScriptEnabled: false
@@ -266,16 +291,68 @@ test('the source and complete-recipe links work as a native disclosure without J
     await panel.locator('summary').click()
     await expect(
       panel.getByRole('link', { name: 'Open raw source' })
-    ).toHaveAttribute('href', `/source/${sourcePath('react')}`)
+    ).toHaveAttribute('href', sourceHref(revision, 'react'))
     const archive = panel.getByRole('link', {
       name: 'Download complete recipe'
     })
     await expect(archive).toBeVisible()
     await expect(archive).toHaveAttribute(
       'href',
-      '/react/quick-start/source.tar'
+      archiveHref(revision, 'react')
     )
   } finally {
     await context.close()
   }
+})
+
+test('native source links from a previous deployment never open the current recipe', async ({
+  page,
+  request
+}) => {
+  const revision = await siteRevision(request)
+  const staleRevision =
+    revision === 'a'.repeat(40) ? 'b'.repeat(40) : 'a'.repeat(40)
+  const demo = '/vanilla/first-graph/index.html'
+  await page.route(`**${demo}`, async (route) => {
+    const response = await route.fetch()
+    const html = await response.text()
+    expect(html).toContain(`data-revision="${revision}"`)
+    await route.fulfill({
+      response,
+      body: html
+        .replaceAll(
+          `data-revision="${revision}"`,
+          `data-revision="${staleRevision}"`
+        )
+        .replaceAll(`/revisions/${revision}/`, `/revisions/${staleRevision}/`)
+        .replaceAll(
+          `source-${revision}.tar.gz`,
+          `source-${staleRevision}.tar.gz`
+        )
+    })
+  })
+  await page.goto(demo)
+  const panel = page.locator('.example-source-panel')
+  await panel.locator('summary').press('Enter')
+  await expect(panel.getByRole('status')).toContainText(
+    'reload the demo for matching source'
+  )
+  const raw = panel.getByRole('link', { name: 'Open raw source' })
+  const archive = panel.getByRole('link', { name: 'Download complete recipe' })
+  const view = page.getByRole('link', { name: 'View source' })
+  for (const link of [raw, archive, view]) {
+    const href = await link.getAttribute('href')
+    expect(href).toContain(staleRevision)
+    // Do not let the preview server's HTML fallback serve a binary/text asset.
+    const missing = await request.get(href!, {
+      headers: { Accept: 'application/octet-stream' }
+    })
+    expect(missing.status()).toBe(404)
+  }
+  expect(
+    (await request.get(sourceHref(revision, 'vanilla', 'first-graph'))).ok()
+  ).toBe(true)
+  expect(
+    (await request.get(archiveHref(revision, 'vanilla', 'first-graph'))).ok()
+  ).toBe(true)
 })

@@ -99,29 +99,37 @@ for (const example of manifest.examples) {
     await cp(previewFile, path.join(path.dirname(previewFile), 'embed.html'))
   }
   const sourcePair = sourcePairs.find((pair) => pair.includes(example))
+  const sourceHref = sourcePair
+    ? revisionSourceHref(example)
+    : '/source/' + example.sourcePath
   await addDemoIntroduction(previewFile, {
     context: renderDemoContext(example, root),
     title: example.path.endsWith('/quick-start') ? example.title : undefined,
     description: example.description,
     prompt: example.prompt,
     guidePath,
-    sourceHref: '/source/' + example.sourcePath,
+    sourceHref,
     sourcePanel: sourcePair ? renderSourcePanel(example, sourcePair) : ''
   })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
+  if (sourcePair) {
+    const revisionDestination = path.join(output, sourceHref.slice(1))
+    await mkdir(path.dirname(revisionDestination), { recursive: true })
+    await cp(destination, revisionDestination)
+  }
 }
 for (const [recipe, sources] of Object.entries(recipes)) {
   for (const framework of ['vanilla', 'react']) {
+    const directory = path.join(output, framework, recipe)
+    const files = [...sources(framework), 'LICENSE']
+    execFileSync('tar', ['-cf', path.join(directory, 'source.tar'), ...files], {
+      cwd: root
+    })
     execFileSync(
       'tar',
-      [
-        '-cf',
-        path.join(output, framework, recipe, 'source.tar'),
-        ...sources(framework),
-        'LICENSE'
-      ],
+      ['-czf', path.join(directory, revisionArchiveName()), ...files],
       { cwd: root }
     )
   }
@@ -234,14 +242,21 @@ async function copyDocumentationSources(directory, relative = '') {
   }
 }
 
+function revisionSourceHref(example) {
+  return `/source/revisions/${revision}/${example.sourcePath}`
+}
+
+function revisionArchiveName() {
+  return `source-${revision}.tar.gz`
+}
+
 function renderSourcePanel(example, pair) {
   const archive = (entry) =>
-    '/' + entry.path.replace(/^examples\//, '') + '/source.tar'
-  const source = (entry) => '/source/' + entry.sourcePath
+    '/' + entry.path.replace(/^examples\//, '') + '/' + revisionArchiveName()
   const options = pair
     .map(
       (entry) =>
-        `<option data-source="${escapeAttribute(source(entry))}" data-archive="${escapeAttribute(archive(entry))}"${entry === example ? ' selected' : ''}>${entry.section === 'react' ? 'React' : 'Vanilla'}</option>`
+        `<option data-source="${escapeAttribute(revisionSourceHref(entry))}" data-archive="${escapeAttribute(archive(entry))}"${entry === example ? ' selected' : ''}>${entry.section === 'react' ? 'React' : 'Vanilla'}</option>`
     )
     .join('')
   return (
@@ -251,7 +266,7 @@ function renderSourcePanel(example, pair) {
     `<label hidden>Framework <select>${options}</select></label>` +
     '<button type="button" data-copy-source hidden>Copy source</button>' +
     '<button type="button" data-retry-source hidden>Retry source</button>' +
-    `<a data-raw-source href="${escapeAttribute(source(example))}">Open raw source</a>` +
+    `<a data-raw-source href="${escapeAttribute(revisionSourceHref(example))}">Open raw source</a>` +
     `<a download data-source-archive href="${escapeAttribute(archive(example))}">Download complete recipe</a>` +
     '</div><p role="status"></p>' +
     '<textarea aria-label="Starter source code" rows="12" wrap="soft" readonly spellcheck="false" hidden></textarea>' +
