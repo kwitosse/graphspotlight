@@ -173,6 +173,45 @@ export type {
 export { WorkerLayout, createWorkerLayout } from './worker.js'
 
 export {
+  BrowserWorkerLayoutTransport,
+  createBrowserWorkerIncrementalLayout,
+  createBrowserWorkerLayout
+} from './browser-layout-worker.js'
+
+export type {
+  BrowserLayoutWorkerOwnership,
+  BrowserWorkerIncrementalLayoutOptions,
+  BrowserWorkerLayout,
+  BrowserWorkerLayoutOptions
+} from './browser-layout-worker.js'
+
+export {
+  LAYOUT_WORKER_PROTOCOL,
+  createLayoutInputFromWorkerDto,
+  createLayoutWorkerInput,
+  isLayoutWorkerResponse,
+  serveLayoutWorker
+} from './worker-protocol.js'
+
+export type {
+  LayoutWorkerCancelMessage,
+  LayoutWorkerEdgeDto,
+  LayoutWorkerFields,
+  LayoutWorkerHandler,
+  LayoutWorkerInput,
+  LayoutWorkerInputOptions,
+  LayoutWorkerNodeDto,
+  LayoutWorkerPlainValue,
+  LayoutWorkerRequestMessage,
+  LayoutWorkerResponseMessage,
+  LayoutWorkerRunControl,
+  LayoutWorkerRunMessage,
+  LayoutWorkerScalar,
+  LayoutWorkerScope,
+  LayoutWorkerSnapshotDto
+} from './worker-protocol.js'
+
+export {
   freezeLayoutGeometryProvenance,
   freezeLayoutGeometrySnapshot
 } from './geometry.js'

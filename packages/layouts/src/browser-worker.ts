@@ -402,7 +402,8 @@ function isBrowserForceLayoutResponse(
     : response.type === 'error' && typeof response.message === 'string'
 }
 
-function freezeWorkerLayoutResult(result: unknown): LayoutResult {
+/** @internal Validates and freezes a structured-cloned Worker result. */
+export function freezeWorkerLayoutResult(result: unknown): LayoutResult {
   if (
     typeof result !== 'object' ||
     result === null ||

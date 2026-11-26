@@ -322,7 +322,7 @@ export function attachLocalInsertionDemo(
     }).finished
     if (disposed) return
     const report = result.insertion
-    ready.textContent = `Placement ${result.status}: ${report?.status ?? result.reason}. ${report?.affectedVerification === 'complete' ? 'Affected rectangles verified.' : 'No verified position patch.'} Unchanged old-old overlaps: ${report?.stationaryOverlaps === null || report?.stationaryOverlaps === undefined ? 'not fully inspected' : report.stationaryOverlaps}. Source additions remain present; larger relayout and camera focus are explicit.`
+    ready.textContent = `Placement ${result.status}: ${report?.status ?? result.reason}. ${report?.affectedVerification === 'complete' ? 'Affected rectangles verified.' : 'No verified position patch.'} Unchanged old-old overlaps: ${report?.stationaryOverlaps === null || report?.stationaryOverlaps === undefined ? 'not fully inspected' : report.stationaryOverlaps}. Source additions remain present; larger relayout and camera focus are explicit. Prepare the fixture again before choosing another scenario.`
     message(ready.textContent)
   }
   choices.push(
