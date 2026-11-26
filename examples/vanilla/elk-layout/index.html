@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora ELK Layered Adapter</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">Optional ELK adapter</p>
+          <h1>ELK Layered next to Dagre</h1>
+        </div>
+        <output id="layout-status" aria-live="polite"
+          >Starting ELK worker…</output
+        >
+      </header>
+      <div
+        id="graph"
+        aria-label="Release pipeline with measured stage boxes"
+      ></div>
+      <div class="controls">
+        <button id="run-elk" type="button" disabled>
+          ELK Layered (Worker)
+        </button>
+        <button id="run-dagre" type="button" disabled>Dagre (built-in)</button>
+        <label>
+          Routes
+          <select id="routing" disabled>
+            <option value="orthogonal" selected>Orthogonal</option>
+            <option value="polyline">Polyline</option>
+          </select>
+        </label>
+        <button id="check-pin" type="button" disabled>
+          Check a pinned node
+        </button>
+      </div>
+      <dl id="metrics" aria-label="Layout cost comparison">
+        <div>
+          <dt>ELK worker start</dt>
+          <dd id="metric-start">–</dd>
+        </div>
+        <div>
+          <dt>ELK run (round trip)</dt>
+          <dd id="metric-elk">–</dd>
+        </div>
+        <div>
+          <dt>ELK request / response</dt>
+          <dd id="metric-payload">–</dd>
+        </div>
+        <div>
+          <dt>Dagre run</dt>
+          <dd id="metric-dagre">–</dd>
+        </div>
+      </dl>
+      <p id="support-note">
+        Supported subset: flat graphs, measured boxes, TB/BT/LR/RL, orthogonal
+        or polyline routes. Pins, ports and compound nodes are explained as
+        unsupported before any layout runs.
+      </p>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

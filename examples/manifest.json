@@ -1328,6 +1328,39 @@
       ]
     },
     {
+      "id": "vanilla-elk-layout",
+      "title": "ELK Layered Adapter",
+      "section": "vanilla",
+      "description": "Lay out a measured release pipeline with the optional ELK Layered adapter in a Web Worker, with orthogonal routes, next to the built-in Dagre layout.",
+      "features": [
+        "canvas-renderer",
+        "hierarchical-layout",
+        "measured-layout",
+        "worker-layout",
+        "directed-graph"
+      ],
+      "path": "examples/vanilla/elk-layout",
+      "sourcePath": "examples/vanilla/elk-layout/src/main.ts",
+      "previewPath": "../vanilla/elk-layout/index.html",
+      "buildScript": "examples:build:elk-layout",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/layouts.html",
+      "prompt": "Switch between ELK Layered and Dagre, then compare route styles and the measured costs.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Twelve fictional CI/CD stages with authored box sizes. ELK runs from the application-owned elkjs Worker; no data leaves the page."
+      },
+      "apiLinks": [
+        {
+          "label": "ELK layout adapter",
+          "path": "/docs/api/reference/functions/_graphora_layout-elk.createElkLayout.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-bounded-traversal",
       "title": "Bounded Dependency Exploration",
       "section": "vanilla",

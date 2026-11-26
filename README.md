@@ -88,6 +88,7 @@ application needs their specific functionality.
 | `@graphora/adapter-gexf`       | Static GEXF interchange                                       |
 | `@graphora/adapter-maplibre`   | Geographic data and optional MapLibre presentation            |
 | `@graphora/layer-minimap`      | Optional minimap layer                                        |
+| `@graphora/layout-elk`         | Optional ELK Layered adapter (bring your own elkjs)           |
 | `@graphora/export-browser`     | Explicit Node/Chromium export jobs                            |
 
 ## Find your way
