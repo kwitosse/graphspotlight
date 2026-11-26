@@ -200,6 +200,83 @@ for (const framework of ['vanilla', 'react']) {
     expect(errors).toEqual([])
     expect(external).toEqual([])
   })
+  test(`${framework}: copying visitor recipe files keeps a manual fallback`, async ({
+    page
+  }) => {
+    const mainFile = framework === 'react' ? 'main.tsx' : 'main.ts'
+    const recipe = Object.fromEntries(
+      await Promise.all(
+        [
+          ['package.json', 'package.json'],
+          ['vite.config.ts', 'vite.config.ts'],
+          ['index.html', `${framework}/index.html`],
+          [mainFile, `${framework}/${mainFile}`],
+          ['public/THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt'],
+          ['public/GRAPHORA-LICENSE.txt', 'GRAPHORA-LICENSE.txt']
+        ].map(async ([name, source]) => [
+          name,
+          await readFile(
+            new URL(`../recipes/${source}`, import.meta.url),
+            'utf8'
+          )
+        ])
+      )
+    )
+    const errors: string[] = []
+    const writes: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.exposeFunction('recordRecipeCopy', (text: string) => {
+      writes.push(text)
+    })
+    await page.goto(`/${framework}/`)
+    await page
+      .getByText('Copy a public consumer recipe', { exact: true })
+      .click()
+    const selector = page.getByLabel('Complete consumer files')
+    const source = page.locator('#recipe-source')
+    const status = page.locator('#recipe-status')
+    const copyFile = page.getByRole('button', { name: 'Copy selected file' })
+    const copyBundle = page.getByRole('button', {
+      name: 'Copy complete file bundle (JSON)'
+    })
+    await selector.selectOption('vite.config.ts')
+    expect(await source.textContent()).toBe(recipe['vite.config.ts'])
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: Reflect.get(window, 'recordRecipeCopy') }
+      })
+    })
+    await copyFile.click()
+    await expect(status).toContainText('Copied selected consumer file.')
+    await copyBundle.click()
+    await expect(status).toContainText('Copied complete file bundle.')
+    expect(writes[0]).toBe(recipe['vite.config.ts'])
+    expect(JSON.parse(writes[1])).toEqual(recipe)
+
+    for (const clipboard of ['denied', 'absent']) {
+      await page.evaluate((state) => {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value:
+            state === 'absent'
+              ? undefined
+              : { writeText: () => Promise.reject(new Error('Copy denied.')) }
+        })
+      }, clipboard)
+      await copyFile.click()
+      await expect(status).toHaveText(
+        'Select and copy the source below; clipboard access is unavailable.'
+      )
+      await copyBundle.click()
+      await expect(status).toHaveText(
+        'Clipboard unavailable. Copy each file from the source selector.'
+      )
+      expect(await source.textContent()).toBe(recipe['vite.config.ts'])
+    }
+    expect(writes).toHaveLength(2)
+    expect(errors).toEqual([])
+  })
 }
 
 test('displayed recipe build relocates under a separate-origin subpath', async ({

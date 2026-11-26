@@ -652,31 +652,25 @@ export function createVisitorApp(
   selector.value = framework === 'React' ? 'main.tsx' : 'main.ts'
   showRecipe()
   listen('recipe-file', 'change', showRecipe)
-  listen('copy-bundle', 'click', () => {
-    void navigator.clipboard
-      .writeText(JSON.stringify(recipeFiles, null, 2))
-      .then(
-        () => {
-          element('recipe-status').textContent =
-            'Copied complete file bundle. Create files at these paths and supply local data before building.'
-        },
-        () => {
-          element('recipe-status').textContent =
-            'Clipboard unavailable. Copy each file from the source selector.'
-        }
-      )
+  listen('copy-bundle', 'click', async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(recipeFiles, null, 2))
+      element('recipe-status').textContent =
+        'Copied complete file bundle. Create files at these paths and supply local data before building.'
+    } catch {
+      element('recipe-status').textContent =
+        'Clipboard unavailable. Copy each file from the source selector.'
+    }
   })
-  listen('copy-recipe', 'click', () => {
-    void navigator.clipboard.writeText(recipeFiles[selector.value]).then(
-      () => {
-        element('recipe-status').textContent =
-          'Copied selected consumer file. Create every file shown before building.'
-      },
-      () => {
-        element('recipe-status').textContent =
-          'Select and copy the source below; clipboard access is unavailable.'
-      }
-    )
+  listen('copy-recipe', 'click', async () => {
+    try {
+      await navigator.clipboard.writeText(recipeFiles[selector.value])
+      element('recipe-status').textContent =
+        'Copied selected consumer file. Create every file shown before building.'
+    } catch {
+      element('recipe-status').textContent =
+        'Select and copy the source below; clipboard access is unavailable.'
+    }
   })
   map?.on('styledata', updateControls)
   map?.on('load', updateControls)
