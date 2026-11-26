@@ -71,6 +71,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-layout-lab',
       'vanilla-version-comparison',
       'vanilla-structural-layouts',
+      'vanilla-team-lanes',
       'vanilla-dependency-flow',
       'vanilla-investigations',
       'vanilla-edge-bundling',

@@ -372,6 +372,39 @@
       ]
     },
     {
+      "id": "vanilla-team-lanes",
+      "title": "Team Lanes",
+      "section": "vanilla",
+      "description": "Arrange services in one lane per owning team, with dependency stages as columns, and see which teams an outage reaches.",
+      "features": [
+        "canvas-renderer",
+        "constrained-dag-layout",
+        "measured-layout",
+        "custom-layers",
+        "composable-filters",
+        "selection"
+      ],
+      "path": "examples/vanilla/team-lanes",
+      "sourcePath": "examples/vanilla/team-lanes/src/main.ts",
+      "previewPath": "../vanilla/team-lanes/index.html",
+      "buildScript": "examples:build:team-lanes",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/team-lanes.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional service catalog with four teams and one service that has no owner. Sizes, teams and dependencies are sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Structural layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",
