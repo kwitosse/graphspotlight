@@ -112,6 +112,7 @@ export default defineConfig({
             link: '/guides/geographic-infrastructure.html'
           },
           { text: 'Local group layouts', link: '/guides/local-groups.html' },
+          { text: 'Enter a group', link: '/guides/group-scope.html' },
           { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
           { text: 'Choose a layout', link: '/guides/layouts.html' },
           { text: 'Compare layout and style', link: '/guides/layout-lab.html' },

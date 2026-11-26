@@ -67,6 +67,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-network-topology',
       'vanilla-geographic-infrastructure',
       'vanilla-local-groups',
+      'vanilla-group-scope',
       'vanilla-layout-updates',
       'vanilla-layout-lab',
       'vanilla-version-comparison',

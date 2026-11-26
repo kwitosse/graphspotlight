@@ -1,0 +1,94 @@
+body {
+  margin: 0;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  color: #17243b;
+  background: #eef2f7;
+}
+main {
+  max-width: 1200px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+button {
+  padding: 6px 12px;
+  border: 1px solid #a9b6c9;
+  border-radius: 6px;
+  background: white;
+  color: #17243b;
+  cursor: pointer;
+  font: inherit;
+}
+button[aria-pressed='true'] {
+  background: #dbeafe;
+  border-color: #2563eb;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.scope-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.scope-breadcrumb li + li::before {
+  content: '›';
+  margin-right: 4px;
+  color: #64748b;
+}
+.scope-breadcrumb [aria-current='location'] {
+  font-weight: 600;
+  padding: 6px 4px;
+}
+.scope-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scope-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .scope-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.scope-graph {
+  height: 520px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  position: relative;
+}
+.scope-graph:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+.scope-panel h2 {
+  font-size: 16px;
+  margin: 12px 0 4px;
+}
+.scope-panel ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.scope-panel li {
+  margin: 2px 0;
+}
+.scope-notice {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  padding: 6px 10px;
+  border-radius: 6px;
+}

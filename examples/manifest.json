@@ -168,6 +168,73 @@
       ]
     },
     {
+      "id": "react-group-scope",
+      "title": "Enter a Group as Its Own View with React",
+      "section": "react",
+      "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
+      "features": [
+        "expand-collapse",
+        "composable-filters",
+        "saved-views",
+        "source-provenance",
+        "fit-to-view",
+        "react-wrapper"
+      ],
+      "path": "examples/react/group-scope",
+      "sourcePath": "examples/react/group-scope/src/main.tsx",
+      "previewPath": "../react/group-scope/index.html",
+      "buildScript": "examples:build:react-group-scope",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/group-scope.html",
+      "prompt": "Open Platform, then Payments. Use the group path to return and check that the earlier camera and focus come back.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Thirteen fictional services in three group levels, including one empty group and one deprecated service hidden by the default filter."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved views",
+          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-group-scope",
+      "title": "Enter a Group as Its Own View",
+      "section": "vanilla",
+      "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
+      "features": [
+        "expand-collapse",
+        "composable-filters",
+        "saved-views",
+        "source-provenance",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/group-scope",
+      "sourcePath": "examples/vanilla/group-scope/src/main.ts",
+      "previewPath": "../vanilla/group-scope/index.html",
+      "buildScript": "examples:build:group-scope",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/group-scope.html",
+      "prompt": "Open Platform, then Payments. Use the group path to return and check that the earlier camera and focus come back.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Thirteen fictional services in three group levels, including one empty group and one deprecated service hidden by the default filter."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved views",
+          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
