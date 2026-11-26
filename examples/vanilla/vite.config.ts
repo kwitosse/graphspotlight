@@ -18,6 +18,7 @@ export default defineConfig({
       '@graphora/adapter-gexf': packageEntry('adapter-gexf'),
       '@graphora/adapter-graphml': packageEntry('adapter-graphml'),
       '@graphora/layer-minimap': packageEntry('layer-minimap'),
+      '@graphora/editing': packageEntry('editing'),
       '@graphora/adapter-csv': packageEntry('adapter-csv'),
       '@graphora/adapter-graphology': packageEntry('adapter-graphology'),
       '@graphora/analytics': packageEntry('analytics'),

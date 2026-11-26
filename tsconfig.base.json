@@ -24,7 +24,8 @@
       "@graphora/export-browser": ["packages/export-browser/src/index.ts"],
       "@graphora/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
-      ]
+      ],
+      "@graphora/editing": ["packages/editing/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

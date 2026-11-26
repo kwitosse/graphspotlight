@@ -146,6 +146,13 @@ export interface RenderEdge<EdgeData = unknown> {
   readonly targetPoint: WorldPoint
   /** Optional world-space center-anchored polyline from a layout stage. */
   readonly route?: readonly WorldPoint[]
+  /**
+   * Optional explicit world-space attachment point at the source, for example
+   * a semantic port. It replaces node-boundary clipping for that end only.
+   */
+  readonly sourceAnchor?: WorldPoint
+  /** Optional explicit world-space attachment point at the target. */
+  readonly targetAnchor?: WorldPoint
   readonly label?: string
   readonly data?: EdgeData
   readonly attributes: Readonly<GraphAttributes>

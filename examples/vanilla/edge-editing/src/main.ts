@@ -1,0 +1,273 @@
+import {
+  serializeRawGraph,
+  snapshotToRawGraph,
+  type GraphAttributeValue,
+  type RawGraph
+} from '@graphora/core'
+import {
+  createEdgeEditing,
+  createPortAnchorResolver,
+  createPortModel,
+  type EdgeEditingState,
+  type EndpointHandle,
+  type PortHandle
+} from '@graphora/editing'
+import { createGraphEngine, installGraphExtension } from '@graphora/engine'
+import { attachGraphInput } from '@graphora/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import './style.css'
+
+// Ports are ordinary node attributes, so they survive JSON round trips.
+const routerPorts: GraphAttributeValue = [
+  { id: 'wan', side: 'left', direction: 'in', label: 'WAN', maxConnections: 1 },
+  { id: 'lan1', side: 'right', offset: 0.25, direction: 'out', label: 'LAN 1' },
+  { id: 'lan2', side: 'right', offset: 0.75, direction: 'out', label: 'LAN 2' },
+  { id: 'mgmt', side: 'bottom', direction: 'both', label: 'Management' }
+]
+const devicePorts: GraphAttributeValue = [
+  { id: 'in', side: 'left', direction: 'in', label: 'Uplink' },
+  { id: 'out', side: 'right', direction: 'out', label: 'Downlink' },
+  { id: 'mgmt', side: 'bottom', direction: 'both', label: 'Management' }
+]
+
+function initialGraph(): RawGraph {
+  return {
+    nodes: [
+      {
+        id: 'isp',
+        label: 'ISP',
+        position: { x: -260, y: 0 },
+        attributes: {
+          ports: [
+            { id: 'out', side: 'right', direction: 'out', label: 'Uplink' }
+          ]
+        }
+      },
+      {
+        id: 'router',
+        label: 'Router',
+        position: { x: -60, y: 0 },
+        attributes: { ports: routerPorts }
+      },
+      {
+        id: 'switch',
+        label: 'Switch',
+        position: { x: 160, y: -90 },
+        attributes: { ports: devicePorts }
+      },
+      {
+        id: 'firewall',
+        label: 'Firewall',
+        position: { x: 160, y: 90 },
+        attributes: { ports: devicePorts }
+      },
+      {
+        id: 'server',
+        label: 'Server',
+        position: { x: 360, y: 0 },
+        attributes: {
+          ports: [
+            {
+              id: 'in',
+              side: 'left',
+              direction: 'in',
+              label: 'Uplink',
+              maxConnections: 1
+            }
+          ]
+        }
+      },
+      { id: 'monitor', label: 'Monitor', position: { x: -60, y: 170 } }
+    ],
+    edges: [
+      {
+        id: 'isp-router',
+        source: 'isp',
+        target: 'router',
+        directed: true,
+        attributes: { sourcePort: 'out', targetPort: 'wan' }
+      },
+      {
+        id: 'router-switch',
+        source: 'router',
+        target: 'switch',
+        directed: true,
+        attributes: { sourcePort: 'lan1', targetPort: 'in' }
+      },
+      {
+        id: 'router-firewall',
+        source: 'router',
+        target: 'firewall',
+        directed: true,
+        attributes: { sourcePort: 'lan2', targetPort: 'in' }
+      },
+      {
+        id: 'switch-server',
+        source: 'switch',
+        target: 'server',
+        directed: true,
+        attributes: { sourcePort: 'out', targetPort: 'in' }
+      },
+      {
+        id: 'monitor-router',
+        source: 'monitor',
+        target: 'router',
+        directed: true,
+        attributes: { targetPort: 'mgmt' }
+      }
+    ]
+  }
+}
+
+const host = document.querySelector<HTMLDivElement>('#graph')!
+const status = document.querySelector<HTMLOutputElement>('#status')!
+const modeButton = document.querySelector<HTMLButtonElement>('#mode')!
+const edgeList = document.querySelector<HTMLUListElement>('#edges')!
+const json = document.querySelector<HTMLPreElement>('#json')!
+const ports = createPortModel()
+const renderer = new CanvasGraphRenderer()
+const engine = createGraphEngine({
+  renderer,
+  graph: initialGraph(),
+  // Port anchors are part of the viewer too: edges stay on their ports with
+  // edit mode off.
+  edgeAnchors: createPortAnchorResolver(ports),
+  viewport: createViewport({
+    width: host.clientWidth,
+    height: host.clientHeight,
+    center: { x: 50, y: 40 },
+    zoom: Math.min(1, host.clientWidth / 760)
+  }),
+  theme: {
+    backgroundColor: '#ffffff',
+    node: { shape: 'square', radius: 30, fill: '#e0e7ff', stroke: '#1e3a8a' },
+    edge: { stroke: '#334155', strokeWidth: 2 }
+  }
+})
+engine.mount(host)
+const detachInput = attachGraphInput(host, engine, renderer)
+
+const describeEnd = (node: unknown, port: unknown) =>
+  typeof port === 'string' ? `${String(node)}.${port}` : String(node)
+function renderEdges() {
+  edgeList.replaceChildren(
+    ...engine.store.getEdges().map((edge) => {
+      const item = document.createElement('li')
+      const ends = ports.getEdgePorts(edge)
+      item.textContent = `${String(edge.id)}: ${describeEnd(edge.source, ends.source)} → ${describeEnd(edge.target, ends.target)}`
+      item.dataset.edgeId = String(edge.id)
+      return item
+    })
+  )
+}
+engine.store.onAny(renderEdges)
+renderEdges()
+
+let lastState: EdgeEditingState = { status: 'idle' }
+const editing = createEdgeEditing({
+  renderer,
+  container: host,
+  ports,
+  onStateChange(state) {
+    lastState = state
+    if (state.status === 'dragging')
+      status.value =
+        state.validation === null
+          ? 'Drag to a port.'
+          : state.validation.ok
+            ? `Release to connect to ${describeEnd(state.target?.nodeId, state.target?.portId)}.`
+            : `Not allowed: ${state.validation.message}`
+  },
+  onEdit(event) {
+    status.value =
+      event.kind === 'delete'
+        ? `Deleted ${event.plan.edgeIds.map(String).join(', ')}.`
+        : event.kind === 'create'
+          ? `Created ${event.result.affectedEdgeIds.map(String).join(', ')}.`
+          : `Reconnected ${event.plan.edgeIds.map(String).join(', ')}.`
+  },
+  onCancel(event) {
+    status.value =
+      event.reason === 'escape'
+        ? 'Drag cancelled. Nothing changed.'
+        : event.message
+          ? `Nothing changed: ${event.message}`
+          : 'Nothing changed.'
+  }
+})
+const handle = installGraphExtension(engine, editing, { enabled: false })
+
+modeButton.addEventListener('click', () => {
+  if (handle.enabled) handle.disable()
+  else handle.enable()
+  modeButton.setAttribute('aria-pressed', String(handle.enabled))
+  modeButton.textContent = handle.enabled
+    ? 'Turn off edit mode'
+    : 'Turn on edit mode'
+  status.value = handle.enabled
+    ? 'Edit mode on. Select a connection or drag from a port.'
+    : 'Viewer mode.'
+})
+document.querySelector('#reset')!.addEventListener('click', () => {
+  editing.cancel()
+  engine.loadGraph(initialGraph())
+  status.value = 'Connections reset.'
+})
+document.querySelector('#export')!.addEventListener('click', () => {
+  json.hidden = false
+  json.textContent = serializeRawGraph(
+    snapshotToRawGraph(engine.store.snapshot())
+  )
+})
+window.addEventListener(
+  'pagehide',
+  () => {
+    detachInput()
+    engine.destroy()
+  },
+  { once: true }
+)
+
+// Deterministic hooks for browser tests and debugging.
+window.__GRAPHORA_EDITING__ = {
+  get state() {
+    return lastState
+  },
+  ports: () => editing.getPortHandles(),
+  endpoints: () => editing.getEndpointHandles(),
+  edges: () =>
+    engine.store.getEdges().map((edge) => ({
+      id: String(edge.id),
+      source: String(edge.source),
+      target: String(edge.target),
+      sourcePort: ports.getEdgePorts(edge).source ?? null,
+      targetPort: ports.getEdgePorts(edge).target ?? null
+    })),
+  selectEdge(id: string) {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedEdgeIds: [id]
+    })
+    engine.render()
+  },
+  version: () => engine.store.getVersion()
+}
+
+declare global {
+  interface Window {
+    __GRAPHORA_EDITING__?: {
+      readonly state: EdgeEditingState
+      ports(): readonly PortHandle[]
+      endpoints(): readonly EndpointHandle[]
+      edges(): {
+        id: string
+        source: string
+        target: string
+        sourcePort: string | null
+        targetPort: string | null
+      }[]
+      selectEdge(id: string): void
+      version(): number
+    }
+  }
+}

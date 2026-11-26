@@ -36,6 +36,7 @@ const descriptions = {
   'adapter-maplibre':
     'Geographic graph anchors and scoped MapLibre presentation',
   'layer-minimap': 'Interactive graph overview minimap layer',
+  editing: 'Optional ports and validated edge editing gestures',
   'export-browser':
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }

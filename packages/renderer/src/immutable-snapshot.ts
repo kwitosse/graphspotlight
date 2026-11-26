@@ -63,7 +63,11 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
             edgeStyleFrozen(edge.style) &&
             (edge.route === undefined ||
               (Object.isFrozen(edge.route) &&
-                edge.route.every(Object.isFrozen)))
+                edge.route.every(Object.isFrozen))) &&
+            (edge.sourceAnchor === undefined ||
+              Object.isFrozen(edge.sourceAnchor)) &&
+            (edge.targetAnchor === undefined ||
+              Object.isFrozen(edge.targetAnchor))
               ? edge
               : Object.freeze({
                   ...edge,
@@ -83,6 +87,12 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
                   ...(edge.route === undefined
                     ? {}
                     : { route: Object.freeze(edge.route.map(point)) }),
+                  ...(edge.sourceAnchor === undefined
+                    ? {}
+                    : { sourceAnchor: point(edge.sourceAnchor) }),
+                  ...(edge.targetAnchor === undefined
+                    ? {}
+                    : { targetAnchor: point(edge.targetAnchor) }),
                   style: edgeStyle(edge.style)
                 })
           )

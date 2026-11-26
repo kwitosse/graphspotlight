@@ -42,6 +42,9 @@
     },
     {
       "path": "./packages/export-browser"
+    },
+    {
+      "path": "./packages/editing"
     }
   ]
 }

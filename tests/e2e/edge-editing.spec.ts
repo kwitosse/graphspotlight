@@ -1,0 +1,248 @@
+import { expect, test, type Page } from '@playwright/test'
+
+type Point = { x: number; y: number }
+
+async function open(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/edge-editing/')
+  await expect(page.locator('#graph canvas').first()).toBeVisible()
+  return errors
+}
+
+async function enableEditing(page: Page) {
+  await page.getByRole('button', { name: 'Turn on edit mode' }).click()
+  await expect(page.locator('#mode')).toHaveAttribute('aria-pressed', 'true')
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__GRAPHORA_EDITING__!.ports().length)
+    )
+    .toBeGreaterThan(0)
+}
+
+/** Page coordinates of a port handle from the last overlay draw. */
+async function port(
+  page: Page,
+  nodeId: string,
+  portId: string
+): Promise<Point> {
+  const box = (await page.locator('#graph').boundingBox())!
+  const handle = await page.evaluate(
+    ([node, id]) =>
+      window
+        .__GRAPHORA_EDITING__!.ports()
+        .find((item) => String(item.nodeId) === node && item.portId === id),
+    [nodeId, portId]
+  )
+  if (!handle) throw new Error(`Port ${nodeId}.${portId} is not drawn`)
+  return { x: box.x + handle.point.x, y: box.y + handle.point.y }
+}
+
+async function endpoint(page: Page, edgeId: string, end: 'source' | 'target') {
+  const box = (await page.locator('#graph').boundingBox())!
+  await expect
+    .poll(() =>
+      page.evaluate(
+        ([edge, which]) =>
+          window
+            .__GRAPHORA_EDITING__!.endpoints()
+            .some((item) => String(item.edgeId) === edge && item.end === which),
+        [edgeId, end]
+      )
+    )
+    .toBe(true)
+  const handle = await page.evaluate(
+    ([edge, which]) =>
+      window
+        .__GRAPHORA_EDITING__!.endpoints()
+        .find((item) => String(item.edgeId) === edge && item.end === which)!,
+    [edgeId, end]
+  )
+  return { x: box.x + handle.point.x, y: box.y + handle.point.y }
+}
+
+async function drag(page: Page, from: Point, to: Point, release = true) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 })
+  await page.mouse.move(to.x, to.y, { steps: 4 })
+  if (release) await page.mouse.up()
+}
+
+const edges = (page: Page) =>
+  page.evaluate(() => window.__GRAPHORA_EDITING__!.edges())
+
+test('reconnects a selected edge end to another port in the browser', async ({
+  page
+}) => {
+  const errors = await open(page)
+  await enableEditing(page)
+  // Select the edge with a real click on its middle.
+  const lan1 = await port(page, 'router', 'lan1')
+  const switchIn = await port(page, 'switch', 'in')
+  await page.mouse.click((lan1.x + switchIn.x) / 2, (lan1.y + switchIn.y) / 2)
+  const before = await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.version()
+  )
+  const nodeBefore = await page.evaluate(() =>
+    JSON.stringify(window.__GRAPHORA_EDITING__!.edges())
+  )
+  // Moving the target to the firewall uplink is valid (multiple inputs).
+  await drag(
+    page,
+    await endpoint(page, 'router-switch', 'target'),
+    await port(page, 'firewall', 'in'),
+    false
+  )
+  await expect(page.locator('#status')).toContainText(
+    'Release to connect to firewall.in'
+  )
+  await page.mouse.up()
+  await expect(page.locator('#status')).toHaveText('Reconnected router-switch.')
+  expect(
+    (await edges(page)).find((edge) => edge.id === 'router-switch')
+  ).toEqual({
+    id: 'router-switch',
+    source: 'router',
+    target: 'firewall',
+    sourcePort: 'lan1',
+    targetPort: 'in'
+  })
+  // Exactly one atomic batch, and the list and JSON export agree.
+  expect(
+    await page.evaluate(() => window.__GRAPHORA_EDITING__!.version())
+  ).toBe(before + 1)
+  expect(nodeBefore).not.toEqual(
+    await page.evaluate(() =>
+      JSON.stringify(window.__GRAPHORA_EDITING__!.edges())
+    )
+  )
+  await expect(
+    page.locator('#edges [data-edge-id="router-switch"]')
+  ).toHaveText('router-switch: router.lan1 → firewall.in')
+  await page.getByRole('button', { name: 'Export JSON' }).click()
+  await expect(page.locator('#json')).toContainText(
+    '"target":"firewall","id":"router-switch","directed":true,"attributes":{"sourcePort":"lan1","targetPort":"in"}'
+  )
+
+  // The edge follows its port when the firewall node is dragged afterwards.
+  const firewallIn = await port(page, 'firewall', 'in')
+  const center = { x: firewallIn.x + 30, y: firewallIn.y }
+  await drag(page, center, { x: center.x, y: center.y + 60 })
+  await expect
+    .poll(async () => (await port(page, 'firewall', 'in')).y)
+    .toBeGreaterThan(firewallIn.y + 40)
+  expect(errors).toEqual([])
+})
+
+test('rejects invalid drops and cancels without mutating the graph', async ({
+  page
+}) => {
+  const errors = await open(page)
+  await enableEditing(page)
+  await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.selectEdge('switch-server')
+  )
+  const snapshot = await edges(page)
+  const version = await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.version()
+  )
+
+  // Output port on the wrong side of a directed edge.
+  await drag(
+    page,
+    await endpoint(page, 'switch-server', 'target'),
+    await port(page, 'firewall', 'out'),
+    false
+  )
+  await expect(page.locator('#status')).toContainText('Not allowed')
+  await page.mouse.up()
+  await expect(page.locator('#status')).toContainText('Nothing changed')
+
+  // The router WAN port already has its single allowed connection.
+  await drag(
+    page,
+    await endpoint(page, 'switch-server', 'target'),
+    await port(page, 'router', 'wan')
+  )
+  await expect(page.locator('#status')).toContainText('at most 1')
+
+  // Escape cancels mid-drag.
+  await drag(
+    page,
+    await endpoint(page, 'switch-server', 'target'),
+    await port(page, 'firewall', 'in'),
+    false
+  )
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#status')).toHaveText(
+    'Drag cancelled. Nothing changed.'
+  )
+  await page.mouse.up()
+
+  // Releasing on empty canvas is a cancel as well.
+  const box = (await page.locator('#graph').boundingBox())!
+  await drag(page, await endpoint(page, 'switch-server', 'target'), {
+    x: box.x + 12,
+    y: box.y + box.height - 12
+  })
+  expect(await edges(page)).toEqual(snapshot)
+  expect(
+    await page.evaluate(() => window.__GRAPHORA_EDITING__!.version())
+  ).toBe(version)
+  expect(await page.evaluate(() => window.__GRAPHORA_EDITING__!.state)).toEqual(
+    {
+      status: 'idle'
+    }
+  )
+  expect(errors).toEqual([])
+})
+
+test('creates an edge from a port, deletes it, and keeps viewer mode default', async ({
+  page
+}) => {
+  const errors = await open(page)
+  // Viewer mode: no handles and port drags do nothing special.
+  expect(
+    await page.evaluate(() => window.__GRAPHORA_EDITING__!.ports())
+  ).toEqual([])
+  await enableEditing(page)
+  await drag(
+    page,
+    await port(page, 'firewall', 'out'),
+    await port(page, 'server', 'in')
+  )
+  // The server uplink accepts one connection and is taken.
+  await expect(page.locator('#status')).toContainText('at most 1')
+  await drag(
+    page,
+    await port(page, 'firewall', 'mgmt'),
+    await port(page, 'switch', 'mgmt')
+  )
+  await expect(page.locator('#status')).toContainText('Created')
+  const created = (await edges(page)).find(
+    (edge) => edge.source === 'firewall' && edge.target === 'switch'
+  )
+  expect(created).toBeDefined()
+  await expect(page.locator('#edges')).toContainText(
+    'firewall.mgmt → switch.mgmt'
+  )
+
+  await page.evaluate(
+    (id) => window.__GRAPHORA_EDITING__!.selectEdge(id),
+    created!.id
+  )
+  await page.locator('#graph').focus()
+  await page.keyboard.press('Delete')
+  await expect(page.locator('#status')).toHaveText(`Deleted ${created!.id}.`)
+  expect((await edges(page)).some((edge) => edge.id === created!.id)).toBe(
+    false
+  )
+
+  // Turning edit mode off removes handles but edges stay on their ports.
+  await page.getByRole('button', { name: 'Turn off edit mode' }).click()
+  expect(
+    await page.evaluate(() => window.__GRAPHORA_EDITING__!.ports())
+  ).toEqual([])
+  expect(errors).toEqual([])
+})
