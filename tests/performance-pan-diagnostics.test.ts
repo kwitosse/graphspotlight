@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { GraphEngine } from '@graphora/engine'
 import { PanRenderDiagnostics } from '../examples/performance/medium-graph/src/pan-diagnostics'
+import { assertComparablePanPair } from '../scripts/performance-pan-profile.mjs'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -94,4 +96,101 @@ it('releases lifecycle observers and measurement on a failed original boundary',
   expect(listeners.size).toBe(0)
   expect(renderer.finishRenderMeasurement).toHaveBeenCalledTimes(1)
   expect(diagnostics.evidence).toBeUndefined()
+})
+
+function archivedPanComparison() {
+  const [run, ...records] = readFileSync(
+    new URL(
+      '../docs/evidence/performance-pan-2026-11-18/comparison.jsonl',
+      import.meta.url
+    ),
+    'utf8'
+  )
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+  return {
+    profile: run.environment.fixture,
+    samples: records.filter((record) => record.type === 'sample')
+  }
+}
+
+it('accepts all archived baseline and candidate pan pairs on their recorded profile', () => {
+  const { profile, samples } = archivedPanComparison()
+  expect(samples).toHaveLength(24)
+  for (let index = 0; index < samples.length; index += 2) {
+    const [first, second] = samples.slice(index, index + 2)
+    expect([first.revision, second.revision].sort()).toEqual([
+      'baseline',
+      'candidate'
+    ])
+    expect([first.shape, first.instrumentation, first.pair]).toEqual([
+      second.shape,
+      second.instrumentation,
+      second.pair
+    ])
+    const [baseline, candidate] =
+      first.revision === 'baseline' ? [first, second] : [second, first]
+    expect(() =>
+      assertComparablePanPair(baseline.evidence, candidate.evidence, profile)
+    ).not.toThrow()
+  }
+})
+
+it('checks actual pan mode and workload while keeping explicitly selected controls valid', () => {
+  const { profile, samples } = archivedPanComparison()
+  const baseline = samples[0].evidence
+  const candidate = samples[1].evidence
+  const changed = {
+    ...candidate,
+    layoutMode: 'main-thread',
+    displayDetail: 'auto',
+    labeled: true
+  }
+
+  expect(() =>
+    assertComparablePanPair(
+      baseline,
+      { ...candidate, displayDetail: 'auto' },
+      profile
+    )
+  ).toThrow('Unexpected candidate display detail')
+  expect(() =>
+    assertComparablePanPair(
+      baseline,
+      { ...candidate, layoutMode: 'main-thread' },
+      profile
+    )
+  ).toThrow('Unexpected candidate layout mode')
+  expect(() =>
+    assertComparablePanPair(baseline, { ...candidate, labeled: true }, profile)
+  ).toThrow('Unexpected candidate label mode')
+  expect(() =>
+    assertComparablePanPair(
+      baseline,
+      {
+        ...candidate,
+        workload: {
+          ...candidate.workload,
+          pickingIterations: candidate.workload.pickingIterations - 1
+        }
+      },
+      profile
+    )
+  ).toThrow('Different interaction workload')
+  expect(() =>
+    assertComparablePanPair(
+      baseline,
+      { ...candidate, workload: undefined },
+      profile
+    )
+  ).toThrow('Missing candidate interaction workload')
+  expect(() =>
+    assertComparablePanPair(changed, changed, {
+      ...profile,
+      layout: 'main',
+      detail: 'auto',
+      labels: 'all'
+    })
+  ).not.toThrow()
 })
