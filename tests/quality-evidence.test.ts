@@ -11,6 +11,7 @@ import {
 // The diagnostic comparator is also a standalone Node CLI; test its pure exports.
 import {
   comparePrimitiveEvidence,
+  comparePrimitiveReports,
   summarizeQualitySamples,
   combinedTargetLimits
 } from '../scripts/quality-comparison.mjs'
@@ -119,6 +120,52 @@ describe('quality evidence contract', () => {
         primitive()
       )
     ).toThrow('artifact provenance')
+  })
+  it('pairs every archived scenario in baseline order and permits matched subsets', () => {
+    const clustered = primitive()
+    const dense = primitive()
+    dense.fixture.shape = 'dense-hubs'
+    const wrap = (record: ReturnType<typeof primitive>) => ({
+      kind: 'primitive',
+      record
+    })
+
+    expect(
+      comparePrimitiveReports(
+        [clustered, dense],
+        [wrap(dense), wrap(clustered)]
+      )
+    ).toEqual([
+      comparePrimitiveEvidence(clustered, wrap(clustered)),
+      comparePrimitiveEvidence(dense, wrap(dense))
+    ])
+    expect(comparePrimitiveReports([dense], [wrap(dense)])).toEqual([
+      comparePrimitiveEvidence(dense, wrap(dense))
+    ])
+  })
+  it('rejects missing, extra, duplicate and non-primitive report rows', () => {
+    const clustered = primitive()
+    const dense = primitive()
+    dense.fixture.shape = 'dense-hubs'
+
+    expect(() =>
+      comparePrimitiveReports([clustered, dense], [clustered])
+    ).toThrow('Missing current primitive scenario')
+    expect(() =>
+      comparePrimitiveReports([clustered], [clustered, dense])
+    ).toThrow('Unexpected current primitive scenario')
+    expect(() =>
+      comparePrimitiveReports([clustered, clustered], [clustered])
+    ).toThrow('Duplicate baseline primitive scenario')
+    expect(() =>
+      comparePrimitiveReports([clustered], [clustered, clustered])
+    ).toThrow('Duplicate current primitive scenario')
+    expect(() =>
+      comparePrimitiveReports([clustered], [clustered, { kind: 'error' }])
+    ).toThrow('Invalid current primitive scenario at row 2')
+    expect(() => comparePrimitiveReports([clustered], [])).toThrow(
+      'The current report contains no primitive scenarios'
+    )
   })
   it('retains every sample and rejects missing/nonfinite metric values', () => {
     expect(
