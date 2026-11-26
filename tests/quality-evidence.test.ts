@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
+import { mkdtemp, open, rm, symlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   createCombinedQualityFixture,
   normalizeCombinedOptions
@@ -15,6 +21,7 @@ import {
   summarizeQualitySamples,
   combinedTargetLimits
 } from '../scripts/quality-comparison.mjs'
+import { resolveQualityPage } from '../scripts/quality-evidence.mjs'
 
 function primitive(median = 10) {
   return {
@@ -53,6 +60,82 @@ function primitive(median = 10) {
   }
 }
 describe('quality evidence contract', () => {
+  it('runs primitive CLI validation through a directory alias', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'graphora-quality-cli-'))
+    const alias = join(directory, 'workspace')
+    try {
+      await symlink(
+        fileURLToPath(new URL('..', import.meta.url)),
+        alias,
+        'junction'
+      )
+      const script = join(alias, 'scripts', 'quality-evidence.mjs')
+      const output = join(directory, 'report.jsonl')
+      for (const flags of [[], ['--preserve-symlinks-main']]) {
+        const stdout = await open(output, 'w')
+        try {
+          const child = spawn(
+            process.execPath,
+            [
+              ...flags,
+              script,
+              '--phase',
+              'primitive',
+              '--base-url',
+              'https://example.test/consumer'
+            ],
+            { stdio: ['ignore', stdout.fd, 'inherit'] }
+          )
+          const [status] = await once(child, 'close')
+          expect(status).toBe(1)
+        } finally {
+          await stdout.close()
+        }
+        expect(JSON.parse(readFileSync(output, 'utf8'))).toMatchObject({
+          kind: 'quality-error',
+          message: expect.stringContaining(
+            'Primitive measurements require --base-url at the origin root'
+          )
+        })
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('verifies the same origin-root page the historical primitive runner visits', () => {
+    const { origin, url } = resolveQualityPage(
+      'http://localhost:4188/',
+      'primitive'
+    )
+
+    expect(origin).toBe('http://localhost:4188')
+    expect(url.href).toBe('http://localhost:4188/performance/medium-graph/')
+    expect(`${origin}/performance/medium-graph/`).toBe(url.href)
+  })
+
+  it.each([
+    'https://example.test/consumer',
+    'https://example.test/consumer/',
+    'https://example.test/?variant=other',
+    'https://example.test/#preview'
+  ])('rejects a primitive base outside the origin root: %s', (baseUrl) => {
+    expect(() => resolveQualityPage(baseUrl, 'primitive')).toThrow(
+      'Primitive measurements require --base-url at the origin root'
+    )
+  })
+
+  it.each(['combined', 'lifecycle', 'smoke'])(
+    'retains a path prefix for the %s runner',
+    (phase) => {
+      const { url } = resolveQualityPage('https://example.test/consumer', phase)
+
+      expect(url.href).toBe(
+        'https://example.test/consumer/performance/combined-quality/'
+      )
+    }
+  )
+
   it('reads the actual persisted primitive benchmark record schema', () => {
     const records = readFileSync(
       new URL('../docs/performance-evidence-2026-09-11.jsonl', import.meta.url),
