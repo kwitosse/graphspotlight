@@ -1,22 +1,8 @@
-import {
-  attachGraphCompanion,
-  attachGraphInput,
-  createGraphExploration
-} from '@graphora/interactions'
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
-
 import manifest from '../../manifest.json'
 
 import '../../shared/product.css'
 import './style.css'
-import {
-  paintProductStrokes,
-  productPaint
-} from '../../shared/product-paint.js'
 import { mountAppearance } from '../../shared/product-appearance.js'
-import { ProductRenderer } from '../../shared/product-renderer.js'
 
 type ExampleMetadata = {
   id: string
@@ -125,6 +111,7 @@ const featuredExamples = [
 
 const heroGraph = document.querySelector<HTMLDivElement>('#hero-graph')
 const runtimeStatus = document.querySelector('#runtime-status')
+const appearance = document.querySelector<HTMLSelectElement>('#appearance')
 const exampleCount = document.querySelector('#example-count')
 const examplesList = document.querySelector('#examples-list')
 const docsList = document.querySelector('#docs-list')
@@ -142,6 +129,7 @@ const examplesResultCount = document.querySelector('#examples-result-count')
 if (
   heroGraph === null ||
   runtimeStatus === null ||
+  appearance === null ||
   exampleCount === null ||
   examplesList === null ||
   docsList === null ||
@@ -170,226 +158,120 @@ setupExampleCatalog(
   examplesResultCount,
   featuredSection
 )
-void mountHeroGraph(heroGraph, runtimeStatus)
+setupHero(heroGraph, runtimeStatus, appearance)
 
-async function mountHeroGraph(
+function setupHero(
   container: HTMLDivElement,
-  status: Element
-): Promise<void> {
+  status: Element,
+  appearance: HTMLSelectElement
+): void {
   const fallback = container.querySelector<HTMLElement>('#hero-fallback')!
   const message = fallback.querySelector<HTMLElement>('p')!
   const companion = document.querySelector<HTMLElement>('#hero-items')!
   const companionStatus =
     document.querySelector<HTMLElement>('#hero-items-status')!
-  const cleanups: (() => void)[] = []
+  const catalogHeading = document.querySelector('#examples-title')!
+  const heroPanel = container.closest('aside') ?? container
+  let hero: ReturnType<typeof import('./hero.js').mountHeroGraph> | undefined
+  let observer: IntersectionObserver | undefined
   let disposed = false
-  let repaintHero: (() => void) | null = null
-  let disposeAppearance = () => {}
-  const disposeHero = () => {
-    repaintHero = null
-    for (const cleanup of cleanups.splice(0).reverse()) {
-      try {
-        cleanup()
-      } catch {
-        // Continue releasing other owners even if one cleanup fails.
-      }
+  const disposeAppearance = mountAppearance(
+    document.documentElement,
+    appearance,
+    matchMedia('(prefers-color-scheme: dark)'),
+    () => localStorage,
+    () => hero?.repaint()
+  )
+
+  async function startHero(): Promise<void> {
+    observer?.disconnect()
+    if (disposed) return
+    status.textContent = 'loading graph'
+    try {
+      const { mountHeroGraph } = await import('./hero.js')
+      if (disposed) return
+      hero = mountHeroGraph(container, companion)
+      await hero.ready
+      if (disposed) return
+      container.dataset.ready = 'true'
+      fallback.hidden = true
+      status.textContent = 'interactive'
+      companionStatus.textContent =
+        'Explore the same seven services and seven connections as the canvas. Focus an item or select it with the keyboard. Search matches source IDs, labels and connection endpoints.'
+    } catch {
+      if (disposed) return
+      hero?.dispose()
+      hero = undefined
+      container.dataset.ready = 'false'
+      message.textContent =
+        'The interactive sample could not start. You can still open the dependency explorer or read the getting started guide.'
+      fallback.hidden = false
+      status.textContent = 'sample unavailable'
+      companionStatus.textContent =
+        'Graph items are unavailable because the sample could not start. Open the dependency explorer or getting started guide above.'
     }
   }
-  const dispose = () => {
-    if (disposed) return
+
+  function stopWatchingInitialFragment(): void {
+    observer?.unobserve(catalogHeading)
+    window.removeEventListener('hashchange', onFragmentChange)
+    document.removeEventListener('scrollend', watchHero)
+    heroPanel.removeEventListener('focusin', watchHero)
+  }
+
+  function watchHero(): void {
+    stopWatchingInitialFragment()
+    observer?.observe(heroPanel)
+  }
+
+  function onFragmentChange(): void {
+    if (location.hash !== '#examples') watchHero()
+  }
+
+  function observeHero(): void {
+    observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        if (entry.target === catalogHeading) watchHero()
+        else void startHero()
+      }
+    })
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined
+    if (location.hash !== '#examples' || navigation?.type === 'back_forward') {
+      watchHero()
+      return
+    }
+    // A direct link can traverse the hero during native fragment scrolling.
+    // Observe the catalog heading first, unless the visitor changes course.
+    observer.observe(catalogHeading)
+    window.addEventListener('hashchange', onFragmentChange)
+    document.addEventListener('scrollend', watchHero)
+    heroPanel.addEventListener('focusin', watchHero)
+  }
+
+  function onHide(event: PageTransitionEvent): void {
+    if (event.persisted || disposed) return
     disposed = true
     window.removeEventListener('pagehide', onHide)
-    disposeHero()
+    window.removeEventListener('load', observeHero)
+    stopWatchingInitialFragment()
+    observer?.disconnect()
+    hero?.dispose()
+    hero = undefined
     companionStatus.textContent =
       'The sample has been released. Reload this page to explore its graph items.'
     disposeAppearance()
   }
-  const onHide = (event: PageTransitionEvent) => {
-    if (!event.persisted) dispose()
-  }
+
   window.addEventListener('pagehide', onHide)
-  try {
-    disposeAppearance = mountAppearance(
-      document.documentElement,
-      document.querySelector<HTMLSelectElement>('#appearance')!,
-      matchMedia('(prefers-color-scheme: dark)'),
-      () => localStorage,
-      () => repaintHero?.()
-    )
-    const paint = productPaint()
-    class GalleryRenderer extends ProductRenderer {
-      override render(
-        ...[snapshot, frame]: Parameters<ProductRenderer['render']>
-      ) {
-        super.render(paintProductStrokes(snapshot, paint), frame)
-      }
-    }
-    const renderer = new GalleryRenderer()
-    const engine = createGraphEngine({
-      graph: {
-        nodes: [
-          createStyledNode('storefront', 'Storefront', '#0C0C09', 25),
-          createStyledNode('gateway', 'API', '#312C85', 31),
-          createStyledNode('checkout', 'Checkout', '#0C0C09', 25),
-          createStyledNode('orders', 'Orders', '#16A34A', 24),
-          createStyledNode('inventory', 'Inventory', '#D97706', 23),
-          createStyledNode('payments', 'Payments', '#312C85', 23),
-          createStyledNode('notify', 'Notify', '#0C0C09', 20)
-        ],
-        edges: [
-          createStyledEdge('storefront-gateway', 'storefront', 'gateway', true),
-          createStyledEdge('gateway-checkout', 'gateway', 'checkout', true),
-          createStyledEdge('checkout-orders', 'checkout', 'orders', true),
-          createStyledEdge('checkout-inventory', 'checkout', 'inventory', true),
-          createStyledEdge('checkout-payments', 'checkout', 'payments', false),
-          createStyledEdge('orders-notify', 'orders', 'notify', false),
-          createStyledEdge('inventory-orders', 'inventory', 'orders', false)
-        ]
-      },
-      renderer,
-      layout: createCircularLayout({ radius: 168, startAngle: -Math.PI / 2 }),
-      viewport: createViewport({
-        width: container.clientWidth,
-        height: container.clientHeight
-      }),
-      interactionStyles: {
-        hover: {
-          node: { stroke: paint.hover, strokeWidth: 4 },
-          edge: { stroke: paint.hover, strokeWidth: 4 }
-        },
-        selection: {
-          node: { stroke: paint.accent, strokeWidth: 5 },
-          edge: { stroke: paint.accent, strokeWidth: 4 }
-        },
-        focus: {
-          node: { stroke: paint.focus, strokeWidth: 3 },
-          edge: { stroke: paint.focus, strokeWidth: 3 }
-        }
-      },
-      theme: {
-        backgroundColor: paint.page,
-        node: {
-          fill: '#0C0C09',
-          stroke: paint.outline,
-          strokeWidth: 3,
-          radius: 22
-        },
-        edge: {
-          stroke: paint.edge,
-          strokeWidth: 2,
-          arrow: { end: true, size: 8 }
-        },
-        label: {
-          fill: paint.text,
-          fontSize: 13,
-          fontWeight: '700'
-        }
-      }
-    })
-
-    cleanups.push(() => engine.destroy())
-    engine.mount(container)
-    const disposeInput = attachGraphInput(container, engine, renderer)
-    cleanups.push(disposeInput)
-    repaintHero = () => {
-      const paint = productPaint()
-      engine.setStyleRules({
-        nodes: [
-          {
-            id: 'gallery-appearance',
-            appearance: {
-              node: { stroke: paint.outline },
-              label: { fill: paint.text }
-            }
-          }
-        ],
-        edges: [
-          {
-            id: 'gallery-appearance',
-            appearance: { edge: { stroke: paint.edge } }
-          }
-        ]
-      })
-    }
-    repaintHero()
-    await engine.runLayout({ fitToView: { padding: 48 } })
-    if (disposed) return
-    const exploration = createGraphExploration(engine, {
-      subscribe(refresh) {
-        return engine.onAnyLifecycle((event) => {
-          if (
-            event.type === 'view:changed' ||
-            event.type === 'view:error' ||
-            event.type === 'render:after'
-          ) {
-            refresh()
-          }
-        })
-      }
-    })
-    cleanups.push(() => exploration.destroy())
-    cleanups.push(
-      attachGraphCompanion(companion, exploration, {
-        label: 'Commerce sample graph items',
-        searchLabel: 'Find a sample service or connection'
-      })
-    )
-    container.dataset.ready = 'true'
-    fallback.hidden = true
-    status.textContent = 'interactive'
-    companionStatus.textContent =
-      'Explore the same seven services and seven connections as the canvas. Focus an item or select it with the keyboard. Search matches source IDs, labels and connection endpoints.'
-  } catch {
-    if (disposed) return
-    disposeHero()
-    container.dataset.ready = 'false'
-    message.textContent =
-      'The interactive sample could not start. You can still open the dependency explorer or read the getting started guide.'
-    fallback.hidden = false
-    status.textContent = 'sample unavailable'
-    companionStatus.textContent =
-      'Graph items are unavailable because the sample could not start. Open the dependency explorer or getting started guide above.'
-  }
-}
-
-function createStyledNode(
-  id: string,
-  label: string,
-  fill: string,
-  radius: number
-) {
-  return {
-    id,
-    label,
-    attributes: {
-      [GRAPHORA_STYLE_ATTRIBUTE]: {
-        fill,
-        radius,
-        label: {
-          fontWeight: '800'
-        }
-      }
-    }
-  }
-}
-
-function createStyledEdge(
-  id: string,
-  source: string,
-  target: string,
-  curved: boolean
-) {
-  return {
-    id,
-    source,
-    target,
-    directed: true,
-    attributes: {
-      [GRAPHORA_STYLE_ATTRIBUTE]: {
-        strokeWidth: curved ? 2.5 : 1.5,
-        curved
-      }
-    }
+  if (location.hash === '#examples' && 'IntersectionObserver' in window) {
+    status.textContent = 'loads in view'
+    // Let the browser position the initial fragment before observing the view.
+    if (document.readyState === 'complete') observeHero()
+    else window.addEventListener('load', observeHero, { once: true })
+  } else {
+    void startHero()
   }
 }
 

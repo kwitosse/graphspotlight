@@ -15,6 +15,8 @@ const catalogCount = (
   ) as { examples: unknown[] }
 ).examples.length
 
+const heroModule = /\/gallery\/assets\/hero-[^/]+\.js$/
+
 for (const width of [320, 390, 1280, 1440]) {
   test(`delayed module keeps usable navigation and recipe at ${width}px`, async ({
     page
@@ -103,6 +105,83 @@ test('an unavailable module leaves the static sample explanation and guide usabl
     .click()
   await expect(page).toHaveURL(/\/docs\/getting-started\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
+test('a direct gallery visit uses the catalog before requesting the hero module', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/gallery/assets/index-*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  const heroRequests: string[] = []
+  page.on('request', (request) => {
+    if (heroModule.test(request.url())) heroRequests.push(request.url())
+  })
+  try {
+    await page.goto('/gallery/#examples', { waitUntil: 'commit' })
+    await expect(page.locator('#example-count')).toHaveText('…')
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth')
+    expect(heroRequests).toEqual([])
+  } finally {
+    release()
+  }
+  const search = page.getByRole('searchbox', { name: 'Search examples' })
+  await expect(page.locator('#examples-title')).toBeInViewport()
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth')
+  await expect(search).toBeInViewport()
+  await search.fill('Basic Vanilla Graph')
+  await expect(page.locator('#examples-result-count')).toHaveText('1 example')
+  await expect(
+    page.locator('[data-example-id="vanilla-basic"]')
+  ).toBeInViewport()
+  await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
+  expect(heroRequests).toEqual([])
+
+  await search.blur()
+  await page.keyboard.press('Control+Home')
+  await expect(page.locator('#hero-graph')).toHaveAttribute(
+    'data-ready',
+    'true'
+  )
+  await expect(page.locator('#hero-graph canvas')).toHaveCount(1)
+  expect(heroRequests).toHaveLength(1)
+  await expect(search).toHaveValue('Basic Vanilla Graph')
+})
+
+test('an unavailable hero module leaves the catalog and appearance controls usable', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.route(heroModule, (route) => route.abort('failed'))
+  await page.goto('/gallery/')
+
+  await expect(page.locator('#runtime-status')).toHaveText('sample unavailable')
+  await expect(page.locator('#hero-fallback')).toContainText('could not start')
+  await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
+  await expect(page.locator('#example-count')).toHaveText(String(catalogCount))
+  await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-graphora-theme',
+    'dark'
+  )
+  await page
+    .getByRole('searchbox', { name: 'Search examples' })
+    .fill('Basic Vanilla Graph')
+  await expect(page.locator('#examples-result-count')).toHaveText('1 example')
+  await expect(
+    page
+      .locator('[data-example-id="vanilla-basic"]')
+      .getByRole('link', { name: /^Open example:/ })
+  ).toBeVisible()
+  expect(errors).toEqual([])
 })
 
 test('a real partially mounted Canvas failure is caught and releases its canvas', async ({
