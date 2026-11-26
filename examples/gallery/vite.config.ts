@@ -1,8 +1,11 @@
 import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
+import { existsSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
+import manifest from '../manifest.json'
+import { populateGalleryCatalog } from './catalog-html'
 
 function packageEntry(packagePath: string): string {
   return fileURLToPath(
@@ -12,7 +15,20 @@ function packageEntry(packagePath: string): string {
 
 export default defineConfig({
   build: { assetsInlineLimit: 0 },
-  plugins: [bundleNotices(), productAppearance('gallery')],
+  plugins: [
+    bundleNotices(),
+    productAppearance('gallery'),
+    {
+      name: 'graphora-gallery-catalog',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: (html) =>
+          populateGalleryCatalog(html, manifest.examples, (id) =>
+            existsSync(new URL(`./previews/${id}.webp`, import.meta.url))
+          )
+      }
+    }
+  ],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
