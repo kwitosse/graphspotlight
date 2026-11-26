@@ -31,7 +31,100 @@ async function emittedFiles(dist) {
   return assets
 }
 
+function moduleIdentity(id) {
+  const virtual = id.startsWith('\0')
+  const [filename, qualifier, extra] = (virtual ? id.slice(1) : id).split('?')
+  assert.ok(
+    extra === undefined && (!qualifier || /^[\w-]+$/.test(qualifier)),
+    'Unexpected Rollup module qualifier'
+  )
+  const file = (
+    path.isAbsolute(filename)
+      ? path.relative(process.cwd(), filename)
+      : filename
+  )
+    .split(path.sep)
+    .join('/')
+  assert.ok(
+    /^[\w@.-]+(?:\/[\w@.-]+)*$/.test(file) && !file.split('/').includes('..'),
+    'Rollup module identity must be local to the installed consumer or virtual'
+  )
+  const local = {
+    file,
+    ...(virtual && { virtual }),
+    ...(qualifier && { qualifier })
+  }
+  const installedPath = file.split(/(?:^|\/)node_modules\//).at(-1)
+  if (installedPath === file) return local
+  const installedModule = /^((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(installedPath)
+  assert.ok(installedModule, 'Expected a package-relative Rollup module path')
+  const [, packageName, subpath] = installedModule
+  return { ...local, package: packageName, subpath }
+}
+
+function rollupModules(buildResult, assets, requests, draw) {
+  assert.ok(Array.isArray(buildResult.output), 'Expected one Rollup output')
+  const responses = new Map(
+    requests.map((response) => [response.file, response])
+  )
+  const chunks = buildResult.output
+    .filter((item) => item.type === 'chunk')
+    .map((chunk) => {
+      const {
+        fileName: file,
+        code,
+        imports,
+        dynamicImports,
+        referencedFiles,
+        isEntry,
+        modules
+      } = chunk
+      assert.ok(
+        Object.hasOwn(assets, file),
+        `Rollup chunk missing from emitted files: ${file}`
+      )
+      assert.equal(
+        sha256(code),
+        assets[file].sha256,
+        `Rollup and on-disk chunk ${file}`
+      )
+      assert.ok(
+        [...imports, ...dynamicImports, ...referencedFiles].every(
+          (dependency) => Object.hasOwn(assets, dependency)
+        ),
+        `Rollup dependencies must be emitted assets: ${file}`
+      )
+      const response = responses.get(file)
+      return {
+        file,
+        sha256: assets[file].sha256,
+        isEntry,
+        imports,
+        dynamicImports,
+        referencedFiles,
+        completedByObservedCanvasEdge:
+          response !== undefined && response.responseEnd <= draw,
+        completedByObservedSuccessfulAction: response !== undefined,
+        modules: Object.keys(modules)
+          .sort()
+          .filter((id) => modules[id].renderedLength > 0)
+          .map((id) => ({
+            ...moduleIdentity(id),
+            renderedExports: modules[id].renderedExports
+          }))
+      }
+    })
+  const files = new Set(chunks.map(({ file }) => file))
+  return {
+    chunks,
+    requestedJavaScriptWithoutChunkMetadata: requests
+      .map(({ file }) => file)
+      .filter((file) => /\.[cm]?js$/.test(file) && !files.has(file))
+  }
+}
+
 async function startupPayload({
+  buildResult,
   page,
   origin,
   entry,
@@ -118,6 +211,7 @@ async function startupPayload({
   return {
     assets,
     requests,
+    rollup: rollupModules(buildResult, assets, requests, draw),
     observedCanvasEdge: at(draw),
     observedSuccessfulAction: at(action)
   }
@@ -159,7 +253,7 @@ try {
     const entry =
       mode === 'development' ? 'index.development.html' : 'index.html'
     const dist = path.resolve(`dist-${variant}`)
-    await build({
+    const buildResult = await build({
       configFile: false,
       root,
       publicDir: false,
@@ -373,6 +467,7 @@ try {
         await page.screenshot({ path: path.join(output, `${variant}.png`) })
         const startup = measureStartup
           ? await startupPayload({
+              buildResult,
               page,
               origin,
               entry,
@@ -613,6 +708,8 @@ try {
               'Unthrottled loopback and uncompressed responses. Browser transferSize is reported separately from verified response body bytes.',
             sampling:
               'One navigation per production example. Times use navigation-relative observations from Canvas pixel readback and a real click result. Probe and Playwright delays are included. Resource counts cover completed navigation/resource timing entries by each observation.',
+            modules:
+              'Rollup lists modules with nonzero rendered length before final Vite minification. Chunk hashes match emitted files, with separate flags for verified document responses. Module presence does not measure per-module bytes or execution. Worker assets without chunk metadata cannot be attributed here.',
             scope:
               'Vanilla and React are separate recipes and baselines. Warm cache, parse/eval, Worker paths, optional imports, field timing and performance thresholds are outside this run.'
           }
