@@ -28,8 +28,7 @@ test('Vue binding mounts, updates, selects, resizes and disposes one engine', as
 
   // A canvas click on a real node goes through Vue events and v-model.
   const model = await nodeScreen(page, 'model')
-  const box = (await surface.boundingBox())!
-  await page.mouse.click(box.x + model.x, box.y + model.y)
+  await surface.click({ position: model })
   await expect(status).toHaveAttribute('data-clicked', 'model')
   await expect(status).toContainText('Selected: model')
 
@@ -55,8 +54,7 @@ test('Vue binding mounts, updates, selects, resizes and disposes one engine', as
     .toBeLessThan(wide * 0.75)
 
   // Clicking empty canvas clears the selection.
-  const narrowBox = (await surface.boundingBox())!
-  await page.mouse.click(narrowBox.x + 8, narrowBox.y + 8)
+  await surface.click({ position: { x: 8, y: 8 } })
   await expect(status).toContainText('Nothing selected.')
 
   // Unmount tears the engine down and leaves no canvas behind.
