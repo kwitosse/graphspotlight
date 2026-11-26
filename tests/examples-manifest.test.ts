@@ -27,7 +27,7 @@ type ExampleMetadata = {
   }
 }
 
-const allowedSections = new Set(['vanilla', 'react', 'performance'])
+const allowedSections = new Set(['vanilla', 'react', 'vue', 'performance'])
 const allowedFeatures = new Set([
   'geo-maplibre',
   'saved-views',
@@ -87,6 +87,7 @@ const allowedFeatures = new Set([
   'node-dragging',
   'performance-smoke',
   'react-wrapper',
+  'vue-wrapper',
   'selection',
   'style-attributes',
   'styled-edges',

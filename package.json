@@ -18,7 +18,7 @@
     "docs:build": "pnpm docs:search:check && pnpm docs:contracts:check && pnpm docs:consumer:check dist/documentation-consumer.json && vitepress build docs",
     "docs:dev": "vitepress dev docs",
     "docs:preview": "vitepress preview docs",
-    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:data-roundtrip && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:obstacle-routing && pnpm examples:build:layout-geometry && pnpm examples:build:interaction && pnpm examples:build:composable-filters && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:batch-mutations && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:performance-medium && pnpm examples:build:explorer && pnpm examples:build:node-visuals && pnpm examples:build:gallery && pnpm examples:build:first-graph-site && pnpm examples:build:bounded-traversal && pnpm examples:build:layers && pnpm examples:build:csv-import && pnpm examples:build:exploration && pnpm examples:build:html-nodes && pnpm examples:build:edge-bundling && pnpm examples:build:investigations && pnpm examples:build:dependency-flow && pnpm examples:build:react-dependency-flow && pnpm examples:build:structural-layouts && pnpm examples:build:version-comparison && pnpm examples:build:combined-quality && pnpm examples:build:graphml && pnpm examples:build:gexf && pnpm examples:build:layout-updates && pnpm examples:build:react-layout-updates && pnpm examples:build:geo-infrastructure && pnpm examples:build:local-groups && pnpm examples:build:react-local-groups && pnpm examples:build:layout-lab && pnpm examples:build:saved-queries && pnpm examples:build:react-saved-queries && pnpm examples:build:visual-recipes && pnpm examples:build:documentation-references && pnpm examples:build:integration-inspector",
+    "examples:build": "pnpm build && pnpm examples:build:basic && pnpm examples:build:data-roundtrip && pnpm examples:build:force-layout && pnpm examples:build:grid-layout && pnpm examples:build:obstacle-routing && pnpm examples:build:layout-geometry && pnpm examples:build:interaction && pnpm examples:build:composable-filters && pnpm examples:build:clustering && pnpm examples:build:expand-collapse && pnpm examples:build:image-export && pnpm examples:build:batch-mutations && pnpm examples:build:react-basic && pnpm examples:build:react-callbacks && pnpm examples:build:vue-basic && pnpm examples:build:performance-medium && pnpm examples:build:explorer && pnpm examples:build:node-visuals && pnpm examples:build:gallery && pnpm examples:build:first-graph-site && pnpm examples:build:bounded-traversal && pnpm examples:build:layers && pnpm examples:build:csv-import && pnpm examples:build:exploration && pnpm examples:build:html-nodes && pnpm examples:build:edge-bundling && pnpm examples:build:investigations && pnpm examples:build:dependency-flow && pnpm examples:build:react-dependency-flow && pnpm examples:build:structural-layouts && pnpm examples:build:version-comparison && pnpm examples:build:combined-quality && pnpm examples:build:graphml && pnpm examples:build:gexf && pnpm examples:build:layout-updates && pnpm examples:build:react-layout-updates && pnpm examples:build:geo-infrastructure && pnpm examples:build:local-groups && pnpm examples:build:react-local-groups && pnpm examples:build:layout-lab && pnpm examples:build:saved-queries && pnpm examples:build:react-saved-queries && pnpm examples:build:visual-recipes && pnpm examples:build:documentation-references && pnpm examples:build:integration-inspector",
     "examples:build:first-graph-site": "node scripts/build-first-graph-site.mjs",
     "examples:build:vanilla-quick-start": "vite build examples/vanilla/quick-start --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/quick-start --emptyOutDir --base ./",
     "examples:build:react-quick-start": "vite build examples/react/quick-start --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/quick-start --emptyOutDir --base ./",
@@ -38,6 +38,7 @@
     "examples:build:performance-medium": "vite build examples/performance/medium-graph --config examples/performance/vite.config.ts --outDir ../../../dist/examples/performance/medium-graph --emptyOutDir --base ./",
     "examples:build:react-basic": "vite build examples/react/basic --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/basic --emptyOutDir --base ./",
     "examples:build:react-callbacks": "vite build examples/react/callbacks --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/callbacks --emptyOutDir --base ./",
+    "examples:build:vue-basic": "vite build examples/vue/basic --config examples/vue/vite.config.ts --outDir ../../../dist/examples/vue/basic --emptyOutDir --base ./",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint .",
@@ -108,10 +109,12 @@
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@types/react-test-renderer": "^18.3.1",
+    "ajv": "6.15.0",
     "esbuild": "0.21.5",
     "eslint": "^9.18.0",
     "graphology": "0.26.0",
     "graphology-types": "0.24.8",
+    "happy-dom": "21.0.4",
     "pdf-lib": "1.17.1",
     "prettier": "^3.4.0",
     "react": "^18.3.1",
@@ -125,6 +128,6 @@
     "vite": "^5.4.21",
     "vitepress": "^1.6.4",
     "vitest": "^2.1.0",
-    "ajv": "6.15.0"
+    "vue": "3.5.44"
   }
 }

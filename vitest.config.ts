@@ -57,6 +57,8 @@ export default defineConfig({
         './packages/react/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/vue': new URL('./packages/vue/src/index.ts', import.meta.url)
+        .pathname,
       '@graphora/adapter-graphology': new URL(
         './packages/adapter-graphology/src/index.ts',
         import.meta.url

@@ -9,6 +9,7 @@
     "packages/layouts",
     "packages/interactions",
     "packages/react",
+    "packages/vue",
     "packages/adapter-graphology",
     "packages/analytics",
     "packages/adapter-csv",

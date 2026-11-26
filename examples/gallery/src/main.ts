@@ -46,10 +46,11 @@ const previewImages = import.meta.glob<string>('../previews/*.webp', {
   import: 'default',
   query: '?url'
 })
-const sectionOrder = ['vanilla', 'react', 'performance']
+const sectionOrder = ['vanilla', 'react', 'vue', 'performance']
 const sectionLabels: Record<string, string> = {
   vanilla: 'Vanilla JavaScript',
   react: 'React',
+  vue: 'Vue',
   performance: 'Performance'
 }
 
