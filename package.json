@@ -99,15 +99,19 @@
     "consumer:migration:check": "node scripts/migration-consumer-check.mjs",
     "examples:build:integration-inspector": "vite build examples/vanilla/integration-inspector --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/integration-inspector --emptyOutDir --base ./",
     "examples:build:network-topology": "vite build examples/vanilla/network-topology --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/network-topology --emptyOutDir --base ./",
-    "examples:build:node-visuals": "vite build examples/vanilla --config examples/vanilla/node-visuals.vite.config.ts --outDir ../../dist/examples/vanilla --base ./"
+    "examples:build:node-visuals": "vite build examples/vanilla --config examples/vanilla/node-visuals.vite.config.ts --outDir ../../dist/examples/vanilla --base ./",
+    "release:candidate": "node scripts/release-candidate.mjs",
+    "changeset": "changeset"
   },
   "devDependencies": {
+    "@changesets/cli": "2.29.7",
     "@eslint/js": "^9.18.0",
     "@playwright/test": "^1.61.1",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@types/react-test-renderer": "^18.3.1",
+    "ajv": "6.15.0",
     "esbuild": "0.21.5",
     "eslint": "^9.18.0",
     "graphology": "0.26.0",
@@ -124,7 +128,6 @@
     "typescript-eslint": "^8.20.0",
     "vite": "^5.4.21",
     "vitepress": "^1.6.4",
-    "vitest": "^2.1.0",
-    "ajv": "6.15.0"
+    "vitest": "^2.1.0"
   }
 }

@@ -78,11 +78,24 @@ which checks ran against actual installed artifacts. Historical proofs keep
 their original revisions.
 
 The existing [unreleased notes](./changelog.html) cover the development preview.
-A repeated prerelease cadence must first add fixed-family Changesets and generate
-reviewed release notes from those changes, as required by ADR0030. This policy and
-manifest check are not a replacement for that missing release infrastructure.
-Changesets configuration and a publish workflow remain deferred to the confirmed
-release path; this change creates neither credentials nor registry automation.
+Fixed-family [Changesets](https://github.com/changesets/changesets) now record
+every user-visible change: run `pnpm changeset`, select the affected packages and
+describe the change from the consumer's perspective. The configuration fixes all
+`@graphora/*` packages to one version, and the repository stays in prerelease
+mode with the `alpha` tag, so a version run produces `0.1.0-alpha.N` and never a
+stable version. Changeset summaries become the per-package changelogs and the
+release-notes draft.
+
+`pnpm release:candidate` rehearses the next candidate without touching the
+checkout: it versions the committed revision in a temporary Git worktree, runs
+the installed-consumer artifact check against the candidate version, packs all
+fourteen tarballs and verifies that each one carries the exact family version
+and pins internal dependencies to it. It writes `candidate.json` (revision,
+dist-tag, publish order, tarball hashes), `SHA256SUMS`, `CONTENT-SHA256` and
+`RELEASE_NOTES.draft.md` to `dist/release-candidate/`. Two runs on the same
+revision produce identical `CONTENT-SHA256` digests; archive bytes can differ
+because `pnpm pack` does not keep dependency key order stable. The script never
+publishes, tags or pushes.
 
 Before publication, the maintainer must inspect a clean-checkout build, complete
 release and installed-consumer results, matching internal dependency versions,
