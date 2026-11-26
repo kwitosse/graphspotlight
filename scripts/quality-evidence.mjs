@@ -1,3 +1,4 @@
+import { once } from 'node:events'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
@@ -170,38 +171,47 @@ async function main(options) {
       env: { ...process.env, GRAPHORA_BASE_URL: origin },
       stdio: ['ignore', 'pipe', 'pipe']
     })
-    let buffer = '',
+    let stdout = '',
       stderr = ''
-    child.stdout.on('data', (data) => {
-      buffer += data
-      for (;;) {
-        const end = buffer.indexOf('\n')
-        if (end < 0) break
-        const line = buffer.slice(0, end)
-        buffer = buffer.slice(end + 1)
-        if (line.trim())
-          emit({
-            kind: 'primitive',
-            artifact,
-            record: JSON.parse(line),
-            command: [process.execPath, ...args].join(' ')
-          })
-      }
+    child.stdout.setEncoding('utf8').on('data', (data) => {
+      stdout += data
     })
-    child.stderr.on('data', (data) => {
-      stderr += data
-      if (stderr.length > 8000) stderr = stderr.slice(-8000)
+    child.stderr.setEncoding('utf8').on('data', (data) => {
+      stderr = (stderr + data).slice(-8000)
     })
-    const code = await new Promise((done, fail) => {
-      child.once('error', fail)
-      child.once('exit', done)
-    })
+    const [code, signal] = await once(child, 'close')
     if (code !== 0)
-      throw new Error(`Primitive harness failed (${code}): ${stderr}`)
-    if (buffer.trim())
+      throw new Error(`Primitive harness failed (${signal ?? code}): ${stderr}`)
+    if (stdout.slice(stdout.lastIndexOf('\n') + 1).trim())
       throw new Error(
         'Primitive harness ended with an incomplete JSONL record.'
       )
+    const expectedShapes =
+      options.shape === 'both' ? ['clustered', 'dense-hubs'] : [options.shape]
+    const lines = stdout.split('\n').filter((line) => line.trim())
+    if (lines.length !== expectedShapes.length)
+      throw new Error(
+        `Primitive harness expected ${expectedShapes.length} JSONL record(s) for ${expectedShapes.join(', ')}, received ${lines.length}.`
+      )
+    const records = lines.map((line, index) => {
+      let record
+      try {
+        record = JSON.parse(line)
+      } catch {
+        throw new Error(
+          `Primitive harness returned invalid JSONL record ${index + 1}.`
+        )
+      }
+      const expectedShape = expectedShapes[index]
+      if (record?.fixture?.shape !== expectedShape)
+        throw new Error(
+          `Primitive harness record ${index + 1} expected shape ${expectedShape}, received ${record?.fixture?.shape ?? '(missing)'}.`
+        )
+      return record
+    })
+    const command = [process.execPath, ...args].join(' ')
+    for (const record of records)
+      emit({ kind: 'primitive', artifact, record, command })
     return
   }
   const buildResponse = await globalThis.fetch(
