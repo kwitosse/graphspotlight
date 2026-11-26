@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
-import { quickStartSources } from './quick-start-sources.mjs'
+import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
@@ -67,10 +67,18 @@ await cp(
   path.join(root, 'examples/shared/demo-page.css'),
   path.join(output, 'demo-page.css')
 )
-const quickStarts = manifest.examples.filter(({ id }) =>
-  ['vanilla-quick-start', 'react-quick-start'].includes(id)
-)
-if (quickStarts.length === 2) {
+const recipes = {
+  'quick-start': quickStartSources,
+  'first-graph': firstGraphSources
+}
+const sourcePairs = Object.keys(recipes)
+  .map((recipe) =>
+    manifest.examples.filter(({ id }) =>
+      [`vanilla-${recipe}`, `react-${recipe}`].includes(id)
+    )
+  )
+  .filter((pair) => pair.length === 2)
+if (sourcePairs.length) {
   await cp(
     path.join(root, 'examples/shared/demo-source-panel.js'),
     path.join(output, 'demo-source-panel.js')
@@ -90,6 +98,7 @@ for (const example of manifest.examples) {
     // The docs already provide navigation around these embedded views.
     await cp(previewFile, path.join(path.dirname(previewFile), 'embed.html'))
   }
+  const sourcePair = sourcePairs.find((pair) => pair.includes(example))
   await addDemoIntroduction(previewFile, {
     context: renderDemoContext(example, root),
     title: example.path.endsWith('/quick-start') ? example.title : undefined,
@@ -97,26 +106,25 @@ for (const example of manifest.examples) {
     prompt: example.prompt,
     guidePath,
     sourceHref: '/source/' + example.sourcePath,
-    sourcePanel:
-      quickStarts.length === 2 && quickStarts.includes(example)
-        ? renderSourcePanel(example, quickStarts)
-        : ''
+    sourcePanel: sourcePair ? renderSourcePanel(example, sourcePair) : ''
   })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
 }
-for (const framework of ['vanilla', 'react']) {
-  execFileSync(
-    'tar',
-    [
-      '-cf',
-      path.join(output, framework, 'quick-start/source.tar'),
-      ...quickStartSources(framework),
-      'LICENSE'
-    ],
-    { cwd: root }
-  )
+for (const [recipe, sources] of Object.entries(recipes)) {
+  for (const framework of ['vanilla', 'react']) {
+    execFileSync(
+      'tar',
+      [
+        '-cf',
+        path.join(output, framework, recipe, 'source.tar'),
+        ...sources(framework),
+        'LICENSE'
+      ],
+      { cwd: root }
+    )
+  }
 }
 // Linked standalone consumers ship inside the geographic example build.
 for (const framework of ['vanilla', 'react']) {
@@ -226,14 +234,14 @@ async function copyDocumentationSources(directory, relative = '') {
   }
 }
 
-function renderSourcePanel(example, quickStarts) {
+function renderSourcePanel(example, pair) {
   const archive = (entry) =>
     '/' + entry.path.replace(/^examples\//, '') + '/source.tar'
   const source = (entry) => '/source/' + entry.sourcePath
-  const options = quickStarts
+  const options = pair
     .map(
       (entry) =>
-        `<option data-source="${escapeAttribute(source(entry))}" data-archive="${escapeAttribute(archive(entry))}"${entry === example ? ' selected' : ''}>${entry.id === 'react-quick-start' ? 'React' : 'Vanilla'}</option>`
+        `<option data-source="${escapeAttribute(source(entry))}" data-archive="${escapeAttribute(archive(entry))}"${entry === example ? ' selected' : ''}>${entry.section === 'react' ? 'React' : 'Vanilla'}</option>`
     )
     .join('')
   return (
