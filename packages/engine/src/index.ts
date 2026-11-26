@@ -628,7 +628,10 @@ export class GraphEngine<
   private additionalLabels: readonly AdditionalLabel[]
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
-  private syntheticInteractionMembership = new Map<string, string>()
+  private syntheticInteractionMembership: ReadonlyMap<string, string> = new Map<
+    string,
+    string
+  >()
   private animation: GraphAnimationHandle | null = null
   private positionWorkCancellation = 0
   private animationPositions: ReadonlyMap<string, Point> | null = null
@@ -952,7 +955,7 @@ export class GraphEngine<
       errors.push(error)
     }
     this.viewRuntime.destroy()
-    this.syntheticInteractionMembership.clear()
+    this.syntheticInteractionMembership = new Map<string, string>()
     this.styleEvaluation = null
     this.nodeMeasurements.clear()
     this.styleRules = normalizeStyleRules({})
@@ -4698,9 +4701,18 @@ function createRenderLabels<NodeData, EdgeData>(
   return labels
 }
 
+// View snapshots with unchanged topology share their provenance object, so
+// position-only refreshes reuse the membership instead of rescanning it.
+const syntheticMembershipCache = new WeakMap<
+  GraphViewSnapshot['provenance'],
+  ReadonlyMap<string, string>
+>()
+
 function collectSyntheticMembership(
   provenance: GraphViewSnapshot['provenance']
-): Map<string, string> {
+): ReadonlyMap<string, string> {
+  const cached = syntheticMembershipCache.get(provenance)
+  if (cached !== undefined) return cached
   const membership = new Map<string, string>()
   for (const entries of [provenance.nodes, provenance.edges]) {
     for (const entry of entries) {
@@ -4708,6 +4720,7 @@ function collectSyntheticMembership(
         membership.set(entry.visibleKey, syntheticMembership(entry))
     }
   }
+  syntheticMembershipCache.set(provenance, membership)
   return membership
 }
 
