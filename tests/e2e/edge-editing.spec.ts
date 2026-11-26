@@ -306,11 +306,77 @@ test('undoes and redoes connection edits and node moves as single steps', async 
   await page.keyboard.press('Control+Z')
   await expect(page.locator('#status')).toHaveText('Undid: Move node.')
   await expect
-    .poll(async () => (await port(page, 'server', 'in')).y)
-    .toBeCloseTo(before.y, 0)
+    .poll(() =>
+      page.evaluate(() => window.__GRAPHORA_EDITING__!.node('server')!.position)
+    )
+    .toEqual({ x: 360, y: 0 })
   expect(
     (await page.evaluate(() => window.__GRAPHORA_EDITING__!.history()))
       .undoCount
   ).toBe(versions.undoCount - 1)
+  expect(errors).toEqual([])
+})
+
+test('duplicates a subgraph with fresh ids and snaps dropped nodes to the grid', async ({
+  page
+}) => {
+  const errors = await open(page)
+  // Ports are only drawn in edit mode.
+  const router = (await port(page, 'router', 'wan').catch(() => null)) ?? null
+  expect(router).toBeNull()
+  await enableEditing(page)
+  await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.selectNodes(['router', 'switch'])
+  )
+  await page.locator('#graph').focus()
+  await page.keyboard.press('Control+D')
+  await expect(page.locator('#status')).toHaveText(
+    'Pasted router-copy, switch-copy.'
+  )
+  const copied = (await edges(page)).find(
+    (edge) => edge.id === 'router-switch-copy'
+  )
+  expect(copied).toEqual({
+    id: 'router-switch-copy',
+    source: 'router-copy',
+    target: 'switch-copy',
+    sourcePort: 'lan1',
+    targetPort: 'in'
+  })
+  // Edges leaving the selection are not copied.
+  expect(
+    (await edges(page)).filter((edge) => edge.id.endsWith('-copy'))
+  ).toHaveLength(1)
+  await expect(page.getByRole('button', { name: 'Undo: Paste' })).toBeEnabled()
+  await page.keyboard.press('Control+Z')
+  expect(
+    await page.evaluate(() => window.__GRAPHORA_EDITING__!.node('router-copy'))
+  ).toBeNull()
+
+  // Snap on drop: the dragged node lands on a 20px world grid, one undo step.
+  await page.getByLabel('Snap to grid').check()
+  const serverIn = await port(page, 'server', 'in')
+  await drag(
+    page,
+    { x: serverIn.x + 30, y: serverIn.y },
+    { x: serverIn.x + 37, y: serverIn.y + 53 }
+  )
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__GRAPHORA_EDITING__!.node('server')!.position)
+    )
+    .not.toEqual({ x: 360, y: 0 })
+  const position = (await page.evaluate(
+    () => window.__GRAPHORA_EDITING__!.node('server')!.position
+  ))!
+  expect(position.x % 20).toBe(0)
+  expect(position.y % 20).toBe(0)
+  await page.locator('#graph').focus()
+  await page.keyboard.press('Control+Z')
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__GRAPHORA_EDITING__!.node('server')!.position)
+    )
+    .toEqual({ x: 360, y: 0 })
   expect(errors).toEqual([])
 })

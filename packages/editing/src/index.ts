@@ -58,3 +58,17 @@ export type {
   EditHistoryState,
   EditTransaction
 } from './history.js'
+export {
+  copySubgraph,
+  parseSubgraphClipboard,
+  planPasteSubgraph,
+  serializeSubgraphClipboard,
+  snapToGrid
+} from './clipboard.js'
+export type {
+  CopySubgraphOptions,
+  CopySubgraphResult,
+  PastePlan,
+  PasteSubgraphOptions,
+  SubgraphClipboard
+} from './clipboard.js'

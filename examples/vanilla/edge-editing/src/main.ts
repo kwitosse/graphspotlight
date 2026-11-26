@@ -9,6 +9,10 @@ import {
   createPortAnchorResolver,
   createPortModel,
   bindHistoryKeys,
+  copySubgraph,
+  planPasteSubgraph,
+  snapToGrid,
+  type SubgraphClipboard,
   createEditHistory,
   type EdgeEditingState,
   type EditHistoryResult,
@@ -151,13 +155,27 @@ const engine = createGraphEngine({
 engine.mount(host)
 // One undo step per committed edit and per node drag.
 const history = createEditHistory(engine.store)
+const GRID = 20
+const snapInput = document.querySelector<HTMLInputElement>('#snap')!
 let dragStep: EditTransaction | null = null
 const detachInput = attachGraphInput(host, engine, renderer, {
   onDragStart() {
     dragStep?.end()
     dragStep = history.begin('Move node')
   },
-  onDragEnd() {
+  onDragEnd(event) {
+    // Snapping happens on drop, inside the same undo step as the drag.
+    if (snapInput.checked) {
+      const ids = new Set([
+        event.nodeId,
+        ...engine.getInteractionState().selectedNodeIds
+      ])
+      for (const id of ids) {
+        const position = engine.store.getNode(id)?.position
+        if (position)
+          engine.store.updateNodePosition(id, snapToGrid(position, GRID))
+      }
+    }
     dragStep?.end()
     dragStep = null
   }
@@ -231,8 +249,18 @@ function syncHistoryButtons() {
   const state = history.getState()
   undoButton.disabled = !state.canUndo
   redoButton.disabled = !state.canRedo
-  undoButton.textContent = state.undoLabel ? `Undo: ${state.undoLabel}` : 'Undo'
-  redoButton.textContent = state.redoLabel ? `Redo: ${state.redoLabel}` : 'Redo'
+  // Fixed visible text avoids layout shift; the step is in the name.
+  const describe = (
+    button: HTMLButtonElement,
+    verb: string,
+    label: string | null
+  ) => {
+    const name = label ? `${verb}: ${label}` : verb
+    button.setAttribute('aria-label', name)
+    button.title = name
+  }
+  describe(undoButton, 'Undo', state.undoLabel)
+  describe(redoButton, 'Redo', state.redoLabel)
 }
 history.onChange(syncHistoryButtons)
 syncHistoryButtons()
@@ -248,6 +276,54 @@ redoButton.addEventListener('click', () =>
   reportHistory(history.redo(), 'redo')
 )
 const unbindKeys = bindHistoryKeys(host, history, reportHistory)
+
+// App-owned clipboard buffer: copy selected nodes and the connections
+// between them; paste creates fresh ids as one undo step.
+let clipboard: SubgraphClipboard | null = null
+function copySelection(): boolean {
+  const copied = copySubgraph(
+    engine.store,
+    engine.getInteractionState().selectedNodeIds
+  )
+  if (!copied.ok) {
+    status.value = copied.message
+    return false
+  }
+  clipboard = copied.clipboard
+  const dropped = copied.clipboard.droppedEdgeCount
+  status.value = `Copied ${String(copied.clipboard.nodes.length)} nodes and ${String(copied.clipboard.edges.length)} connections${dropped ? ` (${String(dropped)} leaving the selection were left out)` : ''}.`
+  return true
+}
+function paste() {
+  if (clipboard === null) {
+    status.value = 'Copy nodes first.'
+    return
+  }
+  const plan = planPasteSubgraph(engine.store, clipboard)
+  history.apply('Paste', plan.operations)
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    selectedNodeIds: [...plan.nodeIds.values()],
+    selectedEdgeIds: []
+  })
+  status.value = `Pasted ${[...plan.nodeIds.values()].map(String).join(', ')}.`
+}
+document.querySelector('#copy')!.addEventListener('click', copySelection)
+document.querySelector('#paste')!.addEventListener('click', paste)
+document.querySelector('#duplicate')!.addEventListener('click', () => {
+  if (copySelection()) paste()
+})
+host.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey)
+    return
+  const key = event.key.toLowerCase()
+  if (key === 'c') copySelection()
+  else if (key === 'v') paste()
+  else if (key === 'd') {
+    if (copySelection()) paste()
+  } else return
+  event.preventDefault()
+})
 document.querySelector('#reset')!.addEventListener('click', () => {
   editing.cancel()
   engine.loadGraph(initialGraph())
@@ -293,7 +369,19 @@ window.__GRAPHORA_EDITING__ = {
     engine.render()
   },
   version: () => engine.store.getVersion(),
-  history: () => history.getState()
+  history: () => history.getState(),
+  selectNodes(ids: string[]) {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ids,
+      selectedEdgeIds: []
+    })
+    engine.render()
+  },
+  node: (id: string) => {
+    const node = engine.store.getNode(id)
+    return node ? { id: String(node.id), position: node.position } : null
+  }
 }
 
 declare global {
@@ -312,6 +400,11 @@ declare global {
       selectEdge(id: string): void
       version(): number
       history(): ReturnType<typeof history.getState>
+      selectNodes(ids: string[]): void
+      node(id: string): {
+        id: string
+        position: { x: number; y: number } | null
+      } | null
     }
   }
 }

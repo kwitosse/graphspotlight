@@ -54,3 +54,10 @@ bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
 Each step restores the exact before/after records of the items it touched.
 Changes by others to those items make undo refuse the step rather than
 overwrite them. See the [undo/redo spec](../../../product/specs/editing-undo-redo.md).
+
+## Clipboard and snapping
+
+`copySubgraph`, `planPasteSubgraph` and the JSON helpers copy selected nodes
+with the connections between them and paste them with fresh ids as one undo
+step. `snapToGrid` rounds world positions, for example on node drop. See the
+[clipboard and snapping spec](../../../product/specs/editing-clipboard-and-snapping.md).

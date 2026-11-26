@@ -14,8 +14,9 @@
         another port to reconnect it. Drag from a free port to create a
         connection. Delete removes the selected connection. Escape cancels a
         drag. Undo and Redo (Ctrl+Z, Ctrl+Shift+Z) cover connection edits and
-        node moves. Blue ports send, green ports receive, and some ports accept
-        only one connection.
+        node moves. Select nodes (click, or Shift+drag a box) to copy, paste or
+        duplicate them with their connections. Blue ports send, green ports
+        receive, and some ports accept only one connection.
       </p>
       <div class="toolbar">
         <button id="mode" type="button" aria-pressed="false">
@@ -23,6 +24,10 @@
         </button>
         <button id="undo" type="button" disabled>Undo</button>
         <button id="redo" type="button" disabled>Redo</button>
+        <button id="copy" type="button">Copy nodes</button>
+        <button id="paste" type="button">Paste</button>
+        <button id="duplicate" type="button">Duplicate</button>
+        <label><input id="snap" type="checkbox" /> Snap to grid</label>
         <button id="reset" type="button">Reset connections</button>
         <button id="export" type="button">Export JSON</button>
       </div>
