@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto'
 import { quickStartSources } from './quick-start-sources.mjs'
 import { withPackedConsumer } from './packed-consumer.mjs'
 
+if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch))
+  throw new Error('This fixture supports Linux x64 and ARM64 only.')
 const root = fileURLToPath(new URL('..', import.meta.url))
 const output = path.resolve(process.argv[2] ?? 'dist/first-graph-consumer')
 const require = createRequire(path.join(root, 'package.json'))
@@ -21,6 +23,8 @@ const rollupSource = path.dirname(
 const libc = process.report.getReport().header.glibcVersionRuntime
   ? 'gnu'
   : 'musl'
+const esbuildBinary = `@esbuild/linux-${process.arch}`
+const rollupBinary = `@rollup/rollup-linux-${process.arch}-${libc}`
 await mkdir(output, { recursive: true })
 await withPackedConsumer(
   root,
@@ -191,7 +195,7 @@ export function observeLifecycle<NodeData, EdgeData>(api: GraphRef<NodeData, Edg
   },
   {
     packageManager: 'npm',
-    npmPackedDependencies: ['@esbuild/linux-x64'],
+    npmPackedDependencies: [esbuildBinary],
     consumerDependencies: [
       '@graphora/core',
       '@graphora/engine',
@@ -206,13 +210,13 @@ export function observeLifecycle<NodeData, EdgeData>(api: GraphRef<NodeData, Edg
       'typescript',
       'vite',
       'playwright',
-      '@esbuild/linux-x64',
-      `@rollup/rollup-linux-x64-${libc}`
+      esbuildBinary,
+      rollupBinary
     ],
     extraDependencies: [
       { name: 'vite', from: root },
-      { name: '@esbuild/linux-x64', from: esbuildSource },
-      { name: `@rollup/rollup-linux-x64-${libc}`, from: rollupSource },
+      { name: esbuildBinary, from: esbuildSource },
+      { name: rollupBinary, from: rollupSource },
       { name: 'playwright', from: path.join(root, 'packages/export-browser') }
     ]
   }

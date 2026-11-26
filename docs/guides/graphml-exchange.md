@@ -88,4 +88,6 @@ The adapter pins native ESM `@federicocarboni/saxe` 0.8.0 (Apache-2.0), with
 registry SHA512 verified. It has no runtime dependencies and works under
 Node/SSR without browser globals. Tests retain the concrete XML cases missed by
 the rejected `sax` candidate. This is supported-subset validation, not full
-GraphML/XSD validation. GEXF and visual bindings remain separate work.
+GraphML/XSD validation. For static GEXF 1.3, see
+[Exchange a static GEXF service graph](./gexf-exchange.md). Visual bindings
+remain separate work.

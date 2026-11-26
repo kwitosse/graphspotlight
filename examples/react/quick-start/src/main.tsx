@@ -17,6 +17,7 @@ const layout = createCircularLayout({ preserveExistingPositions: true })
 
 function App() {
   const view = React.useRef<GraphRef>(null)
+  const inspect = React.useRef<HTMLButtonElement>(null)
   const [data, setData] = React.useState<RawGraph>(graph)
   const [edge, setEdge] = React.useState<GraphId>()
   const [error, setError] = React.useState('')
@@ -39,10 +40,18 @@ function App() {
         onError={(error) => setError(String(error))}
       />
       <div className="controls">
-        <button onClick={inspectFirst}>Inspect Gateway → Orders</button>
+        <button ref={inspect} onClick={inspectFirst}>
+          Inspect Gateway → Orders
+        </button>
         <button
+          aria-describedby="updated-text"
           disabled={data === withPayments}
-          onClick={() => setData(withPayments)}
+          onClick={(event) => {
+            if (document.activeElement === event.currentTarget) {
+              inspect.current?.focus()
+            }
+            setData(withPayments)
+          }}
         >
           Add Payments
         </button>
@@ -53,7 +62,9 @@ function App() {
               : dependencyText(data, edge))}
         </output>
         <output id="updated">
-          {data === withPayments ? 'Payments added.' : ''}
+          <span id="updated-text">
+            {data === withPayments ? 'Payments added.' : ''}
+          </span>
         </output>
       </div>
     </>
