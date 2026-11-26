@@ -310,6 +310,55 @@ can name registered label IDs with exact owner identity and current source/view
 provenance. Replacing the registry clears preceding geometry/artifacts and
 invalidates pending geometry-dependent layouts.
 
+### Labels at the source or target end
+
+When two values on one edge belong to its ends, such as provider/consumer or
+outgoing/incoming interface, anchor each label to the rendered path instead of
+using a fixed offset:
+
+```ts
+engine.setAdditionalLabels([
+  {
+    id: 'uplink:out',
+    ownerType: 'edge',
+    ownerId: 'uplink',
+    text: 'eth0',
+    pathAnchor: { position: 'source' }
+  },
+  {
+    id: 'uplink:in',
+    ownerType: 'edge',
+    ownerId: 'uplink',
+    text: 'ge-0/0/1',
+    pathAnchor: { position: 'target', distance: 12, side: 'right' }
+  }
+])
+```
+
+`position` is `source`, `center` or `target`. `distance` (CSS pixels, default
+`8`) is measured along the current rendered path, after node clipping, from the
+visible end to the near edge of the measured label block. `side` is `left`,
+`right` or `auto` (default) relative to the source-to-target direction; `auto`
+tries left first and on self-loops the outer side first. The anchor is computed
+on each frame from the drawn line, curve, obstacle route or loop, so reversed,
+reciprocal and parallel edges, rerouting, zoom and resize keep each value on its
+own end.
+
+Rules and fallbacks:
+
+- Opt-in only and edge labels only; `pathAnchor` cannot be combined with
+  `screenOffset`. An explicit layout-artifact center still wins.
+- An end-anchored center never passes 40% of the path from its own end, so on
+  short paths source and target labels stay on their own halves.
+- In placement mode, collisions first try the other side (for `auto`), then
+  slide toward the middle in 12px steps up to 45% of the path. If nothing fits
+  the label reports `conflict`; it is never moved to the opposite end. Local
+  repair hints are not used for anchored labels.
+- Picking, PNG and SVG export use the same layout. The MapLibre adapter rejects
+  anchored labels as unsupported, like layout-artifact label centers.
+- React uses the same engine and renderer: call `setAdditionalLabels` on
+  `ref.getEngine()` or in `onReady`.
+
 `getAdditionalLabelReport` reports ownership availability: `visible`,
 `owner-missing` or `owner-filtered`. Renderer style, zoom/LOD, collision and
 viewport rules can subsequently hide an available label. Missing/filtered owners

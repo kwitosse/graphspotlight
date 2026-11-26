@@ -11,7 +11,10 @@ import {
 } from './edge-geometry.js'
 import {
   labelPriority,
+  loopCenter,
+  pathAnchorCandidates,
   placeLabelsWithGeometry,
+  samplePath,
   type LabelPlacementOptions,
   type LabelPlacementContext,
   type LabelPlacementReport
@@ -72,19 +75,15 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   }
   if (options.mode === 'placement') {
     const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
-    const placementSnapshot = snapshot.labels.some(
-      (label) =>
-        label.screenOffset !== undefined && label.layoutCenter === undefined
-    )
+    const fixedOffset = (label: RenderLabel) =>
+      label.screenOffset !== undefined &&
+      label.layoutCenter === undefined &&
+      !(label.ownerType === 'edge' && label.pathAnchor !== undefined)
+    const placementSnapshot = snapshot.labels.some(fixedOffset)
       ? {
           ...snapshot,
           labels: snapshot.labels.map((label) => {
-            if (
-              label.screenOffset === undefined ||
-              label.layoutCenter !== undefined ||
-              !eligible(label, true)
-            )
-              return label
+            if (!fixedOffset(label) || !eligible(label, true)) return label
             return {
               ...label,
               layoutCenter: screenToWorld(
@@ -149,6 +148,27 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         !Number.isFinite(label.screenOffset.y))
     )
       throw new RangeError('Label screen offsets must be finite.')
+    if (
+      label.layoutCenter === undefined &&
+      label.ownerType === 'edge' &&
+      label.pathAnchor !== undefined
+    ) {
+      const geometry = geometries.get(label.ownerKey)
+      const edge = edges.get(label.ownerKey)
+      if (geometry !== undefined && edge !== undefined) {
+        const preferred = pathAnchorCandidates(
+          samplePath(geometry),
+          block,
+          (options.placementGap ?? 4) +
+            (options.collisionPadding ?? 3) +
+            edge.style.strokeWidth * 5,
+          label.pathAnchor,
+          undefined,
+          loopCenter(geometry)
+        )[0]
+        if (preferred !== undefined) return preferred
+      }
+    }
     let point =
       label.layoutCenter !== undefined
         ? worldToScreen(snapshot.viewport, label.layoutCenter)

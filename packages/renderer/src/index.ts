@@ -117,6 +117,9 @@ export type {
   RenderEdgeSource,
   RenderItemKind,
   RenderLabel,
+  EdgeLabelPathAnchor,
+  EdgeLabelPathPosition,
+  EdgeLabelPathSide,
   RenderNode,
   RenderSize,
   RenderSnapshot,
@@ -231,7 +234,11 @@ export type {
   CanvasVisualsOptions
 } from './custom-visuals.js'
 
-export { placeRenderLabels } from './label-placement.js'
+export {
+  pathAnchorCandidates,
+  placeRenderLabels,
+  samplePath
+} from './label-placement.js'
 export {
   normalizeEdgeCrossingOptions,
   resolveEdgeCrossings,

@@ -4691,7 +4691,11 @@ function createRenderLabels<NodeData, EdgeData>(
         text: label.text,
         position,
         style,
-        screenOffset: label.screenOffset ?? Object.freeze({ x: 0, y: 0 })
+        ...(label.pathAnchor === undefined
+          ? {
+              screenOffset: label.screenOffset ?? Object.freeze({ x: 0, y: 0 })
+            }
+          : { pathAnchor: label.pathAnchor })
       })
     }
   }
