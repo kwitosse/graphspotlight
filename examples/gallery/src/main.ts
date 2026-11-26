@@ -25,6 +25,7 @@ function setupHero(
   const heroPanel = container.closest('aside') ?? container
   let hero: ReturnType<typeof import('./hero.js').mountHeroGraph> | undefined
   let observer: IntersectionObserver | undefined
+  let started = false
   let disposed = false
   const disposeAppearance = mountAppearance(
     document.documentElement,
@@ -35,8 +36,9 @@ function setupHero(
   )
 
   async function startHero(): Promise<void> {
+    if (started || disposed) return
+    started = true
     observer?.disconnect()
-    if (disposed) return
     status.textContent = 'loading graph'
     try {
       const { mountHeroGraph } = await import('./hero.js')
