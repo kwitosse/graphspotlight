@@ -6,6 +6,8 @@ import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import { withPackedConsumer } from '../../../scripts/packed-consumer.mjs'
 
+if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch))
+  throw new Error('This fixture supports Linux x64 and ARM64 only.')
 const example = fileURLToPath(new URL('..', import.meta.url))
 const root = path.resolve(example, '../..')
 const output = path.resolve(
@@ -27,6 +29,8 @@ const rollupSource = path.dirname(
 const libc = process.report.getReport().header.glibcVersionRuntime
   ? 'gnu'
   : 'musl'
+const esbuildBinary = `@esbuild/linux-${process.arch}`
+const rollupBinary = `@rollup/rollup-linux-${process.arch}-${libc}`
 await withPackedConsumer(
   root,
   async ({
@@ -97,15 +101,15 @@ await withPackedConsumer(
       'typescript',
       'vite',
       'playwright',
-      '@esbuild/linux-x64',
-      `@rollup/rollup-linux-x64-${libc}`
+      esbuildBinary,
+      rollupBinary
     ],
-    npmPackedDependencies: ['@esbuild/linux-x64'],
+    npmPackedDependencies: [esbuildBinary],
     extraDependencies: [
       { name: 'maplibre-gl', from: example },
       { name: 'vite', from: example },
-      { name: '@esbuild/linux-x64', from: esbuildSource },
-      { name: `@rollup/rollup-linux-x64-${libc}`, from: rollupSource },
+      { name: esbuildBinary, from: esbuildSource },
+      { name: rollupBinary, from: rollupSource },
       { name: 'playwright', from: path.join(root, 'packages/export-browser') }
     ]
   }

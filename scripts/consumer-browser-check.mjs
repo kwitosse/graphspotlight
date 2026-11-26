@@ -13,9 +13,9 @@ if (!process.argv[2] || process.argv.length > 4)
 const selected = process.argv[3] ?? 'both'
 if (!['npm', 'pnpm', 'both'].includes(selected))
   throw new Error('Unknown installer')
-if (process.platform !== 'linux' || process.arch !== 'x64')
+if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch))
   throw new Error(
-    'This fixture currently names Linux x64 installed native bundler dependencies only.'
+    'This fixture supports installed Linux x64 and ARM64 native bundlers only.'
   )
 const root = fileURLToPath(new URL('..', import.meta.url))
 const require = createRequire(path.join(root, 'package.json'))
@@ -29,6 +29,8 @@ const rollupSource = path.dirname(
 const libc = process.report.getReport().header.glibcVersionRuntime
   ? 'gnu'
   : 'musl'
+const esbuildBinary = `@esbuild/linux-${process.arch}`
+const rollupBinary = `@rollup/rollup-linux-${process.arch}-${libc}`
 const output = path.resolve(process.argv[2])
 await mkdir(output)
 for (const packageManager of selected === 'both'
@@ -142,7 +144,7 @@ for (const packageManager of selected === 'both'
     },
     {
       packageManager,
-      npmPackedDependencies: ['@esbuild/linux-x64'],
+      npmPackedDependencies: [esbuildBinary],
       consumerDependencies: [
         '@graphora/core',
         '@graphora/engine',
@@ -156,13 +158,13 @@ for (const packageManager of selected === 'both'
         'typescript',
         'vite',
         'playwright',
-        '@esbuild/linux-x64',
-        `@rollup/rollup-linux-x64-${libc}`
+        esbuildBinary,
+        rollupBinary
       ],
       extraDependencies: [
         { name: 'vite', from: root },
-        { name: '@esbuild/linux-x64', from: esbuildSource },
-        { name: `@rollup/rollup-linux-x64-${libc}`, from: rollupSource },
+        { name: esbuildBinary, from: esbuildSource },
+        { name: rollupBinary, from: rollupSource },
         { name: 'playwright', from: path.join(root, 'packages/export-browser') }
       ]
     }
