@@ -107,6 +107,6 @@ There are no Vue counterparts yet for `GraphResultList` or the measured HTML
 node layer. Use the framework-independent presenters from
 `@graphora/interactions` directly. Svelte and Angular remain integration
 recipes on the vanilla engine; see
-ADR 0059 (`product/decisions/0059-vue-binding-first-framework-wrapper.md` in the repository).
+ADR 0070 (`product/decisions/0070-vue-binding-first-framework-wrapper.md` in the repository).
 
 Runnable example: [Vue graph binding](../../vue/basic/index.html).
