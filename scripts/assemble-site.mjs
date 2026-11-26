@@ -67,6 +67,15 @@ await cp(
   path.join(root, 'examples/shared/demo-page.css'),
   path.join(output, 'demo-page.css')
 )
+const quickStarts = manifest.examples.filter(({ id }) =>
+  ['vanilla-quick-start', 'react-quick-start'].includes(id)
+)
+if (quickStarts.length === 2) {
+  await cp(
+    path.join(root, 'examples/shared/demo-source-panel.js'),
+    path.join(output, 'demo-source-panel.js')
+  )
+}
 for (const example of manifest.examples) {
   const previewFile = path.join(
     output,
@@ -87,7 +96,11 @@ for (const example of manifest.examples) {
     description: example.description,
     prompt: example.prompt,
     guidePath,
-    sourceHref: '/source/' + example.sourcePath
+    sourceHref: '/source/' + example.sourcePath,
+    sourcePanel:
+      quickStarts.length === 2 && quickStarts.includes(example)
+        ? renderSourcePanel(example, quickStarts)
+        : ''
   })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
@@ -213,9 +226,42 @@ async function copyDocumentationSources(directory, relative = '') {
   }
 }
 
+function renderSourcePanel(example, quickStarts) {
+  const archive = (entry) =>
+    '/' + entry.path.replace(/^examples\//, '') + '/source.tar'
+  const source = (entry) => '/source/' + entry.sourcePath
+  const options = quickStarts
+    .map(
+      (entry) =>
+        `<option data-source="${escapeAttribute(source(entry))}" data-archive="${escapeAttribute(archive(entry))}"${entry === example ? ' selected' : ''}>${entry.id === 'react-quick-start' ? 'React' : 'Vanilla'}</option>`
+    )
+    .join('')
+  return (
+    `<details class="example-source-panel" data-revision="${revision}">` +
+    '<summary>Inspect starter source</summary>' +
+    '<div class="example-source-controls">' +
+    `<label hidden>Framework <select>${options}</select></label>` +
+    '<button type="button" data-copy-source hidden>Copy source</button>' +
+    '<button type="button" data-retry-source hidden>Retry source</button>' +
+    `<a data-raw-source href="${escapeAttribute(source(example))}">Open raw source</a>` +
+    `<a download data-source-archive href="${escapeAttribute(archive(example))}">Download complete recipe</a>` +
+    '</div><p role="status"></p>' +
+    '<textarea aria-label="Starter source code" rows="12" wrap="soft" readonly spellcheck="false" hidden></textarea>' +
+    '</details><script type="module" src="/demo-source-panel.js"></script>'
+  )
+}
+
 async function addDemoIntroduction(
   previewFile,
-  { description, prompt, guidePath, sourceHref, title, context = '' }
+  {
+    description,
+    prompt,
+    guidePath,
+    sourceHref,
+    title,
+    context = '',
+    sourcePanel = ''
+  }
 ) {
   const previewHtml = await readFile(previewFile, 'utf8')
   const introduction =
@@ -228,7 +274,9 @@ async function addDemoIntroduction(
     context +
     '</nav>' +
     (title ? `<h1>${escapeHtml(title)}</h1>` : '') +
-    `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
+    `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p>` +
+    sourcePanel +
+    '</div>'
   await writeFile(
     previewFile,
     previewHtml
@@ -245,4 +293,8 @@ function escapeHtml(value) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
+}
+
+function escapeAttribute(value) {
+  return escapeHtml(value).replaceAll('"', '&quot;')
 }
