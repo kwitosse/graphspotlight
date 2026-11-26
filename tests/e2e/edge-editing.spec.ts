@@ -246,3 +246,71 @@ test('creates an edge from a port, deletes it, and keeps viewer mode default', a
   ).toEqual([])
   expect(errors).toEqual([])
 })
+
+test('undoes and redoes connection edits and node moves as single steps', async ({
+  page
+}) => {
+  const errors = await open(page)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await enableEditing(page)
+  const original = await edges(page)
+  await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.selectEdge('router-switch')
+  )
+  await drag(
+    page,
+    await endpoint(page, 'router-switch', 'target'),
+    await port(page, 'firewall', 'in')
+  )
+  await expect(page.locator('#status')).toHaveText('Reconnected router-switch.')
+  const reconnected = await edges(page)
+
+  await page.getByRole('button', { name: 'Undo: Reconnect connection' }).click()
+  await expect(page.locator('#status')).toHaveText(
+    'Undid: Reconnect connection.'
+  )
+  expect(await edges(page)).toEqual(
+    expect.arrayContaining(
+      original.map((edge) => expect.objectContaining(edge))
+    )
+  )
+  await expect(
+    page.locator('#edges [data-edge-id="router-switch"]')
+  ).toHaveText('router-switch: router.lan1 → switch.in')
+  await page.locator('#graph').focus()
+  await page.keyboard.press('Control+Shift+Z')
+  await expect(page.locator('#status')).toHaveText(
+    'Redid: Reconnect connection.'
+  )
+  expect(
+    (await edges(page)).find((edge) => edge.id === 'router-switch')
+  ).toEqual(reconnected.find((edge) => edge.id === 'router-switch'))
+
+  // A whole node drag is one step.
+  const before = await port(page, 'server', 'in')
+  await drag(
+    page,
+    { x: before.x + 30, y: before.y },
+    { x: before.x + 30, y: before.y + 80 }
+  )
+  await expect
+    .poll(async () => (await port(page, 'server', 'in')).y)
+    .toBeGreaterThan(before.y + 60)
+  await expect(
+    page.getByRole('button', { name: 'Undo: Move node' })
+  ).toBeEnabled()
+  const versions = await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.history()
+  )
+  await page.locator('#graph').focus()
+  await page.keyboard.press('Control+Z')
+  await expect(page.locator('#status')).toHaveText('Undid: Move node.')
+  await expect
+    .poll(async () => (await port(page, 'server', 'in')).y)
+    .toBeCloseTo(before.y, 0)
+  expect(
+    (await page.evaluate(() => window.__GRAPHORA_EDITING__!.history()))
+      .undoCount
+  ).toBe(versions.undoCount - 1)
+  expect(errors).toEqual([])
+})

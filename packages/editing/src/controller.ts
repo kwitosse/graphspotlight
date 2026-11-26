@@ -28,6 +28,7 @@ import {
   type EdgeEnd
 } from './connections.js'
 import type { GraphBatchMutationResult } from '@graphora/core'
+import type { EditHistory } from './history.js'
 import {
   createPortAnchorResolver,
   createPortModel,
@@ -150,6 +151,8 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
     readonly source: ConnectionEndpoint
     readonly target: ConnectionEndpoint
   }) => Omit<CreateEdgeRequest<E>, 'source' | 'target'> | undefined
+  /** Record committed edits as undoable steps (`createEditHistory`). */
+  readonly history?: Pick<EditHistory<N, E>, 'commit'>
   /** App-owned (possibly asynchronous) approval before commit. */
   readonly confirm?: (plan: EdgeEditPlan<N, E>) => boolean | Promise<boolean>
   readonly onEdit?: (event: EdgeEditEvent<N, E>) => void
@@ -463,7 +466,9 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         return { ok: false, reason: 'declined' }
       }
     }
-    const committed = commitEdgeEdit(activeEngine.store, planned.plan)
+    const committed = options.history
+      ? options.history.commit(planned.plan)
+      : commitEdgeEdit(activeEngine.store, planned.plan)
     if (!committed.ok) {
       if (owner)
         end('stale', { rejection: 'stale', message: committed.message })

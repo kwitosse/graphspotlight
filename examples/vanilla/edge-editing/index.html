@@ -13,13 +13,16 @@
         Turn on edit mode. Select a connection and drag its orange end to
         another port to reconnect it. Drag from a free port to create a
         connection. Delete removes the selected connection. Escape cancels a
-        drag. Blue ports send, green ports receive, and some ports accept only
-        one connection.
+        drag. Undo and Redo (Ctrl+Z, Ctrl+Shift+Z) cover connection edits and
+        node moves. Blue ports send, green ports receive, and some ports accept
+        only one connection.
       </p>
       <div class="toolbar">
         <button id="mode" type="button" aria-pressed="false">
           Turn on edit mode
         </button>
+        <button id="undo" type="button" disabled>Undo</button>
+        <button id="redo" type="button" disabled>Redo</button>
         <button id="reset" type="button">Reset connections</button>
         <button id="export" type="button">Export JSON</button>
       </div>

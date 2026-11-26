@@ -8,7 +8,11 @@ import {
   createEdgeEditing,
   createPortAnchorResolver,
   createPortModel,
+  bindHistoryKeys,
+  createEditHistory,
   type EdgeEditingState,
+  type EditHistoryResult,
+  type EditTransaction,
   type EndpointHandle,
   type PortHandle
 } from '@graphora/editing'
@@ -145,7 +149,19 @@ const engine = createGraphEngine({
   }
 })
 engine.mount(host)
-const detachInput = attachGraphInput(host, engine, renderer)
+// One undo step per committed edit and per node drag.
+const history = createEditHistory(engine.store)
+let dragStep: EditTransaction | null = null
+const detachInput = attachGraphInput(host, engine, renderer, {
+  onDragStart() {
+    dragStep?.end()
+    dragStep = history.begin('Move node')
+  },
+  onDragEnd() {
+    dragStep?.end()
+    dragStep = null
+  }
+})
 
 const describeEnd = (node: unknown, port: unknown) =>
   typeof port === 'string' ? `${String(node)}.${port}` : String(node)
@@ -168,6 +184,7 @@ const editing = createEdgeEditing({
   renderer,
   container: host,
   ports,
+  history,
   onStateChange(state) {
     lastState = state
     if (state.status === 'dragging')
@@ -208,6 +225,29 @@ modeButton.addEventListener('click', () => {
     ? 'Edit mode on. Select a connection or drag from a port.'
     : 'Viewer mode.'
 })
+const undoButton = document.querySelector<HTMLButtonElement>('#undo')!
+const redoButton = document.querySelector<HTMLButtonElement>('#redo')!
+function syncHistoryButtons() {
+  const state = history.getState()
+  undoButton.disabled = !state.canUndo
+  redoButton.disabled = !state.canRedo
+  undoButton.textContent = state.undoLabel ? `Undo: ${state.undoLabel}` : 'Undo'
+  redoButton.textContent = state.redoLabel ? `Redo: ${state.redoLabel}` : 'Redo'
+}
+history.onChange(syncHistoryButtons)
+syncHistoryButtons()
+function reportHistory(result: EditHistoryResult, direction: 'undo' | 'redo') {
+  status.value = result.ok
+    ? `${direction === 'undo' ? 'Undid' : 'Redid'}: ${result.label}.`
+    : result.message
+}
+undoButton.addEventListener('click', () =>
+  reportHistory(history.undo(), 'undo')
+)
+redoButton.addEventListener('click', () =>
+  reportHistory(history.redo(), 'redo')
+)
+const unbindKeys = bindHistoryKeys(host, history, reportHistory)
 document.querySelector('#reset')!.addEventListener('click', () => {
   editing.cancel()
   engine.loadGraph(initialGraph())
@@ -222,7 +262,9 @@ document.querySelector('#export')!.addEventListener('click', () => {
 window.addEventListener(
   'pagehide',
   () => {
+    unbindKeys()
     detachInput()
+    history.dispose()
     engine.destroy()
   },
   { once: true }
@@ -250,7 +292,8 @@ window.__GRAPHORA_EDITING__ = {
     })
     engine.render()
   },
-  version: () => engine.store.getVersion()
+  version: () => engine.store.getVersion(),
+  history: () => history.getState()
 }
 
 declare global {
@@ -268,6 +311,7 @@ declare global {
       }[]
       selectEdge(id: string): void
       version(): number
+      history(): ReturnType<typeof history.getState>
     }
   }
 }

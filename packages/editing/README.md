@@ -38,3 +38,19 @@ Headless APIs: `validateConnection`, `planReconnect`, `planCreateEdge`,
 Contract and non-goals: [spec](../../../product/specs/ports-and-edge-editing.md),
 [ADR 0067](../../../product/decisions/0067-optional-editing-package-ports.md).
 Example: `examples/vanilla/edge-editing`.
+
+## Undo/redo
+
+```ts
+const history = createEditHistory(engine.store)
+createEdgeEditing({ renderer, container: host, ports, history })
+attachGraphInput(host, engine, renderer, {
+  onDragStart: () => (drag = history.begin('Move node')),
+  onDragEnd: () => drag?.end()
+})
+bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
+```
+
+Each step restores the exact before/after records of the items it touched.
+Changes by others to those items make undo refuse the step rather than
+overwrite them. See the [undo/redo spec](../../../product/specs/editing-undo-redo.md).

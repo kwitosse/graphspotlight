@@ -49,3 +49,12 @@ export type {
   EndpointHandle,
   PortHandle
 } from './controller.js'
+export { bindHistoryKeys, createEditHistory } from './history.js'
+export type {
+  EditHistory,
+  EditHistoryEntry,
+  EditHistoryOptions,
+  EditHistoryResult,
+  EditHistoryState,
+  EditTransaction
+} from './history.js'
