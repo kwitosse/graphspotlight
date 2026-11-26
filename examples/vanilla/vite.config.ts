@@ -1,5 +1,6 @@
 import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
+import { pruneBasicLayoutWorkers } from '../../scripts/prune-basic-layout-workers.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
@@ -11,7 +12,11 @@ function packageEntry(packagePath: string): string {
 }
 
 export default defineConfig({
-  plugins: [bundleNotices(), productAppearance('csv-import')],
+  plugins: [
+    bundleNotices(),
+    productAppearance('csv-import'),
+    pruneBasicLayoutWorkers(fileURLToPath(new URL('./basic', import.meta.url)))
+  ],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
