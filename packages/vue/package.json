@@ -28,6 +28,11 @@
   "peerDependencies": {
     "vue": ">=3.3"
   },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "vue": "3.5.44"
   },
