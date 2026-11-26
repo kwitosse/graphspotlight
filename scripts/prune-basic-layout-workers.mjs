@@ -3,18 +3,19 @@ import path from 'node:path'
 
 const layoutWorker = /^assets\/(?:force|simulation)-worker-[\w-]+\.js$/
 
-export function pruneBasicLayoutWorkers(basicRoot) {
-  let isBasic = false
+export function pruneUnreferencedLayoutWorkers(...demoRoots) {
+  const included = new Set(demoRoots.map((root) => path.resolve(root)))
+  let enabled = false
   return {
-    name: 'graphora-prune-basic-layout-workers',
+    name: 'graphora-prune-unreferenced-layout-workers',
     apply: 'build',
     configResolved({ root }) {
-      isBasic = path.resolve(root) === path.resolve(basicRoot)
+      enabled = included.has(path.resolve(root))
     },
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
-        if (!isBasic) return
+        if (!enabled) return
         const outputs = Object.values(bundle)
         for (const worker of outputs) {
           if (worker.type !== 'asset' || !layoutWorker.test(worker.fileName))

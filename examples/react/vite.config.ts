@@ -1,6 +1,6 @@
 import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
-import { pruneBasicLayoutWorkers } from '../../scripts/prune-basic-layout-workers.mjs'
+import { pruneUnreferencedLayoutWorkers } from '../../scripts/prune-basic-layout-workers.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
@@ -15,7 +15,9 @@ export default defineConfig({
   plugins: [
     bundleNotices(),
     productAppearance('explorer'),
-    pruneBasicLayoutWorkers(fileURLToPath(new URL('./basic', import.meta.url)))
+    pruneUnreferencedLayoutWorkers(
+      fileURLToPath(new URL('./basic', import.meta.url))
+    )
   ],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
