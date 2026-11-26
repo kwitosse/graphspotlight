@@ -11,7 +11,18 @@ import { withPackedConsumer } from './packed-consumer.mjs'
 if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch))
   throw new Error('This fixture supports Linux x64 and ARM64 only.')
 const root = fileURLToPath(new URL('..', import.meta.url))
-const output = path.resolve(process.argv[2] ?? 'dist/first-graph-consumer')
+const args = process.argv.slice(2)
+const measureStartup = args.includes('--measure-startup')
+const directories = args.filter((arg) => arg !== '--measure-startup')
+assert.ok(
+  directories.length <= 1 &&
+    args.length === directories.length + Number(measureStartup),
+  'Usage: first-graph-consumer-check.mjs [output-directory] [--measure-startup]'
+)
+const output = path.resolve(
+  directories[0] ??
+    (measureStartup ? 'dist/first-graph-startup' : 'dist/first-graph-consumer')
+)
 const require = createRequire(path.join(root, 'package.json'))
 const esbuildSource = path.dirname(require.resolve('esbuild/package.json'))
 const viteSource = path.dirname(require.resolve('vite/package.json'))
@@ -158,7 +169,11 @@ export function observeLifecycle<NodeData, EdgeData>(api: GraphRef<NodeData, Edg
       ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'],
       consumer
     )
-    run(process.execPath, ['driver.mjs', output], consumer)
+    run(
+      process.execPath,
+      ['driver.mjs', output, ...(measureStartup ? ['--measure-startup'] : [])],
+      consumer
+    )
     const result = JSON.parse(
       await readFile(path.join(output, 'browser.json'), 'utf8')
     )
