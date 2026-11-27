@@ -4,6 +4,7 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createCanvasEdgeStrokeVisual,
+  createWaterpipeEdgeVisual,
   createViewport,
   distanceToEdgePath,
   traceEdgePath,
@@ -73,6 +74,8 @@ const donut: CanvasNodeVisual = {
 }
 function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
   const context = {
+    lineWidth: 0,
+    strokeStyle: '',
     save: vi.fn(),
     restore: vi.fn(),
     transform: vi.fn(),
@@ -113,6 +116,63 @@ function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
 }
 
 describe('custom Canvas visuals', () => {
+  it('paints the Waterpipe contour, reservoir and one solid utilization band', () => {
+    type Data = { load: number }
+    const renderer = new CanvasGraphRenderer<unknown, Data>({
+      visuals: {
+        edge: createWaterpipeEdgeVisual({ utilization: 'load', width: 20 })
+      }
+    })
+    const context = mounted(renderer)
+    const strokes: [string, number][] = []
+    context.stroke.mockImplementation(() => {
+      strokes.push([context.strokeStyle, context.lineWidth])
+    })
+    const base = fixture()
+    renderer.render({
+      ...base,
+      nodes: base.nodes.map((node) => ({
+        ...node,
+        style: { ...node.style, strokeWidth: 0 }
+      })),
+      edges: [{ ...base.edges[0], data: { load: 72 } }]
+    })
+    expect(strokes).toEqual([
+      [DEFAULT_RENDER_THEME.edge.stroke, 20],
+      ['#0d2638', 20 * 0.76],
+      ['#22d3ee', 20 * 0.76 * 0.72]
+    ])
+  })
+
+  it('picks a wide Waterpipe and applies per-edge fallback without changing graph data', () => {
+    type Data = { load: number; width: number }
+    const renderer = new CanvasGraphRenderer<unknown, Data>({
+      visuals: {
+        edge: createWaterpipeEdgeVisual({
+          utilization: 'load',
+          width: 16,
+          getWidth: (edge) => edge.data?.width,
+          override: (edge) => (edge.data?.load === 0 ? null : undefined)
+        })
+      }
+    })
+    mounted(renderer)
+    const base = fixture()
+    const snapshot = (load: number, width: number) => ({
+      ...base,
+      edges: [{ ...base.edges[0], data: { load, width } }]
+    })
+    for (const [load, width, expected] of [
+      [72, 32, 'edge'],
+      [72, 16, 'canvas'],
+      [0, 32, 'canvas']
+    ] as const) {
+      const graph = snapshot(load, width)
+      renderer.render(graph)
+      expect(renderer.pick({ x: 150, y: 112 }, graph).type).toBe(expected)
+    }
+  })
+
   it('selects a path-bound visual per edge and keeps standard paint and picking as fallback', () => {
     type Data = { monitored: boolean }
     const draw = vi.fn<CanvasEdgeVisual<unknown, Data>['draw']>(

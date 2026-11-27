@@ -223,6 +223,10 @@ export type {
 } from './visual-presets.js'
 
 export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
+export {
+  createWaterpipeEdgeVisual,
+  type WaterpipeEdgeOptions
+} from './waterpipe.js'
 export type {
   CanvasVisualBounds,
   CanvasVisualExportStatus,

@@ -73,6 +73,43 @@ cleanup and export-readiness checks. [Measured HTML cards](measured-html-nodes.m
 provide the explicit rectangle basis and thin React adapter; arbitrary custom
 outer attachment geometry remains separate work.
 
+## Waterpipe edges
+
+Set a Waterpipe resolver once for the graph. It takes a percentage from edge
+data and draws a solid turquoise fill along the full path. At 0% the dark
+channel is empty. The fill grows from the centerline toward both sides until
+it reaches the inner walls at 100%. Missing or non-finite values render as
+an empty pipe.
+
+```ts
+import {
+  CanvasGraphRenderer,
+  createWaterpipeEdgeVisual
+} from '@graphora/renderer'
+
+type LinkData = { utilization: number; width?: number }
+
+const visuals = {
+  edge: createWaterpipeEdgeVisual<unknown, LinkData>({
+    utilization: 'utilization',
+    width: 18,
+    getWidth: (edge) => edge.data?.width,
+    override: (edge) => (edge.id === 'maintenance' ? null : undefined)
+  })
+}
+
+// Vanilla: pass renderer to createGraphEngine({ graph, renderer }).
+const renderer = new CanvasGraphRenderer({ visuals })
+```
+
+In React, pass `visuals={visuals}` to `<Graph graph={graph} />`. A custom
+`rendererFactory` configures its own renderer. Set `utilization` to an accessor
+such as `(edge) => edge.data?.utilization` to derive the percentage.
+`override` can also return a different `CanvasEdgeVisual` for any edge.
+
+Each edge's outer width is measured in CSS pixels and controls its picking
+envelope and viewport culling. PNG exports include the contour and fill.
+
 ## Path-bound edge strokes
 
 Use `createCanvasEdgeStrokeVisual(width, draw)` when your paint follows the
