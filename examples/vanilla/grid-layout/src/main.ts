@@ -57,7 +57,9 @@ async function main(): Promise<void> {
     }))
   }
 
-  const renderer = new DemoShellRenderer()
+  const renderer = new DemoShellRenderer({
+    labels: { sizeToNode: { basis: 'screen' } }
+  })
   const engine = createGraphEngine({
     graph,
     renderer,
