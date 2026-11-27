@@ -22,6 +22,12 @@
   --vp-layout-max-width: 1480px;
 }
 
+/* github-light keywords (#d73a49) reach only 3.9:1 on the lavender active tint;
+   a white code surface keeps every light token at WCAG AA (axe, #167). */
+:root:not(.dark) {
+  --vp-code-block-bg: var(--product-surface);
+}
+
 .product-appearance-select {
   margin-inline-start: 14px;
   padding: 4px 6px;
