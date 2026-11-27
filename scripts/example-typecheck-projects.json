@@ -40,5 +40,6 @@
   "examples/vanilla/quick-start/tsconfig.json",
   "examples/react/quick-start/tsconfig.json",
   "examples/vanilla/network-topology/tsconfig.json",
+  "examples/vanilla/waterpipe/tsconfig.json",
   "examples/vanilla/what-if/tsconfig.json"
 ]

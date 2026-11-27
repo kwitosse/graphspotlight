@@ -6,7 +6,11 @@ import type {
   RenderSnapshot,
   GraphImageAssetFallback
 } from './contract.js'
-import type { EdgePathGeometry } from './edge-geometry.js'
+import {
+  distanceToEdgePath,
+  edgePathBounds,
+  type EdgePathGeometry
+} from './edge-geometry.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import { nodeExtent } from './node-shapes.js'
 import type { ScreenBounds } from './spatial-scene.js'
@@ -82,6 +86,34 @@ export interface CanvasEdgeVisual<NodeData = unknown, EdgeData = unknown> {
     visual: CanvasEdgeVisualContext<NodeData, EdgeData>
   ): boolean
   readonly simplified?: Omit<CanvasEdgeVisual<NodeData, EdgeData>, 'simplified'>
+}
+
+/**
+ * Create a path-bound replacement with a fixed CSS-pixel stroke envelope.
+ * Keep paint within half the declared width of the resolved centerline,
+ * including caps and joins. Use CanvasEdgeVisual directly for off-path marks.
+ */
+export function createCanvasEdgeStrokeVisual<
+  NodeData = unknown,
+  EdgeData = unknown
+>(
+  strokeWidth: number,
+  draw: CanvasEdgeVisual<NodeData, EdgeData>['draw']
+): CanvasEdgeVisual<NodeData, EdgeData> {
+  if (!Number.isFinite(strokeWidth) || strokeWidth <= 0)
+    throw new RangeError(
+      'Custom edge stroke width must be finite and positive.'
+    )
+  const hitRadius = Math.max(6, strokeWidth / 2)
+  return {
+    bounds: ({ geometry }) => edgePathBounds(geometry, hitRadius + 1),
+    draw(context, visual) {
+      context.lineWidth = strokeWidth
+      return draw(context, visual)
+    },
+    hitTest: (point, { geometry }) =>
+      distanceToEdgePath(point, geometry) <= hitRadius
+  }
 }
 
 export interface CanvasVisualsOptions<NodeData = unknown, EdgeData = unknown> {
@@ -302,6 +334,7 @@ export class CanvasVisualRuntime<N, E> {
       )
     } finally {
       context.restore()
+      context.beginPath()
     }
   }
 

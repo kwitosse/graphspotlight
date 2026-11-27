@@ -18,7 +18,9 @@ band.enable()
 band.dispose()
 ```
 
-Canvas order is background → graph edges → underlay → nodes and labels → overlay.
+Canvas order is background → graph edges → underlay → nodes → decoration →
+labels → overlay. Use `order: 'decoration'` for selection or focus rings that
+must stay below node labels.
 Registration order breaks ties. Screen coordinates (default) use CSS pixels;
 world coordinates include the camera transform and device pixel ratio. Canvas
 state is saved/restored and paths reset at each callback boundary, including

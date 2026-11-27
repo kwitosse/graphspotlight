@@ -1,4 +1,4 @@
-import { GraphError } from './errors.js'
+import { invalidGraph } from './errors.js'
 import type { GraphStore } from './graph-store.js'
 import type { GraphId, GraphNode, RawGraph } from './types.js'
 import {
@@ -53,12 +53,6 @@ export interface NeighborLoader {
   readonly dispose: () => void
 }
 
-function invalid(field: string, message: string): never {
-  throw new GraphError([
-    { code: 'INVALID_GRAPH', itemType: 'graph', field, message }
-  ])
-}
-
 /** Bounded app-owned neighbor transport with atomic upsert and stale-response rejection. */
 export function createNeighborLoader<N = unknown, E = unknown>(
   options: NeighborLoaderOptions<N, E>
@@ -68,9 +62,9 @@ export function createNeighborLoader<N = unknown, E = unknown>(
     typeof options !== 'object' ||
     typeof options.transport !== 'function'
   )
-    invalid('transport', 'A neighbor transport callback is required.')
+    invalidGraph('transport', 'A neighbor transport callback is required.')
   if (options.place !== undefined && typeof options.place !== 'function')
-    invalid('place', 'Placement must be a callback.')
+    invalidGraph('place', 'Placement must be a callback.')
   const {
     store,
     transport,
@@ -87,13 +81,13 @@ export function createNeighborLoader<N = unknown, E = unknown>(
     ['maxResponseEdges', maxResponseEdges, 0]
   ] as const) {
     if (!Number.isSafeInteger(value) || value < minimum)
-      invalid(
+      invalidGraph(
         name,
         'Neighbor loading limits must be bounded nonnegative safe integers (capacity/state limits positive).'
       )
   }
   if (maxStates < maxConcurrent)
-    invalid(
+    invalidGraph(
       'maxStates',
       'State capacity must cover concurrent request capacity.'
     )
@@ -198,12 +192,15 @@ export function createNeighborLoader<N = unknown, E = unknown>(
         !Array.isArray(input.nodes) ||
         (input.edges !== undefined && !Array.isArray(input.edges))
       )
-        invalid('response', 'Neighbor transport must return RawGraph.')
+        invalidGraph('response', 'Neighbor transport must return RawGraph.')
       if (
         input.nodes.length > maxResponseNodes ||
         (input.edges?.length ?? 0) > maxResponseEdges
       )
-        invalid('response', 'Neighbor response exceeds configured item limits.')
+        invalidGraph(
+          'response',
+          'Neighbor response exceeds configured item limits.'
+        )
       if (!isCurrent(request)) return
       phase = 'commit'
       const version = store.snapshot().version
@@ -246,16 +243,16 @@ export function createNeighborLoader<N = unknown, E = unknown>(
     }
   }
   const load = (nodeId: GraphId): Promise<NeighborLoadState> => {
-    if (disposed) invalid('disposed', 'Neighbor loader is disposed.')
+    if (disposed) invalidGraph('disposed', 'Neighbor loader is disposed.')
     if (!isValidGraphId(nodeId))
-      invalid('nodeId', 'Expected an existing root ID.')
+      invalidGraph('nodeId', 'Expected an existing root ID.')
     const node = store.getNode(nodeId)
-    if (!node) invalid('nodeId', 'Neighbor root does not exist.')
+    if (!node) invalidGraph('nodeId', 'Neighbor root does not exist.')
     const key = normalizeGraphId(nodeId),
       previous = active.get(key)
     if (previous) return previous.promise
     if (pending.size >= maxConcurrent)
-      invalid(
+      invalidGraph(
         'capacity',
         'Neighbor transport capacity exhausted; wait for outstanding work to settle.'
       )
@@ -264,7 +261,7 @@ export function createNeighborLoader<N = unknown, E = unknown>(
         (candidateKey) => !active.has(candidateKey)
       )
       if (candidate === undefined)
-        invalid('capacity', 'Neighbor state capacity exhausted.')
+        invalidGraph('capacity', 'Neighbor state capacity exhausted.')
       states.delete(candidate)
     }
     let resolve!: (state: NeighborLoadState) => void

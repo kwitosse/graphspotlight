@@ -10,7 +10,13 @@ import {
 } from './viewport.js'
 
 export type GraphLayerCoordinates = 'screen' | 'world'
-export type CanvasLayerOrder = 'background' | 'underlay' | 'overlay'
+/**
+ * Canvas layer paint slots: `background` before edges, `underlay` between
+ * edges and nodes, `decoration` after nodes but below labels (e.g. selection
+ * or focus rings that must not cover text), and `overlay` above everything.
+ */
+export type CanvasLayerOrder =
+  'background' | 'underlay' | 'decoration' | 'overlay'
 export interface GraphLayerContext<NodeData = unknown, EdgeData = unknown> {
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
   readonly viewport: ViewportState
@@ -136,7 +142,9 @@ export class CanvasLayerRuntime<N, E> {
       layer.type === 'canvas' &&
       (typeof layer.draw !== 'function' ||
         (layer.order !== undefined &&
-          !['background', 'underlay', 'overlay'].includes(layer.order)))
+          !['background', 'underlay', 'decoration', 'overlay'].includes(
+            layer.order
+          )))
     )
       throw new TypeError('Invalid Canvas layer.')
     if (

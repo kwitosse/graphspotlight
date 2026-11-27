@@ -143,7 +143,7 @@ tap **Backend** to reveal Gateway, Jobs and Cache. The arrows reconnect to the
 original services and the surrounding nodes stay in place. The buttons below
 the graph provide the same action from the keyboard.
 
-The [demo source](../../source/examples/vanilla/expand-collapse/src/main.ts)
+The [demo source](../../source/examples/vanilla/expand-collapse/src/main.ts.html)
 keeps the source store and the group visibility state in the application.
 `createCollapsedGraph()` derives the view, including group membership and
 the original IDs behind grouped edges.

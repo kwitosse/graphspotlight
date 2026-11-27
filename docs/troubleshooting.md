@@ -90,7 +90,13 @@ items receive priority. `label.visible: false` always hides a label.
 ## Image export fails
 
 Canvas export requires a mounted `CanvasGraphRenderer` that has rendered at
-least one snapshot. It exports the current viewport, not the whole graph.
+least one snapshot. `exportImage()` copies the current viewport by default.
+Use `exportImage({ scope: 'graph' })` to export the whole rendered view,
+including content outside the viewport, or `exportImage({ scope: 'selection' })`
+to export the current visible selection. Filters and grouping remain in effect.
+See [bitmap export](./concepts/bitmap-export.html) for selection IDs, layers, and
+size limits.
+
 Requested JPEG or WebP may fall back to PNG when the browser lacks an encoder;
 inspect the returned `type`.
 

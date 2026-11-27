@@ -1,0 +1,145 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #0f172a;
+  background: #eaf0f5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 950px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+header,
+.controls,
+label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+header {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 4vw, 2.4rem);
+}
+
+section {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.controls,
+section > p {
+  margin: 0;
+  padding: 0.85rem 1rem;
+}
+
+.controls {
+  gap: 1rem 2rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+select,
+button {
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  border: 1px solid #94a3b8;
+  border-radius: 0.4rem;
+  color: inherit;
+  background: #fff;
+}
+
+output {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
+
+#graph {
+  position: relative;
+  height: clamp(300px, 52vh, 460px);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.badges span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #0f172a;
+  background: #fff;
+  border: 1px solid #94a3b8;
+  border-radius: 1rem;
+  padding: 0 0.4rem;
+  font:
+    650 11px/15px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+section > p {
+  border-top: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.link-action button {
+  padding: 0.1rem 0.55rem;
+  border-color: #0b2942;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #fff;
+  background: #0b2942;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
+  cursor: pointer;
+}
+
+.link-action button:focus-visible,
+#open-details:focus-visible {
+  outline: 3px solid #0891b2;
+  outline-offset: 2px;
+}
+
+dialog {
+  border: 1px solid #94a3b8;
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  min-width: min(22rem, calc(100vw - 4rem));
+}
+
+dialog::backdrop {
+  background: rgb(15 23 42 / 0.35);
+}
+
+dialog h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+dialog dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0 0 1rem;
+}
+
+dialog dt {
+  color: #475569;
+}
+
+dialog dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

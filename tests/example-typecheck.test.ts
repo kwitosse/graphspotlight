@@ -119,7 +119,7 @@ it('preserves every original project and the admitted layout examples', async ()
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(42)
+  expect(projects).toHaveLength(43)
   expect(new Set(projects).size).toBe(42)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
@@ -150,6 +150,7 @@ it('preserves every original project and the admitted layout examples', async ()
     'examples/vanilla/quick-start/tsconfig.json',
     'examples/react/quick-start/tsconfig.json',
     'examples/vanilla/network-topology/tsconfig.json',
+    'examples/vanilla/waterpipe/tsconfig.json',
     'examples/vanilla/what-if/tsconfig.json'
   ])
   for (const config of projects) {

@@ -148,26 +148,29 @@ async function expectNonBlankHeroCanvas(page: Page): Promise<void> {
   )
   await expect(canvas).toBeVisible()
 
+  // `data-ready` follows the layout; the first frame can land a few
+  // animation frames later (WebKit schedules it noticeably later than
+  // Chromium), so wait for drawn pixels instead of reading once.
+  // A resize between frames clears the bitmap until the next frame, so judge
+  // one consistent reading instead of a second read after the poll.
   await expect
-    .poll(async () => canvas.evaluate(readCanvasSummary), {
-      message:
-        'expected the Graphora landing hero canvas to contain drawing pixels'
-    })
-    .toMatchObject({
-      width: expect.any(Number),
-      height: expect.any(Number),
-      clientWidth: expect.any(Number),
-      clientHeight: expect.any(Number),
-      differentSamples: expect.any(Number)
-    })
-
-  const summary = await canvas.evaluate(readCanvasSummary)
-
-  expect(summary.width).toBeGreaterThan(0)
-  expect(summary.height).toBeGreaterThan(0)
-  expect(summary.clientWidth).toBeGreaterThan(0)
-  expect(summary.clientHeight).toBeGreaterThan(0)
-  expect(summary.differentSamples).toBeGreaterThan(20)
+    .poll(
+      async () => {
+        const summary = await canvas.evaluate(readCanvasSummary)
+        return (
+          summary.width > 0 &&
+          summary.height > 0 &&
+          summary.clientWidth > 0 &&
+          summary.clientHeight > 0 &&
+          summary.differentSamples > 20
+        )
+      },
+      {
+        message:
+          'expected the Graphora landing hero canvas to contain drawing pixels'
+      }
+    )
+    .toBe(true)
 }
 
 function readCanvasSummary(canvas: HTMLCanvasElement): CanvasSummary {

@@ -18,11 +18,15 @@
       <div class="comparisons">
         <section>
           <h2>Light</h2>
-          <div id="graph" aria-label="Styled Graphora graph"></div>
+          <div role="group" id="graph" aria-label="Styled Graphora graph"></div>
         </section>
         <section>
           <h2>Dark</h2>
-          <div id="dark-graph" aria-label="Dark Graphora graph"></div>
+          <div
+            role="group"
+            id="dark-graph"
+            aria-label="Dark Graphora graph"
+          ></div>
         </section>
       </div>
       <section class="rules-panel">
@@ -44,7 +48,11 @@
         </div>
         <output id="rule-status" aria-live="polite"></output>
         <ul id="rule-legend" aria-label="Service appearance legend"></ul>
-        <div id="rule-graph" aria-label="Services styled by data"></div>
+        <div
+          role="group"
+          id="rule-graph"
+          aria-label="Services styled by data"
+        ></div>
       </section>
       <section class="rules-panel">
         <h2>Bounded multiline labels</h2>
@@ -56,6 +64,7 @@
           Use narrow labels
         </button>
         <div
+          role="group"
           id="multiline-graph"
           aria-label="Multiline labels in Latin, CJK and RTL scripts"
         ></div>
@@ -72,6 +81,7 @@
           >Choose a relationship label</output
         >
         <div
+          role="group"
           id="additional-label-graph"
           aria-label="One relationship with two independently addressable labels"
         ></div>

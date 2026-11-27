@@ -13,7 +13,11 @@
           <h1>Measured service topology</h1>
         </div>
       </header>
-      <div id="graph" aria-label="Mixed-size service dependency graph"></div>
+      <div
+        role="group"
+        id="graph"
+        aria-label="Mixed-size service dependency graph"
+      ></div>
       <div class="controls">
         <button id="crowd-nodes" type="button">Crowd nodes</button>
         <button id="separate-nodes" type="button">Separate rectangles</button>
@@ -41,6 +45,10 @@
         </button>
         <output id="layout-status" aria-live="polite">Running layout…</output>
       </div>
+      <p id="ready-help" class="availability">
+        Crowd nodes, Separate rectangles, Overlap components and Apply routed
+        view become available when the initial layout is ready.
+      </p>
       <p id="pack-help">
         Pack components becomes available after Overlap components.
       </p>

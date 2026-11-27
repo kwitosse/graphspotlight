@@ -106,3 +106,18 @@ td small {
 .graph-scene output {
   margin-inline: 1rem;
 }
+
+#reduction-graph {
+  height: 320px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+label.check input {
+  width: auto;
+}

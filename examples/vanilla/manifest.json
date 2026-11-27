@@ -1,6 +1,39 @@
 {
   "examples": [
     {
+      "id": "vanilla-waterpipe",
+      "title": "Waterpipe · Network Utilization",
+      "section": "vanilla",
+      "description": "Live utilization fills network links along their routed length, with HTML percentage badges and bitmap export.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "selection",
+        "image-export",
+        "labels"
+      ],
+      "path": "examples/vanilla/waterpipe",
+      "sourcePath": "examples/vanilla/waterpipe/src/main.ts",
+      "previewPath": "../vanilla/waterpipe/index.html",
+      "buildScript": "examples:build:waterpipe",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/custom-canvas-visuals.html",
+      "prompt": "Select a link, change its utilization, then export a PNG of the network.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Three fictional network devices with four editable links."
+      },
+      "apiLinks": [
+        {
+          "label": "Canvas edge stroke visual",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createCanvasEdgeStrokeVisual.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-network-topology",
       "title": "Network Topology · SVG Nodes",
       "section": "vanilla",
