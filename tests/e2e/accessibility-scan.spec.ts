@@ -87,6 +87,8 @@ interface Entry {
   readonly name: string
   readonly path: string
   readonly ready: (page: Page) => Promise<void>
+  /** Demo pages without an appearance control only render light. */
+  readonly lightOnly?: boolean
 }
 
 const entries: readonly Entry[] = [
@@ -122,6 +124,15 @@ const entries: readonly Entry[] = [
     }
   },
   {
+    // Shared demo shell (header, source panel, appearance) used by gallery demos.
+    name: 'demo',
+    path: '/vanilla/basic/',
+    lightOnly: true,
+    ready: async (page) => {
+      await expect(page.locator('canvas').first()).toBeVisible()
+    }
+  },
+  {
     name: 'explorer',
     path: '/react/explorer/',
     ready: async (page) => {
@@ -140,7 +151,9 @@ const entries: readonly Entry[] = [
 ]
 
 for (const scheme of ['light', 'dark'] as const) {
-  for (const entry of entries) {
+  for (const entry of entries.filter(
+    (candidate) => scheme === 'light' || candidate.lightOnly !== true
+  )) {
     test(`axe finds no WCAG A/AA violations on ${entry.name} (${scheme})`, async ({
       page
     }) => {
@@ -152,7 +165,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.locator('html')).toHaveClass(
           scheme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/
         )
-      else
+      else if (entry.lightOnly !== true)
         await expect(page.locator('html')).toHaveAttribute(
           'data-graphora-theme',
           scheme

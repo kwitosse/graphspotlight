@@ -13,7 +13,7 @@
           <h1>Composable Filters</h1>
           <p>Filter the visible view while keeping the source graph intact.</p>
         </div>
-        <div class="actions" aria-label="Visible graph filters">
+        <div role="group" class="actions" aria-label="Visible graph filters">
           <button type="button" id="active" aria-pressed="true">
             All active
           </button>
@@ -23,7 +23,7 @@
         </div>
         <output id="status" aria-live="polite">Starting Worker layout…</output>
       </div>
-      <div id="graph" aria-label="Filtered Graphora graph"></div>
+      <div role="group" id="graph" aria-label="Filtered Graphora graph"></div>
       <details class="saved-views" aria-label="Saved views and navigation">
         <summary>Saved views and navigation</summary>
         <div class="actions">
