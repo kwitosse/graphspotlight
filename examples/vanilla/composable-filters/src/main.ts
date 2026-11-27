@@ -230,6 +230,7 @@ async function main(): Promise<void> {
   const forward = document.querySelector<HTMLButtonElement>('#history-forward')!
   const refreshHistory = () => {
     const state = history.getState()
+    const focusedControl = document.activeElement
     back.disabled = !state.canBack
     forward.disabled = !state.canForward
     requiredElement('#history-back-help').textContent = state.canBack
@@ -238,6 +239,15 @@ async function main(): Promise<void> {
     requiredElement('#history-forward-help').textContent = state.canForward
       ? 'Forward restores the later recorded view.'
       : 'Forward is unavailable: there is no later recorded view.'
+    if (focusedControl === back && back.disabled && !forward.disabled) {
+      forward.focus()
+    } else if (
+      focusedControl === forward &&
+      forward.disabled &&
+      !back.disabled
+    ) {
+      back.focus()
+    }
     const frontend = engine
       .getViewConfiguration()
       .filters.some((filter) => filter.id === 'frontend-services')
@@ -332,23 +342,31 @@ async function main(): Promise<void> {
   groupControls.append(arrange)
   const animate = document.createElement('button')
   animate.textContent = 'Animate visible layout'
+  let pendingLayout:
+    { view: ReturnType<typeof engine.viewSnapshot> } | undefined
   animate.addEventListener('click', () => {
-    const target = createCircularLayout({ radius: 160 }).run(
-      engine.viewSnapshot()
-    )
+    const view = engine.viewSnapshot()
+    // The circular target is fixed for this snapshot.
+    if (pendingLayout?.view === view) return
+    const target = createCircularLayout({ radius: 160 }).run(view)
     const handle = engine.animateLayoutResult(target, {
       durationMs: 1000,
       fitToView: { padding: 72 }
     })
+    const action = { view }
+    pendingLayout = action
     void handle.finished
       .then((result) => {
-        if (result.status === 'completed') {
+        if (pendingLayout === action && result.status === 'completed') {
           container.dataset.layoutAnimation = 'complete'
           updateEvidence('Animated visible layout')
         }
       })
       .catch((error) => {
-        status.value = String(error)
+        if (pendingLayout === action) status.value = String(error)
+      })
+      .finally(() => {
+        if (pendingLayout === action) pendingLayout = undefined
       })
   })
   groupControls.append(animate)

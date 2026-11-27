@@ -38,8 +38,8 @@ export interface BrowserWorkerLayoutOptions<N = unknown, E = unknown> {
   readonly name?: string
   readonly timeoutMs?: number
   /**
-   * Application-owned factory. Keep `new Worker(new URL('./x.js',
-   * import.meta.url), { type: 'module' })` in application source so the
+   * Application-owned factory. Keep the `new Worker(new URL(…,
+   * import.meta.url), { type: 'module' })` call in application source so the
    * bundler emits the Worker chunk.
    */
   readonly createWorker: () => BrowserWorkerLike

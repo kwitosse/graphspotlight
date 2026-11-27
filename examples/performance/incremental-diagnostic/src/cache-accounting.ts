@@ -82,12 +82,19 @@ type OrderedRecord = {
   fingerprint?: string
   keyUnits?: number
   hit?: boolean
+  labelGroup?: number
   generationBefore?: number
   entriesBefore?: number
   unitsBefore?: number
   cause?: string
 }
 const MAX_ORDERED_RECORDS = 262144
+interface LabelGroup {
+  label: WeakRef<object>
+  pass: symbol
+  record: OrderedRecord
+  ordinal: number
+}
 interface Frame {
   meta: Meta
   cache: AccountingCache
@@ -99,6 +106,8 @@ interface Frame {
   hit: boolean
   keyUnits: number
   inserted: boolean
+  label?: object
+  labelPass?: symbol
   orderedRecord?: OrderedRecord
 }
 function ownValue(target: object, key: string): unknown {
@@ -169,6 +178,8 @@ export function installCacheAccounting(
           ids: new WeakMap<Identity, number>(),
           attempts: 0,
           dropped: 0,
+          labelGroups: 0,
+          lastLabelGroup: undefined as LabelGroup | undefined,
           invalidReasons: [] as string[],
           omittedReasons: 0
         }
@@ -180,7 +191,9 @@ export function installCacheAccounting(
   )
     throw new Error('Invalid ordered lookup record bound')
   function invalidateOrder(code: string) {
-    if (!ordered || ordered.invalidReasons.includes(code)) return
+    if (!ordered) return
+    ordered.lastLabelGroup = undefined
+    if (ordered.invalidReasons.includes(code)) return
     if (ordered.invalidReasons.length < 16) ordered.invalidReasons.push(code)
     else ordered.omittedReasons++
   }
@@ -195,6 +208,36 @@ export function installCacheAccounting(
     const record = { sequence: ordered.attempts, ...value }
     ordered.records.push(record)
     return record
+  }
+  function recordLabelGroup(record: OrderedRecord, request: Frame) {
+    if (!ordered) return
+    const { label, labelPass } = request
+    if (label === undefined || labelPass === undefined) {
+      ordered.lastLabelGroup = undefined
+      return
+    }
+    const last = ordered.lastLabelGroup
+    if (
+      last &&
+      last.pass === labelPass &&
+      last.record.sequence + 1 === record.sequence &&
+      last.record.cache === record.cache &&
+      last.record.render === record.render &&
+      last.record.generation === record.generation &&
+      last.label.deref() === label
+    ) {
+      record.labelGroup = last.ordinal
+      last.record = record
+    } else {
+      const ordinal = ++ordered.labelGroups
+      record.labelGroup = ordinal
+      ordered.lastLabelGroup = {
+        label: new WeakRef(label),
+        pass: labelPass,
+        record,
+        ordinal
+      }
+    }
   }
   const bounds = { ...DEFAULT_BOUNDS, ...limits }
   for (const key of Object.keys(bounds) as (keyof typeof bounds)[])
@@ -481,7 +524,7 @@ export function installCacheAccounting(
               if (ordered) {
                 const key = item.value && ordered.ids.get(item.value)
                 if (!key) invalidateOrder('identity-unavailable')
-                else
+                else {
                   f.orderedRecord = appendOrder({
                     type: 'lookup',
                     ...meta,
@@ -495,6 +538,8 @@ export function installCacheAccounting(
                     unitsAfter: -1,
                     complete: false
                   })
+                  if (f.orderedRecord) recordLabelGroup(f.orderedRecord, f)
+                }
               }
               if (item.value) {
                 if (item.value.requests) {
@@ -676,6 +721,7 @@ export function installCacheAccounting(
               observe(() => fail('pass-shape'))
               return pass
             }
+            const labelPass = ordered ? Symbol() : undefined
             return function (this: unknown, ...values: unknown[]) {
               if (stopped) return Reflect.apply(pass, this, values)
               const current = ref.deref(),
@@ -688,6 +734,7 @@ export function installCacheAccounting(
                   return
                 }
                 if (previousFrame) invalidateOrder('reentrant-request')
+                const label = values[1]
                 request = {
                   meta,
                   cache: current,
@@ -698,7 +745,13 @@ export function installCacheAccounting(
                   native: 0,
                   hit: false,
                   keyUnits: 0,
-                  inserted: false
+                  inserted: false,
+                  ...(labelPass &&
+                  !previousFrame &&
+                  label !== null &&
+                  typeof label === 'object'
+                    ? { label, labelPass }
+                    : {})
                 }
                 frame = request
                 add('requests', request.row)
@@ -827,6 +880,8 @@ export function installCacheAccounting(
               complete: orderComplete,
               identityQualification:
                 'Key IDs reference accounting.identities insertion order (one-based); fingerprint+length classes are collision-qualified, not mathematical raw-key identity.',
+              labelGroupQualification:
+                'Optional ordinals identify contiguous lookups supplied the same object in the label argument within one measured pass, render, cache and generation. Argument identity alone cannot establish a native layout invocation.',
               scope:
                 'Cold observed live caches; keyed nonreentrant successful requests and out-of-request clears only. No scratch/export caches or timing acceptance.'
             }
@@ -881,6 +936,7 @@ export function installCacheAccounting(
       restored = cleanupErrors === 0
       restoreFrom(0)
       frame = undefined
+      if (ordered) ordered.lastLabelGroup = undefined
       finalReport = report()
       // No strong restoration targets remain; identity tables have weak keys.
     }

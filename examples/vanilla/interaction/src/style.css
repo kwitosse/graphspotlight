@@ -79,6 +79,10 @@ h1 {
   transform: translate(8px, 8px);
 }
 
+.context-menu--keyboard {
+  transform: none;
+}
+
 .context-menu[hidden] {
   display: none;
 }
@@ -104,8 +108,18 @@ h1 {
 
 .context-menu button:hover,
 .context-menu button:focus-visible {
-  outline: 0;
   background: #e8f1fb;
+}
+
+.context-menu button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
+}
+
+#keyboard-menu-hint {
+  margin: 0;
+  padding: 12px;
+  color: #526070;
 }
 
 .graph-tooltip {

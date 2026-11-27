@@ -3,6 +3,39 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import { test, expect } from '@playwright/test'
+
+const openFreeMapStyle = 'https://tiles.openfreemap.org/styles/positron'
+
+test.beforeEach(async ({ page }) => {
+  await page.route(openFreeMapStyle, (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {
+        version: 8,
+        sources: {
+          places: {
+            type: 'geojson',
+            attribution: 'OpenFreeMap · © OpenStreetMap contributors',
+            data: {
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'Point', coordinates: [13.405, 52.52] }
+            }
+          }
+        },
+        layers: [
+          {
+            id: 'background',
+            type: 'background',
+            paint: { 'background-color': '#edf1ea' }
+          },
+          { id: 'places', type: 'circle', source: 'places' }
+        ]
+      }
+    })
+  )
+})
+
 for (const framework of ['vanilla', 'react']) {
   test(`${framework}: visitor source, map/topology, checkpoint and own data`, async ({
     page
@@ -20,6 +53,10 @@ for (const framework of ['vanilla', 'react']) {
     })
     await page.goto(`/${framework}/`)
     await expect(page.locator('#status')).toContainText('Map ready')
+    await expect(page.locator('#basemap-status')).toBeEmpty()
+    await expect(page.locator('.maplibregl-ctrl-attrib-inner')).toContainText(
+      'OpenFreeMap'
+    )
     await expect(page.locator('#back-availability')).toHaveText(
       'Back unavailable: record a view first.'
     )
@@ -118,7 +155,9 @@ for (const framework of ['vanilla', 'react']) {
     }
     await page.locator('#close').click()
     await expect(page.locator('#results button').first()).toBeFocused()
-    await page.locator('summary').first().click()
+    await page
+      .getByText('Try validated own-data presets', { exact: true })
+      .click()
     await page.locator('#load').click()
     await expect(page.locator('#admission')).toContainText('Published 3')
     await expect(page.locator('#restore')).toBeDisabled()
@@ -178,7 +217,9 @@ for (const framework of ['vanilla', 'react']) {
     await expect(page.locator('#status')).toContainText('Fit unavailable')
     await page.locator('#catalog').click()
     await page.locator('#search').fill('')
-    await page.locator('summary').first().click()
+    await page
+      .getByText('Try validated own-data presets', { exact: true })
+      .click()
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: `test-results/${framework}-desktop.png` })
     for (const width of [390, 320]) {
@@ -198,9 +239,102 @@ for (const framework of ['vanilla', 'react']) {
       await page.screenshot({ path: `test-results/${framework}-${width}.png` })
     }
     expect(errors).toEqual([])
-    expect(external).toEqual([])
+    expect(new Set(external)).toEqual(new Set([openFreeMapStyle]))
+  })
+  test(`${framework}: copying visitor recipe files keeps a manual fallback`, async ({
+    page
+  }) => {
+    const mainFile = framework === 'react' ? 'main.tsx' : 'main.ts'
+    const recipe = Object.fromEntries(
+      await Promise.all(
+        [
+          ['package.json', 'package.json'],
+          ['vite.config.ts', 'vite.config.ts'],
+          ['index.html', `${framework}/index.html`],
+          [mainFile, `${framework}/${mainFile}`],
+          ['public/THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt'],
+          ['public/GRAPHORA-LICENSE.txt', 'GRAPHORA-LICENSE.txt']
+        ].map(async ([name, source]) => [
+          name,
+          await readFile(
+            new URL(`../recipes/${source}`, import.meta.url),
+            'utf8'
+          )
+        ])
+      )
+    )
+    const errors: string[] = []
+    const writes: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.exposeFunction('recordRecipeCopy', (text: string) => {
+      writes.push(text)
+    })
+    await page.goto(`/${framework}/`)
+    await page
+      .getByText('Copy a public consumer recipe', { exact: true })
+      .click()
+    const selector = page.getByLabel('Complete consumer files')
+    const source = page.locator('#recipe-source')
+    const status = page.locator('#recipe-status')
+    const copyFile = page.getByRole('button', { name: 'Copy selected file' })
+    const copyBundle = page.getByRole('button', {
+      name: 'Copy complete file bundle (JSON)'
+    })
+    await selector.selectOption('vite.config.ts')
+    expect(await source.textContent()).toBe(recipe['vite.config.ts'])
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: Reflect.get(window, 'recordRecipeCopy') }
+      })
+    })
+    await copyFile.click()
+    await expect(status).toContainText('Copied selected consumer file.')
+    await copyBundle.click()
+    await expect(status).toContainText('Copied complete file bundle.')
+    expect(writes[0]).toBe(recipe['vite.config.ts'])
+    expect(JSON.parse(writes[1])).toEqual(recipe)
+
+    for (const clipboard of ['denied', 'absent']) {
+      await page.evaluate((state) => {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value:
+            state === 'absent'
+              ? undefined
+              : { writeText: () => Promise.reject(new Error('Copy denied.')) }
+        })
+      }, clipboard)
+      await copyFile.click()
+      await expect(status).toHaveText(
+        'Select and copy the source below; clipboard access is unavailable.'
+      )
+      await copyBundle.click()
+      await expect(status).toHaveText(
+        'Clipboard unavailable. Copy each file from the source selector.'
+      )
+      expect(await source.textContent()).toBe(recipe['vite.config.ts'])
+    }
+    expect(writes).toHaveLength(2)
+    expect(errors).toEqual([])
   })
 }
+
+test('an unavailable OpenFreeMap style falls back to the local grid', async ({
+  page
+}) => {
+  await page.route(openFreeMapStyle, (route) => route.abort())
+  await page.goto('/vanilla/')
+  await expect(page.locator('#basemap-status')).toContainText(
+    'Showing the local reference grid'
+  )
+  await expect(page.locator('#status')).toContainText('Map ready')
+  await expect(page.locator('#fit')).toBeEnabled()
+  await page.locator('#mode').click()
+  await expect(page.locator('#scene-title')).toHaveText('Same source topology')
+  await page.locator('#mode').click()
+  await expect(page.locator('#scene-title')).toHaveText('Service locations')
+})
 
 test('displayed recipe build relocates under a separate-origin subpath', async ({
   page
@@ -277,11 +411,11 @@ for (const framework of ['vanilla', 'react']) {
     await page.goto(`/${framework}/`)
     await expect(page.locator('#status')).toContainText('Map unavailable')
     await expect(page.locator('#mode-availability')).toContainText(
-      'local map could not start'
+      'map could not start'
     )
     await expect(page.locator('#mode')).toBeDisabled()
     await expect(page.locator('#fit')).toHaveAccessibleDescription(
-      /local map could not start/
+      /map could not start/
     )
     await expect(page.locator('#record')).toBeEnabled()
     await expect(page.locator('#bookmark')).toBeEnabled()
@@ -296,10 +430,10 @@ for (const framework of ['vanilla', 'react']) {
     )
     await expect(page.locator('#focus')).toBeDisabled()
     await expect(page.locator('#reset')).toHaveAccessibleDescription(
-      /local map could not start/
+      /map could not start/
     )
     await expect(page.locator('#focus')).toHaveAccessibleDescription(
-      /local map could not start/
+      /map could not start/
     )
   })
 }
@@ -337,16 +471,16 @@ test('pending native worker/style permits topology escape and gates map return',
   await expect(page.locator('#record')).toBeDisabled()
   await expect(page.locator('#bookmark')).toBeDisabled()
   await expect(page.locator('#capture-availability')).toContainText(
-    'local map style loads'
+    'map style loads'
   )
   await expect(page.locator('#camera-availability')).toContainText(
-    'local map style loads'
+    'map style loads'
   )
   await page.locator('#mode').click()
   await expect(page.locator('#scene-title')).toHaveText('Same source topology')
   await expect(page.locator('#mode')).toBeDisabled()
   await expect(page.locator('#mode-availability')).toContainText(
-    'local map style loads'
+    'map style loads'
   )
   await expect(page.locator('#record')).toBeEnabled()
   await expect(page.locator('#bookmark')).toBeEnabled()
