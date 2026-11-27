@@ -728,13 +728,16 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       if (edge.sourceKey !== edge.targetKey)
         incidentDraft(edge.targetKey).add(edge.key)
     }
-    const removeDraftEdge = (edge: GraphEdge<EdgeData>): void => {
+    const detachDraftEdge = (edge: GraphEdge<EdgeData>): void => {
       topologyChanged = true
-      draftEdges.delete(edge.key)
       if (draftNodes.has(edge.sourceKey))
         incidentDraft(edge.sourceKey).delete(edge.key)
       if (edge.sourceKey !== edge.targetKey && draftNodes.has(edge.targetKey))
         incidentDraft(edge.targetKey).delete(edge.key)
+    }
+    const removeDraftEdge = (edge: GraphEdge<EdgeData>): void => {
+      draftEdges.delete(edge.key)
+      detachDraftEdge(edge)
     }
     const requiredNode = (id: GraphId): GraphNode<NodeData> => {
       if (!isValidGraphId(id)) {
@@ -1005,7 +1008,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
             targetKey: target.key,
             directed: operation.directed ?? edge.directed
           })
-          removeDraftEdge(edge)
+          // Rewire in place: the edge keeps its identity and its position in
+          // edge order (draw order, indexes, undo snapshots).
+          detachDraftEdge(edge)
           draftEdges.set(edge.key, next)
           attachDraftEdge(next)
           affectEdge(edge)

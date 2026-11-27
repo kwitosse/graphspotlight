@@ -25,6 +25,27 @@ CI=true pnpm test:e2e:built
 pnpm test:deploy
 ```
 
+Firefox and WebKit run a curated set of core flows (landing, first graph and
+quick start, explorer, keyboard recovery, import playground, image export,
+site navigation). They are opt-in so CI minutes stay flat; the manual
+`Graphora cross-browser e2e` workflow runs the same command:
+
+```bash
+pnpm exec playwright install firefox webkit
+GRAPHORA_E2E_BROWSERS=firefox,webkit pnpm test:e2e:built --project firefox --project webkit
+```
+
+Clipboard checks go through `tests/e2e/support/clipboard.ts`, because only
+Chromium lets a test read the system clipboard. Passing these projects is
+engine evidence, not a claim of tested support on real Safari, touch devices
+or screen readers.
+
+`tests/core-mutation-properties.test.ts` replays seeded random mutation
+sequences against a reference model (IDs, order, adjacency, generated edge
+IDs, bounds, versions, events, atomic batch rejection). A failure prints the
+seed and steps; replay it with `GRAPHORA_PROPERTY_SEED=<seed>` and soak with
+`GRAPHORA_PROPERTY_RUNS=<n>`.
+
 Browser QA is intentionally smoke-level for now. Avoid broad screenshot
 baselines or pixel-perfect renderer assertions until visual output is stable
 enough to avoid noisy churn.
