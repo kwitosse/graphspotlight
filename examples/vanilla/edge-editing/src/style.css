@@ -48,3 +48,18 @@ output {
   background: #e2e8f0;
   padding: 8px;
 }
+
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.palette[hidden] {
+  display: none;
+}
+.palette button {
+  cursor: grab;
+  touch-action: none;
+}

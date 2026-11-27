@@ -4124,7 +4124,7 @@ export class GraphEngine<
 
       const anchorSource = renderNodes.get(edge.sourceKey)
       const anchorTarget = renderNodes.get(edge.targetKey)
-      const anchors =
+      const anchors: ReturnType<typeof resolveEdgeAnchors> =
         this.edgeAnchors === null ||
         edgeProvenance.has(edge.key) ||
         anchorSource === undefined ||
@@ -4165,10 +4165,19 @@ export class GraphEngine<
               })
             }
           : {}),
-        ...(routes.has(edge.key)
-          ? { route: routes.get(edge.key)!.points }
-          : {}),
-        ...anchors,
+        ...(anchors.waypoints
+          ? {
+              route: Object.freeze([
+                nodePositions.get(edge.sourceKey) ?? { x: 0, y: 0 },
+                ...anchors.waypoints,
+                nodePositions.get(edge.targetKey) ?? { x: 0, y: 0 }
+              ])
+            }
+          : routes.has(edge.key)
+            ? { route: routes.get(edge.key)!.points }
+            : {}),
+        ...(anchors.sourceAnchor ? { sourceAnchor: anchors.sourceAnchor } : {}),
+        ...(anchors.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
         style
       })
     })

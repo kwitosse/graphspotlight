@@ -61,3 +61,20 @@ overwrite them. See the [undo/redo spec](../../../product/specs/editing-undo-red
 with the connections between them and paste them with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example on node drop. See the
 [clipboard and snapping spec](../../../product/specs/editing-clipboard-and-snapping.md).
+
+## Resize, bend points, labels and palette
+
+```ts
+const tools = createDiagramTools({ renderer, container: host, ports, history })
+attachNodePalette(paletteElement, {
+  engine,
+  container: host,
+  history,
+  createNode: (key, position) => ({ id: key, position, attributes: {} })
+})
+```
+
+Pass `edgeAnchors: createPortAnchorResolver(engine.store, ports)` to the
+engine so bend points route edges. Each gesture is one undo step; Escape
+cancels it. Details in the
+[clipboard, snapping and tools spec](../../../product/specs/editing-clipboard-and-snapping.md).

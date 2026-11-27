@@ -8,7 +8,10 @@ import {
   createEdgeEditing,
   createPortAnchorResolver,
   createPortModel,
+  attachNodePalette,
   bindHistoryKeys,
+  createDiagramTools,
+  type DiagramToolHandle,
   copySubgraph,
   planPasteSubgraph,
   snapToGrid,
@@ -231,10 +234,77 @@ const editing = createEdgeEditing({
   }
 })
 const handle = installGraphExtension(engine, editing, { enabled: false })
+// Resize, bend points and inline labels share the same undo history.
+const diagramTools = createDiagramTools({
+  renderer,
+  container: host,
+  ports,
+  history,
+  grid: () => (snapInput.checked ? GRID : null),
+  onEdit(event) {
+    status.value = {
+      resize: `Resized ${String(event.id)}.`,
+      'bend-add': `Added a bend to ${String(event.id)}.`,
+      'bend-move': `Moved a bend of ${String(event.id)}.`,
+      'bend-remove': `Removed a bend from ${String(event.id)}.`,
+      label: `Renamed ${String(event.id)}.`
+    }[event.kind]
+  },
+  onCancel(event) {
+    if (event.reason === 'escape') status.value = 'Cancelled. Nothing changed.'
+  }
+})
+const toolsHandle = installGraphExtension(engine, diagramTools, {
+  enabled: false
+})
+const paletteTemplates: Record<
+  string,
+  { label: string; ports: GraphAttributeValue }
+> = {
+  switch: { label: 'Switch', ports: devicePorts },
+  server: {
+    label: 'Server',
+    ports: [
+      {
+        id: 'in',
+        side: 'left',
+        direction: 'in',
+        label: 'Uplink',
+        maxConnections: 1
+      }
+    ]
+  },
+  monitor: { label: 'Monitor', ports: [] }
+}
+const palette = document.querySelector<HTMLElement>('#palette')!
+const detachPalette = attachNodePalette(palette, {
+  engine,
+  container: host,
+  history,
+  createNode: (key, position) => ({
+    id: key,
+    label: paletteTemplates[key]?.label ?? key,
+    position: snapInput.checked ? snapToGrid(position, GRID) : position,
+    attributes: { ports: paletteTemplates[key]?.ports ?? [] }
+  }),
+  onAdd: (id) => {
+    status.value = `Added ${String(id)}.`
+  },
+  onCancel: () => {
+    status.value = 'Drop on the diagram to add a node. Nothing changed.'
+  }
+})
+palette.hidden = true
 
 modeButton.addEventListener('click', () => {
-  if (handle.enabled) handle.disable()
-  else handle.enable()
+  if (handle.enabled) {
+    handle.disable()
+    toolsHandle.disable()
+  } else {
+    handle.enable()
+    toolsHandle.enable()
+  }
+  palette.hidden = !handle.enabled
   modeButton.setAttribute('aria-pressed', String(handle.enabled))
   modeButton.textContent = handle.enabled
     ? 'Turn off edit mode'
@@ -339,6 +409,7 @@ window.addEventListener(
   'pagehide',
   () => {
     unbindKeys()
+    detachPalette()
     detachInput()
     history.dispose()
     engine.destroy()
@@ -370,6 +441,19 @@ window.__GRAPHORA_EDITING__ = {
   },
   version: () => engine.store.getVersion(),
   history: () => history.getState(),
+  toolHandles: () => diagramTools.getHandles(),
+  edge: (id: string) => {
+    const edge = engine.store.getEdge(id)
+    return edge
+      ? { label: edge.label ?? null, bends: [...ports.getEdgeBends(edge)] }
+      : null
+  },
+  nodeInfo: (id: string) => {
+    const node = engine.store.getNode(id)
+    return node
+      ? { label: node.label ?? null, attributes: node.attributes }
+      : null
+  },
   selectNodes(ids: string[]) {
     engine.setInteractionState({
       ...engine.getInteractionState(),
@@ -400,6 +484,12 @@ declare global {
       selectEdge(id: string): void
       version(): number
       history(): ReturnType<typeof history.getState>
+      toolHandles(): readonly DiagramToolHandle[]
+      edge(id: string): {
+        label: string | null
+        bends: { x: number; y: number }[]
+      } | null
+      nodeInfo(id: string): { label: string | null; attributes: unknown } | null
       selectNodes(ids: string[]): void
       node(id: string): {
         id: string

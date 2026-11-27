@@ -58,6 +58,8 @@ export interface PortModelOptions<NodeData = unknown> {
   readonly sourceAttribute?: string
   /** Edge attribute holding the target port id. Default `targetPort`. */
   readonly targetAttribute?: string
+  /** Edge attribute holding user bend points `{x,y}[]`. Default `bends`. */
+  readonly bendsAttribute?: string
   /** Replace attribute reading, for example to derive ports from data. */
   readonly getPorts?: (
     node: PortOwner<NodeData>
@@ -68,6 +70,9 @@ export interface PortModelOptions<NodeData = unknown> {
 export interface PortModel<NodeData = unknown> {
   readonly sourceAttribute: string
   readonly targetAttribute: string
+  readonly bendsAttribute: string
+  /** Valid user bend points of an edge in world coordinates (empty if none). */
+  getEdgeBends(edge: Pick<GraphEdge, 'attributes'>): readonly WorldPoint[]
   /** Valid ports of a node, in declaration order; invalid entries are skipped. */
   getPorts(node: PortOwner<NodeData>): readonly ResolvedPort[]
   getPort(
@@ -135,6 +140,11 @@ export function createPortModel<NodeData = unknown>(
     'targetPort',
     'targetAttribute'
   )
+  const bendsAttribute = attributeKey(
+    options.bendsAttribute,
+    'bends',
+    'bendsAttribute'
+  )
   if (sourceAttribute === targetAttribute)
     throw new TypeError('Source and target port attributes must differ.')
   if (options.getPorts !== undefined && typeof options.getPorts !== 'function')
@@ -168,6 +178,26 @@ export function createPortModel<NodeData = unknown>(
   return Object.freeze({
     sourceAttribute,
     targetAttribute,
+    bendsAttribute,
+    getEdgeBends(edge: Pick<GraphEdge, 'attributes'>) {
+      const value = edge.attributes[bendsAttribute]
+      if (!Array.isArray(value)) return []
+      const points: WorldPoint[] = []
+      for (const item of value) {
+        if (typeof item !== 'object' || item === null || Array.isArray(item))
+          return []
+        const { x, y } = item as { x?: unknown; y?: unknown }
+        if (
+          typeof x !== 'number' ||
+          typeof y !== 'number' ||
+          !Number.isFinite(x) ||
+          !Number.isFinite(y)
+        )
+          return []
+        points.push({ x, y })
+      }
+      return points
+    },
     getPorts,
     getPort(node: PortOwner<NodeData>, id: string | undefined) {
       if (id === undefined) return undefined
@@ -260,13 +290,19 @@ export function createPortAnchorResolver<
 ): GraphEdgeAnchorResolver<NodeData, EdgeData> {
   return ({ edge, source, target }): GraphEdgeAnchors | undefined => {
     const ports = model.getEdgePorts(edge)
-    if (ports.source === undefined && ports.target === undefined)
+    const bends = model.getEdgeBends(edge)
+    if (
+      ports.source === undefined &&
+      ports.target === undefined &&
+      bends.length === 0
+    )
       return undefined
     const sourcePort = model.getPort(source, ports.source)
     const targetPort = model.getPort(target, ports.target)
     return {
       ...(sourcePort ? { source: portPosition(source, sourcePort) } : {}),
-      ...(targetPort ? { target: portPosition(target, targetPort) } : {})
+      ...(targetPort ? { target: portPosition(target, targetPort) } : {}),
+      ...(bends.length ? { waypoints: bends } : {})
     }
   }
 }

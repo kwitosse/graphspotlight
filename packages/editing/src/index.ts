@@ -72,3 +72,12 @@ export type {
   PasteSubgraphOptions,
   SubgraphClipboard
 } from './clipboard.js'
+export { attachNodePalette, createDiagramTools } from './tools.js'
+export type {
+  DiagramToolEvent,
+  DiagramToolHandle,
+  DiagramToolKind,
+  DiagramToolsController,
+  DiagramToolsOptions,
+  NodePaletteOptions
+} from './tools.js'

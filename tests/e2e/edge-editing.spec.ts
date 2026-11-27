@@ -380,3 +380,136 @@ test('duplicates a subgraph with fresh ids and snaps dropped nodes to the grid',
     .toEqual({ x: 360, y: 0 })
   expect(errors).toEqual([])
 })
+
+async function toolHandle(
+  page: Page,
+  kind: 'resize' | 'bend' | 'bend-add',
+  id: string,
+  index?: number
+): Promise<Point> {
+  const box = (await page.locator('#graph').boundingBox())!
+  await expect
+    .poll(() =>
+      page.evaluate(
+        ([k, i, n]) =>
+          window
+            .__GRAPHORA_EDITING__!.toolHandles()
+            .some(
+              (h) =>
+                h.kind === k &&
+                String(h.id) === i &&
+                (n === null || h.index === n)
+            ),
+        [kind, id, index ?? null] as const
+      )
+    )
+    .toBe(true)
+  const handle = await page.evaluate(
+    ([k, i, n]) =>
+      window
+        .__GRAPHORA_EDITING__!.toolHandles()
+        .find(
+          (h) =>
+            h.kind === k && String(h.id) === i && (n === null || h.index === n)
+        )!,
+    [kind, id, index ?? null] as const
+  )
+  return { x: box.x + handle.point.x, y: box.y + handle.point.y }
+}
+
+test('resizes nodes, edits bends and labels, and adds nodes from the palette', async ({
+  page
+}) => {
+  const errors = await open(page)
+  await enableEditing(page)
+  const info = (id: string) =>
+    page.evaluate((n) => window.__GRAPHORA_EDITING__!.nodeInfo(n), id)
+  const edge = (id: string) =>
+    page.evaluate((e) => window.__GRAPHORA_EDITING__!.edge(e), id)
+
+  // Resize: drag the corner of the selected Server node outward.
+  await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.selectNodes(['server'])
+  )
+  const corner = await toolHandle(page, 'resize', 'server')
+  await drag(page, corner, { x: corner.x + 20, y: corner.y + 20 })
+  await expect(page.locator('#status')).toHaveText('Resized server.')
+  expect(await info('server')).toMatchObject({
+    attributes: { 'graphora:style': { radius: 50 } }
+  })
+  await page.locator('#graph').focus()
+  await page.keyboard.press('Control+Z')
+  await expect
+    .poll(async () => (await info('server'))!.attributes)
+    .not.toHaveProperty('graphora:style')
+
+  // Bends: drag the midpoint of the selected edge to add one, move it, then
+  // remove it with a double-click. Escape restores during a drag.
+  await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.selectEdge('isp-router')
+  )
+  const middle = await toolHandle(page, 'bend-add', 'isp-router', 0)
+  await drag(page, middle, { x: middle.x, y: middle.y - 60 })
+  await expect(page.locator('#status')).toHaveText(
+    'Added a bend to isp-router.'
+  )
+  const [bend] = (await edge('isp-router'))!.bends
+  expect(bend.y).toBeLessThan(-40)
+  // Escape mid-drag restores the bend.
+  const elbow = await toolHandle(page, 'bend', 'isp-router', 0)
+  await drag(page, elbow, { x: elbow.x + 30, y: elbow.y }, false)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  expect((await edge('isp-router'))!.bends).toEqual([bend])
+  await drag(page, elbow, { x: elbow.x + 30, y: elbow.y })
+  await expect(page.locator('#status')).toHaveText(
+    'Moved a bend of isp-router.'
+  )
+  expect((await edge('isp-router'))!.bends[0].x).toBeCloseTo(bend.x + 30, 0)
+  const moved = await toolHandle(page, 'bend', 'isp-router', 0)
+  await page.mouse.dblclick(moved.x, moved.y)
+  await expect(page.locator('#status')).toHaveText(
+    'Removed a bend from isp-router.'
+  )
+  expect((await edge('isp-router'))!.bends).toEqual([])
+  // Three bend steps undo one by one.
+  await page.locator('#graph').focus()
+  await page.keyboard.press('Control+Z')
+  expect((await edge('isp-router'))!.bends).toHaveLength(1)
+
+  // Label: double-click the Firewall node and type a new name.
+  await page.evaluate(() => window.__GRAPHORA_EDITING__!.selectNodes([]))
+  const firewallIn = await port(page, 'firewall', 'in')
+  await page.mouse.dblclick(firewallIn.x + 30, firewallIn.y)
+  const input = page.getByRole('textbox', { name: 'Node label for firewall' })
+  await expect(input).toBeFocused()
+  await input.fill('Edge firewall')
+  await input.press('Enter')
+  await expect(page.locator('#status')).toHaveText('Renamed firewall.')
+  expect((await info('firewall'))!.label).toBe('Edge firewall')
+  // Escape keeps the old label.
+  await page.mouse.dblclick(firewallIn.x + 30, firewallIn.y)
+  await input.fill('Discard me')
+  await input.press('Escape')
+  expect((await info('firewall'))!.label).toBe('Edge firewall')
+
+  // Palette: drag a Switch onto empty canvas; dropping outside adds nothing.
+  const box = (await page.locator('#graph').boundingBox())!
+  const item = page.locator('#palette [data-graphora-palette-item="switch"]')
+  const itemBox = (await item.boundingBox())!
+  const from = { x: itemBox.x + 10, y: itemBox.y + 10 }
+  await drag(page, from, { x: box.x + box.width - 60, y: box.y + 40 })
+  await expect(page.locator('#status')).toHaveText('Added switch-2.')
+  expect(await info('switch-2')).toMatchObject({ label: 'Switch' })
+  await drag(page, from, { x: from.x, y: from.y - 40 })
+  await expect(page.locator('#status')).toContainText('Nothing changed')
+  expect(await info('switch-3')).toBeNull()
+  // The new node has ports and can be connected right away.
+  await drag(
+    page,
+    await port(page, 'switch-2', 'mgmt'),
+    await port(page, 'firewall', 'mgmt')
+  )
+  await expect(page.locator('#status')).toContainText('Created')
+  expect(errors).toEqual([])
+})

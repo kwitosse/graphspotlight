@@ -520,7 +520,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     if (engine === null) return
     if (gesture !== null) {
       // A second pointer never starts another gesture; it is ignored.
-      event.stopPropagation()
+      event.stopImmediatePropagation()
       return
     }
     if (!event.isPrimary || event.button !== 0) return
@@ -584,7 +584,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     if (next === null) return
     // The editing gesture owns this pointer: node drag, pan and selection
     // never see it.
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     event.preventDefault()
     gesture = next
     try {
@@ -604,7 +604,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     const current = gesture
     if (current !== null) {
       if (event.pointerId !== current.pointerId) return
-      event.stopPropagation()
+      event.stopImmediatePropagation()
       if (current.status !== 'dragging') return
       updateTarget(current, point(event))
       publish()
@@ -633,7 +633,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   const onPointerUp = (event: PointerEvent) => {
     const current = gesture
     if (current === null || event.pointerId !== current.pointerId) return
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     event.preventDefault()
     if (current.status !== 'dragging') return
     updateTarget(current, point(event))
@@ -644,7 +644,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   const onPointerCancel = (event: PointerEvent) => {
     const current = gesture
     if (current === null || event.pointerId !== current.pointerId) return
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     if (current.status === 'dragging') {
       setCursor(null)
       end('pointer-cancel')

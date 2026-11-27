@@ -15,6 +15,11 @@ export interface GraphEdgeAnchorInput<NodeData = unknown, EdgeData = unknown> {
 export interface GraphEdgeAnchors {
   readonly source?: WorldPoint
   readonly target?: WorldPoint
+  /**
+   * Optional user-owned bend points between the ends. They replace a layout
+   * route for this edge.
+   */
+  readonly waypoints?: readonly WorldPoint[]
 }
 
 /**
@@ -40,14 +45,24 @@ function finitePoint(value: unknown): WorldPoint | undefined {
 export function resolveEdgeAnchors<NodeData, EdgeData>(
   resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null,
   input: GraphEdgeAnchorInput<NodeData, EdgeData>
-): { sourceAnchor?: WorldPoint; targetAnchor?: WorldPoint } {
+): {
+  sourceAnchor?: WorldPoint
+  targetAnchor?: WorldPoint
+  waypoints?: readonly WorldPoint[]
+} {
   if (resolver === null) return {}
   const anchors = resolver(input)
   if (anchors === null || anchors === undefined) return {}
   const sourceAnchor = finitePoint(anchors.source)
   const targetAnchor = finitePoint(anchors.target)
+  const waypoints = Array.isArray(anchors.waypoints)
+    ? anchors.waypoints.map(finitePoint)
+    : []
+  const valid =
+    waypoints.length > 0 && waypoints.every((point) => point !== undefined)
   return {
     ...(sourceAnchor ? { sourceAnchor } : {}),
-    ...(targetAnchor ? { targetAnchor } : {})
+    ...(targetAnchor ? { targetAnchor } : {}),
+    ...(valid ? { waypoints: Object.freeze(waypoints as WorldPoint[]) } : {})
   }
 }
