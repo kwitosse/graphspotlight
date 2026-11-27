@@ -203,7 +203,9 @@ import {
   createViewportConstraints,
   constrainViewportToBounds,
   fitWorldRectangle,
+  fitSceneExtents,
   type FitBoundsOptions,
+  type SceneExtentItem,
   type GraphRenderer,
   type GraphRendererFrameCapability,
   type GraphRenderFrame,
@@ -407,8 +409,18 @@ export type GraphEngineLayout<
   EdgeData = unknown
 > = GraphLayout<NodeData, EdgeData>
 
+/**
+ * Fit options for Engine framing. `extent: 'positions'` (default, unchanged)
+ * frames node centers only; `'rendered'` frames what is drawn: node bodies
+ * at their resolved size plus node labels below them, so start views never
+ * cut off edge nodes or their labels.
+ */
+export interface GraphEngineFitOptions extends FitBoundsOptions {
+  readonly extent?: 'positions' | 'rendered'
+}
+
 export interface GraphEngineLayoutOptions {
-  readonly fitToView?: boolean | FitBoundsOptions
+  readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
 }
 
@@ -1614,6 +1626,69 @@ export class GraphEngine<
     )
   }
 
+  /** Frame the current scene; see {@link GraphEngineFitOptions}. */
+  fitToView(options: GraphEngineFitOptions = {}): ViewportState {
+    this.assertActive()
+    validateFitOptions(options)
+    return this.setViewport(this.fitViewport(this.viewport, null, options))
+  }
+
+  private fitViewport(
+    viewport: ViewportState,
+    result: LayoutResult | null,
+    options: GraphEngineFitOptions
+  ): ViewportState {
+    if (options.extent !== 'rendered')
+      return fitBounds(
+        viewport,
+        result ? result.bounds : this.viewSnapshot().bounds,
+        options
+      )
+    const positions = new Map(
+      result?.positions.map((item) => [item.key, item.position])
+    )
+    const render = this.createRenderSnapshot()
+    const labels = new Map(
+      render.labels
+        .filter(
+          (label) =>
+            label.ownerType === 'node' && label.layoutCenter === undefined
+        )
+        .map((label) => [label.ownerKey, label])
+    )
+    const items: SceneExtentItem[] = []
+    for (const node of render.nodes) {
+      if (!node.style.visible) continue
+      const label = labels.get(node.key)
+      items.push({
+        center: positions.get(node.key) ?? node.position,
+        halfWidth: node.size.width / 2,
+        halfHeight: node.size.height / 2,
+        ...(label
+          ? {
+              labelBelow: estimateNodeLabelBlock(label, node.style.strokeWidth)
+            }
+          : {})
+      })
+    }
+    if (items.length === 0 && result !== null)
+      return fitBounds(viewport, result.bounds, options)
+    return fitSceneExtents(viewport, items, options)
+  }
+
+  private fitViewportAfterLayout(
+    viewport: ViewportState,
+    result: LayoutResult,
+    options: GraphEngineLayoutOptions
+  ): ViewportState {
+    if (result.positions.length === 0) return viewport
+    if (options.fitToView === undefined || options.fitToView === false)
+      return viewport
+    const fit = options.fitToView === true ? {} : options.fitToView
+    validateFitOptions(fit)
+    return this.fitViewport(viewport, result, fit)
+  }
+
   private constrainCamera(viewport: ViewportState): ViewportState {
     return this.viewportConstraints
       ? constrainViewportToBounds(viewport, this.viewportConstraints.panExtent)
@@ -1730,7 +1805,7 @@ export class GraphEngine<
         { positions: options.fromPositions, bounds: null },
         this.viewSnapshot()
       )
-    const viewport = fitViewportAfterLayout(this.viewport, target, options)
+    const viewport = this.fitViewportAfterLayout(this.viewport, target, options)
     return this.startAnimation(target, viewport, options)
   }
 
@@ -2393,7 +2468,11 @@ export class GraphEngine<
     )
     validateResultProvenance(result, geometryBefore)
     validateGeometryAwareBounds(result, snapshotBefore)
-    const nextViewport = fitViewportAfterLayout(this.viewport, result, options)
+    const nextViewport = this.fitViewportAfterLayout(
+      this.viewport,
+      result,
+      options
+    )
 
     let appliedVersion = snapshotBefore.version
     const previousExpectedPositionVersion = this.expectedLayoutPositionVersion
@@ -2578,6 +2657,7 @@ export class GraphEngine<
       (!fit || typeof fit !== 'object' || Array.isArray(fit))
     )
       throw new TypeError('fitToView must be boolean or fit options.')
+    if (fit && fit !== true) validateFitOptions(fit)
     if (fit) fitBounds(this.viewport, null, fit === true ? {} : fit)
     options = {
       ...options,
@@ -4305,21 +4385,48 @@ function isCurrentViewIdentity<NodeData, EdgeData>(
   )
 }
 
-function fitViewportAfterLayout(
-  viewport: ViewportState,
-  result: LayoutResult,
-  options: GraphEngineLayoutOptions
-): ViewportState {
-  if (result.positions.length === 0) {
-    return viewport
-  }
-  if (options.fitToView === undefined || options.fitToView === false) {
-    return viewport
-  }
+function validateFitOptions(options: GraphEngineFitOptions): void {
+  if (
+    options.extent !== undefined &&
+    options.extent !== 'positions' &&
+    options.extent !== 'rendered'
+  )
+    throw new TypeError('Fit extent must be "positions" or "rendered".')
+}
 
-  const fitOptions = options.fitToView === true ? undefined : options.fitToView
-
-  return fitBounds(viewport, result.bounds, fitOptions)
+/** Conservative screen-pixel block of a node label hung below its node. */
+function estimateNodeLabelBlock(
+  label: RenderLabel,
+  nodeStrokeWidth: number
+): {
+  width: number
+  height: number
+} {
+  const style = label.style
+  const lineHeight = style.lineHeight ?? style.fontSize * 1.25
+  // Engine has no text metrics; 0.6em per character covers common UI fonts.
+  const natural = Array.from(label.text).length * style.fontSize * 0.6
+  const lines =
+    style.maxWidth !== undefined && natural > style.maxWidth
+      ? Math.min(
+          Math.ceil(natural / style.maxWidth),
+          style.maxLines ?? Infinity
+        )
+      : 1
+  const width = Math.min(natural, style.maxWidth ?? natural)
+  const background = (style.backgroundPadding ?? 0) * 2
+  const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
+  // Gap below the body covers the Canvas label anchor before and after VIS-04
+  // (#354): half the node outline plus max(5, 0.4em), which is never smaller
+  // than the earlier max(4, 0.25em). The halo uses VIS-04's default width,
+  // max(3, fontSize / 3). A larger renderer `nodeGap` is not visible here.
+  const gap =
+    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
+  const halo = Math.max(3, style.fontSize / 3)
+  return {
+    width: width + background + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
+    height: gap + lines * lineHeight + background + halo + offsetY
+  }
 }
 
 function normalizeLayoutOutputRequest(

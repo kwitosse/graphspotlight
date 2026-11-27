@@ -93,7 +93,7 @@ const interactionStyles = {
     edge: { stroke: initialPaint.accent, strokeWidth: 4, arrow: { size: 13 } }
   }
 }
-const fitOptions = { padding: 65 }
+const fitOptions = { padding: 32, extent: 'rendered' } as const
 const darkCategorySwaps = paletteSwaps(colors, darkColors)
 
 // On the dark page, category fills take their dark counterparts and items

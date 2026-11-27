@@ -61,7 +61,7 @@ export function mountGraph(
 
   const draw = () =>
     engine.runLayout({
-      fitToView: { padding: 40 }
+      fitToView: { padding: 24, extent: 'rendered' }
     })
   return {
     ready: draw(),
