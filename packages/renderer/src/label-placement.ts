@@ -1,6 +1,11 @@
 import { displayDetailAllowsLabel } from './display-detail.js'
 import type { GraphId } from '@graphora/core'
-import type { RenderLabel, RenderSize, RenderSnapshot } from './contract.js'
+import type {
+  EdgeLabelPathAnchor,
+  RenderLabel,
+  RenderSize,
+  RenderSnapshot
+} from './contract.js'
 import {
   resolveEdgeGeometries,
   type EdgePathGeometry
@@ -49,6 +54,11 @@ export interface RenderLabelPlacement {
   readonly screenCenter: ScreenPoint | null
   readonly worldCenter: WorldPoint | null
   readonly bounds: LabelRectangle | null
+  /**
+   * Set by the renderer when a blocked artifact `layoutCenter` was replaced by
+   * one of the owner's own candidates at the current camera.
+   */
+  readonly fallback?: 'owner'
 }
 export interface LabelPlacementReport {
   readonly placements: readonly RenderLabelPlacement[]
@@ -252,30 +262,60 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       throw new RangeError(
         'Measured label bounds must be finite and nonnegative.'
       )
+    const allowCheck = () => {
+      if (!checkBudget()) return false
+      checks++
+      return true
+    }
+    const edgeGap = () =>
+      gap +
+      padding +
+      edges.get(label.ownerKey)!.style.strokeWidth * 5 +
+      tolerance
+    const anchored =
+      !label.layoutCenter &&
+      label.ownerType === 'edge' &&
+      label.pathAnchor !== undefined
     const generated = label.layoutCenter
       ? [worldToScreen(snapshot.viewport, label.layoutCenter)]
       : label.ownerType === 'node'
         ? nodeCandidates(nodeBoxes.get(label.ownerKey)!, size, gap + padding)
-        : edgeCandidates(
-            sampled(geometries.get(label.ownerKey)!),
-            size,
-            gap +
-              padding +
-              edges.get(label.ownerKey)!.style.strokeWidth * 5 +
-              tolerance,
-            () => {
-              if (!checkBudget()) return false
-              checks++
-              return true
-            }
-          )
+        : anchored
+          ? pathAnchorCandidates(
+              sampled(geometries.get(label.ownerKey)!),
+              size,
+              edgeGap(),
+              label.pathAnchor!,
+              allowCheck,
+              loopCenter(geometries.get(label.ownerKey)!)
+            )
+          : edgeCandidates(
+              sampled(geometries.get(label.ownerKey)!),
+              size,
+              edgeGap(),
+              allowCheck
+            )
     const preferred = context.preferredCenters?.get(label.id)
     if (preferred && ![preferred.x, preferred.y].every(Number.isFinite))
       throw new RangeError('Preferred label centers must be finite.')
+    // Path anchors follow current geometry; stale repair hints could sit at the
+    // opposite end after reversal or rerouting, so they are not consulted.
+    const onPath = anchored
+      ? new Set(
+          pathAnchorOnPathCandidates(
+            sampled(geometries.get(label.ownerKey)!),
+            size,
+            label.pathAnchor!,
+            allowCheck
+          )
+        )
+      : null
     const candidates =
-      preferred && !label.layoutCenter
+      preferred && !label.layoutCenter && !anchored
         ? [worldToScreen(snapshot.viewport, preferred), ...generated]
-        : generated
+        : onPath
+          ? [...generated, ...onPath]
+          : generated
     let placed = false
     for (const center of candidates) {
       if (!checkBudget()) break
@@ -309,7 +349,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         if (blocked) break
       }
       if (blocked) continue
-      for (const path of paths) {
+      for (const path of onPath?.has(center) ? [] : paths) {
         if (!checkBudget()) {
           blocked = true
           break
@@ -467,12 +507,230 @@ function edgeCandidates(
   }
   return candidates
 }
+const DEFAULT_PATH_ANCHOR_DISTANCE = 8
+const PATH_ANCHOR_STEP = 12
+const PATH_ANCHOR_SLIDES = 4
+/** End-anchored centers stay within this share of the path from their end. */
+const PATH_ANCHOR_END_LIMIT = 0.4
+
+/** Reject malformed path anchors with a renderer RangeError. */
+export function validatePathAnchor(anchor: EdgeLabelPathAnchor): void {
+  if (
+    (anchor.position !== 'source' &&
+      anchor.position !== 'center' &&
+      anchor.position !== 'target') ||
+    (anchor.side !== undefined &&
+      anchor.side !== 'left' &&
+      anchor.side !== 'right' &&
+      anchor.side !== 'auto') ||
+    (anchor.distance !== undefined &&
+      (!Number.isFinite(anchor.distance) ||
+        anchor.distance < 0 ||
+        anchor.distance > 100000))
+  )
+    throw new RangeError(
+      'Edge label path anchors need source/center/target, left/right/auto and a finite nonnegative distance.'
+    )
+}
+
+/**
+ * Ordered candidate centers for a path-anchored edge label, measured on the
+ * sampled rendered path in screen CSS pixels.
+ *
+ * - `source`/`target`: the label block's near edge sits `distance` pixels from
+ *   that visible end. The center never passes 40% of the path from its own end,
+ *   so source and target labels stay on their own halves on short paths,
+ *   reversed and self-loop edges. Collision fallbacks slide toward the middle
+ *   (up to 45%), then back toward the own end; see also
+ *   {@link pathAnchorOnPathCandidates}. Beyond that the placer reports
+ *   `conflict`.
+ * - `center`: the path midpoint, then alternating slides within the middle.
+ * - `side`: `left`/`right` relative to the source-to-target direction; `auto`
+ *   tries left first, then right; self-loops try the outer side first.
+ */
+export function pathAnchorCandidates(
+  points: readonly ScreenPoint[],
+  size: RenderSize,
+  gap: number,
+  anchor: EdgeLabelPathAnchor,
+  allowCheck: () => boolean = () => true,
+  /** `auto` tries the side away from this point first, e.g. a loop center. */
+  inside?: ScreenPoint
+): readonly ScreenPoint[] {
+  const measured = pathAnchorOffsets(points, size, anchor, allowCheck)
+  if (measured === null) return []
+  const { cumulative, offsets } = measured
+  const side = anchor.side ?? 'auto'
+  const candidates: ScreenPoint[] = []
+  for (const offset of offsets) {
+    if (!allowCheck()) break
+    const frame = pathFrame(points, cumulative, offset)
+    // Screen y grows downward: left of travel (tx, ty) is (ty, -tx).
+    const leftX = frame.ty,
+      leftY = -frame.tx
+    const distance =
+      (Math.abs(leftX) * size.width) / 2 +
+      (Math.abs(leftY) * size.height) / 2 +
+      gap
+    const left = {
+      x: frame.x + leftX * distance,
+      y: frame.y + leftY * distance
+    }
+    const right = {
+      x: frame.x - leftX * distance,
+      y: frame.y - leftY * distance
+    }
+    if (side === 'right') candidates.push(right)
+    else if (side === 'left') candidates.push(left)
+    else if (
+      inside !== undefined &&
+      Math.hypot(right.x - inside.x, right.y - inside.y) >
+        Math.hypot(left.x - inside.x, left.y - inside.y)
+    )
+      candidates.push(right, left)
+    else candidates.push(left, right)
+  }
+  return candidates
+}
+
+/**
+ * Last-resort centers for a path-anchored label: directly on its own path at
+ * the same own-half positions as {@link pathAnchorCandidates}. The placer lets
+ * these cross edge strokes (the label then sits on its own line, e.g. inside a
+ * tight parallel bundle or on a small self-loop) but still rejects overlaps
+ * with nodes, markers, obstacles and other labels.
+ */
+export function pathAnchorOnPathCandidates(
+  points: readonly ScreenPoint[],
+  size: RenderSize,
+  anchor: EdgeLabelPathAnchor,
+  allowCheck: () => boolean = () => true
+): readonly ScreenPoint[] {
+  const measured = pathAnchorOffsets(points, size, anchor, allowCheck)
+  if (measured === null) return []
+  const candidates: ScreenPoint[] = []
+  for (const offset of measured.offsets) {
+    if (!allowCheck()) break
+    const frame = pathFrame(points, measured.cumulative, offset)
+    candidates.push({ x: frame.x, y: frame.y })
+  }
+  return candidates
+}
+
+function pathAnchorOffsets(
+  points: readonly ScreenPoint[],
+  size: RenderSize,
+  anchor: EdgeLabelPathAnchor,
+  allowCheck: () => boolean
+): { cumulative: readonly number[]; offsets: readonly number[] } | null {
+  validatePathAnchor(anchor)
+  const cumulative = [0]
+  for (let index = 1; index < points.length; index++) {
+    if (!allowCheck()) return null
+    cumulative.push(
+      cumulative[index - 1] +
+        Math.hypot(
+          points[index].x - points[index - 1].x,
+          points[index].y - points[index - 1].y
+        )
+    )
+  }
+  const total = cumulative[cumulative.length - 1]
+  const along = (frame: PathFrame) =>
+    (Math.abs(frame.tx) * size.width) / 2 +
+    (Math.abs(frame.ty) * size.height) / 2
+  const offsets: number[] = []
+  if (anchor.position === 'center') {
+    const limit = total * 0.1
+    offsets.push(total / 2)
+    for (let k = 1; k <= PATH_ANCHOR_SLIDES / 2; k++) {
+      const delta = k * PATH_ANCHOR_STEP
+      if (delta > limit) break
+      offsets.push(total / 2 - delta, total / 2 + delta)
+    }
+  } else {
+    const fromSource = anchor.position === 'source'
+    const end = pathFrame(points, cumulative, fromSource ? 0 : total)
+    const distance = anchor.distance ?? DEFAULT_PATH_ANCHOR_DISTANCE
+    const preferred = Math.min(
+      distance + along(end),
+      total * PATH_ANCHOR_END_LIMIT
+    )
+    const fallbackLimit = total * 0.45
+    const own = [preferred]
+    for (let k = 1; k <= PATH_ANCHOR_SLIDES; k++) {
+      const value = preferred + k * PATH_ANCHOR_STEP
+      if (value > fallbackLimit) break
+      own.push(value)
+    }
+    // Then back toward the own end, e.g. when the preferred spot was clamped
+    // on a short path or a small self-loop.
+    for (let k = 1; k <= PATH_ANCHOR_SLIDES; k++) {
+      const value = preferred - k * PATH_ANCHOR_STEP
+      if (value < PATH_ANCHOR_STEP / 2) break
+      own.push(value)
+    }
+    for (const value of own) offsets.push(fromSource ? value : total - value)
+  }
+  return { cumulative, offsets }
+}
+
+export function loopCenter(
+  geometry: EdgePathGeometry
+): ScreenPoint | undefined {
+  return geometry.kind === 'loop' ? geometry.center : undefined
+}
+interface PathFrame {
+  readonly x: number
+  readonly y: number
+  /** Unit tangent in source-to-target direction; (1, 0) for degenerate paths. */
+  readonly tx: number
+  readonly ty: number
+}
+function pathFrame(
+  points: readonly ScreenPoint[],
+  cumulative: readonly number[],
+  target: number
+): PathFrame {
+  if (points.length < 2) {
+    const point = points[0] ?? { x: 0, y: 0 }
+    return { x: point.x, y: point.y, tx: 1, ty: 0 }
+  }
+  let low = 1,
+    high = cumulative.length - 1
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2)
+    if (cumulative[middle] < target) low = middle + 1
+    else high = middle
+  }
+  // Repeated points share one location; borrow the nearest real tangent.
+  const zero = (index: number) => cumulative[index + 1] === cumulative[index]
+  let next = low - 1
+  while (next < cumulative.length - 2 && zero(next)) next++
+  if (zero(next)) {
+    next = low - 1
+    while (next > 0 && zero(next)) next--
+  }
+  const a = points[next],
+    b = points[next + 1]
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    length = Math.hypot(dx, dy)
+  if (length === 0) return { x: a.x, y: a.y, tx: 1, ty: 0 }
+  const t = Math.max(0, Math.min(1, (target - cumulative[next]) / length))
+  return {
+    x: a.x + dx * t,
+    y: a.y + dy * t,
+    tx: dx / length,
+    ty: dy / length
+  }
+}
 function overlaps(a: LabelRectangle, b: LabelRectangle): boolean {
   return (
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
   )
 }
-function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
+export function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
   if (geometry.kind === 'polyline') return geometry.points
   if (geometry.kind === 'line') return [geometry.source, geometry.target]
   return Array.from({ length: 33 }, (_, index) => {

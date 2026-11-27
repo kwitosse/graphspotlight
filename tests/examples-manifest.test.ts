@@ -29,6 +29,7 @@ type ExampleMetadata = {
 
 const allowedSections = new Set(['vanilla', 'react', 'vue', 'performance'])
 const allowedFeatures = new Set([
+  'spatial-scene',
   'geo-maplibre',
   'saved-views',
   'runtime-diagnostics',

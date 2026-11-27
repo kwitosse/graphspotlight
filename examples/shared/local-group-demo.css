@@ -40,15 +40,11 @@ button {
   height: 100%;
 }
 .group-card {
-  box-sizing: border-box;
   min-height: 78px;
-  padding: 10px;
-  background: white;
-  color: #17243b;
 }
-.group-card strong {
-  display: inline-block;
-  margin-bottom: 6px;
+.group-card[data-kind='group'] {
+  --card-tone: #0f766e;
+  background: #f0fdfa;
 }
 #status {
   min-height: 24px;

@@ -173,5 +173,10 @@ await withPackedConsumer(
       )
     log(JSON.stringify(report, null, 2))
   },
-  { packageManager: process.env.GRAPHORA_CONSUMER_PACKAGE_MANAGER ?? 'pnpm' }
+  {
+    packageManager: process.env.GRAPHORA_CONSUMER_PACKAGE_MANAGER ?? 'pnpm',
+    // The fixture imports every SDK package, including the opt-in Vue adapter.
+    // Seed its app-provided peer from the frozen workspace, never the registry.
+    extraDependencies: [{ name: 'vue', from: root }]
+  }
 )

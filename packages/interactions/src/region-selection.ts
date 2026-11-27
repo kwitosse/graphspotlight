@@ -8,12 +8,8 @@ import {
   type GraphRegionProposal,
   type ViewportState
 } from '@graphora/renderer'
-import type {
-  LassoState,
-  LassoMode,
-  SelectionState,
-  SelectionStateUpdate
-} from './index.js'
+import type { LassoState, LassoMode } from './lasso.js'
+import type { SelectionState, SelectionStateUpdate } from './selection.js'
 
 export type RegionSelectionOperation = 'replace' | 'add' | 'subtract' | 'toggle'
 export interface RegionSelectionPolicy {

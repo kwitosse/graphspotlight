@@ -22,10 +22,14 @@ shorter documentation editing cycles.
 
 ## Choose a focused task
 
-Start with a page that confused you, an example that behaves unexpectedly, or
-a problem you can reproduce with a small graph. Existing collaborators can use
-the repository's **Issues** tab and the bug report, documentation feedback, or
-feature request templates.
+Repository collaborators can start with one of three prepared starter tasks in
+`graph-library/tests/fixtures/starter-tasks/README.md`. Each names a fixture,
+the expected behavior, the files to change and the command that checks it.
+
+Otherwise, start with a page that confused you, an example that behaves
+unexpectedly, or a problem you can reproduce with a small graph. Existing
+collaborators can use the repository's **Issues** tab and the bug report,
+documentation feedback, or feature request templates.
 
 For a bigger feature, explain the user's task and the current limitation first.
 Maintainers can help narrow the scope. You do not need to read the research
@@ -38,8 +42,10 @@ and public documentation under `graph-library/docs/`. Follow the repository's
 `AGENTS.md` when using an agent, and check the relevant spec before changing
 broad library behavior.
 
-During development, run the checks relevant to your change. Before requesting
-merge, run the full gate:
+During development, run the checks relevant to your change. Commit on your
+branch before `pnpm site:build` or a browser check; the site build stops while
+the working tree has uncommitted or untracked files. Before requesting merge,
+run the full gate:
 
 ```bash
 pnpm release:check

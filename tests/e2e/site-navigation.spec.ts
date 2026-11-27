@@ -162,7 +162,10 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     ).toHaveAttribute('href', '/docs/guides/csv-import.html')
     await expect(
       documentation.getByRole('link', { name: 'View source' })
-    ).toHaveAttribute('href', '/source/examples/vanilla/csv-import/src/main.ts')
+    ).toHaveAttribute(
+      'href',
+      '/source/examples/vanilla/csv-import/src/main.ts.html'
+    )
     await documentation
       .getByRole('link', { name: 'Gallery', exact: true })
       .click()
@@ -190,7 +193,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
       demo.getByRole('link', { name: 'View source' })
     ).toHaveAttribute(
       'href',
-      `/source/revisions/${revision}/examples/vanilla/first-graph/src/main.ts`
+      `/source/revisions/${revision}/examples/vanilla/first-graph/src/main.ts.html`
     )
     await entry.click()
     await expectPlayground(page)

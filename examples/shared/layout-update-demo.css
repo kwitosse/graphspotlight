@@ -1,129 +1,142 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #172b35;
-  background: #f8fafc;
-}
-body {
-  margin: 0;
-}
-main {
-  max-width: 1200px;
-  margin: auto;
-  padding: 1.25rem;
-}
-h1 {
-  font-size: 1.7rem;
-}
-p {
-  line-height: 1.55;
+/* Layout update demo, shared by Vanilla and React. Page frame, controls and
+   states come from the demo shell (demo-shell.css). */
+main.demo > p {
   max-width: 80ch;
+  margin: 0;
+  color: var(--product-muted);
 }
+
 #controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.55rem;
-  margin: 1rem 0;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--product-line);
 }
-button,
-select,
-input {
-  font: inherit;
-  padding: 0.45rem 0.6rem;
-}
-button {
-  cursor: pointer;
-}
-button:disabled {
-  cursor: default;
-}
+
 #controls label {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 6px;
   max-width: 100%;
+  font-size: 13px;
 }
-select,
-button {
+
+#controls select,
+#controls button {
   max-width: 100%;
   min-width: 0;
 }
-:focus-visible {
-  outline: 3px solid #2563eb;
-  outline-offset: 3px;
-}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
-  gap: 1rem;
+  gap: 16px;
+  align-items: start;
 }
+
 #graph {
   min-width: 0;
-  height: 520px;
-  border: 1px solid #94a3b8;
+  height: clamp(380px, 56vh, 560px);
   touch-action: none;
 }
+
+#graph:focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: -2px;
+}
+
 .react-graph {
   height: 100%;
   width: 100%;
 }
+
 #companion {
-  max-height: 520px;
+  max-height: 640px;
   overflow: auto;
-  padding: 0.4rem;
+  font-size: 14px;
 }
+
+#companion:empty {
+  display: none;
+}
+
 #companion ul {
-  padding-left: 1.2rem;
+  margin: 0;
+  padding-left: 1.1rem;
 }
+
 #companion li {
   margin-bottom: 0.5rem;
   overflow-wrap: anywhere;
 }
+
 #status {
   min-height: 4em;
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--product-line);
 }
-pre {
+
+.demo pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.demo-diagnostics > pre {
+  margin: 0 14px 14px;
+}
+
+.demo-diagnostics > pre:empty {
+  display: none;
+}
+
 @media (max-width: 760px) {
-  main {
-    padding: 0.8rem;
-  }
   .workspace {
     grid-template-columns: 1fr;
   }
+
   #graph {
     height: 410px;
   }
 }
+
 .insertion-demo {
   flex-basis: 100%;
-  border: 1px solid #94a3b8;
-  padding: 0.6rem;
+  padding: 8px 12px;
+  border: 1px solid var(--product-line);
+  border-radius: 8px;
 }
+
 .insertion-demo summary {
   cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
 }
+
 .insertion-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 6px;
+  margin-top: 8px;
 }
+
 .insertion-card {
   box-sizing: border-box;
   display: grid;
   gap: 0.4rem;
   padding: 6px 8px;
-  background: white;
-  color: #172b35;
+  background: var(--product-surface, #fff);
+  color: var(--product-text, #172b35);
   font:
     13px/1.3 system-ui,
     sans-serif;
   overflow-wrap: anywhere;
 }
+
 .insertion-card span {
-  color: #475569;
+  color: var(--product-muted, #475569);
 }
 
 .layout-scene {

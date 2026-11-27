@@ -62,7 +62,7 @@ export function parseExampleManifest(source: string): ExampleCatalogData {
       features: example.features,
       demoHref,
       guideHref: example.guidePath ?? '/docs/examples/',
-      sourceHref: `/source/${example.sourcePath}`
+      sourceHref: `/source/${example.sourcePath}.html`
     })
   }
 

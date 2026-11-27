@@ -45,6 +45,12 @@
     },
     {
       "path": "./packages/export-browser"
+    },
+    {
+      "path": "./packages/layout-elk"
+    },
+    {
+      "path": "./packages/spatial"
     }
   ]
 }

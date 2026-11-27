@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora Team Lanes</title>
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Team lanes for a dependency incident</h1>
+        <p>
+          Each band is an owning team, each column a dependency stage computed
+          by the constrained DAG layout. Click a service to see which teams to
+          page if it fails. Services without an owner get their own dashed lane
+          instead of being hidden.
+        </p>
+      </header>
+      <div id="graph" aria-label="Services arranged in team lanes"></div>
+      <div class="controls" role="group" aria-label="Lane walkthrough">
+        <button id="filter" aria-pressed="false">
+          Hide Data &amp; Reporting
+        </button>
+        <button id="insert">Add fraud-check service</button>
+        <button id="resize" aria-pressed="false">Enlarge ledger card</button>
+        <button id="direction" aria-pressed="false">Flow top to bottom</button>
+        <button id="conflict">Force payments-api into stage 0</button>
+        <button id="reset">Reset</button>
+      </div>
+      <output id="status" aria-live="polite">Preparing lanes</output>
+      <section aria-labelledby="impact-title">
+        <h2 id="impact-title">Impact</h2>
+        <output id="impact" aria-live="polite">Select a service.</output>
+      </section>
+      <section aria-labelledby="legend-title">
+        <h2 id="legend-title">Lanes in order</h2>
+        <ol id="legend"></ol>
+      </section>
+      <details>
+        <summary>Lane geometry</summary>
+        <pre id="diagnostics"></pre>
+      </details>
+    </main>
+  </body>
+</html>

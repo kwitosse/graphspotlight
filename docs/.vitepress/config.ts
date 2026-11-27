@@ -32,7 +32,7 @@ export default defineConfig({
   ignoreDeadLinks: [
     /api\/reference\//,
     /(?:vanilla|react|vue|performance)\/[^/]+\/index$/,
-    /source\/examples\//
+    /source\//
   ],
   srcExclude: ['api/reference/**'],
   head: [
@@ -112,6 +112,7 @@ export default defineConfig({
             link: '/guides/geographic-infrastructure.html'
           },
           { text: 'Local group layouts', link: '/guides/local-groups.html' },
+          { text: 'Enter a group', link: '/guides/group-scope.html' },
           { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
           { text: 'Choose a layout', link: '/guides/layouts.html' },
           { text: 'Compare layout and style', link: '/guides/layout-lab.html' },
@@ -119,6 +120,7 @@ export default defineConfig({
             text: 'Author a custom layout',
             link: '/guides/custom-layouts.html'
           },
+          { text: 'Team lanes', link: '/guides/team-lanes.html' },
           { text: 'Style nodes and edges', link: '/guides/styling.html' },
           {
             text: 'Router and switch SVG nodes',
@@ -134,7 +136,6 @@ export default defineConfig({
       },
       {
         text: 'Concepts',
-        collapsed: true,
         items: [
           { text: 'Graph data', link: '/concepts/graph-data.html' },
           {
@@ -145,6 +146,10 @@ export default defineConfig({
           {
             text: 'Saved views and navigation',
             link: '/concepts/saved-views.html'
+          },
+          {
+            text: 'Share an investigation story',
+            link: '/concepts/investigation-stories.html'
           },
           {
             text: 'Engine lifecycle',
@@ -188,6 +193,10 @@ export default defineConfig({
             link: '/concepts/accessibility-and-input.html'
           },
           { text: 'React adapter', link: '/concepts/react.html' },
+          {
+            text: 'Spatial graphs (3D)',
+            link: '/concepts/spatial-graphs.html'
+          },
           { text: 'Vue binding', link: '/concepts/vue.html' }
         ]
       },
@@ -215,7 +224,6 @@ export default defineConfig({
       },
       {
         text: 'Project',
-        collapsed: true,
         items: [
           { text: 'Project status', link: '/project-status.html' },
           { text: 'Contributing', link: '/contributing.html' },

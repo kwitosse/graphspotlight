@@ -110,6 +110,10 @@ for a real editable Graphology source, explicit adoption and a fresh consumer.
 The workspace verifies graphology 0.26.0 and graphology-types 0.24.8 as development
 dependencies only; this package's runtime dependency remains Core alone.
 
+For a complete move from a Graphology app, including what carries over and
+which display and layout properties the application maps itself, see the
+Graphology migration guide in `docs/migrations/graphology.md`.
+
 ## Non-Goals
 
 - Graphology is not a core dependency.
