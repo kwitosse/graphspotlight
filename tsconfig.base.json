@@ -22,6 +22,7 @@
       "@graphora/adapter-gexf": ["packages/adapter-gexf/src/index.ts"],
       "@graphora/adapter-maplibre": ["packages/adapter-maplibre/src/index.ts"],
       "@graphora/export-browser": ["packages/export-browser/src/index.ts"],
+      "@graphora/renderer-webgl": ["packages/renderer-webgl/src/index.ts"],
       "@graphora/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
       ]

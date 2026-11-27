@@ -45,6 +45,24 @@ The current Canvas renderer draws:
 Renderer snapshots are already resolved by the engine. Renderers should not
 parse raw graph data directly.
 
+## Optional WebGL Renderer
+
+`@graphora/renderer-webgl` implements the same contract with WebGL2 for nodes,
+edges and markers. Canvas stays the default; opt in explicitly:
+
+```ts
+import { createGraphRenderer } from '@graphora/renderer-webgl'
+
+const renderer = createGraphRenderer({ renderer: 'webgl' })
+```
+
+Labels, picking and image/SVG export reuse the Canvas code paths, so they
+match the default renderer. Without WebGL2, after a lost GPU context or for a
+frame with dashed strokes, the frame is painted by Canvas and
+`getFrameReport()` names the reason. Custom Canvas visuals, layers, edge flow
+and style transitions remain Canvas-only. See the package README for the
+capability matrix and the `renderer:benchmark` comparison.
+
 ## Viewport Model
 
 The viewport is pure state:

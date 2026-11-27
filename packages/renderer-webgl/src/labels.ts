@@ -1,0 +1,148 @@
+import {
+  resolveRenderLabelLayouts,
+  type EdgePathGeometry,
+  type LabelTextMetrics,
+  type PositionedRenderLabel,
+  type RenderLabel,
+  type RenderLabelLayoutOptions,
+  type RenderLabelLayouts,
+  type RenderSnapshot
+} from '@graphora/renderer'
+
+const MAX_METRIC_ENTRIES = 4096
+
+/**
+ * Canvas 2D text pass for the WebGL backend. Layout and collision policy come
+ * from the shared renderer pipeline; only glyph painting lives here.
+ */
+export class CanvasLabelPainter {
+  private readonly metrics = new Map<string, LabelTextMetrics>()
+
+  constructor(private readonly context: CanvasRenderingContext2D) {}
+
+  layout<NodeData, EdgeData>(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    options: RenderLabelLayoutOptions,
+    geometries: ReadonlyMap<string, EdgePathGeometry>
+  ): RenderLabelLayouts {
+    return resolveRenderLabelLayouts(
+      snapshot,
+      (text, label) => this.measure(text, label),
+      options,
+      geometries
+    )
+  }
+
+  paint(
+    labels: readonly PositionedRenderLabel[],
+    backgroundColor: string,
+    width: number,
+    height: number
+  ): number {
+    let painted = 0
+    for (const label of labels) {
+      const halfWidth = label.textLayout.width / 2
+      const halfHeight = label.textLayout.height / 2
+      if (
+        label.screenPoint.x + halfWidth < 0 ||
+        label.screenPoint.x - halfWidth > width ||
+        label.screenPoint.y + halfHeight < 0 ||
+        label.screenPoint.y - halfHeight > height
+      )
+        continue
+      if (this.drawLabel(label, backgroundColor)) painted++
+    }
+    return painted
+  }
+
+  clear(): void {
+    this.metrics.clear()
+  }
+
+  private measure(text: string, label: RenderLabel): LabelTextMetrics {
+    const font = fontOf(label)
+    const direction = label.style.direction ?? 'ltr'
+    const key = `${font}\u0000${direction}\u0000${text}`
+    const cached = this.metrics.get(key)
+    if (cached) return cached
+    const context = this.context
+    context.font = font
+    context.textAlign = 'center'
+    context.textBaseline = 'alphabetic'
+    context.direction = direction
+    const measured = context.measureText(text)
+    const result: LabelTextMetrics = {
+      width: measured.width,
+      actualBoundingBoxAscent: measured.actualBoundingBoxAscent,
+      actualBoundingBoxDescent: measured.actualBoundingBoxDescent,
+      actualBoundingBoxLeft: measured.actualBoundingBoxLeft,
+      actualBoundingBoxRight: measured.actualBoundingBoxRight,
+      fontBoundingBoxAscent: measured.fontBoundingBoxAscent,
+      fontBoundingBoxDescent: measured.fontBoundingBoxDescent
+    }
+    if (this.metrics.size >= MAX_METRIC_ENTRIES)
+      this.metrics.delete(this.metrics.keys().next().value!)
+    this.metrics.set(key, result)
+    return result
+  }
+
+  /** Mirrors CanvasGraphRenderer label painting (halo, backing, em-box anchors). */
+  private drawLabel(
+    label: PositionedRenderLabel,
+    backgroundColor: string
+  ): boolean {
+    if (!label.style.visible || label.text.length === 0) return false
+    const context = this.context
+    context.save()
+    context.fillStyle = label.style.fill
+    context.font = fontOf(label)
+    context.textAlign = 'center'
+    context.textBaseline = 'alphabetic'
+    context.direction = label.textLayout.direction
+    if (label.style.backgroundFill !== undefined) {
+      context.fillStyle = label.style.backgroundFill
+      context.fillRect(
+        label.screenPoint.x - label.textLayout.width / 2,
+        label.screenPoint.y - label.textLayout.height / 2,
+        label.textLayout.width,
+        label.textLayout.height
+      )
+      context.fillStyle = label.style.fill
+    }
+    context.strokeStyle = label.style.backgroundFill ?? backgroundColor
+    context.lineWidth = 3
+    context.lineJoin = 'round'
+    if (
+      !label.textLayout.truncated &&
+      label.textLayout.lines.length === 1 &&
+      label.style.maxWidth === undefined &&
+      label.style.maxLines === undefined &&
+      label.style.lineHeight === undefined &&
+      label.style.backgroundFill === undefined &&
+      label.style.backgroundPadding === undefined
+    ) {
+      const belowNode =
+        label.ownerType === 'node' && label.layoutCenter === undefined
+      context.textBaseline = belowNode ? 'top' : 'middle'
+      const y =
+        label.screenPoint.y -
+        (belowNode ? label.textLayout.nodeAnchorOffset : 0)
+      context.strokeText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      context.fillText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      context.restore()
+      return true
+    }
+    for (const line of label.textLayout.lines) {
+      const x = label.screenPoint.x + line.x
+      const y = label.screenPoint.y + line.baseline
+      context.strokeText(line.text, x, y)
+      context.fillText(line.text, x, y)
+    }
+    context.restore()
+    return true
+  }
+}
+
+function fontOf(label: RenderLabel): string {
+  return `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+}

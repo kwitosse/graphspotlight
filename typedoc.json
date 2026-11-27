@@ -15,7 +15,8 @@
     "packages/layer-minimap",
     "packages/adapter-graphml",
     "packages/adapter-gexf",
-    "packages/adapter-maplibre"
+    "packages/adapter-maplibre",
+    "packages/renderer-webgl"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",

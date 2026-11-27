@@ -236,6 +236,15 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/renderer-webgl:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphora/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+
 packages:
 
   '@algolia/abtesting@1.25.0':

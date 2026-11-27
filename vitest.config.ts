@@ -27,6 +27,10 @@ export default defineConfig({
         './packages/export-browser/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/renderer-webgl': new URL(
+        './packages/renderer-webgl/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layer-minimap': new URL(
         './packages/layer-minimap/src/index.ts',
         import.meta.url
