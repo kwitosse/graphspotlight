@@ -16,6 +16,7 @@ import { createGraphStore } from '../packages/core/dist/index.js'
 import * as layouts from '../packages/layouts/dist/index.js'
 import * as analytics from '../packages/analytics/dist/index.js'
 import { createGraphEngine } from '../packages/engine/dist/index.js'
+import { createSpatialScene } from '../packages/renderer/dist/spatial-scene.js'
 
 const args = parseArguments(process.argv.slice(2))
 
@@ -120,6 +121,47 @@ const treeSnapshot = (nodeCount, seed) =>
 
 const weight = (edge) => edge.data?.weight ?? 1
 
+/** Engine with a recording renderer and a manual frame scheduler. */
+function renderingEngine(records) {
+  const callbacks = new Map()
+  let handle = 0
+  const snapshots = []
+  const engine = createGraphEngine({
+    graph: records,
+    renderer: {
+      mount() {},
+      unmount() {},
+      resize() {},
+      render: (snapshot) => snapshots.push(snapshot),
+      pick: () => null
+    },
+    renderScheduler: {
+      schedule(callback) {
+        handle += 1
+        callbacks.set(handle, callback)
+        return handle
+      },
+      cancel(id) {
+        callbacks.delete(id)
+      }
+    },
+    resizeObserverFactory: null
+  })
+  const flush = () => {
+    const pending = [...callbacks.values()]
+    callbacks.clear()
+    for (const callback of pending) callback(performance.now())
+  }
+  engine.mount({
+    nodeType: 1,
+    clientWidth: 1280,
+    clientHeight: 800,
+    getBoundingClientRect: () => ({ width: 1280, height: 800 })
+  })
+  flush()
+  return { engine, flush, snapshots }
+}
+
 const cases = [
   {
     name: 'core/createGraphStore 5k',
@@ -179,6 +221,48 @@ const cases = [
       for (let index = 0; index < 200; index += 1)
         engine.store.removeNode(`n${n(5000) - 1 - index}`)
       engine.destroy()
+    }
+  },
+  {
+    name: 'render/frame after drag x50 on 5k',
+    run: () => {
+      const { engine, flush } = renderingEngine(graphRecords(n(5000), 2, 12))
+      for (let index = 0; index < 50; index += 1) {
+        engine.updateNodePosition('n1', { x: index, y: index })
+        flush()
+      }
+      engine.destroy()
+    }
+  },
+  {
+    name: 'render/highlight 400 x20 on 5k',
+    run: () => {
+      const { engine, flush } = renderingEngine(graphRecords(n(5000), 2, 12))
+      const ids = engine.store
+        .getNodes()
+        .slice(0, 400)
+        .map((node) => node.id)
+      for (let index = 0; index < 20; index += 1) {
+        engine.setInteractionState({
+          highlightedNodeIds: index % 2 === 0 ? ids : ids.slice(0, 10)
+        })
+        flush()
+      }
+      engine.destroy()
+    }
+  },
+  {
+    name: 'render/createSpatialScene 5k',
+    run: () => {
+      const snapshot = fixture('render-snapshot', () => {
+        const { engine, snapshots } = renderingEngine(
+          graphRecords(n(5000), 2, 12)
+        )
+        engine.destroy()
+        return snapshots.at(-1)
+      })
+      const scene = createSpatialScene(snapshot)
+      return scene.nodes && scene.edges
     }
   },
   {
