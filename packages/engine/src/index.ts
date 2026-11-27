@@ -640,7 +640,10 @@ export class GraphEngine<
   private additionalLabels: readonly AdditionalLabel[]
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
-  private syntheticInteractionMembership = new Map<string, string>()
+  private syntheticInteractionMembership: ReadonlyMap<string, string> = new Map<
+    string,
+    string
+  >()
   private animation: GraphAnimationHandle | null = null
   private positionWorkCancellation = 0
   private animationPositions: ReadonlyMap<string, Point> | null = null
@@ -964,7 +967,7 @@ export class GraphEngine<
       errors.push(error)
     }
     this.viewRuntime.destroy()
-    this.syntheticInteractionMembership.clear()
+    this.syntheticInteractionMembership = new Map<string, string>()
     this.styleEvaluation = null
     this.nodeMeasurements.clear()
     this.styleRules = normalizeStyleRules({})
@@ -3921,7 +3924,7 @@ export class GraphEngine<
         return
       }
 
-      this.resize(size)
+      this.resizeToContainer(container, size)
     })
 
     if (observer === null || observer === undefined) {
@@ -3930,6 +3933,32 @@ export class GraphEngine<
 
     observer.observe(container)
     this.resizeObserver = observer
+  }
+
+  /**
+   * Fit the canvas to an observed container size without feeding back into
+   * it (ADR 0073). The canvas stays in normal flow. When the container also
+   * holds other in-flow content and has no definite height (for example only
+   * `min-height`), a canvas as tall as the container makes the container
+   * taller again, so a ResizeObserver would grow it every frame. After
+   * resizing, any growth of the container that the canvas itself caused is
+   * given back by shrinking the canvas, which keeps the observed size stable.
+   */
+  private resizeToContainer(container: HTMLElement, size: ViewportSize): void {
+    const beforeWidth = container.clientWidth
+    const beforeHeight = container.clientHeight
+    this.resize(size)
+    if (this.destroyed || !this.mounted) return
+
+    const grownWidth = container.clientWidth - beforeWidth
+    const grownHeight = container.clientHeight - beforeHeight
+    if (!(grownWidth > 0.5) && !(grownHeight > 0.5)) return
+
+    const fitted = {
+      width: grownWidth > 0.5 ? size.width - grownWidth : size.width,
+      height: grownHeight > 0.5 ? size.height - grownHeight : size.height
+    }
+    if (isUsableViewportSize(fitted)) this.resize(fitted)
   }
 
   private disconnectResizeObserver(): void {
@@ -4805,9 +4834,18 @@ function createRenderLabels<NodeData, EdgeData>(
   return labels
 }
 
+// View snapshots with unchanged topology share their provenance object, so
+// position-only refreshes reuse the membership instead of rescanning it.
+const syntheticMembershipCache = new WeakMap<
+  GraphViewSnapshot['provenance'],
+  ReadonlyMap<string, string>
+>()
+
 function collectSyntheticMembership(
   provenance: GraphViewSnapshot['provenance']
-): Map<string, string> {
+): ReadonlyMap<string, string> {
+  const cached = syntheticMembershipCache.get(provenance)
+  if (cached !== undefined) return cached
   const membership = new Map<string, string>()
   for (const entries of [provenance.nodes, provenance.edges]) {
     for (const entry of entries) {
@@ -4815,6 +4853,7 @@ function collectSyntheticMembership(
         membership.set(entry.visibleKey, syntheticMembership(entry))
     }
   }
+  syntheticMembershipCache.set(provenance, membership)
   return membership
 }
 

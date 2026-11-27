@@ -124,6 +124,9 @@ async function main(
     )
   focusRegion.addEventListener('click', focus)
   limitCamera.addEventListener('change', limit)
+  // Paint before announcing readiness: the keyboard menu reads the last drawn
+  // frame, and WebKit runs the scheduled first frame later than Chromium.
+  engine.render()
   exposeInteractionTestPoint(engine)
   engine.onLifecycle('render:after', () => exposeInteractionTestPoint(engine))
 
