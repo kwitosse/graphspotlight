@@ -181,18 +181,34 @@ function run(kind: GraphInvestigationRequest['kind'], invalid = false) {
           target: value('to'),
           options: { weight: (edge) => (invalid ? -1 : (edge.data?.cost ?? 1)) }
         }
-      : kind === 'communities'
+      : kind === 'k-shortest-paths'
         ? {
             ...common,
             kind,
-            containingNode: value('from'),
-            options: { projection: 'undirected', seed: 7 }
+            source: value('from'),
+            target: value('to'),
+            options: { k: 3, weight: (edge) => edge.data?.cost ?? 1 }
           }
-        : kind === 'critical-connections'
-          ? { ...common, kind, projection: 'undirected' }
-          : kind === 'ranking'
-            ? { ...common, kind, topK: 5 }
-            : { ...common, kind }
+        : kind === 'maximum-flow'
+          ? {
+              ...common,
+              kind,
+              source: value('from'),
+              target: value('to'),
+              options: { capacity: (edge) => edge.data?.capacity ?? 1 }
+            }
+          : kind === 'communities'
+            ? {
+                ...common,
+                kind,
+                containingNode: value('from'),
+                options: { projection: 'undirected', seed: 7 }
+              }
+            : kind === 'critical-connections'
+              ? { ...common, kind, projection: 'undirected' }
+              : kind === 'ranking'
+                ? { ...common, kind, topK: 5 }
+                : { ...common, kind }
   try {
     result = investigateGraph(engine.snapshot(), engine.viewSnapshot(), request)
   } catch (cause) {

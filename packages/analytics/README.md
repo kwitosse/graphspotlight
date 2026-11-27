@@ -23,6 +23,9 @@ Included helpers:
 - unweighted shortest path
 - bounded neighborhood traversal with hop distances and exact parent-edge paths
 - weighted shortest paths with exact edge IDs
+- loopless k-shortest route alternatives (Yen) with a work budget
+- maximum flow (Edmonds–Karp) with per-edge flow, route decomposition and the
+  minimum cut; unit capacity counts edge-disjoint routes
 - strongly connected components, cycle diagnostics and topological ordering
 - bridges and articulation points in an explicit undirected projection
 - seeded weighted label-propagation communities with explicit work limits
@@ -47,6 +50,26 @@ Examples:
 
 - `examples/vanilla/bounded-traversal/`: direction, hop/result limits, path table
   and Canvas highlights with explicit partial-result explanations
+
+## Route alternatives and bottlenecks
+
+```ts
+import { kShortestPaths, maximumFlow } from '@graphora/analytics'
+
+const alternatives = kShortestPaths(snapshot, 'web', 'archive', {
+  k: 3,
+  weight: (edge) => edge.data.cost
+})
+const throughput = maximumFlow(snapshot, 'web', 'archive', {
+  capacity: (edge) => edge.data.capacity
+})
+throughput?.minimumCut?.edgeIds // exact bottleneck edges
+```
+
+Both return `null` for missing endpoints, validate every weight/capacity and
+stop at `maxEdgeVisits`. A budget stop keeps only proven routes
+(`status: 'edges'`) or a valid partial flow without a minimum cut. See the
+[specification](../../../product/specs/path-alternatives-and-flows.md).
 
 ## Minimum-cost connection backbone
 
