@@ -49,7 +49,8 @@ const stopFit = observeDemoFit(
   engine,
   () => engine.store.getBounds(),
   {
-    padding: { top: 30, bottom: 34, left: 52, right: 52 }
+    padding: 24,
+    extent: 'rendered'
   }
 )
 const table = attachInvestigationTable(

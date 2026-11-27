@@ -86,7 +86,7 @@ async function main(): Promise<void> {
 
   const initialSnapshot = engine.viewSnapshot()
   engine.mount(container)
-  await engine.runLayout({ fitToView: { padding: 64 } })
+  await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
   const surface = container
   let simulation: GraphSimulationHandle | null = null
   let closing = false,
@@ -200,7 +200,7 @@ async function main(): Promise<void> {
     }
     surface.dataset.forceJob = 'running'
     try {
-      await engine.runLayout({ fitToView: { padding: 64 } })
+      await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
       if (closing || generation !== layoutGeneration) return
       updateCoordinates()
       engine.render()

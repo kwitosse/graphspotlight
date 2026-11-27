@@ -26,7 +26,7 @@ function App(): React.ReactElement {
     <Graph
       graph={graph}
       layout={createCircularLayout({ radius: 135 })}
-      fitToViewOnLayout={{ padding: 56 }}
+      fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}
       ariaLabel="Basic React graph example"
       className="graph-surface"
       theme={{

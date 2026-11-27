@@ -26,6 +26,7 @@ import {
   createGraphPositionMemory,
   enginePackageName,
   type GraphEngine,
+  type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphPositionMemory
@@ -62,7 +63,6 @@ import {
   fitBounds,
   rendererPackageName,
   screenToWorld,
-  type FitBoundsOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type PickResult,
@@ -141,7 +141,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly graphUpdatePolicy?: GraphUpdatePolicy
   readonly layout?: GraphLayout<NodeData, EdgeData>
   readonly layoutOptions?: GraphEngineLayoutOptions
-  readonly fitToViewOnLayout?: boolean | FitBoundsOptions
+  readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   readonly theme?: RenderThemeInput
   readonly interactionStyles?: InteractionStyleInput
   readonly highlight?: HighlightStateInput
@@ -182,7 +182,8 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   getEngine(): GraphEngine<NodeData, EdgeData> | null
   getViewport(): ViewportState | null
   setViewport(viewport: ViewportPartial): ViewportState | null
-  fitToView(options?: FitBoundsOptions): ViewportState | null
+  /** `extent: 'rendered'` frames node bodies and labels, not only centers. */
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -585,13 +586,16 @@ function createGraphRef<NodeData, EdgeData>(
         return null
       }
 
-      const viewport = runtime.engine.setViewport(
-        fitBounds(
-          runtime.engine.getViewport(),
-          runtime.engine.snapshot().bounds,
-          options
-        )
-      )
+      const viewport =
+        options?.extent === 'rendered'
+          ? runtime.engine.fitToView(options)
+          : runtime.engine.setViewport(
+              fitBounds(
+                runtime.engine.getViewport(),
+                runtime.engine.snapshot().bounds,
+                options
+              )
+            )
       latestPropsRef.current.onViewportChange?.(viewport)
 
       return viewport
