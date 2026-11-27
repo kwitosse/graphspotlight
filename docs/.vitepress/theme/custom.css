@@ -22,6 +22,17 @@
   --vp-layout-max-width: 1480px;
 }
 
+/* github-light keywords (#d73a49) reach only 3.9:1 on the lavender active tint;
+   a white code surface keeps every light token at WCAG AA (axe, #167). */
+:root:not(.dark) {
+  --vp-code-block-bg: var(--product-surface);
+}
+
+/* Github-dark comments need a brighter token on the active code surface. */
+.dark .vp-doc pre span[style*='--shiki-dark:#6a737d' i] {
+  --shiki-dark: #a1adbf !important;
+}
+
 .product-appearance-select {
   margin-inline-start: 14px;
   padding: 4px 6px;

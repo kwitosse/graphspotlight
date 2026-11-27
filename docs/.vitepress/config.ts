@@ -134,7 +134,6 @@ export default defineConfig({
       },
       {
         text: 'Concepts',
-        collapsed: true,
         items: [
           { text: 'Graph data', link: '/concepts/graph-data.html' },
           {
@@ -214,7 +213,6 @@ export default defineConfig({
       },
       {
         text: 'Project',
-        collapsed: true,
         items: [
           { text: 'Project status', link: '/project-status.html' },
           { text: 'Contributing', link: '/contributing.html' },

@@ -81,16 +81,31 @@ test('appearance preserves the live graph, camera, dragged positions and explora
       page.getByRole('heading', { name: 'Orders', exact: true })
     ).toBeVisible()
     await expect(page.getByLabel('Zoom level')).toHaveText(zoomBefore!)
-    // Dark paints every Client pixel in its dark fill (anti-aliased edges may
-    // add a few exact matches); light restores the original pixels exactly.
-    if (mode === 'dark')
+    // Color-dependent anti-aliasing can shift the exact-fill edge by one
+    // pixel. Check interior coverage both ways; keep exact light-mode pixels.
+    if (mode === 'dark') {
+      const width = await canvas.evaluate(
+        (element: HTMLCanvasElement) => element.width
+      )
+      const neighbors = [-4, 4, -4 * width, 4 * width]
+      const interiorMatches = (from: Set<number>, to: Set<number>) =>
+        [...from].every(
+          (offset) =>
+            !neighbors.every((delta) => from.has(offset + delta)) ||
+            to.has(offset)
+        )
+      const light = new Set(before)
       await expect
         .poll(async () => {
           const dark = new Set(await kindPixels(page, [213, 221, 233]))
-          return before.every((offset) => dark.has(offset))
+          return (
+            dark.size > 10 &&
+            interiorMatches(light, dark) &&
+            interiorMatches(dark, light)
+          )
         })
         .toBe(true)
-    else await expect.poll(() => kindPixels(page)).toEqual(before)
+    } else await expect.poll(() => kindPixels(page)).toEqual(before)
     expect(
       await page
         .getByRole('table', { name: 'Source graph items' })
