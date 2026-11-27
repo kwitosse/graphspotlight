@@ -6,13 +6,6 @@ and you want to render, lay out or explore it with Graphora. The optional
 `@graphora/adapter-graphology` package does the transfer. Graphology stays
 your application's dependency; Graphora's core packages do not depend on it.
 
-The recipe below runs against a representative service graph: ten services with
-Sigma display keys next to domain data, two keyed calls between the same pair
-of services, an undirected replication link, a retry self-loop, one service
-without a position yet and graph-level metadata.
-
-<<< ../recipes/graphology-service-graph.ts
-
 ## Adopt, restyle and hand back
 
 <<< ../recipes/graphology-migration.ts
@@ -21,6 +14,15 @@ without a position yet and graph-level metadata.
 Later edits to the Graphology graph do not reach Graphora. When the source keeps
 changing, use `createGraphologyPullBridge` to adopt each new state explicitly;
 see [data reconciliation](../concepts/data-reconciliation.md#explicit-graphology-adoption).
+
+## The example graph
+
+The recipe was checked against a representative service graph: ten services with
+Sigma display keys next to domain data, two keyed calls between the same pair
+of services, an undirected replication link, a retry self-loop, one service
+without a position yet and graph-level metadata.
+
+<<< ../recipes/graphology-service-graph.ts
 
 ## What carries over
 
