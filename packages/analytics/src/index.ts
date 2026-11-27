@@ -370,3 +370,12 @@ export type {
   TransitiveReductionEvidence,
   TransitiveReductionResult
 } from './transitive-reduction.js'
+
+export { analyzeWhatIf, getWhatIfStaleness } from './what-if.js'
+export type {
+  WhatIfScenario,
+  WhatIfOptions,
+  WhatIfReachability,
+  WhatIfEvidence,
+  WhatIfAnalysis
+} from './what-if.js'
