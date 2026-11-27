@@ -73,6 +73,9 @@ async function open(page: Page, zoom = 1) {
 interface Inspection {
   step: string
   labelPick?: string | null
+  labelPlacementStatus?: string | null
+  labelPlacementFallback?: string | null
+  renderedLabelPick?: string | null
   routePick?: string | null
   pngRouteIsEdge?: boolean
   pngStraightIsEdge?: boolean
@@ -210,18 +213,17 @@ test('records the declared Worker size profiles without timing gates', async ({
   expect(errors).toEqual([])
 })
 
-test('keeps the accepted node label visible away from reference zoom', async ({
+test('falls back to the owner for a blocked artifact label at zoom 0.9', async ({
   page
 }) => {
-  // Known deviation, recorded for the renderer label owner: LocalArtifactRepair
-  // accepts label centers at reference zoom 1. At zoom 0.9 the Canvas renderer
-  // re-validates that center in screen space, finds it blocked by the node box
-  // and draws no label at all, without a fallback or a report. Remove `fail`
-  // once the renderer falls back or reports the omission.
-  test.fail()
   await open(page, 0.9)
   const { inspections } = (await page.evaluate(() =>
     window.layoutSequence.runScenario('new-only')
   )) as unknown as { inspections: Inspection[] }
-  expect(inspections[0].labelPick).toBe('node:gateway:label')
+  expect(inspections[0]).toMatchObject({
+    labelPlacementStatus: 'placed',
+    labelPlacementFallback: 'owner',
+    renderedLabelPick: 'node:gateway:label',
+    svgHasGatewayLabel: true
+  })
 })

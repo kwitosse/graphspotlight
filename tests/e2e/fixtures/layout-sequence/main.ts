@@ -150,6 +150,14 @@ async function inspect(
   if (step.labelCenter) {
     const point = worldToScreen(viewport, step.labelCenter)
     result.labelPick = renderer.pickLabel(point)?.label.id ?? null
+    const placement = renderer
+      .getLabelPlacements()
+      ?.placements.find(({ id }) => id === 'node:gateway:label')
+    result.labelPlacementStatus = placement?.status ?? null
+    result.labelPlacementFallback = placement?.fallback ?? null
+    result.renderedLabelPick = placement?.screenCenter
+      ? (renderer.pickLabel(placement.screenCenter)?.label.id ?? null)
+      : null
   }
   if (route) {
     // The longest segment of the accepted route carries the visible detour.
