@@ -16,6 +16,10 @@ import type {
 } from '@graphora/renderer'
 import { createViewport } from '@graphora/renderer'
 import {
+  compositeOptions,
+  resolveAttribution
+} from '../packages/adapter-maplibre/src/maplibre-export.js'
+import {
   createMapLibreAdapter,
   GeoAdapterError,
   type GeoInputOptions,
@@ -2833,6 +2837,313 @@ describe('native MapLibre input composition', () => {
     })
     f.engine.setViewFilters([])
     expect(f.engine.getInteractionState().focusedNodeId).toBe('missing')
+    f.close()
+  })
+})
+describe('composite map export contract', () => {
+  const tiles = (map: HostMap, loaded: boolean) => {
+    Object.assign(map, { areTilesLoaded: () => loaded })
+  }
+  it('reports availability honestly across ready, context loss, disable and disposal', () => {
+    const f = fixture()
+    expect(f.geo.getCompositeExportCapability()).toEqual({
+      status: 'unavailable',
+      reason: 'no-2d-canvas',
+      detail: 'renderer-export-unsupported'
+    })
+    Object.assign(f.target, { exportImage: () => null })
+    expect(f.geo.getCompositeExportCapability()).toEqual({
+      status: 'available',
+      scope: 'map+graph+attribution'
+    })
+    f.map.emit('webglcontextlost')
+    expect(f.geo.getCompositeExportCapability()).toMatchObject({
+      status: 'unavailable',
+      reason: 'context-lost'
+    })
+    f.handle!.disable()
+    expect(f.geo.getCompositeExportCapability()).toMatchObject({
+      status: 'unavailable',
+      reason: 'disabled'
+    })
+    f.close()
+    expect(f.geo.getCompositeExportCapability()).toMatchObject({
+      status: 'unavailable',
+      reason: 'disposed'
+    })
+  })
+  it('validates options before acquiring host listeners', async () => {
+    const f = fixture(),
+      listeners = f.map.listenerCount()
+    for (const options of [
+      { unknown: true },
+      { timeoutMs: 0 },
+      { timeoutMs: 120_000 },
+      { maxDimension: Number.NaN },
+      { attribution: 'not an array' },
+      { attribution: [42] },
+      { additionalAttribution: 'credits' },
+      { attribution: [], additionalAttribution: ['credits'] },
+      { signal: {} }
+    ])
+      await expect(
+        f.geo.exportComposite(options as never)
+      ).rejects.toMatchObject({ kind: 'options' })
+    expect(f.map.listenerCount()).toBe(listeners)
+    f.close()
+  })
+  it('keeps style provider attribution and appends application lines', () => {
+    const host = (sources: Record<string, unknown>) =>
+      ({ getStyle: () => ({ sources }) }) as unknown as MapLibreHost
+    const provider = host({
+      tiles: {
+        attribution:
+          '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      },
+      overlay: { attribution: 'Fictional data' }
+    })
+    expect(
+      resolveAttribution(
+        compositeOptions({ additionalAttribution: ['Fictional data', 'App'] }),
+        provider
+      )
+    ).toEqual(['OpenFreeMap © OpenStreetMap', 'Fictional data', 'App'])
+    // App lines alone never stand in for a missing provider attribution.
+    expect(() =>
+      resolveAttribution(
+        compositeOptions({ additionalAttribution: ['App'] }),
+        host({ tiles: {} })
+      )
+    ).toThrow('geo-export-attribution-missing')
+    // Explicit attribution replaces the style lines, including an explicit none.
+    expect(
+      resolveAttribution(compositeOptions({ attribution: [] }), provider)
+    ).toEqual([])
+  })
+  it('times out explicitly while tiles are missing and never moves the camera', async () => {
+    const f = fixture(),
+      listeners = f.map.listenerCount(),
+      camera = JSON.stringify([f.map.center, f.map.zoom, f.map.padding])
+    tiles(f.map, false)
+    const repaints = f.map.calls.repaint
+    const pending = f.geo.exportComposite({ timeoutMs: 5, attribution: [] })
+    expect(f.map.calls.repaint).toBe(repaints + 1)
+    expect(f.geo.getState().resources.mapListeners).toBeGreaterThan(0)
+    await expect(pending).rejects.toMatchObject({
+      kind: 'state',
+      message: 'geo-export-timeout'
+    })
+    expect(f.map.listenerCount()).toBe(listeners)
+    expect(JSON.stringify([f.map.center, f.map.zoom, f.map.padding])).toBe(
+      camera
+    )
+    expect(f.map.calls).toMatchObject({ fit: 0, focus: 0 })
+    expect(f.map.savedCalls.jump).toBe(0)
+    f.close()
+  })
+  it('fails fast on map errors, lost contexts, aborts and disposal', async () => {
+    const f = fixture(),
+      listeners = f.map.listenerCount()
+    tiles(f.map, false)
+    const errored = f.geo.exportComposite({ attribution: [] })
+    f.map.emit('error')
+    await expect(errored).rejects.toMatchObject({
+      message: 'geo-export-map-error'
+    })
+    const controller = new AbortController()
+    const aborted = f.geo.exportComposite({
+      attribution: [],
+      signal: controller.signal
+    })
+    controller.abort()
+    await expect(aborted).rejects.toMatchObject({
+      kind: 'stale',
+      message: 'geo-export-aborted'
+    })
+    const lost = f.geo.exportComposite({ attribution: [] })
+    f.map.emit('webglcontextlost')
+    f.map.emit('render')
+    await expect(lost).rejects.toMatchObject({
+      message: 'geo-export-context-lost'
+    })
+    f.map.emit('webglcontextrestored')
+    const disposed = f.geo.exportComposite({ attribution: [] })
+    f.geo.dispose()
+    await expect(disposed).rejects.toMatchObject({
+      kind: 'stale',
+      message: 'geo-export-cancelled'
+    })
+    expect(f.geo.getState().resources.mapListeners).toBe(0)
+    expect(f.map.listenerCount()).toBeLessThanOrEqual(listeners)
+    await expect(f.geo.exportComposite()).rejects.toMatchObject({
+      kind: 'state'
+    })
+    f.engine.destroy()
+  })
+  it('blocks on failed native tiles until they reload or the style reloads', async () => {
+    const f = fixture()
+    Object.assign(f.target, { exportImage: () => null })
+    const tileEvent = { sourceId: 'base', tile: { tileID: { key: '3/4/2' } } }
+    f.map.emit('error', tileEvent)
+    expect(f.geo.getCompositeExportCapability()).toEqual({
+      status: 'unavailable',
+      reason: 'missing-tiles',
+      detail: '1 tile(s) failed'
+    })
+    await expect(
+      f.geo.exportComposite({ attribution: [] })
+    ).rejects.toMatchObject({ message: 'geo-export-missing-tiles' })
+    f.map.emit('sourcedata', tileEvent)
+    f.map.emit('render')
+    expect(f.geo.getCompositeExportCapability().status).toBe('available')
+    f.map.emit('error', tileEvent)
+    f.map.emit('style.load')
+    f.map.emit('render')
+    expect(f.geo.getCompositeExportCapability().status).toBe('available')
+    f.close()
+  })
+  it('rejects while disabled instead of exporting graph-only pixels', async () => {
+    const f = fixture()
+    f.handle!.disable()
+    await expect(
+      f.geo.exportComposite({ attribution: [] })
+    ).rejects.toMatchObject({ message: 'geo-export-disabled' })
+    f.close()
+  })
+})
+describe('optional geographic clustering', () => {
+  it('collapses nearby anchors into an explained synthetic marker without touching source or camera', () => {
+    const f = fixture(),
+      source = JSON.stringify(f.engine.snapshot()),
+      fits = f.map.calls.fit
+    expect(f.geo.getState().clusters).toEqual([])
+    f.geo.setClustering({ radiusPx: 200 })
+    f.timer.flush()
+    f.map.emit('render')
+    const state = f.geo.getState()
+    expect(state.status).toBe('ready')
+    expect(state.clusters).toHaveLength(1)
+    const [cluster] = state.clusters
+    expect(cluster).toMatchObject({
+      count: 2,
+      members: ['a', 'b'],
+      spiderfied: false
+    })
+    const painted = f.target.snapshots.at(-1)!
+    expect(painted.nodes.map((n) => n.id)).toEqual([cluster!.id])
+    expect(painted.labels.map((l) => l.text)).toContain('2 locations')
+    expect(painted.edges).toHaveLength(0)
+    expect(state.omissions).toContainEqual(
+      expect.objectContaining({ id: 'ab', reason: 'cluster-internal' })
+    )
+    const marker = painted.nodes[0]!.position
+    const picked = f.geo.pickGeo(marker)!
+    expect(picked.cluster?.id).toBe(cluster!.id)
+    expect(picked.hit.type).toBe('canvas')
+    expect(f.engine.pick(marker)?.type).toBe('canvas')
+    expect(JSON.stringify(f.engine.snapshot())).toBe(source)
+    expect(f.map.calls.fit).toBe(fits)
+    f.geo.fitGeoCluster(cluster!.id)
+    expect(f.map.calls.fit).toBe(fits + 1)
+    f.close()
+  })
+  it('lifts member selection onto the marker and restores originals when disabled', () => {
+    const f = fixture()
+    f.geo.setClustering({ radiusPx: 200 })
+    f.timer.flush()
+    f.map.emit('render')
+    f.engine.setInteractionState({ selectedNodeIds: ['a'] })
+    f.timer.flush()
+    f.map.emit('render')
+    const id = f.geo.getState().clusters[0]!.id
+    expect(f.target.snapshots.at(-1)!.interaction.selectedNodeIds).toEqual([
+      'a',
+      id
+    ])
+    f.geo.setClustering(null)
+    f.timer.flush()
+    f.map.emit('render')
+    expect(f.geo.getState().clusters).toEqual([])
+    expect(f.target.snapshots.at(-1)!.nodes.map((n) => n.id)).toEqual([
+      'a',
+      'b'
+    ])
+    f.close()
+  })
+  it('fans out identical locations around their true anchor and keeps original picks', () => {
+    const f = fixture({
+      read: (node) => (node.data ? { longitude: 5, latitude: 5 } : undefined)
+    })
+    f.geo.setClustering({})
+    f.timer.flush()
+    f.map.emit('render')
+    const [cluster] = f.geo.getState().clusters
+    expect(cluster).toMatchObject({
+      count: 2,
+      spiderfied: true,
+      anchor: { longitude: 5, latitude: expect.closeTo(5, 9) }
+    })
+    const painted = f.target.snapshots.at(-1)!,
+      a = painted.nodes.find((n) => n.id === 'a')!,
+      b = painted.nodes.find((n) => n.id === 'b')!
+    expect(
+      Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y)
+    ).toBeGreaterThan(20)
+    const picked = f.geo.pickGeo(a.position)!
+    expect(picked.hit).toMatchObject({ type: 'node', nodeId: 'a' })
+    expect(picked.anchor).toEqual({ longitude: 5, latitude: 5 })
+    f.close()
+  })
+  it('keeps membership inside the zoom hysteresis band and never moves the camera itself', () => {
+    const f = fixture()
+    f.geo.setClustering({ radiusPx: 120 })
+    f.timer.flush()
+    f.map.emit('render')
+    const at3 = f.geo.getState().clusters.length
+    f.map.zoom = 3.3
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState().clusters.length).toBe(at3)
+    for (const zoom of [3.3, 2, 6, 3]) {
+      f.map.zoom = zoom
+      f.map.emit('move')
+      f.map.emit('render')
+    }
+    expect(f.map.calls).toMatchObject({ fit: 0, focus: 0 })
+    expect(f.map.savedCalls.jump).toBe(0)
+    f.close()
+  })
+  it('averages dateline clusters through the antimeridian, not Greenwich', () => {
+    const f = fixture({
+      worldPolicy: 'nearest',
+      read: (node) =>
+        node.id === 'a'
+          ? { longitude: 179, latitude: 0 }
+          : node.id === 'b'
+            ? { longitude: -179, latitude: 0 }
+            : undefined
+    })
+    f.map.center = { lng: 180, lat: 0 }
+    f.map.emit('move')
+    f.geo.setClustering({ radiusPx: 200 })
+    f.timer.flush()
+    f.map.emit('render')
+    const [cluster] = f.geo.getState().clusters
+    expect(cluster?.count).toBe(2)
+    expect(Math.abs(cluster!.anchor.longitude)).toBeCloseTo(180, 6)
+    f.close()
+  })
+  it('rejects invalid clustering options', () => {
+    const f = fixture()
+    for (const options of [
+      { radiusPx: 2 },
+      { minPoints: 1 },
+      { spiderfyMax: 100 },
+      { other: 1 }
+    ])
+      expect(() => f.geo.setClustering(options as never)).toThrow(
+        GeoAdapterError
+      )
     f.close()
   })
 })

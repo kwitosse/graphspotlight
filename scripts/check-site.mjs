@@ -256,6 +256,8 @@ for (const sourcePath of [
   'examples/react/explorer/src/workspace-dependencies.json',
   'scripts/workspace-dependency-dataset.mjs',
   'scripts/capture-workspace-showcase.mjs',
+  'scripts/capture-social-image.mjs',
+  'examples/shared/export-frame.ts',
   'examples/shared/saved-query-demo.ts',
   'examples/shared/saved-query-demo.css',
   'examples/shared/graph-query-builder.ts',

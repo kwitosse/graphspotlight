@@ -29,6 +29,11 @@
 }
 
 /* Github-dark comments need a brighter token on the active code surface. */
+/* Keep the light syntax token readable on the code block surface. */
+:root:not(.dark) .vp-doc pre span[style*='--shiki-light:#e36209' i] {
+  --shiki-light: #a64200 !important;
+}
+
 .dark .vp-doc pre span[style*='--shiki-dark:#6a737d' i] {
   --shiki-dark: #a1adbf !important;
 }

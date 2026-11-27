@@ -24,6 +24,18 @@ import { GeoScope } from './maplibre-scope.js'
 import { attachGeoInput } from './maplibre-input.js'
 import type { GeoInputHandle } from './maplibre-input-types.js'
 import { attachGeoSavedMode } from './maplibre-saved-mode.js'
+import {
+  captureComposite,
+  compositeOptions,
+  type PendingComposite
+} from './maplibre-export.js'
+import type { GeoCompositeExportCapability } from './maplibre-export-types.js'
+import {
+  clusterConfig,
+  clusterZoom,
+  type ClusterConfig,
+  type GeoCluster
+} from './maplibre-cluster.js'
 import type { GeoSavedModeHandle } from './maplibre-saved-mode-types.js'
 import {
   createGeoPresentation,
@@ -52,6 +64,8 @@ import {
 export * from './maplibre-types.js'
 export * from './maplibre-input-types.js'
 export * from './maplibre-saved-mode-types.js'
+export * from './maplibre-export-types.js'
+export type { GeoClusteringOptions, GeoCluster } from './maplibre-cluster.js'
 
 let sequence = 0
 const wrappedRenderers = new WeakSet<object>()
@@ -67,7 +81,8 @@ export function createMapLibreAdapter<
       'anchorLimits',
       'presentationLimits',
       'createRenderer',
-      'geoLayerIds'
+      'geoLayerIds',
+      'clustering'
     ]),
     anchorLimits = anchorConfig(
       config.anchorLimits as MapLibreAdapterOptions<N, E, T>['anchorLimits']
@@ -85,6 +100,10 @@ export function createMapLibreAdapter<
   if (configuredWorldPolicy !== 'single' && configuredWorldPolicy !== 'nearest')
     throw new GeoAdapterError('options', 'Invalid geographic world policy.')
   const worldPolicy: 'single' | 'nearest' = configuredWorldPolicy
+  let clustering: ClusterConfig | null = clusterConfig(
+      config.clustering as MapLibreAdapterOptions<N, E, T>['clustering']
+    ),
+    lastClusterZoom: number | null = null
   let binding = bindingConfig(
     config.binding as MapLibreAdapterOptions<N, E, T>['binding']
   ) as MapLibreAdapterOptions<N, E, T>['binding'] | null
@@ -144,6 +163,8 @@ export function createMapLibreAdapter<
     omissions: GeoAdapterState['omissions']
     omittedItems: number
     omissionsTruncated: boolean
+    clusters: readonly GeoCluster[]
+    clusterZoom: number | null
   } | null = null
   const counts = {
       mapListeners: 0,
@@ -152,6 +173,8 @@ export function createMapLibreAdapter<
       observers: 0
     },
     subscribers = new Set<(state: GeoAdapterState) => void>(),
+    pendingComposites = new Set<PendingComposite>(),
+    tileErrors = new Set<string>(),
     layers = new Map<string, GraphLayerHandle>()
   const pixelRatio = () =>
     enabled && map
@@ -193,6 +216,7 @@ export function createMapLibreAdapter<
       omissions: published?.omissions ?? Object.freeze([]),
       omittedItems: published?.omittedItems ?? 0,
       omissionsTruncated: published?.omissionsTruncated ?? false,
+      clusters: published?.clusters ?? Object.freeze([]),
       paintedFrames,
       initialRepaints,
       resources: Object.freeze({
@@ -244,7 +268,12 @@ export function createMapLibreAdapter<
     if (invalidator) invalidator()
     else engine?.invalidateRender()
   }
+  const cancelComposites = (why: string) => {
+    for (const pending of [...pendingComposites]) pending.cancel(why)
+  }
   const closeScope = () => {
+    cancelComposites('geo-export-cancelled')
+    tileErrors.clear()
     const previous = activeScope
     activeScope = null
     epoch++
@@ -389,6 +418,9 @@ export function createMapLibreAdapter<
     )
       return suspended('unlisted-layer')
     const size = surface(host, ownedRoot)
+    const zoomStep = clustering
+      ? clusterZoom(host.getZoom(), lastClusterZoom)
+      : null
     const projected = createGeoPresentation(
       capturedInput,
       view,
@@ -397,7 +429,10 @@ export function createMapLibreAdapter<
       size,
       limits,
       guard,
-      worldPolicy
+      worldPolicy,
+      clustering && zoomStep !== null
+        ? { config: clustering, zoom: zoomStep }
+        : null
     )
     const revision = Object.freeze({
       sequence: ++publicationSequence,
@@ -436,8 +471,10 @@ export function createMapLibreAdapter<
         revision,
         stamp,
         camera,
-        ...projected
+        ...projected,
+        clusterZoom: zoomStep
       }
+      lastClusterZoom = zoomStep
       ownedRoot.style.visibility = 'visible'
       ownedRoot.style.pointerEvents = 'none'
       status = 'ready'
@@ -517,11 +554,15 @@ export function createMapLibreAdapter<
       )
         throw new GeoAdapterError('stale', 'activation-superseded')
     }
-    const listen = (event: GeoMapEvent, callback: () => void) => {
-      const listener = guarded(() => {
-          guard()
-          callback()
-        }),
+    const listen = (
+      event: GeoMapEvent,
+      callback: (payload?: unknown) => void
+    ) => {
+      const listener = (payload?: unknown) =>
+          guarded(() => {
+            guard()
+            callback(payload)
+          })(),
         remove = () => {
           try {
             Reflect.apply(host.off, host, [event, listener])
@@ -658,6 +699,7 @@ export function createMapLibreAdapter<
         markDirty('style')
       })
       listen('style.load', () => {
+        tileErrors.clear()
         styleRevision++
         cameraDirty = true
         markDirty('style-frame')
@@ -682,7 +724,15 @@ export function createMapLibreAdapter<
           cameraDirty = true
           markDirty('capability')
         })
-      listen('error', () => suspended('host-error'))
+      listen('error', (payload) => {
+        const key = tileKey(payload)
+        if (key !== null) tileErrors.add(key)
+        suspended('host-error')
+      })
+      listen('sourcedata', (payload) => {
+        const key = tileKey(payload)
+        if (key !== null) tileErrors.delete(key)
+      })
       listen('remove', () => {
         try {
           attachment?.dispose()
@@ -928,6 +978,15 @@ export function createMapLibreAdapter<
       ])
       if (published !== publication || !isPublishedCurrent(snapshot))
         return null
+      if (
+        hit?.type === 'node' &&
+        publication.clusters.some((item) => item.id === hit.node.key)
+      )
+        return {
+          type: 'canvas' as const,
+          screenPoint: hit.screenPoint,
+          worldPoint: hit.worldPoint
+        }
       if (hit?.type !== 'edge') return hit
       const original = publication.input.edges.find((e) => e.id === hit.edgeId)
       return original
@@ -1510,6 +1569,103 @@ export function createMapLibreAdapter<
       }
     },
     getState: state,
+    setClustering: (options) => {
+      if (disposed) throw new GeoAdapterError('state', 'Geo adapter disposed.')
+      clustering = clusterConfig(options)
+      lastClusterZoom = null
+      markDirty('clustering')
+      if (enabled) {
+        startScope()
+        requestRender()
+      }
+    },
+    fitGeoCluster: (clusterId, options) => {
+      const { publication } = requireCurrent(),
+        cluster = publication.clusters.find((item) => item.id === clusterId)
+      if (!cluster)
+        throw new GeoAdapterError('input', 'Unknown or stale cluster.')
+      const { west, south, east, north } = cluster.bounds
+      if (east - west < 1e-9 && north - south < 1e-9) {
+        api.focusGeo(cluster.anchor, {
+          zoom: map!.getMaxZoom(),
+          duration: options?.duration ?? 0
+        })
+        return
+      }
+      api.fitGeoBounds(
+        {
+          west: canonicalLongitude(west, 0),
+          south,
+          east: canonicalLongitude(east, 0),
+          north
+        },
+        { padding: 48, duration: 0, ...options }
+      )
+    },
+    getCompositeExportCapability: (): GeoCompositeExportCapability => {
+      const unavailable = (
+        why: Extract<
+          GeoCompositeExportCapability,
+          { status: 'unavailable' }
+        >['reason'],
+        detail: string
+      ) =>
+        Object.freeze({ status: 'unavailable' as const, reason: why, detail })
+      if (disposed) return unavailable('disposed', 'disposed')
+      if (!enabled || !map) return unavailable('disabled', status)
+      if (contextLost) return unavailable('context-lost', 'context-lost')
+      if (tileErrors.size)
+        return unavailable('missing-tiles', `${tileErrors.size} tile(s) failed`)
+      if (status !== 'ready') return unavailable('not-ready', reason)
+      if (typeof target.exportImage !== 'function')
+        return unavailable('no-2d-canvas', 'renderer-export-unsupported')
+      return Object.freeze({
+        status: 'available' as const,
+        scope: 'map+graph+attribution' as const
+      })
+    },
+    exportComposite: (options) => {
+      try {
+        if (disposed)
+          throw new GeoAdapterError('state', 'Geo adapter disposed.')
+        const config = compositeOptions(options)
+        if (!enabled || !map || !activeScope)
+          throw new GeoAdapterError('state', 'geo-export-disabled')
+        const host = map
+        return captureComposite(
+          {
+            host,
+            renderer: target as unknown as GraphRenderer<unknown, unknown>,
+            isCurrent: () => map === host && isPublishedCurrent(),
+            revision: () => published?.revision ?? null,
+            contextLost: () => contextLost,
+            missingTiles: () => tileErrors.size,
+            fatal: () =>
+              disposed
+                ? 'disposed'
+                : !enabled || map !== host
+                  ? 'disabled'
+                  : status === 'error'
+                    ? 'adapter-error'
+                    : status === 'suspended' &&
+                        reason !== 'style-not-loaded' &&
+                        reason !== 'context-lost'
+                      ? `suspended-${reason}`
+                      : null,
+            countListener: (delta) => {
+              counts.mapListeners += delta
+            }
+          },
+          config,
+          (pending) => {
+            pendingComposites.add(pending)
+            return () => pendingComposites.delete(pending)
+          }
+        )
+      } catch (error) {
+        return Promise.reject(error)
+      }
+    },
     subscribe: (listener) => {
       if (disposed) throw new GeoAdapterError('state', 'Geo adapter disposed.')
       if (typeof listener !== 'function')
@@ -1579,8 +1735,34 @@ export function createMapLibreAdapter<
     pickGeo: (point) => {
       const p = ensurePoint(point)
       if (!isPublishedCurrent()) return null
-      const { owner, publication, stamp } = requireCurrent(),
-        hit = owner.pick(p)
+      const { owner, publication, stamp } = requireCurrent()
+      if (publication.clusters.length) {
+        const raw = Reflect.apply(target.pick, target, [
+          p,
+          publication.snapshot
+        ]) as { type: string; node?: { key: string } } | null
+        const cluster =
+          raw?.type === 'node'
+            ? publication.clusters.find((item) => item.id === raw.node!.key)
+            : undefined
+        if (cluster) {
+          if (!isPublishedCurrent() || epoch !== stamp) return null
+          const screenPoint = Object.freeze(p)
+          return Object.freeze({
+            revision: publication.revision,
+            hit: Object.freeze({
+              type: 'canvas' as const,
+              screenPoint,
+              worldPoint: screenPoint
+            }),
+            screenPoint,
+            lngLat: api.unprojectGeo(p),
+            anchor: cluster.anchor,
+            cluster
+          })
+        }
+      }
+      const hit = owner.pick(p)
       if (!hit || !isPublishedCurrent() || epoch !== stamp) return null
       const lngLat = api.unprojectGeo(p),
         anchorByKey = new Map(anchors!.nodes.map((n) => [n.key, n]))
@@ -1749,4 +1931,13 @@ export function createMapLibreAdapter<
     }
   }
   return Object.freeze(api)
+}
+/** Stable key of a native tile error/data event, or null for non-tile events. */
+function tileKey(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object') return null
+  const { tile, sourceId } = payload as { tile?: unknown; sourceId?: unknown }
+  if (!tile || typeof tile !== 'object') return null
+  const key = (tile as { tileID?: { key?: unknown } }).tileID?.key
+  if (typeof key !== 'string' && typeof key !== 'number') return null
+  return `${typeof sourceId === 'string' ? sourceId : ''}\u0000${String(key)}`
 }

@@ -57,6 +57,7 @@ import {
   createSearchHighlight,
   emptyExplorerHighlight
 } from './highlighting'
+import { frameGraphImage } from '../../../shared/export-frame.js'
 
 import {
   workspaceGraph,
@@ -154,6 +155,8 @@ class ExplorerRenderer extends CanvasGraphRenderer<
     )
   }
 }
+// The live renderer, kept so the export action uses the same paint and scene.
+let liveRenderer: ExplorerRenderer | null = null
 const rendererFactory = () => {
   const renderer = new ExplorerRenderer({
     // nodeGap reserves the outer focus ring (radius + 8 + 1.25 px stroke).
@@ -164,6 +167,7 @@ const rendererFactory = () => {
       nodeGap: 12
     }
   })
+  liveRenderer = renderer
   renderer.addLayer({
     id: 'explorer-node-rings',
     type: 'canvas',
@@ -612,6 +616,92 @@ function App(): React.ReactElement {
     }
   }
   const fit = () => api.current?.fitToView(fitOptions)
+  const [exportSize, setExportSize] = React.useState<'graph' | 'social'>(
+    'graph'
+  )
+  const [exportStatus, setExportStatus] = React.useState('')
+  const [exporting, setExporting] = React.useState(false)
+  const exportFramedImage = async () => {
+    const renderer = liveRenderer
+    if (!renderer || exporting) return
+    setExporting(true)
+    try {
+      const paint = productPaint(),
+        mode = productMode(),
+        pixelRatio = 2
+      // The renderer's own detached export of every visible item, painted with
+      // the active product theme; the frame only adds title, legend and source.
+      const image = renderer.exportImage({
+        type: 'image/png',
+        scope: 'graph',
+        padding: 24,
+        pixelRatio,
+        backgroundColor: paint.page,
+        maxDimension: 8192,
+        maxPixels: 32_000_000
+      })
+      const shownKinds = kinds.filter((kind) =>
+        graph.nodes.some((node) => node.data?.kind === kind)
+      )
+      const highlighted = highlightResult.nodeIds.length > 0
+      const frame = await frameGraphImage({
+        image: image.dataUrl,
+        pixelRatio,
+        title: realWorkspace
+          ? 'Graphora workspace package dependencies'
+          : 'Commerce service dependencies',
+        subtitle: highlighted
+          ? highlightResult.message
+          : realWorkspace
+            ? 'Arrows point from a declaring package to its dependency.'
+            : 'Arrows point from a caller to the component it depends on.',
+        legend: [
+          ...shownKinds.map((kind) => ({
+            label: kind === 'Package' ? 'Workspace package' : kind,
+            color: colors[kind],
+            shape: 'circle' as const
+          })),
+          {
+            label: realWorkspace ? 'Declared dependency' : 'Dependency',
+            color: paint.edge,
+            shape: 'arrow' as const
+          },
+          ...(highlighted
+            ? [
+                {
+                  label: 'Highlighted path',
+                  color: paint.path,
+                  shape: 'line' as const
+                }
+              ]
+            : [])
+        ],
+        source: realWorkspace
+          ? `${graph.nodes.length} packages, ${graph.edges.length} declared dependencies · Graphora workspace manifests at ${workspaceDataset.provenance.revision.slice(0, 12)} · Declared ranges, not usage evidence`
+          : `${graph.nodes.length} components, ${graph.edges.length} connections · Fictional commerce sample from the Graphora explorer example`,
+        colors: { page: paint.page, text: paint.text, muted: paint.muted },
+        ...(exportSize === 'social'
+          ? { size: { width: 1200, height: 630 } }
+          : {})
+      })
+      const link = document.createElement('a')
+      link.href = frame.dataUrl
+      link.download = `graphora-${realWorkspace ? 'workspace' : 'commerce'}-dependencies${exportSize === 'social' ? '-social' : ''}.png`
+      link.click()
+      const omitted = image.omittedLayerIds?.length
+        ? ` Not included: ${image.omittedLayerIds.join(', ')}.`
+        : ''
+      setExportStatus(
+        `Exported ${frame.width}×${frame.height} PNG in the ${mode} theme with title, legend and source.${frame.graphScale < 1 ? ` Graph reduced to ${Math.round(frame.graphScale * 100)} % to fit.` : ''}${omitted} The live view was not changed.`
+      )
+    } catch (cause) {
+      setExportStatus(
+        `Image export failed. ${cause instanceof Error ? cause.message : 'Unknown error.'} The live view was not changed.`
+      )
+    } finally {
+      setExporting(false)
+    }
+  }
   const reset = () => {
     api.current?.clearPositionMemory()
     setQuery('')
@@ -1032,6 +1122,34 @@ function App(): React.ReactElement {
                 <button onClick={recoverComponents}>Show all components</button>
               </div>
             )}
+          </div>
+          <div
+            className="export-controls"
+            role="group"
+            aria-label="Image export"
+          >
+            <label>
+              Image size
+              <select
+                value={exportSize}
+                onChange={(event) =>
+                  setExportSize(event.target.value as 'graph' | 'social')
+                }
+              >
+                <option value="graph">Whole graph</option>
+                <option value="social">Social card 1200×630</option>
+              </select>
+            </label>
+            <button
+              id="export-framed-image"
+              disabled={exporting}
+              onClick={() => void exportFramedImage()}
+            >
+              Export image with legend (PNG)
+            </button>
+            <output id="export-framed-status" aria-live="polite">
+              {exportStatus}
+            </output>
           </div>
           <footer className="canvas-footer">
             <span>

@@ -22,7 +22,8 @@ import {
   createMapLibreAdapter,
   type MapLibreAdapter,
   type GeoInputHandle,
-  type GeoSavedModeHandle
+  type GeoSavedModeHandle,
+  type GeoCluster
 } from '@graphora/adapter-maplibre/maplibre'
 import {
   catalog,
@@ -65,6 +66,7 @@ const referenceGrid: StyleSpecification = {
   sources: {
     grid: {
       type: 'geojson',
+      attribution: 'Local synthetic reference grid',
       data: {
         type: 'FeatureCollection',
         features: [
@@ -116,7 +118,7 @@ export function createVisitorApp(
   root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Seven fictional services mapped across Europe.</p></header>
   <div class="toolbar" aria-label="Presentation"><button id="mode" aria-describedby="mode-availability">Show topology</button><button id="fit" aria-describedby="camera-availability">Fit locations</button><button id="reset" aria-describedby="camera-availability">Reset map</button></div><p id="mode-availability"></p><p id="camera-availability"></p>
   <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><p id="focus-availability"></p><button id="focus" aria-describedby="focus-availability location-status">Focus location</button> <button id="close">Close details</button></section></section>
-  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><p id="basemap-status" role="status">Loading OpenFreeMap…</p><div class="toolbar" aria-label="Saved views"><button id="record" aria-describedby="capture-availability">Record view</button><button id="bookmark" aria-describedby="capture-availability">Bookmark</button><button id="restore" aria-describedby="restore-availability">Restore bookmark</button><button id="back" aria-describedby="back-availability">Back</button><button id="forward" aria-describedby="forward-availability">Forward</button></div><p id="capture-availability"></p><p><span id="back-availability"></span> <span id="forward-availability"></span> <span id="restore-availability"></span></p><div id="attribution">Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). Geographic lines are schematic.</div><p id="status" role="status">Preparing map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><p>Composite map image export is unavailable. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
+  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><p id="basemap-status" role="status">Loading OpenFreeMap…</p><label class="cluster-toggle"><input type="checkbox" id="cluster-toggle"> Group nearby locations</label><p id="cluster-note">Groups are a map presentation: counts summarize the original services, which stay unchanged and searchable.</p><div id="cluster-list" class="toolbar" aria-label="Location groups"></div><div class="toolbar" aria-label="Saved views"><button id="record" aria-describedby="capture-availability">Record view</button><button id="bookmark" aria-describedby="capture-availability">Bookmark</button><button id="restore" aria-describedby="restore-availability">Restore bookmark</button><button id="back" aria-describedby="back-availability">Back</button><button id="forward" aria-describedby="forward-availability">Forward</button></div><p id="capture-availability"></p><p><span id="back-availability"></span> <span id="forward-availability"></span> <span id="restore-availability"></span></p><div id="attribution">Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). Geographic lines are schematic.</div><p id="status" role="status">Preparing map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><div class="toolbar" aria-label="Export"><button id="export-map" aria-describedby="export-availability">Export map image (PNG)</button></div><p id="export-availability"></p><p id="export-status" role="status"></p><p>Map image export contains the basemap, graph, the basemap provider attribution and the attribution above. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
   <nav aria-label="Learn and reuse"><a href="../../docs/guides/geographic-infrastructure.html">Task & own-data guide</a><a href="../../docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html">Public adapter API</a><a href="../../vanilla/csv-import/index.html">Import your JSON / CSV / TSV</a><a href="../source.tar" download>Download complete example workspace</a></nav>
   <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Create every file below at its shown path, then install dependencies and run npm run build. The SDK version placeholders identify this repository artifact; use matching published versions or locally packed Graphora packages. Supply your own public/graph.json (Vanilla) or public/nodes.csv and public/edges.csv (React). Keep the complete emitted worker, CSS and license assets. Source files contain no business data or credentials.</p><label for="recipe-file">Complete consumer files</label><select id="recipe-file"></select><button id="copy-recipe">Copy selected file</button><button id="copy-bundle">Copy complete file bundle (JSON)</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
   const element = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -193,6 +195,7 @@ export function createVisitorApp(
     target: FocusTarget = null,
     invoker: HTMLElement | null = null
   let pending: MapLibreAdapter<ServiceData> | null = null
+  let exporting = false
   let presentRows: (value: GraphResultListState) => void = () => {}
   let presentSelection: (value: SelectionState) => void = () => {}
   let publishGraph: ((value: typeof catalog) => void) | null = null
@@ -200,6 +203,85 @@ export function createVisitorApp(
     owner: GraphEngine<ServiceData>
     action: (history: SavedViewHistory) => unknown
   } | null = null
+  let clusterSignature = ''
+  /** Fit a group now, or once the moving map publishes its next ready frame. */
+  function expandCluster(id: string) {
+    const geo = current?.geo
+    if (!geo) return
+    const attempt = () => {
+      const state = geo.getState()
+      if (state.status !== 'ready') return false
+      if (!state.clusters.some((item) => item.id === id)) {
+        element('status').textContent =
+          'That group changed while the map moved. Choose an updated group.'
+        return true
+      }
+      geo.fitGeoCluster(id)
+      return true
+    }
+    try {
+      if (attempt()) return
+    } catch {
+      /* The frame advanced between the state read and the fit; wait below. */
+    }
+    const off = geo.subscribe(() => {
+      try {
+        if (attempt()) off()
+      } catch {
+        /* Keep waiting for a current frame. */
+      }
+    })
+  }
+  function renderClusters(clusters: readonly GeoCluster[]) {
+    const list = element('cluster-list'),
+      geo = current?.geo
+    const signature = JSON.stringify(
+      clusters.map((cluster) => [cluster.id, cluster.count])
+    )
+    if (signature === clusterSignature) {
+      for (const button of Array.from(
+        list.querySelectorAll<HTMLButtonElement>('button[data-cluster-id]')
+      )) {
+        const cluster = clusters.find(
+          (item) => item.id === button.dataset.clusterId
+        )
+        try {
+          const point = cluster && geo?.projectGeo(cluster.anchor)
+          if (point) {
+            button.dataset.x = String(point.x)
+            button.dataset.y = String(point.y)
+          }
+        } catch {
+          /* Diagnostic position only. */
+        }
+      }
+      return
+    }
+    clusterSignature = signature
+    list.replaceChildren()
+    for (const cluster of clusters) {
+      if (cluster.spiderfied) continue
+      const button = document.createElement('button')
+      const names = cluster.members
+        .map((id) => current?.engine.store.getNode(id)?.label ?? String(id))
+        .join(', ')
+      button.textContent = `Expand group of ${cluster.count}: ${names}`
+      button.dataset.clusterId = cluster.id
+      try {
+        const point = geo?.projectGeo(cluster.anchor)
+        if (point) {
+          button.dataset.x = String(point.x)
+          button.dataset.y = String(point.y)
+        }
+      } catch {
+        /* Position is a test/diagnostic convenience only. */
+      }
+      button.addEventListener('click', () => expandCluster(cluster.id), {
+        signal: events.signal
+      })
+      list.append(button)
+    }
+  }
   function updateControls() {
     const geoMode = current?.mode?.getMode() === 'geo'
     element('scene').classList.toggle('topology', !geoMode)
@@ -254,6 +336,19 @@ export function createVisitorApp(
     element('capture-availability').textContent = canCapture
       ? ''
       : 'Record view and Bookmark are unavailable while the map style loads.'
+    const exportCapability = current?.geo?.getCompositeExportCapability()
+    const canExport =
+      geoMode && !exporting && exportCapability?.status === 'available'
+    element<HTMLButtonElement>('export-map').disabled = !canExport
+    element('export-availability').textContent = mapFailed
+      ? 'Map image export unavailable: the map could not start.'
+      : !geoMode
+        ? 'Map image export requires map mode. A topology image would not contain the map.'
+        : exporting
+          ? 'Map image export in progress.'
+          : exportCapability?.status === 'available'
+            ? ''
+            : 'Map image export is unavailable until the map and graph show the same current frame.'
     const history = current?.history.getState()
     element<HTMLButtonElement>('back').disabled = !history?.canBack
     element<HTMLButtonElement>('forward').disabled = !history?.canForward
@@ -389,7 +484,10 @@ export function createVisitorApp(
   function rendererFactory() {
     pending = map
       ? createMapLibreAdapter<ServiceData>({
-          binding: { id: 'service-location-v1', read: nestedLocation }
+          binding: { id: 'service-location-v1', read: nestedLocation },
+          ...(root.querySelector<HTMLInputElement>('#cluster-toggle')?.checked
+            ? { clustering: { radiusPx: 44 } }
+            : {})
         })
       : null
     return pending?.renderer ?? new CanvasGraphRenderer<ServiceData>()
@@ -439,6 +537,10 @@ export function createVisitorApp(
           : 'Topology: original source coordinates and selection.'
       refreshRows()
       updateControls()
+      // Between frames of a moving map the state is briefly 'waiting'; keep the
+      // last ready group list so focus and keyboard activation stay stable.
+      if (state.status === 'ready') renderClusters(state.clusters)
+      else if (state.status !== 'waiting') renderClusters([])
       const requested = pendingSave
       if (state.status === 'ready' && requested?.owner === engine)
         queueMicrotask(() => {
@@ -607,6 +709,44 @@ export function createVisitorApp(
     const owned = element('details').contains(document.activeElement)
     element('details').hidden = true
     if (owned && invoker?.isConnected) invoker.focus()
+  })
+  listen('cluster-toggle', 'change', () => {
+    const on = element<HTMLInputElement>('cluster-toggle').checked
+    current?.geo?.setClustering(on ? { radiusPx: 44 } : null)
+    if (!on) renderClusters([])
+  })
+  listen('export-map', 'click', () => {
+    const geo = current?.geo
+    if (!geo || exporting) return
+    exporting = true
+    updateControls()
+    element('export-status').textContent = 'Exporting map image…'
+    geo
+      // Basemap provider credits come from the style; the page's own line is appended.
+      .exportComposite({
+        additionalAttribution: [element('attribution').textContent ?? '']
+      })
+      .then(
+        (image) => {
+          const link = document.createElement('a')
+          link.href = image.dataUrl
+          link.download = 'graphora-service-locations.png'
+          link.click()
+          element('export-status').textContent =
+            `Exported ${image.displayWidth}×${image.displayHeight} map image with basemap, graph and attribution (${image.attribution.join(' · ')}).` +
+            (image.omittedLayerIds?.length
+              ? ` Not included: ${image.omittedLayerIds.join(', ')}.`
+              : '')
+        },
+        (error: unknown) => {
+          element('export-status').textContent =
+            `Map image export failed (${error instanceof Error ? error.message : 'unknown'}). The map and graph were not changed.`
+        }
+      )
+      .finally(() => {
+        exporting = false
+        updateControls()
+      })
   })
   listen('record', 'click', () => saved((history) => history.record()))
   listen('bookmark', 'click', () =>

@@ -8,6 +8,7 @@ import type {
 } from '@graphora/interactions'
 import type { LabelHit, ScreenPoint, ViewportState } from '@graphora/renderer'
 import type { GeoPickResult } from './maplibre-types.js'
+import type { GeoCluster } from './maplibre-cluster.js'
 
 export type GeoInputTarget = Exclude<FocusTarget, null>
 export interface GeoPointerEvent<N = unknown, E = unknown> {
@@ -33,6 +34,10 @@ export interface GeoInputCallbacks<N = unknown, E = unknown> {
     }
   ) => void
   readonly onCanvasClick?: (event: GeoPointerEvent<N, E>) => void
+  /** Replaces the default fit-to-members action for presentation clusters. */
+  readonly onClusterClick?: (
+    event: GeoPointerEvent<N, E> & { readonly cluster: GeoCluster }
+  ) => void
   readonly onSelectionChange?: (selection: SelectionState) => void
   readonly onHoverChange?: (target: HoverTarget) => void
   readonly onFocusChange?: (target: FocusTarget) => void

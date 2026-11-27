@@ -253,10 +253,9 @@ test('frames the export fixture node bodies after resizing the canvas', async ({
           const pixels = element
             .getContext('2d')!
             .getImageData(0, 0, width, height).data
-          const fills = new Set([
-            0x0f766e, 0x2563eb, 0x7c3aed, 0xdb2777, 0xea580c
-          ])
-          const visible = new Set<number>()
+          // Stage fills: intake, processing, output (see the legend).
+          const fills = new Set([0x0f766e, 0x4f46e5, 0xc2410c])
+          const columns = new Uint8Array(width)
           for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
               const i = (y * width + x) * 4
@@ -264,10 +263,14 @@ test('frames the export fixture node bodies after resizing the canvas', async ({
                 (pixels[i]! << 16) + (pixels[i + 1]! << 8) + pixels[i + 2]!
               if (!fills.has(color)) continue
               if (x < 8 || y < 8 || x >= width - 8 || y >= height - 8) return 0
-              visible.add(color)
+              columns[x] = 1
             }
           }
-          return visible.size
+          // Count separate node bodies along the row of five stages.
+          let bodies = 0
+          for (let x = 0; x < width; x++)
+            if (columns[x] && !columns[x - 1]) bodies++
+          return bodies
         })
       )
       .toBe(5)

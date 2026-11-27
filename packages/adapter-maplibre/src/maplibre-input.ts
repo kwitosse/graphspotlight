@@ -57,7 +57,10 @@ const callbackKeys = [
 export function attachGeoInput<N, E>(
   engine: GraphEngine<N, E>,
   map: MapLibreHost,
-  geo: Pick<MapLibreAdapter<N, E>, 'getState' | 'subscribe' | 'pickGeo'>,
+  geo: Pick<
+    MapLibreAdapter<N, E>,
+    'getState' | 'subscribe' | 'pickGeo' | 'fitGeoCluster'
+  >,
   configuration: GeoInputOptions<N, E>,
   ownsAttachment: () => boolean,
   onDispose: () => void
@@ -567,6 +570,14 @@ export function attachGeoInput<N, E>(
         ...(picked ? { geo: picked } : {}),
         ...(click?.label ? { label: click.label } : {})
       }
+    if (picked?.cluster) {
+      // Cluster markers are presentation-only: no source selection change.
+      // Default action is an explicit fit to the members; apps may replace it.
+      if (hooks.onClusterClick)
+        hooks.onClusterClick({ ...payload, cluster: picked.cluster })
+      else geo.fitGeoCluster(picked.cluster.id)
+      return
+    }
     let target: GeoInputTarget | null = null
     if (click?.type === 'node:clicked') {
       target = canonical({ type: 'node', nodeId: click.nodeId })

@@ -138,7 +138,8 @@ explicitly omitted with reasons;
 no arbitrary group anchor is inferred. Layers must be explicitly authorized for
 presentation CSS coordinates through geoLayerIds. Missing optional renderer
 capabilities remain missing, and dynamic functions preserve their real receivers.
-Active Geo image/SVG export rejects; no composite-map export is claimed.
+Active Geo graph-only image/SVG export rejects (a graph-only image is not a map
+export). Use `exportComposite()` for map+graph images (see below).
 
 See the [integration guide](../../docs/guides/maplibre-overlay.md),
 [accepted contract](https://github.com/kwitosse/graph-tool-research/blob/main/product/specs/maplibre-lifecycle-projection.md)
@@ -148,7 +149,68 @@ at `/controller.html`. Build the library, then use that workspace's
 `pnpm --filter @graphora/adapter-maplibre check:consumer` verifies the isolated
 root/provider ownership claims. The saved-mode slice below is implemented;
 providers/CSP, complete product-level Vanilla/React integration,
-performance/native retention/devices and composite export remain separate Geo cards.
+performance/native retention/devices remain separate Geo cards.
+
+## Optional geographic clustering
+
+`createMapLibreAdapter({ clustering: { radiusPx?, minPoints?, spiderfyMax? } })`
+or `geo.setClustering(options | null)` groups anchors that are closer than
+`radiusPx` CSS pixels (default 40) into presentation-only markers labelled
+"N locations". It is off by default and never changes source nodes, anchors,
+topology positions, selection or the camera.
+
+- Deterministic: greedy by internal key in Mercator world pixels at a cluster
+  zoom quantized to 0.5 steps with a hysteresis band (±0.35), so panning never
+  changes membership and small zoom jitter never reclusters. Clustering itself
+  never moves the camera; there is no cluster/camera feedback loop.
+- `getState().clusters` lists each cluster's stable id (derived from its first
+  member key), `count`, original `members`/`memberKeys`, `bounds` and a
+  synthetic `anchor` (Mercator mean, unwrapped around the first member so a
+  dateline cluster is not averaged through Greenwich).
+- Edges inside one cluster are omitted (`cluster-internal`); several edges
+  between the same pair of endpoints after clustering are drawn once and the
+  rest omitted (`cluster-aggregate`). Edge picks still report the original edge.
+- Member selection/highlight is lifted onto the marker. `pickGeo` on a marker
+  returns `cluster` with a canvas hit; native input fits the members by default
+  (`fitGeoCluster`), or calls `onClusterClick` instead. Apps should also offer a
+  list of clusters as the keyboard path (see the visitor example).
+- Clusters that cannot split by zooming (identical locations, or the host's
+  maximum zoom) with at most `spiderfyMax` members (default 12) are fanned out
+  around a small marker at their true location. The offset is presentation
+  only; picks report the original node and its unchanged anchor.
+- This is geographic proximity clustering, not attribute grouping; use grouped
+  views for that.
+
+## Composite map export
+
+`geo.exportComposite(options?)` resolves one PNG containing the app-owned map
+frame, the Graphora overlay of the same presentation revision and an
+attribution strip. `geo.getCompositeExportCapability()` says whether it can run
+now (`available`) or why not (`disabled`, `not-ready`, `context-lost`,
+`missing-tiles`, `disposed`).
+
+- The map is never recreated and its camera is never changed. The WebGL buffer
+  is copied inside the host `render` event, so `preserveDrawingBuffer` is not
+  required. A capture that reads an empty buffer fails (`geo-export-map-blank`).
+- It waits until the style and tiles are loaded, the map is not moving and the
+  overlay is current, bounded by `timeoutMs` (default 10s, `geo-export-timeout`).
+- Native tile errors since the last style load block export
+  (`geo-export-missing-tiles`) until the tile reloads or the style reloads;
+  other map errors during the capture fail with `geo-export-map-error`.
+  Cross-origin tiles without CORS fail in MapLibre and therefore appear as
+  missing tiles; the WebGL canvas itself cannot be tainted. Unsafe overlay
+  images fail through the renderer's bitmap rules (`geo-export-overlay-failed`).
+- `attribution` lines are drawn bottom-right. Omitted, they come from the
+  style's source `attribution` strings; if the style declares none the export
+  fails (`geo-export-attribution-missing`). Pass `[]` to declare none needed.
+  `additionalAttribution` appends application lines (data or library credits)
+  after the style's lines instead of replacing them; it still requires style
+  attribution and cannot be combined with `attribution`.
+- Output size equals the map canvas backing store (CSS size × map pixel ratio),
+  limited by `maxDimension` (8192) and `maxPixels` (32,000,000).
+- HTML overlay layers cannot be rasterized; they are listed in
+  `omittedLayerIds`. Context loss, disable, disposal and `signal` aborts reject
+  pending captures. No SVG map raster fallback exists.
 
 ## Native map input
 
@@ -225,4 +287,4 @@ not graph/view snapshots, and remain safely false after bridge disposal.
 Optional `motion:true` uses existing Engine motion ownership during native map
 movement. Dispose releases only owned resources and never removes the Map.
 Synthetic/group omissions, world-layer admission and active-Geo export
-restrictions remain unchanged; no group centroid or composite export is added.
+restrictions remain unchanged; no group centroid is added.
