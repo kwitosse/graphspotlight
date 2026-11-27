@@ -43,6 +43,8 @@
 }
 
 .callback-layout > .status-panel {
+  /* Long control captions must wrap instead of sizing the implicit grid track. */
+  grid-template-columns: minmax(0, 1fr);
   grid-column: 2;
   grid-row: 1 / span 2;
 }

@@ -1,5 +1,8 @@
 #graph {
   position: relative;
+  /* This demo exercises in-flow controls inside a min-height graph host. */
+  height: auto;
+  min-height: var(--demo-stage-height);
   touch-action: none;
   cursor: grab;
 }
