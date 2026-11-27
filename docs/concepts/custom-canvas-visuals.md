@@ -206,6 +206,40 @@ When a focused overlay is removed, focus goes to the graph host by default.
 Make the Vanilla host focusable with `tabindex="0"` or provide a
 `focusFallback` that returns an appropriate element.
 
+### Action on the selected edge
+
+The Waterpipe example (`examples/vanilla/waterpipe`) shows one action,
+**Details**, on the selected pipe and keeps it on the right relationship when
+two pipes connect the same devices:
+
+- The layer's `override` returns `undefined` only for
+  `snapshot.interaction.selectedEdgeIds[0]` and `null` for every other edge,
+  so at most one overlay exists. Changing the selection or unmounting the
+  renderer removes it.
+- The overlay reads `context.edge.id`, the original edge ID, not the
+  position of the pipe. Pan, zoom, node moves and routed paths reposition it
+  through `update(next)`.
+- The action sits beside the pipe, on the outer side of the curve, so the
+  selected path and the parallel pipe stay visible. Offset the overlay
+  **host** (for example with CSS `translate`), not only the button inside it.
+  The host is the input target of the exclusive layer and would otherwise stay
+  on the pipe as an invisible box that swallows edge picks.
+- The layer stops pointer, wheel and keyboard events at its root. Pressing
+  the button or starting a drag on it never selects an edge again and never
+  pans the graph. A plain `pass-through` HTML layer gives no such guarantee:
+  its root ignores pointer input and lets events continue to the graph host.
+- Pointer and Tab/Enter trigger the same native button. Closing the details
+  dialog returns focus to the button. If the edge was filtered or removed in
+  the meantime, focus goes to the link list (`focusFallback` and the dialog's
+  own fallback use the same element).
+- The same details stay reachable from the link list's **Link details**
+  button when the pipe is hidden by a view filter or outside the viewport.
+
+Still open: the SDK has no public anchor that exposes a resolved path point
+outside an overlay layer. Revisit this when a second, independent consumer
+needs the same resolved path geometry; until then, `createEdgeOverlayLayer`
+covers the use case.
+
 PNG and SVG exports contain the Canvas scene and omit live DOM overlays,
 including SVG elements mounted in the overlay. For an exportable fallback,
 draw the visual on Canvas and use the Canvas visual's `svg` callback for

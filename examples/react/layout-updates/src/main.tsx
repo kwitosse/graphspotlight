@@ -1,7 +1,6 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Graph, type GraphRef } from '@graphora/react'
-import { CanvasGraphRenderer } from '@graphora/renderer'
 import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,
@@ -10,19 +9,18 @@ import {
   layoutDemoInteractionStyles,
   type LayoutDemoNode
 } from '../../../shared/layout-update-demo.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import '../../../shared/layout-update-demo.css'
 function App() {
   const elements = React.useRef({} as Record<string, HTMLElement | null>)
-  const renderer = React.useRef<CanvasGraphRenderer<LayoutDemoNode> | null>(
-    null
-  )
+  const renderer = React.useRef<DemoShellRenderer<LayoutDemoNode> | null>(null)
   const session = React.useRef<ReturnType<
     typeof createLayoutUpdateDemo
   > | null>(null)
   const [mounted, setMounted] = React.useState(true)
   const graph = React.useMemo(initialLayoutDemoGraph, [])
   const rendererFactory = React.useCallback(() => {
-    renderer.current = new CanvasGraphRenderer<LayoutDemoNode>()
+    renderer.current = new DemoShellRenderer<LayoutDemoNode>()
     return renderer.current
   }, [])
   const ready = React.useCallback((api: GraphRef<LayoutDemoNode>) => {
@@ -49,12 +47,18 @@ function App() {
     []
   )
   return (
-    <main>
-      <h1>Layout updates with thin React</h1>
+    <main className="demo">
+      <header className="demo-header">
+        <div>
+          <p className="demo-eyebrow">React · Data updates</p>
+          <h1>Layout updates with thin React</h1>
+        </div>
+      </header>
       <div className="workspace">
-        <div className="layout-scene">
+        <div className="layout-scene demo-stage">
           <div
             id="graph"
+            className="demo-graph"
             ref={(node) => {
               elements.current.graph = node
             }}
@@ -84,6 +88,7 @@ function App() {
           />
           <p
             id="status"
+            className="demo-status"
             role="status"
             aria-live="polite"
             ref={(node) => {
@@ -93,6 +98,7 @@ function App() {
         </div>
         <div
           id="companion"
+          className="demo-panel"
           ref={(node) => {
             elements.current.companion = node
           }}
@@ -109,7 +115,7 @@ function App() {
         application-controlled. Local mode releases Cache only. Camera focus and
         full unpinned arrangement remain explicit actions.
       </p>
-      <details>
+      <details className="demo-diagnostics">
         <summary>Placement evidence</summary>
         <pre
           id="evidence"

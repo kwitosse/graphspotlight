@@ -14,7 +14,16 @@ test('root recovery reuses themed content and styles without starting the Docs r
   assert.ok(result.includes(main))
   assert.match(result, /href="\/docs\/assets\/style.css"/)
   assert.match(result, /name="robots" content="noindex"/)
-  assert.doesNotMatch(result, /<script|<button|id="app"|<noscript/)
+  assert.doesNotMatch(
+    result,
+    /<script[^>]*(type="module"|src=)|<button|id="app"|<noscript/
+  )
+  assert.equal(result.match(/<script/g)?.length, 1)
+  assert.match(result, /graphora:appearance:v1/)
+  assert.match(
+    result,
+    /class="missing-page-brand" href="\/"|href="\/" class="missing-page-brand"/
+  )
 })
 
 test('fails on missing themed content or relative stylesheet paths', () => {

@@ -5,13 +5,18 @@ import {
   type SelectionStateInput
 } from '@graphora/interactions'
 import { createCircularLayout } from '@graphora/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  type RenderThemeInput
+} from '@graphora/renderer'
 import { colors } from '../../../shared/quick-start'
 
 export function mountGraph(
   container: HTMLElement,
   graph: RawGraph,
-  onEdgeSelection: (id: GraphId | undefined) => void
+  onEdgeSelection: (id: GraphId | undefined) => void,
+  theme: RenderThemeInput = colors
 ) {
   const width = container.clientWidth
   const height = container.clientHeight
@@ -24,7 +29,7 @@ export function mountGraph(
     renderer,
     viewport: createViewport({ width, height }),
     layout: createCircularLayout({ preserveExistingPositions: true }),
-    theme: colors
+    theme
   })
   const lifetime = new AbortController()
   let detachInput: (() => void) | undefined
@@ -56,7 +61,7 @@ export function mountGraph(
 
   const draw = () =>
     engine.runLayout({
-      fitToView: { padding: 40 }
+      fitToView: { padding: 24, extent: 'rendered' }
     })
   return {
     ready: draw(),

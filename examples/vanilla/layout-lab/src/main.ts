@@ -26,6 +26,18 @@ import {
   type LabSettings
 } from './recipe.js'
 import { attachLabSource, type LabRecipeInput } from './source.js'
+import { explainAvailability } from '../../../shared/action-availability.js'
+import {
+  labActionLabels,
+  labAvailability,
+  type LabAction
+} from './availability.js'
+import {
+  labProfileIds,
+  labProfiles,
+  matchLabProfile,
+  type LabProfileId
+} from './profiles.js'
 import './style.css'
 
 const element = <T extends HTMLElement>(id: string) =>
@@ -45,6 +57,17 @@ const apply = element<HTMLButtonElement>('apply')
 const discard = element<HTMLButtonElement>('discard')
 const reset = element<HTMLButtonElement>('reset')
 const preview = element<HTMLButtonElement>('preview')
+const profile = element<HTMLSelectElement>('profile')
+const region = element<HTMLSelectElement>('region')
+const spacing = element<HTMLSelectElement>('spacing')
+const axes = element<HTMLSelectElement>('axes')
+const actions: Record<LabAction, HTMLButtonElement> = {
+  load,
+  reset,
+  preview,
+  apply,
+  discard
+}
 const lifetime = new AbortController()
 const listeners = { signal: lifetime.signal }
 const pins = new Set<string>()
@@ -69,6 +92,7 @@ const detachInput = attachGraphInput(graph, engine, renderer, {
       return
     anchor.value = String(pick.nodeId)
     pin.checked = pins.has(anchor.value)
+    syncProfile()
     clearPreview('Anchor changed. Run the comparison again.')
   }
 })
@@ -87,20 +111,22 @@ let loading = false
 const settings = (): LabSettings => ({
   anchor: anchor.value,
   pins: [...pins],
-  region: Number(element<HTMLSelectElement>('region').value),
-  spacing: Number(element<HTMLSelectElement>('spacing').value),
-  axes: element<HTMLSelectElement>('axes').value as LabSettings['axes']
+  region: Number(region.value),
+  spacing: Number(spacing.value),
+  axes: axes.value as LabSettings['axes']
 })
 
 function refresh() {
   const state = job?.getState()
-  apply.disabled = state?.status !== 'preview'
-  discard.disabled =
-    state?.status !== 'computing' && state?.status !== 'preview'
-  load.disabled = loaded || loading
-  reset.disabled = loading
-  preview.disabled =
-    loading || state?.status === 'computing' || state?.status === 'applying'
+  const reasons = labAvailability({ status: state?.status, loaded, loading })
+  for (const action of Object.keys(actions) as LabAction[]) {
+    const reason = reasons[action]
+    explainAvailability(
+      actions[action],
+      element(`${action}-help`),
+      reason && `${labActionLabels[action]}: ${reason}`
+    )
+  }
   const snapshot = engine.snapshot()
   const currentAnchor = anchor.value
   const eligible = snapshot.nodes.filter((node) => node.position)
@@ -144,6 +170,58 @@ function clearPreview(message: string) {
 function updateCards() {
   engine.setStyleRules(labCardStyles([...pins], grow.checked, dark()))
 }
+
+profile.replaceChildren(
+  ...labProfileIds.map((id) => new Option(labProfiles[id].label, id))
+)
+function showProfile(id: LabProfileId) {
+  const chosen = labProfiles[id]
+  profile.value = id
+  element('profile-summary').textContent = chosen.summary
+  element('profile-requires').textContent = chosen.requires
+  element('profile-trade-off').textContent = chosen.tradeOff
+  element('profile-unsupported').textContent = chosen.unsupported
+  const link = element('profile-link')
+  link.hidden = !chosen.link
+  const anchorLink = link.querySelector('a')!
+  anchorLink.textContent = chosen.link?.text ?? ''
+  if (chosen.link) anchorLink.href = chosen.link.href
+  else anchorLink.removeAttribute('href')
+}
+const currentControls = () => ({
+  mode: mode.value as LabMode,
+  pinAnchor: pins.has(anchor.value),
+  region: Number(region.value),
+  spacing: Number(spacing.value),
+  axes: axes.value as LabSettings['axes']
+})
+const syncProfile = () =>
+  showProfile(matchLabProfile(currentControls(), profile.value as LabProfileId))
+showProfile('custom')
+profile.addEventListener(
+  'change',
+  () => {
+    const id = profile.value as LabProfileId
+    const preset = labProfiles[id].preset
+    if (preset) {
+      mode.value = preset.mode
+      region.value = String(preset.region)
+      spacing.value = String(preset.spacing)
+      axes.value = preset.axes
+      pins.clear()
+      if (preset.pinAnchor) pins.add(anchor.value)
+      pin.checked = preset.pinAnchor
+      updateCards()
+    }
+    showProfile(id)
+    clearPreview(
+      preset
+        ? `${labProfiles[id].label} settings selected. Compare to see the result.`
+        : `${labProfiles[id].label} is not available for this fixture. Settings unchanged.`
+    )
+  },
+  listeners
+)
 
 function sourceInput(): LabRecipeInput {
   return {
@@ -231,16 +309,17 @@ element('settings').addEventListener(
       else pins.delete(anchor.value)
     }
     if (event.target === pin || event.target === grow) updateCards()
+    if (event.target !== grow) syncProfile()
     clearPreview('Settings changed. Run the comparison again.')
   },
   listeners
 )
 mode.addEventListener(
   'change',
-  () =>
-    clearPreview(
-      'Mode changed. Compare again on the same committed positions.'
-    ),
+  () => {
+    syncProfile()
+    clearPreview('Mode changed. Compare again on the same committed positions.')
+  },
   listeners
 )
 async function loadNeighbors() {
@@ -276,12 +355,13 @@ reset.addEventListener(
     note.textContent = ''
     engine.setInteractionState({})
     grow.checked = false
-    element<HTMLSelectElement>('region').value = '0'
-    element<HTMLSelectElement>('axes').value = 'xy'
-    element<HTMLSelectElement>('spacing').value = '145'
+    region.value = '0'
+    axes.value = 'xy'
+    spacing.value = '145'
     mode.value = 'all'
     engine.loadGraph(initialLabGraph())
     anchor.value = 'gateway'
+    showProfile('custom')
     updateCards()
     refresh()
     refreshSource()

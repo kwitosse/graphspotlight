@@ -305,7 +305,8 @@ export function createGeoPresentation<N, E>(
       omit('label', label.id, String(label.id), 'owner')
       continue
     }
-    if (label.layoutCenter !== undefined)
+    // Segmented geo edges have no single source-to-target path to measure.
+    if (label.layoutCenter !== undefined || label.pathAnchor !== undefined)
       throw new GeoAdapterError('unsupported', 'topology-label-artifact')
     labels.push({
       ...label,

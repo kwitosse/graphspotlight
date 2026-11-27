@@ -1,0 +1,90 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    14px system-ui,
+    sans-serif;
+  background: #f1f5f9;
+  color: #172033;
+}
+header {
+  padding: 16px 24px;
+  background: white;
+  border-bottom: 1px solid #cbd5e1;
+}
+h1 {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+h2 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+header p {
+  margin: 0;
+  max-width: 70ch;
+}
+#graph {
+  height: 600px;
+  background: white;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+}
+button {
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 5px;
+  background: #fff;
+  color: #172033;
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  background: #dbeafe;
+  border-color: #2563eb;
+}
+button:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+output {
+  display: block;
+  padding: 4px 0;
+}
+#status {
+  padding: 4px 24px;
+}
+#status[data-error='true'] {
+  color: #b91c1c;
+}
+section,
+details {
+  padding: 8px 24px;
+}
+#legend {
+  margin: 0;
+  padding-left: 20px;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  #graph {
+    height: 420px;
+  }
+  header,
+  .controls,
+  section,
+  details,
+  #status {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

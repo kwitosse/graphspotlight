@@ -130,6 +130,38 @@
       ]
     },
     {
+      "id": "vanilla-group-scope",
+      "title": "Enter a Group as Its Own View",
+      "section": "vanilla",
+      "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
+      "features": [
+        "expand-collapse",
+        "composable-filters",
+        "saved-views",
+        "source-provenance",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/group-scope",
+      "sourcePath": "examples/vanilla/group-scope/src/main.ts",
+      "previewPath": "../vanilla/group-scope/index.html",
+      "buildScript": "examples:build:group-scope",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/group-scope.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Thirteen fictional services in three group levels, including one empty group and one deprecated service hidden by the default filter."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved views",
+          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
@@ -258,6 +290,40 @@
       ]
     },
     {
+      "id": "vanilla-team-lanes",
+      "title": "Team Lanes",
+      "section": "vanilla",
+      "description": "Arrange services in one lane per owning team, with dependency stages as columns, and see which teams an outage reaches.",
+      "features": [
+        "canvas-renderer",
+        "constrained-dag-layout",
+        "measured-layout",
+        "custom-layers",
+        "composable-filters",
+        "selection"
+      ],
+      "path": "examples/vanilla/team-lanes",
+      "sourcePath": "examples/vanilla/team-lanes/src/main.ts",
+      "previewPath": "../vanilla/team-lanes/index.html",
+      "buildScript": "examples:build:team-lanes",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/team-lanes.html",
+      "prompt": "Click postgres to see which teams an outage reaches, then hide a team or add a service and watch the other lanes stay put.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional service catalog with four teams and one service that has no owner. Sizes, teams and dependencies are sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Structural layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",
@@ -320,6 +386,40 @@
         {
           "label": "Graph investigation",
           "path": "/docs/api/reference/functions/_graphora_analytics.investigateGraph.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-what-if",
+      "title": "What-if Reachability",
+      "section": "vanilla",
+      "description": "Hypothetically remove services or links and compare reachability with the baseline, with lost and rerouted nodes, path evidence and a reset that leaves the source graph untouched.",
+      "features": [
+        "canvas-renderer",
+        "directed-graph",
+        "style-rules",
+        "interaction-state",
+        "selection",
+        "graph-input"
+      ],
+      "path": "examples/vanilla/what-if",
+      "sourcePath": "examples/vanilla/what-if/src/main.ts",
+      "previewPath": "../vanilla/what-if/index.html",
+      "buildScript": "examples:build:what-if",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/graph-investigations.html",
+      "prompt": "Start a what-if, remove Load balancer A, then also Load balancer B, and compare which services the Storefront can still reach. Discard restores the original view.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional shop platform with 15 services and 20 dependencies. Reachability describes routes in this sample graph, not real outages."
+      },
+      "apiLinks": [
+        {
+          "label": "What-if analysis",
+          "path": "/docs/api/reference/functions/_graphora_analytics.analyzeWhatIf.html"
         }
       ]
     },
