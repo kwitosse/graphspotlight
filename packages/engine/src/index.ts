@@ -3841,7 +3841,7 @@ export class GraphEngine<
         return
       }
 
-      this.resize(size)
+      this.resizeToContainer(container, size)
     })
 
     if (observer === null || observer === undefined) {
@@ -3850,6 +3850,32 @@ export class GraphEngine<
 
     observer.observe(container)
     this.resizeObserver = observer
+  }
+
+  /**
+   * Fit the canvas to an observed container size without feeding back into
+   * it (ADR 0073). The canvas stays in normal flow. When the container also
+   * holds other in-flow content and has no definite height (for example only
+   * `min-height`), a canvas as tall as the container makes the container
+   * taller again, so a ResizeObserver would grow it every frame. After
+   * resizing, any growth of the container that the canvas itself caused is
+   * given back by shrinking the canvas, which keeps the observed size stable.
+   */
+  private resizeToContainer(container: HTMLElement, size: ViewportSize): void {
+    const beforeWidth = container.clientWidth
+    const beforeHeight = container.clientHeight
+    this.resize(size)
+    if (this.destroyed || !this.mounted) return
+
+    const grownWidth = container.clientWidth - beforeWidth
+    const grownHeight = container.clientHeight - beforeHeight
+    if (!(grownWidth > 0.5) && !(grownHeight > 0.5)) return
+
+    const fitted = {
+      width: grownWidth > 0.5 ? size.width - grownWidth : size.width,
+      height: grownHeight > 0.5 ? size.height - grownHeight : size.height
+    }
+    if (isUsableViewportSize(fitted)) this.resize(fitted)
   }
 
   private disconnectResizeObserver(): void {
