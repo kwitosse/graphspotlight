@@ -147,6 +147,10 @@ export default defineConfig({
             link: '/concepts/saved-views.html'
           },
           {
+            text: 'Share an investigation story',
+            link: '/concepts/investigation-stories.html'
+          },
+          {
             text: 'Engine lifecycle',
             link: '/concepts/engine-lifecycle.html'
           },
