@@ -1,3 +1,4 @@
+import { explainAvailability } from '../../../shared/action-availability.js'
 import { createGraphEngine } from '@graphora/engine'
 import { attachGraphInput } from '@graphora/interactions'
 import {
@@ -61,6 +62,7 @@ const container = document.querySelector<HTMLDivElement>('#graph')!
 const assetStatus = document.querySelector<HTMLOutputElement>('#asset-status')!
 const selection = document.querySelector<HTMLOutputElement>('#selection')!
 const exportButton = document.querySelector<HTMLButtonElement>('#export')!
+const exportHelp = document.querySelector<HTMLElement>('#export-help')!
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph: {
@@ -130,7 +132,15 @@ function updateAssets(): void {
     : states.includes('error')
       ? 'error'
       : 'loading'
-  exportButton.disabled = !ready
+  explainAvailability(
+    exportButton,
+    exportHelp,
+    ready
+      ? null
+      : states.includes('error')
+        ? 'Export PNG is unavailable because an SVG icon failed to load. Reload the example to retry.'
+        : 'Export PNG becomes available when both SVG icons have loaded.'
+  )
   renderer.invalidateVisuals()
 }
 const unsubscribeAssets = Object.values(assets).map((asset) =>
