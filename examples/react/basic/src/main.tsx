@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { createCircularLayout } from '@graphora/layouts'
 import { Graph } from '@graphora/react'
 
+import { createDemoShellRenderer } from '../../../shared/demo-shell.js'
+
 import './style.css'
 
 const graph = {
@@ -29,6 +31,7 @@ function App(): React.ReactElement {
       fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}
       ariaLabel="Basic React graph example"
       className="graph-surface"
+      rendererFactory={createDemoShellRenderer}
       theme={{
         backgroundColor: '#ffffff',
         node: { fill: '#1f6f8b', radius: 20 },

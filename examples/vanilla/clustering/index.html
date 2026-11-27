@@ -3,26 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Vanilla Clustering</title>
   </head>
-  <body>
-    <main>
-      <header class="toolbar">
-        <h1>Clustering</h1>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Analysis</p>
+          <h1>Clustering</h1>
+        </div>
+        <div class="demo-actions">
+          <button
+            type="button"
+            id="compare"
+            aria-pressed="false"
+            aria-describedby="compare-help"
+          >
+            Show all services
+          </button>
+        </div>
       </header>
-      <div id="graph" aria-label="Clustered graph example"></div>
-      <div class="toolbar">
-        <button
-          type="button"
-          id="compare"
-          aria-pressed="false"
-          aria-describedby="compare-help"
-        >
-          Show all services
-        </button>
-        <output id="status" aria-live="polite">Preparing clusters…</output>
-      </div>
-      <p id="compare-help"></p>
+      <section class="demo-stage" aria-label="Graph">
+        <div
+          id="graph"
+          class="demo-graph"
+          aria-label="Clustered graph example"
+        ></div>
+        <p class="demo-status">
+          <output id="status" aria-live="polite">Preparing clusters…</output>
+        </p>
+      </section>
+      <p id="compare-help" class="demo-hint"></p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

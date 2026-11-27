@@ -8,16 +8,13 @@ import {
   createGraphExploration,
   attachGraphCompanion
 } from '@graphora/interactions'
-import {
-  CanvasGraphRenderer,
-  createViewport,
-  worldToScreen
-} from '@graphora/renderer'
+import { createViewport, worldToScreen } from '@graphora/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
 const companion = document.querySelector<HTMLElement>('#companion')!
-const renderer = new CanvasGraphRenderer<{ team: string }>()
+const renderer = new DemoShellRenderer<{ team: string }>()
 const engine = createGraphEngine({
   graph: {
     nodes: [

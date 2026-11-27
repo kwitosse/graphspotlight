@@ -8,7 +8,6 @@ import {
 } from '@graphora/layouts'
 import { attachGraphInput } from '@graphora/interactions'
 import {
-  CanvasGraphRenderer,
   createViewport,
   worldToScreen,
   exportGraphImage
@@ -21,7 +20,7 @@ import {
   type ServiceForceEdge
 } from '../../../shared/force-accessor-fixture.js'
 
-import './style.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -68,7 +67,7 @@ async function main(): Promise<void> {
     }
   }
 
-  const renderer = new CanvasGraphRenderer<ServiceForceNode, ServiceForceEdge>()
+  const renderer = new DemoShellRenderer<ServiceForceNode, ServiceForceEdge>()
   const engine = createGraphEngine<ServiceForceNode, ServiceForceEdge>({
     graph,
     renderer,

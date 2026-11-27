@@ -3,15 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora React Basic</title>
   </head>
-  <body>
-    <main class="example-shell">
-      <header>
-        <p class="eyebrow">React</p>
-        <h1>Basic Graph</h1>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">React</p>
+          <h1>Basic Graph</h1>
+          <p class="demo-lead">
+            The thin React wrapper renders a four-service graph from props.
+          </p>
+        </div>
       </header>
-      <div id="root"></div>
+      <section class="demo-stage" aria-label="Graph">
+        <div id="root"></div>
+      </section>
     </main>
     <script type="module" src="/src/main.tsx"></script>
   </body>

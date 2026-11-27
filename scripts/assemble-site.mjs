@@ -307,7 +307,7 @@ async function addDemoIntroduction(
         '</head>',
         '<link rel="stylesheet" href="/demo-page.css"></head>'
       )
-      .replace('<body>', () => '<body>' + introduction)
+      .replace(/<body(?:\s[^>]*)?>/, (body) => body + introduction)
   )
 }
 

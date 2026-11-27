@@ -10,6 +10,7 @@ import { worldToScreen } from '@graphora/renderer'
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import { attachRegionDemo } from '../../../shared/region-demo'
 import type { RegionSelectionPolicy } from '@graphora/interactions'
+import { createDemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const graph = {
@@ -66,6 +67,7 @@ function App(): React.ReactElement {
           fitToViewOnLayout={{ padding: 56 }}
           ariaLabel="React callback graph example"
           className="graph-surface"
+          rendererFactory={createDemoShellRenderer}
           selection={selection}
           interactive={{
             dragSelectedNodes: true,
@@ -141,7 +143,7 @@ function App(): React.ReactElement {
           }}
         />
       </div>
-      <aside className="status-panel">
+      <aside className="status-panel demo-panel">
         <div
           ref={regionControls}
           role="group"
@@ -155,7 +157,7 @@ function App(): React.ReactElement {
         </button>
         {showSourcePanel && engine ? <SourcePanel engine={engine} /> : null}
         <output id="react-extension-status" aria-live="polite" />
-        <h2>Callback State</h2>
+        <h2>Callback state</h2>
         <button
           type="button"
           onClick={() => {

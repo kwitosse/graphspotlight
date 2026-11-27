@@ -10,7 +10,6 @@ import {
 } from '@graphora/interactions'
 import { createCircularLayout } from '@graphora/layouts'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   worldToScreen,
@@ -21,6 +20,7 @@ import {
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import { attachRegionDemo } from '../../../shared/region-demo'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
@@ -40,7 +40,7 @@ async function main(
   container: HTMLDivElement,
   status: HTMLSpanElement
 ): Promise<void> {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: {
       nodes: [
