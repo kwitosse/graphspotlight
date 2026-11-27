@@ -1,0 +1,903 @@
+import type { GraphId } from '@graphora/core'
+import type {
+  GraphEdgeAnchorResolver,
+  GraphEngine,
+  GraphExtension
+} from '@graphora/engine'
+import {
+  resolveEdgeGeometries,
+  type GraphLayer,
+  type GraphLayerContext,
+  type GraphLayerHandle,
+  type RenderSnapshot,
+  type ScreenPoint
+} from '@graphora/renderer'
+import {
+  commitEdgeEdit,
+  planCreateEdge,
+  planDeleteEdges,
+  planReconnect,
+  validateConnection,
+  type ConnectionEndpoint,
+  type ConnectionRejectionReason,
+  type ConnectionRules,
+  type ConnectionValidation,
+  type CreateEdgeRequest,
+  type EdgeEditPlan,
+  type EdgeEditPlanResult,
+  type EdgeEnd
+} from './connections.js'
+import type { GraphBatchMutationResult } from '@graphora/core'
+import type { EditHistory } from './history.js'
+import {
+  createPortAnchorResolver,
+  createPortModel,
+  portPosition,
+  type PortDirection,
+  type PortModel
+} from './ports.js'
+
+/** Layer registration surface; a `CanvasGraphRenderer` satisfies it. */
+export interface EdgeEditingLayerRegistrar<N = unknown, E = unknown> {
+  addLayer(layer: GraphLayer<N, E>): GraphLayerHandle
+}
+
+export interface EdgeEditingColors {
+  readonly portFill: string
+  readonly portIn: string
+  readonly portOut: string
+  readonly portBoth: string
+  readonly endpoint: string
+  readonly valid: string
+  readonly invalid: string
+  readonly preview: string
+}
+
+const DEFAULT_COLORS: EdgeEditingColors = Object.freeze({
+  portFill: '#ffffff',
+  portIn: '#059669',
+  portOut: '#2563eb',
+  portBoth: '#475569',
+  endpoint: '#d97706',
+  valid: '#16a34a',
+  invalid: '#dc2626',
+  preview: '#0f172a'
+})
+
+/** Screen-space port handle from the most recent overlay draw. */
+export interface PortHandle {
+  readonly nodeId: GraphId
+  readonly nodeKey: string
+  readonly portId: string
+  readonly direction: PortDirection
+  readonly point: ScreenPoint
+}
+
+/** Screen-space grab handle at one end of a selected or hovered edge. */
+export interface EndpointHandle {
+  readonly edgeId: GraphId
+  readonly end: EdgeEnd
+  readonly point: ScreenPoint
+}
+
+export type EdgeEditingGesture = 'reconnect' | 'create'
+
+export type EdgeEditingState =
+  | { readonly status: 'idle' }
+  | {
+      readonly status: 'dragging' | 'confirming'
+      readonly gesture: EdgeEditingGesture
+      /** Reconnect only. */
+      readonly edgeId?: GraphId
+      /** The end being moved. */
+      readonly end: EdgeEnd
+      readonly fixed: ConnectionEndpoint
+      readonly pointer: ScreenPoint
+      /** Current drop target under or near the pointer. */
+      readonly target: ConnectionEndpoint | null
+      readonly validation: ConnectionValidation | null
+    }
+
+export type EdgeEditingCancelReason =
+  | 'escape'
+  | 'pointer-cancel'
+  | 'empty-target'
+  | 'invalid-target'
+  | 'declined'
+  | 'stale'
+  | 'disabled'
+  | 'api'
+
+export interface EdgeEditEvent<N = unknown, E = unknown> {
+  readonly kind: 'create' | 'reconnect' | 'delete'
+  readonly plan: EdgeEditPlan<N, E>
+  readonly result: GraphBatchMutationResult
+}
+
+export interface EdgeEditCancelEvent {
+  readonly gesture: EdgeEditingGesture | 'delete'
+  readonly reason: EdgeEditingCancelReason
+  readonly rejection?: ConnectionRejectionReason
+  readonly message?: string
+}
+
+export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
+  ConnectionRules<N, E>,
+  'ports'
+> {
+  readonly renderer: EdgeEditingLayerRegistrar<N, E>
+  /** The graph host element that also owns graph input. */
+  readonly container: HTMLElement
+  readonly id?: string
+  readonly ports?: PortModel<N>
+  readonly gestures?: {
+    readonly reconnect?: boolean
+    readonly create?: boolean
+    /** Delete/Backspace removes selected edges. */
+    readonly delete?: boolean
+  }
+  /** Install a port anchor resolver when the engine has none. Default true. */
+  readonly installAnchors?: boolean
+  readonly showPorts?: boolean
+  /** Drawn handle radius in CSS pixels. Default 5. */
+  readonly handleRadius?: number
+  /** Pointer distance that grabs a handle. Default 10. */
+  readonly hitRadius?: number
+  /** Pointer distance that snaps a drag to a port. Default 18. */
+  readonly snapRadius?: number
+  readonly colors?: Partial<EdgeEditingColors>
+  /** Identity, label, data or attributes for a created edge. */
+  readonly newEdge?: (endpoints: {
+    readonly source: ConnectionEndpoint
+    readonly target: ConnectionEndpoint
+  }) => Omit<CreateEdgeRequest<E>, 'source' | 'target'> | undefined
+  /** Record committed edits as undoable steps (`createEditHistory`). */
+  readonly history?: Pick<EditHistory<N, E>, 'commit'>
+  /** App-owned (possibly asynchronous) approval before commit. */
+  readonly confirm?: (plan: EdgeEditPlan<N, E>) => boolean | Promise<boolean>
+  readonly onEdit?: (event: EdgeEditEvent<N, E>) => void
+  readonly onCancel?: (event: EdgeEditCancelEvent) => void
+  readonly onStateChange?: (state: EdgeEditingState) => void
+}
+
+export interface EdgeEditingController<
+  N = unknown,
+  E = unknown
+> extends GraphExtension<N, E> {
+  getState(): EdgeEditingState
+  /** Port handles from the most recent draw, for tests and assistive UI. */
+  getPortHandles(): readonly PortHandle[]
+  getEndpointHandles(): readonly EndpointHandle[]
+  /** Abort an active gesture without mutating the graph. */
+  cancel(reason?: EdgeEditingCancelReason): boolean
+  /** Validate and atomically delete edges; returns the plan or rejection. */
+  deleteEdges(
+    ids: readonly GraphId[]
+  ): Promise<EdgeEditPlanResult<N, E> | { ok: false; reason: 'declined' }>
+}
+
+interface Gesture {
+  readonly pointerId: number
+  readonly gesture: EdgeEditingGesture
+  readonly edgeId?: GraphId
+  readonly end: EdgeEnd
+  readonly fixed: ConnectionEndpoint
+  readonly fixedPoint: ScreenPoint
+  pointer: ScreenPoint
+  target: ConnectionEndpoint | null
+  targetPoint: ScreenPoint | null
+  validation: ConnectionValidation<unknown, unknown> | null
+  version: number
+  readonly validity: Map<string, ConnectionValidation<unknown, unknown>>
+  status: 'dragging' | 'confirming'
+}
+
+function nonNegative(
+  value: number | undefined,
+  fallback: number,
+  name: string
+) {
+  const result = value ?? fallback
+  if (!Number.isFinite(result) || result < 0)
+    throw new TypeError(`${name} must be a finite nonnegative number.`)
+  return result
+}
+
+const distance = (a: ScreenPoint, b: ScreenPoint) =>
+  Math.hypot(a.x - b.x, a.y - b.y)
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  const element = target as Element | null
+  return Boolean(
+    element?.closest?.(
+      'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
+    )
+  )
+}
+
+/**
+ * Optional edge editing mode: drag an edge end to reconnect it, drag from a
+ * port to create an edge, and delete selected edges. Install it with
+ * `installGraphExtension`; disabling it returns to the plain viewer.
+ */
+export function createEdgeEditing<N = unknown, E = unknown>(
+  options: EdgeEditingOptions<N, E>
+): EdgeEditingController<N, E> {
+  if (
+    options === null ||
+    typeof options !== 'object' ||
+    typeof options.renderer?.addLayer !== 'function'
+  )
+    throw new TypeError('Edge editing needs a renderer with addLayer().')
+  if (
+    typeof options.container !== 'object' ||
+    options.container === null ||
+    typeof options.container.addEventListener !== 'function'
+  )
+    throw new TypeError('Edge editing needs a container element.')
+  const id = options.id ?? 'graphora-edge-editing'
+  if (typeof id !== 'string' || id.trim() === '')
+    throw new TypeError('Edge editing id must be nonempty.')
+  const model = options.ports ?? createPortModel<N>()
+  const rules: ConnectionRules<N, E> = { ...options, ports: model }
+  const gestures = {
+    reconnect: options.gestures?.reconnect ?? true,
+    create: options.gestures?.create ?? true,
+    delete: options.gestures?.delete ?? true
+  }
+  const handleRadius = nonNegative(options.handleRadius, 5, 'handleRadius')
+  const hitRadius = nonNegative(options.hitRadius, 10, 'hitRadius')
+  const snapRadius = nonNegative(options.snapRadius, 18, 'snapRadius')
+  const colors: EdgeEditingColors = { ...DEFAULT_COLORS, ...options.colors }
+  const showPorts = options.showPorts ?? true
+  const container = options.container
+
+  let engine: GraphEngine<N, E> | null = null
+  let gesture: Gesture | null = null
+  let portHandles: readonly PortHandle[] = []
+  let endpointHandles: readonly EndpointHandle[] = []
+  let hovered: PortHandle | EndpointHandle | null = null
+  let cursorOwned = false
+  let previousCursor = ''
+
+  const snapshotState = (): EdgeEditingState => {
+    if (gesture === null) return Object.freeze({ status: 'idle' })
+    return Object.freeze({
+      status: gesture.status,
+      gesture: gesture.gesture,
+      ...(gesture.edgeId === undefined ? {} : { edgeId: gesture.edgeId }),
+      end: gesture.end,
+      fixed: gesture.fixed,
+      pointer: gesture.pointer,
+      target: gesture.target,
+      validation: gesture.validation
+    })
+  }
+  const publish = () => {
+    options.onStateChange?.(snapshotState())
+  }
+  const invalidate = () => {
+    try {
+      engine?.invalidateRender()
+    } catch {
+      // A destroyed engine no longer renders; cleanup follows.
+    }
+  }
+  const setCursor = (cursor: string | null) => {
+    if (cursor === null) {
+      if (cursorOwned) container.style.cursor = previousCursor
+      cursorOwned = false
+      return
+    }
+    if (!cursorOwned) previousCursor = container.style.cursor
+    cursorOwned = true
+    container.style.cursor = cursor
+  }
+  const point = (event: MouseEvent): ScreenPoint => {
+    const box = container.getBoundingClientRect()
+    return { x: event.clientX - box.left, y: event.clientY - box.top }
+  }
+  const allowedTarget = (target: EventTarget | null) => {
+    if (target === container) return true
+    return (
+      typeof HTMLCanvasElement !== 'undefined' &&
+      target instanceof HTMLCanvasElement &&
+      target.parentElement === container
+    )
+  }
+  const nearest = <T extends { readonly point: ScreenPoint }>(
+    items: readonly T[],
+    at: ScreenPoint,
+    radius: number,
+    accept: (item: T) => boolean = () => true
+  ): T | null => {
+    let best: T | null = null
+    let bestDistance = radius
+    for (const item of items) {
+      const d = distance(item.point, at)
+      if (d <= bestDistance && accept(item)) {
+        best = item
+        bestDistance = d
+      }
+    }
+    return best
+  }
+
+  const endpointKey = (endpoint: ConnectionEndpoint) =>
+    `${typeof endpoint.nodeId}:${String(endpoint.nodeId)}|${endpoint.portId ?? ''}`
+
+  const validate = (
+    current: Gesture,
+    to: ConnectionEndpoint
+  ): ConnectionValidation<unknown, unknown> => {
+    const store = engine!.store
+    if (store.getVersion() !== current.version) {
+      current.validity.clear()
+      current.version = store.getVersion()
+    }
+    const key = endpointKey(to)
+    const cached = current.validity.get(key)
+    if (cached) return cached
+    const result =
+      current.gesture === 'reconnect'
+        ? validateConnection(
+            store,
+            {
+              kind: 'reconnect',
+              edgeId: current.edgeId!,
+              end: current.end,
+              to
+            },
+            rules
+          )
+        : validateConnection(store, createRequest(current, to), rules)
+    current.validity.set(key, result as ConnectionValidation<unknown, unknown>)
+    return result as ConnectionValidation<unknown, unknown>
+  }
+  const createRequest = (
+    current: Gesture,
+    to: ConnectionEndpoint
+  ): { kind: 'create' } & CreateEdgeRequest<E> => {
+    const source = current.end === 'source' ? to : current.fixed
+    const target = current.end === 'target' ? to : current.fixed
+    return {
+      kind: 'create',
+      ...(options.newEdge?.({ source, target }) ?? {}),
+      source,
+      target
+    }
+  }
+
+  /** Resolve the drop target near a pointer: a port, else a node body. */
+  const resolveTarget = (
+    current: Gesture,
+    at: ScreenPoint
+  ): { endpoint: ConnectionEndpoint; point: ScreenPoint } | null => {
+    const port = nearest(portHandles, at, snapRadius)
+    if (port)
+      return {
+        endpoint: { nodeId: port.nodeId, portId: port.portId },
+        point: port.point
+      }
+    let picked
+    try {
+      picked = engine!.pick(at)
+    } catch {
+      return null
+    }
+    if (picked?.type !== 'node') return null
+    const nodePorts = portHandles.filter(
+      (handle) => handle.nodeKey === picked.node.key
+    )
+    if (nodePorts.length === 0)
+      return { endpoint: { nodeId: picked.nodeId }, point: at }
+    // Dropping on a body with ports chooses its nearest valid port.
+    const ranked = [...nodePorts].sort(
+      (a, b) => distance(a.point, at) - distance(b.point, at)
+    )
+    const valid =
+      ranked.find(
+        (handle) =>
+          validate(current, { nodeId: handle.nodeId, portId: handle.portId }).ok
+      ) ?? ranked[0]
+    return {
+      endpoint: { nodeId: valid.nodeId, portId: valid.portId },
+      point: valid.point
+    }
+  }
+
+  const updateTarget = (current: Gesture, at: ScreenPoint) => {
+    current.pointer = at
+    const target = resolveTarget(current, at)
+    current.target = target?.endpoint ?? null
+    current.targetPoint = target?.point ?? null
+    current.validation = target ? validate(current, target.endpoint) : null
+  }
+
+  const releaseCapture = (pointerId: number) => {
+    try {
+      if (container.hasPointerCapture?.(pointerId))
+        container.releasePointerCapture(pointerId)
+    } catch {
+      // Capture may already be gone.
+    }
+  }
+
+  const end = (
+    reason: EdgeEditingCancelReason | null,
+    detail: { rejection?: ConnectionRejectionReason; message?: string } = {}
+  ) => {
+    const current = gesture
+    if (current === null) return false
+    gesture = null
+    releaseCapture(current.pointerId)
+    detachWindow()
+    if (reason !== null)
+      options.onCancel?.({ gesture: current.gesture, reason, ...detail })
+    publish()
+    invalidate()
+    return true
+  }
+
+  const commit = async (
+    kind: 'create' | 'reconnect' | 'delete',
+    planned: EdgeEditPlanResult<N, E>,
+    owner: Gesture | null
+  ): Promise<EdgeEditPlanResult<N, E> | { ok: false; reason: 'declined' }> => {
+    const activeEngine = engine
+    if (!planned.ok || activeEngine === null) return planned
+    if (options.confirm) {
+      if (owner) {
+        owner.status = 'confirming'
+        publish()
+      }
+      let approved = false
+      try {
+        approved = await options.confirm(planned.plan)
+      } catch {
+        approved = false
+      }
+      // Disabling or a newer gesture abandons a pending approval.
+      if (engine !== activeEngine || (owner !== null && gesture !== owner))
+        return { ok: false, reason: 'declined' }
+      if (!approved) {
+        if (owner) end('declined')
+        else options.onCancel?.({ gesture: 'delete', reason: 'declined' })
+        return { ok: false, reason: 'declined' }
+      }
+    }
+    const committed = options.history
+      ? options.history.commit(planned.plan)
+      : commitEdgeEdit(activeEngine.store, planned.plan)
+    if (!committed.ok) {
+      if (owner)
+        end('stale', { rejection: 'stale', message: committed.message })
+      else
+        options.onCancel?.({
+          gesture: 'delete',
+          reason: 'stale',
+          rejection: 'stale',
+          message: committed.message
+        })
+      return {
+        ok: false,
+        reason: 'stale',
+        message: committed.message
+      }
+    }
+    if (owner) end(null)
+    options.onEdit?.({ kind, plan: planned.plan, result: committed.result })
+    return planned
+  }
+
+  const finish = (current: Gesture) => {
+    const store = engine!.store
+    if (current.target === null) {
+      end('empty-target')
+      return
+    }
+    const planned =
+      current.gesture === 'reconnect'
+        ? planReconnect(
+            store,
+            { edgeId: current.edgeId!, end: current.end, to: current.target },
+            rules
+          )
+        : planCreateEdge(store, createRequest(current, current.target), rules)
+    if (!planned.ok) {
+      end('invalid-target', {
+        rejection: planned.reason,
+        message: planned.message
+      })
+      return
+    }
+    void commit(current.gesture, planned, current)
+  }
+
+  // --- DOM input -----------------------------------------------------------
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (engine === null) return
+    if (gesture !== null) {
+      // A second pointer never starts another gesture; it is ignored.
+      event.stopImmediatePropagation()
+      return
+    }
+    if (!event.isPrimary || event.button !== 0) return
+    if (!allowedTarget(event.target)) return
+    const at = point(event)
+    let next: Gesture | null = null
+    if (gestures.reconnect) {
+      const handle = nearest(endpointHandles, at, hitRadius)
+      if (handle) {
+        const edge = engine.store.getEdge(handle.edgeId)
+        if (edge && (!options.isEdgeEditable || options.isEdgeEditable(edge))) {
+          const ports = model.getEdgePorts(edge)
+          const fixedEnd: EdgeEnd =
+            handle.end === 'source' ? 'target' : 'source'
+          const fixedPortId = ports[fixedEnd]
+          const other = endpointHandles.find(
+            (item) => item.edgeId === handle.edgeId && item.end === fixedEnd
+          )
+          next = {
+            pointerId: event.pointerId,
+            gesture: 'reconnect',
+            edgeId: edge.id,
+            end: handle.end,
+            fixed: {
+              nodeId: fixedEnd === 'source' ? edge.source : edge.target,
+              ...(fixedPortId === undefined ? {} : { portId: fixedPortId })
+            },
+            fixedPoint: other?.point ?? handle.point,
+            pointer: at,
+            target: null,
+            targetPoint: null,
+            validation: null,
+            version: engine.store.getVersion(),
+            validity: new Map(),
+            status: 'dragging'
+          }
+        }
+      }
+    }
+    if (next === null && gestures.create) {
+      const port = nearest(portHandles, at, hitRadius)
+      if (port) {
+        // Dragging from an input-only port draws the source end.
+        const moving: EdgeEnd = port.direction === 'in' ? 'source' : 'target'
+        next = {
+          pointerId: event.pointerId,
+          gesture: 'create',
+          end: moving,
+          fixed: { nodeId: port.nodeId, portId: port.portId },
+          fixedPoint: port.point,
+          pointer: at,
+          target: null,
+          targetPoint: null,
+          validation: null,
+          version: engine.store.getVersion(),
+          validity: new Map(),
+          status: 'dragging'
+        }
+      }
+    }
+    if (next === null) return
+    // The editing gesture owns this pointer: node drag, pan and selection
+    // never see it.
+    event.stopImmediatePropagation()
+    event.preventDefault()
+    gesture = next
+    try {
+      container.setPointerCapture?.(event.pointerId)
+    } catch {
+      // Synthetic or already released pointers cannot be captured.
+    }
+    attachWindow()
+    updateTarget(next, at)
+    setCursor('grabbing')
+    publish()
+    invalidate()
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (engine === null) return
+    const current = gesture
+    if (current !== null) {
+      if (event.pointerId !== current.pointerId) return
+      event.stopImmediatePropagation()
+      if (current.status !== 'dragging') return
+      updateTarget(current, point(event))
+      publish()
+      invalidate()
+      return
+    }
+    if (!allowedTarget(event.target)) {
+      if (hovered) {
+        hovered = null
+        setCursor(null)
+        invalidate()
+      }
+      return
+    }
+    const at = point(event)
+    const next =
+      (gestures.reconnect ? nearest(endpointHandles, at, hitRadius) : null) ??
+      (gestures.create ? nearest(portHandles, at, hitRadius) : null)
+    if (next !== hovered) {
+      hovered = next
+      setCursor(next === null ? null : 'crosshair')
+      invalidate()
+    }
+  }
+
+  const onPointerUp = (event: PointerEvent) => {
+    const current = gesture
+    if (current === null || event.pointerId !== current.pointerId) return
+    event.stopImmediatePropagation()
+    event.preventDefault()
+    if (current.status !== 'dragging') return
+    updateTarget(current, point(event))
+    setCursor(null)
+    finish(current)
+  }
+
+  const onPointerCancel = (event: PointerEvent) => {
+    const current = gesture
+    if (current === null || event.pointerId !== current.pointerId) return
+    event.stopImmediatePropagation()
+    if (current.status === 'dragging') {
+      setCursor(null)
+      end('pointer-cancel')
+    }
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && gesture !== null) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      setCursor(null)
+      end('escape')
+    }
+  }
+
+  const onContainerKeyDown = (event: KeyboardEvent) => {
+    if (
+      engine === null ||
+      gesture !== null ||
+      !gestures.delete ||
+      (event.key !== 'Delete' && event.key !== 'Backspace') ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      isEditableTarget(event.target)
+    )
+      return
+    const selected = engine.getInteractionState().selectedEdgeIds
+    if (selected.length === 0) return
+    event.preventDefault()
+    void controller.deleteEdges(selected)
+  }
+
+  let windowTarget: Window | null = null
+  const attachWindow = () => {
+    windowTarget = container.ownerDocument?.defaultView ?? null
+    windowTarget?.addEventListener('keydown', onKeyDown, true)
+  }
+  const detachWindow = () => {
+    windowTarget?.removeEventListener('keydown', onKeyDown, true)
+    windowTarget = null
+  }
+
+  // --- Overlay -------------------------------------------------------------
+
+  const collectHandles = (
+    snapshot: RenderSnapshot<N, E>,
+    layer: GraphLayerContext<N, E>
+  ) => {
+    const ports: PortHandle[] = []
+    for (const node of snapshot.nodes) {
+      for (const port of model.getPorts(node)) {
+        ports.push({
+          nodeId: node.id,
+          nodeKey: node.key,
+          portId: port.id,
+          direction: port.direction,
+          point: layer.worldToScreen(portPosition(node, port))
+        })
+      }
+    }
+    portHandles = Object.freeze(ports)
+    const interaction = snapshot.interaction
+    const wanted = new Set<GraphId>(interaction.selectedEdgeIds)
+    if (interaction.hoveredEdgeId !== null)
+      wanted.add(interaction.hoveredEdgeId)
+    if (gesture?.edgeId !== undefined) wanted.add(gesture.edgeId)
+    const endpoints: EndpointHandle[] = []
+    if (wanted.size > 0) {
+      const geometries = resolveEdgeGeometries(snapshot)
+      for (const edge of snapshot.edges) {
+        if (!wanted.has(edge.id) || edge.provenance !== undefined) continue
+        const geometry = geometries.get(edge.key)
+        if (geometry === undefined || geometry.kind === 'loop') continue
+        endpoints.push(
+          { edgeId: edge.id, end: 'source', point: geometry.source },
+          { edgeId: edge.id, end: 'target', point: geometry.target }
+        )
+      }
+    }
+    endpointHandles = Object.freeze(endpoints)
+  }
+
+  const circle = (
+    context: CanvasRenderingContext2D,
+    at: ScreenPoint,
+    radius: number,
+    fill: string,
+    stroke: string,
+    width = 2
+  ) => {
+    context.beginPath()
+    context.arc(at.x, at.y, radius, 0, Math.PI * 2)
+    context.fillStyle = fill
+    context.fill()
+    context.lineWidth = width
+    context.strokeStyle = stroke
+    context.stroke()
+  }
+
+  const portColor = (direction: PortDirection) =>
+    direction === 'in'
+      ? colors.portIn
+      : direction === 'out'
+        ? colors.portOut
+        : colors.portBoth
+
+  const draw = (
+    context: CanvasRenderingContext2D,
+    layer: GraphLayerContext<N, E>
+  ) => {
+    collectHandles(layer.snapshot, layer)
+    context.save()
+    const current = gesture
+    if (showPorts || current !== null) {
+      for (const handle of portHandles) {
+        let stroke = portColor(handle.direction)
+        let radius = handleRadius
+        if (current !== null) {
+          const result = validate(current, {
+            nodeId: handle.nodeId,
+            portId: handle.portId
+          })
+          const isFixed =
+            String(handle.nodeId) === String(current.fixed.nodeId) &&
+            handle.portId === current.fixed.portId
+          if (!isFixed) {
+            stroke = result.ok ? colors.valid : colors.invalid
+            context.globalAlpha = result.ok ? 1 : 0.45
+          }
+        }
+        if (hovered === handle) radius += 2
+        circle(context, handle.point, radius, colors.portFill, stroke)
+        context.globalAlpha = 1
+      }
+    }
+    for (const handle of endpointHandles) {
+      if (
+        current !== null &&
+        current.edgeId === handle.edgeId &&
+        current.end === handle.end
+      )
+        continue
+      circle(
+        context,
+        handle.point,
+        hovered === handle ? handleRadius + 2 : handleRadius,
+        colors.endpoint,
+        colors.portFill
+      )
+    }
+    if (current !== null) {
+      const to = current.targetPoint ?? current.pointer
+      const ok = current.validation?.ok === true
+      const color =
+        current.target === null
+          ? colors.preview
+          : ok
+            ? colors.valid
+            : colors.invalid
+      context.beginPath()
+      context.setLineDash([6, 4])
+      context.lineWidth = 2
+      context.strokeStyle = color
+      const from = current.fixedPoint
+      context.moveTo(from.x, from.y)
+      context.lineTo(to.x, to.y)
+      context.stroke()
+      context.setLineDash([])
+      if (current.target !== null)
+        circle(context, to, handleRadius + 3, 'rgba(0,0,0,0)', color, 3)
+    }
+    context.restore()
+  }
+
+  const controller: EdgeEditingController<N, E> = {
+    id,
+    category: 'behavior',
+    activate(scope) {
+      const activeEngine = scope.engine
+      engine = activeEngine
+      let installedAnchors: GraphEdgeAnchorResolver<N, E> | null = null
+      if (
+        (options.installAnchors ?? true) &&
+        activeEngine.getEdgeAnchors() === null
+      ) {
+        installedAnchors = createPortAnchorResolver<N, E>(model)
+        activeEngine.setEdgeAnchors(installedAnchors)
+      }
+      const layer = options.renderer.addLayer({
+        id: `${id}-overlay`,
+        type: 'canvas',
+        order: 'overlay',
+        coordinates: 'screen',
+        draw
+      })
+      container.addEventListener('pointerdown', onPointerDown, true)
+      container.addEventListener('pointermove', onPointerMove, true)
+      container.addEventListener('pointerup', onPointerUp, true)
+      container.addEventListener('pointercancel', onPointerCancel, true)
+      container.addEventListener('keydown', onContainerKeyDown)
+      scope.onCleanup(() => {
+        end('disabled')
+        container.removeEventListener('pointerdown', onPointerDown, true)
+        container.removeEventListener('pointermove', onPointerMove, true)
+        container.removeEventListener('pointerup', onPointerUp, true)
+        container.removeEventListener('pointercancel', onPointerCancel, true)
+        container.removeEventListener('keydown', onContainerKeyDown)
+        setCursor(null)
+        hovered = null
+        portHandles = Object.freeze([])
+        endpointHandles = Object.freeze([])
+        layer.dispose()
+        try {
+          if (
+            installedAnchors !== null &&
+            activeEngine.getEdgeAnchors() === installedAnchors
+          )
+            activeEngine.setEdgeAnchors(null)
+        } catch {
+          // The engine is being destroyed.
+        }
+        if (engine === activeEngine) engine = null
+      })
+    },
+    getState: snapshotState,
+    getPortHandles: () => portHandles,
+    getEndpointHandles: () => endpointHandles,
+    cancel(reason = 'api') {
+      if (gesture === null) return false
+      setCursor(null)
+      return end(reason)
+    },
+    async deleteEdges(ids) {
+      if (engine === null)
+        return {
+          ok: false,
+          reason: 'stale',
+          message: 'Edge editing is not active.'
+        }
+      const planned = planDeleteEdges(engine.store, ids, rules)
+      if (!planned.ok) {
+        options.onCancel?.({
+          gesture: 'delete',
+          reason: 'invalid-target',
+          rejection: planned.reason,
+          message: planned.message
+        })
+        return planned
+      }
+      return commit('delete', planned, null)
+    }
+  }
+  return controller
+}

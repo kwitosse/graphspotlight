@@ -39,6 +39,10 @@ export default defineConfig({
         './packages/spatial/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/editing': new URL(
+        './packages/editing/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layer-minimap': new URL(
         './packages/layer-minimap/src/index.ts',
         import.meta.url

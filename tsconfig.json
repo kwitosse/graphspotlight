@@ -51,6 +51,9 @@
     },
     {
       "path": "./packages/spatial"
+    },
+    {
+      "path": "./packages/editing"
     }
   ]
 }

@@ -40,6 +40,7 @@ const descriptions = {
   'layout-elk': 'Optional ELK Layered adapter for measured directed graphs',
   spatial:
     'Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs',
+  editing: 'Optional ports and validated edge editing gestures',
   'export-browser':
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }

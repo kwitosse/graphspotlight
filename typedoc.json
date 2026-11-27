@@ -15,6 +15,7 @@
     "packages/adapter-csv",
     "packages/layer-minimap",
     "packages/spatial",
+    "packages/editing",
     "packages/adapter-graphml",
     "packages/adapter-gexf",
     "packages/adapter-maplibre",

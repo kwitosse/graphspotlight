@@ -28,7 +28,8 @@
       "@graphora/spatial/react": ["packages/spatial/src/react.ts"],
       "@graphora/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
-      ]
+      ],
+      "@graphora/editing": ["packages/editing/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

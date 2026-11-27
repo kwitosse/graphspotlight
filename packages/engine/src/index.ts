@@ -134,6 +134,10 @@ import {
 } from './node-measurements.js'
 import { graphExtensionCounts } from './extensions.js'
 import {
+  resolveEdgeAnchors,
+  type GraphEdgeAnchorResolver
+} from './edge-anchors.js'
+import {
   readRendererDiagnostics,
   type GraphEngineDiagnostics,
   type GraphDiagnosticsReadOptions,
@@ -386,6 +390,11 @@ export type {
 } from './collapse.js'
 export { createGraphPositionMemory } from './position-memory.js'
 export type {
+  GraphEdgeAnchorInput,
+  GraphEdgeAnchorResolver,
+  GraphEdgeAnchors
+} from './edge-anchors.js'
+export type {
   GraphPositionMemory,
   GraphPositionMemoryOptions
 } from './position-memory.js'
@@ -499,6 +508,8 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   theme?: RenderThemeInput
   styleRules?: GraphStyleRules<NodeData, EdgeData>
   additionalLabels?: readonly AdditionalLabel[]
+  /** Optional explicit edge attachment points, for example semantic ports. */
+  edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
   interaction?: InteractionRenderStateInput
   interactionStyles?: InteractionStyleInput
   renderScheduler?: GraphEngineRenderScheduler
@@ -669,6 +680,7 @@ export class GraphEngine<
   private regionBlocked = false
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
+  private edgeAnchors: GraphEdgeAnchorResolver<NodeData, EdgeData> | null = null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
   private displayDecision?: DisplayDetailDecision
   private readonly motionOwners = new Set<object>()
@@ -727,6 +739,13 @@ export class GraphEngine<
     this.additionalLabels = normalizeAdditionalLabels(
       options.additionalLabels ?? []
     )
+    if (
+      options.edgeAnchors !== undefined &&
+      options.edgeAnchors !== null &&
+      typeof options.edgeAnchors !== 'function'
+    )
+      throw new TypeError('edgeAnchors must be a function or null.')
+    this.edgeAnchors = options.edgeAnchors ?? null
     this.styleRules = normalizeStyleRules(
       options.styleRules === undefined ? {} : options.styleRules
     )
@@ -1767,6 +1786,28 @@ export class GraphEngine<
     this.scheduleRenderIfMounted('resize')
 
     return this.viewport
+  }
+
+  /** Current explicit edge attachment resolver, or null for boundary clipping. */
+  getEdgeAnchors(): GraphEdgeAnchorResolver<NodeData, EdgeData> | null {
+    this.assertActive()
+    return this.edgeAnchors
+  }
+
+  /**
+   * Replace the explicit edge attachment resolver. Drawing, picking and SVG
+   * export share the resulting endpoints. Pass null to restore clipping.
+   */
+  setEdgeAnchors(
+    resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
+  ): void {
+    this.assertActive()
+    if (resolver !== null && typeof resolver !== 'function')
+      throw new TypeError('Edge anchor resolver must be a function or null.')
+    if (resolver === this.edgeAnchors) return
+    this.edgeAnchors = resolver
+    this.renderSnapshotCache = null
+    this.scheduleRenderIfMounted('manual')
   }
 
   invalidateRender(): void {
@@ -4108,6 +4149,7 @@ export class GraphEngine<
     const interaction = projectInteraction(this.interaction, snapshot)
     const styles = this.getEvaluatedStyles(snapshot)
     const nodePositions = new Map<string, WorldPoint>()
+    const renderNodes = new Map<string, RenderNode<NodeData>>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
       const position =
         this.previewPositions?.get(node.key) ??
@@ -4127,7 +4169,7 @@ export class GraphEngine<
       nodePositions.set(node.key, position)
       const measurement = this.nodeMeasurements.get(node.key)
 
-      return Object.freeze({
+      const renderNode: RenderNode<NodeData> = Object.freeze({
         id: node.id,
         key: node.key,
         position,
@@ -4149,6 +4191,8 @@ export class GraphEngine<
         needsLayout: node.needsLayout,
         style
       })
+      renderNodes.set(node.key, renderNode)
+      return renderNode
     })
     const routes = new Map(
       this.previewPositions === null &&
@@ -4187,6 +4231,20 @@ export class GraphEngine<
         interactionStyles: this.interactionStyles
       })
 
+      const anchorSource = renderNodes.get(edge.sourceKey)
+      const anchorTarget = renderNodes.get(edge.targetKey)
+      const anchors: ReturnType<typeof resolveEdgeAnchors> =
+        this.edgeAnchors === null ||
+        edgeProvenance.has(edge.key) ||
+        anchorSource === undefined ||
+        anchorTarget === undefined
+          ? {}
+          : resolveEdgeAnchors(this.edgeAnchors, {
+              edge,
+              source: anchorSource,
+              target: anchorTarget
+            })
+
       return Object.freeze({
         id: edge.id,
         key: edge.key,
@@ -4216,9 +4274,19 @@ export class GraphEngine<
               })
             }
           : {}),
-        ...(routes.has(edge.key)
-          ? { route: routes.get(edge.key)!.points }
-          : {}),
+        ...(anchors.waypoints
+          ? {
+              route: Object.freeze([
+                nodePositions.get(edge.sourceKey) ?? { x: 0, y: 0 },
+                ...anchors.waypoints,
+                nodePositions.get(edge.targetKey) ?? { x: 0, y: 0 }
+              ])
+            }
+          : routes.has(edge.key)
+            ? { route: routes.get(edge.key)!.points }
+            : {}),
+        ...(anchors.sourceAnchor ? { sourceAnchor: anchors.sourceAnchor } : {}),
+        ...(anchors.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
         style
       })
     })
