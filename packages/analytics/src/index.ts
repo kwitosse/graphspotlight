@@ -362,3 +362,11 @@ export type {
   GraphQueryBudget,
   GraphQueryResult
 } from './graph-query.js'
+
+export { reduceTransitiveEdges } from './transitive-reduction.js'
+export type {
+  TransitiveReductionOptions,
+  TransitiveReductionStatus,
+  TransitiveReductionEvidence,
+  TransitiveReductionResult
+} from './transitive-reduction.js'
