@@ -32,7 +32,7 @@ for (const path of adaptive) {
     )
     await expect.poll(() => canvasBackground(page)).toEqual([23, 29, 41, 255])
     const bar = page.locator('.example-introduction')
-    await expect(bar).toHaveCSS('color', 'rgb(239, 239, 235)')
+    await expect(bar).toHaveCSS('color', 'rgb(241, 245, 251)')
 
     await page.emulateMedia({ colorScheme: 'light' })
     await expect(page.locator('html')).toHaveAttribute(
