@@ -92,3 +92,35 @@ button:disabled {
   padding: 6px 10px;
   border-radius: 6px;
 }
+
+/* Keep the group path and actions close to the graph on narrow screens. */
+@media (max-width: 480px) {
+  main {
+    margin-block: 12px;
+  }
+
+  h1 {
+    margin-block: 0 6px;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  main > p,
+  main > [role='status'] p {
+    margin-block: 6px;
+  }
+
+  .scope-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .scope-toolbar button {
+    padding-inline: 6px;
+  }
+
+  .scope-graph {
+    height: min(430px, 52vh);
+  }
+}
