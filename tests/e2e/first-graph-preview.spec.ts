@@ -118,7 +118,13 @@ for (const flavor of ['vanilla', 'react']) {
         else await copy.click()
         await expect.poll(() => readClipboard(page, browserName)).toBe(code)
 
-        await frame.getByLabel('Your service records (JSON)').fill(code)
+        // Put the caret in the preview like a reader would. Firefox does not
+        // move focus into an iframe on a scripted focus() while the parent
+        // page holds focus, so a bare fill() would type nowhere.
+        const records = frame.getByLabel('Your service records (JSON)')
+        if (touch) await records.tap()
+        else await records.click()
+        await records.fill(code)
         const load = frame.getByRole('button', { name: 'Load records' })
         if (touch) await load.tap()
         else await load.click()
