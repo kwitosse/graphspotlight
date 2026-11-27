@@ -8,22 +8,26 @@ async function open(page: Page) {
   await page.goto('/react/explorer/')
   await expect(page.locator('canvas')).toBeVisible()
 }
-async function kindPixels(page: Page) {
-  return page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-    const pixels = canvas
-      .getContext('2d')!
-      .getImageData(0, 0, canvas.width, canvas.height).data
-    const points: number[] = []
-    // Exact retained Client-kind fill: excludes appearance-dependent outlines/text.
-    for (let offset = 0; offset < pixels.length; offset += 4)
-      if (
-        pixels[offset] === 12 &&
-        pixels[offset + 1] === 12 &&
-        pixels[offset + 2] === 9
-      )
-        points.push(offset)
-    return points
-  })
+// Client-kind fill per appearance: #0c0c09 on light, #e3e9f3 on dark.
+async function kindPixels(page: Page, [r, g, b] = [12, 12, 9]) {
+  return page.locator('canvas').evaluate(
+    (canvas: HTMLCanvasElement, [r, g, b]) => {
+      const pixels = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, canvas.height).data
+      const points: number[] = []
+      // Exact Client-kind fill: excludes appearance-dependent outlines/text.
+      for (let offset = 0; offset < pixels.length; offset += 4)
+        if (
+          pixels[offset] === r &&
+          pixels[offset + 1] === g &&
+          pixels[offset + 2] === b
+        )
+          points.push(offset)
+      return points
+    },
+    [r, g, b]
+  )
 }
 
 test('appearance preserves the live graph, camera, dragged positions and exploration state', async ({
@@ -75,7 +79,12 @@ test('appearance preserves the live graph, camera, dragged positions and explora
       page.getByRole('heading', { name: 'Orders', exact: true })
     ).toBeVisible()
     await expect(page.getByLabel('Zoom level')).toHaveText(zoomBefore!)
-    await expect.poll(() => kindPixels(page)).toEqual(before)
+    // Dark swaps the category fill at the same pixels; light restores it.
+    await expect
+      .poll(() =>
+        kindPixels(page, mode === 'dark' ? [227, 233, 243] : undefined)
+      )
+      .toEqual(before)
     expect(
       await page
         .getByRole('table', { name: 'Source graph items' })
