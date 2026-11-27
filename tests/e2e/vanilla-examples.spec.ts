@@ -100,7 +100,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-gexf',
       'vanilla-saved-queries',
       'vanilla-documentation-references',
-      'vanilla-integration-inspector'
+      'vanilla-integration-inspector',
+      'vanilla-investigation-story'
     ])
   })
 
