@@ -31,10 +31,12 @@ import {
   sourceGraph as commerceGraph,
   kinds as commerceKinds,
   colors,
+  darkColors,
   type Kind,
   type ComponentData,
   type ConnectionData
 } from './data'
+import { paletteSwaps, swapPaint } from '../../../shared/paint-swap.js'
 import '../../../shared/product.css'
 import './style.css'
 import {
@@ -92,6 +94,34 @@ const interactionStyles = {
   }
 }
 const fitOptions = { padding: 65 }
+const darkCategorySwaps = paletteSwaps(colors, darkColors)
+
+// On the dark page, category fills take their dark counterparts and items
+// dimmed by a highlight stay visible as context instead of fading out.
+function paintForMode<N, E>(
+  snapshot: RenderSnapshot<N, E>
+): RenderSnapshot<N, E> {
+  if (productMode() !== 'dark') return snapshot
+  const swapped = swapPaint(snapshot, darkCategorySwaps)
+  const { highlightedNodeIds, highlightedEdgeIds } = snapshot.interaction
+  if (highlightedNodeIds.length === 0 && highlightedEdgeIds.length === 0)
+    return swapped
+  const nodes = new Set(highlightedNodeIds)
+  const edges = new Set(highlightedEdgeIds)
+  return {
+    ...swapped,
+    nodes: swapped.nodes.map((node) =>
+      nodes.has(node.id) || node.style.opacity >= 0.4
+        ? node
+        : { ...node, style: { ...node.style, opacity: 0.4 } }
+    ),
+    edges: swapped.edges.map((edge) =>
+      edges.has(edge.id) || edge.style.opacity >= 0.3
+        ? edge
+        : { ...edge, style: { ...edge.style, opacity: 0.3 } }
+    )
+  }
+}
 
 // Theme is a construction option. The renderer resolves product paint without
 // replacing the engine, source data, camera or selection.
@@ -106,7 +136,7 @@ class ExplorerRenderer extends CanvasGraphRenderer<
     const paint = productPaint()
     super.render(
       {
-        ...paintProductStrokes(snapshot, initialPaint),
+        ...paintForMode(paintProductStrokes(snapshot, initialPaint)),
         labels: snapshot.labels.map((label) => {
           const fill =
             label.style.fill === initialPaint.muted ? paint.muted : paint.text
@@ -561,7 +591,14 @@ function App(): React.ReactElement {
                     )
                   }
                 />
-                <span className="swatch" style={{ background: colors[kind] }} />
+                <span
+                  className="swatch"
+                  style={{
+                    background: (colorMode === 'dark' ? darkColors : colors)[
+                      kind
+                    ]
+                  }}
+                />
                 {kind}
               </label>
             ))}

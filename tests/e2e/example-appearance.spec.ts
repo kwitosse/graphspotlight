@@ -1,0 +1,101 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const key = 'graphora:appearance:v1'
+
+// Top-left canvas pixel: the renderer background outside any node.
+async function canvasBackground(page: Page) {
+  return page
+    .locator('canvas')
+    .first()
+    .evaluate((canvas: HTMLCanvasElement) => [
+      ...canvas.getContext('2d')!.getImageData(2, 2, 1, 1).data
+    ])
+}
+
+const adaptive = [
+  '/vanilla/quick-start/index.html',
+  '/react/quick-start/index.html',
+  '/vanilla/first-graph/index.html',
+  '/react/first-graph/index.html',
+  '/vanilla/network-topology/index.html'
+]
+
+for (const path of adaptive) {
+  test(`${path} follows a dark system and switches back live`, async ({
+    page
+  }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto(path)
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-graphora-theme',
+      'dark'
+    )
+    await expect.poll(() => canvasBackground(page)).toEqual([23, 29, 41, 255])
+    const bar = page.locator('.example-introduction')
+    await expect(bar).toHaveCSS('color', 'rgb(241, 245, 251)')
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-graphora-theme',
+      'light'
+    )
+    await expect
+      .poll(() => canvasBackground(page))
+      .not.toEqual([23, 29, 41, 255])
+  })
+}
+
+test('an explicit site preference wins over the system on examples', async ({
+  page
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.addInitScript((key) => localStorage.setItem(key, 'dark'), key)
+  await page.goto('/vanilla/quick-start/index.html')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-graphora-theme',
+    'dark'
+  )
+  await expect.poll(() => canvasBackground(page)).toEqual([23, 29, 41, 255])
+})
+
+test('the quick start keeps its selected dependency across a scheme change', async ({
+  page
+}) => {
+  await page.goto('/vanilla/quick-start/index.html')
+  await page.getByRole('button', { name: 'Inspect Gateway → Orders' }).click()
+  await expect(page.locator('#clicked')).toHaveText('Gateway → Orders')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect.poll(() => canvasBackground(page)).toEqual([23, 29, 41, 255])
+  await expect(page.locator('#clicked')).toHaveText('Gateway → Orders')
+  await expect(page.locator('canvas')).toHaveCount(1)
+})
+
+test('visual recipes start from the site mode and the local Theme previews it', async ({
+  page
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/vanilla/visual-recipes/index.html')
+  await expect(page.getByLabel('Theme')).toHaveValue('dark')
+  await page.getByLabel('Theme').selectOption('light')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-graphora-theme',
+    'light'
+  )
+  await expect(page.locator('.example-introduction')).toHaveCSS(
+    'color',
+    'rgb(36, 38, 33)'
+  )
+})
+
+test('examples without the opt-in stay entirely light', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/vanilla/basic/index.html')
+  await expect(page.locator('html')).not.toHaveAttribute(
+    'data-graphora-theme',
+    /.*/
+  )
+  await expect(page.locator('.example-introduction')).toHaveCSS(
+    'color',
+    'rgb(36, 38, 33)'
+  )
+})
