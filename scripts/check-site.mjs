@@ -328,6 +328,20 @@ if (!remote) {
     ),
     'Artifact contains a hidden path component.'
   )
+  // deploy/nginx.conf serves these names as immutable for a year (PERF-09).
+  // Only bundler output with a content hash may live below assets/.
+  const unhashedAssets = files.filter((name) => {
+    const parts = name.split(path.sep)
+    return (
+      parts.slice(0, -1).includes('assets') &&
+      !/[.-][A-Za-z0-9_-]{8}\.[a-z0-9]+$/.test(parts.at(-1))
+    )
+  })
+  assert.deepEqual(
+    unhashedAssets,
+    [],
+    'Artifact assets/ directories may contain only content-hashed files.'
+  )
 
   let totalBytes = 0
   for (const name of files) {
