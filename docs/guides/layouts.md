@@ -47,6 +47,24 @@ The force layout is bounded and deterministic for the same input, options, and
 seed. More iterations usually cost more CPU time. Tune against your own data and
 target devices.
 
+## Frame what is drawn, not only node centers
+
+`fitToView` frames node positions by default. Positions are node centers, so
+edge nodes and the labels under them can end up partly outside a small canvas
+whatever padding you pick. Ask for the rendered extent instead:
+
+```ts
+await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
+engine.fitToView({ padding: 24, extent: 'rendered' }) // reframe later
+```
+
+`extent: 'rendered'` includes each visible node at its resolved size (styles,
+themes and measured HTML nodes) plus its label below it. Labels keep their
+screen size while bodies scale with zoom, so the Engine searches the largest
+zoom that keeps both inside the padded viewport. Label width is estimated, not
+measured, so keep some padding. The default stays `extent: 'positions'`, and
+React accepts the same options in `fitToViewOnLayout` and `fitToView()`.
+
 ## Switch layouts in an existing vanilla view
 
 An engine's configured layout does not have a setter. Run another layout against
@@ -199,6 +217,43 @@ diagnostics: impossible or budget-limited routes retain the renderer fallback.
 
 For explicit local route and label repair after an edit, see
 [`engine.createLocalArtifactRepair()`](../local-artifact-repair.md).
+
+## Use the optional ELK Layered adapter
+
+`@graphora/layout-elk` maps measured Graphora boxes to
+[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
+and returns positions plus center-anchored orthogonal or polyline edge routes.
+Graphora never imports elkjs: install `elkjs` yourself (EPL-2.0 or
+GPL-3.0-or-later) and pass an instance, ideally running in a Worker.
+
+```ts
+import { createElkLayout, createElkWorkerEngine } from '@graphora/layout-elk'
+
+// elk.worker.ts:
+//   import ELK from 'elkjs/lib/elk.bundled.js'
+//   import { serveElkLayoutRequests } from '@graphora/layout-elk'
+//   serveElkLayoutRequests(self, new ELK())
+const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
+  type: 'module'
+})
+const layout = createElkLayout({
+  elk: createElkWorkerEngine(worker),
+  direction: 'LR',
+  edgeRouting: 'orthogonal'
+})
+await engine.startLayout(layout, {
+  measureNodes: { padding: 10 },
+  output: { edgeRoutes: 'required' },
+  fitToView: true
+}).finished
+```
+
+The supported subset is deliberately small: flat graphs, measured boxes, four
+directions, orthogonal or polyline routes and an optional model-order hint.
+Exact pins, ports and compound nodes are reported by `preflightElkLayout()` as
+unsupported before ELK runs. Use the built-in hierarchical layout when you only
+need positions; it ships without the roughly 1.5 MB ELK Worker. Compare both in
+the [ELK Layered example](../../vanilla/elk-layout/index.html).
 
 ## Preview before applying
 

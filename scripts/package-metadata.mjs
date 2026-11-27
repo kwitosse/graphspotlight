@@ -28,6 +28,7 @@ const descriptions = {
   layouts: 'CPU graph layouts and browser worker adapters',
   interactions: 'Graph pointer, keyboard and exploration interactions',
   react: 'Thin React bindings for the Graphora engine',
+  vue: 'Thin Vue 3 bindings for the Graphora engine',
   analytics: 'Pure graph analysis over public graph snapshots',
   'adapter-csv': 'CSV and TSV graph data import',
   'adapter-graphology': 'Structural Graphology graph adapter',
@@ -36,6 +37,10 @@ const descriptions = {
   'adapter-maplibre':
     'Geographic graph anchors and scoped MapLibre presentation',
   'layer-minimap': 'Interactive graph overview minimap layer',
+  'layout-elk': 'Optional ELK Layered adapter for measured directed graphs',
+  spatial:
+    'Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs',
+  editing: 'Optional ports and validated edge editing gestures',
   'export-browser':
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }

@@ -190,6 +190,9 @@ async function main(): Promise<void> {
     { once: true }
   )
 
+  // Paint the first frame before announcing readiness. Without it WebKit can
+  // report ready (and accept an export) before its first animation frame ran.
+  engine.render()
   container.dataset.ready = 'true'
   document.querySelector('#open-annotations')!.addEventListener('click', () => {
     detachAnnotations ??= attachAnnotationsDemo(

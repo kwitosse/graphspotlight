@@ -1,0 +1,191 @@
+import { computed, createApp, defineComponent, h, ref, shallowRef } from 'vue'
+
+import type { GraphId, RawGraph } from '@graphora/core'
+import { createCircularLayout } from '@graphora/layouts'
+import { worldToScreen } from '@graphora/renderer'
+import {
+  Graph,
+  useGraphSelector,
+  type GraphExpose,
+  type GraphNodeClickEvent,
+  type GraphSelectionState
+} from '@graphora/vue'
+
+import './style.css'
+
+interface Service {
+  readonly team: string
+}
+
+const baseGraph: RawGraph<Service> = {
+  nodes: [
+    { id: 'ingest', label: 'Ingest', data: { team: 'Data' } },
+    { id: 'model', label: 'Model', data: { team: 'Platform' } },
+    { id: 'render', label: 'Render', data: { team: 'Frontend' } },
+    { id: 'interact', label: 'Interact', data: { team: 'Frontend' } }
+  ],
+  edges: [
+    { source: 'ingest', target: 'model', directed: true },
+    { source: 'model', target: 'render', directed: true },
+    { source: 'render', target: 'interact', directed: true },
+    { source: 'interact', target: 'model', directed: true }
+  ]
+}
+
+const withAudit: RawGraph<Service> = {
+  nodes: [
+    ...baseGraph.nodes,
+    { id: 'audit', label: 'Audit', data: { team: 'Security' } }
+  ],
+  edges: [
+    ...(baseGraph.edges ?? []),
+    { source: 'model', target: 'audit', directed: true }
+  ]
+}
+
+const themes = {
+  light: {
+    backgroundColor: '#ffffff',
+    node: { fill: '#1f6f8b', radius: 20 },
+    edge: { stroke: '#708390', strokeWidth: 2 },
+    label: { visible: true, fill: '#1f2933' }
+  },
+  contrast: {
+    backgroundColor: '#ffffff',
+    node: { fill: '#7a2e8e', radius: 22 },
+    edge: { stroke: '#1f2933', strokeWidth: 3 },
+    label: { visible: true, fill: '#111111' }
+  }
+} as const
+
+// A stable layout identity keeps the engine alive across graph updates.
+const layout = createCircularLayout<Service>({ radius: 140 })
+
+const App = defineComponent({
+  name: 'VueGraphExample',
+  setup() {
+    const graph = shallowRef(baseGraph)
+    const theme = ref<keyof typeof themes>('light')
+    const visible = ref(true)
+    const narrow = ref(false)
+    const selection = shallowRef<GraphSelectionState | undefined>(undefined)
+    const clicked = ref<GraphId | null>(null)
+    const graphRef = shallowRef<GraphExpose<Service> | null>(null)
+    const lifecycle = ref({ ready: 0, destroyed: 0 })
+    const engine = computed(() => graphRef.value?.engine ?? null)
+    const nodeCount = useGraphSelector(
+      engine,
+      (snapshot) => snapshot?.nodes.length ?? 0
+    )
+    const selectedLabel = computed(() => {
+      const ids = selection.value?.selectedNodeIds ?? []
+      return ids.length === 0
+        ? 'Nothing selected.'
+        : `Selected: ${ids.join(', ')}`
+    })
+
+    const status = shallowRef<HTMLElement | null>(null)
+    const onReady = (api: GraphExpose<Service>) => {
+      lifecycle.value = { ...lifecycle.value, ready: lifecycle.value.ready + 1 }
+      const engine = api.getEngine()
+      // Screen positions let browser checks click real nodes on the canvas.
+      engine?.onLifecycle('render:after', () => {
+        const viewport = engine.getViewport()
+        if (status.value === null) return
+        status.value.dataset.positions = JSON.stringify(
+          engine.snapshot().nodes.map((node) => ({
+            id: node.id,
+            screen: node.position
+              ? worldToScreen(viewport, node.position)
+              : null
+          }))
+        )
+      })
+      engine?.onLifecycle('engine:destroyed', () => {
+        lifecycle.value = {
+          ...lifecycle.value,
+          destroyed: lifecycle.value.destroyed + 1
+        }
+      })
+    }
+    const onNodeClick = (event: GraphNodeClickEvent<Service>) => {
+      clicked.value = event.nodeId
+    }
+    const button = (label: string, onClick: () => void, disabled = false) =>
+      h('button', { type: 'button', onClick, disabled }, label)
+
+    return () =>
+      h('section', { class: 'vue-example' }, [
+        h(
+          'div',
+          { class: 'controls', role: 'group', 'aria-label': 'Graph controls' },
+          [
+            button(
+              'Add audit service',
+              () => (graph.value = withAudit),
+              graph.value === withAudit
+            ),
+            button('Toggle theme', () => {
+              theme.value = theme.value === 'light' ? 'contrast' : 'light'
+            }),
+            button('Select model', () => {
+              selection.value = {
+                selectedNodeIds: ['model'],
+                selectedEdgeIds: []
+              }
+            }),
+            button('Fit to view', () =>
+              graphRef.value?.fitToView({ padding: 48 })
+            ),
+            button(narrow.value ? 'Widen graph' : 'Narrow graph', () => {
+              narrow.value = !narrow.value
+            }),
+            button(visible.value ? 'Unmount graph' : 'Mount graph', () => {
+              visible.value = !visible.value
+            })
+          ]
+        ),
+        h(
+          'p',
+          {
+            id: 'vue-status',
+            ref: status,
+            'aria-live': 'polite',
+            'data-ready': lifecycle.value.ready,
+            'data-destroyed': lifecycle.value.destroyed,
+            'data-nodes': nodeCount.value,
+            'data-theme': theme.value,
+            'data-clicked': clicked.value ?? ''
+          },
+          [
+            `${nodeCount.value} services. ${selectedLabel.value}`,
+            clicked.value === null
+              ? ''
+              : ` Last clicked: ${String(clicked.value)}.`
+          ]
+        ),
+        visible.value
+          ? h(Graph, {
+              ref: graphRef,
+              class: [
+                'graph-surface',
+                narrow.value ? 'graph-surface--narrow' : ''
+              ],
+              graph: graph.value,
+              layout,
+              theme: themes[theme.value],
+              fitToViewOnLayout: { padding: 56 },
+              selection: selection.value,
+              'onUpdate:selection': (next: GraphSelectionState) => {
+                selection.value = next
+              },
+              ariaLabel: 'Vue service graph example',
+              onReady,
+              onNodeClick
+            })
+          : h('p', { class: 'graph-placeholder' }, 'Graph unmounted.')
+      ])
+  }
+})
+
+createApp(App).mount('#app')

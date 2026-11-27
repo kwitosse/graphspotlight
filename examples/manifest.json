@@ -201,6 +201,73 @@
       ]
     },
     {
+      "id": "react-group-scope",
+      "title": "Enter a Group as Its Own View with React",
+      "section": "react",
+      "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
+      "features": [
+        "expand-collapse",
+        "composable-filters",
+        "saved-views",
+        "source-provenance",
+        "fit-to-view",
+        "react-wrapper"
+      ],
+      "path": "examples/react/group-scope",
+      "sourcePath": "examples/react/group-scope/src/main.tsx",
+      "previewPath": "../react/group-scope/index.html",
+      "buildScript": "examples:build:react-group-scope",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/group-scope.html",
+      "prompt": "Open Platform, then Payments. Use the group path to return and check that the earlier camera and focus come back.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Thirteen fictional services in three group levels, including one empty group and one deprecated service hidden by the default filter."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved views",
+          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-group-scope",
+      "title": "Enter a Group as Its Own View",
+      "section": "vanilla",
+      "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
+      "features": [
+        "expand-collapse",
+        "composable-filters",
+        "saved-views",
+        "source-provenance",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/group-scope",
+      "sourcePath": "examples/vanilla/group-scope/src/main.ts",
+      "previewPath": "../vanilla/group-scope/index.html",
+      "buildScript": "examples:build:group-scope",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/group-scope.html",
+      "prompt": "Open Platform, then Payments. Use the group path to return and check that the earlier camera and focus come back.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Thirteen fictional services in three group levels, including one empty group and one deprecated service hidden by the default filter."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved views",
+          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
@@ -405,6 +472,40 @@
       ]
     },
     {
+      "id": "vanilla-team-lanes",
+      "title": "Team Lanes",
+      "section": "vanilla",
+      "description": "Arrange services in one lane per owning team, with dependency stages as columns, and see which teams an outage reaches.",
+      "features": [
+        "canvas-renderer",
+        "constrained-dag-layout",
+        "measured-layout",
+        "custom-layers",
+        "composable-filters",
+        "selection"
+      ],
+      "path": "examples/vanilla/team-lanes",
+      "sourcePath": "examples/vanilla/team-lanes/src/main.ts",
+      "previewPath": "../vanilla/team-lanes/index.html",
+      "buildScript": "examples:build:team-lanes",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/team-lanes.html",
+      "prompt": "Click postgres to see which teams an outage reaches, then hide a team or add a service and watch the other lanes stay put.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional service catalog with four teams and one service that has no owner. Sizes, teams and dependencies are sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Structural layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",
@@ -505,6 +606,40 @@
         {
           "label": "Graph investigation",
           "path": "/docs/api/reference/functions/_graphora_analytics.investigateGraph.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-what-if",
+      "title": "What-if Reachability",
+      "section": "vanilla",
+      "description": "Hypothetically remove services or links and compare reachability with the baseline, with lost and rerouted nodes, path evidence and a reset that leaves the source graph untouched.",
+      "features": [
+        "canvas-renderer",
+        "directed-graph",
+        "style-rules",
+        "interaction-state",
+        "selection",
+        "graph-input"
+      ],
+      "path": "examples/vanilla/what-if",
+      "sourcePath": "examples/vanilla/what-if/src/main.ts",
+      "previewPath": "../vanilla/what-if/index.html",
+      "buildScript": "examples:build:what-if",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/graph-investigations.html",
+      "prompt": "Start a what-if, remove Load balancer A, then also Load balancer B, and compare which services the Storefront can still reach. Discard restores the original view.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional shop platform with 15 services and 20 dependencies. Reachability describes routes in this sample graph, not real outages."
+      },
+      "apiLinks": [
+        {
+          "label": "What-if analysis",
+          "path": "/docs/api/reference/functions/_graphora_analytics.analyzeWhatIf.html"
         }
       ]
     },
@@ -896,6 +1031,44 @@
       ]
     },
     {
+      "id": "vanilla-temporal-infrastructure",
+      "title": "Time Filter and Timeline",
+      "section": "vanilla",
+      "description": "Filter a fictional fibre network by UTC time: scrub a timeline or type an exact moment or range, with half-open lifetimes, edges clipped to their endpoints, counted undated records and a saved-view codec.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "selection",
+        "visibility-state",
+        "source-provenance",
+        "labels"
+      ],
+      "path": "examples/vanilla/temporal-infrastructure",
+      "sourcePath": "examples/vanilla/temporal-infrastructure/src/main.ts",
+      "previewPath": "../vanilla/temporal-infrastructure/index.html",
+      "buildScript": "examples:build:temporal-infrastructure",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/temporal-filter.html",
+      "prompt": "Scrub to 15 March 2022, 06:00 UTC and watch Cabinet A1 hand over to A2 without overlap. Select Cabinet C1, move past 2024 and back: it stays selected.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional town fibre network, 2018 to 2025: 13 sites, 17 links and 8 events, including deliberately missing, ambiguous and invalid dates."
+      },
+      "apiLinks": [
+        {
+          "label": "View filter",
+          "path": "/docs/api/reference/types/_graphora_engine.GraphViewFilter.html"
+        },
+        {
+          "label": "Saved-view filter codec",
+          "path": "/docs/api/reference/interfaces/_graphora_engine.SavedViewFilterCodec.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-clustering",
       "title": "Clustering",
       "section": "vanilla",
@@ -1118,6 +1291,43 @@
         {
           "label": "React API",
           "path": "/docs/api/reference/modules/_graphora_react.html"
+        }
+      ]
+    },
+    {
+      "id": "vue-basic",
+      "title": "Vue Graph Binding",
+      "section": "vue",
+      "description": "Mount, update, select and dispose a graph with the thin Vue 3 binding.",
+      "features": [
+        "vue-wrapper",
+        "callbacks",
+        "controlled-selection",
+        "source-subscriptions",
+        "graph-ref",
+        "lifecycle-events",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vue/basic",
+      "sourcePath": "examples/vue/basic/src/main.ts",
+      "previewPath": "../vue/basic/index.html",
+      "buildScript": "examples:build:vue-basic",
+      "qa": {
+        "canvas": false,
+        "interaction": false
+      },
+      "guidePath": "/docs/concepts/vue.html",
+      "prompt": "Click a service to select it through v-model. Add a service, switch the theme, then unmount and mount the graph again.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional Ingest, Model, Render and Interact services passed as Vue props; Audit is an authored sample addition."
+      },
+      "apiLinks": [
+        {
+          "label": "Vue Graph",
+          "path": "/docs/api/reference/modules/_graphora_vue.html"
         }
       ]
     },
@@ -1357,6 +1567,39 @@
         {
           "label": "Obstacle router",
           "path": "/docs/api/reference/functions/_graphora_layouts.createObstacleRouter.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-elk-layout",
+      "title": "ELK Layered Adapter",
+      "section": "vanilla",
+      "description": "Lay out a measured release pipeline with the optional ELK Layered adapter in a Web Worker, with orthogonal routes, next to the built-in Dagre layout.",
+      "features": [
+        "canvas-renderer",
+        "hierarchical-layout",
+        "measured-layout",
+        "worker-layout",
+        "directed-graph"
+      ],
+      "path": "examples/vanilla/elk-layout",
+      "sourcePath": "examples/vanilla/elk-layout/src/main.ts",
+      "previewPath": "../vanilla/elk-layout/index.html",
+      "buildScript": "examples:build:elk-layout",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/layouts.html",
+      "prompt": "Switch between ELK Layered and Dagre, then compare route styles and the measured costs.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Twelve fictional CI/CD stages with authored box sizes. ELK runs from the application-owned elkjs Worker; no data leaves the page."
+      },
+      "apiLinks": [
+        {
+          "label": "ELK layout adapter",
+          "path": "/docs/api/reference/functions/_graphora_layout-elk.createElkLayout.html"
         }
       ]
     },
@@ -1653,6 +1896,81 @@
         {
           "label": "Runtime diagnostics",
           "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-investigation-story",
+      "title": "Shareable Investigation Story",
+      "section": "vanilla",
+      "description": "Step through a local JSON story of saved views and anchored notes, and see changed data or unknown codecs explained before anything is restored.",
+      "features": [
+        "canvas-renderer",
+        "saved-views",
+        "json-roundtrip",
+        "composable-filters",
+        "interaction-state",
+        "selection",
+        "labels"
+      ],
+      "path": "examples/vanilla/investigation-story",
+      "sourcePath": "examples/vanilla/investigation-story/src/main.ts",
+      "previewPath": "../vanilla/investigation-story/index.html",
+      "buildScript": "examples:build:investigation-story",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/investigation-stories.html",
+      "prompt": "Open the sample story and press Next, then load the newer data and see which steps ask before restoring.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional service dependency graph. The story file holds IDs, camera, filter descriptors and notes, never labels or attributes."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved view history",
+          "path": "/docs/api/reference/functions/_graphora_engine.createSavedViewHistory.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-spatial",
+      "title": "Spatial Graph · Data-Centre Network",
+      "section": "vanilla",
+      "description": "Optional 3D view of a data-centre network with surveyed positions in metres, or the same graph stacked as named network layers. Orbit, pick, list selection and PNG export.",
+      "features": [
+        "spatial-scene",
+        "click-selection",
+        "image-export",
+        "labels"
+      ],
+      "path": "examples/vanilla/spatial",
+      "sourcePath": "examples/vanilla/spatial/src/main.ts",
+      "previewPath": "../vanilla/spatial/index.html",
+      "buildScript": "examples:build:spatial",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/spatial-graphs.html",
+      "prompt": "If Leaf C fails, which devices lose their uplink and where are they? Find Leaf C, show its dependents, read their heights, then compare with the 2D diagram.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Eighteen fictional devices with invented positions in metres, plus two records without usable coordinates to show how unplaced data is reported."
+      },
+      "apiLinks": [
+        {
+          "label": "Spatial package",
+          "path": "/docs/api/reference/modules/_graphora_spatial.html"
+        },
+        {
+          "label": "createSpatialRenderer",
+          "path": "/docs/api/reference/functions/_graphora_spatial.index.createSpatialRenderer.html"
+        },
+        {
+          "label": "SpatialGraphView (React)",
+          "path": "/docs/api/reference/functions/_graphora_spatial.react.SpatialGraphView.html"
         }
       ]
     }

@@ -1,0 +1,229 @@
+import { describe, expect, it } from 'vitest'
+import { createGraphStore, type RawGraph } from '@graphora/core'
+import { createGraphEngine, installGraphExtension } from '@graphora/engine'
+import {
+  createEdgeEditing,
+  createEditHistory,
+  planDeleteEdges,
+  planReconnect
+} from '@graphora/editing'
+
+const ports = [
+  { id: 'in', side: 'left', direction: 'in' },
+  { id: 'out', side: 'right', direction: 'out' }
+]
+function fixture(): RawGraph<{ owner: string }, { cost: number }> {
+  return {
+    nodes: [
+      { id: 'a', position: { x: 0, y: 0 }, attributes: { ports } },
+      { id: 'b', position: { x: 100, y: 0 }, attributes: { ports } },
+      {
+        id: 'c',
+        label: 'C',
+        data: { owner: 'ops' },
+        position: { x: 100, y: 100 },
+        attributes: { ports }
+      }
+    ],
+    edges: [
+      {
+        id: 'ab',
+        source: 'a',
+        target: 'b',
+        directed: true,
+        label: 'link',
+        data: { cost: 4 },
+        attributes: { sourcePort: 'out', targetPort: 'in', tier: 'gold' }
+      },
+      {
+        id: 'cb',
+        source: 'c',
+        target: 'b',
+        directed: true,
+        attributes: { sourcePort: 'out', targetPort: 'in' }
+      }
+    ]
+  }
+}
+const describeEdge = (
+  store: ReturnType<typeof createGraphStore>,
+  id: string
+) => {
+  const edge = store.getEdge(id)
+  return (
+    edge && {
+      source: edge.source,
+      target: edge.target,
+      label: edge.label,
+      data: edge.data,
+      attributes: edge.attributes
+    }
+  )
+}
+
+describe('edit history', () => {
+  it('undoes and redoes a reconnect exactly, as single atomic batches', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    const original = describeEdge(store, 'ab')
+    const planned = planReconnect(store, {
+      edgeId: 'ab',
+      end: 'target',
+      to: { nodeId: 'c', portId: 'in' }
+    })
+    expect(planned.ok).toBe(true)
+    if (!planned.ok) return
+    expect(history.commit(planned.plan).ok).toBe(true)
+    const moved = describeEdge(store, 'ab')
+    expect(moved?.target).toBe('c')
+    expect(history.getState()).toMatchObject({
+      canUndo: true,
+      canRedo: false,
+      undoLabel: 'Reconnect connection'
+    })
+    const version = store.getVersion()
+    expect(history.undo()).toMatchObject({
+      ok: true,
+      label: 'Reconnect connection'
+    })
+    expect(store.getVersion()).toBe(version + 1)
+    expect(describeEdge(store, 'ab')).toEqual(original)
+    expect(history.getState()).toMatchObject({ canUndo: false, canRedo: true })
+    expect(history.redo().ok).toBe(true)
+    expect(describeEdge(store, 'ab')).toEqual(moved)
+    expect(history.redo()).toMatchObject({ ok: false, reason: 'empty' })
+  })
+
+  it('restores deleted edges and removed nodes with identity, data and attributes', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    const planned = planDeleteEdges(store, ['ab'])
+    if (planned.ok) history.commit(planned.plan)
+    expect(store.getEdge('ab')).toBeUndefined()
+    history.undo()
+    expect(describeEdge(store, 'ab')).toEqual({
+      source: 'a',
+      target: 'b',
+      label: 'link',
+      data: { cost: 4 },
+      attributes: { sourcePort: 'out', targetPort: 'in', tier: 'gold' }
+    })
+    // Removing a node cascades its edges; undo restores all of them.
+    history.apply('Remove C', [{ type: 'remove-node', id: 'c' }])
+    expect(store.getEdge('cb')).toBeUndefined()
+    expect(history.undo().ok).toBe(true)
+    expect(store.getNode('c')).toMatchObject({
+      label: 'C',
+      data: { owner: 'ops' },
+      position: { x: 100, y: 100 }
+    })
+    expect(store.getEdge('cb')).toMatchObject({ source: 'c', target: 'b' })
+    expect(history.redo().ok).toBe(true)
+    expect(store.getNode('c')).toBeUndefined()
+  })
+
+  it('records a node drag as one step and can roll a transaction back', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    const drag = history.begin('Move A')
+    expect(history.getState().recording).toBe(true)
+    for (let x = 10; x <= 50; x += 10)
+      store.updateNodePosition('a', { x, y: x })
+    drag.end()
+    expect(history.getState()).toMatchObject({ undoCount: 1, recording: false })
+    history.undo()
+    expect(store.getNode('a')!.position).toEqual({ x: 0, y: 0 })
+    history.redo()
+    expect(store.getNode('a')!.position).toEqual({ x: 50, y: 50 })
+    // A transaction without effective change records nothing.
+    const noop = history.begin('Nothing')
+    store.updateNodePosition('b', { x: 1, y: 1 })
+    store.updateNodePosition('b', { x: 100, y: 0 })
+    expect(noop.end()).toBeNull()
+    expect(history.getState().undoCount).toBe(1)
+    const cancelled = history.begin('Cancelled drag')
+    store.updateNodePosition('c', { x: 300, y: 300 })
+    cancelled.rollback()
+    expect(store.getNode('c')!.position).toEqual({ x: 100, y: 100 })
+    expect(history.getState().undoCount).toBe(1)
+    expect(() => {
+      history.begin('one')
+      history.begin('two')
+    }).toThrow('already open')
+  })
+
+  it('keeps unrelated external updates but refuses to overwrite newer data', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    history.apply('Label AB', [
+      { type: 'update-edge-label', id: 'ab', label: 'renamed' }
+    ])
+    history.apply('Label CB', [
+      { type: 'update-edge-label', id: 'cb', label: 'second' }
+    ])
+    // External, untracked change to an unrelated node.
+    store.updateNodePosition('a', { x: 5, y: 5 })
+    expect(history.undo().ok).toBe(true)
+    expect(store.getEdge('cb')!.label).toBeUndefined()
+    expect(store.getNode('a')!.position).toEqual({ x: 5, y: 5 })
+    // External change to an edge the remaining step touched.
+    store.updateEdgeAttributes('ab', { tier: 'silver' })
+    expect(history.undo()).toMatchObject({ ok: false, reason: 'conflict' })
+    expect(store.getEdge('ab')!.label).toBe('renamed')
+    expect(history.getState()).toMatchObject({ canUndo: false, canRedo: false })
+  })
+
+  it('resets on load, honors the limit and refuses undo during a transaction', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store, { limit: 2 })
+    for (const label of ['one', 'two', 'three'])
+      history.apply(label, [{ type: 'update-edge-label', id: 'ab', label }])
+    expect(history.getState()).toMatchObject({
+      undoCount: 2,
+      undoLabel: 'three'
+    })
+    const open = history.begin('open')
+    expect(history.undo()).toMatchObject({ ok: false, reason: 'busy' })
+    open.end()
+    store.loadGraph(fixture())
+    expect(history.getState()).toMatchObject({ canUndo: false, canRedo: false })
+    history.dispose()
+    expect(() => history.undo()).toThrow('disposed')
+  })
+
+  it('records gestures and deletes made through the editing extension', async () => {
+    const engine = createGraphEngine({ graph: fixture() })
+    const history = createEditHistory(engine.store)
+    const container = {
+      style: { cursor: '' },
+      addEventListener() {},
+      removeEventListener() {}
+    }
+    const editing = createEdgeEditing({
+      renderer: {
+        addLayer: (layer) => ({
+          id: layer.id,
+          enabled: true,
+          disposed: false,
+          enable() {},
+          disable() {},
+          dispose() {}
+        })
+      },
+      container: container as never,
+      history
+    })
+    installGraphExtension(engine, editing)
+    await editing.deleteEdges(['ab', 'cb'])
+    expect(engine.store.getEdges()).toHaveLength(0)
+    expect(history.getState().undoLabel).toBe('Delete connections')
+    history.undo()
+    expect(
+      engine.store
+        .getEdges()
+        .map((edge) => edge.id)
+        .sort()
+    ).toEqual(['ab', 'cb'])
+    engine.destroy()
+  })
+})

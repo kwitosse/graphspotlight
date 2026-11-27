@@ -7,6 +7,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { withPackedConsumer } from './packed-consumer.mjs'
 import { checkBatchMigration } from './migration-consumer-recipe.mjs'
 import { checkIntegrationInspector } from './inspector-consumer-recipe.mjs'
+import { checkGraphologyMigration } from './graphology-consumer-recipe.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const output = process.argv[2]
@@ -69,6 +70,11 @@ console.log(JSON.stringify({status:'passed',visibleIds:result.visibleIds,phases:
         consumer,
         run
       })
+      const graphologyMigration = await checkGraphologyMigration({
+        root,
+        consumer,
+        run
+      })
       await mkdir(path.dirname(path.resolve(output)), { recursive: true })
       await writeFile(
         output,
@@ -86,6 +92,7 @@ console.log(JSON.stringify({status:'passed',visibleIds:result.visibleIds,phases:
             result,
             migration,
             integrationInspector,
+            graphologyMigration,
             scope:
               'Installed public exports, strict declarations and headless runtime; browser rendering is outside this recipe.'
           },
@@ -95,18 +102,22 @@ console.log(JSON.stringify({status:'passed',visibleIds:result.visibleIds,phases:
       )
     },
     {
+      extraDependencies: [{ name: 'graphology' }, { name: 'graphology-types' }],
       consumerDependencies: [
+        '@graphora/adapter-graphology',
         '@graphora/core',
         '@graphora/engine',
         '@graphora/layouts',
         '@graphora/renderer',
+        'graphology',
+        'graphology-types',
         'typescript'
       ]
     }
   )
 } catch (error) {
   throw new Error(
-    'Documentation recipe failed. Inspect the original cause and the json-view/atomic-batch/inspector recipes against public exports, then rerun docs:consumer:check; do not relax types or bypass the installed consumer.',
+    'Documentation recipe failed. Inspect the original cause and the json-view/atomic-batch/inspector/graphology recipes against public exports, then rerun docs:consumer:check; do not relax types or bypass the installed consumer.',
     { cause: error }
   )
 }

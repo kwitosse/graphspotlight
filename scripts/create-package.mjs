@@ -26,7 +26,8 @@ export async function createPackage(
 ) {
   if (
     typeof name !== 'string' ||
-    (!familyPattern.test(name) && name !== 'analytics' && name !== 'utils')
+    (!familyPattern.test(name) &&
+      !['analytics', 'editing', 'utils'].includes(name))
   ) {
     throw new Error(
       'Use an accepted optional package name, such as adapter-csv.'
@@ -122,7 +123,7 @@ export async function createPackage(
     [
       `packages/${name}/tsconfig.json`,
       json({
-        extends: '../../tsconfig.base.json',
+        extends: '../../tsconfig.packages.json',
         compilerOptions: {
           composite: true,
           rootDir: 'src',

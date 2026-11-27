@@ -33,3 +33,9 @@ Try the vendor's trial with one edit-and-layout task. To compare it with an
 embedded read-oriented view, start with the [Graphora starter](../getting-started/)
 and add an application-owned details panel. yFiles capabilities and terms here
 come from yWorks.
+
+## Checked versions
+
+Checked on **November 27, 2026**: the yWorks changelog lists yFiles for HTML
+**3.1.0.4** as the latest release. The price example was read on November 20, 2026. This page has not run yFiles and makes no performance comparison.
+[yFiles for HTML changelog](https://www.yfiles.com/the-yfiles-sdk/web/yfiles-for-html/changelog)

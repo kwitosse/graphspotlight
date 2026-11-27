@@ -68,12 +68,15 @@ test.describe('vanilla browser examples', () => {
       'vanilla-network-topology',
       'vanilla-geographic-infrastructure',
       'vanilla-local-groups',
+      'vanilla-group-scope',
       'vanilla-layout-updates',
       'vanilla-layout-lab',
       'vanilla-version-comparison',
       'vanilla-structural-layouts',
+      'vanilla-team-lanes',
       'vanilla-dependency-flow',
       'vanilla-investigations',
+      'vanilla-what-if',
       'vanilla-edge-bundling',
       'vanilla-exploration',
       'vanilla-basic',
@@ -85,6 +88,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-custom-styles',
       'vanilla-visual-recipes',
       'vanilla-composable-filters',
+      'vanilla-temporal-infrastructure',
       'vanilla-clustering',
       'vanilla-expand-collapse',
       'vanilla-image-export',
@@ -93,6 +97,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-quick-start',
       'vanilla-first-graph',
       'vanilla-obstacle-routing',
+      'vanilla-elk-layout',
       'vanilla-bounded-traversal',
       'vanilla-layers',
       'vanilla-csv-import',
@@ -100,7 +105,9 @@ test.describe('vanilla browser examples', () => {
       'vanilla-gexf',
       'vanilla-saved-queries',
       'vanilla-documentation-references',
-      'vanilla-integration-inspector'
+      'vanilla-integration-inspector',
+      'vanilla-investigation-story',
+      'vanilla-spatial'
     ])
   })
 

@@ -23,7 +23,9 @@ import { Graph, useGraphSelector, type GraphRef } from '@graphora/react'
 import {
   CanvasGraphRenderer,
   panBy,
+  resolveEdgeGeometries,
   zoomAt,
+  type EdgePathGeometry,
   type RenderSnapshot,
   type GraphRenderFrame
 } from '@graphora/renderer'
@@ -31,10 +33,12 @@ import {
   sourceGraph as commerceGraph,
   kinds as commerceKinds,
   colors,
+  darkColors,
   type Kind,
   type ComponentData,
   type ConnectionData
 } from './data'
+import { paletteSwaps, swapPaint } from '../../../shared/paint-swap.js'
 import '../../../shared/product.css'
 import './style.css'
 import {
@@ -47,8 +51,10 @@ import {
   type ColorMode
 } from '../../../shared/product-appearance.js'
 import {
+  createConnectionHighlight,
   createDirectedPathHighlight,
   createDirectNeighborhoodHighlight,
+  createSearchHighlight,
   emptyExplorerHighlight
 } from './highlighting'
 
@@ -91,7 +97,35 @@ const interactionStyles = {
     edge: { stroke: initialPaint.accent, strokeWidth: 4, arrow: { size: 13 } }
   }
 }
-const fitOptions = { padding: 65 }
+const fitOptions = { padding: 32, extent: 'rendered' } as const
+const darkCategorySwaps = paletteSwaps(colors, darkColors)
+
+// On the dark page, category fills take their dark counterparts and items
+// dimmed by a highlight stay visible as context instead of fading out.
+function paintForMode<N, E>(
+  snapshot: RenderSnapshot<N, E>
+): RenderSnapshot<N, E> {
+  if (productMode() !== 'dark') return snapshot
+  const swapped = swapPaint(snapshot, darkCategorySwaps)
+  const { highlightedNodeIds, highlightedEdgeIds } = snapshot.interaction
+  if (highlightedNodeIds.length === 0 && highlightedEdgeIds.length === 0)
+    return swapped
+  const nodes = new Set(highlightedNodeIds)
+  const edges = new Set(highlightedEdgeIds)
+  return {
+    ...swapped,
+    nodes: swapped.nodes.map((node) =>
+      nodes.has(node.id) || node.style.opacity >= 0.4
+        ? node
+        : { ...node, style: { ...node.style, opacity: 0.4 } }
+    ),
+    edges: swapped.edges.map((edge) =>
+      edges.has(edge.id) || edge.style.opacity >= 0.3
+        ? edge
+        : { ...edge, style: { ...edge.style, opacity: 0.3 } }
+    )
+  }
+}
 
 // Theme is a construction option. The renderer resolves product paint without
 // replacing the engine, source data, camera or selection.
@@ -106,7 +140,7 @@ class ExplorerRenderer extends CanvasGraphRenderer<
     const paint = productPaint()
     super.render(
       {
-        ...paintProductStrokes(snapshot, initialPaint),
+        ...paintForMode(paintProductStrokes(snapshot, initialPaint)),
         labels: snapshot.labels.map((label) => {
           const fill =
             label.style.fill === initialPaint.muted ? paint.muted : paint.text
@@ -122,11 +156,19 @@ class ExplorerRenderer extends CanvasGraphRenderer<
 }
 const rendererFactory = () => {
   const renderer = new ExplorerRenderer({
-    labels: { mode: 'automatic', minZoom: 0.65, showEdgeLabels: false }
+    // nodeGap reserves the outer focus ring (radius + 8 + 1.25 px stroke).
+    labels: {
+      mode: 'automatic',
+      minZoom: 0.65,
+      showEdgeLabels: false,
+      nodeGap: 12
+    }
   })
   renderer.addLayer({
     id: 'explorer-node-rings',
     type: 'canvas',
+    // Rings paint above nodes but below labels, so they never cover names.
+    order: 'decoration',
     draw(context, { snapshot, viewport, worldToScreen }) {
       const { selectedNodeIds, focusedNodeId } = snapshot.interaction
       const paint = productPaint()
@@ -161,7 +203,137 @@ const rendererFactory = () => {
       }
     }
   })
+  // Labels are painted above edges, so a selected connection's arrowhead can
+  // disappear under its target label. Repaint the selected connection on top
+  // with an emphasized arrowhead and a protocol chip (VIS-06 / V11).
+  renderer.addLayer({
+    id: 'explorer-selected-connection',
+    type: 'canvas',
+    order: 'overlay',
+    draw(context, { snapshot }) {
+      const { selectedEdgeIds } = snapshot.interaction
+      if (selectedEdgeIds.length === 0) return
+      const edges = snapshot.edges.filter((edge) =>
+        selectedEdgeIds.includes(edge.id)
+      )
+      if (edges.length === 0) return
+      const geometries = resolveEdgeGeometries(snapshot)
+      const paint = productPaint()
+      for (const edge of edges) {
+        const geometry = geometries.get(edge.key)
+        if (!geometry) continue
+        const width = Math.max(edge.style.strokeWidth, 4)
+        context.save()
+        context.lineCap = 'round'
+        context.strokeStyle = paint.page
+        context.lineWidth = width + 4
+        traceEdge(context, geometry)
+        context.stroke()
+        context.strokeStyle = paint.accent
+        context.lineWidth = width
+        traceEdge(context, geometry)
+        context.stroke()
+        if (edge.directed && edge.style.arrow.end)
+          drawArrowhead(context, geometry, 16, paint.accent, paint.page)
+        const text = edge.data?.protocol
+        if (text) drawChip(context, geometry.label, text, paint)
+        context.restore()
+      }
+    }
+  })
   return renderer
+}
+
+function traceEdge(
+  context: CanvasRenderingContext2D,
+  geometry: EdgePathGeometry
+): void {
+  context.beginPath()
+  switch (geometry.kind) {
+    case 'line':
+      context.moveTo(geometry.source.x, geometry.source.y)
+      context.lineTo(geometry.target.x, geometry.target.y)
+      break
+    case 'quadratic':
+      context.moveTo(geometry.source.x, geometry.source.y)
+      context.quadraticCurveTo(
+        geometry.control.x,
+        geometry.control.y,
+        geometry.target.x,
+        geometry.target.y
+      )
+      break
+    case 'polyline':
+      geometry.points.forEach((point, index) =>
+        index === 0
+          ? context.moveTo(point.x, point.y)
+          : context.lineTo(point.x, point.y)
+      )
+      break
+    case 'loop':
+      context.arc(
+        geometry.center.x,
+        geometry.center.y,
+        geometry.radius,
+        geometry.startAngle,
+        geometry.endAngle,
+        geometry.counterclockwise
+      )
+      break
+  }
+}
+
+function drawArrowhead(
+  context: CanvasRenderingContext2D,
+  geometry: EdgePathGeometry,
+  size: number,
+  fill: string,
+  outline: string
+): void {
+  const { target, arrowFrom } = geometry
+  const angle = Math.atan2(target.y - arrowFrom.y, target.x - arrowFrom.x)
+  const spread = Math.PI / 7
+  context.beginPath()
+  context.moveTo(target.x, target.y)
+  context.lineTo(
+    target.x - size * Math.cos(angle - spread),
+    target.y - size * Math.sin(angle - spread)
+  )
+  context.lineTo(
+    target.x - size * Math.cos(angle + spread),
+    target.y - size * Math.sin(angle + spread)
+  )
+  context.closePath()
+  context.lineJoin = 'round'
+  context.strokeStyle = outline
+  context.lineWidth = 3
+  context.stroke()
+  context.fillStyle = fill
+  context.fill()
+}
+
+function drawChip(
+  context: CanvasRenderingContext2D,
+  at: { readonly x: number; readonly y: number },
+  text: string,
+  paint: ReturnType<typeof productPaint>
+): void {
+  context.font = '700 11px system-ui, sans-serif'
+  const width = context.measureText(text).width + 14
+  const height = 20
+  const x = at.x - width / 2
+  const y = at.y - height / 2
+  context.beginPath()
+  context.roundRect(x, y, width, height, height / 2)
+  context.fillStyle = paint.page
+  context.fill()
+  context.strokeStyle = paint.accent
+  context.lineWidth = 1.5
+  context.stroke()
+  context.fillStyle = paint.text
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(text, at.x, at.y + 0.5)
 }
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
 const initialPath = realWorkspace
@@ -194,6 +366,29 @@ function App(): React.ReactElement {
     ComponentData,
     ConnectionData
   > | null>(null)
+  // Layout runs are asynchronous; mirror them so the canvas can say what it is
+  // doing instead of showing an empty frame before the first positions land.
+  const [layoutPending, setLayoutPending] = React.useState(true)
+  const [graphReady, setGraphReady] = React.useState(false)
+  React.useEffect(() => {
+    if (!engine) return
+    let active = true
+    const sync = () =>
+      queueMicrotask(() => {
+        if (!active) return
+        const pending = engine.getDiagnostics().runtime.activeLayouts > 0
+        setLayoutPending(pending)
+        if (!pending) setGraphReady(true)
+      })
+    sync()
+    const off = engine.onAnyLifecycle((event) => {
+      if (event.type.startsWith('layout:')) sync()
+    })
+    return () => {
+      active = false
+      off()
+    }
+  }, [engine])
   React.useEffect(() => {
     if (!engine) return
     const paint = productPaint()
@@ -231,7 +426,7 @@ function App(): React.ReactElement {
   React.useLayoutEffect(() => {
     if (pendingDetailsFocus.current && selected === null) {
       pendingDetailsFocus.current = false
-      detailsRegion.current?.focus()
+      focusAndReveal(detailsRegion.current)
     }
   }, [selected])
   const investigationSource = useGraphSelector(engine, snapshotSelector)
@@ -359,6 +554,37 @@ function App(): React.ReactElement {
       .toLowerCase()
       .includes(query.trim().toLowerCase())
   )
+  const searchActive = query.trim() !== ''
+  const resultKey = results.map((node) => node.id).join('\u0000')
+  const searchHighlight = React.useMemo(
+    () =>
+      searchActive
+        ? createSearchHighlight(
+            graph,
+            results.map((node) => node.id)
+          )
+        : null,
+    [graph, searchActive, resultKey]
+  )
+  const connectionHighlight = React.useMemo(
+    () =>
+      selected?.kind === 'edge'
+        ? createConnectionHighlight(graph, selected.id)
+        : null,
+    [graph, selected]
+  )
+  // One canvas emphasis at a time, strongest explicit intent first:
+  // investigation > traced path / direct relations > selected connection >
+  // component search. A traced path or investigation survives search edits.
+  const canvasHighlight = investigationProjection
+    ? createHighlightState({
+        highlightedNodeIds: investigationProjection.highlightedNodeIds,
+        highlightedEdgeIds: investigationProjection.highlightedEdgeIds,
+        source: 'programmatic'
+      })
+    : highlightResult.status !== 'idle'
+      ? highlightResult.highlight
+      : (connectionHighlight ?? searchHighlight ?? highlightResult.highlight)
   const label = (id: string | number) =>
     sourceGraph.nodes.find((node) => node.id === id)?.label ?? String(id)
   React.useEffect(() => {
@@ -410,7 +636,7 @@ function App(): React.ReactElement {
   }
   const recoverComponents = () => {
     reset()
-    searchField.current?.focus()
+    focusAndReveal(searchField.current)
   }
   const changeZoom = (factor: number) => {
     const viewport = api.current?.getViewport()
@@ -533,7 +759,7 @@ function App(): React.ReactElement {
               Layout APIs
             </a>
             {' · '}
-            <a href="../../source/examples/react/explorer/src/main.tsx">
+            <a href="../../source/examples/react/explorer/src/main.tsx.html">
               Selection and explorer source
             </a>
             {' · '}
@@ -561,13 +787,26 @@ function App(): React.ReactElement {
                     )
                   }
                 />
-                <span className="swatch" style={{ background: colors[kind] }} />
+                <span
+                  className="swatch"
+                  style={{
+                    background: (colorMode === 'dark' ? darkColors : colors)[
+                      kind
+                    ]
+                  }}
+                />
                 {kind}
               </label>
             ))}
           </fieldset>
           <p className="muted" role="status" id="result-count">
             {results.length} matching components
+            {searchHighlight &&
+              (canvasHighlight === searchHighlight
+                ? ' · highlighted in the graph'
+                : canvasHighlight === connectionHighlight
+                  ? ' · the graph shows the selected connection'
+                  : ' · clear the highlight to see them in the graph')}
           </p>
           {results.length === 0 && (
             <div className="empty">
@@ -692,6 +931,39 @@ function App(): React.ReactElement {
               <button onClick={reset}>Reset view</button>
             </div>
           </div>
+          {error && (
+            <div className="graph-error" role="alert">
+              <div className="graph-error-text">
+                <p className="graph-error-title">
+                  {graphReady
+                    ? 'The graph could not be updated'
+                    : 'The graph could not be displayed'}
+                </p>
+                <p className="graph-error-detail">{error}</p>
+                <p className="graph-error-hint">
+                  {graphReady ? (
+                    'The last valid graph stays visible. Reset the view to rerun the layout with all components.'
+                  ) : (
+                    <>
+                      Reload the page or try another browser. The{' '}
+                      <a href="/docs/guides/dependency-explorer.html">guide</a>{' '}
+                      walks through the same example without the live graph.
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="graph-error-actions">
+                {graphReady && (
+                  <button className="graph-error-reset" onClick={reset}>
+                    Reset view
+                  </button>
+                )}
+                <button className="text-button" onClick={() => setError('')}>
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
           <div
             className="graph-frame"
             onKeyDown={(event) => {
@@ -721,17 +993,7 @@ function App(): React.ReactElement {
               rendererFactory={rendererFactory}
               theme={graphTheme}
               interactionStyles={interactionStyles}
-              highlight={
-                investigationProjection
-                  ? createHighlightState({
-                      highlightedNodeIds:
-                        investigationProjection.highlightedNodeIds,
-                      highlightedEdgeIds:
-                        investigationProjection.highlightedEdgeIds,
-                      source: 'programmatic'
-                    })
-                  : highlightResult.highlight
-              }
+              highlight={canvasHighlight}
               fitToViewOnLayout={fitOptions}
               className="graph-surface"
               ariaLabel={`${realWorkspace ? 'Workspace package' : 'Commerce'} dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view.`}
@@ -751,6 +1013,19 @@ function App(): React.ReactElement {
                 )
               }
             />
+            {layoutPending && !error && graph.nodes.length > 0 && (
+              <div
+                className={graphReady ? 'graph-busy' : 'graph-loading'}
+                role="status"
+              >
+                <span className="graph-spinner" aria-hidden="true" />
+                <span>
+                  {graphReady
+                    ? 'Updating layout…'
+                    : `Arranging ${graph.nodes.length} components…`}
+                </span>
+              </div>
+            )}
             {graph.nodes.length === 0 && (
               <div className="graph-empty">
                 <p>All component types are hidden.</p>
@@ -789,7 +1064,7 @@ function App(): React.ReactElement {
                 className="text-button"
                 onClick={() => {
                   setHighlightResult(emptyExplorerHighlight())
-                  traceControl.current?.focus()
+                  focusAndReveal(traceControl.current)
                 }}
               >
                 Clear highlight
@@ -814,11 +1089,6 @@ function App(): React.ReactElement {
               setSelected({ kind: target.type, id: sourceId(target) })
             }
           />
-          {error && (
-            <p role="alert">
-              {error} <button onClick={reset}>Reset view</button>
-            </p>
-          )}
         </section>
         <aside
           className="panel details"
@@ -1008,3 +1278,17 @@ function App(): React.ReactElement {
   )
 }
 createRoot(document.querySelector('#root')!).render(<App />)
+
+/**
+ * Move focus and make sure the target is on screen. WebKit drops its pending
+ * focus scroll when the activating control unmounts in the same update, which
+ * left recovered focus far above the viewport on narrow screens.
+ */
+function focusAndReveal(element: HTMLElement | null): void {
+  if (element === null) return
+  element.focus()
+  requestAnimationFrame(() => {
+    if (document.activeElement === element)
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+}

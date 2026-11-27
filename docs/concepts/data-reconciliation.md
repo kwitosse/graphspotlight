@@ -40,7 +40,7 @@ application reference after success. A foreign import can fail partway through;
 the adapter does not claim rollback. Default omitted opaque data is counted,
 and reserved label/x/y attribute collisions reject rather than overwrite data.
 Try the [live Graphology workflow](../../vanilla/data-roundtrip/index.html#graphology-panel),
-read its [Graphology example source](../../source/examples/vanilla/data-roundtrip/src/graphology-demo.ts),
+read its [Graphology example source](../../source/examples/vanilla/data-roundtrip/src/graphology-demo.ts.html),
 or open the [Graphology adapter API](../api/reference/modules/_graphora_adapter-graphology.html).
 
 Comparison uses label/direction/endpoint values, structural attribute equality and
