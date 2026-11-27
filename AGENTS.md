@@ -52,6 +52,7 @@ For interaction work, also read `../research/final-reports/interaction-lessons-v
 - `packages/adapter-maplibre/`: engine-to-map integration, including the
   MapLibre-specific public subpath.
 - `packages/layer-minimap/`: optional minimap layer and viewport controls.
+- `packages/layout-elk/`: optional ELK Layered adapter; the app supplies elkjs.
 - `packages/export-browser/`: optional browser-backed export job and CLI.
 
 ## Implementation Rule

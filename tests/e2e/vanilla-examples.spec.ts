@@ -97,6 +97,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-quick-start',
       'vanilla-first-graph',
       'vanilla-obstacle-routing',
+      'vanilla-elk-layout',
       'vanilla-bounded-traversal',
       'vanilla-layers',
       'vanilla-csv-import',

@@ -35,6 +35,9 @@ importers:
       ajv:
         specifier: 6.15.0
         version: 6.15.0
+      elkjs:
+        specifier: 0.12.1
+        version: 0.12.1
       esbuild:
         specifier: 0.21.5
         version: 0.21.5
@@ -197,6 +200,18 @@ importers:
       '@graphora/renderer':
         specifier: workspace:*
         version: link:../renderer
+
+  packages/layout-elk:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphora/layouts':
+        specifier: workspace:*
+        version: link:../layouts
+      elkjs:
+        specifier: '>=0.11.0 <0.13.0'
+        version: 0.12.1
 
   packages/layouts:
     dependencies:
@@ -1179,6 +1194,9 @@ packages:
 
   earcut@3.2.4:
     resolution: {integrity: sha512-FHc6yNpnTORB0tM5kmZ03iD2mDuNakDE2lvf4Hw1XkfxtEHIGVi01B/GqUSwx+NcC1WGjidAfpTXzeALtPtfpg==}
+
+  elkjs@0.12.1:
+    resolution: {integrity: sha512-IhMYKHE4S2vtx0QrhBP3lYOIKDeIiJXBrdq9MGYkuB8ZHqhrBnHNfSUndjXFewrX1CPK8chwq+2NA0K0hliYuw==}
 
   emoji-regex-xs@1.0.0:
     resolution: {integrity: sha512-LRlerrMYoIDrT6jgpeZ2YYl/L8EulRTt5hQcYjy5AInh7HWXKimpqx68aknBFpGL2+/IcogTcaydJEgaTmOpDg==}
@@ -2866,6 +2884,8 @@ snapshots:
       dequal: 2.0.3
 
   earcut@3.2.4: {}
+
+  elkjs@0.12.1: {}
 
   emoji-regex-xs@1.0.0: {}
 

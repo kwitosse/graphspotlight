@@ -156,6 +156,43 @@ diagnostics: impossible or budget-limited routes retain the renderer fallback.
 For explicit local route and label repair after an edit, see
 [`engine.createLocalArtifactRepair()`](../local-artifact-repair.md).
 
+## Use the optional ELK Layered adapter
+
+`@graphora/layout-elk` maps measured Graphora boxes to
+[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
+and returns positions plus center-anchored orthogonal or polyline edge routes.
+Graphora never imports elkjs: install `elkjs` yourself (EPL-2.0 or
+GPL-3.0-or-later) and pass an instance, ideally running in a Worker.
+
+```ts
+import { createElkLayout, createElkWorkerEngine } from '@graphora/layout-elk'
+
+// elk.worker.ts:
+//   import ELK from 'elkjs/lib/elk.bundled.js'
+//   import { serveElkLayoutRequests } from '@graphora/layout-elk'
+//   serveElkLayoutRequests(self, new ELK())
+const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
+  type: 'module'
+})
+const layout = createElkLayout({
+  elk: createElkWorkerEngine(worker),
+  direction: 'LR',
+  edgeRouting: 'orthogonal'
+})
+await engine.startLayout(layout, {
+  measureNodes: { padding: 10 },
+  output: { edgeRoutes: 'required' },
+  fitToView: true
+}).finished
+```
+
+The supported subset is deliberately small: flat graphs, measured boxes, four
+directions, orthogonal or polyline routes and an optional model-order hint.
+Exact pins, ports and compound nodes are reported by `preflightElkLayout()` as
+unsupported before ELK runs. Use the built-in hierarchical layout when you only
+need positions; it ships without the roughly 1.5 MB ELK Worker. Compare both in
+the [ELK Layered example](../../vanilla/elk-layout/index.html).
+
 ## Preview before applying
 
 Use `engine.startLayoutPreview(layout)` to inspect a candidate without changing
