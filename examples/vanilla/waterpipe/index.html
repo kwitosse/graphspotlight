@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Network utilization · Graphora Waterpipe</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Network utilization</h1>
+        <button id="export" type="button">Export PNG</button>
+      </header>
+      <section aria-label="Waterpipe network">
+        <div class="controls">
+          <label
+            >Link
+            <select id="link"></select
+          ></label>
+          <button id="open-details" type="button">Link details</button>
+          <label class="range">
+            Utilization
+            <input id="utilization" type="range" min="0" max="100" />
+            <output id="value" for="utilization"></output>
+          </label>
+          <label
+            ><input id="show-backup" type="checkbox" checked /> Show secondary
+            link</label
+          >
+        </div>
+        <div id="graph" aria-label="Interactive network graph"></div>
+        <p>
+          Drag a device to move it, drag the background to pan, and scroll to
+          zoom. Select a pipe to edit its utilization, then use its Details
+          button or Link details to inspect it.
+        </p>
+      </section>
+    </main>
+    <dialog id="link-details" aria-labelledby="link-details-title">
+      <form method="dialog">
+        <h2 id="link-details-title" data-field="name"></h2>
+        <dl>
+          <dt>ID</dt>
+          <dd data-field="id"></dd>
+          <dt>Route</dt>
+          <dd data-field="route"></dd>
+          <dt>Utilization</dt>
+          <dd data-field="utilization"></dd>
+          <dt>Canvas</dt>
+          <dd data-field="visibility"></dd>
+        </dl>
+        <button type="submit">Close</button>
+      </form>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

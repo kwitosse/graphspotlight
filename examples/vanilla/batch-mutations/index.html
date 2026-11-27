@@ -3,22 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Atomic Batch Example</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <div class="toolbar">
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
         <div>
+          <p class="demo-eyebrow">Vanilla · Data updates</p>
           <h1>Atomic Batch Mutations</h1>
-          <p>
+          <p class="demo-lead">
             Update related records together or highlight a node’s downstream
             neighbors.
           </p>
         </div>
-        <div class="actions">
+        <div class="demo-actions">
           <button
             id="apply-success"
+            class="demo-primary"
             type="button"
             aria-describedby="batch-help"
           >
@@ -29,13 +32,22 @@
           </button>
           <button id="apply-failure" type="button">Try rejected batch</button>
         </div>
-        <output id="status" aria-live="polite">Ready at version 1.</output>
-      </div>
-      <p id="batch-help">
+      </header>
+      <section class="demo-stage" aria-label="Graph">
+        <div
+          role="group"
+          id="graph"
+          class="demo-graph"
+          aria-label="Graphora atomic batch graph"
+        ></div>
+        <p class="demo-status">
+          <output id="status" aria-live="polite">Ready at version 1.</output>
+        </p>
+      </section>
+      <p id="batch-help" class="demo-hint">
         The successful batch adds its fixture records once. After it commits,
         reload this example to run it again.
       </p>
-      <div id="graph" aria-label="Graphora atomic batch graph"></div>
     </main>
   </body>
 </html>

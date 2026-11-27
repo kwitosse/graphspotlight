@@ -109,34 +109,13 @@ select:focus-visible,
   overflow-wrap: anywhere;
 }
 .dependency-card {
-  width: 184px;
-  height: 112px;
-  padding: 8px;
-  border: 1px solid #315c77;
-  background: #fff;
+  /* The renderer shell draws the 1px theme stroke around this fixed body. */
+  width: 182px;
+  height: 110px;
   overflow: hidden;
-  font: 13px/18px system-ui;
-}
-.dependency-card strong,
-.dependency-card small {
-  display: block;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.dependency-card input {
-  display: block;
-  width: 100%;
-  height: 24px;
-  padding: 1px 4px;
-  margin: 3px 0;
-  border: 1px solid #789;
-}
-.dependency-card button {
-  font-size: 12px;
-  line-height: 16px;
-  padding: 2px 5px;
-  height: 22px;
+  /* Compact rhythm so eyebrow, title, meta and actions fit the fixed body. */
+  gap: 4px;
+  padding: 8px 10px 8px 13px;
 }
 .dependency-overview-row {
   display: flex;

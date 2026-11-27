@@ -17,7 +17,7 @@ export const initialDependencyGraph: RawGraph<FlowNode, FlowEdge> = {
 }
 export const dependencyFlowTheme = {
   backgroundColor: '#f8fafc',
-  node: { radius: 22, fill: '#2563eb', stroke: '#1d4ed8', strokeWidth: 2 },
+  node: { radius: 22, fill: '#2563eb', stroke: '#cbd5e1', strokeWidth: 1 },
   edge: { stroke: '#64748b', strokeWidth: 2 },
   label: { fontSize: 12 }
 }
