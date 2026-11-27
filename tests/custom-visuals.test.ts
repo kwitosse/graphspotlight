@@ -3,13 +3,33 @@ import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
+  createCanvasEdgeStrokeVisual,
   createViewport,
+  distanceToEdgePath,
+  traceEdgePath,
   freezeRenderSnapshot,
   resolveDisplayDetail,
   type CanvasNodeVisual,
   type CanvasEdgeVisual,
   type RenderSnapshot
 } from '@graphora/renderer'
+
+it('measures the painted arc at large loop radii and excludes the gap', () => {
+  const geometry = {
+    kind: 'loop',
+    center: { x: 0, y: 0 },
+    radius: 512,
+    startAngle: 0.6,
+    endAngle: Math.PI - 0.6,
+    counterclockwise: true,
+    arrowFrom: { x: 0, y: 0 },
+    target: { x: 0, y: 0 },
+    label: { x: 0, y: -512 }
+  } as const
+  const point = { x: 442.0056045, y: -272.9675724 }
+  expect(distanceToEdgePath(point, geometry)).toBeCloseTo(7.5, 6)
+  expect(distanceToEdgePath({ x: 0, y: 512 }, geometry)).toBeGreaterThan(8)
+})
 
 function fixture(): RenderSnapshot {
   const node = (id: string, x: number) => ({
@@ -51,7 +71,7 @@ const donut: CanvasNodeVisual = {
   hitTest: (point) =>
     Math.hypot(point.x, point.y) >= 8 && Math.hypot(point.x, point.y) <= 16
 }
-function mounted(renderer: CanvasGraphRenderer) {
+function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
   const context = {
     save: vi.fn(),
     restore: vi.fn(),
@@ -93,6 +113,69 @@ function mounted(renderer: CanvasGraphRenderer) {
 }
 
 describe('custom Canvas visuals', () => {
+  it('selects a path-bound visual per edge and keeps standard paint and picking as fallback', () => {
+    type Data = { monitored: boolean }
+    const draw = vi.fn<CanvasEdgeVisual<unknown, Data>['draw']>(
+      (context, { geometry }) => {
+        expect(context.lineWidth).toBe(20)
+        expect(context.strokeStyle).toBe('#64748b')
+        context.beginPath()
+        traceEdgePath(context, geometry)
+        context.stroke()
+      }
+    )
+    const stroke = createCanvasEdgeStrokeVisual<
+      unknown,
+      { monitored: boolean }
+    >(20, draw)
+    const renderer = new CanvasGraphRenderer<unknown, Data>({
+      visuals: { edge: (edge) => (edge.data?.monitored ? stroke : null) }
+    })
+    const context = mounted(renderer)
+    const base = fixture()
+    const standard = {
+      ...base,
+      nodes: base.nodes.map((node) => ({
+        ...node,
+        style: { ...node.style, strokeWidth: 0 }
+      })),
+      edges: [{ ...base.edges[0], data: { monitored: false } }]
+    }
+    renderer.render(standard)
+    expect(draw).not.toHaveBeenCalled()
+    expect(context.moveTo).toHaveBeenCalledWith(120, 100)
+    expect(context.lineTo).toHaveBeenCalledWith(180, 100)
+    expect(context.stroke).toHaveBeenCalledOnce()
+    expect(renderer.pick({ x: 150, y: 106 }, standard).type).toBe('edge')
+    expect(renderer.pick({ x: 150, y: 109 }, standard).type).toBe('canvas')
+
+    const custom = {
+      ...standard,
+      edges: [{ ...standard.edges[0], data: { monitored: true } }]
+    }
+    renderer.render(custom)
+    expect(draw).toHaveBeenCalledOnce()
+    expect(draw.mock.calls[0][1]).toMatchObject({
+      edge: { data: { monitored: true }, style: DEFAULT_RENDER_THEME.edge },
+      geometry: { kind: 'line', label: { x: 150, y: 100 } }
+    })
+    expect(renderer.pick({ x: 150, y: 109 }, custom).type).toBe('edge')
+    expect(renderer.pick({ x: 150, y: 111 }, custom).type).toBe('canvas')
+
+    const reduced = {
+      ...custom,
+      displayDetail: resolveDisplayDetail(
+        { mode: 'structure-only' },
+        { zoom: 1, visibleNodeCount: 2, visibleEdgeCount: 1 }
+      )
+    }
+    renderer.render(reduced)
+    expect(draw).toHaveBeenCalledOnce()
+    expect(context.stroke).toHaveBeenCalledTimes(3)
+    expect(renderer.pick({ x: 150, y: 109 }, reduced).type).toBe('canvas')
+    renderer.destroy()
+  })
+
   it('retains an explicit measured rectangle body when custom visuals decorate its interior', () => {
     const renderer = new CanvasGraphRenderer({ visuals: { node: () => donut } })
     const snapshot = freezeRenderSnapshot({

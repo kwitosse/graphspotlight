@@ -1,6 +1,6 @@
 import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
-import { pruneBasicLayoutWorkers } from '../../scripts/prune-basic-layout-workers.mjs'
+import { pruneUnreferencedLayoutWorkers } from '../../scripts/prune-basic-layout-workers.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
@@ -11,11 +11,31 @@ function packageEntry(packagePath: string): string {
   )
 }
 
+// Each named demo currently emits duplicate layout workers. The plugin still
+// keeps any worker referenced by the complete final output of that demo.
+const workerCheckedDemos = [
+  'basic',
+  'batch-mutations',
+  'bounded-traversal',
+  'documentation-references',
+  'edge-bundling',
+  'exploration',
+  'gexf',
+  'graphml',
+  'image-export',
+  'integration-inspector',
+  'waterpipe'
+]
+
 export default defineConfig({
   plugins: [
     bundleNotices(),
     productAppearance('csv-import'),
-    pruneBasicLayoutWorkers(fileURLToPath(new URL('./basic', import.meta.url)))
+    pruneUnreferencedLayoutWorkers(
+      ...workerCheckedDemos.map((demo) =>
+        fileURLToPath(new URL(`./${demo}`, import.meta.url))
+      )
+    )
   ],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {

@@ -73,11 +73,12 @@ export type {
 } from './svg-primitives.js'
 export {
   CanvasGraphRenderer,
-  resolveVisibleLabelIds,
-  distanceToEdgePath
+  resolveVisibleLabelIds
 } from './canvas-renderer.js'
 export {
   resolveEdgeGeometries,
+  distanceToEdgePath,
+  traceEdgePath,
   type EdgePathGeometry
 } from './edge-geometry.js'
 export {
@@ -221,6 +222,7 @@ export type {
   CanvasImageVisualOptions
 } from './visual-presets.js'
 
+export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
 export type {
   CanvasVisualBounds,
   CanvasVisualExportStatus,

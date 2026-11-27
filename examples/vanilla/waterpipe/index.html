@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Network utilization · Graphora Waterpipe</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Network utilization</h1>
+        <button id="export" type="button">Export PNG</button>
+      </header>
+      <section aria-label="Waterpipe network">
+        <div class="controls">
+          <label
+            >Link
+            <select id="link"></select
+          ></label>
+          <label class="range">
+            Utilization
+            <input id="utilization" type="range" min="0" max="100" />
+            <output id="value" for="utilization"></output>
+          </label>
+        </div>
+        <div id="graph" aria-label="Interactive network graph"></div>
+        <p>
+          Drag a device to move it, drag the background to pan, and scroll to
+          zoom. Select a pipe to edit its utilization.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
