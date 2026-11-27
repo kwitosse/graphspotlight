@@ -328,19 +328,32 @@ if (!remote) {
     ),
     'Artifact contains a hidden path component.'
   )
-  // deploy/nginx.conf serves these names as immutable for a year (PERF-09).
-  // Only bundler output with a content hash may live below assets/.
-  const unhashedAssets = files.filter((name) => {
-    const parts = name.split(path.sep)
-    return (
-      parts.slice(0, -1).includes('assets') &&
-      !/[.-][A-Za-z0-9_-]{8}\.[a-z0-9]+$/.test(parts.at(-1))
-    )
-  })
+  // deploy/nginx.conf serves hashed-looking names below assets/ as immutable
+  // (PERF-09). Vite and VitePress hash what they emit there; the only way to
+  // place a hand-written file there is a public/assets/ source directory.
+  // TypeDoc's unhashed docs/api/reference/assets/ is excluded in the vhost.
+  const immutableAsset =
+    /(?:^|\/)assets\/(?:[^/]+\/)*[^/]+[.-][A-Za-z0-9_-]{8}\.(?:mjs|js|css|woff2?|webp|png|jpe?g|svg|json|wasm)$/
+  assert.ok(
+    files.some((name) => immutableAsset.test(name.split(path.sep).join('/'))),
+    'Expected content-hashed assets for the immutable cache rule.'
+  )
+  const publicAssets = []
+  const findPublicAssets = async (directory) => {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === 'node_modules') continue
+      const child = path.join(directory, entry.name)
+      if (entry.name === 'assets' && path.basename(directory) === 'public')
+        publicAssets.push(path.relative(root, child))
+      else await findPublicAssets(child)
+    }
+  }
+  for (const directory of ['docs', 'examples'])
+    await findPublicAssets(path.join(root, directory))
   assert.deepEqual(
-    unhashedAssets,
+    publicAssets,
     [],
-    'Artifact assets/ directories may contain only content-hashed files.'
+    'public/assets/ would publish unhashed files under the immutable cache rule.'
   )
 
   let totalBytes = 0
