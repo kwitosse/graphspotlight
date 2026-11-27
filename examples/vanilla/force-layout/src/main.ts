@@ -68,7 +68,9 @@ async function main(): Promise<void> {
     }
   }
 
-  const renderer = new CanvasGraphRenderer<ServiceForceNode, ServiceForceEdge>()
+  const renderer = new CanvasGraphRenderer<ServiceForceNode, ServiceForceEdge>({
+    labels: { sizeToNode: { basis: 'screen' } }
+  })
   const engine = createGraphEngine<ServiceForceNode, ServiceForceEdge>({
     graph,
     renderer,

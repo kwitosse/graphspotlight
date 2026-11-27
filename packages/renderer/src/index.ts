@@ -280,6 +280,8 @@ export {
   estimateLabelTextMetrics
 } from './label-rendering.js'
 export type {
+  NodeLabelPresentationOptions,
+  NodeLabelSizeOptions,
   PositionedRenderLabel,
   RenderLabelLayouts,
   RenderLabelLayoutOptions

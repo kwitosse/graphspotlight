@@ -72,3 +72,34 @@ requesting a render. Canvas measures the font currently available; it does not d
 fonts or monitor application styles. The
 [routing and label example](../../vanilla/obstacle-routing/index.html) demonstrates
 placement, exact edge picking, rerouting after movement and refresh after zoom.
+
+## Node label readability
+
+Every label is painted with a halo in the label backplate color, or the theme
+background, so edges and outlines do not run through glyphs. The halo defaults
+to `max(3, fontSize / 3)` CSS pixels; set `labels.haloWidth` to widen it or `0`
+to turn it off. Canvas, PNG and SVG export use the same width.
+
+In `all` and `automatic` modes a node's default label sits below the node's
+outer stroke edge with a `max(5, fontSize * 0.4)` gap. If your application draws
+selection or focus rings outside the node, reserve their room with
+`labels.nodeGap` and draw them in a layer with `order: 'decoration'`, which
+paints after nodes but before labels. `placement` mode keeps using
+`placementGap`.
+
+`labels.sizeToNode` scales node label fonts with node size:
+`fontSize * clamp(nodeSize / reference, min, max)` with defaults `reference: 32`,
+`min: 0.85` and `max: 1.6`. The default `basis: 'world'` ignores zoom, so text
+keeps its screen size while large and small nodes get proportionate labels;
+`basis: 'screen'` follows the drawn node size within the same clamp. It is off
+by default and changes only node labels.
+
+```ts
+new CanvasGraphRenderer({
+  labels: {
+    mode: 'automatic',
+    nodeGap: 12,
+    sizeToNode: { basis: 'screen' }
+  }
+})
+```

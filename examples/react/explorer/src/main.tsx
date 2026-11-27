@@ -122,11 +122,19 @@ class ExplorerRenderer extends CanvasGraphRenderer<
 }
 const rendererFactory = () => {
   const renderer = new ExplorerRenderer({
-    labels: { mode: 'automatic', minZoom: 0.65, showEdgeLabels: false }
+    // nodeGap reserves the outer focus ring (radius + 8 + 1.25 px stroke).
+    labels: {
+      mode: 'automatic',
+      minZoom: 0.65,
+      showEdgeLabels: false,
+      nodeGap: 12
+    }
   })
   renderer.addLayer({
     id: 'explorer-node-rings',
     type: 'canvas',
+    // Rings paint above nodes but below labels, so they never cover names.
+    order: 'decoration',
     draw(context, { snapshot, viewport, worldToScreen }) {
       const { selectedNodeIds, focusedNodeId } = snapshot.interaction
       const paint = productPaint()

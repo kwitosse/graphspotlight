@@ -61,7 +61,9 @@ async function main(): Promise<void> {
     }))
   }
 
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new CanvasGraphRenderer({
+    labels: { sizeToNode: { basis: 'screen' } }
+  })
   const engine = createGraphEngine({
     graph,
     renderer,
