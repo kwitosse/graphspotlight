@@ -8,6 +8,7 @@ import { resolve, relative, extname, sep } from 'node:path'
 import process from 'node:process'
 import { URL } from 'node:url'
 import { chromium } from '@playwright/test'
+import { assertComparablePanPair } from './performance-pan-profile.mjs'
 
 const [baselineDirectory, candidateDirectory, count = '3', variant = 'both'] =
   process.argv.slice(2)
@@ -217,16 +218,21 @@ try {
             await page.close()
           }
         }
-        assert.deepEqual(
-          paired[0].fixture,
-          paired[1].fixture,
-          'Different fixtures across revisions'
-        )
-        assert.deepEqual(
-          paired[0].labelWorkload,
-          paired[1].labelWorkload,
-          'Different label workload'
-        )
+        try {
+          assertComparablePanPair(paired[0], paired[1], environment.fixture)
+        } catch (error) {
+          write({
+            type: 'failure',
+            phase: 'pairing',
+            pair,
+            order,
+            shape,
+            instrumentation,
+            error: String(error),
+            load: os.loadavg()
+          })
+          throw error
+        }
         samples.push(paired)
       }
       const before = samples.map(

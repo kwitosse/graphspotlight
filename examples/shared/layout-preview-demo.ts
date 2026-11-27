@@ -22,11 +22,15 @@ export function attachLayoutPreviewDemo(
   const status = document.createElement('p')
   status.setAttribute('role', 'status')
   status.dataset.previewStatus = ''
+  const restoreHelp = document.createElement('p')
+  restoreHelp.id = 'layout-preview-restore-help'
+  restoreHelp.textContent =
+    'Apply an arrangement before restoring its previous positions.'
   const details = document.createElement('p')
   details.dataset.previewDetails = ''
   details.textContent =
     'Click a shown node to inspect its displayed coordinates.'
-  section.append(summary, explanation, actions, status, details)
+  section.append(summary, explanation, actions, restoreHelp, status, details)
   controls.append(section)
   const lifetime = new AbortController()
   let current: GraphLayoutPreviewHandle | null = null
@@ -86,7 +90,7 @@ export function attachLayoutPreviewDemo(
     actions.append(node)
     return node
   }
-  button('Preview arrangement', async () => {
+  const preview = button('Preview arrangement', async () => {
     if (!engine.viewSnapshot().nodes.some((node) => !fixed.has(node.key))) {
       message = 'Load Gateway neighbors to preview the movable nodes.'
       return
@@ -116,7 +120,10 @@ export function attachLayoutPreviewDemo(
     message = 'Preview discarded; original arrangement shown.'
   })
   const restore = button('Restore previous arrangement', () => {
-    current?.restore()
+    if (!current) return
+    const ownedFocus = document.activeElement === restore
+    current.restore()
+    if (ownedFocus && document.activeElement === restore) preview.focus()
     message = 'Previous positions restored; graph data retained.'
   })
   button('Fit shown arrangement', () => {
@@ -192,6 +199,10 @@ export function attachLayoutPreviewDemo(
     discard.disabled =
       !state || !['computing', 'preview', 'applying'].includes(state.status)
     restore.disabled = state?.status !== 'applied'
+    restoreHelp.hidden = !restore.disabled
+    if (restore.disabled)
+      restore.setAttribute('aria-describedby', restoreHelp.id)
+    else restore.removeAttribute('aria-describedby')
     status.textContent = `${message} ${state ? `Arrangement ${state.status}.` : ''}`
     surface.dataset.previewStatus = state?.status ?? 'idle'
     surface.dataset.previewState = JSON.stringify(state ?? null)

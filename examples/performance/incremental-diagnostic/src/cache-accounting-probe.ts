@@ -444,6 +444,9 @@ export function probeOrderedCacheTrace(createFixture: () => CacheProbeFixture) {
             ordered.records[1].hit === false &&
             ordered.records[2].hit === true &&
             ordered.records[4].hit === false &&
+            ordered.records[1].labelGroup === 1 &&
+            ordered.records[2].labelGroup === 1 &&
+            ordered.records[4].labelGroup === 2 &&
             ordered.records[1].key === ordered.records[4].key &&
             ordered.records[3].generationBefore === 0 &&
             ordered.records[3].generation === 1 &&

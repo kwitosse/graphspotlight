@@ -121,6 +121,43 @@ export function comparePrimitiveEvidence(baselineInput, currentInput) {
       'Local paired targets; no hosted CI timing gate, FPS or supported-size guarantee.'
   }
 }
+function indexPrimitiveFixtures(records, side) {
+  if (records.length === 0)
+    throw new Error(`The ${side} report contains no primitive scenarios.`)
+  const fixtures = new Map()
+  for (const [index, input] of records.entries()) {
+    const fixture = input && plain(input).fixture
+    if (
+      !fixture ||
+      typeof fixture !== 'object' ||
+      Array.isArray(fixture) ||
+      Object.keys(fixture).length === 0 ||
+      (input.kind !== undefined && input.kind !== 'primitive')
+    )
+      throw new Error(`Invalid ${side} primitive scenario at row ${index + 1}.`)
+    const key = stable(fixture)
+    if (fixtures.has(key))
+      throw new Error(`Duplicate ${side} primitive scenario: ${key}`)
+    fixtures.set(key, input)
+  }
+  return fixtures
+}
+export function comparePrimitiveReports(baseline, current) {
+  const before = indexPrimitiveFixtures(baseline, 'baseline')
+  const after = indexPrimitiveFixtures(current, 'current')
+  for (const key of before.keys()) {
+    if (!after.has(key))
+      throw new Error(`Missing current primitive scenario: ${key}`)
+  }
+  for (const key of after.keys()) {
+    if (!before.has(key))
+      throw new Error(`Unexpected current primitive scenario: ${key}`)
+  }
+  return Array.from(before, ([key, evidence]) =>
+    comparePrimitiveEvidence(evidence, after.get(key))
+  )
+}
+
 export function summarizeQualitySamples(samples) {
   if (!Array.isArray(samples) || samples.length === 0)
     throw new Error('At least one quality sample is required.')
@@ -170,23 +207,14 @@ if (
     throw new Error(
       'Usage: node scripts/quality-comparison.mjs baseline.jsonl current.jsonl'
     )
-  const read = (file) =>
-    readFileSync(file, 'utf8')
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line))
-  const baseline = read(baselineFile),
-    current = read(currentFile)
-  for (const before of baseline) {
-    const candidates = current.filter(
-      (after) => stable(plain(after).fixture) === stable(plain(before).fixture)
-    )
-    if (candidates.length !== 1)
-      throw new Error(
-        'Each baseline scenario requires one unique matching current scenario.'
-      )
-    process.stdout.write(
-      `${JSON.stringify(comparePrimitiveEvidence(before, candidates[0]))}\n`
-    )
+  const read = (file) => {
+    const contents = readFileSync(file, 'utf8').trim()
+    return contents ? contents.split('\n').map((line) => JSON.parse(line)) : []
   }
+  const comparisons = comparePrimitiveReports(
+    read(baselineFile),
+    read(currentFile)
+  )
+  for (const comparison of comparisons)
+    process.stdout.write(`${JSON.stringify(comparison)}\n`)
 }
