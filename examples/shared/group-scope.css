@@ -54,6 +54,9 @@ button:disabled {
   flex-wrap: wrap;
   gap: 8px;
 }
+.scope-secondary-actions {
+  margin-top: 16px;
+}
 .scope-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

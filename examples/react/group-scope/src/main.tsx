@@ -172,35 +172,6 @@ function App() {
         >
           Hide deprecated services
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!scope) return
-            setSaved(JSON.parse(JSON.stringify(scope.capture())))
-            setAnnouncement('Navigation saved as JSON.')
-          }}
-        >
-          Save navigation
-        </button>
-        <button
-          type="button"
-          disabled={saved === null}
-          onClick={() => scope?.restore(saved)}
-        >
-          Restore navigation
-        </button>
-        <button
-          type="button"
-          disabled={reloaded}
-          onClick={() => {
-            scope?.setGroups(
-              groupScopeGroups.filter((group) => group.id !== 'payments')
-            )
-            setReloaded(true)
-          }}
-        >
-          Reload groups without Payments
-        </button>
       </div>
       <div role="status" aria-live="polite">
         <p>{announcement}</p>
@@ -271,6 +242,41 @@ function App() {
             )}
           </ul>
         </section>
+      </div>
+      <div
+        className="scope-toolbar scope-secondary-actions"
+        role="group"
+        aria-label="Navigation snapshots"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (!scope) return
+            setSaved(JSON.parse(JSON.stringify(scope.capture())))
+            setAnnouncement('Navigation saved as JSON.')
+          }}
+        >
+          Save navigation
+        </button>
+        <button
+          type="button"
+          disabled={saved === null}
+          onClick={() => scope?.restore(saved)}
+        >
+          Restore navigation
+        </button>
+        <button
+          type="button"
+          disabled={reloaded}
+          onClick={() => {
+            scope?.setGroups(
+              groupScopeGroups.filter((group) => group.id !== 'payments')
+            )
+            setReloaded(true)
+          }}
+        >
+          Reload groups without Payments
+        </button>
       </div>
     </main>
   )
