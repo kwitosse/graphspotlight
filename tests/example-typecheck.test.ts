@@ -119,8 +119,8 @@ it('preserves every original project and the admitted layout examples', async ()
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(44)
-  expect(new Set(projects).size).toBe(44)
+  expect(projects).toHaveLength(45)
+  expect(new Set(projects).size).toBe(45)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
     await readFile(
@@ -152,7 +152,8 @@ it('preserves every original project and the admitted layout examples', async ()
     'examples/vanilla/network-topology/tsconfig.json',
     'examples/vanilla/waterpipe/tsconfig.json',
     'examples/performance/renderer-comparison/tsconfig.json',
-    'examples/performance/layout-comparison/tsconfig.json'
+    'examples/performance/layout-comparison/tsconfig.json',
+    'examples/performance/neighborhood-view/tsconfig.json'
   ])
   for (const config of projects) {
     const parsed = ts.getParsedCommandLineOfConfigFile(
