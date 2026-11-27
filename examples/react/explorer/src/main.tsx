@@ -366,6 +366,29 @@ function App(): React.ReactElement {
     ComponentData,
     ConnectionData
   > | null>(null)
+  // Layout runs are asynchronous; mirror them so the canvas can say what it is
+  // doing instead of showing an empty frame before the first positions land.
+  const [layoutPending, setLayoutPending] = React.useState(true)
+  const [graphReady, setGraphReady] = React.useState(false)
+  React.useEffect(() => {
+    if (!engine) return
+    let active = true
+    const sync = () =>
+      queueMicrotask(() => {
+        if (!active) return
+        const pending = engine.getDiagnostics().runtime.activeLayouts > 0
+        setLayoutPending(pending)
+        if (!pending) setGraphReady(true)
+      })
+    sync()
+    const off = engine.onAnyLifecycle((event) => {
+      if (event.type.startsWith('layout:')) sync()
+    })
+    return () => {
+      active = false
+      off()
+    }
+  }, [engine])
   React.useEffect(() => {
     if (!engine) return
     const paint = productPaint()
@@ -908,6 +931,39 @@ function App(): React.ReactElement {
               <button onClick={reset}>Reset view</button>
             </div>
           </div>
+          {error && (
+            <div className="graph-error" role="alert">
+              <div className="graph-error-text">
+                <p className="graph-error-title">
+                  {graphReady
+                    ? 'The graph could not be updated'
+                    : 'The graph could not be displayed'}
+                </p>
+                <p className="graph-error-detail">{error}</p>
+                <p className="graph-error-hint">
+                  {graphReady ? (
+                    'The last valid graph stays visible. Reset the view to rerun the layout with all components.'
+                  ) : (
+                    <>
+                      Reload the page or try another browser. The{' '}
+                      <a href="/docs/guides/dependency-explorer.html">guide</a>{' '}
+                      walks through the same example without the live graph.
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="graph-error-actions">
+                {graphReady && (
+                  <button className="graph-error-reset" onClick={reset}>
+                    Reset view
+                  </button>
+                )}
+                <button className="text-button" onClick={() => setError('')}>
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
           <div
             className="graph-frame"
             onKeyDown={(event) => {
@@ -957,6 +1013,19 @@ function App(): React.ReactElement {
                 )
               }
             />
+            {layoutPending && !error && graph.nodes.length > 0 && (
+              <div
+                className={graphReady ? 'graph-busy' : 'graph-loading'}
+                role="status"
+              >
+                <span className="graph-spinner" aria-hidden="true" />
+                <span>
+                  {graphReady
+                    ? 'Updating layout…'
+                    : `Arranging ${graph.nodes.length} components…`}
+                </span>
+              </div>
+            )}
             {graph.nodes.length === 0 && (
               <div className="graph-empty">
                 <p>All component types are hidden.</p>
@@ -1020,11 +1089,6 @@ function App(): React.ReactElement {
               setSelected({ kind: target.type, id: sourceId(target) })
             }
           />
-          {error && (
-            <p role="alert">
-              {error} <button onClick={reset}>Reset view</button>
-            </p>
-          )}
         </section>
         <aside
           className="panel details"
