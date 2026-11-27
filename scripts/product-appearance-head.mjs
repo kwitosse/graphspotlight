@@ -25,7 +25,7 @@ export function appearanceHead(surface, { follow = false } = {}) {
     let preference = 'system'
     try {
       const shared = localStorage.getItem(key)
-      const stored = shared ?? localStorage.getItem(${JSON.stringify(legacyKeys[surface] ?? key)})
+      const stored = shared ?? localStorage.getItem(${JSON.stringify(legacyKeys[surface] ?? 'graphora:appearance:v1')})
       if (stored === 'light' || stored === 'dark') preference = stored
       if (shared === null && ['system', 'light', 'dark'].includes(stored)) {
         localStorage.setItem(key, stored)
