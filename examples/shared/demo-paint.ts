@@ -32,7 +32,7 @@ export function darkPaint(color: string): string {
       next = [218, Math.min(s, 0.12) + 0.18, 0.12 + (1 - l) * 0.8]
     } else if (l < 0.42) {
       // Lift dark accents just enough to read on the dark canvas.
-      next = [h, Math.min(s, 0.7), 0.52 + (0.42 - l) * 0.3]
+      next = [h, Math.min(s, 0.6), 0.46 + (0.42 - l) * 0.35]
     } else if (l > 0.86) {
       next = [h, Math.min(s, 0.5), 0.2]
     } else {

@@ -27,9 +27,9 @@ describe('demo shell dark paint', () => {
   it('keeps mid-tone category colors and lifts dark accents', () => {
     expect(darkPaint('#2563eb')).toBe('#2563eb')
     expect(darkPaint('#f97316')).toBe('#f97316')
-    expect(lightness(darkPaint('#312c85'))).toBeGreaterThan(0.5)
-    expect(lightness(darkPaint('#0f766e'))).toBeGreaterThan(0.5)
-    expect(lightness(darkPaint('#0f766e'))).toBeLessThan(0.7)
+    expect(lightness(darkPaint('#312c85'))).toBeGreaterThan(0.45)
+    expect(lightness(darkPaint('#0f766e'))).toBeGreaterThan(0.45)
+    expect(lightness(darkPaint('#0f766e'))).toBeLessThan(0.6)
   })
 
   it('keeps alpha and unknown syntax', () => {
