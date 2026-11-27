@@ -87,8 +87,15 @@ test('dark mode keeps selection and camera; buttons show every state', async ({
   )
   await expect(graph).toHaveAttribute('data-selection', before!)
 
+  // Keyboard focus (not programmatic focus) shows the focus ring.
   const button = page.getByRole('button', { name: 'Focus left region' })
-  await button.focus()
+  await page.locator('.demo-header h1').click()
+  for (let step = 0; step < 20; step++) {
+    await page.keyboard.press('Tab')
+    if (await button.evaluate((element) => element === document.activeElement))
+      break
+  }
+  await expect(button).toBeFocused()
   await expect(button).toHaveCSS('outline-style', 'solid')
   await expect(button).toHaveCSS('outline-color', 'rgb(173, 87, 0)')
 })
