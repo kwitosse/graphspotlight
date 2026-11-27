@@ -107,6 +107,7 @@
     "examples:build:waterpipe": "vite build examples/vanilla/waterpipe --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/waterpipe --emptyOutDir --base ./",
     "examples:build:analysis-views": "vite build examples/vanilla --config examples/vanilla/analysis-views.vite.config.ts --outDir ../../dist/examples/vanilla --base ./",
     "examples:build:structural-lanes": "vite build examples/vanilla --config examples/vanilla/structural-lanes.vite.config.ts --outDir ../../dist/examples/vanilla --base ./",
+    "examples:build:temporal-infrastructure": "vite build examples/vanilla/temporal-infrastructure --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/temporal-infrastructure --emptyOutDir --base ./",
     "examples:build:node-visuals": "vite build examples/vanilla --config examples/vanilla/node-visuals.vite.config.ts --outDir ../../dist/examples/vanilla --base ./"
   },
   "devDependencies": {

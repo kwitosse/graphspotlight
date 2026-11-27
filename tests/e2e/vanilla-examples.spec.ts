@@ -88,6 +88,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-custom-styles',
       'vanilla-visual-recipes',
       'vanilla-composable-filters',
+      'vanilla-temporal-infrastructure',
       'vanilla-clustering',
       'vanilla-expand-collapse',
       'vanilla-image-export',

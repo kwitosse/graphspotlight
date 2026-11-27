@@ -9,7 +9,8 @@ const examples = [
   'node-shapes',
   'custom-styles',
   'network-topology',
-  'waterpipe'
+  'waterpipe',
+  'temporal-infrastructure'
 ]
 const root = fileURLToPath(new URL('./', import.meta.url))
 let output: string
