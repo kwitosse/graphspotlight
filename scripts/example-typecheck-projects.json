@@ -41,5 +41,6 @@
   "examples/react/quick-start/tsconfig.json",
   "examples/vanilla/network-topology/tsconfig.json",
   "examples/vanilla/waterpipe/tsconfig.json",
-  "examples/performance/renderer-comparison/tsconfig.json"
+  "examples/performance/renderer-comparison/tsconfig.json",
+  "examples/performance/layout-comparison/tsconfig.json"
 ]

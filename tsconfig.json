@@ -45,6 +45,9 @@
     },
     {
       "path": "./packages/renderer-webgl"
+    },
+    {
+      "path": "./packages/layout-webgl"
     }
   ]
 }

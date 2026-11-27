@@ -23,6 +23,7 @@
       "@graphora/adapter-maplibre": ["packages/adapter-maplibre/src/index.ts"],
       "@graphora/export-browser": ["packages/export-browser/src/index.ts"],
       "@graphora/renderer-webgl": ["packages/renderer-webgl/src/index.ts"],
+      "@graphora/layout-webgl": ["packages/layout-webgl/src/index.ts"],
       "@graphora/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
       ]
