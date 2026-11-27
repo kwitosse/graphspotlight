@@ -475,6 +475,40 @@ describe('explicit simulation transaction', () => {
     })
     engine.destroy()
   })
+  it('admits no automatic step after a progress observer pauses the session', async () => {
+    const { engine, handle, time, model } = setup()
+    try {
+      await flush()
+      await time.frame()
+      expect(model.requests).toHaveLength(1)
+
+      const unsubscribe = engine.onLifecycle('simulation:progress', () =>
+        handle.pause()
+      )
+      await time.frame()
+      expect(handle.getProgress()?.sequence).toBe(1)
+      expect(handle.getStatus()).toBe('paused')
+      expect(time.pending()).toBe(0)
+      expect(model.requests).toHaveLength(1)
+
+      await time.frame(5000)
+      expect(handle.getProgress()?.sequence).toBe(1)
+      expect(model.requests).toHaveLength(1)
+      expect(time.pending()).toBe(0)
+
+      unsubscribe()
+      handle.resume()
+      expect(time.pending()).toBe(1)
+      await time.frame()
+      expect(model.requests).toHaveLength(2)
+      expect(model.requests[1]).toMatchObject({ sequence: 2, ticks: 1 })
+      expect(time.pending()).toBe(1)
+    } finally {
+      engine.destroy()
+    }
+    expect(time.pending()).toBe(0)
+    expect(model.dispose).toHaveBeenCalledTimes(1)
+  })
   it('bounds publication frequency and total ticks, with no catchup queue', async () => {
     const model = source(),
       engine = createGraphEngine({ graph }),

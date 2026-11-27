@@ -5,12 +5,12 @@
 WEB-11 / ADOPT-07 share one evidence trail. Reuse these application compositions
 over the public engine instead of introducing an app SDK or UI package.
 
-| Workflow                  | Actual source and meaning                                                                                                                             | Existing consumer and boundaries                                                                                                                                                                                                                                                                                                                  |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workspace dependencies    | 14 actual package manifests, 28 declared internal dependency edges, immutable `6ffcd3bc…`, MIT; private repository                                    | [Dependency explorer](./dependency-explorer.md#real-workspace-showcase). Source/declared dependency/version/license facts; no production, usage or public npm claim. Accepted #177 recording remains scoped to its named revision.                                                                                                                |
-| Documentation references  | 14 actual first-party documents, 11 literal link occurrences at `fb0c3ec2a9322359e64ec258e88156275223ff41`, full MIT notice and source/license hashes | Focused Vanilla consumer in `examples/vanilla/documentation-references/`. Which curated documents directly link to Saved views? Literal directed references; no prerequisite inference, exhaustive knowledge graph or usage analytics. Own extraction/type/build and two Chromium visitor cases pass; complete-site integration remains separate. |
-| Geographic infrastructure | Seven fictional services, fictional schematic relationships and synthetic local grid                                                                  | [Geo guide](./geographic-infrastructure.md). Real public Vanilla/React adapter consumers and copied-recipe evidence establish domain/engine separation; synthetic infrastructure is not a second real dataset or customer deployment.                                                                                                             |
-| Commerce dependencies     | Explicitly fictional service dependency fixture                                                                                                       | [Original explorer](./dependency-explorer.md). Useful interaction recipe and domain composition; not real source or customer evidence.                                                                                                                                                                                                            |
+| Workflow                  | Actual source and meaning                                                                                                                             | Existing consumer and boundaries                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workspace dependencies    | 14 actual package manifests, 28 declared internal dependency edges, immutable `6ffcd3bc…`, MIT; private repository                                    | [Dependency explorer](./dependency-explorer.md#real-workspace-showcase). Source/declared dependency/version/license facts; no production, usage or public npm claim. Accepted #177 recording remains scoped to its named revision.                                                                                                                                             |
+| Documentation references  | 14 actual first-party documents, 11 literal link occurrences at `fb0c3ec2a9322359e64ec258e88156275223ff41`, full MIT notice and source/license hashes | Focused Vanilla consumer in `examples/vanilla/documentation-references/`. Which curated documents directly link to Saved views? Literal directed references; no prerequisite inference, exhaustive knowledge graph or usage analytics. Extraction, types, build and both Chromium visitor cases passed. See the integrated [workflow checks](#documentation-reference-checks). |
+| Geographic infrastructure | Seven fictional services, fictional schematic relationships and synthetic local grid                                                                  | [Geo guide](./geographic-infrastructure.md). Real public Vanilla/React adapter consumers and copied-recipe evidence establish domain/engine separation; synthetic infrastructure is not a second real dataset or customer deployment.                                                                                                                                          |
+| Commerce dependencies     | Explicitly fictional service dependency fixture                                                                                                       | [Original explorer](./dependency-explorer.md). Useful interaction recipe and domain composition; not real source or customer evidence.                                                                                                                                                                                                                                         |
 
 ## Four recipes already present
 
@@ -37,13 +37,18 @@ snapshot”, not “all references in Graphora”. Real repository links still r
 access to the private source. Each document/license hash and original link line
 is checked against immutable Git objects by the focused Node tests.
 
-This crosswalk does not reinterpret historical Geo/workspace evidence as proof
-for the new consumer. Its extraction checks and two actual Chromium visitor
-cases establish its own bounded source/interaction workflow. Coordinator
-integration and applicable wider acceptance remain separate records. A new
-video is unnecessary for this follow-up. WEB-11's real primary case is already
-covered by #177; the second real workflow and this crosswalk address the specific
-ADOPT-07 overlap, pending applicable integration checks.
+## Documentation reference checks
+
+The extraction checks and two focused Chromium visitor cases establish the
+boundaries of the Documentation references workflow. [PR #236](https://github.com/kwitosse/graph-tool-research/pull/236)
+integrated it at `8add9f29118462f8004355343f4247d4126c7324`. The
+[Main release and deployment run](https://github.com/kwitosse/graph-tool-research/actions/runs/44425933856)
+passed, including the two public reference-workflow cases. The data and its
+source hashes stay pinned to the revision in the table above.
+
+The workspace case in [#177](https://github.com/kwitosse/graph-tool-research/issues/177)
+retains its own evidence. The public raw-source UTF-8 declaration and remaining
+host checks are tracked in [#178](https://github.com/kwitosse/graph-tool-research/issues/178).
 
 [ADR 0035](https://github.com/kwitosse/graph-tool-research/blob/fb0c3ec2a9322359e64ec258e88156275223ff41/product/decisions/0035-app-sdk-presets-scope.md) keeps UI and
 presets as examples. Reconsider a package only after at least three repeated

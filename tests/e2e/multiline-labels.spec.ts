@@ -105,3 +105,33 @@ test('real Canvas wraps CJK/RTL, truncates and retains accessible full text afte
     .toBeGreaterThan(generation)
   expect(await labels.textContent()).toBe(fullText)
 })
+
+test('the complete source identifier wraps within the narrow page', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/vanilla/custom-styles/')
+  await expect(page.locator('#multiline-graph')).toHaveAttribute(
+    'data-ready',
+    'true'
+  )
+
+  const labels = page.getByRole('list', { name: 'Complete graph labels' })
+  const investigation = labels
+    .getByRole('listitem')
+    .filter({ hasText: 'Investigation' })
+  await expect(investigation).toBeVisible()
+  const identifier = (await investigation.textContent())?.split('\n').at(-1)
+  expect(identifier).toBe(
+    'paymentRe\u0301conciliationProdEuCentralLedgerBatch20261123T142357Z78ce6c5d16914edbb487f0f78fc6481d'
+  )
+
+  const overflow = await labels.evaluate((list) => {
+    const documentRoot = list.ownerDocument.documentElement
+    return {
+      labelList: list.scrollWidth - list.clientWidth,
+      page: documentRoot.scrollWidth - documentRoot.clientWidth
+    }
+  })
+  expect(overflow).toEqual({ labelList: 0, page: 0 })
+})
