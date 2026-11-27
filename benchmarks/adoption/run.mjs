@@ -97,7 +97,9 @@ try {
             ...flattenMemory(sample.memory)
           }))
         ),
-        allVisible: measured.every((sample) => sample.visible?.nonblank)
+        allVisible:
+          measured.length > 0 &&
+          measured.every((sample) => sample.visible?.nonblank)
       })
     }
     const distinct = new Set(hashes.values())

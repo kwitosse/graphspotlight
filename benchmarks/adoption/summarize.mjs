@@ -9,6 +9,7 @@ const METRICS = [
   ['normalizeDerivedMs', 'Normalize'],
   ['convertMs', 'Convert'],
   ['importMs', 'Import'],
+  ['engineCreateMs', 'Engine create'],
   ['mountMs', 'Mount'],
   ['layoutTotalMs', 'Layout total'],
   ['requestTransferMs', 'Request transfer'],
