@@ -25,6 +25,30 @@ The lab's horizontal and vertical controls constrain movement of **existing**
 positions. They leave the two coordinates of new nodes open. Rank direction
 belongs to the hierarchical solver and serves a different task.
 
+## Start from a goal profile
+
+**Goal profile** sets the controls for a common task and explains what it
+needs, what it gives up, and what the lab does not do for it. A profile only
+changes the controls. Nothing moves until you compare and apply, and changing a
+control by hand switches the profile back to **Custom settings**.
+
+| Goal                  | Sets                                                       | Not supported here                                                   |
+| --------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| Stable exploration    | New nodes only, anchor held                                | Moving existing nodes to relieve crowding; conflicts are reported    |
+| Directed dependencies | Local neighborhood, vertical movement only, wider distance | Ranks from edge direction; use the [hierarchical layout](layouts.md) |
+| Neighborhood          | Local neighborhood, anchor held, 360 × 360 region          | Growing the region or moving other nodes to make room                |
+| Groups                | Nothing; the fixture has no group membership               | Group layouts; see the [local groups guide](local-groups.md)         |
+
+## Why a button is unavailable
+
+Every disabled lab action shows its reason below the controls and links it as
+the button's description. **Apply** needs a finished preview. **Discard**
+needs a running or shown preview and also cancels a comparison that is still
+computing. **Load neighbors** is used once until **Reset fixture**. **Compare
+and preview** waits while neighbors load, a comparison runs or positions are
+applied. Applied positions are written in one step without animation, so
+reduced motion needs no separate path.
+
 ## Load, pin, and preview
 
 Choose a positioned anchor and check **Hold anchor in place**. In the local

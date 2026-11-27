@@ -1,0 +1,325 @@
+#!/usr/bin/env node
+// Captures the gallery preview images (examples/gallery/previews/<id>.webp)
+// from the real, built example pages with one uniform framing rule.
+//
+// Usage (against an assembled site, e.g. `pnpm site:build` then
+// `pnpm exec vite preview --outDir dist/site --port 4321`):
+//
+//   node scripts/capture-gallery-previews.mjs [--base http://127.0.0.1:4321] [id ...]
+//
+// Set GRAPHORA_CHROMIUM to a Chromium binary when the pinned Playwright
+// browser is not installed.
+//
+// Framing rule (VIS-10, V10 of the VIS-01 audit):
+// - Only the example's graph surface is captured (its largest visible
+//   canvas, preferring `#graph canvas`, or the union of explicit surface
+//   selectors), never the page UI around it. A 2 px inset drops host borders.
+// - Light theme, DPR 2, reduced motion, 1440 × 900 viewport.
+// - Capture once the surface pixels are stable for three samples.
+// - Crop a 16:9 window around the drawn content with uniform padding. The
+//   content is scaled to fill the frame, but never enlarged beyond 2×
+//   its CSS size, so small graphs do not turn into oversized blobs.
+// - A near-white surface background is shifted to the gallery panel colour
+//   (#fff) so every card has the same background; tinted surfaces (maps,
+//   layout lab) keep their own colour. The card supplies the border.
+// - Output: 640 × 360 WebP at quality 0.85.
+
+/* global console, document, getComputedStyle, scrollY, scrollTo, Image, OffscreenCanvas, btoa -- page.evaluate bodies run in the browser */
+import { Buffer } from 'node:buffer'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import process from 'node:process'
+import { fileURLToPath, URL } from 'node:url'
+import { chromium } from '@playwright/test'
+
+const root = new URL('..', import.meta.url)
+const outputDir = new URL('examples/gallery/previews/', root)
+const manifest = JSON.parse(
+  await readFile(new URL('examples/manifest.json', root), 'utf8')
+)
+
+const args = process.argv.slice(2)
+let base = 'http://127.0.0.1:4321'
+const ids = []
+for (let index = 0; index < args.length; index += 1) {
+  if (args[index] === '--base') base = args[++index]
+  else ids.push(args[index])
+}
+
+const WIDTH = 640
+const HEIGHT = 360
+const DPR = 2
+const MAX_ZOOM = 2
+const PADDING = 28 // CSS px around the drawn content
+const PANEL = [255, 255, 255]
+
+// Per-example preparation: bring the demo into the state that shows its
+// purpose, and name the surface when the largest canvas is not the graph.
+const openLocalGroups = async (page) => {
+  for (const name of ['Open services', 'Open nested team']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await page.waitForTimeout(900)
+  }
+}
+const mapReady = (page) =>
+  page.getByText('Map ready').first().waitFor({ timeout: 30_000 })
+// Both exchange-format demos load the same service multigraph on purpose;
+// the format itself is what differs, so their previews include the source.
+const withSource = ['#graph canvas', '#xml']
+
+const recipes = {
+  'vanilla-geographic-infrastructure': { ready: mapReady },
+  'react-geographic-infrastructure': { ready: mapReady },
+  'vanilla-local-groups': { ready: openLocalGroups },
+  'react-local-groups': { ready: openLocalGroups },
+  'vanilla-graphml': { surface: withSource },
+  'vanilla-gexf': { surface: withSource }
+}
+
+function surfaceBox(page, selectors) {
+  return page.evaluate((selectors) => {
+    const visible = (element) => {
+      const rect = element.getBoundingClientRect()
+      const style = getComputedStyle(element)
+      return style.visibility !== 'hidden' &&
+        style.display !== 'none' &&
+        rect.width * rect.height > 0
+        ? rect
+        : undefined
+    }
+    let rects
+    if (selectors) {
+      rects = selectors.map((selector) => {
+        const element = document.querySelector(selector)
+        const rect = element && visible(element)
+        if (!rect) throw new Error(`Surface ${selector} is not visible`)
+        return rect
+      })
+    } else {
+      const preferred = document.querySelector('#graph canvas')
+      let best = preferred && visible(preferred)
+      if (!best) {
+        for (const element of document.querySelectorAll('canvas')) {
+          const rect = visible(element)
+          if (
+            rect &&
+            (!best || rect.width * rect.height > best.width * best.height)
+          )
+            best = rect
+        }
+      }
+      if (!best) return undefined
+      rects = [best]
+    }
+    const inset = 2
+    const left = Math.max(0, Math.min(...rects.map((r) => r.left)))
+    const top = Math.min(...rects.map((r) => r.top))
+    const right = Math.min(
+      document.documentElement.clientWidth,
+      Math.max(...rects.map((r) => r.right))
+    )
+    const bottom = Math.max(...rects.map((r) => r.bottom))
+    // Bring the surface into the viewport instead of a full-page capture,
+    // which resizes the viewport and disturbs some demos.
+    const before = scrollY
+    scrollTo(0, before + top - 8)
+    const shift = scrollY - before
+    return {
+      x: left + inset,
+      y: top - shift + inset,
+      width: right - left - 2 * inset,
+      height: bottom - top - 2 * inset
+    }
+  }, selectors)
+}
+
+async function stableShot(page, clip) {
+  let previous
+  let same = 0
+  const deadline = Date.now() + 20_000
+  for (;;) {
+    const shot = await page.screenshot({ clip, animations: 'disabled' })
+    same = previous && shot.equals(previous) ? same + 1 : 0
+    if (same >= 2 || Date.now() > deadline) return shot
+    previous = shot
+    await page.waitForTimeout(350)
+  }
+}
+
+async function compose(composer, png, maxZoom = MAX_ZOOM) {
+  const dataUrl = await composer.evaluate(
+    async ({ src, WIDTH, HEIGHT, DPR, MAX_ZOOM, PADDING, PANEL }) => {
+      const image = new Image()
+      image.src = src
+      await image.decode()
+      const { width: w, height: h } = image
+      const source = new OffscreenCanvas(w, h)
+      const sctx = source.getContext('2d')
+      sctx.drawImage(image, 0, 0)
+      const pixels = sctx.getImageData(0, 0, w, h)
+      const data = pixels.data
+
+      // Background: most common colour on the surface edge.
+      const counts = new Map()
+      const sample = (x, y) => {
+        const i = (y * w + x) * 4
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2]
+        counts.set(key, (counts.get(key) ?? 0) + 1)
+      }
+      for (let x = 0; x < w; x += 2) {
+        sample(x, 0)
+        sample(x, h - 1)
+      }
+      for (let y = 0; y < h; y += 2) {
+        sample(0, y)
+        sample(w - 1, y)
+      }
+      const key = [...counts].sort((a, b) => b[1] - a[1])[0][0]
+      const bg = [(key >> 16) & 255, (key >> 8) & 255, key & 255]
+
+      // Content bounds: pixels clearly different from the background,
+      // ignoring a thin edge band where rounded host corners show through.
+      const edge = 6 * DPR
+      let minX = w,
+        minY = h,
+        maxX = -1,
+        maxY = -1
+      for (let y = edge; y < h - edge; y += 1) {
+        for (let x = edge; x < w - edge; x += 1) {
+          const i = (y * w + x) * 4
+          const diff =
+            Math.abs(data[i] - bg[0]) +
+            Math.abs(data[i + 1] - bg[1]) +
+            Math.abs(data[i + 2] - bg[2])
+          if (diff > 36) {
+            if (x < minX) minX = x
+            if (x > maxX) maxX = x
+            if (y < minY) minY = y
+            if (y > maxY) maxY = y
+          }
+        }
+      }
+      if (maxX < 0) throw new Error('Surface is empty')
+
+      // Uniform background for near-white surfaces.
+      const luminance = (bg[0] + bg[1] + bg[2]) / 3
+      const target = luminance > 238 ? PANEL : bg
+      if (target !== bg) {
+        for (let i = 0; i < data.length; i += 4) {
+          const distance =
+            Math.abs(data[i] - bg[0]) +
+            Math.abs(data[i + 1] - bg[1]) +
+            Math.abs(data[i + 2] - bg[2])
+          const weight = Math.max(0, 1 - distance / 96)
+          for (let c = 0; c < 3; c += 1)
+            data[i + c] = Math.round(data[i + c] + (target[c] - bg[c]) * weight)
+        }
+        sctx.putImageData(pixels, 0, 0)
+      }
+
+      // 16:9 window around the content with uniform padding and a zoom cap.
+      const pad = PADDING * DPR
+      let winW = maxX - minX + 1 + 2 * pad
+      let winH = maxY - minY + 1 + 2 * pad
+      winW = Math.max(winW, (WIDTH / MAX_ZOOM) * DPR, winH * (16 / 9))
+      winH = winW * (9 / 16)
+      const cx = (minX + maxX) / 2
+      const cy = (minY + maxY) / 2
+      let sx = cx - winW / 2
+      let sy = cy - winH / 2
+      // Prefer real surface pixels over filled margins.
+      if (winW <= w) sx = Math.min(Math.max(sx, 0), w - winW)
+      if (winH <= h) sy = Math.min(Math.max(sy, 0), h - winH)
+
+      const out = new OffscreenCanvas(WIDTH, HEIGHT)
+      const octx = out.getContext('2d')
+      octx.fillStyle = `rgb(${target.join(',')})`
+      octx.fillRect(0, 0, WIDTH, HEIGHT)
+      octx.imageSmoothingEnabled = true
+      octx.imageSmoothingQuality = 'high'
+      const scale = WIDTH / winW
+      octx.drawImage(
+        source,
+        0,
+        0,
+        w,
+        h,
+        -sx * scale,
+        -sy * scale,
+        w * scale,
+        h * scale
+      )
+      const blob = await out.convertToBlob({
+        type: 'image/webp',
+        quality: 0.85
+      })
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      let binary = ''
+      for (const byte of bytes) binary += String.fromCharCode(byte)
+      return btoa(binary)
+    },
+    {
+      src: `data:image/png;base64,${png.toString('base64')}`,
+      WIDTH,
+      HEIGHT,
+      DPR,
+      MAX_ZOOM: maxZoom,
+      PADDING,
+      PANEL
+    }
+  )
+  return Buffer.from(dataUrl, 'base64')
+}
+
+const browser = await chromium.launch({
+  executablePath: process.env.GRAPHORA_CHROMIUM || undefined,
+  args: [
+    '--no-sandbox',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader'
+  ]
+})
+const context = await browser.newContext({
+  viewport: { width: 1440, height: 900 },
+  deviceScaleFactor: DPR,
+  colorScheme: 'light',
+  reducedMotion: 'reduce'
+})
+const composer = await context.newPage()
+await mkdir(outputDir, { recursive: true })
+
+const selected = manifest.examples.filter(
+  ({ id }) => ids.length === 0 || ids.includes(id)
+)
+const failures = []
+for (const example of selected) {
+  const recipe = recipes[example.id] ?? {}
+  const url = new URL(example.previewPath, `${base}/gallery/`).href
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  try {
+    const response = await page.goto(url, { waitUntil: 'load' })
+    if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`)
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForSelector('canvas', { state: 'visible' })
+    await recipe.ready?.(page)
+    await page.waitForTimeout(600)
+    const box = await surfaceBox(page, recipe.surface)
+    if (!box) throw new Error('No graph surface found')
+    const png = await stableShot(page, box)
+    const webp = await compose(composer, png, recipe.maxZoom)
+    await writeFile(new URL(`${example.id}.webp`, outputDir), webp)
+    if (errors.length) throw new Error(`Page errors: ${errors.join('; ')}`)
+    console.log(`✓ ${example.id} (${webp.length} bytes)`)
+  } catch (error) {
+    failures.push(example.id)
+    console.error(`✗ ${example.id}: ${error.message}`)
+  } finally {
+    await page.close()
+  }
+}
+await browser.close()
+console.log(
+  `${selected.length - failures.length}/${selected.length} previews written to ${fileURLToPath(outputDir)}`
+)
+if (failures.length) process.exitCode = 1

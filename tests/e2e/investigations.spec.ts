@@ -144,6 +144,52 @@ test('native cycle, bridge, community and ranking rows expose algorithm diagnost
   expect((await state(page)).selectedNodeIds).toHaveLength(1)
 })
 
+test('route alternatives and maximum flow expose exact parallel edges, capacities and the minimum cut', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/investigations/')
+  await page.getByRole('button', { name: 'Top 3 routes', exact: true }).click()
+  const status = page.locator('#results [role="status"]')
+  await expect(status).toContainText('2 loopless routes; costs 6, 13')
+  const routes = await state(page)
+  expect(routes.highlightedEdgeIds).toEqual(
+    expect.arrayContaining(['gateway-orders-fast', 'gateway-orders-slow'])
+  )
+  const list = page.getByRole('list', {
+    name: 'Graph investigation results',
+    exact: true
+  })
+  await expect(list).toContainText('Route 2 of 2')
+  await list
+    .getByRole('button', { name: 'gateway-orders-slow', exact: true })
+    .click()
+  expect((await state(page)).selectedEdgeIds).toEqual(['gateway-orders-slow'])
+  await page
+    .getByRole('button', { name: 'Maximum flow and minimum cut', exact: true })
+    .click()
+  await expect(status).toContainText(
+    'Maximum flow 4 over 2 routes; minimum cut 1 edge with capacity 4.'
+  )
+  await expect(list).toContainText(
+    'Flow 4 of capacity 4 from ledger to archive; minimum-cut edge'
+  )
+  expect((await state(page)).highlightedEdgeIds).toContain('ledger-archive')
+  await page
+    .getByRole('button', { name: 'Hide Commerce team', exact: true })
+    .click()
+  expect((await state(page)).status).toBe('filtered')
+  await page
+    .getByRole('combobox', { name: 'Analysis scope', exact: true })
+    .selectOption('visible')
+  await page
+    .getByRole('button', { name: 'Maximum flow and minimum cut', exact: true })
+    .click()
+  await expect(status).toContainText('No flow reaches the target')
+  expect(errors).toEqual([])
+})
+
 test('thin React Explorer presents the same exact analysis list on narrow screens and keeps path controls available', async ({
   page
 }) => {
@@ -166,6 +212,15 @@ test('thin React Explorer presents the same exact analysis list on narrow screen
     .click()
   await expect(list.locator('li')).toHaveCount(5)
   await expect(list).toContainText('Rank 1')
+  await page
+    .getByRole('button', {
+      name: 'Edge-disjoint routes and minimum cut',
+      exact: true
+    })
+    .click()
+  await expect(list).toContainText('minimum-cut edge')
+  await page.getByRole('button', { name: 'Top 3 routes', exact: true }).click()
+  await expect(list).toContainText('Route 1')
   await page
     .getByRole('button', { name: 'Clear analysis', exact: true })
     .click()

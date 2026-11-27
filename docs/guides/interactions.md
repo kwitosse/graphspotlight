@@ -11,7 +11,7 @@ edge single selection, node drag, background pan, and wheel zoom. It uses the
 same container, engine, and renderer as the graph view.
 
 [Open the live interaction example](../../vanilla/interaction/index.html) or
-[view its deployed source](../../source/examples/vanilla/interaction/src/main.ts).
+[view its deployed source](../../source/examples/vanilla/interaction/src/main.ts.html).
 
 ## Attach and dispose the binding
 

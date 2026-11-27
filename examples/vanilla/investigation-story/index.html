@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Investigation stories · Graphora</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Shareable investigation story</h1>
+      <p class="lede">
+        A story is a local JSON file: ordered steps, each with a saved view
+        (camera, filters, selection), item- or world-anchored notes and an
+        explanation. Before anything is restored, the story is checked against
+        the data and codecs this page has loaded.
+      </p>
+      <div class="workspace">
+        <div
+          id="graph"
+          tabindex="0"
+          aria-label="Service dependency graph"
+          aria-describedby="step-text"
+        ></div>
+        <section id="story" aria-labelledby="story-title">
+          <p class="eyebrow">Story</p>
+          <h2 id="story-title">No story open</h2>
+          <p id="story-data" class="meta"></p>
+          <div id="diagnosis" role="status" aria-live="polite"></div>
+          <ol id="steps" aria-label="Story steps"></ol>
+          <article id="step" aria-labelledby="step-title">
+            <h3 id="step-title" tabindex="-1">Before the first step</h3>
+            <p id="step-text">
+              Choose Next or a step to move the camera. The camera only moves
+              when you navigate.
+            </p>
+            <dl id="step-summary"></dl>
+            <div id="confirm" hidden>
+              <p id="confirm-text"></p>
+              <button id="apply-anyway" type="button">
+                Apply anyway, skip missing items
+              </button>
+            </div>
+          </article>
+          <nav aria-label="Story navigation" class="navigation">
+            <button id="previous" type="button">Previous</button
+            ><button id="next" type="button">Next</button
+            ><button id="reset" type="button">Reset to my view</button>
+          </nav>
+          <p class="hint">
+            Keyboard: focus a step or the navigation, then use ← and → to move,
+            Home to reset.
+          </p>
+        </section>
+      </div>
+      <div class="panels">
+        <section aria-labelledby="open-title">
+          <h2 id="open-title">Open a story</h2>
+          <div class="row">
+            <button id="open-sample" type="button">Open sample story</button
+            ><button id="open-newer" type="button">
+              Open story from a newer app version
+            </button>
+          </div>
+          <label
+            >Story file
+            <input id="file" type="file" accept="application/json,.json"
+          /></label>
+          <label
+            >Or paste story JSON
+            <textarea id="paste" rows="4" spellcheck="false"></textarea>
+          </label>
+          <button id="open-pasted" type="button">
+            Check and open pasted JSON
+          </button>
+        </section>
+        <section aria-labelledby="data-title">
+          <h2 id="data-title">Loaded data</h2>
+          <p id="data-state" class="meta"></p>
+          <div class="row">
+            <button id="load-newer-data" type="button">
+              Load newer data (Ledger retired)</button
+            ><button id="load-original-data" type="button">
+              Load original data
+            </button>
+          </div>
+          <p class="hint">
+            Navigation restores views and notes only. It never reloads or
+            reverts graph data.
+          </p>
+        </section>
+        <section aria-labelledby="author-title">
+          <h2 id="author-title">Write your own story</h2>
+          <label
+            >Step title <input id="author-title-input" maxlength="200"
+          /></label>
+          <label
+            >Explanation
+            <textarea id="author-text" rows="3" maxlength="4000"></textarea>
+          </label>
+          <label>Note text <input id="author-note" maxlength="200" /></label>
+          <label
+            >Anchor note to
+            <select id="author-anchor">
+              <option value="focus">Focused or selected item</option>
+              <option value="world">Current camera centre (world)</option>
+              <option value="none">No note</option>
+            </select></label
+          >
+          <div class="row">
+            <button id="add-step" type="button">Add current view as step</button
+            ><button id="export" type="button">Export story JSON</button>
+          </div>
+          <p id="author-status" class="meta" aria-live="polite"></p>
+          <a id="download" hidden download="investigation-story.json"
+            >Download investigation-story.json</a
+          >
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

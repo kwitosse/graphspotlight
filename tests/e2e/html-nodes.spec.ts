@@ -144,11 +144,10 @@ test('filter/remount/reused IDs and offscreen virtualization release React roots
   await page.getByRole('button', { name: 'Reset camera' }).click()
   await expect(card(page, 'api')).toBeVisible()
   await expect(card(page, 'far')).toHaveCount(0)
+  await card(page, 'api').getByRole('textbox').fill('stale draft')
   await page.getByRole('button', { name: 'Recreate API' }).click()
   await expect(card(page, 'api')).toContainText('API replacement')
-  await expect(card(page, 'api').getByRole('textbox')).toHaveValue(
-    'API replacement'
-  )
+  await expect(card(page, 'api').getByRole('textbox')).toHaveValue('')
   await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
   for (let index = 0; index < 3; index++) {
     await page.getByRole('button', { name: 'Remount cards' }).click()

@@ -340,6 +340,18 @@ export type {
   DependencyAnalysis,
   UndirectedConnectivity
 } from './dependencies.js'
+export { kShortestPaths, maximumFlow } from './paths-and-flows.js'
+export type {
+  PathSearchStatus,
+  KShortestPathsOptions,
+  KShortestPathsResult,
+  FlowProjection,
+  MaximumFlowOptions,
+  MaximumFlowResult,
+  EdgeFlow,
+  FlowPath,
+  MinimumCut
+} from './paths-and-flows.js'
 export type {
   NeighborhoodTraversalOptions,
   NeighborhoodTraversalResult,
@@ -362,3 +374,20 @@ export type {
   GraphQueryBudget,
   GraphQueryResult
 } from './graph-query.js'
+
+export { reduceTransitiveEdges } from './transitive-reduction.js'
+export type {
+  TransitiveReductionOptions,
+  TransitiveReductionStatus,
+  TransitiveReductionEvidence,
+  TransitiveReductionResult
+} from './transitive-reduction.js'
+
+export { analyzeWhatIf, getWhatIfStaleness } from './what-if.js'
+export type {
+  WhatIfScenario,
+  WhatIfOptions,
+  WhatIfReachability,
+  WhatIfEvidence,
+  WhatIfAnalysis
+} from './what-if.js'

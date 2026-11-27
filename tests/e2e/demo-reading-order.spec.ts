@@ -34,13 +34,13 @@ for (const example of manifest.examples) {
       )
       const intro = page.locator('.example-introduction')
       await expect(intro).toContainText(example.prompt)
-      let sourceHref = `/source/${example.sourcePath}`
+      let sourceHref = `/source/${example.sourcePath}.html`
       if (/^(vanilla|react)-(quick-start|first-graph)$/.test(example.id)) {
         const response = await page.request.get('/revision.txt')
         expect(response.ok()).toBe(true)
         const revision = (await response.text()).trim()
         expect(revision).toMatch(/^(local|[a-f0-9]{40})$/)
-        sourceHref = `/source/revisions/${revision}/${example.sourcePath}`
+        sourceHref = `/source/revisions/${revision}/${example.sourcePath}.html`
       }
       await expect(
         intro.getByRole('link', { name: 'View source' })

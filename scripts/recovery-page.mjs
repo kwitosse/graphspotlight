@@ -1,6 +1,10 @@
+import { appearanceHead } from './product-appearance-head.mjs'
+
 // Root error responses must not boot the /docs/-based VitePress router: a
 // missing URL outside that base can otherwise resolve to an unrelated real page.
 // Reuse the actual themed noscript content, without a second copy of its text.
+// The only script is the classic appearance head shared with Docs, so a stored
+// or system dark preference applies before first paint.
 export function createRootRecoveryPage(docs404) {
   const fallback = docs404.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1]
   const main = fallback?.match(
@@ -20,8 +24,11 @@ export function createRootRecoveryPage(docs404) {
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="robots" content="noindex">' +
     '<title>Page not found | Graphora</title>' +
+    `<script>${appearanceHead('docs')}</script>` +
     styles.join('') +
     '</head><body>' +
+    '<header class="missing-page-header"><a href="/" class="missing-page-brand">Graphora</a>' +
+    '<a href="/gallery/">Examples</a><a href="/docs/">Docs</a></header>' +
     main +
     '</body></html>\n'
   )

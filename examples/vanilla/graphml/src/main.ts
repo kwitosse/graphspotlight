@@ -6,7 +6,7 @@ import {
 } from '@graphora/adapter-graphml'
 import { createGraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
-import { CanvasGraphRenderer } from '@graphora/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -37,7 +37,7 @@ const fixture = `<?xml version="1.0" encoding="UTF-8"?>
 source.value = fixture
 let exchangeDocument: GraphMlDocument | undefined
 let importGeneration = 0
-const renderer = new CanvasGraphRenderer<GraphMlValues, GraphMlValues>()
+const renderer = new DemoShellRenderer<GraphMlValues, GraphMlValues>()
 const engine = createGraphEngine<GraphMlValues, GraphMlValues>({
   renderer,
   layout: createCircularLayout({ radius: 130 }),

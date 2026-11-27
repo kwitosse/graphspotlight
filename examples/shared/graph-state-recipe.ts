@@ -22,7 +22,8 @@ export function createExampleStateLayer<N>(
   return {
     type: 'canvas',
     coordinates: 'screen',
-    order: 'overlay',
+    // Below labels so outlines never cover node names.
+    order: 'decoration',
     id: 'example-state-outlines',
     draw(context, { snapshot, worldToScreen, viewport }) {
       const state = snapshot.interaction
