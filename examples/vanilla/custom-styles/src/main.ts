@@ -314,11 +314,12 @@ async function mountMultilineExample(): Promise<void> {
   const container = document.querySelector<HTMLDivElement>('#multiline-graph')!
   const button = document.querySelector<HTMLButtonElement>('#label-width')!
   const list = document.querySelector<HTMLUListElement>('#full-labels')!
+  const reconciliationId =
+    'paymentRe\u0301conciliationProdEuCentralLedgerBatch20261123T142357Z78ce6c5d16914edbb487f0f78fc6481d'
   const nodes = [
     {
       id: 'latin',
-      label:
-        'Investigation\r\nA deliberately long plain-text title with more details',
+      label: `Investigation\r\nA deliberately long plain-text title with more details\n${reconciliationId}`,
       position: { x: -190, y: 0 }
     },
     {

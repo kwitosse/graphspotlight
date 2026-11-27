@@ -39,7 +39,7 @@ function App() {
         graphUpdatePolicy="preserve"
         layout={layout}
         theme={dark ? darkColors : colors}
-        fitToViewOnLayout={{ padding: 40 }}
+        fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
         className="graph"
         ariaLabel="Service dependencies"
         onSelectionChange={({ selectedEdgeIds }) => setEdge(selectedEdgeIds[0])}

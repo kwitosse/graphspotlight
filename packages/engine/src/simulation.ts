@@ -390,7 +390,8 @@ export function createSimulationController<N, E>(
             lastTime = time
             publish(entry)
           }
-          if (!terminal && !inflight && !pending) void requestStep()
+          // A publication observer can synchronously pause the session.
+          if (status === 'running' && !inflight && !pending) void requestStep()
         }
         requestFrame()
       } catch (error) {

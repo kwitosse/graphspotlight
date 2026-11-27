@@ -111,5 +111,5 @@ async function main(): Promise<void> {
   window.addEventListener('pagehide', () => engine.destroy(), { once: true })
 
   engine.mount(container)
-  await engine.runLayout({ fitToView: { padding: 56 } })
+  await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
 }

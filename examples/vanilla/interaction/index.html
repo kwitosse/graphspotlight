@@ -32,10 +32,15 @@
         <p class="demo-status interaction-status">
           <span id="status">Hover, click, select, and drag nodes</span>
         </p>
+        <p id="keyboard-menu-hint" class="demo-status">
+          Focus a graph item and press Shift+F10 to open its menu.
+        </p>
         <div
           id="graph"
           class="demo-graph"
           aria-label="Interactive Graphora graph"
+          aria-describedby="keyboard-menu-hint"
+          aria-keyshortcuts="Shift+F10 ContextMenu"
         ></div>
       </section>
     </main>

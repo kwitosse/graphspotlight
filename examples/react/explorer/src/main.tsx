@@ -93,7 +93,7 @@ const interactionStyles = {
     edge: { stroke: initialPaint.accent, strokeWidth: 4, arrow: { size: 13 } }
   }
 }
-const fitOptions = { padding: 65 }
+const fitOptions = { padding: 32, extent: 'rendered' } as const
 const darkCategorySwaps = paletteSwaps(colors, darkColors)
 
 // On the dark page, category fills take their dark counterparts and items
@@ -261,7 +261,7 @@ function App(): React.ReactElement {
   React.useLayoutEffect(() => {
     if (pendingDetailsFocus.current && selected === null) {
       pendingDetailsFocus.current = false
-      detailsRegion.current?.focus()
+      focusAndReveal(detailsRegion.current)
     }
   }, [selected])
   const investigationSource = useGraphSelector(engine, snapshotSelector)
@@ -440,7 +440,7 @@ function App(): React.ReactElement {
   }
   const recoverComponents = () => {
     reset()
-    searchField.current?.focus()
+    focusAndReveal(searchField.current)
   }
   const changeZoom = (factor: number) => {
     const viewport = api.current?.getViewport()
@@ -826,7 +826,7 @@ function App(): React.ReactElement {
                 className="text-button"
                 onClick={() => {
                   setHighlightResult(emptyExplorerHighlight())
-                  traceControl.current?.focus()
+                  focusAndReveal(traceControl.current)
                 }}
               >
                 Clear highlight
@@ -1045,3 +1045,17 @@ function App(): React.ReactElement {
   )
 }
 createRoot(document.querySelector('#root')!).render(<App />)
+
+/**
+ * Move focus and make sure the target is on screen. WebKit drops its pending
+ * focus scroll when the activating control unmounts in the same update, which
+ * left recovered focus far above the viewport on narrow screens.
+ */
+function focusAndReveal(element: HTMLElement | null): void {
+  if (element === null) return
+  element.focus()
+  requestAnimationFrame(() => {
+    if (document.activeElement === element)
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+}

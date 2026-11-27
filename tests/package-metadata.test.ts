@@ -14,6 +14,7 @@ import { build } from 'vite'
 import { mitLicense, packageMetadata } from '../scripts/package-metadata.mjs'
 import { noticesForModules, bundleNotices } from '../scripts/bundle-notices.mjs'
 import { applyPackageMetadata } from '../scripts/apply-package-metadata.mjs'
+import { packageSideEffects } from '../scripts/package-side-effects.mjs'
 
 describe('approved scoped package metadata', () => {
   it('keeps every discovered package and local license consistent without granting publish permission', async () => {
@@ -30,8 +31,10 @@ describe('approved scoped package metadata', () => {
       )
       expect(manifest).toMatchObject(packageMetadata(folder))
       expect(manifest.version).toBe('0.0.0')
-      for (const field of ['publishConfig', 'funding', 'sideEffects'])
+      for (const field of ['publishConfig', 'funding'])
         expect(manifest).not.toHaveProperty(field)
+      // Only the evidenced import-side-effect contract may be declared.
+      expect(manifest.sideEffects).toEqual(packageSideEffects(folder))
       expect(manifest.files).toContain('LICENSE')
       expect(await readFile(`packages/${folder}/LICENSE`, 'utf8')).toBe(
         mitLicense

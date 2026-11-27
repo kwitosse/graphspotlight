@@ -1,8 +1,13 @@
 import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
+import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 
+import { transform, type TransformOptions } from 'esbuild'
 import { defineConfig } from 'vite'
+import manifest from '../manifest.json'
+import { populateGalleryCatalog } from './catalog-html'
 
 function packageEntry(packagePath: string): string {
   return fileURLToPath(
@@ -10,9 +15,88 @@ function packageEntry(packagePath: string): string {
   )
 }
 
+const catalogController = new URL('./src/catalog.ts', import.meta.url)
+const catalogControllerSlot = '<!-- gallery-catalog-controller -->'
+let catalogTarget: TransformOptions['target']
+
 export default defineConfig({
   build: { assetsInlineLimit: 0 },
-  plugins: [bundleNotices(), productAppearance('gallery')],
+  plugins: [
+    bundleNotices(),
+    productAppearance('gallery'),
+    {
+      name: 'graphora-gallery-catalog',
+      configResolved({ build }) {
+        catalogTarget = build.target || undefined
+      },
+      buildStart() {
+        this.addWatchFile(fileURLToPath(catalogController))
+      },
+      transformIndexHtml: {
+        order: 'pre',
+        async handler(html) {
+          const catalog = populateGalleryCatalog(
+            html,
+            manifest.examples,
+            (id) =>
+              existsSync(new URL(`./previews/${id}.webp`, import.meta.url))
+          )
+          const { code } = await transform(
+            await readFile(catalogController, 'utf8'),
+            {
+              loader: 'ts',
+              format: 'iife',
+              minify: true,
+              target: catalogTarget
+            }
+          )
+          if (!catalog.includes(catalogControllerSlot))
+            throw new Error('Gallery markup is missing its controller slot')
+          // A closing tag in an embedded string must stay inside the script.
+          const inline = code.replace(
+            /<\/script/gi,
+            (tag) => `<\\/${tag.slice(2)}`
+          )
+          return catalog.replace(
+            catalogControllerSlot,
+            () => `<script id="gallery-catalog-controller">${inline}</script>`
+          )
+        }
+      }
+    },
+    {
+      // PERF-09 #130: the hero graph chunk is a dynamic import that otherwise
+      // starts downloading only after the HTML, CSS and entry script finished.
+      // Preload it while the long catalog HTML still streams, except for direct
+      // #examples links, which defer the hero until it scrolls into view.
+      name: 'graphora-gallery-hero-preload',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, context) {
+          if (context.bundle === undefined) return html
+          const hero = Object.values(context.bundle).find(
+            (item) =>
+              item.type === 'chunk' &&
+              item.facadeModuleId?.endsWith('/gallery/src/hero.ts')
+          )
+          if (hero === undefined)
+            throw new Error('Gallery hero chunk is missing for preloading')
+          const href = JSON.stringify(`./${hero.fileName}`)
+          const entry = '<script type="module" crossorigin'
+          if (!html.includes(entry))
+            throw new Error('Gallery entry script is missing for preloading')
+          // Run before the stylesheet link: an inline script after a pending
+          // stylesheet would wait for it before starting the preload.
+          const preload =
+            "<script>if (location.hash !== '#examples') {" +
+            " const link = document.createElement('link');" +
+            " link.rel = 'modulepreload'; link.crossOrigin = '';" +
+            ` link.href = ${href}; document.head.append(link) }</script>\n    `
+          return html.replace(entry, () => preload + entry)
+        }
+      }
+    }
+  ],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {

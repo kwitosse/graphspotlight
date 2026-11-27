@@ -140,7 +140,7 @@
 
       <section class="proof-grid" aria-label="Graphora preview at a glance">
         <article>
-          <span id="example-count" aria-label="Example count loading">…</span>
+          <span id="example-count"><!-- gallery-count --></span>
           <p>runnable examples you can explore in the browser</p>
         </article>
         <article>
@@ -275,7 +275,7 @@
           <p class="eyebrow">Guides</p>
           <h2 id="docs-title">Go from a question to a working graph.</h2>
         </div>
-        <div id="docs-list" class="docs-list"></div>
+        <div id="docs-list" class="docs-list"><!-- gallery-guides --></div>
       </section>
 
       <section
@@ -294,23 +294,34 @@
             type="search"
             placeholder="Try “layout” or “React”"
             autocomplete="off"
+            disabled
           />
           <div
             id="example-filters"
             role="group"
             class="example-filters"
             aria-label="Filter examples by platform"
-          ></div>
+          >
+            <!-- gallery-platforms -->
+          </div>
           <div class="catalog-feature">
             <label for="example-feature">Feature</label>
-            <select id="example-feature">
+            <select id="example-feature" disabled>
               <option value="">All features</option>
+              <!-- gallery-options -->
             </select>
           </div>
-          <button class="example-action" id="example-reset" type="button">
+          <button
+            class="example-action"
+            id="example-reset"
+            type="button"
+            disabled
+          >
             Reset filters
           </button>
-          <p id="examples-result-count" class="result-count" role="status"></p>
+          <p id="examples-result-count" class="result-count" role="status">
+            <!-- gallery-results -->
+          </p>
         </div>
         <p class="catalog-note">
           Source links open the published files. The full repository requires
@@ -323,15 +334,25 @@
           aria-labelledby="featured-title"
         >
           <h3 id="featured-title">Recommended starting points</h3>
-          <div id="featured-list" class="featured-grid"></div>
+          <div id="featured-list" class="featured-grid">
+            <!-- gallery-recommendations -->
+          </div>
         </div>
 
         <div
           id="examples-list"
           class="examples-list"
           aria-label="Graphora examples"
-        ></div>
+        >
+          <p class="empty-state" hidden>
+            No examples match these filters. Try a shorter search, choose
+            another platform or feature, or reset filters.
+          </p>
+          <!-- gallery-rows -->
+        </div>
       </section>
+
+      <!-- gallery-catalog-controller -->
 
       <footer class="site-footer">
         <div>

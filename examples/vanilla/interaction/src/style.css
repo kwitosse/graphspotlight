@@ -54,6 +54,10 @@
   transform: translate(8px, 8px);
 }
 
+.context-menu--keyboard {
+  transform: none;
+}
+
 .context-menu[hidden] {
   display: none;
 }
@@ -80,8 +84,12 @@
 
 .demo-shell .context-menu button:hover,
 .demo-shell .context-menu button:focus-visible {
-  outline: 0;
   background: var(--product-active);
+}
+
+.demo-shell .context-menu button:focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 2px;
 }
 
 .graph-tooltip {
