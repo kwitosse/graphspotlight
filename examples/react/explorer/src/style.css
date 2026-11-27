@@ -586,7 +586,7 @@ button.primary:hover:not(:disabled) {
   display: grid;
   justify-items: center;
   gap: 10px;
-  max-width: 520px;
+  width: min(520px, calc(100% - 32px));
   margin: clamp(48px, 18vh, 160px) auto 0;
   padding: 28px 24px;
   text-align: center;

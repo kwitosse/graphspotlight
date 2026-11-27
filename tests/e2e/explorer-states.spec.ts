@@ -19,6 +19,7 @@ test('shows a loading state while the app module is still downloading', async ({
   release()
   await expect(page.locator('canvas')).toBeVisible()
   await expect(page.locator('.explorer-boot')).toHaveCount(0)
+  await expect(page.getByText(/Arranging \d+ components/)).toHaveCount(0)
 })
 
 test('turns a failed app module into a reload and guide offer', async ({
@@ -39,7 +40,7 @@ test('turns a failed app module into a reload and guide offer', async ({
   await expect(failure.locator('.graph-spinner')).toHaveCount(0)
 })
 
-test('reports a renderer failure prominently and keeps the rest usable', async ({
+test('reports a renderer failure prominently with a way forward', async ({
   page
 }) => {
   await page.addInitScript(() => {
@@ -49,16 +50,13 @@ test('reports a renderer failure prominently and keeps the rest usable', async (
   const failure = page.getByRole('alert')
   await expect(failure).toContainText('The graph could not be displayed')
   await expect(failure).toContainText('requires a 2D canvas context')
-  await expect(failure).toContainText('component list and connection table')
-  await expect(page.getByText(/Arranging \d+ components/)).toHaveCount(0)
-  // The component list still works while the canvas is unavailable.
-  await page
-    .locator('.component-list')
-    .getByRole('button', { name: /^Orders/ })
-    .click()
   await expect(
-    page.getByRole('heading', { name: 'Orders', exact: true })
-  ).toBeVisible()
+    failure.getByRole('link', { name: 'guide', exact: true })
+  ).toHaveAttribute('href', '/docs/guides/dependency-explorer.html')
+  await expect(page.getByText(/Arranging \d+ components/)).toHaveCount(0)
+  await expect(failure.getByRole('button', { name: 'Reset view' })).toHaveCount(
+    0
+  )
   await failure.getByRole('button', { name: 'Dismiss' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

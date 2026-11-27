@@ -725,15 +725,23 @@ function App(): React.ReactElement {
                 </p>
                 <p className="graph-error-detail">{error}</p>
                 <p className="graph-error-hint">
-                  {graphReady
-                    ? 'The last valid graph stays visible. Reset the view to rerun the layout with all components.'
-                    : 'The component list and connection table still work. Reset the view to try again, or reload the page.'}
+                  {graphReady ? (
+                    'The last valid graph stays visible. Reset the view to rerun the layout with all components.'
+                  ) : (
+                    <>
+                      Reload the page or try another browser. The{' '}
+                      <a href="/docs/guides/dependency-explorer.html">guide</a>{' '}
+                      walks through the same example without the live graph.
+                    </>
+                  )}
                 </p>
               </div>
               <div className="graph-error-actions">
-                <button className="graph-error-reset" onClick={reset}>
-                  Reset view
-                </button>
+                {graphReady && (
+                  <button className="graph-error-reset" onClick={reset}>
+                    Reset view
+                  </button>
+                )}
                 <button className="text-button" onClick={() => setError('')}>
                   Dismiss
                 </button>
