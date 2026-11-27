@@ -1,6 +1,7 @@
 import type { RenderSnapshot } from './contract.js'
 import {
   resolveEdgeGeometries,
+  edgePathBounds,
   type EdgePathGeometry
 } from './edge-geometry.js'
 import { nodeExtent } from './node-shapes.js'
@@ -167,37 +168,7 @@ export function createSpatialScene<NodeData, EdgeData>(
       }
       return result
     }
-    if (geometry.kind === 'loop') {
-      const radius = geometry.radius + padding
-      return decorated({
-        minX: geometry.center.x - radius,
-        maxX: geometry.center.x + radius,
-        minY: geometry.center.y - radius,
-        maxY: geometry.center.y + radius
-      })
-    }
-    const points =
-      geometry.kind === 'polyline'
-        ? geometry.points
-        : geometry.kind === 'quadratic'
-          ? [geometry.source, geometry.control, geometry.target]
-          : [geometry.source, geometry.target]
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity
-    for (const point of points) {
-      minX = Math.min(minX, point.x)
-      minY = Math.min(minY, point.y)
-      maxX = Math.max(maxX, point.x)
-      maxY = Math.max(maxY, point.y)
-    }
-    return decorated({
-      minX: minX - padding,
-      minY: minY - padding,
-      maxX: maxX + padding,
-      maxY: maxY + padding
-    })
+    return decorated(edgePathBounds(geometry, padding))
   })
   const crossings = resolveEdgeCrossings(
     snapshot,

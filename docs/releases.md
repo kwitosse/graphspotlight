@@ -7,13 +7,13 @@ constitute an npm release or an API stability commitment.
 ## Identify the preview you are using
 
 The package version `0.0.0` identifies the unreleased SDK family, not a unique
-site build. Read the deployed [revision.txt](https://graphora.194.164.194.141.sslip.io/revision.txt)
-for its Git commit. In an authorized checkout, compare that value with
+site build. Open <a href="../revision.txt" target="_self">revision.txt</a>
+for the Git commit recorded by this site. In an authorized checkout, compare that value with
 `git rev-parse HEAD`; a newer main commit or local validation does not prove
 that the hosted site has been updated.
 
 The same complete site archive contains the docs, generated API reference,
-[example manifest](https://graphora.194.164.194.141.sslip.io/manifest.json) and
+<a href="../manifest.json" target="_self">example manifest</a> and
 example source files. Each manifest record names `sourcePath` and `path`, with
 an optional `guidePath` (otherwise the examples index); its source entrypoint
 is served under `/source/<sourcePath>` on that site. The entrypoint may import

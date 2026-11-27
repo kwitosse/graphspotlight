@@ -8,3 +8,13 @@ export function quickStartSources(framework) {
     'examples/shared/quick-start.ts'
   ]
 }
+
+export function firstGraphSources(framework) {
+  const root = `examples/${framework}/first-graph`
+  return [
+    `${root}/index.html`,
+    `${root}/src/style.css`,
+    `${root}/src/main.${framework === 'react' ? 'tsx' : 'ts'}`,
+    'examples/shared/first-own-graph.ts'
+  ]
+}

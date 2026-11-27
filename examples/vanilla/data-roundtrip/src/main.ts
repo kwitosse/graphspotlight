@@ -70,6 +70,14 @@ let reloadCount = 0
 let neighbors: NeighborLoader | undefined
 let detachGraphology: (() => void) | undefined
 const neighborStatus = requiredElement<HTMLOutputElement>('#neighbor-status')
+const neighborHelp = requiredElement<HTMLParagraphElement>(
+  '#neighbor-actions-help'
+)
+const loadNeighborButton = requiredElement<HTMLButtonElement>('#load-neighbors')
+const retryNeighborButton =
+  requiredElement<HTMLButtonElement>('#retry-neighbors')
+const cancelNeighborButton =
+  requiredElement<HTMLButtonElement>('#cancel-neighbors')
 const failNext = requiredElement<HTMLInputElement>('#fail-next')
 
 editor.value = savedJson
@@ -84,6 +92,7 @@ requiredElement<HTMLButtonElement>('#reconcile').addEventListener(
       )
       const result = reconcileGraph(engine.store, graph)
       status.textContent = `Reconciled: ${result.addedNodeIds.length} added, ${result.updatedNodeIds.length} updated, ${result.removedNodeIds.length} removed services. Existing positions and camera retained; new unpositioned services need application layout.`
+      updateNeighborActions()
     } catch (error) {
       status.textContent = `Reconciliation rejected: ${error instanceof Error ? error.message : String(error)}`
     }
@@ -98,25 +107,54 @@ window.addEventListener(
   },
   { once: true }
 )
-requiredElement<HTMLButtonElement>('#load-neighbors').addEventListener(
-  'click',
-  () => void loadNeighbors(false)
-)
-requiredElement<HTMLButtonElement>('#retry-neighbors').addEventListener(
-  'click',
-  () => void loadNeighbors(true)
-)
-requiredElement<HTMLButtonElement>('#cancel-neighbors').addEventListener(
-  'click',
-  () => neighbors?.cancel('gateway')
+loadNeighborButton.addEventListener('click', () => void loadNeighbors(false))
+retryNeighborButton.addEventListener('click', () => void loadNeighbors(true))
+cancelNeighborButton.addEventListener('click', () =>
+  neighbors?.cancel('gateway')
 )
 void renderSavedJson()
 
+function updateNeighborActions(): void {
+  const focused = document.activeElement
+  const hasGateway = Boolean(neighbors && engine?.store.getNode('gateway'))
+  const phase = neighbors?.getState('gateway')?.status
+  const loading = phase === 'loading'
+  const retryable = phase === 'error' || phase === 'cancelled'
+  loadNeighborButton.disabled = !hasGateway || loading
+  retryNeighborButton.disabled = !hasGateway || !retryable
+  cancelNeighborButton.disabled = !hasGateway || !loading
+  neighborHelp.textContent = !neighbors
+    ? 'Neighbor actions are unavailable while the graph is prepared.'
+    : !hasGateway
+      ? 'Neighbor actions need the Gateway service in the graph.'
+      : loading
+        ? 'Load and Retry wait for the active request. Cancel is available.'
+        : retryable
+          ? 'You can retry the request. Cancel requires an active request.'
+          : 'Retry requires a failed or cancelled request. Cancel requires an active request.'
+  if (
+    [loadNeighborButton, retryNeighborButton, cancelNeighborButton].some(
+      (button) => button === focused && button.disabled
+    )
+  ) {
+    const next = hasGateway
+      ? loading
+        ? cancelNeighborButton
+        : retryable
+          ? retryNeighborButton
+          : loadNeighborButton
+      : editor
+    next.focus()
+  }
+}
+
 async function loadNeighbors(retry: boolean): Promise<void> {
   const current = neighbors
-  if (!current) return
+  const action = retry ? retryNeighborButton : loadNeighborButton
+  if (!current || action.disabled || current.getPendingCount() > 0) return
   try {
     const promise = retry ? current.retry('gateway') : current.load('gateway')
+    updateNeighborActions()
     neighborStatus.value = 'Loading Gateway neighbors…'
     const state = await promise
     if (
@@ -133,6 +171,8 @@ async function loadNeighbors(retry: boolean): Promise<void> {
   } catch (error) {
     neighborStatus.value =
       error instanceof Error ? error.message : String(error)
+  } finally {
+    if (neighbors === current) updateNeighborActions()
   }
 }
 
@@ -200,7 +240,8 @@ function setupNeighbors(
 }
 
 async function renderSavedJson(): Promise<void> {
-  reload.disabled = true
+  if (reload.getAttribute('aria-disabled') === 'true') return
+  reload.setAttribute('aria-disabled', 'true')
   status.textContent = 'Reloading saved JSON…'
 
   try {
@@ -226,6 +267,7 @@ async function renderSavedJson(): Promise<void> {
     })
     engine.mount(container)
     neighbors = setupNeighbors(engine)
+    updateNeighborActions()
     neighborStatus.value =
       'Choose Load Gateway neighbors to try the bounded loader.'
     await engine.runLayout({ fitToView: { padding: 72 } })
@@ -257,6 +299,7 @@ async function renderSavedJson(): Promise<void> {
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : String(error)
   } finally {
+    reload.removeAttribute('aria-disabled')
     reload.disabled = false
   }
 }
