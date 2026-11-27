@@ -18,6 +18,12 @@ import {
   type Route
 } from '@playwright/test'
 
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard.js'
+
 async function ready(page: Page): Promise<void> {
   await page.goto('/vanilla/csv-import/')
   await expect(page.locator('#status')).toHaveText(
@@ -117,6 +123,35 @@ test('worker failure hands off focused Cancel to Retry and a successful retry pr
   await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
   await expect(nodes).toBeFocused()
   await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+})
+
+test('refreshing the pending preview keeps focus in the same records region', async ({
+  page
+}) => {
+  await ready(page)
+  await preview(page).click()
+  await expect(status(page)).toContainText('Review the preview')
+
+  for (const name of ['nodes records', 'edges records']) {
+    const region = page.getByRole('region', { name, exact: true })
+    await finishHeldWorker(page, () => preview(page).click(), region)
+    await expect(status(page)).toContainText('Review the preview')
+    await expect(region).toBeFocused()
+  }
+
+  // Replace the draft without clearing the current preview via an input event.
+  await page.locator('#edges').evaluate((input: HTMLTextAreaElement) => {
+    input.value = 'source,target'
+  })
+  const edges = page.getByRole('region', { name: 'edges records', exact: true })
+  await finishHeldWorker(page, () => preview(page).click(), edges)
+  await expect(status(page)).toContainText('Review the preview')
+  await expect(edges).toHaveCount(0)
+  await expect(preview(page)).toBeFocused()
+  await expect(ids(page)).toHaveAttribute(
+    'data-node-ids',
+    '["api","worker","db"]'
+  )
 })
 
 test('JSON file, typed mapping, endpoint and row diagnostics retain the valid canvas', async ({
@@ -532,8 +567,10 @@ async function fillCounts(page: Page): Promise<number> {
 
 test('fresh Vanilla and React consumers import the downloaded graph and reproduce the exported presentation', async ({
   page,
-  context
+  context,
+  browserName
 }) => {
+  await recordClipboardWrites(page)
   await ready(page)
   await page
     .getByRole('combobox', { name: 'Layout', exact: true })
@@ -607,12 +644,14 @@ test('fresh Vanilla and React consumers import the downloaded graph and reproduc
       await page
         .getByRole('combobox', { name: 'Recipe format', exact: true })
         .selectOption(kind)
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
-        origin: new URL(page.url()).origin
-      })
+      const permissions = clipboardPermissions(browserName)
+      if (permissions.length > 0)
+        await context.grantPermissions(permissions, {
+          origin: new URL(page.url()).origin
+        })
       await page.getByRole('button', { name: 'Copy recipe' }).click()
       await expect(page.locator('#export-status')).toHaveText('Recipe copied.')
-      const recipe = await page.evaluate(() => navigator.clipboard.readText())
+      const recipe = (await readClipboard(page, browserName)) ?? ''
       expect(recipe).toBe(await page.getByLabel('Recipe source').inputValue())
       expect(recipe).not.toContain('Database')
       expect(recipe).toContain('createGridLayout')

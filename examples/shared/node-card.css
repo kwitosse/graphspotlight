@@ -1,0 +1,162 @@
+/*
+ * Shared HTML node card recipe (VIS-07).
+ * One title surface, one secondary line, optional status and compact actions.
+ * Palette follows the Network Topology example: slate borders, white body,
+ * blue accent. The renderer shell owns the outer border (theme node stroke);
+ * cards therefore draw no second frame of their own.
+ */
+.graphora-node-card {
+  --card-ink: #172033;
+  --card-muted: #475569;
+  --card-line: #e2e8f0;
+  --card-control: #cbd5e1;
+  --card-accent: #2563eb;
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #fff;
+  color: var(--card-ink);
+  font:
+    13px/18px system-ui,
+    sans-serif;
+  /* Tone bar: categorical hint; the eyebrow text carries the same meaning. */
+  box-shadow: inset 3px 0 0 var(--card-tone, var(--card-accent));
+}
+.graphora-node-card * {
+  box-sizing: border-box;
+}
+.graphora-node-card__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--card-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.graphora-node-card__eyebrow > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.graphora-node-card__title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 19px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.graphora-node-card__meta {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--card-muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.graphora-node-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex: none;
+  color: var(--card-muted);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.graphora-node-card__status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-color, #16a34a);
+}
+.graphora-node-card__status[data-status='degraded'] {
+  --status-color: #d97706;
+}
+.graphora-node-card__status[data-status='offline'] {
+  --status-color: #94a3b8;
+}
+.graphora-node-card__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--card-line);
+}
+/* Inline note: reads as an affordance, not as an empty form field. */
+.graphora-node-card__note {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 12px;
+}
+.graphora-node-card__note::placeholder {
+  color: #64748b;
+}
+.graphora-node-card__note:hover {
+  border-color: var(--card-control);
+}
+.graphora-node-card__note:focus {
+  border-color: var(--card-accent);
+  background: #fff;
+  outline: none;
+}
+.graphora-node-card__note:focus-visible {
+  outline: 2px solid var(--card-accent);
+  outline-offset: 1px;
+}
+.graphora-node-card__button {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--card-control);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  cursor: pointer;
+}
+.graphora-node-card__button:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+.graphora-node-card__button:focus-visible {
+  outline: 2px solid var(--card-accent);
+  outline-offset: 2px;
+}
+.graphora-node-card__button[aria-expanded='true'] {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1e40af;
+}
+.graphora-node-card__details {
+  padding: 8px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: var(--card-muted);
+  font-size: 12px;
+  line-height: 16px;
+}

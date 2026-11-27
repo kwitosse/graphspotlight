@@ -64,6 +64,7 @@ test.describe('vanilla browser examples', () => {
 
   test('manifest entries are covered by browser smoke tests', () => {
     expect(examples.map((example) => example.id)).toEqual([
+      'vanilla-waterpipe',
       'vanilla-network-topology',
       'vanilla-geographic-infrastructure',
       'vanilla-local-groups',
@@ -73,6 +74,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-structural-layouts',
       'vanilla-dependency-flow',
       'vanilla-investigations',
+      'vanilla-what-if',
       'vanilla-edge-bundling',
       'vanilla-exploration',
       'vanilla-basic',
@@ -137,7 +139,14 @@ test.describe('vanilla browser examples', () => {
       label: 'HTTPS'
     })
     await savedJson.fill(JSON.stringify(editedGraph, null, 2))
-    await page.getByRole('button', { name: 'Reload saved JSON' }).click()
+    const reload = page.getByRole('button', { name: 'Reload saved JSON' })
+    await page.keyboard.press('Shift+Tab')
+    await expect(
+      page.getByRole('button', { name: 'Reconcile while keeping positions' })
+    ).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(reload).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(graph).toHaveAttribute('data-reload-count', '2')
     await expect(page.locator('#status')).toHaveText(
       'Reloaded 4 nodes and 3 edges from JSON.'
@@ -145,9 +154,13 @@ test.describe('vanilla browser examples', () => {
     await expectNonBlankGraphCanvas(page)
     const editedPixels = await canvas.evaluate((element) => element.toDataURL())
     expect(editedPixels).not.toBe(initialPixels)
+    await expect(reload).toBeFocused()
 
     await savedJson.fill('{"nodes":')
-    await page.getByRole('button', { name: 'Reload saved JSON' }).click()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(reload).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(page.locator('#status')).toContainText(
       'Graph JSON could not be parsed.'
     )
@@ -156,6 +169,8 @@ test.describe('vanilla browser examples', () => {
     expect(await canvas.evaluate((element) => element.toDataURL())).toBe(
       editedPixels
     )
+    await expect(reload).toBeFocused()
+    await expect(reload).toBeEnabled()
     expect(runtimeErrors).toEqual([])
   })
 

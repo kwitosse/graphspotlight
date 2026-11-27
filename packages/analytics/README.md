@@ -30,6 +30,10 @@ Included helpers:
 - bridges and articulation points in an explicit undirected projection
 - seeded weighted label-propagation communities with explicit work limits
 - weighted PageRank with convergence diagnostics and dangling-node handling
+- `analyzeWhatIf` and `getWhatIfStaleness`: hypothetical node/edge removal
+  compared with the baseline (lost and rerouted nodes, baseline and
+  alternative paths, work budget, topology-based stale check) without
+  touching the source graph
 
 Use these helpers with public `GraphSnapshot` values from `@graphora/core`.
 Results are plain node IDs or metrics that applications can feed into styling,
@@ -40,6 +44,9 @@ Examples:
 - [Exact dependency investigations](https://graphora.194.164.194.141.sslip.io/vanilla/investigations/)
   and [React Explorer](https://graphora.194.164.194.141.sslip.io/react/explorer/)
   share public analysis/result contracts; see [the guide](../../docs/concepts/graph-investigations.md).
+
+- `examples/vanilla/what-if/`: reversible what-if view over a fictional service
+  platform; discard restores data, positions and selection
 
 - `examples/vanilla/bounded-traversal/`: direction, hop/result limits, path table
   and Canvas highlights with explicit partial-result explanations

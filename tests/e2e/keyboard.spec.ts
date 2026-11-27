@@ -96,3 +96,79 @@ for (const example of [
     await expect(host).not.toBeFocused()
   })
 }
+
+test('the Vanilla context menu follows keyboard focus and returns to the graph', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/vanilla/interaction/')
+  const graph = page.locator('#graph')
+  await expect(graph).toHaveAttribute('data-ready', 'true')
+
+  await graph.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(graph).toHaveAttribute('data-focus', 'node:plan')
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Shift+F10')
+
+  const nodeMenu = page.getByRole('menu', { name: 'Menu for node plan' })
+  const nodeFocus = nodeMenu.getByRole('menuitem', { name: 'Focus' })
+  const nodeInspect = nodeMenu.getByRole('menuitem', { name: 'Inspect' })
+  await expect(nodeFocus).toBeFocused()
+  await expect(nodeFocus).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('ArrowDown')
+  await expect(nodeInspect).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(nodeFocus).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(nodeInspect).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(nodeMenu).toBeHidden()
+  await expect(graph).toBeFocused()
+  await expect(graph).toHaveAttribute('data-keyboard-selection', 'plan')
+
+  await page.getByLabel('Keyboard item kind').selectOption('edge')
+  await graph.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(graph).toHaveAttribute('data-focus', 'edge:plan-build')
+  await page.keyboard.press('ContextMenu')
+  const edgeMenu = page.getByRole('menu', { name: 'Menu for edge plan-build' })
+  await expect(edgeMenu.getByRole('menuitem', { name: 'Focus' })).toBeFocused()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#status')).toHaveText('Inspect edge plan-build')
+  await expect(edgeMenu).toBeHidden()
+  await expect(graph).toBeFocused()
+
+  await page.keyboard.press('Shift+F10')
+  await expect(edgeMenu).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(edgeMenu).toBeHidden()
+  await expect(
+    page.getByRole('button', { name: 'Select Plan + Build for group drag' })
+  ).toBeFocused()
+
+  await page.getByLabel('Keyboard shortcuts').uncheck()
+  await graph.focus()
+  await page.keyboard.press('Shift+F10')
+  await expect(page.getByRole('menu')).toBeHidden()
+
+  await page.getByLabel('Keyboard shortcuts').check()
+  await graph.evaluate((element) => {
+    const editor = document.createElement('input')
+    editor.setAttribute('aria-label', 'Embedded input')
+    // Overlay it like a real in-graph editor. An in-flow child makes a
+    // min-height graph container grow without limit (#367).
+    editor.style.position = 'absolute'
+    editor.style.top = '8px'
+    editor.style.left = '8px'
+    element.append(editor)
+  })
+  const editor = page.getByLabel('Embedded input')
+  await editor.focus()
+  await page.keyboard.press('Shift+F10')
+  await expect(editor).toBeFocused()
+  await expect(page.getByRole('menu')).toBeHidden()
+  expect(errors).toEqual([])
+})

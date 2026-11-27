@@ -120,3 +120,44 @@ presenters reuse `createGraphExploration` for the source search and interaction
 actions. The filters and table controls preserve positions and camera. An
 explicit React layout switch starts a new table session when Graph replaces its
 engine.
+
+## What-if reachability
+
+`analyzeWhatIf(snapshot, scenario, options)` answers a bounded question: which
+nodes can the chosen roots still reach if some nodes or edges were gone? It
+reads the snapshot and never writes it, so starting and discarding a scenario
+leaves data, positions and selection unchanged.
+
+```ts
+import { analyzeWhatIf, getWhatIfStaleness } from '@graphora/analytics'
+
+const result = analyzeWhatIf(
+  engine.snapshot(),
+  { hypothesis: 'Zone A load balancer offline', removedNodeIds: ['lb-a'] },
+  { roots: ['storefront'], direction: 'out', maxWork: 50_000 }
+)
+result.lostNodeIds // reachable before, no route left
+result.reroutedNodeIds // still reachable, the baseline route crossed a removal
+result.evidence // baseline and alternative paths with exact edge IDs
+getWhatIfStaleness(result, engine.snapshot()) // 'current' | 'stale'
+```
+
+- `direction: 'out'` follows edges forward, `'in'` asks who can still reach the
+  root, and `'both'` ignores direction. Undirected edges are always two-way.
+- Parallel edges are distinct: removing one keeps the route over the other.
+- Removing a node also removes its edges; they are listed as
+  `detachedEdgeIds`. Unknown IDs are reported in `unknownIds`, not thrown.
+- Every result repeats the hypothesis, roots, direction and `sourceVersion`.
+  `getWhatIfStaleness` returns `stale` once nodes or edges are added, removed or
+  rewired; moving nodes or editing data keeps it `current`.
+- `maxWork` bounds the total node and arc visits. When it is exceeded the
+  status is `budget-exceeded` and no partial lists are reported. `maxEvidence`
+  bounds the returned paths and sets `evidenceTruncated`.
+
+Reachability is structural. It says whether a route exists in the modelled
+graph, not whether a real system fails, degrades or recovers.
+
+The **What-if Reachability** example applies the result with style rules only:
+removed items are dashed, lost nodes red and rerouted nodes amber, and
+**Show route** highlights the path evidence. **Discard scenario** clears the
+rules and restores the previous selection.

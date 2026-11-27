@@ -58,6 +58,14 @@ interface ApiCatalog {
 }
 const fixtureApi = new URL('./dependency-api.json', import.meta.url).href
 const body = Object.freeze({ width: 184, height: 112 })
+const cardMinZoom = 0.5
+/** Team tone for the card accent bar and the Canvas fallback body. */
+const teamPalette: Readonly<Record<string, string>> = {
+  Experience: '#2563eb',
+  Platform: '#7c3aed',
+  Commerce: '#0f766e',
+  Data: '#b45309'
+}
 const abortError = () =>
   new DOMException('Dependency operation aborted.', 'AbortError')
 
@@ -91,7 +99,7 @@ export function createDependencyFlowSession(
     'Search API gateway in source exploration. Focus and select the result; its connections describe the loaded source graph.',
     'Load next neighbor page adds services from the simulated API. Choose each newly loaded service to explore further; Mark exact dependency cycles lists the original connections in a cycle.',
     'Group by teams, then Semantic overview to see team relationships. Hidden services remain searchable in the source list; Semantic detail makes their focus controls available again.',
-    'Inspect service or focus a source result for details. Save investigation view, explore another detail, then Restore investigation view to return to the saved camera, groups and selection.'
+    'Inspect a service card or focus a source result for details. Save investigation view, explore another detail, then Restore investigation view to return to the saved camera, groups and selection.'
   ]) {
     const item = slots.guidance.ownerDocument.createElement('li')
     item.textContent = text
@@ -173,31 +181,60 @@ export function createDependencyFlowSession(
     createHtmlNodeLayer({
       id: 'dependency-rich-nodes',
       measurements: engine,
-      minZoom: 0.5,
+      minZoom: cardMinZoom,
       maxMounted: 12,
       maxCardSize: body,
       estimatedSize: body,
       shouldRender: (node) => engine.store.getNode(node.id) !== undefined,
       mountCard(content, context) {
-        const card = content.ownerDocument.createElement('article')
-        card.className = 'dependency-card'
-        const name = content.ownerDocument.createElement('strong')
-        const team = content.ownerDocument.createElement('small')
-        const input = content.ownerDocument.createElement('input')
+        const doc = content.ownerDocument
+        const card = doc.createElement('article')
+        card.className = 'graphora-node-card dependency-card'
+        const eyebrow = doc.createElement('small')
+        eyebrow.className = 'graphora-node-card__eyebrow'
+        const team = doc.createElement('span')
+        eyebrow.append(team)
+        const name = doc.createElement('strong')
+        name.className = 'graphora-node-card__title'
+        const meta = doc.createElement('span')
+        meta.className = 'graphora-node-card__meta'
+        const row = doc.createElement('div')
+        row.className = 'graphora-node-card__row'
+        const input = doc.createElement('input')
         input.type = 'text'
+        input.className = 'graphora-node-card__note'
+        input.placeholder = 'Add note…'
         input.setAttribute(
           'aria-label',
           `Private note for ${context.node.label ?? context.node.id}`
         )
         input.value = notes.get(context.node.key) ?? ''
-        const button = content.ownerDocument.createElement('button')
+        const button = doc.createElement('button')
         button.type = 'button'
-        button.textContent = 'Inspect service'
+        button.className = 'graphora-node-card__button'
+        button.textContent = 'Inspect'
         let current = context
         const update = (next: typeof context) => {
           current = next
-          name.textContent = next.node.label ?? String(next.node.id)
-          team.textContent = next.node.data?.team ?? ''
+          const label = next.node.label ?? String(next.node.id)
+          const teamName = next.node.data?.team ?? 'Service'
+          name.textContent = label
+          name.title = label
+          team.textContent = teamName
+          card.style.setProperty(
+            '--card-tone',
+            teamPalette[teamName] ?? '#475569'
+          )
+          const connections = next.snapshot.edges.filter(
+            (edge) =>
+              edge.sourceKey === next.node.key ||
+              edge.targetKey === next.node.key
+          ).length
+          meta.textContent =
+            connections === 1
+              ? '1 loaded connection'
+              : `${connections} loaded connections`
+          button.setAttribute('aria-label', `Inspect ${label}`)
         }
         const inspect = () => {
           exploration.focus({ type: 'node', nodeId: current.node.id })
@@ -214,7 +251,8 @@ export function createDependencyFlowSession(
           input.removeEventListener('input', note)
         })
         update(context)
-        card.append(name, team, input, button)
+        row.append(input, button)
+        card.append(eyebrow, name, meta, row)
         content.append(card)
         return { update }
       }
@@ -614,10 +652,15 @@ export function createDependencyFlowSession(
       engine.store.getNode(interaction.focusedNodeId)
     )
       rootSelect.value = String(interaction.focusedNodeId)
-    buttons.get('load-neighbors')!.disabled = pendingLoad !== null
-    buttons.get('cancel-loading')!.disabled = pendingLoad === null
-    buttons.get('retry-loading')!.disabled =
-      pendingLoad !== null ||
+    const loadButton = buttons.get('load-neighbors')!
+    const cancelButton = buttons.get('cancel-loading')!
+    const retryButton = buttons.get('retry-loading')!
+    const focusedControl = slots.controls.ownerDocument.activeElement
+    const loading = pendingLoad !== null
+    loadButton.disabled = loading
+    cancelButton.disabled = !loading
+    retryButton.disabled =
+      loading ||
       lastLoad?.dataCommitted === true ||
       (lastLoad?.status !== 'error' && lastLoad?.status !== 'cancelled')
     buttons.get('restore-view')!.disabled = bookmark === null
@@ -643,6 +686,15 @@ export function createDependencyFlowSession(
       'history-back',
       'Back: no earlier view checkpoint is available.'
     )
+    if (
+      loading &&
+      (focusedControl === loadButton || focusedControl === retryButton)
+    ) {
+      cancelButton.focus()
+    } else if (!loading && focusedControl === cancelButton) {
+      const nextControl = retryButton.disabled ? loadButton : retryButton
+      nextControl.focus()
+    }
     const suggestion = pendingLoad
       ? 'Wait for the neighbor page and local placement, or Cancel current loading.'
       : lastLoad?.status === 'error' && !lastLoad.dataCommitted
@@ -707,22 +759,43 @@ export function createDependencyFlowSession(
     })
   cleanups.push(unsubscribe, lifecycle)
   engine.setDisplayDetail({ mode: 'auto', nodeMinZoom: 0.3 })
-  const palette: Readonly<Record<string, string>> = {
-    Experience: '#2563eb',
-    Platform: '#7c3aed',
-    Commerce: '#0f766e',
-    Data: '#b45309'
-  }
+  // A mounted card already shows the service name as its title. The Canvas
+  // label stays only where the Canvas body is the visible fallback (below the
+  // card zoom threshold), so names are never shown twice.
+  let cardsShown = engine.getViewport().zoom >= cardMinZoom
   engine.setStyleRules({
     nodes: [
       {
         id: 'dependency-team-colors',
         appearance: (node) => ({
-          node: { fill: palette[node.data?.team ?? ''] ?? '#475569' }
+          node: { fill: teamPalette[node.data?.team ?? ''] ?? '#475569' }
         })
+      },
+      {
+        id: 'dependency-card-titles',
+        when: (node) =>
+          cardsShown && engine.store.getNode(node.id) !== undefined,
+        // Transparent instead of hidden: label visibility is layout geometry,
+        // and toggling it would interrupt a running local placement.
+        appearance: {
+          label: {
+            fill: 'rgba(0, 0, 0, 0)',
+            backgroundFill: 'rgba(0, 0, 0, 0)'
+          }
+        }
       }
     ]
   })
+  cleanups.push(
+    engine.onLifecycle('render:after', () => {
+      const shown = engine.getViewport().zoom >= cardMinZoom
+      if (shown === cardsShown) return
+      cardsShown = shown
+      queueMicrotask(() => {
+        if (!disposed) engine.refreshStyles()
+      })
+    })
+  )
   const bounds = engine.snapshot().bounds
   if (bounds) {
     const frame = () =>
