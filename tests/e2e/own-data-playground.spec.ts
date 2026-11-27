@@ -18,6 +18,12 @@ import {
   type Route
 } from '@playwright/test'
 
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard.js'
+
 async function ready(page: Page): Promise<void> {
   await page.goto('/vanilla/csv-import/')
   await expect(page.locator('#status')).toHaveText(
@@ -561,8 +567,10 @@ async function fillCounts(page: Page): Promise<number> {
 
 test('fresh Vanilla and React consumers import the downloaded graph and reproduce the exported presentation', async ({
   page,
-  context
+  context,
+  browserName
 }) => {
+  await recordClipboardWrites(page)
   await ready(page)
   await page
     .getByRole('combobox', { name: 'Layout', exact: true })
@@ -636,12 +644,14 @@ test('fresh Vanilla and React consumers import the downloaded graph and reproduc
       await page
         .getByRole('combobox', { name: 'Recipe format', exact: true })
         .selectOption(kind)
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
-        origin: new URL(page.url()).origin
-      })
+      const permissions = clipboardPermissions(browserName)
+      if (permissions.length > 0)
+        await context.grantPermissions(permissions, {
+          origin: new URL(page.url()).origin
+        })
       await page.getByRole('button', { name: 'Copy recipe' }).click()
       await expect(page.locator('#export-status')).toHaveText('Recipe copied.')
-      const recipe = await page.evaluate(() => navigator.clipboard.readText())
+      const recipe = (await readClipboard(page, browserName)) ?? ''
       expect(recipe).toBe(await page.getByLabel('Recipe source').inputValue())
       expect(recipe).not.toContain('Database')
       expect(recipe).toContain('createGridLayout')

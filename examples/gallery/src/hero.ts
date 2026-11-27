@@ -130,6 +130,9 @@ export function mountHeroGraph(
 
     const ready = engine.runLayout({ fitToView: { padding: 48 } }).then(() => {
       if (disposed) return
+      // Paint now so "interactive" never shows an empty canvas; WebKit runs
+      // the scheduled first frame noticeably later than Chromium.
+      engine.render()
       const exploration = createGraphExploration(engine, {
         subscribe(refresh) {
           return engine.onAnyLifecycle((event) => {
