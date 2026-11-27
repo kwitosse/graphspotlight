@@ -51,7 +51,8 @@ export default defineConfig({
       '@graphora/engine': packageEntry('engine'),
       '@graphora/interactions': packageEntry('interactions'),
       '@graphora/layouts': packageEntry('layouts'),
-      '@graphora/renderer': packageEntry('renderer')
+      '@graphora/renderer': packageEntry('renderer'),
+      '@graphora/spatial': packageEntry('spatial')
     }
   }
 })

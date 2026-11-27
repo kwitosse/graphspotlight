@@ -1896,6 +1896,46 @@
           "path": "/docs/api/reference/functions/_graphora_engine.createSavedViewHistory.html"
         }
       ]
+    },
+    {
+      "id": "vanilla-spatial",
+      "title": "Spatial Graph · Data-Centre Network",
+      "section": "vanilla",
+      "description": "Optional 3D view of a data-centre network with surveyed positions in metres, or the same graph stacked as named network layers. Orbit, pick, list selection and PNG export.",
+      "features": [
+        "spatial-scene",
+        "click-selection",
+        "image-export",
+        "labels"
+      ],
+      "path": "examples/vanilla/spatial",
+      "sourcePath": "examples/vanilla/spatial/src/main.ts",
+      "previewPath": "../vanilla/spatial/index.html",
+      "buildScript": "examples:build:spatial",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/spatial-graphs.html",
+      "prompt": "If Leaf C fails, which devices lose their uplink and where are they? Find Leaf C, show its dependents, read their heights, then compare with the 2D diagram.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Eighteen fictional devices with invented positions in metres, plus two records without usable coordinates to show how unplaced data is reported."
+      },
+      "apiLinks": [
+        {
+          "label": "Spatial package",
+          "path": "/docs/api/reference/modules/_graphora_spatial.html"
+        },
+        {
+          "label": "createSpatialRenderer",
+          "path": "/docs/api/reference/functions/_graphora_spatial.index.createSpatialRenderer.html"
+        },
+        {
+          "label": "SpatialGraphView (React)",
+          "path": "/docs/api/reference/functions/_graphora_spatial.react.SpatialGraphView.html"
+        }
+      ]
     }
   ]
 }

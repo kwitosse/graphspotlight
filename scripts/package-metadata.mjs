@@ -37,6 +37,8 @@ const descriptions = {
     'Geographic graph anchors and scoped MapLibre presentation',
   'layer-minimap': 'Interactive graph overview minimap layer',
   'layout-elk': 'Optional ELK Layered adapter for measured directed graphs',
+  spatial:
+    'Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs',
   'export-browser':
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }

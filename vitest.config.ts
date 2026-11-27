@@ -31,6 +31,14 @@ export default defineConfig({
         './packages/layout-elk/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/spatial/react': new URL(
+        './packages/spatial/src/react.ts',
+        import.meta.url
+      ).pathname,
+      '@graphora/spatial': new URL(
+        './packages/spatial/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layer-minimap': new URL(
         './packages/layer-minimap/src/index.ts',
         import.meta.url

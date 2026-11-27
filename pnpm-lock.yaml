@@ -260,6 +260,19 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/spatial:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.31
+        version: 18.3.31
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+
 packages:
 
   '@algolia/abtesting@1.25.0':

@@ -106,7 +106,8 @@ test.describe('vanilla browser examples', () => {
       'vanilla-saved-queries',
       'vanilla-documentation-references',
       'vanilla-integration-inspector',
-      'vanilla-investigation-story'
+      'vanilla-investigation-story',
+      'vanilla-spatial'
     ])
   })
 

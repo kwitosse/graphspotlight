@@ -192,7 +192,8 @@ export default defineConfig({
             text: 'Accessibility and input',
             link: '/concepts/accessibility-and-input.html'
           },
-          { text: 'React adapter', link: '/concepts/react.html' }
+          { text: 'React adapter', link: '/concepts/react.html' },
+          { text: 'Spatial graphs (3D)', link: '/concepts/spatial-graphs.html' }
         ]
       },
       {
