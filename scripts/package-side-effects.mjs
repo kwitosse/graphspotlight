@@ -18,7 +18,11 @@ const contract = {
   core: false,
   engine: false,
   renderer: false,
-  layouts: ['./dist/force-worker.js', './dist/simulation-worker.js'],
+  layouts: [
+    './dist/force-worker.js',
+    './dist/simulation-worker.js',
+    './dist/incremental-worker.js'
+  ],
   interactions: false,
   react: false,
   analytics: false,

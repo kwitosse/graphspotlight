@@ -6,7 +6,8 @@
   "types": "./dist/index.d.ts",
   "sideEffects": [
     "./dist/force-worker.js",
-    "./dist/simulation-worker.js"
+    "./dist/simulation-worker.js",
+    "./dist/incremental-worker.js"
   ],
   "exports": {
     ".": {

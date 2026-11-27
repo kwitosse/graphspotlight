@@ -45,6 +45,7 @@
     "lint": "eslint .",
     "component-packing:diagnostic": "pnpm build && node scripts/component-packing-diagnostic.mjs",
     "measured-no-overlap:diagnostic": "pnpm build && node scripts/measured-no-overlap-diagnostic.mjs",
+    "layout:worker-recipe:check": "pnpm build && node scripts/layout-worker-recipe-check.mjs",
     "perf:manual": "pnpm build && pnpm examples:build:performance-medium && node scripts/performance-benchmark.mjs",
     "perf:smoke": "pnpm perf:manual -- --nodes 1000 --density 1.8 --runs 1",
     "release:check": "pnpm release:policy:check && pnpm build && pnpm test && pnpm typecheck && pnpm lint && pnpm format && pnpm docs:api:check && pnpm test:deploy && pnpm site:build && pnpm test:e2e:built && pnpm test:e2e:deployment:built && pnpm test:e2e:recovery && pnpm site:archive",
