@@ -134,7 +134,7 @@ test('derives catalogue entries and filters from the manifest', async ({
     }
     for (const [name, path] of [
       ['Open example', example.previewPath],
-      ['View source', `../source/${example.sourcePath}`],
+      ['View source', `../source/${example.sourcePath}.html`],
       ['Read guide', example.guidePath ?? '../docs/examples/']
     ] as const) {
       const link = row.getByRole('link', { name: `${name}: ${example.title}` })
@@ -142,9 +142,15 @@ test('derives catalogue entries and filters from the manifest', async ({
       const response = await page.request.get(new URL(path, page.url()).href)
       expect(response.ok(), path).toBe(true)
       if (name === 'View source') {
-        expect(await response.body()).toEqual(
+        // The viewer links its byte-identical raw file.
+        const raw = await page.request.get(
+          new URL(path.replace(/\.html$/, ''), page.url()).href
+        )
+        expect(await raw.body()).toEqual(
           readFileSync(new URL(`../../${example.sourcePath}`, import.meta.url))
         )
+        await raw.dispose()
+        expect(await response.text()).toContain('data-raw-source')
       } else {
         expect(await response.text(), path).toMatch(/<title>[^<]+<\/title>/i)
       }

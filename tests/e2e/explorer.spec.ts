@@ -99,13 +99,26 @@ test('layout switching, real edge picking, wheel zoom and keyboard navigation', 
       (await page.getByLabel('Zoom level').textContent())!.replace('%', '')
     ) / 100
   // Pick the unambiguous Storefront → API Gateway segment in the top grid row.
-  await page.mouse.click(
-    box.x + box.width / 2 - 155 * zoom,
-    box.y + box.height / 2 - 120 * zoom
-  )
-  await expect(
-    page.getByRole('heading', { name: 'Connection', exact: true })
-  ).toBeVisible()
+  // The rendered-extent fit frames labels too, so the scene center sits a few
+  // pixels off the world origin; probe a short vertical span over the segment.
+  const connection = page.getByRole('heading', {
+    name: 'Connection',
+    exact: true
+  })
+  for (const dy of [0, -4, 4, -8, 8, -12, 12, -16, 16, -20, 20, -24, 24]) {
+    await page.mouse.click(
+      box.x + box.width / 2 - 155 * zoom,
+      box.y + box.height / 2 - 120 * zoom + dy
+    )
+    const picked = await connection
+      .waitFor({ state: 'visible', timeout: 400 })
+      .then(
+        () => true,
+        () => false
+      )
+    if (picked) break
+  }
+  await expect(connection).toBeVisible()
   await expect(page.locator('.connection-title')).toHaveText(
     'Storefront → API Gateway'
   )
@@ -382,5 +395,66 @@ test('real workspace showcase follows declared manifests through layout and rese
   await expect(
     page.getByRole('heading', { name: 'Follow a dependency' })
   ).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('search highlights matching components on the canvas and a selected connection keeps its arrow', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openExplorer(page)
+  const canvas = page.locator('canvas')
+  const status = page.locator('#result-count')
+  await expect(status).toHaveText('12 matching components')
+  await page.waitForTimeout(300)
+  const plain = await canvas.evaluate((element: HTMLCanvasElement) =>
+    element.toDataURL()
+  )
+
+  await page.getByLabel('Find a component', { exact: true }).fill('orders')
+  await expect(status).toHaveText(
+    '2 matching components · highlighted in the graph'
+  )
+  await expect
+    .poll(() =>
+      canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+    )
+    .not.toBe(plain)
+  const searched = await canvas.evaluate((element: HTMLCanvasElement) =>
+    element.toDataURL()
+  )
+
+  await page
+    .locator('.component-list')
+    .getByRole('button', { name: /^Orders/ })
+    .click()
+  await page
+    .getByRole('button', {
+      name: 'Inspect connection to Payments',
+      exact: true
+    })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: 'Connection', exact: true })
+  ).toBeVisible()
+  await expect
+    .poll(() =>
+      canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+    )
+    .not.toBe(searched)
+
+  // An explicit path trace takes over from search and selection, and the
+  // search status says so instead of claiming the canvas shows the matches.
+  await page.getByText('Trace a path').click()
+  await page.getByRole('button', { name: 'Show directed path' }).click()
+  await expect(page.locator('.highlight-result')).toContainText(
+    'components in the directed path'
+  )
+  await expect(status).toHaveText(
+    '2 matching components · clear the highlight to see them in the graph'
+  )
+  await page.getByLabel('Find a component', { exact: true }).fill('')
+  await expect(status).toHaveText('12 matching components')
   expect(errors).toEqual([])
 })

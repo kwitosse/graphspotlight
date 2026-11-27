@@ -3,32 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Basic Vanilla Example</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <div class="toolbar">
-        <h1>Basic Graph</h1>
-        <span>Canvas renderer, circular layout, fit-to-view</span>
-        <output
-          id="lifecycle"
-          class="lifecycle"
-          aria-label="Engine lifecycle"
-          aria-live="polite"
-          >Waiting for lifecycle events</output
-        >
-      </div>
-      <p>
-        Render counter:
-        <output id="extension-count" aria-label="Extension render count"
-          >0</output
-        >
-        <button id="toggle-extension">Disable counter</button>
-        <button id="render-graph">Render graph</button>
-        <button id="destroy-engine">Destroy engine</button>
-      </p>
-      <div id="graph" aria-label="Basic Graphora graph"></div>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Canvas renderer</p>
+          <h1>Basic Graph</h1>
+          <p class="demo-lead">
+            <span>Canvas renderer, circular layout, fit-to-view</span>
+          </p>
+        </div>
+      </header>
+      <section class="demo-stage" aria-label="Graph">
+        <div
+          role="group"
+          id="graph"
+          class="demo-graph"
+          aria-label="Basic Graphora graph"
+        ></div>
+      </section>
+      <details class="demo-diagnostics" open>
+        <summary>Diagnostics · lifecycle and extension</summary>
+        <div class="demo-diagnostics-body">
+          <output
+            id="lifecycle"
+            class="demo-mono"
+            aria-label="Engine lifecycle"
+            aria-live="polite"
+            >Waiting for lifecycle events</output
+          >
+          <div class="demo-toolbar">
+            <span
+              >Render counter:
+              <output id="extension-count" aria-label="Extension render count"
+                >0</output
+              ></span
+            >
+            <button id="toggle-extension">Disable counter</button>
+            <button id="render-graph">Render graph</button>
+            <button id="destroy-engine">Destroy engine</button>
+          </div>
+        </div>
+      </details>
     </main>
   </body>
 </html>

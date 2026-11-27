@@ -1,12 +1,8 @@
 import { GraphError } from '@graphora/core'
 import { createGraphEngine } from '@graphora/engine'
-import {
-  CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 
-import './style.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
 const status = document.querySelector<HTMLOutputElement>('#status')
@@ -50,7 +46,7 @@ const engine = createGraphEngine({
     ],
     edges: [{ id: 'dispatch', source: 'api', target: 'worker' }]
   },
-  renderer: new CanvasGraphRenderer(),
+  renderer: new DemoShellRenderer(),
   viewport: createViewport({
     width: container.clientWidth,
     height: container.clientHeight

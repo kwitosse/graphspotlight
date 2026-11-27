@@ -2,8 +2,8 @@
 
 ## Respond to a node click
 
-Start with the live [Vanilla starter](../getting-started/vanilla.md#_2-respond-to-a-node)
-or [React starter](../getting-started/react.md#_2-respond-to-a-node). Each
+Start with the live [Vanilla starter](../getting-started/vanilla.md#_2-show-the-selected-dependency)
+or [React starter](../getting-started/react.md#_2-show-the-selected-dependency). Each
 shows the picked node ID in an output next to the graph.
 
 The vanilla `attachGraphInput()` binding adds primary-pointer hover, node and
@@ -11,7 +11,7 @@ edge single selection, node drag, background pan, and wheel zoom. It uses the
 same container, engine, and renderer as the graph view.
 
 [Open the live interaction example](../../vanilla/interaction/index.html) or
-[view its deployed source](../../source/examples/vanilla/interaction/src/main.ts).
+[view its deployed source](../../source/examples/vanilla/interaction/src/main.ts.html).
 
 ## Attach and dispose the binding
 

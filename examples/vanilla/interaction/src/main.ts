@@ -2,6 +2,7 @@ import { createGraphEngine } from '@graphora/engine'
 import {
   attachGraphInput,
   contextMenuEventFromPick,
+  matchKeyboardShortcut,
   tooltipEventFromPick,
   type RegionSelectionPolicy,
   type GraphContextMenuEvent,
@@ -9,19 +10,25 @@ import {
 } from '@graphora/interactions'
 import { createCircularLayout } from '@graphora/layouts'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   worldToScreen,
+  type PickResult,
+  type RenderSnapshot,
   type ScreenPoint
 } from '@graphora/renderer'
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import { attachRegionDemo } from '../../../shared/region-demo'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
 const status = document.querySelector<HTMLSpanElement>('#status')
+const menuShortcuts = [
+  { command: 'openContextMenu', key: 'ContextMenu' },
+  { command: 'openContextMenu', key: 'F10', shiftKey: true }
+]
 
 if (container === null || status === null) {
   throw new Error('Missing interaction example elements.')
@@ -33,7 +40,7 @@ async function main(
   container: HTMLDivElement,
   status: HTMLSpanElement
 ): Promise<void> {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -83,8 +90,22 @@ async function main(
     }
   })
 
+  // Keep the renderer's actual item payloads for the focused-item menu.
+  let rendered: RenderSnapshot | null = null
+  const menuLayer = renderer.addLayer({
+    id: 'interaction-menu-targets',
+    type: 'canvas',
+    order: 'overlay',
+    draw(context, { snapshot }) {
+      if (context.canvas.parentElement === container) rendered = snapshot
+    }
+  })
   engine.mount(container)
   const disposeKeyboard = attachKeyboardDemo(container, engine)
+  const keyboardShortcuts =
+    container.parentElement?.querySelector<HTMLInputElement>(
+      '.keyboard-panel [data-keyboard-enabled]'
+    )
   const contextMenu = createContextMenu()
   const tooltip = createTooltip()
   await engine.runLayout({ fitToView: { padding: 56 } })
@@ -103,6 +124,9 @@ async function main(
     )
   focusRegion.addEventListener('click', focus)
   limitCamera.addEventListener('change', limit)
+  // Paint before announcing readiness: the keyboard menu reads the last drawn
+  // frame, and WebKit runs the scheduled first frame later than Chromium.
+  engine.render()
   exposeInteractionTestPoint(engine)
   engine.onLifecycle('render:after', () => exposeInteractionTestPoint(engine))
 
@@ -172,6 +196,10 @@ async function main(
   window.addEventListener(
     'pagehide',
     () => {
+      container.removeEventListener('keydown', openKeyboardMenu)
+      hideContextMenu()
+      menuLayer.dispose()
+      rendered = null
       disposeKeyboard()
       disposeInput()
       regionDemo.dispose()
@@ -200,7 +228,16 @@ async function main(
     hideContextMenu()
   })
 
+  container.addEventListener('keydown', openKeyboardMenu)
   container.addEventListener('contextmenu', (event) => {
+    const canvasTarget = event.target instanceof HTMLCanvasElement
+    if (!canvasTarget && event.target !== container) return
+    // A native keyboard context menu can target the focused graph host
+    // without a right-button event. Touch and pen can target the canvas.
+    const pointer = event instanceof PointerEvent && event.pointerType !== ''
+    const controlClick = event.ctrlKey && event.button === 0
+    if (event.button !== 2 && !(canvasTarget && (pointer || controlClick)))
+      return
     event.preventDefault()
 
     const point = screenPointFromEvent(event)
@@ -218,6 +255,55 @@ async function main(
     showContextMenu(menu)
   })
 
+  function openKeyboardMenu(event: KeyboardEvent): void {
+    if (
+      event.target !== container ||
+      !rendered ||
+      !matchKeyboardShortcut(event, menuShortcuts, {
+        enabled: keyboardShortcuts?.checked ?? false
+      })
+    )
+      return
+
+    const { focusedNodeId, focusedEdgeId } = engine.getInteractionState()
+    const viewport = rendered.viewport
+    let pick: PickResult | undefined
+    if (focusedNodeId !== null) {
+      const node = rendered.nodes.find(({ id }) => id === focusedNodeId)
+      if (node)
+        pick = {
+          type: 'node',
+          nodeId: node.id,
+          node,
+          worldPoint: node.position,
+          screenPoint: worldToScreen(viewport, node.position)
+        }
+    } else if (focusedEdgeId !== null) {
+      const edge = rendered.edges.find(({ id }) => id === focusedEdgeId)
+      if (edge) {
+        const worldPoint = {
+          x: (edge.sourcePoint.x + edge.targetPoint.x) / 2,
+          y: (edge.sourcePoint.y + edge.targetPoint.y) / 2
+        }
+        pick = {
+          type: 'edge',
+          edgeId: edge.id,
+          edge,
+          worldPoint,
+          screenPoint: worldToScreen(viewport, worldPoint)
+        }
+      }
+    }
+
+    const menu = contextMenuEventFromPick(pick, viewport, {
+      trigger: 'keyboard'
+    })
+    if (!menu) return
+    event.preventDefault()
+    hideTooltip()
+    showContextMenu(menu)
+  }
+
   function createContextMenu(): HTMLDivElement {
     const element = document.createElement('div')
 
@@ -228,6 +314,38 @@ async function main(
     element.addEventListener('pointerup', stopGraphEvent)
     element.addEventListener('click', stopGraphEvent)
     element.addEventListener('contextmenu', stopGraphEvent)
+    element.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        hideContextMenu(true)
+      } else if (
+        event.key === 'ArrowUp' ||
+        event.key === 'ArrowDown' ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      ) {
+        event.preventDefault()
+        event.stopPropagation()
+        const actions = Array.from(element.querySelectorAll('button'))
+        const current = actions.findIndex((action) => action === event.target)
+        const step = event.key === 'ArrowUp' ? -1 : 1
+        const next =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? actions.length - 1
+              : (current + step + actions.length) % actions.length
+        actions[next]?.focus()
+      }
+    })
+    element.addEventListener('focusout', (event) => {
+      if (
+        !(event.relatedTarget instanceof Node) ||
+        !element.contains(event.relatedTarget)
+      )
+        hideContextMenu()
+    })
     container.append(element)
 
     return element
@@ -254,14 +372,31 @@ async function main(
       menuAction('Focus', menu),
       menuAction('Inspect', menu)
     )
+    const keyboard = menu.trigger === 'keyboard'
+    contextMenu.classList.toggle('context-menu--keyboard', keyboard)
+    contextMenu.setAttribute('aria-label', contextMenuStatus(menu))
     contextMenu.hidden = false
-    contextMenu.style.left = `${menu.screenPoint.x}px`
-    contextMenu.style.top = `${menu.screenPoint.y}px`
+    let { x, y } = menu.screenPoint
+    if (keyboard) {
+      x = Math.max(
+        0,
+        Math.min(x + 8, container.clientWidth - contextMenu.offsetWidth)
+      )
+      y = Math.max(
+        0,
+        Math.min(y + 8, container.clientHeight - contextMenu.offsetHeight)
+      )
+    }
+    contextMenu.style.left = `${x}px`
+    contextMenu.style.top = `${y}px`
     status.textContent = contextMenuStatus(menu)
+    if (keyboard)
+      contextMenu.querySelector('button')?.focus({ preventScroll: true })
   }
 
-  function hideContextMenu(): void {
+  function hideContextMenu(restoreFocus = false): void {
     contextMenu.hidden = true
+    if (restoreFocus) container.focus({ preventScroll: true })
   }
 
   function showTooltip(nextTooltip: GraphTooltipEvent | null): void {
@@ -296,6 +431,7 @@ async function main(
     const label = document.createElement('div')
 
     label.className = 'context-menu__label'
+    label.setAttribute('aria-hidden', 'true')
     label.textContent = contextMenuStatus(menu)
 
     return label
@@ -308,11 +444,12 @@ async function main(
     const button = document.createElement('button')
 
     button.type = 'button'
+    button.tabIndex = -1
     button.setAttribute('role', 'menuitem')
     button.textContent = label
     button.addEventListener('click', () => {
       status.textContent = `${label} ${contextMenuTarget(menu)}`
-      hideContextMenu()
+      hideContextMenu(menu.trigger === 'keyboard')
     })
 
     return button

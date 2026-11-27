@@ -34,9 +34,17 @@ for (const example of manifest.examples) {
       )
       const intro = page.locator('.example-introduction')
       await expect(intro).toContainText(example.prompt)
+      let sourceHref = `/source/${example.sourcePath}.html`
+      if (/^(vanilla|react)-(quick-start|first-graph)$/.test(example.id)) {
+        const response = await page.request.get('/revision.txt')
+        expect(response.ok()).toBe(true)
+        const revision = (await response.text()).trim()
+        expect(revision).toMatch(/^(local|[a-f0-9]{40})$/)
+        sourceHref = `/source/revisions/${revision}/${example.sourcePath}.html`
+      }
       await expect(
         intro.getByRole('link', { name: 'View source' })
-      ).toHaveAttribute('href', `/source/${example.sourcePath}`)
+      ).toHaveAttribute('href', sourceHref)
       await expect(
         intro.getByRole('link', { name: 'Read the guide' })
       ).toHaveAttribute('href', example.guidePath ?? '/docs/examples/')
@@ -276,21 +284,29 @@ test('switches between clusters and the original service network', async ({
   const clusters = await canvas.evaluate((element: HTMLCanvasElement) =>
     element.toDataURL()
   )
-  await page.getByRole('button', { name: 'Show all services' }).click()
+  const compare = page.getByRole('button', { name: 'Show all services' })
+  const collapse = page.getByRole('button', { name: 'Show clusters' })
+  await compare.focus()
+  await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toContainText('7 original services')
+  await expect(collapse).toBeFocused()
   await expect
     .poll(() =>
       canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
     )
     .not.toBe(clusters)
-  await page.getByRole('button', { name: 'Show clusters' }).click()
+  await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toContainText('3 clusters and Partner')
+  await expect(compare).toBeFocused()
 })
 
 test('keeps all seven topology nodes painted inside the geographic example on resize', async ({
   page
 }) => {
   // Hold geographic startup so the visitor can switch before the map paints.
+  await page.route('https://tiles.openfreemap.org/styles/positron', (route) =>
+    route.abort()
+  )
   await page.route('**/maplibre-gl-worker-*.mjs', (route) => route.abort())
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/geo-maplibre/vanilla/')

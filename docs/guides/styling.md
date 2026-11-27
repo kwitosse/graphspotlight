@@ -5,7 +5,7 @@ appearance, and `GRAPHORA_STYLE_ATTRIBUTE` for explicit item overrides. Interact
 feedback for hover, focus, selection, highlight, dimming, and drag.
 
 [Open the live custom styles example](../../vanilla/custom-styles/index.html) or
-[view its deployed source](../../source/examples/vanilla/custom-styles/src/main.ts).
+[view its deployed source](../../source/examples/vanilla/custom-styles/src/main.ts.html).
 
 For a first change, set `data.kind` to `storage` in the
 [starter data](../getting-started/vanilla.md#_4-color-by-data). The data mapping
@@ -104,7 +104,7 @@ changes conservatively invalidate geometry-dependent work. Remeasure and request
 layout explicitly; transient interaction emphasis stays outside base measurements.
 Caller-supplied measurements and padding remain your responsibility.
 
-[Rule example source](../../source/examples/vanilla/custom-styles/src/main.ts).
+[Rule example source](../../source/examples/vanilla/custom-styles/src/main.ts.html).
 
 ## Override individual nodes and edges
 

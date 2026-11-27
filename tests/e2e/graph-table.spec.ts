@@ -118,6 +118,40 @@ test('graph picks and keyboard table actions share selection, focus, filters and
   expect(errors).toEqual([])
 })
 
+test('clearing the table filter in results mode returns keyboard focus to its checkbox', async ({
+  page
+}) => {
+  await page.goto('/vanilla/investigations/')
+  const table = page.getByRole('region', {
+    name: 'Graph and table',
+    exact: true
+  })
+  const search = table.getByRole('searchbox')
+  await search.fill('isolated')
+  await table
+    .getByRole('button', { name: 'Show search matches on graph' })
+    .click()
+  await page.getByRole('button', { name: 'Weighted path', exact: true }).click()
+  const resultsOnly = table.getByRole('checkbox', {
+    name: 'Analysis results only'
+  })
+  await resultsOnly.check()
+  const edge = table.getByRole('button', {
+    name: 'Select edge gateway-orders-fast',
+    exact: true
+  })
+  await expect(edge).toBeDisabled()
+  const clear = table.getByRole('button', { name: 'Clear table filter' })
+  await clear.focus()
+  await page.keyboard.press('Enter')
+
+  await expect(resultsOnly).toBeFocused()
+  await expect(resultsOnly).toBeChecked()
+  await expect(search).toBeDisabled()
+  await expect(clear).toBeDisabled()
+  await expect(edge).toBeEnabled()
+})
+
 test('analysis retains the missing exact edge and large sources page bounded rows', async ({
   page
 }) => {

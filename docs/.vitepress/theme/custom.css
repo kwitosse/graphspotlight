@@ -22,6 +22,17 @@
   --vp-layout-max-width: 1480px;
 }
 
+/* github-light keywords (#d73a49) reach only 3.9:1 on the lavender active tint;
+   a white code surface keeps every light token at WCAG AA (axe, #167). */
+:root:not(.dark) {
+  --vp-code-block-bg: var(--product-surface);
+}
+
+/* Github-dark comments need a brighter token on the active code surface. */
+.dark .vp-doc pre span[style*='--shiki-dark:#6a737d' i] {
+  --shiki-dark: #a1adbf !important;
+}
+
 .product-appearance-select {
   margin-inline-start: 14px;
   padding: 4px 6px;
@@ -294,6 +305,36 @@
   .vp-doc div[class*='language-'] > button.copy {
     opacity: 1;
   }
+}
+
+.missing-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.missing-page-header a {
+  color: var(--vp-c-text-1);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.missing-page-header a:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.missing-page-header a:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
+}
+
+.missing-page-header .missing-page-brand {
+  margin-right: auto;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .missing-page {

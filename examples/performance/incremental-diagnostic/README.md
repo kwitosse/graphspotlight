@@ -96,3 +96,94 @@ back to their recorded source separately if Vite maps do not include TypeScript.
 Inspect cache/custom/minimap/HTML caller paths before proposing any runtime
 change. Instrumented duration is not speed acceptance; never add nested intervals.
 No build/browser run or performance outcome is claimed by this preparation.
+
+## Optional cache accounting (PERF-04)
+
+`GRAPHORA_DIAGNOSTIC_CACHE_ACCOUNTING=1` enables an observer of each mounted
+renderer’s actual live label-metrics cache. Default unset installs no observer.
+It changes diagnostic entry bytes only; package/fixture/workload source and
+2048-entry/262144-UTF-16-unit/4096-key-unit limits remain unchanged. Use the same
+clean full runtime ref at build and invocation and a fresh frozen artifact.
+The proof inventories the accounting observer and preflight alongside the other
+harness sources. No extra workload invocation is authorized.
+
+Before any trace/native-sampler collection, disposable isolated caches prove
+hit/miss/promotion, entry/unit/both predicates, text/state bypasses, reset and
+in-flight generation drop, native result/forwarding and unrelated-Map/direct
+native negatives. Entry/both probes explicitly seed coherent disposable state
+before attachment; they never seed the real workload cache. Browser preflight
+must pass in the minified artifact. No preflight call enters workload counters.
+
+Only each live cache object and its own Map methods are shadowed. Reports keep
+all request counts, including hits, and deletion-time capacity predicates rather
+than inferring them from native misses. Explicit invalidateLabels/unmount/reset
+reasons are separate from font loading. Scratch/export caches are not observed.
+Uncovered lazy replacement, private-shape mismatch or unexpected operations fail
+coverage controls. Original returns/errors and cache data changes are preserved;
+stop restores full method descriptors, never old cache data. Cleanup is LIFO:
+trace, cache accounting, native attribution, on every exit.
+
+Summaries/identities/examples are capped at256/65536/512 with explicit overflow.
+Only scalar counters, fixed-width key fingerprints and lengths are retained.
+Distinct fingerprints are lower bounds; reuse of a fingerprint is not proof of
+identical keys. Saturation invalidates complete reuse/working-set conclusions.
+Lookup hit fraction and all-request served-from-cache fraction have separate
+reported denominators and bypass/error buckets. No speed, CPU, timing-budget,
+heap/leak or full application/export cache claim is valid. Keep the existing
+native counters/controls and treat instrumented durations only as diagnostics.
+
+Illustrative causal events keep the first two per event type/render/cache/generation
+summary, with a skipped count; they are not an all-event stream. Identity rows
+include separate full-key, text and normalized-state fingerprints so equal text
+under changed state can be inspected subject to collision and cap limitations.
+
+At most32 cache attachment slots bound restoration metadata. Exhaustion fails
+coverage while preserving the original call. Failure codes are capped at16 with
+an omitted count; every restoration attempt still runs.
+
+## Optional ordered lookup trace and offline replay
+
+`GRAPHORA_DIAGNOSTIC_CACHE_LOOKUP_TRACE=1` requires
+`GRAPHORA_DIAGNOSTIC_CACHE_ACCOUNTING=1`; both flags accept only unset or1.
+Leaving the new flag unset preserves accounting counters/output and sampled
+examples. This opt-in captures a new missing observable; it is not permission
+to repeat the already frozen08 case. Root must review and release a new window.
+
+A maximum262144 scalar-only ordered records covers cold cache attachment,
+every keyed get (including hits), request-completion occupancy and clear/reset
+chronology. Key IDs reference existing bounded fingerprint rows. No raw keys,
+text, metrics or context objects are retained. Nested/error/bypass/generation-drop
+requests, in-request clears, identity/summary/record saturation or coverage gaps
+make atomic replay ineligible while original calls/counters remain preserved.
+
+After a separately authorized frozen new case, the dependency-free offline helper:
+
+```sh
+node scripts/replay-cache-lookups.mjs /tmp/graphora-perf125-cache-ordered-single.jsonl
+```
+
+It rejects old raw records without ordered trace. Before any reuse analysis the
+strict-LRU reconstruction must match recorded hits/misses, counts for
+entry/unit/both eviction predicates, clears, occupancy and every
+render/cache/generation summary under the same 2048/262144/4096 limits. The CLI
+checks its exact source hash from the build harness provenance.
+
+The report includes fixed-range distinct-key/unit-weighted reuse histograms.
+For rerequests after eviction, it reports same/cross/outside-render counts
+relative to the model's reconstructed eviction render and separately relative
+to the previous recorded request render. The captured data lacks an independent
+stream of eviction victims, so agreement with recorded counters and occupancy
+does not independently verify individual victim order or eviction renders.
+Fenwick latest-reference stacks include evicted keys and reset on clear.
+Identity is scoped to collision-qualified fingerprint classes. The offline
+helper does not run the browser, build, or perform network requests.
+
+Offline input accepts a regular file of at most 128 MiB and parses at most
+eight driver rows. A valid case contains exactly its diagnostic and successful
+cleanup. Additional limits are 262144 ordered records, 65536 identities, 256
+summaries and 32 live caches. The summary limit counts recorded groups, and
+render IDs may advance through empty renders. The helper also requires
+successful isolated accounting/ordered preflights and the exact-helper
+provenance.
+Fixed histogram upper bounds are0,1,3,7,…,4294967295; a value belongs to the first
+upper bound containing it. Cold references are excluded from distance bins.

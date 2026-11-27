@@ -481,7 +481,7 @@ export function attachInvestigationTable<N, E>(
     'click',
     () => {
       setTableFilter(false)
-      if (clear.disabled) search.focus()
+      if (clear.disabled) (search.disabled ? onlyResults : search).focus()
     },
     options
   )

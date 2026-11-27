@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Graphora SDK · react</title>
+  <link rel="stylesheet" href="./style.css" />
+  <main>
+    <h1>Graphora SDK · react</h1>
+    <div id="legend">
+      Waterpipe from top: 0%, 72% (18px), 72% (36px), 100%, curved 72%
+    </div>
+    <div id="graph" tabindex="0" aria-label="Network relationships"></div>
+    <footer>
+      <button id="fallback">Open relationship list</button>
+      <span>Edge selected: <output id="picked">none</output></span>
+      <span>Details: <output id="detail">none</output></span>
+    </footer>
+    <dialog id="details-dialog" aria-labelledby="details-title">
+      <h2 id="details-title">Relationship details</h2>
+      <form method="dialog"><button autofocus>Close details</button></form>
+    </dialog>
+  </main>
+  <script type="module" src="./react.tsx"></script>
+</html>

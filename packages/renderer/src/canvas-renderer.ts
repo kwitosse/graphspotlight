@@ -17,6 +17,9 @@ import {
 import {
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
+  resolveLabelHaloWidth,
+  resolveNodeLabelSize,
+  type NodeLabelPresentationOptions,
   type PositionedRenderLabel
 } from './label-rendering.js'
 import { pickRenderLabel } from './label-picking.js'
@@ -94,7 +97,9 @@ import {
   type ViewportSize
 } from './viewport.js'
 import {
+  distanceToEdgePath,
   resolveEdgeGeometries,
+  traceEdgePath,
   type EdgePathGeometry
 } from './edge-geometry.js'
 
@@ -692,6 +697,7 @@ export class CanvasGraphRenderer<
           )
       })
 
+      this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
       const resolved = resolveRenderLabelLayouts(
         snapshot,
         options.metrics.createPass(),
@@ -1392,31 +1398,7 @@ export class CanvasGraphRenderer<
         context.lineDashOffset = dash.offset
       context.beginPath()
       if (crossing !== undefined) traceEdgeCrossingDisplay(context, crossing)
-      else if (geometry.kind === 'loop') {
-        context.arc(
-          geometry.center.x,
-          geometry.center.y,
-          geometry.radius,
-          geometry.startAngle,
-          geometry.endAngle,
-          geometry.counterclockwise
-        )
-      } else {
-        context.moveTo(geometry.source.x, geometry.source.y)
-        if (geometry.kind === 'polyline') {
-          for (const point of geometry.points.slice(1))
-            context.lineTo(point.x, point.y)
-        } else if (geometry.kind === 'quadratic') {
-          context.quadraticCurveTo(
-            geometry.control.x,
-            geometry.control.y,
-            geometry.target.x,
-            geometry.target.y
-          )
-        } else {
-          context.lineTo(geometry.target.x, geometry.target.y)
-        }
-      }
+      else traceEdgePath(context, geometry)
 
       context.stroke()
     }
@@ -1499,7 +1481,8 @@ export class CanvasGraphRenderer<
       context.fillStyle = label.style.fill
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor
-    context.lineWidth = 3
+    const halo = label.haloWidth ?? resolveLabelHaloWidth(label)
+    context.lineWidth = halo
     context.lineJoin = 'round'
     // Preserve existing Canvas em-box anchors for unformatted single lines.
     if (
@@ -1517,7 +1500,12 @@ export class CanvasGraphRenderer<
       const y =
         label.screenPoint.y -
         (belowNode ? label.textLayout.nodeAnchorOffset : 0)
-      context.strokeText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      if (halo > 0)
+        context.strokeText(
+          label.textLayout.lines[0].text,
+          label.screenPoint.x,
+          y
+        )
       context.fillText(label.textLayout.lines[0].text, label.screenPoint.x, y)
       context.restore()
       return
@@ -1525,7 +1513,7 @@ export class CanvasGraphRenderer<
     for (const line of label.textLayout.lines) {
       const x = label.screenPoint.x + line.x
       const y = label.screenPoint.y + line.baseline
-      context.strokeText(line.text, x, y)
+      if (halo > 0) context.strokeText(line.text, x, y)
       context.fillText(line.text, x, y)
     }
     context.restore()
@@ -1627,7 +1615,8 @@ export interface CanvasGraphRendererOptions<
   readonly styleTransitions?: StyleTransitionOptions
 }
 
-export interface AutomaticLabelOptions extends LabelPlacementOptions {
+export interface AutomaticLabelOptions
+  extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly pickable?: boolean
   readonly mode?: 'all' | 'automatic' | 'placement'
   readonly minZoom?: number
@@ -1636,7 +1625,8 @@ export interface AutomaticLabelOptions extends LabelPlacementOptions {
   readonly showEdgeLabels?: boolean
 }
 
-interface ResolvedAutomaticLabelOptions extends LabelPlacementOptions {
+interface ResolvedAutomaticLabelOptions
+  extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly pickable?: boolean
   readonly mode: 'all' | 'automatic' | 'placement'
   readonly minZoom: number
@@ -1794,8 +1784,21 @@ function resolveLabelOptions(
     minZoom: finiteNonNegative(options?.minZoom, 0.65),
     edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
-    showEdgeLabels: options?.showEdgeLabels ?? true
+    showEdgeLabels: options?.showEdgeLabels ?? true,
+    haloWidth: optionalNonNegative(options?.haloWidth, 'haloWidth'),
+    nodeGap: optionalNonNegative(options?.nodeGap, 'nodeGap'),
+    sizeToNode: resolveNodeLabelSize(options?.sizeToNode) ?? undefined
   }
+}
+
+function optionalNonNegative(
+  value: number | undefined,
+  name: string
+): number | undefined {
+  if (value === undefined) return undefined
+  if (!Number.isFinite(value) || value < 0)
+    throw new RangeError(`labels.${name} must be finite and nonnegative.`)
+  return value
 }
 
 function finiteNonNegative(
@@ -1805,99 +1808,4 @@ function finiteNonNegative(
   return value === undefined || !Number.isFinite(value) || value < 0
     ? fallback
     : value
-}
-
-/** CSS-pixel distance to the resolved path used by built-in and custom picking. */
-export function distanceToEdgePath(
-  point: ScreenPoint,
-  geometry: EdgePathGeometry
-): number {
-  if (geometry.kind === 'polyline') {
-    let distance = Number.POSITIVE_INFINITY
-    for (let i = 1; i < geometry.points.length; i += 1) {
-      distance = Math.min(
-        distance,
-        segmentDistance(point, geometry.points[i - 1], geometry.points[i])
-      )
-    }
-    return distance
-  }
-  if (geometry.kind === 'line')
-    return segmentDistance(point, geometry.source, geometry.target)
-  if (geometry.kind === 'quadratic')
-    return curveDistance(
-      point,
-      geometry.source,
-      geometry.control,
-      geometry.target
-    )
-  let distance = Number.POSITIVE_INFINITY
-  let previous = circlePoint(
-    geometry.center,
-    geometry.radius,
-    geometry.startAngle
-  )
-  const sweepEnd = geometry.counterclockwise
-    ? geometry.endAngle - Math.PI * 2
-    : geometry.endAngle
-  for (let index = 1; index <= 32; index += 1) {
-    const angle =
-      geometry.startAngle + ((sweepEnd - geometry.startAngle) * index) / 32
-    const current = circlePoint(geometry.center, geometry.radius, angle)
-    distance = Math.min(distance, segmentDistance(point, previous, current))
-    previous = current
-  }
-  return distance
-}
-
-function circlePoint(
-  center: ScreenPoint,
-  radius: number,
-  angle: number
-): ScreenPoint {
-  return {
-    x: center.x + Math.cos(angle) * radius,
-    y: center.y + Math.sin(angle) * radius
-  }
-}
-
-function segmentDistance(
-  point: ScreenPoint,
-  start: ScreenPoint,
-  end: ScreenPoint
-): number {
-  const dx = end.x - start.x
-  const dy = end.y - start.y
-  const lengthSquared = dx * dx + dy * dy
-  const t =
-    lengthSquared === 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(
-            1,
-            ((point.x - start.x) * dx + (point.y - start.y) * dy) /
-              lengthSquared
-          )
-        )
-  return Math.hypot(point.x - start.x - t * dx, point.y - start.y - t * dy)
-}
-
-function curveDistance(
-  point: ScreenPoint,
-  start: ScreenPoint,
-  control: ScreenPoint,
-  end: ScreenPoint,
-  depth = 0
-): number {
-  if (depth >= 12 || segmentDistance(control, start, end) <= 0.5) {
-    return segmentDistance(point, start, end)
-  }
-  const left = { x: (start.x + control.x) / 2, y: (start.y + control.y) / 2 }
-  const right = { x: (control.x + end.x) / 2, y: (control.y + end.y) / 2 }
-  const middle = { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 }
-  return Math.min(
-    curveDistance(point, start, left, middle, depth + 1),
-    curveDistance(point, middle, right, end, depth + 1)
-  )
 }

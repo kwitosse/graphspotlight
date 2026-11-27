@@ -111,6 +111,7 @@ button[aria-pressed='true'] {
 }
 #full-labels {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   line-height: 1.6;
 }
 #additional-label-graph {

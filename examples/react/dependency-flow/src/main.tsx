@@ -12,6 +12,7 @@ import {
   createDependencyFlowSession,
   type DependencyFlowSession
 } from '../../../shared/dependency-flow-session.js'
+import '../../../shared/node-card.css'
 import '../../../shared/dependency-flow.css'
 
 function App(): React.ReactElement {
