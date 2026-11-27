@@ -1,0 +1,19 @@
+{
+  "name": "graphora-adoption-benchmark",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "measure": "node run.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "cytoscape": "3.35.0",
+    "graphology": "0.26.0",
+    "sigma": "4.0.6",
+    "typescript": "5.9.3",
+    "vite": "5.4.21"
+  }
+}

@@ -1,0 +1,35 @@
+import { fileURLToPath, URL } from 'node:url'
+
+import { defineConfig } from 'vite'
+
+function packageEntry(name: string): string {
+  return fileURLToPath(
+    new URL(`../../packages/${name}/dist/index.js`, import.meta.url)
+  )
+}
+
+export default defineConfig({
+  base: './',
+  resolve: {
+    alias: Object.fromEntries(
+      ['core', 'engine', 'interactions', 'layouts', 'renderer'].map((name) => [
+        `@graphora/${name}`,
+        packageEntry(name)
+      ])
+    )
+  },
+  worker: { format: 'es' },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    target: 'es2022',
+    rollupOptions: {
+      input: {
+        graphora: fileURLToPath(new URL('./graphora.html', import.meta.url)),
+        sigma: fileURLToPath(new URL('./sigma.html', import.meta.url)),
+        cytoscape: fileURLToPath(new URL('./cytoscape.html', import.meta.url)),
+        control: fileURLToPath(new URL('./control.html', import.meta.url))
+      }
+    }
+  }
+})

@@ -1,4 +1,7 @@
 dist/
+benchmarks/adoption/dist/
+# Raw benchmark JSONL is retained byte-for-byte.
+benchmarks/adoption/results/
 docs/api/reference/
 packages/*/dist/
 node_modules/
