@@ -25,7 +25,11 @@ reject visually empty corners of nonrectangular nodes.
 Dragging, selection, focus, hover and highlights get first choice, in that order.
 Node labels precede edge labels on a tie. An emphasized label bypasses the normal
 zoom threshold but still has to fit without collisions. Existing explicit
-`layoutCenter` values are fixed candidates in this mode. Hidden owners/styles,
+`layoutCenter` values are tried first. A layout artifact accepts them at one
+reference camera, so when one is blocked at the current zoom the renderer gives
+the label a second pass with its owner's own candidates, around the labels
+already accepted, and reports `fallback: 'owner'` for it. Application
+`screenOffset` positions stay fixed candidates. Hidden owners/styles,
 labels below their zoom threshold, offscreen candidates and unresolved conflicts
 are suppressed. Node/edge picking and source graph membership remain unchanged.
 

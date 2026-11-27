@@ -1,3 +1,4 @@
+import type { GraphId } from '@graphora/core'
 import type {
   RenderEdge,
   RenderLabel,
@@ -12,6 +13,7 @@ import {
 import {
   labelPriority,
   placeLabelsWithGeometry,
+  type LabelRectangle,
   type LabelPlacementOptions,
   type LabelPlacementContext,
   type LabelPlacementReport
@@ -218,12 +220,27 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           })
         }
       : snapshot
-    const report = placeLabelsWithGeometry(
+    const report = withOwnerFallback(
       placementSnapshot,
-      geometries,
-      (label) => layout(byId.get(label.id) ?? label),
-      options,
-      context
+      byId,
+      placeLabelsWithGeometry(
+        placementSnapshot,
+        geometries,
+        (label) => layout(byId.get(label.id) ?? label),
+        options,
+        context
+      ),
+      (input, obstacles) =>
+        placeLabelsWithGeometry(
+          input,
+          geometries,
+          (label) => layout(byId.get(label.id) ?? label),
+          options,
+          {
+            ...context,
+            obstacles: [...(context.obstacles ?? []), ...obstacles]
+          }
+        )
     )
     return Object.freeze({
       labels: Object.freeze(
@@ -353,6 +370,60 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     return true
   })
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })
+}
+
+/**
+ * Artifact label centers (`layoutCenter`, e.g. accepted by layout repair at a
+ * reference zoom) are tried first. When one is blocked at the current camera,
+ * the label gets a second pass with its owner's own candidates around the
+ * labels already accepted, instead of disappearing. Application screen offsets
+ * stay fixed candidates.
+ */
+function withOwnerFallback<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  original: ReadonlyMap<GraphId, RenderLabel>,
+  report: LabelPlacementReport,
+  place: (
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    obstacles: readonly LabelRectangle[]
+  ) => LabelPlacementReport
+): LabelPlacementReport {
+  const retry = new Set(
+    report.placements
+      .filter(
+        (item) =>
+          item.status === 'conflict' &&
+          original.get(item.id)?.layoutCenter !== undefined
+      )
+      .map((item) => item.id)
+  )
+  if (retry.size === 0 || report.exhausted !== null) return report
+  const second = place(
+    {
+      ...snapshot,
+      labels: snapshot.labels
+        .filter((label) => retry.has(label.id))
+        .map((label) => ({ ...label, layoutCenter: undefined }))
+    },
+    report.placements.flatMap((item) =>
+      item.status === 'placed' && item.bounds !== null ? [item.bounds] : []
+    )
+  )
+  const replaced = new Map(
+    second.placements.map((item) => [
+      item.id,
+      item.status === 'placed'
+        ? Object.freeze({ ...item, fallback: 'owner' as const })
+        : item
+    ])
+  )
+  return Object.freeze({
+    placements: Object.freeze(
+      report.placements.map((item) => replaced.get(item.id) ?? item)
+    ),
+    checks: report.checks + second.checks,
+    exhausted: second.exhausted
+  })
 }
 
 /** Conservative non-Canvas inspection provider; not exact font metrics. */

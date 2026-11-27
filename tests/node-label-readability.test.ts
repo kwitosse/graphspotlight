@@ -175,3 +175,46 @@ describe('node label readability', () => {
     ).toThrow(RangeError)
   })
 })
+
+describe('artifact label centers away from the reference zoom', () => {
+  const blockedAt = (zoom: number, screenOffset = false) => {
+    const base = snapshot(20, 1, zoom)
+    // Accepted at zoom 1 with a 0.5 px gap below the outer stroke: radius 20,
+    // half stroke, 3 px collision padding and half of the 14.4 px text block.
+    const center = { x: 0, y: 20.5 + 3 + 7.2 + 0.5 }
+    return resolveRenderLabelLayouts(
+      {
+        ...base,
+        labels: base.labels.map((label) =>
+          screenOffset
+            ? { ...label, screenOffset: { x: 0, y: -40 } }
+            : { ...label, layoutCenter: center }
+        )
+      },
+      measure,
+      { mode: 'placement' }
+    )
+  }
+
+  it('keeps the accepted center where it still fits', () => {
+    const result = blockedAt(1)
+    const placement = result.placementReport!.placements[0]
+    expect(placement.status).toBe('placed')
+    expect(placement.worldCenter!.y).toBeCloseTo(31.2)
+    expect(result.placementReport!.placements[0].fallback).toBeUndefined()
+  })
+
+  it('falls back to the owner candidates instead of dropping the label', () => {
+    const result = blockedAt(0.9)
+    const placement = result.placementReport!.placements[0]
+    expect(placement).toMatchObject({ status: 'placed', fallback: 'owner' })
+    expect(result.labels.map((label) => label.id)).toEqual(['node:a'])
+    // The owner's first candidate is below the node, clear of its stroke.
+    expect(placement.bounds!.top).toBeGreaterThanOrEqual(100 + 18 + 0.5)
+  })
+
+  it('keeps application screen offsets as fixed candidates', () => {
+    const placement = blockedAt(0.9, true).placementReport!.placements[0]
+    expect(placement.status).toBe('conflict')
+  })
+})
