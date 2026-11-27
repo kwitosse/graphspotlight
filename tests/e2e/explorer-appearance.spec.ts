@@ -79,12 +79,16 @@ test('appearance preserves the live graph, camera, dragged positions and explora
       page.getByRole('heading', { name: 'Orders', exact: true })
     ).toBeVisible()
     await expect(page.getByLabel('Zoom level')).toHaveText(zoomBefore!)
-    // Dark swaps the category fill at the same pixels; light restores it.
-    await expect
-      .poll(() =>
-        kindPixels(page, mode === 'dark' ? [213, 221, 233] : undefined)
-      )
-      .toEqual(before)
+    // Dark paints every Client pixel in its dark fill (anti-aliased edges may
+    // add a few exact matches); light restores the original pixels exactly.
+    if (mode === 'dark')
+      await expect
+        .poll(async () => {
+          const dark = new Set(await kindPixels(page, [213, 221, 233]))
+          return before.every((offset) => dark.has(offset))
+        })
+        .toBe(true)
+    else await expect.poll(() => kindPixels(page)).toEqual(before)
     expect(
       await page
         .getByRole('table', { name: 'Source graph items' })
