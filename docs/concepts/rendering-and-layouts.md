@@ -45,6 +45,40 @@ The current Canvas renderer draws:
 Renderer snapshots are already resolved by the engine. Renderers should not
 parse raw graph data directly.
 
+## Optional WebGL Renderer
+
+`@graphora/renderer-webgl` implements the same contract with WebGL2 for nodes,
+edges and markers. Canvas stays the default; opt in explicitly:
+
+```ts
+import { createGraphRenderer } from '@graphora/renderer-webgl'
+
+const renderer = createGraphRenderer({ renderer: 'webgl' })
+```
+
+Labels, picking and image/SVG export reuse the Canvas code paths, so they
+match the default renderer. Without WebGL2, after a lost GPU context or for a
+frame with dashed strokes, the frame is painted by Canvas and
+`getFrameReport()` names the reason. Custom Canvas visuals, layers, edge flow
+and style transitions remain Canvas-only. See the package README for the
+capability matrix and the `renderer:benchmark` comparison.
+
+## Density Overview
+
+For dense graphs without usable groups, `@graphora/layer-density` adds a
+derived density underlay to the Canvas renderer. Every visible node is counted
+in a deterministic world-aligned grid (no sampling); nodes stay drawn and
+pickable above it, and each cell exposes its member ids for an explicit
+drill-down. Use semantic zoom, grouped views and edge corridors first when the
+data has groups.
+
+```ts
+import { createDensityOverview } from '@graphora/layer-density'
+
+const overview = createDensityOverview({ maxZoom: 0.75, minNodes: 500 })
+canvasRenderer.addLayer(overview.layer)
+```
+
 ## Viewport Model
 
 The viewport is pure state:

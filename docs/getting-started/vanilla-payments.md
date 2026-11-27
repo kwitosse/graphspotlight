@@ -58,7 +58,10 @@ applies all returned positions and fits their bounds with 48 CSS pixels of
 padding. `destroy()` disconnects resize observation, cancels pending renders,
 unsubscribes engine listeners, and destroys the renderer. The recipe first calls
 the `attachGraphInput` disposer and removes its form listener. The same cleanup
-runs on page exit and Vite hot replacement.
+runs on page exit and Vite hot replacement. `themeFor()` keeps the node color
+and adapts background, outline, edges and labels to a dark page; because the
+theme is fixed per engine, a color-scheme change creates a new engine with the
+current records.
 
 ## 4. Run it
 

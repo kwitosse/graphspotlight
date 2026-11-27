@@ -1,60 +1,52 @@
-* {
-  box-sizing: border-box;
+.exchange-source label[for='xml'],
+.exchange-source label[for='exported'] {
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-body {
-  margin: 0;
-  font:
-    16px system-ui,
-    sans-serif;
-  color: #172033;
-  background: #f8fafc;
-}
-main {
-  max-width: 1100px;
-  margin: auto;
-  padding: 20px;
-}
-h1 {
-  font-size: 24px;
-}
-textarea {
+
+.demo-shell textarea {
   display: block;
   width: 100%;
-  font:
-    13px ui-monospace,
-    monospace;
-  padding: 8px;
-  border: 1px solid #94a3b8;
+  min-height: 0;
+  padding: 8px 10px;
+  font: 12px/1.5 var(--demo-mono);
 }
-nav {
+
+.exchange-source textarea {
+  height: clamp(220px, 38vh, 420px);
+  resize: vertical;
+}
+
+.exchange-source nav {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
-  margin: 12px 0;
+  gap: 8px;
 }
-button {
-  font: inherit;
-  padding: 8px 12px;
-  background: white;
-  border: 1px solid #94a3b8;
-  border-radius: 4px;
+
+.exchange-source nav label {
+  flex-wrap: wrap;
+  font-size: 13px;
 }
-output {
+
+.demo-stage > #status {
   display: block;
-  min-height: 48px;
+  min-height: 3em;
 }
-#graph {
-  height: 400px;
-  border: 1px solid #cbd5e1;
-  background: white;
-}
-pre {
+
+#evidence {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-button:focus-visible,
-textarea:focus-visible,
-input:focus-visible {
-  outline: 3px solid #2563eb;
-  outline-offset: 2px;
+
+#evidence:empty {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .exchange .demo-layout:has(> .demo-panel) {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  }
 }

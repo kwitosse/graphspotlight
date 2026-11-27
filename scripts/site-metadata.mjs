@@ -1,9 +1,19 @@
+import { readFileSync } from 'node:fs'
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { URL } from 'node:url'
 
 export const SITE_ORIGIN = 'https://graphora.194.164.194.141.sslip.io'
 const imagePath = '/social/dependency-explorer.png'
+// Dimensions come from the committed PNG header, so a regenerated image never
+// publishes stale og:image sizes.
+const socialImage = readFileSync(
+  new URL('./site-social-dependency-explorer.png', import.meta.url)
+)
+const socialSize = {
+  width: String(socialImage.readUInt32BE(16)),
+  height: String(socialImage.readUInt32BE(20))
+}
 const faviconPath = '/favicon.svg'
 const rootDocs = new Set([
   'index.html',
@@ -29,7 +39,7 @@ export function isPublicHtml(file) {
     file === 'index.html' ||
     file === 'gallery/index.html' ||
     /^docs\/[a-zA-Z0-9_./-]+\.html$/.test(file) ||
-    /^(?:vanilla|react|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
+    /^(?:vanilla|react|vue|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
       file
     )
   )
@@ -110,9 +120,9 @@ export function withMetadata(html, file) {
       'og:description': description,
       'og:url': canonical,
       'og:image': `${SITE_ORIGIN}${imagePath}`,
-      'og:image:alt': 'Graphora dependency-explorer example',
-      'og:image:width': '1392',
-      'og:image:height': '851'
+      'og:image:alt': 'Graphora workspace package dependency graph',
+      'og:image:width': socialSize.width,
+      'og:image:height': socialSize.height
     }).map(
       ([property, content]) =>
         `<meta property="${property}" content="${escape(content)}">`
@@ -122,7 +132,7 @@ export function withMetadata(html, file) {
       'twitter:title': title,
       'twitter:description': description,
       'twitter:image': `${SITE_ORIGIN}${imagePath}`,
-      'twitter:image:alt': 'Graphora dependency-explorer example'
+      'twitter:image:alt': 'Graphora workspace package dependency graph'
     }).map(
       ([name, content]) => `<meta name="${name}" content="${escape(content)}">`
     )

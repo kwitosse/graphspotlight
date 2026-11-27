@@ -25,7 +25,9 @@ The helper attaches pointer input, lays out missing positions in a circle and
 fits all nodes on mount. `load()` keeps the camera and loads records with
 explicit positions. Run layout separately if updated data needs placement. The
 engine observes container resizes. Call `dispose()` to cancel pending work,
-remove the input binding and release the canvas.
+remove the input binding and release the canvas. The theme is a construction
+option, so the starter mounts a new engine with `darkColors` when the page
+switches between light and dark, and keeps the data and selected dependency.
 
 <<< ../../examples/vanilla/quick-start/src/mount-graph.ts
 :::

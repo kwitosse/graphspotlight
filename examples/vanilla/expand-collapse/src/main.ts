@@ -6,12 +6,9 @@ import {
   isGroupCollapsed,
   toggleCollapsedGroup
 } from '@graphora/engine'
-import {
-  CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
-  worldToScreen
-} from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE, worldToScreen } from '@graphora/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
@@ -64,7 +61,7 @@ const source = createGraphStore<{ area?: Group }>({
   ]
 })
 let collapseState = createCollapseState({ collapsedGroupIds: ['backend'] })
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   graph: visibleGraph(),
   renderer,

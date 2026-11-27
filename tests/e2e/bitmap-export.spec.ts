@@ -91,3 +91,35 @@ test('detached high-resolution graph and selection PNGs decode without changing 
   ).toBe(live)
   expect(errors).toEqual([])
 })
+
+test('wide whole-graph 3× export stays sharp and names omissions and revision', async ({
+  page
+}) => {
+  // 1440 CSS px × 3 exceeds the 4096 px default budget; the demo opts into the hard ceiling.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/vanilla/image-export/')
+  await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
+  const camera = await page
+    .locator('#graph canvas')
+    .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  await page
+    .getByRole('button', { name: 'Export whole graph 3×', exact: true })
+    .click()
+  const status = page.locator('#export-status')
+  await expect(status).toContainText('image/png')
+  await expect(status).toContainText('source revision')
+  await expect(status).toContainText('omitted layers: html-caption')
+  await expect(status).not.toContainText('failed')
+  const metadata = JSON.parse((await status.getAttribute('data-metadata'))!)
+  expect(metadata.width).toBeGreaterThan(4096)
+  expect(metadata.width).toBe(metadata.displayWidth * 3)
+  // Legend explains the stage colors that the image uses.
+  await expect(
+    page.getByRole('list', { name: 'Node color legend' }).getByRole('listitem')
+  ).toHaveText(['Data intake', 'Graph processing', 'Output'])
+  expect(
+    await page
+      .locator('#graph canvas')
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  ).toBe(camera)
+})

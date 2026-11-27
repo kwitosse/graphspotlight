@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Graphora · Enter a group</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Enter a group and return to the overview</h1>
+      <p>
+        Open a team as its own view. Back restores the prior camera, filters,
+        collapsed groups and focus.
+      </p>
+      <nav
+        class="scope-breadcrumb"
+        aria-label="Group path"
+        id="breadcrumb"
+      ></nav>
+      <div class="scope-toolbar">
+        <button id="back" type="button">Back</button>
+        <button id="deprecated" type="button" aria-pressed="true">
+          Hide deprecated services
+        </button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div class="scope-layout">
+        <div
+          id="graph"
+          class="scope-graph"
+          aria-label="Service graph. Arrow keys move focus, Enter opens a focused group, Escape goes back. Double-click a group to open it."
+          aria-describedby="status"
+        ></div>
+        <section class="scope-panel" aria-label="Text navigation">
+          <h2>Groups here</h2>
+          <ul id="children"></ul>
+          <h2>Visible services</h2>
+          <ul id="members"></ul>
+          <h2>Relationships across the border</h2>
+          <ul id="boundary"></ul>
+        </section>
+      </div>
+      <div
+        class="scope-toolbar scope-secondary-actions"
+        role="group"
+        aria-label="Navigation snapshots"
+      >
+        <button id="save" type="button">Save navigation</button>
+        <button id="restore" type="button" disabled>Restore navigation</button>
+        <button id="reload" type="button">
+          Reload groups without Payments
+        </button>
+      </div>
+    </main>
+  </body>
+</html>

@@ -66,6 +66,9 @@ test('appearance retains the real hero and catalog state across live changes', a
   await page.mouse.move(box.x + 65, box.y + 50, { steps: 4 })
   await page.mouse.up()
   await page.getByRole('searchbox', { name: 'Search examples' }).fill('layout')
+  // The search commits ?q= via history.replaceState; page.url() only sees that
+  // same-document navigation asynchronously, so wait for it before capturing.
+  await expect(page).toHaveURL(/[?&]q=layout(?:&|#|$)/)
   const url = page.url()
   const count = await page.locator('#examples-result-count').textContent()
   const before = await paint(page)

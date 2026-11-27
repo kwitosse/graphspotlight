@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test'
 
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard.js'
+
 for (const flavor of ['vanilla', 'react']) {
   for (const width of [1440, 390, 320]) {
     test(`${flavor} first-graph preview exposes its controls and full Canvas at ${String(width)}px`, async ({
@@ -54,6 +60,7 @@ for (const flavor of ['vanilla', 'react']) {
 
     test(`${flavor} first-graph exercise adds Payments in the live preview at ${width}px`, async ({
       browser,
+      browserName,
       baseURL
     }, testInfo) => {
       const touch = width < 500
@@ -61,9 +68,11 @@ for (const flavor of ['vanilla', 'react']) {
         baseURL,
         viewport: { width, height: touch ? 844 : 1000 },
         hasTouch: touch,
-        isMobile: touch,
-        permissions: ['clipboard-read', 'clipboard-write']
+        // Firefox does not emulate mobile viewports.
+        isMobile: touch && browserName !== 'firefox',
+        permissions: clipboardPermissions(browserName)
       })
+      await recordClipboardWrites(context)
       try {
         const page = await context.newPage()
         await page.goto(`/docs/getting-started/${flavor}-payments.html`)
@@ -107,11 +116,15 @@ for (const flavor of ['vanilla', 'react']) {
         const copy = solution.locator('button.copy')
         if (touch) await copy.tap()
         else await copy.click()
-        await expect
-          .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-          .toBe(code)
+        await expect.poll(() => readClipboard(page, browserName)).toBe(code)
 
-        await frame.getByLabel('Your service records (JSON)').fill(code)
+        // Put the caret in the preview like a reader would. Firefox does not
+        // move focus into an iframe on a scripted focus() while the parent
+        // page holds focus, so a bare fill() would type nowhere.
+        const records = frame.getByLabel('Your service records (JSON)')
+        if (touch) await records.tap()
+        else await records.click()
+        await records.fill(code)
         const load = frame.getByRole('button', { name: 'Load records' })
         if (touch) await load.tap()
         else await load.click()
@@ -179,12 +192,20 @@ for (const [framework, width] of [
     await page.goto(`/${framework}/quick-start/index.html`)
     const directAddPayments = page.getByRole('button', { name: 'Add Payments' })
     await expect(directAddPayments).toBeVisible()
-    await expect(page.locator('body')).toBeFocused()
+    // WebKit reports `body` as inactive in an unfocused window; compare the
+    // active element directly so every browser checks the same thing.
+    expect(
+      await page.evaluate(() => document.activeElement === document.body)
+    ).toBe(true)
     await directAddPayments.evaluate((button: HTMLButtonElement) =>
       button.click()
     )
     await expect(page.locator('#updated')).toHaveText('Payments added.')
-    await expect(page.locator('body')).toBeFocused()
+    // WebKit reports `body` as inactive in an unfocused window; compare the
+    // active element directly so every browser checks the same thing.
+    expect(
+      await page.evaluate(() => document.activeElement === document.body)
+    ).toBe(true)
   })
 }
 

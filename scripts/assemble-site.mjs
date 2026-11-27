@@ -6,6 +6,7 @@ import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
+import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
 import { fileURLToPath, URL } from 'node:url'
 import {
   copyEvidenceArchives,
@@ -108,7 +109,8 @@ for (const example of manifest.examples) {
     description: example.description,
     prompt: example.prompt,
     guidePath,
-    sourceHref,
+    // The readable viewer; the raw file stays at sourceHref.
+    sourceHref: sourceViewerHref(sourceHref),
     sourcePanel: sourcePair ? renderSourcePanel(example, sourcePair) : ''
   })
   const destination = path.join(output, 'source', example.sourcePath)
@@ -162,6 +164,8 @@ for (const sourcePath of [
   'examples/react/explorer/src/workspace-dependencies.json',
   'scripts/workspace-dependency-dataset.mjs',
   'scripts/capture-workspace-showcase.mjs',
+  'scripts/capture-social-image.mjs',
+  'examples/shared/export-frame.ts',
   'examples/shared/demo-fit.ts',
   'examples/shared/saved-query-demo.ts',
   'examples/shared/saved-query-demo.css',
@@ -197,6 +201,12 @@ await cp(
     'source/examples/vanilla/integration-inspector/index.html.txt'
   )
 )
+const sourceViewers = await writeSourceViewers({
+  siteRoot: output,
+  manifest,
+  revision
+})
+process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeFile(
   path.join(output, 'index.html'),
@@ -307,7 +317,7 @@ async function addDemoIntroduction(
         '</head>',
         '<link rel="stylesheet" href="/demo-page.css"></head>'
       )
-      .replace('<body>', () => '<body>' + introduction)
+      .replace(/<body(?:\s[^>]*)?>/, (body) => body + introduction)
   )
 }
 

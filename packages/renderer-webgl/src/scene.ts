@@ -1,0 +1,365 @@
+import {
+  resolveEdgeGeometries,
+  resolveEdgeMarkerGeometries,
+  traceEdgePath,
+  type EdgeMarkerGeometry,
+  type EdgePathGeometry,
+  type RenderEdge,
+  type RenderNode,
+  type RenderSnapshot,
+  type ScreenPoint
+} from '@graphora/renderer'
+
+import type { ColorResolver, RgbaColor } from './color.js'
+
+/** Floats per node instance: center(2) half extents(2) shape stroke fill(4) stroke(4). */
+export const NODE_INSTANCE_FLOATS = 14
+/** Floats per edge vertex: position(2) premultiplied color(4). */
+export const EDGE_VERTEX_FLOATS = 6
+
+export const NODE_SHAPE_CODES = Object.freeze({
+  circle: 0,
+  square: 1,
+  diamond: 2,
+  'rounded-rect': 3,
+  rectangle: 1
+})
+
+/** Snapshot features this backend cannot draw; any one makes the frame use Canvas. */
+export type WebGLUnsupportedFeature = 'edge-dash'
+
+export interface WebGLSceneBuffers {
+  /** Instance data, NODE_INSTANCE_FLOATS per visible node, in snapshot order. */
+  readonly nodes: Float32Array
+  readonly nodeCount: number
+  /** Triangle list, EDGE_VERTEX_FLOATS per vertex, strokes and markers in snapshot order. */
+  readonly edges: Float32Array
+  readonly edgeVertexCount: number
+  /** Screen-space geometries the buffers were built from (shared with labels). */
+  readonly geometries: ReadonlyMap<string, EdgePathGeometry>
+  readonly unsupported: readonly WebGLUnsupportedFeature[]
+}
+
+/** Measured body half extents in world units, matching the Canvas renderer. */
+export function nodeHalfExtent(node: RenderNode): { x: number; y: number } {
+  const radius = Math.max(0, node.radius)
+  return node.boundary === 'rectangle' || node.style.shape === 'rounded-rect'
+    ? {
+        x: Math.max(0, node.size.width / 2),
+        y: Math.max(0, node.size.height / 2)
+      }
+    : { x: radius, y: radius }
+}
+
+/** Features in this snapshot that the WebGL slice does not draw. */
+export function detectUnsupportedFeatures(
+  snapshot: RenderSnapshot
+): readonly WebGLUnsupportedFeature[] {
+  for (const edge of snapshot.edges)
+    if (
+      edge.style.visible &&
+      edge.style.opacity > 0 &&
+      edge.style.strokeWidth > 0 &&
+      edge.style.strokeDash !== undefined &&
+      edge.style.strokeDash.length > 0
+    )
+      return Object.freeze(['edge-dash'])
+  return Object.freeze([])
+}
+
+class FloatWriter {
+  data: Float32Array
+  length = 0
+  constructor(capacity: number) {
+    this.data = new Float32Array(Math.max(64, capacity))
+  }
+  reserve(count: number): void {
+    if (this.length + count <= this.data.length) return
+    let size = this.data.length * 2
+    while (size < this.length + count) size *= 2
+    const next = new Float32Array(size)
+    next.set(this.data.subarray(0, this.length))
+    this.data = next
+  }
+  push6(a: number, b: number, c: number, d: number, e: number, f: number) {
+    const data = this.data
+    let i = this.length
+    data[i++] = a
+    data[i++] = b
+    data[i++] = c
+    data[i++] = d
+    data[i++] = e
+    data[i++] = f
+    this.length = i
+  }
+}
+
+/**
+ * Convert one render snapshot into GPU-ready buffers in screen CSS pixels.
+ * Pure and DOM-free: the same geometry, clipping and marker rules as Canvas.
+ */
+export function buildWebGLScene<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  colors: ColorResolver
+): WebGLSceneBuffers {
+  const unsupported = detectUnsupportedFeatures(snapshot as RenderSnapshot)
+  const geometries = resolveEdgeGeometries(snapshot)
+  const arrows = snapshot.displayDetail?.arrows ?? true
+  const edges = new FloatWriter(snapshot.edges.length * 6 * EDGE_VERTEX_FLOATS)
+  const flattener = new PathFlattener()
+  for (const edge of snapshot.edges) {
+    const geometry = geometries.get(edge.key)
+    if (
+      geometry === undefined ||
+      !edge.style.visible ||
+      edge.style.opacity <= 0
+    )
+      continue
+    appendEdge(
+      edges,
+      flattener,
+      edge as RenderEdge,
+      geometry,
+      arrows,
+      colors(edge.style.stroke),
+      edge.style.opacity
+    )
+  }
+
+  const nodes = new Float32Array(snapshot.nodes.length * NODE_INSTANCE_FLOATS)
+  let nodeCount = 0
+  const { viewport } = snapshot
+  const zoom = viewport.zoom
+  const offsetX = viewport.width / 2 - viewport.center.x * zoom
+  const offsetY = viewport.height / 2 - viewport.center.y * zoom
+  for (const node of snapshot.nodes) {
+    const style = node.style
+    if (!style.visible || style.opacity <= 0) continue
+    const extent = nodeHalfExtent(node as RenderNode)
+    if (!(extent.x > 0 && extent.y > 0)) continue
+    const fill = colors(style.fill)
+    const stroke = colors(style.stroke)
+    let i = nodeCount * NODE_INSTANCE_FLOATS
+    nodes[i++] = node.position.x * zoom + offsetX
+    nodes[i++] = node.position.y * zoom + offsetY
+    nodes[i++] = extent.x * zoom
+    nodes[i++] = extent.y * zoom
+    nodes[i++] =
+      node.boundary === 'rectangle'
+        ? NODE_SHAPE_CODES.rectangle
+        : NODE_SHAPE_CODES[style.shape ?? 'circle']
+    nodes[i++] = Math.max(0, style.strokeWidth)
+    nodes[i++] = fill[0]
+    nodes[i++] = fill[1]
+    nodes[i++] = fill[2]
+    nodes[i++] = fill[3] * style.opacity
+    nodes[i++] = stroke[0]
+    nodes[i++] = stroke[1]
+    nodes[i++] = stroke[2]
+    nodes[i++] = stroke[3] * style.opacity
+    nodeCount++
+  }
+  return Object.freeze({
+    nodes,
+    nodeCount,
+    edges: edges.data.subarray(0, edges.length),
+    edgeVertexCount: edges.length / EDGE_VERTEX_FLOATS,
+    geometries,
+    unsupported
+  })
+}
+
+function appendEdge(
+  out: FloatWriter,
+  flattener: PathFlattener,
+  edge: RenderEdge,
+  geometry: EdgePathGeometry,
+  arrows: boolean,
+  color: RgbaColor,
+  opacity: number
+): void {
+  const alpha = color[3] * opacity
+  if (alpha <= 0) return
+  const r = color[0] * alpha,
+    g = color[1] * alpha,
+    b = color[2] * alpha
+  const width = edge.style.strokeWidth
+  if (width > 0) {
+    flattener.reset()
+    traceEdgePath(flattener, geometry)
+    for (const path of flattener.paths)
+      for (let index = 2; index < path.length; index += 2)
+        appendSegment(
+          out,
+          path[index - 2],
+          path[index - 1],
+          path[index],
+          path[index + 1],
+          width,
+          r,
+          g,
+          b,
+          alpha,
+          index === 2,
+          index === path.length - 2
+        )
+  }
+  for (const marker of resolveEdgeMarkerGeometries(edge, geometry, arrows))
+    appendMarker(out, marker, r, g, b, alpha)
+}
+
+/**
+ * Segment quad. Path ends get half-width caps (the square analogue of Canvas
+ * round caps); interior joints do not, so translucent curves keep one alpha.
+ */
+function appendSegment(
+  out: FloatWriter,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  width: number,
+  r: number,
+  g: number,
+  b: number,
+  a: number,
+  capStart = true,
+  capEnd = true
+): void {
+  const dx = x1 - x0,
+    dy = y1 - y0
+  const length = Math.hypot(dx, dy)
+  if (!(length > 0)) return
+  const half = width / 2
+  const ux = (dx / length) * half,
+    uy = (dy / length) * half
+  const nx = -uy,
+    ny = ux
+  const ax = capStart ? x0 - ux : x0,
+    ay = capStart ? y0 - uy : y0,
+    bx = capEnd ? x1 + ux : x1,
+    by = capEnd ? y1 + uy : y1
+  out.reserve(6 * EDGE_VERTEX_FLOATS)
+  out.push6(ax + nx, ay + ny, r, g, b, a)
+  out.push6(ax - nx, ay - ny, r, g, b, a)
+  out.push6(bx + nx, by + ny, r, g, b, a)
+  out.push6(bx + nx, by + ny, r, g, b, a)
+  out.push6(ax - nx, ay - ny, r, g, b, a)
+  out.push6(bx - nx, by - ny, r, g, b, a)
+}
+
+function appendMarker(
+  out: FloatWriter,
+  marker: EdgeMarkerGeometry,
+  r: number,
+  g: number,
+  b: number,
+  a: number
+): void {
+  if (marker.kind === 'segment') {
+    appendSegment(
+      out,
+      marker.source.x,
+      marker.source.y,
+      marker.target.x,
+      marker.target.y,
+      marker.strokeWidth,
+      r,
+      g,
+      b,
+      a
+    )
+    return
+  }
+  const points: ScreenPoint[] =
+    marker.kind === 'circle'
+      ? circlePoints(marker.center, marker.radius)
+      : [...marker.points]
+  if (points.length < 3) return
+  out.reserve((points.length - 2) * 3 * EDGE_VERTEX_FLOATS)
+  for (let index = 1; index < points.length - 1; index++) {
+    out.push6(points[0].x, points[0].y, r, g, b, a)
+    out.push6(points[index].x, points[index].y, r, g, b, a)
+    out.push6(points[index + 1].x, points[index + 1].y, r, g, b, a)
+  }
+}
+
+function circlePoints(center: ScreenPoint, radius: number): ScreenPoint[] {
+  const count = Math.max(8, Math.min(48, Math.ceil(radius * 2)))
+  const points: ScreenPoint[] = []
+  for (let index = 0; index < count; index++) {
+    const angle = (index / count) * Math.PI * 2
+    points.push({
+      x: center.x + Math.cos(angle) * radius,
+      y: center.y + Math.sin(angle) * radius
+    })
+  }
+  return points
+}
+
+const TAU = Math.PI * 2
+
+/** Records the Canvas path commands traceEdgePath emits as flat polylines. */
+export class PathFlattener {
+  paths: number[][] = []
+  private current: number[] | null = null
+
+  reset(): void {
+    this.paths = []
+    this.current = null
+  }
+
+  moveTo(x: number, y: number): void {
+    this.current = [x, y]
+    this.paths.push(this.current)
+  }
+
+  lineTo(x: number, y: number): void {
+    if (this.current === null) this.moveTo(x, y)
+    else this.current.push(x, y)
+  }
+
+  quadraticCurveTo(cx: number, cy: number, x: number, y: number): void {
+    const path = this.current
+    if (path === null) {
+      this.moveTo(x, y)
+      return
+    }
+    const x0 = path[path.length - 2],
+      y0 = path[path.length - 1]
+    const length = Math.hypot(cx - x0, cy - y0) + Math.hypot(x - cx, y - cy)
+    const steps = Math.max(4, Math.min(48, Math.ceil(length / 6)))
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps,
+        u = 1 - t
+      path.push(
+        u * u * x0 + 2 * u * t * cx + t * t * x,
+        u * u * y0 + 2 * u * t * cy + t * t * y
+      )
+    }
+  }
+
+  arc(
+    x: number,
+    y: number,
+    radius: number,
+    startAngle: number,
+    endAngle: number,
+    counterclockwise = false
+  ): void {
+    let sweep = endAngle - startAngle
+    if (!counterclockwise) {
+      if (sweep >= TAU) sweep = TAU
+      else if (sweep < 0) sweep = (sweep % TAU) + TAU
+    } else if (sweep <= -TAU) sweep = -TAU
+    else if (sweep > 0) sweep = (sweep % TAU) - TAU
+    const steps = Math.max(
+      6,
+      Math.min(96, Math.ceil((Math.abs(sweep) * Math.max(radius, 1)) / 6))
+    )
+    for (let step = 0; step <= steps; step++) {
+      const angle = startAngle + (sweep * step) / steps
+      this.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius)
+    }
+  }
+}

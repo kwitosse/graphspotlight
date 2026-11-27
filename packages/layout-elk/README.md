@@ -1,0 +1,72 @@
+# @graphora/layout-elk
+
+Optional [ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
+adapter for measured directed graphs. It implements the public `GraphLayout`
+contract from `@graphora/layouts`, so the engine owns run identity, provenance
+checks, cancellation and commit. Core, Engine, Layouts and React gain no ELK
+dependency.
+
+Graphora never imports or redistributes elkjs. Install it yourself
+(`elkjs` is dual licensed EPL-2.0 OR GPL-3.0-or-later) and pass an instance:
+
+```ts
+// elk.worker.ts
+import ELK from 'elkjs/lib/elk.bundled.js'
+import { serveElkLayoutRequests } from '@graphora/layout-elk'
+
+serveElkLayoutRequests(self, new ELK())
+```
+
+```ts
+// main.ts
+import { createElkLayout, createElkWorkerEngine } from '@graphora/layout-elk'
+
+const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
+  type: 'module'
+})
+const elk = createElkWorkerEngine(worker)
+const layout = createElkLayout({ elk, direction: 'LR' })
+
+await engine.startLayout(layout, {
+  measureNodes: { padding: 10 },
+  output: { edgeRoutes: 'required' },
+  fitToView: true
+}).finished
+```
+
+`new ELK()` on the main thread also works for small graphs and tests.
+
+## Declared subset
+
+Supported:
+
+- flat directed or undirected graphs, including self-loops and parallel edges
+- measured node boxes (size plus padding) from the engine's layout geometry;
+  without geometry every node is a 1×1 point, like the built-in Dagre layout
+- `direction`: `TB`, `BT`, `LR`, `RL`; `rankSpacing`, `nodeSpacing`,
+  `edgeSpacing`; `center`
+- `edgeRouting`: `orthogonal` (default) or `polyline`, returned as Graphora
+  polyline routes when the run requests `edgeRoutes`
+- `modelOrder: 'nodes-and-edges'`, which asks ELK to prefer snapshot order and
+  reduces reordering after inserts; it is not an exact XY guarantee
+- engine abort signal: superseded runs reject with `AbortError`
+
+Unsupported and explained by `preflightElkLayout()` before any ELK call:
+
+- exact pins or fixed nodes (`fixedNodeKeys`); use `IncrementalLayout`
+- ports (`ports: true`) until Graphora has a public port contract
+- compound nodes (`compound: true`) until Graphora has a public hierarchy
+  contract
+- spline routes, ELK label placement and arbitrary `layoutOptions`
+
+## Coordinate mapping
+
+ELK boxes are top-left based; Graphora positions are node centers. The adapter
+sends `size + padding` as the ELK box, reads `x + padding.left + width / 2`
+back, and recenters the measured bounds on `center`. ELK edge sections start
+and end on node borders; Graphora routes start and end at node centers, so the
+adapter prepends and appends the exact centers and the renderer clips those
+legs to the visible shape. ELK ids are generated (`n0…`, `e0…`) from snapshot
+order, so any Graphora id round-trips unchanged.
+
+See ADR 0060 in `product/decisions/` for the evaluation and cost comparison.

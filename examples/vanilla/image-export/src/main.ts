@@ -14,6 +14,18 @@ import './style.css'
 import { attachAnnotationsDemo } from './annotations-demo.js'
 import { attachFlowDemo } from './flow-demo.js'
 import { attachStyleDemo } from './style-demo.js'
+import { frameGraphImage } from '../../../shared/export-frame.js'
+
+/** Names what a bitmap or SVG could not include, so a missing layer is never silent. */
+function describeOmissions(
+  layerIds: readonly string[] | undefined,
+  fallbacks: number
+): string {
+  const parts: string[] = []
+  if (layerIds?.length) parts.push(`omitted layers: ${layerIds.join(', ')}`)
+  if (fallbacks) parts.push(`${fallbacks} image fallback(s)`)
+  return parts.length ? ` · ${parts.join('; ')}` : ''
+}
 
 function requiredElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -25,6 +37,18 @@ const container = requiredElement<HTMLDivElement>('#graph')
 const exportButton = requiredElement<HTMLButtonElement>('#export-image')
 const status = requiredElement<HTMLOutputElement>('#export-status')
 const nodeRadius = 22
+/** Fill colors encode the pipeline stage; the legend beside the canvas names them. */
+const stageColors = {
+  intake: '#0f766e',
+  processing: '#4f46e5',
+  output: '#c2410c'
+} as const
+/**
+ * The default renderer limits (4096 px per side) are a safety budget, not a
+ * quality target: a wide graph at 3× needs more. Stay within the hard canvas
+ * ceilings (8192 px, 32 MP) so the export either succeeds or reports clearly.
+ */
+const highResolutionLimits = { maxDimension: 8192, maxPixels: 32_000_000 }
 
 void main()
 
@@ -37,27 +61,37 @@ async function main(): Promise<void> {
         {
           id: 'ingest',
           label: 'Ingest',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#0f766e' } }
+          attributes: {
+            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.intake }
+          }
         },
         {
           id: 'normalize',
           label: 'Normalize',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#2563eb' } }
+          attributes: {
+            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.intake }
+          }
         },
         {
           id: 'layout',
           label: 'Layout',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#7c3aed' } }
+          attributes: {
+            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.processing }
+          }
         },
         {
           id: 'render',
           label: 'Render',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#db2777' } }
+          attributes: {
+            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.processing }
+          }
         },
         {
           id: 'export',
           label: 'Export <&>',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#ea580c' } }
+          attributes: {
+            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.output }
+          }
         }
       ],
       edges: [
@@ -104,7 +138,7 @@ async function main(): Promise<void> {
   swatch.width = 8
   swatch.height = 8
   const swatchContext = swatch.getContext('2d')!
-  swatchContext.fillStyle = '#ea580c'
+  swatchContext.fillStyle = stageColors.output
   swatchContext.fillRect(0, 0, 8, 8)
   const cache = createCanvasImageCache()
   const asset = cache.acquire(swatch.toDataURL())
@@ -118,7 +152,11 @@ async function main(): Promise<void> {
     asset.subscribe(finish)
     finish()
   })
-  const imageVisual = createCanvasImageVisual(asset, { width: 32, height: 32 })
+  const imageVisual = createCanvasImageVisual(asset, {
+    // Match the node diameter so relationship arrows end on the visible body.
+    width: nodeRadius * 2,
+    height: nodeRadius * 2
+  })
   renderer.setVisuals({
     node: (node) => (node.id === 'export' ? imageVisual : null)
   })
@@ -151,7 +189,10 @@ async function main(): Promise<void> {
     id: 'html-caption',
     type: 'html',
     mount(root) {
-      root.textContent = 'HTML caption is omitted from bitmap exports.'
+      const caption = document.createElement('p')
+      caption.className = 'graph-caption'
+      caption.textContent = 'HTML caption is omitted from bitmap exports.'
+      root.replaceChildren(caption)
     }
   })
   renderer.invalidateVisuals()
@@ -190,6 +231,9 @@ async function main(): Promise<void> {
     { once: true }
   )
 
+  // Paint the first frame before announcing readiness. Without it WebKit can
+  // report ready (and accept an export) before its first animation frame ran.
+  engine.render()
   container.dataset.ready = 'true'
   document.querySelector('#open-annotations')!.addEventListener('click', () => {
     detachAnnotations ??= attachAnnotationsDemo(
@@ -323,7 +367,7 @@ async function main(): Promise<void> {
   }
   function exportImage(options: GraphImageExportOptions = {}): void {
     const image = renderer.exportImage({ type: 'image/png', ...options })
-    status!.value = `${image.type} ${image.width}x${image.height} ${image.backgroundColor}`
+    status!.value = `${image.type} ${image.width}x${image.height} ${image.backgroundColor} · source revision ${engine.snapshot().version}${describeOmissions(image.omittedLayerIds, image.assetFallbacks?.length ?? 0)}`
     status!.dataset.imageUrl = image.dataUrl
     showExport(image.dataUrl, 'png')
     status!.dataset.metadata = JSON.stringify({ ...image, dataUrl: undefined })
@@ -335,7 +379,7 @@ async function main(): Promise<void> {
       padding: 24,
       unsupportedVisuals: 'raster'
     })
-    status.value = `${image.type} ${image.width}x${image.height}`
+    status.value = `${image.type} ${image.width}x${image.height} · source revision ${engine.snapshot().version}${describeOmissions(image.omittedLayerIds, 0)}`
     status.dataset.imageUrl = image.dataUrl
     status.dataset.metadata = JSON.stringify({
       ...image,
@@ -346,8 +390,79 @@ async function main(): Promise<void> {
     showExport(image.dataUrl, 'svg')
   })
   bindExport(requiredElement<HTMLButtonElement>('#export-graph'), 'PNG', () =>
-    exportImage({ scope: 'graph', pixelRatio: 3, padding: 24 })
+    exportImage({
+      scope: 'graph',
+      pixelRatio: 3,
+      padding: 24,
+      ...highResolutionLimits
+    })
   )
+  bindExport(
+    requiredElement<HTMLButtonElement>('#export-transparent'),
+    'PNG',
+    () => {
+      exportImage({
+        scope: 'graph',
+        pixelRatio: 2,
+        padding: 24,
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        ...highResolutionLimits
+      })
+      // Labels keep the light theme's dark text; say where the image reads correctly.
+      status.value +=
+        ' · Transparent background: labels are dark, place on light surfaces.'
+    }
+  )
+  const framedButton = requiredElement<HTMLButtonElement>('#export-framed')
+  framedButton.addEventListener('click', () => {
+    const pixelRatio = 2
+    let image: ReturnType<typeof renderer.exportImage>
+    try {
+      image = renderer.exportImage({
+        type: 'image/png',
+        scope: 'graph',
+        padding: 24,
+        pixelRatio,
+        ...highResolutionLimits
+      })
+    } catch (error) {
+      status.value = `PNG export failed. ${error instanceof Error ? error.message : ''} Retry with “${framedButton.textContent!.trim()}”.`
+      return
+    }
+    const revision = engine.snapshot().version
+    void frameGraphImage({
+      image: image.dataUrl,
+      pixelRatio,
+      title: 'Service dependency pipeline',
+      subtitle: 'Arrows show the order in which each stage hands data on.',
+      legend: [
+        { label: 'Data intake', color: stageColors.intake, shape: 'circle' },
+        {
+          label: 'Graph processing',
+          color: stageColors.processing,
+          shape: 'circle'
+        },
+        { label: 'Output', color: stageColors.output, shape: 'square' },
+        { label: 'Hands data to', color: '#475569', shape: 'arrow' }
+      ],
+      source: `Graphora image-export example · fictional pipeline · source revision ${revision}`,
+      colors: { page: '#f7fbff', text: '#18212f', muted: '#556474' }
+    }).then(
+      (frame) => {
+        status.value = `image/png ${frame.width}x${frame.height} #f7fbff · framed with title, legend and source · source revision ${revision}${describeOmissions(image.omittedLayerIds, image.assetFallbacks?.length ?? 0)}`
+        status.dataset.imageUrl = frame.dataUrl
+        status.dataset.metadata = JSON.stringify({
+          ...image,
+          dataUrl: undefined,
+          frame: { width: frame.width, height: frame.height }
+        })
+        showExport(frame.dataUrl, 'png')
+      },
+      (error: unknown) => {
+        status.value = `PNG export failed. ${error instanceof Error ? error.message : ''} Retry with “${framedButton.textContent!.trim()}”.`
+      }
+    )
+  })
   bindExport(
     requiredElement<HTMLButtonElement>('#export-selection'),
     'PNG',

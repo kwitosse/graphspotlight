@@ -13,6 +13,11 @@ const sections = [
     description: 'Use the thin React adapter over the same engine.'
   },
   {
+    id: 'vue',
+    title: 'Vue',
+    description: 'Use the thin Vue 3 binding over the same engine.'
+  },
+  {
     id: 'performance',
     title: 'Performance',
     description: 'Exercise realistic graph sizes and runtime behavior.'

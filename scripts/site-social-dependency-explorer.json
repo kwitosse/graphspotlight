@@ -1,0 +1,13 @@
+{
+  "image": "scripts/site-social-dependency-explorer.png",
+  "sha256": "39f15ed2bbad33a88b00ca3a7e04170ce6a0caa25886ea97eb0bda2ad4bd0e02",
+  "width": 2400,
+  "height": 1260,
+  "siteRevision": "00108d5410d25c19001238c3ada51229fdae2acb",
+  "datasetRevision": "6ffcd3bc64a404146ceac11e3bd5813ac03b89c6",
+  "route": "/react/explorer/?dataset=workspace",
+  "action": "Export image with legend (PNG), Image size: Social card 1200×630",
+  "colorScheme": "light",
+  "browser": "Chromium 158.0.8127.36",
+  "status": "Exported 2400×1260 PNG in the light theme with title, legend and source. Graph reduced to 73 % to fit. The live view was not changed."
+}

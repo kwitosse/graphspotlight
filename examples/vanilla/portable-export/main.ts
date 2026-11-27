@@ -1,3 +1,4 @@
+import { explainAvailability } from '../../shared/action-availability.js'
 import { createGraphEngine } from '@graphora/engine'
 import {
   CanvasGraphRenderer,
@@ -95,8 +96,13 @@ async function start(): Promise<void> {
   paint()
   form.querySelector('select[name="zoom"]')!.addEventListener('change', paint)
   form.addEventListener('change', () => {
-    form.querySelector<HTMLSelectElement>('select[name="ratio"]')!.disabled =
+    explainAvailability(
+      form.querySelector<HTMLSelectElement>('select[name="ratio"]')!,
+      form.querySelector<HTMLElement>('#ratio-help')!,
       selected('format') === 'SVG'
+        ? 'PNG resolution applies only to PNG files. SVG stays vector at any size.'
+        : null
+    )
   })
   form.addEventListener('submit', (event) => {
     event.preventDefault()

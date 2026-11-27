@@ -269,7 +269,8 @@ ul {
   position: relative;
 }
 .graph-surface {
-  height: min(67vh, 650px);
+  /* Keep the whole graph above the fold below the explorer header. */
+  height: clamp(420px, calc(100svh - 380px), 650px);
   min-height: 420px;
   width: 100%;
   touch-action: none;
@@ -579,4 +580,176 @@ button.primary:hover:not(:disabled) {
 .dependency-action {
   display: block;
   margin-bottom: 8px;
+}
+
+/* Startup, layout and failure states (VIS-12 / V14). */
+.explorer-boot {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(520px, calc(100% - 32px));
+  margin: clamp(48px, 18vh, 160px) auto 0;
+  padding: 28px 24px;
+  text-align: center;
+  color: var(--text, CanvasText);
+  background: var(--surface, Canvas);
+  border: 1px solid var(--border, GrayText);
+  border-radius: var(--product-radius, 8px);
+}
+.explorer-boot p {
+  margin: 0;
+}
+.explorer-boot-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.explorer-boot-detail {
+  color: var(--muted, GrayText);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.explorer-boot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  align-items: center;
+  margin-top: 6px;
+}
+.explorer-boot-actions[hidden] {
+  display: none;
+}
+.explorer-boot[data-boot-state='failed'] {
+  border-color: var(--product-error, #991b1b);
+  border-left-width: 4px;
+}
+.explorer-boot[data-boot-state='failed'] .explorer-boot-title {
+  color: var(--product-error, #991b1b);
+}
+.graph-spinner {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 3px solid var(--border, GrayText);
+  border-top-color: var(--accent, Highlight);
+  border-radius: 50%;
+  animation: graph-spin 900ms linear infinite;
+}
+@keyframes graph-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes graph-state-in {
+  from {
+    opacity: 0;
+  }
+}
+.graph-loading,
+.graph-busy {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--product-radius);
+  pointer-events: none;
+  /* Fast layouts finish before this delay, so no flash on every change. */
+  animation: graph-state-in 160ms 220ms both;
+}
+.graph-loading {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  padding: 14px 18px;
+  font-weight: 600;
+}
+.graph-busy {
+  top: 10px;
+  right: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.graph-busy .graph-spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+.graph-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 12px;
+  padding: 12px 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--product-error);
+  border-left-width: 4px;
+  border-radius: var(--product-radius);
+}
+.graph-error-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.graph-error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.graph-error-title {
+  color: var(--product-error);
+  font-weight: 700;
+}
+.graph-error-detail {
+  margin-top: 4px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.graph-error-hint {
+  margin-top: 4px !important;
+  color: var(--muted);
+  font-size: 13px;
+}
+.graph-error-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.graph-error-actions .text-button {
+  font-size: 14px;
+  padding: 7px 4px;
+}
+.graph-error-reset {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-spinner {
+    display: none;
+  }
+  .graph-loading,
+  .graph-busy {
+    animation: none;
+  }
+}
+
+.export-controls {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+.export-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.export-controls output {
+  color: var(--muted);
 }

@@ -79,6 +79,17 @@ function edgePath<NodeData, EdgeData>(
   const targetNode = nodes.get(edge.targetKey)
   const sourceNode = nodes.get(edge.sourceKey)
   const zoom = snapshot.viewport.zoom
+  if (edge.sourceAnchor !== undefined || edge.targetAnchor !== undefined) {
+    const anchored = anchoredPath(
+      snapshot,
+      edge,
+      sourceNode,
+      targetNode,
+      source,
+      rawTarget
+    )
+    if (anchored !== null) return anchored
+  }
   if (edge.route !== undefined) {
     const routed = polylinePath(
       edge.route.map((point) => worldToScreen(snapshot.viewport, point)),
@@ -252,6 +263,101 @@ function polylinePath<NodeData>(
   const source = nodeBoundary(sourceNode, sourceCenter, points[first], zoom)
   const target = nodeBoundary(targetNode, targetCenter, points[last], zoom)
   const clipped = [source, ...points.slice(first, last + 1), target]
+  return polylineGeometry(clipped)
+}
+
+/** Screen-space length of the perpendicular stub leaving an explicit anchor. */
+export const EDGE_ANCHOR_STUB = 14
+
+/**
+ * Explicit anchors (semantic ports) attach exactly at their point and leave
+ * the node along the outward side normal, so self-loops and sibling ports stay
+ * distinguishable. Interior layout route points are retained.
+ */
+function anchoredPath<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  edge: RenderEdge<EdgeData>,
+  sourceNode: RenderNode<NodeData> | undefined,
+  targetNode: RenderNode<NodeData> | undefined,
+  sourceCenter: ScreenPoint,
+  targetCenter: ScreenPoint
+): EdgePathGeometry | null {
+  const zoom = snapshot.viewport.zoom
+  const interior = (edge.route ?? [])
+    .slice(1, -1)
+    .map((point) => worldToScreen(snapshot.viewport, point))
+  const sourceAnchor =
+    edge.sourceAnchor === undefined
+      ? undefined
+      : worldToScreen(snapshot.viewport, edge.sourceAnchor)
+  const targetAnchor =
+    edge.targetAnchor === undefined
+      ? undefined
+      : worldToScreen(snapshot.viewport, edge.targetAnchor)
+  const sourceStub =
+    sourceAnchor && anchorStub(sourceNode, sourceCenter, sourceAnchor, zoom)
+  const targetStub =
+    targetAnchor && anchorStub(targetNode, targetCenter, targetAnchor, zoom)
+  const towardSource = interior[0] ?? targetStub ?? targetCenter
+  const towardTarget =
+    interior[interior.length - 1] ?? sourceStub ?? sourceCenter
+  const start =
+    sourceAnchor ?? nodeBoundary(sourceNode, sourceCenter, towardSource, zoom)
+  const end =
+    targetAnchor ?? nodeBoundary(targetNode, targetCenter, towardTarget, zoom)
+  const points = [
+    start,
+    ...(sourceStub ? [sourceStub] : []),
+    ...interior,
+    ...(targetStub ? [targetStub] : []),
+    end
+  ].filter(
+    (point, index, all) =>
+      index === 0 ||
+      point.x !== all[index - 1].x ||
+      point.y !== all[index - 1].y
+  )
+  if (points.length < 2) return null
+  return polylineGeometry(points)
+}
+
+function anchorStub<NodeData>(
+  node: RenderNode<NodeData> | undefined,
+  center: ScreenPoint,
+  anchor: ScreenPoint,
+  zoom: number
+): ScreenPoint {
+  const dx = anchor.x - center.x,
+    dy = anchor.y - center.y
+  let nx = dx,
+    ny = dy
+  if (node !== undefined) {
+    const extent = nodeExtent(node)
+    const rectangular =
+      node.boundary === 'rectangle' ||
+      node.style.shape === 'square' ||
+      node.style.shape === 'rounded-rect'
+    if (rectangular && extent.x > 0 && extent.y > 0) {
+      // Leave along the normal of the side the anchor sits on.
+      const rx = Math.abs(dx) / (extent.x * zoom),
+        ry = Math.abs(dy) / (extent.y * zoom)
+      nx = rx >= ry ? Math.sign(dx) : 0
+      ny = rx >= ry ? 0 : Math.sign(dy)
+    }
+  }
+  const length = Math.hypot(nx, ny)
+  if (length === 0) return anchor
+  return {
+    x: anchor.x + (nx / length) * EDGE_ANCHOR_STUB,
+    y: anchor.y + (ny / length) * EDGE_ANCHOR_STUB
+  }
+}
+
+function polylineGeometry(
+  clipped: readonly ScreenPoint[]
+): EdgePathGeometry | null {
+  const source = clipped[0]
+  const target = clipped[clipped.length - 1]
   let length = 0
   const lengths: number[] = []
   for (let i = 1; i < clipped.length; i += 1) {

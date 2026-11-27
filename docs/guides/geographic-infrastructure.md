@@ -47,7 +47,16 @@ Keyboard users can use source results without manipulating the map. Details are
 inline, dismissible and return focus to their invoker. On narrow screens, source
 results flow below the map rather than covering it. Attribution remains outside
 the canvas. If native map creation fails, the source catalog and topology remain
-available. Composite map image export is intentionally unavailable.
+available. **Export map image (PNG)** captures one current frame of basemap, graph
+overlay and attribution through `adapter.exportComposite()`. It is disabled in
+topology mode and while the map frame is not current, with the reason shown
+beside the button. The image never changes the camera, selection or source; see
+the adapter README's _Composite map export_ section for the full contract.
+
+**Group nearby locations** turns on presentation-only clustering: close services
+are drawn as one "N locations" marker. Click a marker or use its **Expand group**
+button to fit the members. Search, details, selection and source data always
+keep the original services.
 
 ## Bring your own data
 

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Layout Comparison</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <div>
+          <h1>Force layout: CPU vs. GPU</h1>
+          <span id="status" role="status">Preparing graph...</span>
+        </div>
+        <nav class="actions" aria-label="Layout">
+          <button id="run" type="button" disabled>Run layout comparison</button>
+        </nav>
+      </div>
+      <p id="backend" aria-live="polite"></p>
+      <div id="graph" aria-label="Graphora layout comparison graph"></div>
+      <pre id="result" aria-label="Comparison result"></pre>
+    </main>
+  </body>
+</html>

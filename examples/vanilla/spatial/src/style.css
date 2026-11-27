@@ -1,0 +1,150 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --fg: #0f172a;
+  --bg: #f8fafc;
+  --muted: #475569;
+  --line: #cbd5e1;
+  --panel: #ffffff;
+  --accent: #d97706;
+}
+:root[data-graphora-theme='dark'] {
+  --fg: #f1f5f9;
+  --bg: #0f172a;
+  --muted: #94a3b8;
+  --line: #334155;
+  --panel: #111c33;
+  --accent: #fbbf24;
+}
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+main {
+  max-width: 1200px;
+  padding: 24px 16px;
+  margin: auto;
+}
+h1 {
+  margin-top: 0;
+  font-size: 1.6rem;
+}
+h2 {
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+.toolbar {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: flex-end;
+}
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px 8px;
+  margin: 0;
+}
+fieldset label {
+  margin-right: 10px;
+  white-space: nowrap;
+}
+button {
+  margin: 2px;
+  padding: 7px 10px;
+  font: inherit;
+}
+#controls-help {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+output {
+  display: block;
+  min-height: 1.4em;
+  margin: 8px 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+}
+.stage {
+  position: relative;
+  width: 100%;
+  height: 520px;
+}
+#spatial,
+#diagram {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+/* Inactive view stays mounted at full size so its camera is kept. */
+.inactive {
+  visibility: hidden;
+}
+#search {
+  margin: 0 0 8px 8px;
+  padding: 6px;
+  font: inherit;
+}
+#spatial canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+aside section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+aside ul {
+  margin: 0;
+  padding-left: 18px;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  margin: 0;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0;
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+#device-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+}
+#device-list button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .stage {
+    height: 380px;
+  }
+}

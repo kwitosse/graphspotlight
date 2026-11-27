@@ -1,0 +1,42 @@
+# @graphora/layer-density
+
+Optional, derived density overview for very dense graphs (GAP-R14, ADR 0076).
+It bins every visible node into a deterministic world-aligned grid and paints
+the cells as a Canvas underlay below the nodes when zoomed out. Nodes stay
+drawn and pickable; cells expose their member ids for explicit drill-down.
+
+```ts
+import { CanvasGraphRenderer, fitBounds } from '@graphora/renderer'
+import { createDensityOverview } from '@graphora/layer-density'
+
+const renderer = new CanvasGraphRenderer()
+const overview = createDensityOverview({
+  maxZoom: 0.75,
+  minNodes: 500,
+  onChange: (state) => (liveRegion.textContent = state.description)
+})
+renderer.addLayer(overview.layer)
+
+host.addEventListener('click', (event) => {
+  const point = { x: event.offsetX, y: event.offsetY }
+  if (engine.pick(point)) return
+  const cell = overview.cellAt(point)
+  if (!cell) return
+  engine.setInteractionState({ selectedNodeIds: cell.nodeIds })
+  const { minX, minY, maxX, maxY } = cell.bounds
+  engine.setViewport(
+    fitBounds(engine.getViewport(), {
+      minX,
+      minY,
+      maxX,
+      maxY,
+      width: maxX - minX,
+      height: maxY - minY
+    })
+  )
+})
+```
+
+`computeDensityGrid`, `densityCellAt` and `paintDensityGrid` are exported for
+custom layers. Canvas renderer only; the WebGL renderer has no layer support
+yet. Try it on `/performance/renderer-comparison/?overview=density`.

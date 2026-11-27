@@ -100,3 +100,9 @@ of arbitrary observer effects is claimed. Back/Forward cursors move only after
 successful restore, so a failed restore retains the previous history cursor even
 when runtime recovery is necessary. Inspect the error and resolve its cause before
 retrying; do not label a partial failure as successful navigation.
+
+## Share a sequence of views
+
+To hand an investigation to someone else as ordered steps with notes, see
+[Share an investigation as a story](./investigation-stories.md). It replays
+steps through this same history.

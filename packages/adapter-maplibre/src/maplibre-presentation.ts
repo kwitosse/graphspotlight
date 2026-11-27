@@ -1,5 +1,6 @@
 import { canonicalLongitude, relationshipSegments } from './relationships.js'
 import type { GraphViewSnapshot } from '@graphora/engine'
+import type { GraphId } from '@graphora/core'
 import {
   createViewport,
   freezeRenderSnapshot,
@@ -7,6 +8,12 @@ import {
   type ScreenPoint
 } from '@graphora/renderer'
 import type { GeoAnchorSnapshot } from './anchors.js'
+import {
+  planClusters,
+  clusterRadius,
+  type ClusterConfig,
+  type GeoCluster
+} from './maplibre-cluster.js'
 import {
   GeoAdapterError,
   type GeoOmission,
@@ -98,7 +105,8 @@ export function createGeoPresentation<N, E>(
   size: GeoSurface,
   limits: Required<GeoPresentationLimits>,
   guard: () => void,
-  worldPolicy: 'single' | 'nearest' = 'single'
+  worldPolicy: 'single' | 'nearest' = 'single',
+  clustering: { config: ClusterConfig; zoom: number } | null = null
 ) {
   guard()
   if (
@@ -167,6 +175,86 @@ export function createGeoPresentation<N, E>(
     nodes.push({ ...node, position, needsLayout: false })
   }
   guard()
+  // Optional presentation clustering: members collapse into synthetic markers
+  // or fan out around identical locations. Anchors and source stay unchanged.
+  let clusters: readonly GeoCluster[] = []
+  const collapsed = new Map<string, string>(),
+    clusterAnchors = new Map<string, { longitude: number; latitude: number }>(),
+    clusterMembers = new Map<string, readonly GraphId[]>()
+  if (clustering) {
+    const plan = planClusters(
+      nodes.map((node) => {
+        const anchor = anchorByKey.get(node.key) as {
+          longitude: number
+          latitude: number
+        }
+        return {
+          key: node.key,
+          id: node.id,
+          longitude: anchor.longitude,
+          latitude: anchor.latitude
+        }
+      }),
+      clustering.config,
+      clustering.zoom,
+      map,
+      center,
+      worldPolicy,
+      (key) => points.has(key) || anchorByKey.has(key),
+      guard
+    )
+    clusters = plan.clusters.map((cluster) =>
+      Object.freeze({
+        id: cluster.id,
+        count: cluster.count,
+        members: cluster.members,
+        memberKeys: cluster.memberKeys,
+        anchor: cluster.anchor,
+        spiderfied: cluster.spiderfied,
+        bounds: cluster.bounds
+      })
+    )
+    for (const [key, value] of plan.collapsed) collapsed.set(key, value)
+    const kept = []
+    for (const node of nodes) {
+      if (collapsed.has(node.key)) continue
+      const offset = plan.offsets.get(node.key)
+      if (offset) {
+        points.set(node.key, offset)
+        kept.push({ ...node, position: offset })
+      } else kept.push(node)
+    }
+    for (const cluster of plan.clusters) {
+      const point = plan.anchors.get(cluster.key)!,
+        seed = nodes.find((node) => node.key === cluster.memberKeys[0])!
+      reserve(cluster.key)
+      clusterAnchors.set(cluster.key, cluster.anchor)
+      if (!cluster.spiderfied) clusterMembers.set(cluster.key, cluster.members)
+      points.set(cluster.key, point)
+      const radius = cluster.spiderfied
+        ? 3
+        : clusterRadius(seed.radius, cluster.count)
+      kept.push({
+        ...seed,
+        id: cluster.key,
+        key: cluster.key,
+        position: point,
+        radius,
+        size: { width: radius * 2, height: radius * 2 },
+        label: cluster.spiderfied ? undefined : `${cluster.count} locations`,
+        data: undefined,
+        attributes: Object.freeze({}),
+        style: {
+          ...seed.style,
+          shape: 'circle' as const,
+          radius,
+          strokeWidth: Math.max(2, seed.style.strokeWidth)
+        }
+      })
+    }
+    nodes.splice(0, nodes.length, ...kept)
+  }
+  const representative = (key: string) => collapsed.get(key) ?? key
   const west = map.project({ lng: center - 180, lat: 0 })
   guard()
   const east = map.project({ lng: center + 180, lat: 0 })
@@ -193,6 +281,7 @@ export function createGeoPresentation<N, E>(
     reserve(key)
     return key
   }
+  const aggregatedPairs = new Set<string>()
   const edges = [],
     edgePoints = new Map<string, ScreenPoint>(),
     firstSegmentKeys = new Map<string, string>()
@@ -208,14 +297,33 @@ export function createGeoPresentation<N, E>(
       edge.style.shape === 'curve'
     )
       throw new GeoAdapterError('unsupported', 'topology-artifact')
-    const sourcePoint = points.get(edge.sourceKey),
-      targetPoint = points.get(edge.targetKey)
+    const sourceRep = representative(edge.sourceKey),
+      targetRep = representative(edge.targetKey),
+      sourcePoint = points.get(sourceRep),
+      targetPoint = points.get(targetRep)
     if (!sourcePoint || !targetPoint) {
       omit('edge', edge.id, edge.key, 'endpoint-anchor')
       continue
     }
-    const a = anchorByKey.get(edge.sourceKey)!,
-      b = anchorByKey.get(edge.targetKey)!
+    if (sourceRep !== edge.sourceKey || targetRep !== edge.targetKey) {
+      if (sourceRep === targetRep) {
+        omit('edge', edge.id, edge.key, 'cluster-internal')
+        continue
+      }
+      const pair = JSON.stringify([sourceRep, targetRep])
+      if (aggregatedPairs.has(pair)) {
+        omit('edge', edge.id, edge.key, 'cluster-aggregate')
+        continue
+      }
+      aggregatedPairs.add(pair)
+    }
+    const endpoint = (original: string, rep: string) => {
+      const cluster = clusterAnchors.get(rep)
+      if (cluster) return { status: 'valid' as const, ...cluster }
+      return anchorByKey.get(original)!
+    }
+    const a = endpoint(edge.sourceKey, sourceRep),
+      b = endpoint(edge.targetKey, targetRep)
     if (a.status !== 'valid' || b.status !== 'valid')
       throw new GeoAdapterError('stale', 'endpoint-anchor')
     const segments = relationshipSegments(
@@ -261,11 +369,11 @@ export function createGeoPresentation<N, E>(
         targetPoint: end,
         sourceKey:
           start.x === sourcePoint.x && start.y === sourcePoint.y
-            ? edge.sourceKey
+            ? sourceRep
             : cutKey(),
         targetKey:
           end.x === targetPoint.x && end.y === targetPoint.y
-            ? edge.targetKey
+            ? targetRep
             : cutKey(),
         ...(route ? { route } : {}),
         style: {
@@ -298,6 +406,7 @@ export function createGeoPresentation<N, E>(
   const labels = []
   for (const label of input.labels) {
     reserve(String(label.id))
+    if (label.ownerType === 'node' && collapsed.has(label.ownerKey)) continue
     const position = (label.ownerType === 'node' ? points : edgePoints).get(
       label.ownerKey
     )
@@ -305,7 +414,8 @@ export function createGeoPresentation<N, E>(
       omit('label', label.id, String(label.id), 'owner')
       continue
     }
-    if (label.layoutCenter !== undefined)
+    // Segmented geo edges have no single source-to-target path to measure.
+    if (label.layoutCenter !== undefined || label.pathAnchor !== undefined)
       throw new GeoAdapterError('unsupported', 'topology-label-artifact')
     labels.push({
       ...label,
@@ -315,9 +425,38 @@ export function createGeoPresentation<N, E>(
         : {})
     })
   }
+  for (const key of clusterMembers.keys()) {
+    const node = nodes.find((item) => item.key === key)
+    if (!node?.label) continue
+    labels.push({
+      id: key,
+      ownerType: 'node' as const,
+      ownerId: key,
+      ownerKey: key,
+      text: node.label,
+      position: points.get(key)!,
+      style: input.theme.label
+    })
+  }
+  const lift = (ids: readonly GraphId[]) => {
+    if (!clusterMembers.size) return ids
+    const set = new Set(ids.map(String)),
+      extra: GraphId[] = []
+    for (const [key, members] of clusterMembers)
+      if (members.some((id) => set.has(String(id)))) extra.push(key)
+    return extra.length ? Object.freeze([...ids, ...extra]) : ids
+  }
+  const interaction = clusterMembers.size
+    ? {
+        ...input.interaction,
+        selectedNodeIds: lift(input.interaction.selectedNodeIds),
+        highlightedNodeIds: lift(input.interaction.highlightedNodeIds)
+      }
+    : input.interaction
   guard()
   const snapshot = freezeRenderSnapshot({
     ...input,
+    interaction,
     viewport: createViewport({
       width: size.width,
       height: size.height,
@@ -331,6 +470,7 @@ export function createGeoPresentation<N, E>(
   })
   return {
     snapshot,
+    clusters: Object.freeze(clusters),
     omissions: Object.freeze(omissions),
     omittedItems,
     omissionsTruncated: omittedItems > omissions.length

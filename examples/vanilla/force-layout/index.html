@@ -3,43 +3,70 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Force Layout Example</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <div class="toolbar">
-        <h1>Force Layout</h1>
-        <span>Network layout with fit-to-view</span>
-      </div>
-      <div id="graph" aria-label="Force-directed Graphora graph"></div>
-      <section class="simulation" aria-label="Continuous simulation controls">
-        <button id="simulate">Start simulation</button>
-        <button id="simulate-worker">Start Worker simulation</button>
-        <button id="simulate-weighted">Start weighted simulation</button>
-        <button id="simulate-weighted-worker">
-          Start weighted Worker simulation
-        </button>
-        <button id="pause">Pause</button>
-        <button id="resume">Resume</button>
-        <button id="step">Step</button>
-        <button id="reheat">Reheat</button>
-        <button id="commit">Stop and commit</button>
-        <button id="cancel">Cancel preview</button>
-        <output id="simulation-status" aria-live="polite">Idle</output>
-        <button id="weighted-cpu">Weighted layout CPU</button>
-        <button id="weighted-worker">Weighted layout Worker</button>
-        <button id="compare-defaults">Compare default backend results</button>
-        <output id="force-status" aria-live="polite"
-          >Choose weighted links to separate service communities around
-          degree-aware hubs.</output
-        >
-        <p>
-          Drag nodes while neighbors move. Core remains canonical until commit;
-          Cancel also restores preview dragging. Gateway is fixed during
-          simulation.
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Layout</p>
+          <h1>Force Layout</h1>
+          <p class="demo-lead"><span>Network layout with fit-to-view</span></p>
+        </div>
+        <div class="demo-actions">
+          <button id="simulate" class="demo-primary">Start simulation</button>
+          <button id="pause">Pause</button>
+          <button id="resume">Resume</button>
+          <button id="commit">Stop and commit</button>
+          <button id="cancel">Cancel preview</button>
+        </div>
+      </header>
+      <section class="demo-stage" aria-label="Graph">
+        <div
+          role="group"
+          id="graph"
+          class="demo-graph"
+          aria-label="Force-directed Graphora graph"
+        ></div>
+        <p class="demo-status">
+          <output id="simulation-status" aria-live="polite">Idle</output>
         </p>
       </section>
+      <details class="demo-diagnostics" open>
+        <summary>Diagnostics · backends and weighted layouts</summary>
+        <section
+          class="demo-diagnostics-body simulation"
+          aria-label="Continuous simulation controls"
+        >
+          <div class="demo-toolbar">
+            <button id="simulate-worker">Start Worker simulation</button>
+            <button id="simulate-weighted">Start weighted simulation</button>
+            <button id="simulate-weighted-worker">
+              Start weighted Worker simulation
+            </button>
+            <button id="step">Step</button>
+            <button id="reheat">Reheat</button>
+          </div>
+          <div class="demo-toolbar">
+            <button id="weighted-cpu">Weighted layout CPU</button>
+            <button id="weighted-worker">Weighted layout Worker</button>
+            <button id="compare-defaults">
+              Compare default backend results
+            </button>
+          </div>
+          <output id="force-status" aria-live="polite"
+            >Choose weighted links to separate service communities around
+            degree-aware hubs.</output
+          >
+          <p class="demo-hint">
+            Drag nodes while neighbors move. Core remains canonical until
+            commit; Cancel also restores preview dragging. Gateway is fixed
+            during simulation.
+          </p>
+        </section>
+      </details>
     </main>
   </body>
 </html>

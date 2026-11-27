@@ -1,0 +1,43 @@
+{
+  "name": "@graphora/layer-density",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean && rimraf dist"
+  },
+  "dependencies": {
+    "@graphora/core": "workspace:*",
+    "@graphora/renderer": "workspace:*"
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: Derived density overview layer for dense graphs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/layer-density"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "layer-density"
+  ]
+}

@@ -700,7 +700,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         grouped?.provenance,
         grouped?.groups,
         projected,
-        aggregated
+        aggregated,
+        previousSnapshot
       )
 
       this.viewVersion = nextViewVersion
@@ -865,10 +866,32 @@ function createViewSnapshot<NodeData, EdgeData>(
   aggregated?: {
     readonly provenance: readonly SemanticAggregateProvenance[]
     readonly report: EdgeAggregationReport
-  }
+  },
+  previous?: GraphViewSnapshot<NodeData, EdgeData>
 ): GraphViewSnapshot<NodeData, EdgeData> {
   const frozenNodes = nodes === source.nodes ? nodes : Object.freeze([...nodes])
   const frozenEdges = edges === source.edges ? edges : Object.freeze([...edges])
+  // Position and data updates keep topology, so the previous adjacency and
+  // plain source provenance (both derived from keys alone) stay valid.
+  const sameTopology =
+    previous !== undefined &&
+    sameKeys(previous.nodes, frozenNodes) &&
+    sameEdgeTopology(previous.edges, frozenEdges)
+  const plainProvenance = (
+    snapshot: GraphViewSnapshot<NodeData, EdgeData>
+  ): boolean =>
+    snapshot.groups === undefined &&
+    snapshot.projectionReport === undefined &&
+    snapshot.edgeAggregationReport === undefined
+  const reusableProvenance =
+    sameTopology &&
+    groupedProvenance === undefined &&
+    groups === undefined &&
+    projected === undefined &&
+    aggregated === undefined &&
+    plainProvenance(previous)
+      ? previous.provenance
+      : undefined
   const projectedByKey =
     projected === undefined
       ? undefined
@@ -877,26 +900,40 @@ function createViewSnapshot<NodeData, EdgeData>(
     aggregated === undefined
       ? undefined
       : new Map(aggregated.provenance.map((p) => [p.visibleKey, p]))
+  // Plain source provenance depends only on the visible key, so entries of a
+  // plain previous snapshot are reused for keys that kept their position or
+  // moved by a few places after nearby insertions or removals.
+  const reusable =
+    previous !== undefined && plainProvenance(previous)
+      ? previous.provenance
+      : undefined
+  const reuseNode = provenanceReuser(reusable?.nodes)
+  const reuseEdge = provenanceReuser(reusable?.edges)
   const provenance =
     groupedProvenance ??
+    reusableProvenance ??
     Object.freeze({
       nodes: Object.freeze(
-        frozenNodes.map((node): SourceViewNodeProvenance =>
-          Object.freeze({
-            kind: 'source',
-            visibleKey: node.key,
-            sourceNodeKeys: Object.freeze([node.key]) as readonly [
-              InternalGraphId
-            ],
-            sourceEdgeKeys: Object.freeze([]) as readonly []
-          })
+        frozenNodes.map(
+          (node, index): SourceViewNodeProvenance =>
+            (reuseNode(node.key, index) as
+              SourceViewNodeProvenance | undefined) ??
+            Object.freeze({
+              kind: 'source',
+              visibleKey: node.key,
+              sourceNodeKeys: Object.freeze([node.key]) as readonly [
+                InternalGraphId
+              ],
+              sourceEdgeKeys: Object.freeze([]) as readonly []
+            })
         )
       ),
       edges: Object.freeze(
         frozenEdges.map(
-          (edge): ViewEdgeProvenance =>
+          (edge, index): ViewEdgeProvenance =>
             aggregatedByKey?.get(edge.key) ??
             projectedByKey?.get(edge.key) ??
+            reuseEdge(edge.key, index) ??
             Object.freeze({
               kind: 'source',
               visibleKey: edge.key,
@@ -909,14 +946,34 @@ function createViewSnapshot<NodeData, EdgeData>(
       )
     })
 
-  return Object.freeze({
+  // Snapshots with the same topology share one cell, so the adjacency is
+  // built at most once per topology and no snapshot retains its predecessor.
+  const previousCell =
+    sameTopology && previous !== undefined
+      ? (adjacencyCells.get(previous) as
+          AdjacencyCell<NodeData, EdgeData> | undefined)
+      : undefined
+  const cell: AdjacencyCell<NodeData, EdgeData> = previousCell ?? {
+    nodes: frozenNodes,
+    edges: frozenEdges
+  }
+  if (cell.value === undefined) {
+    cell.nodes = frozenNodes
+    cell.edges = frozenEdges
+  }
+  const snapshot: GraphViewSnapshot<NodeData, EdgeData> = Object.freeze({
     version: source.version,
     sourceVersion: source.version,
     ...(identity === undefined ? {} : { view: identity }),
     nodes: frozenNodes,
     edges: frozenEdges,
     bounds: calculateBounds(frozenNodes),
-    viewAdjacency: createAdjacency(frozenNodes, frozenEdges),
+    // Nothing in the SDK reads adjacency during a render, so it is built on
+    // first access and cached; unchanged topology reuses the previous value.
+    get viewAdjacency(): GraphViewAdjacency {
+      cell.value ??= createAdjacency(cell.nodes, cell.edges)
+      return cell.value
+    },
     provenance,
     ...(groups === undefined ? {} : { groups }),
     ...(projected === undefined ? {} : { projectionReport: projected.report }),
@@ -924,7 +981,45 @@ function createViewSnapshot<NodeData, EdgeData>(
       ? {}
       : { edgeAggregationReport: aggregated.report })
   })
+  adjacencyCells.set(snapshot, cell as AdjacencyCell<unknown, unknown>)
+  return snapshot
 }
+
+const PROVENANCE_REUSE_WINDOW = 4
+
+function provenanceReuser<
+  Entry extends { readonly kind: string; readonly visibleKey: InternalGraphId }
+>(
+  previous: readonly Entry[] | undefined
+): (key: InternalGraphId, index: number) => Entry | undefined {
+  // Keys keep their relative order, so a shift that grows with each insertion
+  // or removal before the current index finds the previous entry.
+  let shift = 0
+  return (key, index) => {
+    if (previous === undefined) return undefined
+    for (let offset = 0; offset <= PROVENANCE_REUSE_WINDOW; offset += 1) {
+      for (const candidate of [
+        index + shift + offset,
+        index + shift - offset
+      ]) {
+        const entry = previous[candidate]
+        if (entry?.visibleKey === key && entry.kind === 'source') {
+          shift = candidate - index
+          return entry
+        }
+      }
+    }
+    return undefined
+  }
+}
+
+interface AdjacencyCell<NodeData, EdgeData> {
+  nodes: readonly GraphNode<NodeData>[]
+  edges: readonly GraphEdge<EdgeData>[]
+  value?: GraphViewAdjacency
+}
+
+const adjacencyCells = new WeakMap<object, AdjacencyCell<unknown, unknown>>()
 
 function hasSameMembership<NodeData, EdgeData>(
   previous: GraphViewSnapshot<NodeData, EdgeData>,
@@ -938,10 +1033,30 @@ function sameKeys(
   previous: readonly { readonly key: InternalGraphId }[],
   next: readonly { readonly key: InternalGraphId }[]
 ): boolean {
-  return (
-    previous.length === next.length &&
-    previous.every((item, index) => item.key === next[index]?.key)
-  )
+  if (previous === next) return true
+  if (previous.length !== next.length) return false
+  for (let index = 0; index < next.length; index += 1)
+    if (previous[index].key !== next[index].key) return false
+  return true
+}
+
+function sameEdgeTopology(
+  previous: readonly GraphEdge<unknown>[],
+  next: readonly GraphEdge<unknown>[]
+): boolean {
+  if (previous === next) return true
+  if (previous.length !== next.length) return false
+  for (let index = 0; index < next.length; index += 1) {
+    const before = previous[index]
+    const after = next[index]
+    if (
+      before.key !== after.key ||
+      before.sourceKey !== after.sourceKey ||
+      before.targetKey !== after.targetKey
+    )
+      return false
+  }
+  return true
 }
 
 function calculateBounds(

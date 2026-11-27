@@ -1,4 +1,4 @@
-import { GraphError } from './errors.js'
+import { invalidGraph } from './errors.js'
 import { isValidGraphId, normalizeGraphId } from './ids.js'
 import type { GraphEdge, GraphId, GraphNode, GraphSnapshot } from './types.js'
 
@@ -60,16 +60,10 @@ export interface GraphSnapshotComparison<N = unknown, E = unknown> {
   readonly movedNodeIds: readonly GraphId[]
 }
 
-function invalid(field: string, message: string): never {
-  throw new GraphError([
-    { code: 'INVALID_GRAPH', itemType: 'graph', field, message }
-  ])
-}
-
 function limit(value: number | undefined, field: string): number {
   const result = value ?? 100_000
   if (!Number.isInteger(result) || result < 1 || result > 1_000_000)
-    invalid(field, `${field} must be an integer between 1 and 1,000,000.`)
+    invalidGraph(field, `${field} must be an integer between 1 and 1,000,000.`)
   return result
 }
 
@@ -79,7 +73,7 @@ interface AttributeBudget {
 
 function visit(budget: AttributeBudget): void {
   if (--budget.remaining < 0)
-    invalid(
+    invalidGraph(
       'maxAttributeVisits',
       'Attribute traversal exceeded its work budget.'
     )
@@ -90,7 +84,7 @@ function validateAttributes(root: unknown, budget: AttributeBudget): void {
   const ancestors = new Set<object>()
   const stack: { value: unknown; leave?: boolean }[] = [{ value: root }]
   if (root === null || typeof root !== 'object' || Array.isArray(root))
-    invalid('attributes', 'Snapshot attributes must be plain objects.')
+    invalidGraph('attributes', 'Snapshot attributes must be plain objects.')
   while (stack.length) {
     const { value, leave } = stack.pop()!
     if (leave) {
@@ -104,24 +98,27 @@ function validateAttributes(root: unknown, budget: AttributeBudget): void {
     )
       continue
     if (typeof value !== 'object')
-      invalid('attributes', 'Unsupported attribute value.')
+      invalidGraph('attributes', 'Unsupported attribute value.')
     const object = value as object
     if (ancestors.has(object))
-      invalid('attributes', 'Cyclic attributes are unsupported.')
+      invalidGraph('attributes', 'Cyclic attributes are unsupported.')
     const array = Array.isArray(object)
     const prototype = Object.getPrototypeOf(object)
     if (array && prototype !== Array.prototype)
-      invalid(
+      invalidGraph(
         'attributes',
         'Attribute arrays require the ordinary array prototype.'
       )
     if (!array && prototype !== null && prototype !== Object.prototype)
-      invalid('attributes', 'Attributes must contain plain objects and arrays.')
+      invalidGraph(
+        'attributes',
+        'Attributes must contain plain objects and arrays.'
+      )
     ancestors.add(object)
     stack.push({ value: object, leave: true })
     const keys = Reflect.ownKeys(object)
     if (keys.length > budget.remaining + (array ? 1 : 0))
-      invalid(
+      invalidGraph(
         'maxAttributeVisits',
         'Attribute traversal exceeded its work budget.'
       )
@@ -134,13 +131,16 @@ function validateAttributes(root: unknown, budget: AttributeBudget): void {
         !descriptor.enumerable ||
         !Object.hasOwn(descriptor, 'value')
       )
-        invalid('attributes', 'Attributes require enumerable data properties.')
+        invalidGraph(
+          'attributes',
+          'Attributes require enumerable data properties.'
+        )
       if (
         array &&
         (!/^(0|[1-9]\d*)$/.test(key) ||
           Number(key) >= (object as unknown[]).length)
       )
-        invalid(
+        invalidGraph(
           'attributes',
           'Attribute arrays require ordinary indexed elements.'
         )
@@ -148,7 +148,7 @@ function validateAttributes(root: unknown, budget: AttributeBudget): void {
       stack.push({ value: descriptor.value })
     }
     if (array && elements !== (object as unknown[]).length)
-      invalid('attributes', 'Sparse attribute arrays are unsupported.')
+      invalidGraph('attributes', 'Sparse attribute arrays are unsupported.')
   }
 }
 
@@ -173,7 +173,7 @@ function sameAttributes(
     const keys = Object.keys(left)
     if (keys.length !== Object.keys(right).length) return false
     if (keys.length > budget.remaining)
-      invalid(
+      invalidGraph(
         'maxAttributeVisits',
         'Attribute comparison exceeded its work budget.'
       )
@@ -195,7 +195,7 @@ function validateSnapshot<N, E>(
   const nodeKeys = new Set<string>(),
     edgeKeys = new Set<string>()
   if (!Number.isSafeInteger(graph.version) || graph.version < 0)
-    invalid('version', 'Expected a nonnegative safe runtime version.')
+    invalidGraph('version', 'Expected a nonnegative safe runtime version.')
   for (const node of graph.nodes) {
     if (
       !node ||
@@ -203,17 +203,20 @@ function validateSnapshot<N, E>(
       node.key !== normalizeGraphId(node.id) ||
       nodeKeys.has(node.key)
     )
-      invalid('nodes', 'Expected unique normalized node IDs and matching keys.')
+      invalidGraph(
+        'nodes',
+        'Expected unique normalized node IDs and matching keys.'
+      )
     nodeKeys.add(node.key)
     if (node.label !== undefined && typeof node.label !== 'string')
-      invalid('label', 'Expected a string label.')
+      invalidGraph('label', 'Expected a string label.')
     if (
       node.position !== null &&
       (!node.position ||
         !Number.isFinite(node.position.x) ||
         !Number.isFinite(node.position.y))
     )
-      invalid('position', 'Expected a null or finite node position.')
+      invalidGraph('position', 'Expected a null or finite node position.')
     validateAttributes(node.attributes, budget)
   }
   for (const edge of graph.edges) {
@@ -223,10 +226,13 @@ function validateSnapshot<N, E>(
       edge.key !== normalizeGraphId(edge.id) ||
       edgeKeys.has(edge.key)
     )
-      invalid('edges', 'Expected unique normalized edge IDs and matching keys.')
+      invalidGraph(
+        'edges',
+        'Expected unique normalized edge IDs and matching keys.'
+      )
     edgeKeys.add(edge.key)
     if (edge.generatedId !== false)
-      invalid(
+      invalidGraph(
         'generatedId',
         'Revision comparison requires explicit stable edge IDs.'
       )
@@ -238,14 +244,14 @@ function validateSnapshot<N, E>(
       !nodeKeys.has(edge.sourceKey) ||
       !nodeKeys.has(edge.targetKey)
     )
-      invalid(
+      invalidGraph(
         'endpoints',
         'Edge endpoints must reference source nodes with matching keys.'
       )
     if (typeof edge.directed !== 'boolean')
-      invalid('directed', 'Expected a boolean direction.')
+      invalidGraph('directed', 'Expected a boolean direction.')
     if (edge.label !== undefined && typeof edge.label !== 'string')
-      invalid('label', 'Expected a string label.')
+      invalidGraph('label', 'Expected a string label.')
     validateAttributes(edge.attributes, budget)
   }
 }
@@ -275,17 +281,17 @@ export function compareGraphSnapshots<N = unknown, E = unknown>(
   options: GraphComparisonOptions<N, E> = {}
 ): GraphSnapshotComparison<N, E> {
   if (!options || typeof options !== 'object' || Array.isArray(options))
-    invalid('options', 'Expected comparison options.')
+    invalidGraph('options', 'Expected comparison options.')
   const maxItems = limit(options.maxItems, 'maxItems')
   const budget = {
     remaining: limit(options.maxAttributeVisits, 'maxAttributeVisits')
   }
   for (const name of ['equalNodeData', 'equalEdgeData'] as const)
     if (options[name] !== undefined && typeof options[name] !== 'function')
-      invalid(name, 'Expected a data equality function.')
+      invalidGraph(name, 'Expected a data equality function.')
   for (const graph of [before, after])
     if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges))
-      invalid('snapshot', 'Expected source graph snapshots.')
+      invalidGraph('snapshot', 'Expected source graph snapshots.')
   if (
     before.nodes.length +
       before.edges.length +
@@ -293,7 +299,10 @@ export function compareGraphSnapshots<N = unknown, E = unknown>(
       after.edges.length >
     maxItems
   )
-    invalid('maxItems', 'Combined source snapshots exceeded the item budget.')
+    invalidGraph(
+      'maxItems',
+      'Combined source snapshots exceeded the item budget.'
+    )
   validateSnapshot(before, budget)
   validateSnapshot(after, budget)
   const nextNodes = new Map(after.nodes.map((node) => [node.key, node]))

@@ -7,6 +7,12 @@ import type {
 import type { GraphRenderer, ScreenPoint } from '@graphora/renderer'
 import type { CanvasGraphRenderer } from '@graphora/renderer'
 import type { GeoInputOptions, GeoInputHandle } from './maplibre-input-types.js'
+import type { GeoCluster, GeoClusteringOptions } from './maplibre-cluster.js'
+import type {
+  GeoCompositeExport,
+  GeoCompositeExportCapability,
+  GeoCompositeExportOptions
+} from './maplibre-export-types.js'
 import type {
   GeoSavedModeOptions,
   GeoSavedModeHandle
@@ -53,6 +59,10 @@ export interface MapLibreHost {
     eventData?: { readonly graphoraGeoModeIntent: object }
   ): unknown
   isStyleLoaded(): boolean | void
+  /** Optional readiness signals used by composite export. */
+  areTilesLoaded?(): boolean
+  isMoving?(): boolean
+  getStyle?(): unknown
   project(point: { lng: number; lat: number }): {
     readonly x: number
     readonly y: number
@@ -81,7 +91,9 @@ export type GeoMapEvent =
   | 'moveend'
   | 'resize'
   | 'render'
+  | 'idle'
   | 'styledata'
+  | 'sourcedata'
   | 'styledataloading'
   | 'style.load'
   | 'webglcontextlost'
@@ -131,6 +143,8 @@ export interface GeoOmission {
     | 'dateline'
     | 'relationship-shape'
     | 'owner'
+    | 'cluster-internal'
+    | 'cluster-aggregate'
 }
 export interface GeoAdapterState {
   readonly status:
@@ -147,6 +161,8 @@ export interface GeoAdapterState {
   readonly omissions: readonly GeoOmission[]
   readonly omittedItems: number
   readonly omissionsTruncated: boolean
+  /** Presentation clusters of the published frame; empty when clustering is off. */
+  readonly clusters: readonly GeoCluster[]
   readonly paintedFrames: number
   readonly initialRepaints: number
   readonly resources: Readonly<{
@@ -165,6 +181,8 @@ export interface GeoPickResult<N = unknown, E = unknown> {
   readonly lngLat: GeoCoordinate
   readonly anchor?: GeoCoordinate
   readonly endpoints?: readonly [GeoCoordinate, GeoCoordinate]
+  /** Set when a presentation cluster (or a fanned-out cluster's anchor) was hit; `hit` is then a canvas hit. */
+  readonly cluster?: GeoCluster
 }
 export interface GeoRendererFactoryContext {
   readonly pixelRatio: () => number
@@ -176,6 +194,8 @@ export interface MapLibreAdapterOptions<N, E, T extends GraphRenderer<N, E>> {
   readonly presentationLimits?: GeoPresentationLimits
   readonly createRenderer?: (context: GeoRendererFactoryContext) => T
   readonly geoLayerIds?: readonly string[]
+  /** Optional presentation clustering of nearby/identical anchors. Off by default. */
+  readonly clustering?: GeoClusteringOptions
 }
 export interface MapLibreAdapter<
   N = unknown,
@@ -205,15 +225,30 @@ export interface MapLibreAdapter<
     target: GeoCoordinate | { nodeId: GraphId },
     options?: { zoom?: number; duration?: number }
   ): void
+  /** Replace or remove (null) presentation clustering. Never moves the camera. */
+  setClustering(options: GeoClusteringOptions | null): void
+  /** Fit the camera to a current cluster's members (explicit user action). */
+  fitGeoCluster(clusterId: string, options?: GeoCameraOptions): void
+  /** Whether a composite map+graph PNG can be captured now, with the reason if not. */
+  getCompositeExportCapability(): GeoCompositeExportCapability
+  /**
+   * Capture basemap, graph overlay and attribution of one current frame as PNG.
+   * Rejects with a GeoAdapterError naming the reason; never falls back silently
+   * to a graph-only image and never changes the host camera.
+   */
+  exportComposite(
+    options?: GeoCompositeExportOptions
+  ): Promise<GeoCompositeExport>
   dispose(): void
 }
 export class GeoAdapterError extends Error {
   constructor(
     readonly kind:
       'options' | 'state' | 'unsupported' | 'limit' | 'stale' | 'input',
-    message: string
+    message: string,
+    options?: { readonly cause?: unknown }
   ) {
-    super(message)
+    super(message, options)
     this.name = 'GeoAdapterError'
   }
 }
