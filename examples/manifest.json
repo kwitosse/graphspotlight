@@ -1790,6 +1790,41 @@
           "path": "/docs/api/reference/modules/_graphora_engine.html"
         }
       ]
+    },
+    {
+      "id": "vanilla-investigation-story",
+      "title": "Shareable Investigation Story",
+      "section": "vanilla",
+      "description": "Step through a local JSON story of saved views and anchored notes, and see changed data or unknown codecs explained before anything is restored.",
+      "features": [
+        "canvas-renderer",
+        "saved-views",
+        "json-roundtrip",
+        "composable-filters",
+        "interaction-state",
+        "selection",
+        "labels"
+      ],
+      "path": "examples/vanilla/investigation-story",
+      "sourcePath": "examples/vanilla/investigation-story/src/main.ts",
+      "previewPath": "../vanilla/investigation-story/index.html",
+      "buildScript": "examples:build:investigation-story",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/investigation-stories.html",
+      "prompt": "Open the sample story and press Next, then load the newer data and see which steps ask before restoring.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional service dependency graph. The story file holds IDs, camera, filter descriptors and notes, never labels or attributes."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved view history",
+          "path": "/docs/api/reference/functions/_graphora_engine.createSavedViewHistory.html"
+        }
+      ]
     }
   ]
 }
