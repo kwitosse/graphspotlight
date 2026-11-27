@@ -189,6 +189,13 @@ for (const href of sitemapUrls) {
   await checkHtml(route)
 }
 await checkResource('social/dependency-explorer.png')
+if (!remote) {
+  await assert.rejects(
+    stat(path.join(output, 'docs/social-dependency-explorer.png')),
+    { code: 'ENOENT' },
+    'The social image must only be packaged at its canonical URL.'
+  )
+}
 await checkResource('favicon.svg')
 
 await checkHtml('index.html')

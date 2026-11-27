@@ -17,7 +17,15 @@
           <output id="navigation-state" aria-live="polite"></output>
         </div>
       </div>
-      <div id="graph" aria-label="Interactive Graphora graph"></div>
+      <p id="keyboard-menu-hint">
+        Focus a graph item and press Shift+F10 to open its menu.
+      </p>
+      <div
+        id="graph"
+        aria-label="Interactive Graphora graph"
+        aria-describedby="keyboard-menu-hint"
+        aria-keyshortcuts="Shift+F10 ContextMenu"
+      ></div>
     </main>
   </body>
 </html>

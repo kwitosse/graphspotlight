@@ -150,7 +150,14 @@ function destroy() {
     disposed
   }
 }
-document.querySelector('#destroy')!.addEventListener('click', destroy)
+const destroyButton = document.querySelector<HTMLButtonElement>('#destroy')!
+const restart = document.querySelector<HTMLAnchorElement>('#restart')!
+destroyButton.addEventListener('click', () => {
+  const hadFocus = document.activeElement === destroyButton
+  destroy()
+  restart.hidden = false
+  if (hadFocus) restart.focus()
+})
 window.addEventListener('pagehide', destroy, { once: true })
 
 declare global {

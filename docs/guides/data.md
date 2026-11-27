@@ -6,6 +6,8 @@ your nodes and edges; the renderer and layout can stay the same.
 
 [Open the data roundtrip demo](../../vanilla/data-roundtrip/index.html) to try
 mapping business records, editing saved JSON and reloading a graph.
+For data owned by another graph instance, see
+[how to pull an explicit Graphology snapshot](../concepts/data-reconciliation.html#explicit-graphology-adoption).
 
 ## Describe nodes and connections
 
