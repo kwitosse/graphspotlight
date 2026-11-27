@@ -40,16 +40,64 @@ async function state(page: Page): Promise<FlowState> {
     (await page.locator('#evidence').getAttribute('data-state'))!
   )
 }
+// `animating` lasts only until the next animation frame once a long task (a
+// screenshot, layout, GC on a busy runner) has eaten the 320 ms budget, so
+// sampling `data-state` can miss it. Record every published state instead and
+// read the first one that reached the wanted phase.
+async function recordPublishedStates(page: Page) {
+  await page.addInitScript(() => {
+    const published: string[] = []
+    Object.assign(window, { __dependencyFlowStates: published })
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const target = record.target as HTMLElement
+        if (target.id === 'evidence' && target.dataset.state)
+          published.push(target.dataset.state)
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-state']
+    })
+  })
+}
+async function publishedStateCount(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { __dependencyFlowStates: string[] })
+        .__dependencyFlowStates.length
+  )
+}
+async function firstPublishedState(
+  page: Page,
+  phase: string,
+  after: number
+): Promise<FlowState> {
+  const find = () =>
+    page.evaluate(
+      ({ phase, after }) =>
+        (
+          window as unknown as { __dependencyFlowStates: string[] }
+        ).__dependencyFlowStates
+          .slice(after)
+          .find((entry) => JSON.parse(entry).phase === phase) ?? null,
+      { phase, after }
+    )
+  await expect.poll(find, { timeout: 10000 }).not.toBeNull()
+  return JSON.parse((await find())!)
+}
 async function load(page: Page, node: string) {
   await page
     .getByRole('combobox', { name: 'Load source service', exact: true })
     .selectOption(node)
+  const before = await publishedStateCount(page)
   await page
     .getByRole('button', { name: 'Load next neighbor page', exact: true })
     .click()
-  await expect
-    .poll(async () => (await state(page)).phase, { timeout: 10000 })
-    .toBe('success')
+  // The previous load already left `phase: 'success'` behind; only a success
+  // published after this click proves that this page committed.
+  await firstPublishedState(page, 'success', before)
+  await expect.poll(async () => (await state(page)).phase).toBe('success')
 }
 test.use({ reducedMotion: 'no-preference' })
 
@@ -78,6 +126,7 @@ for (const adapter of ['vanilla', 'react'] as const)
           return route.continue()
         })
       }
+      await recordPublishedStates(page)
       await page.goto(`/${adapter}/dependency-flow/`)
       await expect(page.locator('#evidence')).toHaveAttribute(
         'data-state',
@@ -133,6 +182,7 @@ for (const adapter of ['vanilla', 'react'] as const)
       expect((await state(page)).viewport).toEqual(beforeNote.viewport)
       const beforeRequest = await state(page)
       const initial = (await state(page)).sourcePositions
+      let loadStarted = await publishedStateCount(page)
       await page
         .getByRole('button', { name: 'Load next neighbor page', exact: true })
         .click()
@@ -165,6 +215,7 @@ for (const adapter of ['vanilla', 'react'] as const)
           body: await page.screenshot({ fullPage: true }),
           contentType: 'image/png'
         })
+        loadStarted = await publishedStateCount(page)
         await page
           .getByRole('button', {
             name: 'Retry uncommitted request',
@@ -172,10 +223,11 @@ for (const adapter of ['vanilla', 'react'] as const)
           })
           .click()
       }
-      await expect
-        .poll(async () => (await state(page)).phase, { intervals: [5, 10, 20] })
-        .toBe('animating')
-      const intermediate = await state(page)
+      const intermediate = await firstPublishedState(
+        page,
+        'animating',
+        loadStarted
+      )
       for (const position of initial)
         expect(
           intermediate.sourcePositions.find((node) => node.id === position.id)
@@ -501,15 +553,33 @@ test('a failed simulated API request retains its cursor and retries through the 
 test('cancelling committed local animation retains data/cursor and prevents a late positional commit', async ({
   page
 }) => {
+  // The 320 ms placement animation must still be running when Enter cancels
+  // it. Under load a real-time window can close before the key arrives, so
+  // the page runs on Playwright's clock: frames and timers only advance when
+  // the test advances them, and nothing moves between seeing `animating`
+  // and pressing Enter.
+  await recordPublishedStates(page)
+  await page.clock.install()
   await page.goto('/vanilla/dependency-flow/')
+  await expect(page.locator('#evidence')).toHaveAttribute(
+    'data-state',
+    /sourceNodeIds/
+  )
+  await page.clock.pauseAt(Date.now() + 60_000)
   const loadButton = page.getByRole('button', {
     name: 'Load next neighbor page',
     exact: true
   })
+  const loadStarted = await publishedStateCount(page)
   await loadButton.press('Enter')
   await expect
-    .poll(async () => (await state(page)).phase, { intervals: [5, 10, 20] })
+    .poll(async () => {
+      if ((await state(page)).phase !== 'animating') await page.clock.runFor(16)
+      return (await state(page)).phase
+    })
     .toBe('animating')
+  const animating = await firstPublishedState(page, 'animating', loadStarted)
+  expect((await state(page)).sourcePositions).toEqual(animating.sourcePositions)
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await state(page)).phase).toBe('cancelled')
   const cancelled = await state(page)
@@ -524,9 +594,11 @@ test('cancelling committed local animation retains data/cursor and prevents a la
   await expect(page.locator('#retry-loading-reason')).toBeVisible()
   await expect(loadButton).toBeEnabled()
   await expect(loadButton).toBeFocused()
-  await page.waitForTimeout(380)
+  // Run well past the cancelled animation's end: no late frame may commit.
+  await page.clock.runFor(1000)
   expect((await state(page)).sourcePositions).toEqual(cancelled.sourcePositions)
   expect((await state(page)).sourceVersion).toBe(cancelled.sourceVersion)
+  await page.clock.resume()
   await load(page, 'gateway')
   expect((await state(page)).sourceNodeIds).toEqual([
     'web',

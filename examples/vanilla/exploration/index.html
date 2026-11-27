@@ -3,55 +3,86 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Accessible Exploration</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <h1>Explore the same graph through Canvas and semantic lists</h1>
-      <div class="workspace">
-        <div id="graph" aria-label="Service dependency graph"></div>
-        <aside id="companion" aria-label="Graph exploration companion"></aside>
+  <body class="demo-shell">
+    <main class="demo exploration">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Accessibility</p>
+          <h1>Explore the same graph through Canvas and semantic lists</h1>
+          <p class="demo-lead">
+            Search includes hidden source items. Focusing and selecting are
+            separate actions.
+          </p>
+        </div>
+      </header>
+      <div class="demo-layout workspace">
+        <section class="demo-stage" aria-label="Graph">
+          <div
+            id="graph"
+            class="demo-graph"
+            aria-label="Service dependency graph"
+          ></div>
+        </section>
+        <aside
+          id="companion"
+          class="demo-panel"
+          aria-label="Graph exploration companion"
+        ></aside>
       </div>
-      <p>
-        Search includes hidden source items. Focusing and selecting are separate
-        actions.
-      </p>
-      <nav aria-label="Graph controls">
-        <button id="filter" type="button" aria-pressed="false">
-          Hide backend
-        </button>
-        <button id="remove" type="button">Remove API</button>
-        <button id="remount" type="button">Remount companion</button>
-        <button id="reorder" type="button">Reverse item order</button>
-        <button id="projection" type="button" aria-pressed="false">
-          Project Docs → API through hidden Web
-        </button>
-        <button id="projection-select" type="button">
-          Select and inspect virtual relationship
-        </button>
-        <button id="projection-export" type="button">
-          Export visible PNG and SVG
-        </button>
-        <button id="aggregation-fixture" type="button">
-          Load parallel request fixture
-        </button>
-        <button id="aggregation-enable" type="button">
-          Summarize by relation type
-        </button>
-        <button id="aggregation-source" type="button">
-          Select original Calls
-        </button>
-        <button id="aggregation-select" type="button">Select summary</button>
-        <button id="aggregation-weight" type="button">
-          Change Calls weight to 20
-        </button>
-        <button id="aggregation-filter" type="button">Hide Retry member</button>
-        <button id="aggregation-disable" type="button">
-          Show original relationships
-        </button>
+      <nav class="exploration-actions" aria-label="Graph controls">
+        <div class="demo-toolbar" role="group" aria-label="View">
+          <span class="demo-section-title">View</span>
+          <button id="filter" type="button" aria-pressed="false">
+            Hide backend
+          </button>
+          <button id="remove" type="button">Remove API</button>
+          <button id="remount" type="button">Remount companion</button>
+          <button id="reorder" type="button">Reverse item order</button>
+        </div>
+        <div
+          class="demo-toolbar"
+          role="group"
+          aria-label="Virtual relationships"
+        >
+          <span class="demo-section-title">Virtual relationships</span>
+          <button id="projection" type="button" aria-pressed="false">
+            Project Docs → API through hidden Web
+          </button>
+          <button id="projection-select" type="button">
+            Select and inspect virtual relationship
+          </button>
+          <button id="projection-export" type="button">
+            Export visible PNG and SVG
+          </button>
+        </div>
+        <div class="demo-toolbar" role="group" aria-label="Aggregation">
+          <span class="demo-section-title">Aggregation</span>
+          <button id="aggregation-fixture" type="button">
+            Load parallel request fixture
+          </button>
+          <button id="aggregation-enable" type="button">
+            Summarize by relation type
+          </button>
+          <button id="aggregation-source" type="button">
+            Select original Calls
+          </button>
+          <button id="aggregation-select" type="button">Select summary</button>
+          <button id="aggregation-weight" type="button">
+            Change Calls weight to 20
+          </button>
+          <button id="aggregation-filter" type="button">
+            Hide Retry member
+          </button>
+          <button id="aggregation-disable" type="button">
+            Show original relationships
+          </button>
+        </div>
       </nav>
-      <output id="projection-status" aria-live="polite"
+      <output id="projection-status" class="demo-status" aria-live="polite"
         >Projection disabled. Original source edges remain canonical.</output
       >
       <details>
@@ -60,25 +91,27 @@
       </details>
       <img id="projection-png" alt="Visible PNG graph export" hidden />
       <img id="projection-svg" alt="Visible SVG graph export" hidden />
-      <details>
+      <details class="demo-diagnostics">
         <summary>Optional runtime diagnostics</summary>
-        <p>
-          Reads copy scalar state and existing renderer reports. Recorded
-          intervals describe lifecycle wall time, not CPU or physical paint. No
-          background polling or telemetry.
-        </p>
-        <button id="diagnostics-read" type="button">
-          Read scalar diagnostics
-        </button>
-        <button id="diagnostics-toggle" type="button" aria-pressed="false">
-          Record lifecycle wall intervals (optional)
-        </button>
-        <pre
-          id="diagnostics-output"
-          aria-label="Scalar runtime diagnostics"
-        ></pre>
+        <div class="demo-diagnostics-body">
+          <p>
+            Reads copy scalar state and existing renderer reports. Recorded
+            intervals describe lifecycle wall time, not CPU or physical paint.
+            No background polling or telemetry.
+          </p>
+          <button id="diagnostics-read" type="button">
+            Read scalar diagnostics
+          </button>
+          <button id="diagnostics-toggle" type="button" aria-pressed="false">
+            Record lifecycle wall intervals (optional)
+          </button>
+          <pre
+            id="diagnostics-output"
+            aria-label="Scalar runtime diagnostics"
+          ></pre>
+        </div>
       </details>
-      <output id="aggregation-status" aria-live="polite"
+      <output id="aggregation-status" class="demo-status" aria-live="polite"
         >Semantic aggregation disabled.</output
       >
       <details>

@@ -1,13 +1,9 @@
 import { createGraphEngine } from '@graphora/engine'
 import { applyNoOverlap, createGridLayout } from '@graphora/layouts'
-import {
-  CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
-import './style.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
 
@@ -61,7 +57,7 @@ async function main(): Promise<void> {
     }))
   }
 
-  const renderer = new CanvasGraphRenderer({
+  const renderer = new DemoShellRenderer({
     labels: { sizeToNode: { basis: 'screen' } }
   })
   const engine = createGraphEngine({
