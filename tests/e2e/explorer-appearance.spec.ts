@@ -53,7 +53,9 @@ test('appearance preserves the live graph, camera, dragged positions and explora
   await page.getByRole('img', { name: /^Commerce dependencies/ }).focus()
   await page.keyboard.press('ArrowRight')
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
-  await page.getByLabel('Find a component', { exact: true }).fill('orders')
+  // "checkout" matches Storefront and Orders, so the measured Client fill
+  // stays undimmed by the canvas search highlight.
+  await page.getByLabel('Find a component', { exact: true }).fill('checkout')
   await page
     .locator('.component-list')
     .getByRole('button', { name: /^Orders/ })
@@ -73,7 +75,7 @@ test('appearance preserves the live graph, camera, dragged positions and explora
     await expect(page.locator('canvas')).toHaveCount(1)
     await expect(
       page.getByLabel('Find a component', { exact: true })
-    ).toHaveValue('orders')
+    ).toHaveValue('checkout')
     await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('grid')
     await expect(
       page.getByRole('heading', { name: 'Orders', exact: true })
@@ -99,7 +101,7 @@ test('appearance preserves the live graph, camera, dragged positions and explora
   await page.getByRole('button', { name: 'Fit graph', exact: true }).click()
   await expect(
     page.getByLabel('Find a component', { exact: true })
-  ).toHaveValue('orders')
+  ).toHaveValue('checkout')
   await page.getByRole('button', { name: 'Reset view', exact: true }).click()
   await expect(
     page.getByLabel('Find a component', { exact: true })

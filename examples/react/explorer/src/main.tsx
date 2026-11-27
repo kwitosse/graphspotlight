@@ -23,7 +23,9 @@ import { Graph, useGraphSelector, type GraphRef } from '@graphora/react'
 import {
   CanvasGraphRenderer,
   panBy,
+  resolveEdgeGeometries,
   zoomAt,
+  type EdgePathGeometry,
   type RenderSnapshot,
   type GraphRenderFrame
 } from '@graphora/renderer'
@@ -49,8 +51,10 @@ import {
   type ColorMode
 } from '../../../shared/product-appearance.js'
 import {
+  createConnectionHighlight,
   createDirectedPathHighlight,
   createDirectNeighborhoodHighlight,
+  createSearchHighlight,
   emptyExplorerHighlight
 } from './highlighting'
 
@@ -199,7 +203,137 @@ const rendererFactory = () => {
       }
     }
   })
+  // Labels are painted above edges, so a selected connection's arrowhead can
+  // disappear under its target label. Repaint the selected connection on top
+  // with an emphasized arrowhead and a protocol chip (VIS-06 / V11).
+  renderer.addLayer({
+    id: 'explorer-selected-connection',
+    type: 'canvas',
+    order: 'overlay',
+    draw(context, { snapshot }) {
+      const { selectedEdgeIds } = snapshot.interaction
+      if (selectedEdgeIds.length === 0) return
+      const edges = snapshot.edges.filter((edge) =>
+        selectedEdgeIds.includes(edge.id)
+      )
+      if (edges.length === 0) return
+      const geometries = resolveEdgeGeometries(snapshot)
+      const paint = productPaint()
+      for (const edge of edges) {
+        const geometry = geometries.get(edge.key)
+        if (!geometry) continue
+        const width = Math.max(edge.style.strokeWidth, 4)
+        context.save()
+        context.lineCap = 'round'
+        context.strokeStyle = paint.page
+        context.lineWidth = width + 4
+        traceEdge(context, geometry)
+        context.stroke()
+        context.strokeStyle = paint.accent
+        context.lineWidth = width
+        traceEdge(context, geometry)
+        context.stroke()
+        if (edge.directed && edge.style.arrow.end)
+          drawArrowhead(context, geometry, 16, paint.accent, paint.page)
+        const text = edge.data?.protocol
+        if (text) drawChip(context, geometry.label, text, paint)
+        context.restore()
+      }
+    }
+  })
   return renderer
+}
+
+function traceEdge(
+  context: CanvasRenderingContext2D,
+  geometry: EdgePathGeometry
+): void {
+  context.beginPath()
+  switch (geometry.kind) {
+    case 'line':
+      context.moveTo(geometry.source.x, geometry.source.y)
+      context.lineTo(geometry.target.x, geometry.target.y)
+      break
+    case 'quadratic':
+      context.moveTo(geometry.source.x, geometry.source.y)
+      context.quadraticCurveTo(
+        geometry.control.x,
+        geometry.control.y,
+        geometry.target.x,
+        geometry.target.y
+      )
+      break
+    case 'polyline':
+      geometry.points.forEach((point, index) =>
+        index === 0
+          ? context.moveTo(point.x, point.y)
+          : context.lineTo(point.x, point.y)
+      )
+      break
+    case 'loop':
+      context.arc(
+        geometry.center.x,
+        geometry.center.y,
+        geometry.radius,
+        geometry.startAngle,
+        geometry.endAngle,
+        geometry.counterclockwise
+      )
+      break
+  }
+}
+
+function drawArrowhead(
+  context: CanvasRenderingContext2D,
+  geometry: EdgePathGeometry,
+  size: number,
+  fill: string,
+  outline: string
+): void {
+  const { target, arrowFrom } = geometry
+  const angle = Math.atan2(target.y - arrowFrom.y, target.x - arrowFrom.x)
+  const spread = Math.PI / 7
+  context.beginPath()
+  context.moveTo(target.x, target.y)
+  context.lineTo(
+    target.x - size * Math.cos(angle - spread),
+    target.y - size * Math.sin(angle - spread)
+  )
+  context.lineTo(
+    target.x - size * Math.cos(angle + spread),
+    target.y - size * Math.sin(angle + spread)
+  )
+  context.closePath()
+  context.lineJoin = 'round'
+  context.strokeStyle = outline
+  context.lineWidth = 3
+  context.stroke()
+  context.fillStyle = fill
+  context.fill()
+}
+
+function drawChip(
+  context: CanvasRenderingContext2D,
+  at: { readonly x: number; readonly y: number },
+  text: string,
+  paint: ReturnType<typeof productPaint>
+): void {
+  context.font = '700 11px system-ui, sans-serif'
+  const width = context.measureText(text).width + 14
+  const height = 20
+  const x = at.x - width / 2
+  const y = at.y - height / 2
+  context.beginPath()
+  context.roundRect(x, y, width, height, height / 2)
+  context.fillStyle = paint.page
+  context.fill()
+  context.strokeStyle = paint.accent
+  context.lineWidth = 1.5
+  context.stroke()
+  context.fillStyle = paint.text
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(text, at.x, at.y + 0.5)
 }
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
 const initialPath = realWorkspace
@@ -397,6 +531,37 @@ function App(): React.ReactElement {
       .toLowerCase()
       .includes(query.trim().toLowerCase())
   )
+  const searchActive = query.trim() !== ''
+  const resultKey = results.map((node) => node.id).join('\u0000')
+  const searchHighlight = React.useMemo(
+    () =>
+      searchActive
+        ? createSearchHighlight(
+            graph,
+            results.map((node) => node.id)
+          )
+        : null,
+    [graph, searchActive, resultKey]
+  )
+  const connectionHighlight = React.useMemo(
+    () =>
+      selected?.kind === 'edge'
+        ? createConnectionHighlight(graph, selected.id)
+        : null,
+    [graph, selected]
+  )
+  // One canvas emphasis at a time, strongest explicit intent first:
+  // investigation > traced path / direct relations > selected connection >
+  // component search. A traced path or investigation survives search edits.
+  const canvasHighlight = investigationProjection
+    ? createHighlightState({
+        highlightedNodeIds: investigationProjection.highlightedNodeIds,
+        highlightedEdgeIds: investigationProjection.highlightedEdgeIds,
+        source: 'programmatic'
+      })
+    : highlightResult.status !== 'idle'
+      ? highlightResult.highlight
+      : (connectionHighlight ?? searchHighlight ?? highlightResult.highlight)
   const label = (id: string | number) =>
     sourceGraph.nodes.find((node) => node.id === id)?.label ?? String(id)
   React.useEffect(() => {
@@ -613,6 +778,12 @@ function App(): React.ReactElement {
           </fieldset>
           <p className="muted" role="status" id="result-count">
             {results.length} matching components
+            {searchHighlight &&
+              (canvasHighlight === searchHighlight
+                ? ' · highlighted in the graph'
+                : canvasHighlight === connectionHighlight
+                  ? ' · the graph shows the selected connection'
+                  : ' · clear the highlight to see them in the graph')}
           </p>
           {results.length === 0 && (
             <div className="empty">
@@ -766,17 +937,7 @@ function App(): React.ReactElement {
               rendererFactory={rendererFactory}
               theme={graphTheme}
               interactionStyles={interactionStyles}
-              highlight={
-                investigationProjection
-                  ? createHighlightState({
-                      highlightedNodeIds:
-                        investigationProjection.highlightedNodeIds,
-                      highlightedEdgeIds:
-                        investigationProjection.highlightedEdgeIds,
-                      source: 'programmatic'
-                    })
-                  : highlightResult.highlight
-              }
+              highlight={canvasHighlight}
               fitToViewOnLayout={fitOptions}
               className="graph-surface"
               ariaLabel={`${realWorkspace ? 'Workspace package' : 'Commerce'} dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view.`}
