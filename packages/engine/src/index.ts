@@ -1661,7 +1661,11 @@ export class GraphEngine<
         center: positions.get(node.key) ?? node.position,
         halfWidth: node.size.width / 2,
         halfHeight: node.size.height / 2,
-        ...(label ? { labelBelow: estimateNodeLabelBlock(label) } : {})
+        ...(label
+          ? {
+              labelBelow: estimateNodeLabelBlock(label, node.style.strokeWidth)
+            }
+          : {})
       })
     }
     if (items.length === 0 && result !== null)
@@ -4362,7 +4366,10 @@ function validateFitOptions(options: GraphEngineFitOptions): void {
 }
 
 /** Conservative screen-pixel block of a node label hung below its node. */
-function estimateNodeLabelBlock(label: RenderLabel): {
+function estimateNodeLabelBlock(
+  label: RenderLabel,
+  nodeStrokeWidth: number
+): {
   width: number
   height: number
 } {
@@ -4380,11 +4387,16 @@ function estimateNodeLabelBlock(label: RenderLabel): {
   const width = Math.min(natural, style.maxWidth ?? natural)
   const background = (style.backgroundPadding ?? 0) * 2
   const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
-  // Gap below the body matches the Canvas label anchor; +3 covers the halo.
-  const gap = Math.max(4, style.fontSize * 0.25)
+  // Gap below the body covers the Canvas label anchor before and after VIS-04
+  // (#354): half the node outline plus max(5, 0.4em), which is never smaller
+  // than the earlier max(4, 0.25em). The halo uses VIS-04's default width,
+  // max(3, fontSize / 3). A larger renderer `nodeGap` is not visible here.
+  const gap =
+    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
+  const halo = Math.max(3, style.fontSize / 3)
   return {
-    width: width + background + 3 + 2 * Math.abs(label.screenOffset?.x ?? 0),
-    height: gap + lines * lineHeight + background + 3 + offsetY
+    width: width + background + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
+    height: gap + lines * lineHeight + background + halo + offsetY
   }
 }
 
