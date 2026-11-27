@@ -34,6 +34,8 @@ test('semantic summaries expose Count/Sum, retain weight-only selection and expo
   await expect
     .poll(async () => (await state()).selectedEdgeIds)
     .toEqual(['calls'])
+  // The controls sit below the graph; bring the graph back into view.
+  await page.locator('#graph').scrollIntoViewIfNeeded()
   const bounds = (await page.locator('#graph').boundingBox())!,
     midpoint = JSON.parse(
       (await page.locator('#graph').getAttribute('data-aggregation-midpoint'))!

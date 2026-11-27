@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  writeFile
+} from 'node:fs/promises'
+import path from 'node:path'
+import { tmpdir } from 'node:os'
+import { fileURLToPath, URL } from 'node:url'
+import { build, type Rollup } from 'vite'
+import {
+  checkSideEffectManifests,
+  inspectImportSideEffects
+} from '../scripts/package-side-effects.mjs'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const entry = (folder: string) =>
+  path.join(root, 'packages', folder, 'dist/index.js')
+
+async function bundle(code: string) {
+  const directory = await mkdtemp(path.join(tmpdir(), 'graphora-side-effects-'))
+  try {
+    await writeFile(
+      path.join(directory, 'index.html'),
+      '<script type="module" src="./main.js"></script>'
+    )
+    await writeFile(path.join(directory, 'main.js'), code)
+    const result = (await build({
+      configFile: false,
+      root: directory,
+      logLevel: 'silent',
+      build: { write: false },
+      resolve: {
+        alias: Object.fromEntries(
+          ['core', 'engine', 'renderer', 'layouts', 'interactions'].map(
+            (folder) => [`@graphora/${folder}`, entry(folder)]
+          )
+        )
+      }
+    })) as Rollup.RollupOutput
+    return result.output
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}
+
+describe('package import-side-effect contract', () => {
+  it('declares exactly the evidenced manifest values and worker entries', async () => {
+    expect(await checkSideEffectManifests(root)).toEqual([])
+  })
+
+  it('evaluates every declared-pure emitted module without observable effects', async () => {
+    const { modules, findings } = await inspectImportSideEffects(root)
+    expect(findings).toEqual([])
+    expect(modules).toBeGreaterThan(100)
+  }, 60_000)
+
+  it('reports global writes, prototype patches, listeners, timers and logs', async () => {
+    const fixture = await mkdtemp(path.join(tmpdir(), 'graphora-probe-'))
+    try {
+      const dist = path.join(fixture, 'packages/core/dist')
+      await mkdir(dist, { recursive: true })
+      const modules = {
+        'a.js': 'globalThis.leak = 1',
+        'b.js': 'Array.prototype.leak = function () {}',
+        'c.js': "addEventListener('message', () => {})",
+        'd.js': 'setTimeout(() => {}, 0)',
+        'e.js': "console.log('hello')",
+        'f.js': 'export const pure = Object.freeze({ ok: true })'
+      }
+      for (const [file, code] of Object.entries(modules))
+        await writeFile(path.join(dist, file), code)
+      const { modules: count, findings } =
+        await inspectImportSideEffects(fixture)
+      expect(count).toBe(6)
+      expect(findings).toEqual([
+        { file: 'packages/core/dist/a.js', effect: 'added globalThis.leak' },
+        {
+          file: 'packages/core/dist/b.js',
+          effect: 'added Array.prototype.leak'
+        },
+        { file: 'packages/core/dist/c.js', effect: 'called addEventListener' },
+        { file: 'packages/core/dist/d.js', effect: 'called setTimeout' },
+        { file: 'packages/core/dist/e.js', effect: 'called console.log' }
+      ])
+    } finally {
+      await rm(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('drops unused hierarchical layout code and keeps used worker entries', async () => {
+    const circular = await bundle(
+      "import { createCircularLayout } from '@graphora/layouts'; globalThis.layout = createCircularLayout()"
+    )
+    const chunks = circular.filter(
+      (item): item is Rollup.OutputChunk => item.type === 'chunk'
+    )
+    const modules = chunks.flatMap((chunk) =>
+      Object.entries(chunk.modules)
+        .filter(([, info]) => info.renderedLength > 0)
+        .map(([id]) => id)
+    )
+    expect(modules.some((id) => id.endsWith('/circular.js'))).toBe(true)
+    expect(modules.some((id) => /dagre|hierarchical\.js$/.test(id))).toBe(false)
+
+    const worker = await bundle(
+      "import { createBrowserWorkerForceSimulation } from '@graphora/layouts'; globalThis.create = createBrowserWorkerForceSimulation"
+    )
+    const workerAssets = worker.filter(
+      (item) =>
+        item.type === 'asset' && /simulation-worker-.*\.js$/.test(item.fileName)
+    ) as Rollup.OutputAsset[]
+    expect(workerAssets).toHaveLength(1)
+    // The worker entry still installs its message handler under the contract.
+    expect(String(workerAssets[0]!.source)).toContain(
+      'addEventListener("message"'
+    )
+  }, 60_000)
+
+  it('keeps every published worker entry referenced from source', async () => {
+    const sources = await readdir(path.join(root, 'packages/layouts/src'))
+    const referenced = new Set<string>()
+    for (const file of sources.filter((name) => name.endsWith('.ts'))) {
+      const text = await readFile(
+        path.join(root, 'packages/layouts/src', file),
+        'utf8'
+      )
+      for (const match of text.matchAll(/new URL\('\.\/([\w-]+\.js)'/g))
+        referenced.add(`./dist/${match[1]}`)
+    }
+    const manifest = JSON.parse(
+      await readFile(path.join(root, 'packages/layouts/package.json'), 'utf8')
+    )
+    expect([...referenced].sort()).toEqual([...manifest.sideEffects].sort())
+  })
+})

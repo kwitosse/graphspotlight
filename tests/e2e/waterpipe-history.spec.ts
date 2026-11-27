@@ -1,9 +1,35 @@
-import { expect, test } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import { basename } from 'node:path'
+import { chromium, expect, test } from '@playwright/test'
 
+// Native BFCache is the feature under test. Chromium's headless shell never
+// restores pages from BFCache, so this spec needs the full Chromium build
+// (`channel: 'chromium'`, Playwright's new headless mode). The launch options
+// are merged rather than replaced so that a config-level `executablePath`
+// (for example a locally provided full Chromium) still applies.
 test.use({
   channel: 'chromium',
-  launchOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] }
+  launchOptions: [
+    async ({ launchOptions }, use) =>
+      use({
+        ...launchOptions,
+        ignoreDefaultArgs: ['--disable-back-forward-cache']
+      }),
+    { scope: 'worker' }
+  ]
 })
+
+function fullChromiumUnavailable(executable: string) {
+  return !existsSync(executable) || basename(executable).includes('headless')
+}
+
+test.skip(
+  ({ launchOptions }) =>
+    fullChromiumUnavailable(
+      launchOptions.executablePath ?? chromium.executablePath()
+    ),
+  'Native BFCache needs the full Chromium build (channel "chromium"), which is missing or replaced by a headless shell here. Install it with `pnpm exec playwright install chromium` or point executablePath at a full Chromium.'
+)
 
 test('retains live controls on a native BFCache return', async ({ page }) => {
   const errors: string[] = []

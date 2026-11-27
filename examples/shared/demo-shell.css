@@ -1,0 +1,466 @@
+/*
+ * Shared demo shell (VIS-09). Example pages opt in with `class="demo-shell"`
+ * on <body> and by importing `examples/shared/demo-shell.ts`. Colors come only
+ * from the product tokens, so a page that also opts in to the site appearance
+ * (`<!-- product-appearance:follow -->`) turns dark as a whole.
+ *
+ * Structure (all parts optional except the stage):
+ *   main.demo
+ *     header.demo-header > (.demo-eyebrow, h1, .demo-lead) + .demo-actions
+ *     .demo-layout > .demo-stage (graph host .demo-graph) + aside.demo-panel
+ *     details.demo-diagnostics > summary + .demo-diagnostics-body
+ *
+ * Control states are defined once here: hover, active, pressed, focus-visible,
+ * disabled, plus status states loading / error / success on `.demo-status`.
+ */
+@import './product.css';
+
+:root {
+  --demo-radius: 10px;
+  --demo-control-height: 36px;
+  --demo-compact-height: 30px;
+  --demo-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --demo-stage-height: clamp(360px, 64vh, 680px);
+  --demo-raised: 0 1px 2px rgb(24 24 20 / 6%);
+}
+
+:root[data-graphora-theme='dark'] {
+  --demo-raised: 0 1px 2px rgb(0 0 0 / 35%);
+}
+
+body.demo-shell {
+  margin: 0;
+  background: var(--product-page);
+  color: var(--product-text);
+  font: 15px/1.5 var(--product-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.demo-shell *,
+.demo-shell *::before,
+.demo-shell *::after {
+  box-sizing: border-box;
+}
+
+.demo {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 20px max(16px, 2vw) 32px;
+}
+
+/* Header: what the example shows, then its few primary actions. */
+.demo-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.demo-header > :first-child {
+  min-width: min(100%, 18rem);
+  flex: 1 1 24rem;
+}
+
+.demo-eyebrow {
+  margin: 0 0 4px;
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.demo-header h1 {
+  margin: 0;
+  font-size: clamp(21px, 1.2vw + 15px, 27px);
+  font-weight: 720;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.demo-lead {
+  max-width: 64ch;
+  margin: 6px 0 0;
+  color: var(--product-muted);
+}
+
+.demo-actions,
+.demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Stage and optional side panel. The panel moves below the graph on narrow
+   screens, so it never covers the graph. */
+.demo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .demo-layout:has(> .demo-panel) {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  }
+}
+
+.demo-stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--product-line);
+  border-radius: var(--demo-radius);
+  background: var(--product-surface);
+  box-shadow: var(--demo-raised);
+}
+
+.demo-stage > .demo-toolbar {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--product-line);
+}
+
+.demo-graph {
+  display: block;
+  width: 100%;
+  height: var(--demo-stage-height);
+  min-height: 320px;
+}
+
+.demo-stage > .demo-status,
+.demo-stage > .demo-hint {
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--product-line);
+}
+
+.demo-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--demo-radius);
+  background: var(--product-surface);
+  box-shadow: var(--demo-raised);
+}
+
+.demo-panel h2,
+.demo-section-title {
+  margin: 0;
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.demo-panel > p {
+  margin: 0;
+}
+
+.demo-hint {
+  margin: 0;
+  color: var(--product-muted);
+  font-size: 13px;
+}
+
+/* Status line: neutral by default, with explicit loading/error/success. */
+.demo-status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--product-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-status[data-state='loading']::before {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.45em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: demo-spin 0.8s linear infinite;
+  content: '';
+  vertical-align: -0.05em;
+}
+
+.demo-status[data-state='error'] {
+  padding: 6px 10px;
+  border-left: 3px solid var(--product-error);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--product-error) 9%, transparent);
+  color: var(--product-text);
+}
+
+.demo-status[data-state='success'] {
+  color: var(--product-path);
+}
+
+@keyframes demo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-status[data-state='loading']::before {
+    animation: none;
+  }
+}
+
+/* Diagnostics: lifecycle output and test actions that exist to exercise the
+   SDK. Visually secondary and collapsible; open by default so keyboard users
+   and automated checks reach every action without an extra step. */
+.demo-diagnostics {
+  border: 1px dashed var(--product-line);
+  border-radius: var(--demo-radius);
+  background: transparent;
+}
+
+.demo-diagnostics > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--product-muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  list-style: none;
+}
+
+.demo-diagnostics > summary::-webkit-details-marker {
+  display: none;
+}
+
+.demo-diagnostics > summary::before {
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+
+.demo-diagnostics[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.demo-diagnostics > summary:focus-visible {
+  border-radius: var(--demo-radius);
+  outline: 2px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+.demo-diagnostics-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 14px 14px;
+  font-size: 13px;
+}
+
+.demo-diagnostics-body > p {
+  margin: 0;
+}
+
+.demo-diagnostics-body > button {
+  justify-self: start;
+}
+
+.demo-diagnostics :where(button) {
+  min-height: var(--demo-compact-height);
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+/* Controls ----------------------------------------------------------- */
+
+.demo-shell :where(a) {
+  color: var(--product-accent);
+  text-underline-offset: 0.18em;
+}
+
+.demo-shell :where(button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--demo-control-height);
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--product-line);
+  border-radius: 8px;
+  background: var(--product-surface);
+  color: var(--product-text);
+  cursor: pointer;
+  font: 600 14px/1.2 var(--product-font);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.demo-shell :where(button):hover:not(:disabled) {
+  border-color: var(--product-control);
+  background: color-mix(
+    in srgb,
+    var(--product-accent) 7%,
+    var(--product-surface)
+  );
+}
+
+.demo-shell :where(button):active:not(:disabled) {
+  background: var(--product-active);
+}
+
+.demo-shell :where(button[aria-pressed='true']) {
+  border-color: var(--product-accent);
+  background: var(--product-active);
+  color: var(--product-accent);
+}
+
+.demo-shell :where(button.demo-primary) {
+  border-color: var(--product-accent);
+  background: var(--product-accent);
+  color: var(--product-on-accent);
+}
+
+.demo-shell :where(button.demo-primary):hover:not(:disabled) {
+  border-color: var(--product-accent);
+  background: color-mix(
+    in srgb,
+    var(--product-accent) 86%,
+    var(--product-text)
+  );
+}
+
+.demo-shell :where(button):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.demo-shell
+  :where(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+    select,
+    textarea
+  ) {
+  min-height: var(--demo-control-height);
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--product-control);
+  border-radius: 8px;
+  background: var(--product-surface);
+  color: var(--product-text);
+  font: 14px/1.3 var(--product-font);
+}
+
+.demo-shell :where(textarea) {
+  padding-block: 8px;
+}
+
+.demo-shell :where(input[type='file']) {
+  max-width: 100%;
+  color: var(--product-muted);
+  font: 13px/1.3 var(--product-font);
+}
+
+.demo-shell :where(input[type='checkbox'], input[type='radio']) {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--product-accent);
+}
+
+.demo-shell :where(input[type='range']) {
+  accent-color: var(--product-accent);
+}
+
+.demo-shell :where(input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.demo-shell :where(input[aria-invalid='true'], textarea[aria-invalid='true']) {
+  border-color: var(--product-error);
+}
+
+.demo-shell :where(button, input, select, textarea, summary, a):focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+.demo-shell :where(label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.demo-shell :where(fieldset) {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--product-line);
+  border-radius: 8px;
+}
+
+.demo-shell :where(legend) {
+  padding: 0 4px;
+  color: var(--product-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.demo-shell :where(output) {
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-shell :where(code, kbd, pre) {
+  font-family: var(--demo-mono);
+  font-size: 0.92em;
+}
+
+.demo-shell :where(pre) {
+  margin: 0;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--product-line);
+  border-radius: 8px;
+  background: var(--product-page);
+  color: var(--product-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.demo-mono {
+  font-family: var(--demo-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .demo {
+    gap: 12px;
+    padding-top: 14px;
+  }
+
+  :root {
+    --demo-stage-height: clamp(320px, 56vh, 460px);
+  }
+
+  /* The site bar above already carries the description on phones. */
+  .demo-lead {
+    display: none;
+  }
+}
