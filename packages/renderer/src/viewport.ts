@@ -376,6 +376,106 @@ export function fitBounds(
   })
 }
 
+/**
+ * One drawn item for {@link fitSceneExtents}: a body that scales with zoom
+ * plus an optional label block in screen CSS pixels hanging below it.
+ */
+export interface SceneExtentItem {
+  readonly center: WorldPoint
+  /** Half the body width in world units (a circle's radius). */
+  readonly halfWidth: number
+  /** Half the body height in world units (a circle's radius). */
+  readonly halfHeight: number
+  /** Label block below the body, in screen CSS pixels; the gap is included in `height`. */
+  readonly labelBelow?: { readonly width: number; readonly height: number }
+}
+
+/**
+ * Frame drawn items, not only their centers: bodies grow with zoom while
+ * labels keep their screen size, so the largest zoom that keeps every body and
+ * label inside the padded viewport is searched directly. Empty input keeps the
+ * viewport like {@link fitBounds} with null bounds.
+ */
+export function fitSceneExtents(
+  viewport: ViewportState,
+  items: readonly SceneExtentItem[],
+  options: FitBoundsOptions = {}
+): ViewportState {
+  const validViewport = validateViewport(viewport)
+  const padding = normalizePadding(options.padding)
+  validateAvailableArea(validViewport, padding)
+  if (items.length === 0) return setViewport(validViewport, {})
+  for (const item of items) {
+    validatePoint(item.center, 'Scene item center')
+    for (const value of [item.halfWidth, item.halfHeight])
+      if (!Number.isFinite(value) || value < 0)
+        throw new Error('Scene item extents must be finite and nonnegative.')
+    if (
+      item.labelBelow !== undefined &&
+      [item.labelBelow.width, item.labelBelow.height].some(
+        (value) => !Number.isFinite(value) || value < 0
+      )
+    )
+      throw new Error('Scene label extents must be finite and nonnegative.')
+  }
+  const availableWidth = validViewport.width - padding.left - padding.right
+  const availableHeight = validViewport.height - padding.top - padding.bottom
+  const span = (zoom: number) => {
+    let left = Infinity
+    let right = -Infinity
+    let top = Infinity
+    let bottom = -Infinity
+    for (const item of items) {
+      const half = Math.max(
+        item.halfWidth * zoom,
+        (item.labelBelow?.width ?? 0) / 2
+      )
+      const x = item.center.x * zoom
+      const y = item.center.y * zoom
+      left = Math.min(left, x - half)
+      right = Math.max(right, x + half)
+      top = Math.min(top, y - item.halfHeight * zoom)
+      bottom = Math.max(
+        bottom,
+        y + item.halfHeight * zoom + (item.labelBelow?.height ?? 0)
+      )
+    }
+    return { left, right, top, bottom }
+  }
+  const fits = (zoom: number) => {
+    const extent = span(zoom)
+    return (
+      extent.right - extent.left <= availableWidth &&
+      extent.bottom - extent.top <= availableHeight
+    )
+  }
+  let zoom = validViewport.minZoom
+  if (fits(validViewport.maxZoom)) zoom = validViewport.maxZoom
+  else if (fits(validViewport.minZoom)) {
+    // Each span is a maximum of linear functions of zoom (convex), so the
+    // feasible zooms form one interval that contains minZoom here.
+    let low = validViewport.minZoom
+    let high = validViewport.maxZoom
+    for (let step = 0; step < 48; step += 1) {
+      const middle = (low + high) / 2
+      if (fits(middle)) low = middle
+      else high = middle
+    }
+    zoom = low
+  }
+  const extent = span(zoom)
+  // Shift the frame so uneven padding keeps the drawing inside the padded area.
+  const offsetX = (padding.left - padding.right) / 2
+  const offsetY = (padding.top - padding.bottom) / 2
+  return setViewport(validViewport, {
+    center: {
+      x: ((extent.left + extent.right) / 2 - offsetX) / zoom,
+      y: ((extent.top + extent.bottom) / 2 - offsetY) / zoom
+    },
+    zoom
+  })
+}
+
 export function clampViewportZoom(viewport: ViewportState): ViewportState {
   const validViewport = validateViewport(viewport)
 

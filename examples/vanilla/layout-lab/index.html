@@ -29,6 +29,29 @@
         <button id="reset">Reset fixture</button>
         <button id="fit">Fit graph</button>
       </div>
+      <p class="availability" id="load-help" hidden></p>
+      <p class="availability" id="reset-help" hidden></p>
+      <section id="profile-panel" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">Goal profile</h2>
+        <label
+          >Goal
+          <select id="profile" aria-describedby="profile-summary"></select
+        ></label>
+        <p id="profile-summary"></p>
+        <dl id="profile-details">
+          <dt>Requires</dt>
+          <dd id="profile-requires"></dd>
+          <dt>Trade-off</dt>
+          <dd id="profile-trade-off"></dd>
+          <dt>Not supported here</dt>
+          <dd id="profile-unsupported"></dd>
+        </dl>
+        <p id="profile-link" hidden><a></a></p>
+        <p class="note">
+          A profile only sets the controls below. Nothing moves until you
+          compare and apply.
+        </p>
+      </section>
       <fieldset id="settings">
         <legend>Layout settings</legend>
         <label
@@ -75,6 +98,9 @@
         <button id="apply" disabled>Apply</button>
         <button id="discard" disabled>Discard</button>
       </div>
+      <p class="availability" id="preview-help" hidden></p>
+      <p class="availability" id="apply-help" hidden></p>
+      <p class="availability" id="discard-help" hidden></p>
       <div class="actions">
         <label
           >Theme
@@ -108,6 +134,11 @@
           are outside this comparison. A bounded solve can report an unresolved
           constraint even when another arrangement exists.
         </p>
+        <p>
+          Discard also cancels a comparison that is still computing. Applied
+          positions are written in one step without animation, so reduced motion
+          settings need no separate path.
+        </p>
       </details>
       <details id="lab-source">
         <summary>Source and reproducible recipe</summary>
@@ -125,6 +156,7 @@
             </select></label
           >
           <button id="copy-source">Copy recipe</button>
+          <button id="select-source">Select source text</button>
           <span id="source-status" role="status"></span>
         </div>
         <pre
@@ -137,7 +169,16 @@
             >GraphEngine API</a
           >
           · <a href="/docs/getting-started/vanilla.html">Vanilla setup</a> ·
-          <a href="/docs/getting-started/react.html">React setup</a>
+          <a href="/docs/getting-started/react.html">React setup</a> ·
+          <a
+            href="/docs/api/reference/functions/_graphora_layouts.createStableIncrementalLayout.html"
+            >createStableIncrementalLayout API</a
+          >
+          ·
+          <a
+            href="/docs/api/reference/functions/_graphora_layouts.diagnoseLayout.html"
+            >diagnoseLayout API</a
+          >
         </p>
       </details>
       <p>

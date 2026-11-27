@@ -3,30 +3,47 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Interaction Example</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <div class="toolbar">
-        <h1>Interaction</h1>
-        <span id="status">Hover, click, select, and drag nodes</span>
-        <div role="group" aria-label="Camera navigation">
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Input</p>
+          <h1>Interaction</h1>
+          <p class="demo-lead">
+            Hover, click, select and drag nodes. Right-click a node for its
+            menu.
+          </p>
+        </div>
+        <div class="demo-actions" role="group" aria-label="Camera navigation">
           <button id="focus-region" type="button">Focus left region</button>
           <label><input id="limit-camera" type="checkbox" />Limit camera</label>
-          <output id="navigation-state" aria-live="polite"></output>
+          <output
+            id="navigation-state"
+            class="demo-status"
+            aria-live="polite"
+          ></output>
         </div>
-      </div>
-      <p id="keyboard-menu-hint">
-        Focus a graph item and press Shift+F10 to open its menu.
-      </p>
-      <div
-        role="group"
-        id="graph"
-        aria-label="Interactive Graphora graph"
-        aria-describedby="keyboard-menu-hint"
-        aria-keyshortcuts="Shift+F10 ContextMenu"
-      ></div>
+      </header>
+      <section class="demo-stage interaction-stage" aria-label="Graph">
+        <p class="demo-status interaction-status">
+          <span id="status">Hover, click, select, and drag nodes</span>
+        </p>
+        <p id="keyboard-menu-hint" class="demo-status">
+          Focus a graph item and press Shift+F10 to open its menu.
+        </p>
+        <div
+          role="group"
+          id="graph"
+          class="demo-graph"
+          aria-label="Interactive Graphora graph"
+          aria-describedby="keyboard-menu-hint"
+          aria-keyshortcuts="Shift+F10 ContextMenu"
+        ></div>
+      </section>
     </main>
   </body>
 </html>

@@ -3,24 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- product-appearance:follow -->
     <title>Graphora · Explicit layout update policy</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <h1>Load neighbors without moving held nodes</h1>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Data updates</p>
+          <h1>Load neighbors without moving held nodes</h1>
+        </div>
+      </header>
       <div class="workspace">
-        <div class="layout-scene">
+        <div class="layout-scene demo-stage">
           <div
             role="group"
             id="graph"
+            class="demo-graph"
             tabindex="0"
             aria-label="Layout update graph"
           ></div>
           <div id="controls"></div>
-          <p id="status" role="status" aria-live="polite"></p>
+          <p
+            id="status"
+            class="demo-status"
+            role="status"
+            aria-live="polite"
+          ></p>
         </div>
-        <div id="companion"></div>
+        <div id="companion" class="demo-panel"></div>
       </div>
       <p>
         This example fetches two local JSON fixture pages as a
@@ -34,7 +46,7 @@
         Cache only. Automatic placement never fits the camera; Focus new is a
         separate action.
       </p>
-      <details>
+      <details class="demo-diagnostics">
         <summary>Placement evidence</summary>
         <pre id="evidence"></pre>
       </details>

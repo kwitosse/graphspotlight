@@ -243,17 +243,19 @@
           then adds layout and click controls. The example starts with three
           services.
         </p>
-        <pre class="landing-recipe"><code>const engine = createGraphEngine({
-  graph,
-  renderer,
-  layout: createCircularLayout({ radius: 120 }),
-  viewport: createViewport({
-    width: container.clientWidth,
-    height: container.clientHeight
-  }),
-  theme: themes.blue // Choose themes.teal for a different default node color.
-})
-engine.mount(container)</code></pre>
+        <pre class="landing-recipe"><code>function create(dark: boolean) {
+  const renderer = new CanvasGraphRenderer()
+  const engine = createGraphEngine({
+    graph,
+    renderer,
+    layout: createCircularLayout({ radius: 120 }),
+    viewport: createViewport({
+      width: container.clientWidth,
+      height: container.clientHeight
+    }),
+    theme: themeFor(theme, dark)
+  })
+  engine.mount(container)</code></pre>
         <div class="hero-actions">
           <a
             class="button button-secondary"

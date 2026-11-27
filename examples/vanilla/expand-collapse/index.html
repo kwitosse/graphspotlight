@@ -3,31 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Vanilla Expand Collapse</title>
   </head>
-  <body>
-    <main>
-      <h1>Expand and collapse service groups</h1>
-      <div role="group" id="graph" aria-label="Expandable service graph"></div>
-      <div class="actions" role="group" aria-label="Group controls">
-        <button
-          type="button"
-          data-group="backend"
-          aria-label="Backend"
-          aria-controls="graph"
-        >
-          Backend
-        </button>
-        <button
-          type="button"
-          data-group="frontend"
-          aria-label="Frontend"
-          aria-controls="graph"
-        >
-          Frontend
-        </button>
-      </div>
-      <output id="status" aria-live="polite"></output>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Grouping</p>
+          <h1>Expand and collapse service groups</h1>
+        </div>
+        <div class="demo-actions" role="group" aria-label="Group controls">
+          <button
+            type="button"
+            data-group="backend"
+            aria-label="Backend"
+            aria-controls="graph"
+          >
+            Backend
+          </button>
+          <button
+            type="button"
+            data-group="frontend"
+            aria-label="Frontend"
+            aria-controls="graph"
+          >
+            Frontend
+          </button>
+        </div>
+      </header>
+      <section class="demo-stage" aria-label="Graph">
+        <div
+          role="group"
+          id="graph"
+          class="demo-graph"
+          aria-label="Expandable service graph"
+        ></div>
+        <p class="demo-status">
+          <output id="status" aria-live="polite"></output>
+        </p>
+      </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

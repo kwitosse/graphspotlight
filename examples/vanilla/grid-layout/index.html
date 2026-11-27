@@ -3,20 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Grid Layout Example</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <div class="toolbar">
-        <h1>Grid Layout</h1>
-        <span>Deterministic grid with no-overlap post pass</span>
-      </div>
-      <div
-        role="group"
-        id="graph"
-        aria-label="Graphora grid layout graph"
-      ></div>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Layout</p>
+          <h1>Grid Layout</h1>
+          <p class="demo-lead">
+            <span>Deterministic grid with no-overlap post pass</span>
+          </p>
+        </div>
+      </header>
+      <section class="demo-stage" aria-label="Graph">
+        <div
+          role="group"
+          id="graph"
+          class="demo-graph"
+          aria-label="Graphora grid layout graph"
+        ></div>
+      </section>
     </main>
   </body>
 </html>

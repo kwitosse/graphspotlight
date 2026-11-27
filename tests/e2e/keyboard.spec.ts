@@ -158,6 +158,11 @@ test('the Vanilla context menu follows keyboard focus and returns to the graph',
   await graph.evaluate((element) => {
     const editor = document.createElement('input')
     editor.setAttribute('aria-label', 'Embedded input')
+    // Overlay it like a real in-graph editor. An in-flow child makes a
+    // min-height graph container grow without limit (#367).
+    editor.style.position = 'absolute'
+    editor.style.top = '8px'
+    editor.style.left = '8px'
     element.append(editor)
   })
   const editor = page.getByLabel('Embedded input')

@@ -31,10 +31,12 @@ import {
   sourceGraph as commerceGraph,
   kinds as commerceKinds,
   colors,
+  darkColors,
   type Kind,
   type ComponentData,
   type ConnectionData
 } from './data'
+import { paletteSwaps, swapPaint } from '../../../shared/paint-swap.js'
 import '../../../shared/product.css'
 import './style.css'
 import {
@@ -91,7 +93,35 @@ const interactionStyles = {
     edge: { stroke: initialPaint.accent, strokeWidth: 4, arrow: { size: 13 } }
   }
 }
-const fitOptions = { padding: 65 }
+const fitOptions = { padding: 32, extent: 'rendered' } as const
+const darkCategorySwaps = paletteSwaps(colors, darkColors)
+
+// On the dark page, category fills take their dark counterparts and items
+// dimmed by a highlight stay visible as context instead of fading out.
+function paintForMode<N, E>(
+  snapshot: RenderSnapshot<N, E>
+): RenderSnapshot<N, E> {
+  if (productMode() !== 'dark') return snapshot
+  const swapped = swapPaint(snapshot, darkCategorySwaps)
+  const { highlightedNodeIds, highlightedEdgeIds } = snapshot.interaction
+  if (highlightedNodeIds.length === 0 && highlightedEdgeIds.length === 0)
+    return swapped
+  const nodes = new Set(highlightedNodeIds)
+  const edges = new Set(highlightedEdgeIds)
+  return {
+    ...swapped,
+    nodes: swapped.nodes.map((node) =>
+      nodes.has(node.id) || node.style.opacity >= 0.4
+        ? node
+        : { ...node, style: { ...node.style, opacity: 0.4 } }
+    ),
+    edges: swapped.edges.map((edge) =>
+      edges.has(edge.id) || edge.style.opacity >= 0.3
+        ? edge
+        : { ...edge, style: { ...edge.style, opacity: 0.3 } }
+    )
+  }
+}
 
 // Theme is a construction option. The renderer resolves product paint without
 // replacing the engine, source data, camera or selection.
@@ -106,7 +136,7 @@ class ExplorerRenderer extends CanvasGraphRenderer<
     const paint = productPaint()
     super.render(
       {
-        ...paintProductStrokes(snapshot, initialPaint),
+        ...paintForMode(paintProductStrokes(snapshot, initialPaint)),
         labels: snapshot.labels.map((label) => {
           const fill =
             label.style.fill === initialPaint.muted ? paint.muted : paint.text
@@ -122,11 +152,19 @@ class ExplorerRenderer extends CanvasGraphRenderer<
 }
 const rendererFactory = () => {
   const renderer = new ExplorerRenderer({
-    labels: { mode: 'automatic', minZoom: 0.65, showEdgeLabels: false }
+    // nodeGap reserves the outer focus ring (radius + 8 + 1.25 px stroke).
+    labels: {
+      mode: 'automatic',
+      minZoom: 0.65,
+      showEdgeLabels: false,
+      nodeGap: 12
+    }
   })
   renderer.addLayer({
     id: 'explorer-node-rings',
     type: 'canvas',
+    // Rings paint above nodes but below labels, so they never cover names.
+    order: 'decoration',
     draw(context, { snapshot, viewport, worldToScreen }) {
       const { selectedNodeIds, focusedNodeId } = snapshot.interaction
       const paint = productPaint()
@@ -231,7 +269,7 @@ function App(): React.ReactElement {
   React.useLayoutEffect(() => {
     if (pendingDetailsFocus.current && selected === null) {
       pendingDetailsFocus.current = false
-      detailsRegion.current?.focus()
+      focusAndReveal(detailsRegion.current)
     }
   }, [selected])
   const investigationSource = useGraphSelector(engine, snapshotSelector)
@@ -410,7 +448,7 @@ function App(): React.ReactElement {
   }
   const recoverComponents = () => {
     reset()
-    searchField.current?.focus()
+    focusAndReveal(searchField.current)
   }
   const changeZoom = (factor: number) => {
     const viewport = api.current?.getViewport()
@@ -561,7 +599,14 @@ function App(): React.ReactElement {
                     )
                   }
                 />
-                <span className="swatch" style={{ background: colors[kind] }} />
+                <span
+                  className="swatch"
+                  style={{
+                    background: (colorMode === 'dark' ? darkColors : colors)[
+                      kind
+                    ]
+                  }}
+                />
                 {kind}
               </label>
             ))}
@@ -789,7 +834,7 @@ function App(): React.ReactElement {
                 className="text-button"
                 onClick={() => {
                   setHighlightResult(emptyExplorerHighlight())
-                  traceControl.current?.focus()
+                  focusAndReveal(traceControl.current)
                 }}
               >
                 Clear highlight
@@ -1008,3 +1053,17 @@ function App(): React.ReactElement {
   )
 }
 createRoot(document.querySelector('#root')!).render(<App />)
+
+/**
+ * Move focus and make sure the target is on screen. WebKit drops its pending
+ * focus scroll when the activating control unmounts in the same update, which
+ * left recovered focus far above the viewport on narrow screens.
+ */
+function focusAndReveal(element: HTMLElement | null): void {
+  if (element === null) return
+  element.focus()
+  requestAnimationFrame(() => {
+    if (document.activeElement === element)
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+}
