@@ -5,9 +5,11 @@ import { CanvasGraphRenderer } from '@graphora/renderer'
 import {
   attachLocalGroupDemo,
   localGroupGraph,
+  localGroupCardText,
   localGroupTheme,
   type LocalGroupCardFactory
 } from '../../../shared/local-group-demo.js'
+import '../../../shared/node-card.css'
 import '../../../shared/local-group-demo.css'
 const cards: LocalGroupCardFactory = (measurements, width, inspect) =>
   createReactHtmlNodeLayer({
@@ -18,16 +20,33 @@ const cards: LocalGroupCardFactory = (measurements, width, inspect) =>
     maxMounted: 20,
     maxCardSize: { width: 1100, height: 360 },
     estimatedSize: { width: 170, height: 80 },
-    renderCard: (context) => (
-      <article
-        className="group-card"
-        style={{ width: width(context.node.key) }}
-      >
-        <strong>{context.node.label ?? context.node.key}</strong>
-        <br />
-        <button onClick={() => inspect(context)}>Select</button>
-      </article>
-    )
+    renderCard: (context) => {
+      const text = localGroupCardText(context.node)
+      return (
+        <article
+          className="graphora-node-card group-card"
+          data-kind={text.kind}
+          style={{ width: width(context.node.key) }}
+        >
+          <small className="graphora-node-card__eyebrow">
+            <span>{text.role}</span>
+          </small>
+          <strong className="graphora-node-card__title" title={text.title}>
+            {text.title}
+          </strong>
+          <div className="graphora-node-card__row">
+            <button
+              type="button"
+              className="graphora-node-card__button"
+              aria-label={`Select ${text.title} card`}
+              onClick={() => inspect(context)}
+            >
+              Select
+            </button>
+          </div>
+        </article>
+      )
+    }
   })
 function App() {
   const refs = React.useRef<Record<string, HTMLElement | null>>({})

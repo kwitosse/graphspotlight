@@ -179,9 +179,10 @@ test.describe('documentation adoption journey', () => {
     const source = page.locator('.vp-doc a[href*="/source/"]').first()
     const sourceHref = await source.getAttribute('href')
     expect(sourceHref).toBeTruthy()
+    expect(sourceHref).toMatch(/\.html$/)
     const response = await request.get(new URL(sourceHref!, page.url()).href)
     expect(response.status()).toBe(200)
-    expect(await response.text()).toMatch(/import /)
+    expect(await response.text()).toMatch(/data-raw-source/)
     await page.locator('a[href*="/docs/api/reference/"]').first().click()
     await expect(page).toHaveURL(/\/docs\/api\/reference\/(?:index.html)?$/)
     await expect(page.locator('body')).toContainText('@graphora/engine')
@@ -218,8 +219,11 @@ test.describe('documentation adoption journey', () => {
     )
     const source = page.getByRole('link', { name: 'Graphology example source' })
     const sourceHref = await source.getAttribute('href')
-    expect(sourceHref).toBeTruthy()
-    const response = await request.get(new URL(sourceHref!, page.url()).href)
+    expect(sourceHref).toMatch(/\.ts\.html$/)
+    // The viewer page's raw file is the byte-identical source.
+    const response = await request.get(
+      new URL(sourceHref!.replace(/\.html$/, ''), page.url()).href
+    )
     expect(response.status()).toBe(200)
     expect(await response.body()).toEqual(
       readFileSync(

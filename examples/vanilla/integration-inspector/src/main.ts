@@ -1,5 +1,6 @@
 import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 import { runSupportReproduction } from '../../../../scripts/support-reproduction/fixture.js'
+import { explainAvailability } from '../../../shared/action-availability.js'
 import { createInspectorFixture } from './fixture.js'
 import { exportInspector } from './inspector.js'
 import { createReproductionGate } from './reproduction.js'
@@ -35,10 +36,18 @@ function summarizeReproduction(
     }
   }
 }
+const explainDownload = (reason: string | null) =>
+  explainAvailability(
+    $('download') as HTMLButtonElement,
+    $('download-help'),
+    reason
+  )
 let reproduction: ReturnType<typeof summarizeReproduction> | null = null
 function invalidatePreview() {
   preview = null
-  ;($('download') as HTMLButtonElement).disabled = true
+  explainDownload(
+    'Download previewed JSON becomes available after Preview local JSON.'
+  )
   $('packet').textContent = 'Choose Preview local JSON.'
 }
 function render() {
@@ -131,7 +140,7 @@ $('preview').addEventListener('click', () => {
     2
   )
   $('packet').textContent = preview
-  ;($('download') as HTMLButtonElement).disabled = false
+  explainDownload(null)
 })
 $('download').addEventListener('click', () => {
   if (!preview) return

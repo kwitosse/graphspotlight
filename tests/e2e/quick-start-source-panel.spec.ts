@@ -85,7 +85,7 @@ for (const [framework, width, touch] of [
       expect(requestedSources).toEqual([sourceHref(revision, framework)])
       await expect(
         page.getByRole('link', { name: 'View source' })
-      ).toHaveAttribute('href', sourceHref(revision, framework))
+      ).toHaveAttribute('href', `${sourceHref(revision, framework)}.html`)
 
       if (touch) await selector.selectOption({ label: 'Vanilla' })
       else await selector.press('ArrowDown')

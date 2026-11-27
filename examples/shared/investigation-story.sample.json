@@ -1,0 +1,467 @@
+{
+  "format": "graphora.investigation-story",
+  "version": 1,
+  "title": "Why checkout requests stall",
+  "dataset": {
+    "id": "example.service-dependencies",
+    "revision": "Service inventory 2026-11-27",
+    "fingerprint": "fnv1a32:9n:9e:ef58d67f"
+  },
+  "requires": {
+    "filterCodecs": ["example.hide-team.v1"],
+    "edgeAggregationCodecs": [],
+    "presentationCodecs": [],
+    "layouts": []
+  },
+  "steps": [
+    {
+      "id": "overview",
+      "title": "Checkout traffic at a glance",
+      "text": "All checkout requests enter at Web and fan out at the API gateway. The next steps follow the two places where latency reports point.",
+      "view": {
+        "version": 1,
+        "camera": {
+          "center": {
+            "x": 0,
+            "y": 40
+          },
+          "zoom": 0.85
+        },
+        "sourcePositions": [
+          {
+            "id": "web",
+            "position": {
+              "x": -240,
+              "y": -100
+            }
+          },
+          {
+            "id": "gateway",
+            "position": {
+              "x": -80,
+              "y": -100
+            }
+          },
+          {
+            "id": "orders",
+            "position": {
+              "x": 80,
+              "y": -100
+            }
+          },
+          {
+            "id": "payments",
+            "position": {
+              "x": 240,
+              "y": -100
+            }
+          },
+          {
+            "id": "ledger",
+            "position": {
+              "x": 240,
+              "y": 60
+            }
+          },
+          {
+            "id": "archive",
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "queue",
+            "position": {
+              "x": -80,
+              "y": 60
+            }
+          },
+          {
+            "id": "worker",
+            "position": {
+              "x": -240,
+              "y": 60
+            }
+          },
+          {
+            "id": "isolated",
+            "position": {
+              "x": -240,
+              "y": 200
+            }
+          }
+        ],
+        "syntheticPositions": [],
+        "filters": [],
+        "grouping": null,
+        "interaction": {
+          "selectedNodeIds": [],
+          "selectedEdgeIds": [],
+          "focusedNodeId": null,
+          "focusedEdgeId": null
+        },
+        "layoutId": null
+      },
+      "annotations": {
+        "version": 1,
+        "annotations": [
+          {
+            "id": "entry",
+            "text": "Entry: every checkout starts here",
+            "anchor": {
+              "type": "node",
+              "id": "web"
+            },
+            "screenOffset": {
+              "x": 0,
+              "y": -48
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "parallel-routes",
+      "title": "Two routes from gateway to Orders",
+      "text": "The gateway still has a slow legacy connection to Orders (cost 8) next to the fast one (cost 1). Both are selected; the note sits on the slow edge itself.",
+      "view": {
+        "version": 1,
+        "camera": {
+          "center": {
+            "x": 0,
+            "y": -90
+          },
+          "zoom": 1.5
+        },
+        "sourcePositions": [
+          {
+            "id": "web",
+            "position": {
+              "x": -240,
+              "y": -100
+            }
+          },
+          {
+            "id": "gateway",
+            "position": {
+              "x": -80,
+              "y": -100
+            }
+          },
+          {
+            "id": "orders",
+            "position": {
+              "x": 80,
+              "y": -100
+            }
+          },
+          {
+            "id": "payments",
+            "position": {
+              "x": 240,
+              "y": -100
+            }
+          },
+          {
+            "id": "ledger",
+            "position": {
+              "x": 240,
+              "y": 60
+            }
+          },
+          {
+            "id": "archive",
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "queue",
+            "position": {
+              "x": -80,
+              "y": 60
+            }
+          },
+          {
+            "id": "worker",
+            "position": {
+              "x": -240,
+              "y": 60
+            }
+          },
+          {
+            "id": "isolated",
+            "position": {
+              "x": -240,
+              "y": 200
+            }
+          }
+        ],
+        "syntheticPositions": [],
+        "filters": [],
+        "grouping": null,
+        "interaction": {
+          "selectedNodeIds": [],
+          "selectedEdgeIds": ["gateway-orders-slow", "gateway-orders-fast"],
+          "focusedNodeId": null,
+          "focusedEdgeId": "gateway-orders-slow"
+        },
+        "layoutId": null
+      },
+      "annotations": {
+        "version": 1,
+        "annotations": [
+          {
+            "id": "slow-route",
+            "text": "Legacy route, cost 8",
+            "anchor": {
+              "type": "edge",
+              "id": "gateway-orders-slow"
+            },
+            "screenOffset": {
+              "x": 0,
+              "y": -40
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "payment-cycle",
+      "title": "Ledger writes back into Orders",
+      "text": "Orders → Payments → Ledger → Orders is a dependency cycle. A slow ledger write therefore holds open order requests.",
+      "view": {
+        "version": 1,
+        "camera": {
+          "center": {
+            "x": 160,
+            "y": -20
+          },
+          "zoom": 1.35
+        },
+        "sourcePositions": [
+          {
+            "id": "web",
+            "position": {
+              "x": -240,
+              "y": -100
+            }
+          },
+          {
+            "id": "gateway",
+            "position": {
+              "x": -80,
+              "y": -100
+            }
+          },
+          {
+            "id": "orders",
+            "position": {
+              "x": 80,
+              "y": -100
+            }
+          },
+          {
+            "id": "payments",
+            "position": {
+              "x": 240,
+              "y": -100
+            }
+          },
+          {
+            "id": "ledger",
+            "position": {
+              "x": 240,
+              "y": 60
+            }
+          },
+          {
+            "id": "archive",
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "queue",
+            "position": {
+              "x": -80,
+              "y": 60
+            }
+          },
+          {
+            "id": "worker",
+            "position": {
+              "x": -240,
+              "y": 60
+            }
+          },
+          {
+            "id": "isolated",
+            "position": {
+              "x": -240,
+              "y": 200
+            }
+          }
+        ],
+        "syntheticPositions": [],
+        "filters": [],
+        "grouping": null,
+        "interaction": {
+          "selectedNodeIds": ["orders", "payments", "ledger"],
+          "selectedEdgeIds": ["ledger-orders"],
+          "focusedNodeId": "ledger",
+          "focusedEdgeId": null
+        },
+        "layoutId": null
+      },
+      "annotations": {
+        "version": 1,
+        "annotations": [
+          {
+            "id": "cycle",
+            "text": "Cycle closes here",
+            "anchor": {
+              "type": "node",
+              "id": "ledger"
+            },
+            "screenOffset": {
+              "x": 0,
+              "y": 48
+            }
+          },
+          {
+            "id": "cycle-area",
+            "text": "Commerce team area",
+            "anchor": {
+              "type": "world",
+              "position": {
+                "x": 160,
+                "y": -160
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "without-commerce",
+      "title": "Platform path without Commerce",
+      "text": "With the Commerce team hidden, Events and Worker stay connected to the gateway. Background processing is not part of the checkout delay.",
+      "view": {
+        "version": 1,
+        "camera": {
+          "center": {
+            "x": -160,
+            "y": 0
+          },
+          "zoom": 1.15
+        },
+        "sourcePositions": [
+          {
+            "id": "web",
+            "position": {
+              "x": -240,
+              "y": -100
+            }
+          },
+          {
+            "id": "gateway",
+            "position": {
+              "x": -80,
+              "y": -100
+            }
+          },
+          {
+            "id": "orders",
+            "position": {
+              "x": 80,
+              "y": -100
+            }
+          },
+          {
+            "id": "payments",
+            "position": {
+              "x": 240,
+              "y": -100
+            }
+          },
+          {
+            "id": "ledger",
+            "position": {
+              "x": 240,
+              "y": 60
+            }
+          },
+          {
+            "id": "archive",
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "queue",
+            "position": {
+              "x": -80,
+              "y": 60
+            }
+          },
+          {
+            "id": "worker",
+            "position": {
+              "x": -240,
+              "y": 60
+            }
+          },
+          {
+            "id": "isolated",
+            "position": {
+              "x": -240,
+              "y": 200
+            }
+          }
+        ],
+        "syntheticPositions": [],
+        "filters": [
+          {
+            "id": "hide-team:Commerce",
+            "codecId": "example.hide-team.v1",
+            "enabled": true,
+            "config": {
+              "version": 1,
+              "team": "Commerce"
+            }
+          }
+        ],
+        "grouping": null,
+        "interaction": {
+          "selectedNodeIds": ["queue", "worker"],
+          "selectedEdgeIds": ["events-worker"],
+          "focusedNodeId": "queue",
+          "focusedEdgeId": null
+        },
+        "layoutId": null
+      },
+      "annotations": {
+        "version": 1,
+        "annotations": [
+          {
+            "id": "platform",
+            "text": "Still reachable without Commerce",
+            "anchor": {
+              "type": "node",
+              "id": "queue"
+            },
+            "screenOffset": {
+              "x": 0,
+              "y": 48
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

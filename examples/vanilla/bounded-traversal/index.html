@@ -101,6 +101,36 @@
         </p>
         <output id="diagnostics" aria-live="polite"></output>
       </section>
+      <section aria-label="Redundant dependencies">
+        <h2>Hide redundant dependencies</h2>
+        <p>
+          A separate package graph without cycles. A direct dependency is
+          redundant when the same target stays reachable through other kept
+          dependencies. Hiding it keeps positions, camera and selection.
+        </p>
+        <div id="reduction-graph" aria-label="Package dependencies"></div>
+        <form id="reduction-controls">
+          <label class="check"
+            ><input id="reduce" type="checkbox" /> Hide redundant
+            dependencies</label
+          >
+          <label class="check"
+            ><input id="protect" type="checkbox" /> Protect the contract edge
+            app → logger</label
+          >
+          <label class="check"
+            ><input id="add-cycle" type="checkbox" /> Add a cycle logger →
+            app</label
+          >
+          <label
+            >Selected dependency<select id="reduction-selection">
+              <option value="">None</option>
+            </select></label
+          >
+        </form>
+        <output id="reduction-status" aria-live="polite"></output>
+        <ul id="reduction-evidence" aria-label="Hidden dependencies"></ul>
+      </section>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>

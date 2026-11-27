@@ -52,7 +52,7 @@ details label {
   --canvas-outline: #44443a;
 }
 
-:root[data-theme='dark'] {
+:root[data-graphora-theme='dark'] {
   color-scheme: dark;
   color: #f4f4f1;
   background: #171713;

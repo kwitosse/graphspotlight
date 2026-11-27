@@ -388,7 +388,7 @@ test('the exact recipe opens its real editable three-service example', async ({
     page.getByRole('link', { name: 'Read the full recipe source' })
   ).toHaveAttribute(
     'href',
-    '../source/examples/vanilla/first-graph/src/main.ts'
+    '../source/examples/vanilla/first-graph/src/main.ts.html'
   )
   await page.getByRole('link', { name: 'Try the first graph example' }).click()
   await expect(page).toHaveURL(/\/vanilla\/first-graph\/index.html$/)
