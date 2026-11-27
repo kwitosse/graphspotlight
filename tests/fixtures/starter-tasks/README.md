@@ -23,11 +23,11 @@ Two practical notes from trying the tasks in a fresh checkout:
   lockfile. Install it as described in the
   [workspace README](../../../README.md#development-commands).
 
-| ID  | Kind          | Size        | Area                     |
-| --- | ------------- | ----------- | ------------------------ |
-| S1  | Documentation | about 1 h   | `@graphora/analytics`    |
-| S2  | Small fix     | about 1–2 h | `@graphora/adapter-csv`  |
-| S3  | Example       | about 1–2 h | GraphML exchange example |
+| ID  | Issue | Kind          | Size        | Area                     |
+| --- | ----- | ------------- | ----------- | ------------------------ |
+| S1  | #375  | Documentation | about 1 h   | `@graphora/analytics`    |
+| S2  | #376  | Small fix     | about 1–2 h | `@graphora/adapter-csv`  |
+| S3  | #377  | Example       | about 1–2 h | GraphML exchange example |
 
 ## S1: Document degree metrics and connected components
 
