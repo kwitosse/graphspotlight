@@ -39,7 +39,7 @@ Options: `--libraries graphora,sigma,cytoscape`, `--layout preset,worker`,
 `--shapes clustered,dense-hubs`, `--nodes 1000,5000,10000,50000`,
 `--density 3`, `--runs 5`, `--warmup 1`, `--stress-from 10000`,
 `--stress-runs 3`, `--seed 20260910`, `--budget-ms 120000`,
-`--grace-ms 30000`, `--out file.jsonl`, `--check`.
+`--grace-ms 30000`, `--out file.jsonl`, `--screenshots dir`, `--check`.
 
 ## Protocol
 
@@ -68,7 +68,8 @@ Options: `--libraries graphora,sigma,cytoscape`, `--layout preset,worker`,
   exposes deferred redraws: Cytoscape first draws a cached viewport texture
   and redraws full detail later.
 - **Visibility.** After measuring, a CDP screenshot of the host must contain
-  > 0.2 % non-background pixels, otherwise the sample counts as failed.
+  more than 0.2 % pixels that differ from the page background `#f8fafc`,
+  otherwise the sample counts as failed. `--screenshots dir` keeps the PNGs.
 - **Memory.** Forced GC (CDP `HeapProfiler.collectGarbage`), then V8 used heap
   and DOM counters at three points: fixture ready (baseline), measured (live),
   and after dispose. Only the fixture text is alive at baseline and after

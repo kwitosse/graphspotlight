@@ -5,10 +5,11 @@
 // environment record, every sample (warm-up, aborted and failed ones too)
 // and one summary per cell. Nothing here is a CI gate.
 /* global window, document, requestAnimationFrame, fetch, createImageBitmap, OffscreenCanvas */
+import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -194,7 +195,7 @@ async function runSample(browser, library, scenario, { warmup, index }) {
     const visible =
       library === 'control'
         ? { nonblank: true, control: true }
-        : await checkVisible(page, cdp)
+        : await checkVisible(page, cdp, base)
     const live = await memory(cdp)
     await page.evaluate(() => window.__ADOPTION__.dispose())
     await page.evaluate(
@@ -327,11 +328,21 @@ function mib(bytes) {
  * Screenshot the host through CDP (a locator screenshot would add page
  * listeners) and count non-background pixels in the decoded image.
  */
-async function checkVisible(page, cdp) {
+async function checkVisible(page, cdp, sample) {
   const { data } = await cdp.send('Page.captureScreenshot', {
     format: 'png',
     clip: { x: 0, y: 0, width: 1280, height: 800, scale: 1 }
   })
+  if (options.screenshots !== undefined && !sample.warmup) {
+    await mkdir(options.screenshots, { recursive: true })
+    await writeFile(
+      path.join(
+        options.screenshots,
+        `${sample.library}-${sample.key.replaceAll('/', '-')}-${sample.index}.png`
+      ),
+      Buffer.from(data, 'base64')
+    )
+  }
   return page.evaluate(async (base64) => {
     const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob()
     const bitmap = await createImageBitmap(blob)
@@ -339,7 +350,8 @@ async function checkVisible(page, cdp) {
     const context = canvas.getContext('2d')
     context.drawImage(bitmap, 0, 0)
     const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data
-    const background = `${pixels[0]},${pixels[1]},${pixels[2]}`
+    // Every page paints #f8fafc behind the graph host.
+    const background = '248,250,252'
     let differing = 0
     const colours = new Set()
     for (let index = 0; index < pixels.length; index += 4) {
@@ -536,6 +548,7 @@ function parseArguments(args) {
     budgetMs: integer('--budget-ms', 120000),
     graceMs: integer('--grace-ms', 30000),
     out: values.get('--out'),
+    screenshots: values.get('--screenshots'),
     check: values.has('--check'),
     executablePath: values.get('--chromium') ?? process.env.GRAPHORA_CHROMIUM,
     browserArgs: list('--browser-args', process.env.GRAPHORA_BROWSER_ARGS ?? '')

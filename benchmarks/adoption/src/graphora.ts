@@ -86,6 +86,12 @@ runAdoptionPage(
     )
     measurements.engineCreateMs = engineCreateMs
     context.mark('mount')
+    const renderErrors: string[] = []
+    const stopErrors = engine.onLifecycle('render:error', (event) => {
+      renderErrors.push(
+        event.error instanceof Error ? event.error.message : String(event.error)
+      )
+    })
     measurements.mountMs = timed(() => engine.mount(context.container))[1]
     context.checkBudget()
 
@@ -143,6 +149,8 @@ runAdoptionPage(
     context.checkBudget()
 
     const fitted = engine.getViewport()
+    details.fittedViewport = fitted
+    details.bounds = engine.snapshot().bounds
     context.mark('pan')
     const onRender = (callback: () => void): (() => void) =>
       engine.onLifecycle('render:after', callback)
@@ -206,6 +214,7 @@ runAdoptionPage(
     details.pickCornerResult = cornerResult
     details.pickIterations = iterations
     details.pickTarget = targetId
+    details.renderErrors = renderErrors
 
     if (capturedExchange !== undefined) {
       context.mark('transfer-probe')
@@ -231,6 +240,7 @@ runAdoptionPage(
       details,
       unavailable,
       dispose() {
+        stopErrors()
         disposeLayout()
         engine.destroy()
       }
