@@ -27,7 +27,7 @@ export const colors: Record<Kind, string> = {
 // Same categories on the dark page: near-black and deep violet fills would
 // vanish there, so each category keeps its hue at a readable lightness.
 export const darkColors: Record<Kind, string> = {
-  Client: '#e3e9f3',
+  Client: '#d5dde9',
   Service: '#a99dff',
   'Data store': '#4cc38a',
   Messaging: '#f59e3c',

@@ -8,7 +8,7 @@ async function open(page: Page) {
   await page.goto('/react/explorer/')
   await expect(page.locator('canvas')).toBeVisible()
 }
-// Client-kind fill per appearance: #0c0c09 on light, #e3e9f3 on dark.
+// Client-kind fill per appearance: #0c0c09 on light, #d5dde9 on dark (distinct from the #e3e9f3 outline).
 async function kindPixels(page: Page, [r, g, b] = [12, 12, 9]) {
   return page.locator('canvas').evaluate(
     (canvas: HTMLCanvasElement, [r, g, b]) => {
@@ -82,7 +82,7 @@ test('appearance preserves the live graph, camera, dragged positions and explora
     // Dark swaps the category fill at the same pixels; light restores it.
     await expect
       .poll(() =>
-        kindPixels(page, mode === 'dark' ? [227, 233, 243] : undefined)
+        kindPixels(page, mode === 'dark' ? [213, 221, 233] : undefined)
       )
       .toEqual(before)
     expect(
