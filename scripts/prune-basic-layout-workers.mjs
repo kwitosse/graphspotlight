@@ -1,7 +1,8 @@
 import { Buffer } from 'node:buffer'
 import path from 'node:path'
 
-const layoutWorker = /^assets\/(?:force|simulation|incremental)-worker-[\w-]+\.js$/
+const layoutWorker =
+  /^assets\/(?:force|simulation|incremental)-worker-[\w-]+\.js$/
 
 export function pruneUnreferencedLayoutWorkers(...demoRoots) {
   const included = new Set(demoRoots.map((root) => path.resolve(root)))
