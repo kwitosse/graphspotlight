@@ -41,8 +41,9 @@ direction flags and attributes, in the same order.
 
 ## What your app maps itself
 
-- **Display attributes.** Graphora does not read Sigma keys such as `size`,
-  `color`, `type`, `hidden`, `zIndex` or `forceLabel`. They stay available as
+- **Display attributes.** Graphora does not read Sigma display keys such as
+  `size`, `color` and `zIndex`, Sigma 4's `head`/`tail`, or Sigma 3's `type`,
+  `hidden` and `forceLabel`. They stay available as
   attributes. Map the ones you use into style rules, as `sigmaDisplayRules`
   does for size and color, and see [styling](../guides/styling.md) for the
   available node and edge properties. Sizes are not a pixel-for-pixel match.
