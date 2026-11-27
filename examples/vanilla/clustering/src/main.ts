@@ -1,14 +1,10 @@
 import { createGraphStore } from '@graphora/core'
 import { createClusteredGraph, createGraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
-import {
-  CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
-import './style.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 
 interface ServiceNodeData {
   readonly domain: 'ingest' | 'model' | 'ops' | 'external'
@@ -69,7 +65,7 @@ async function main(): Promise<void> {
       }
     })
   })
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: clusteredGraph,
     renderer,

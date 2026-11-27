@@ -1,0 +1,134 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Pages that use the shared demo shell (examples/shared/demo-shell.*).
+const shellPages = [
+  'vanilla/basic',
+  'vanilla/interaction',
+  'vanilla/exploration',
+  'vanilla/layout-updates',
+  'vanilla/grid-layout',
+  'vanilla/force-layout',
+  'vanilla/clustering',
+  'vanilla/expand-collapse',
+  'vanilla/batch-mutations',
+  'vanilla/gexf',
+  'vanilla/graphml',
+  'react/basic',
+  'react/callbacks',
+  'react/layout-updates'
+]
+
+const darkPage = 'rgb(23, 29, 41)'
+const lightPage = 'rgb(244, 244, 241)'
+
+/** Average lightness (0–255) of a 6×6 sample near the canvas' top-left. */
+async function canvasCornerLightness(page: Page): Promise<number> {
+  return page
+    .locator('canvas[data-graphora-renderer="canvas-2d"]')
+    .first()
+    .evaluate((canvas: HTMLCanvasElement) => {
+      const context = canvas.getContext('2d')!
+      const data = context.getImageData(4, 4, 6, 6).data
+      let sum = 0
+      for (let index = 0; index < data.length; index += 4)
+        sum += (data[index]! + data[index + 1]! + data[index + 2]!) / 3
+      return sum / (data.length / 4)
+    })
+}
+
+for (const path of shellPages) {
+  test(`${path} uses the demo shell in light and dark`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto(`/${path}/`)
+    await expect(page.locator('body')).toHaveClass(/demo-shell/)
+    await expect(page.locator('body')).toHaveCSS('background-color', lightPage)
+    await expect(page.locator('.demo-header h1')).toBeVisible()
+    await expect(
+      page.locator('canvas[data-graphora-renderer="canvas-2d"]').first()
+    ).toBeVisible()
+    await expect.poll(() => canvasCornerLightness(page)).toBeGreaterThan(200)
+
+    // The site appearance follows the system: no reload, graph repaints.
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-graphora-theme',
+      'dark'
+    )
+    await expect(page.locator('body')).toHaveCSS('background-color', darkPage)
+    await expect(page.locator('.example-introduction')).toHaveCSS(
+      'color',
+      'rgb(241, 245, 251)'
+    )
+    await expect.poll(() => canvasCornerLightness(page)).toBeLessThan(60)
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect.poll(() => canvasCornerLightness(page)).toBeGreaterThan(200)
+    expect(errors).toEqual([])
+  })
+}
+
+test('dark mode keeps selection and camera; buttons show every state', async ({
+  page
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/vanilla/interaction/')
+  const canvas = page.locator('canvas[data-graphora-renderer="canvas-2d"]')
+  await expect(canvas).toBeVisible()
+  await page.getByRole('button', { name: 'Select Plan + Build' }).click()
+  const graph = page.locator('#graph')
+  await expect(graph).toHaveAttribute('data-selection', /plan/)
+  const before = await graph.getAttribute('data-selection')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-graphora-theme',
+    'light'
+  )
+  await expect(graph).toHaveAttribute('data-selection', before!)
+
+  const button = page.getByRole('button', { name: 'Focus left region' })
+  await button.focus()
+  await expect(button).toHaveCSS('outline-style', 'solid')
+  await expect(button).toHaveCSS('outline-color', 'rgb(173, 87, 0)')
+})
+
+test('diagnostics stay reachable and collapse without losing focus', async ({
+  page
+}) => {
+  await page.goto('/vanilla/basic/')
+  const diagnostics = page.locator('.demo-diagnostics')
+  await expect(diagnostics).toHaveAttribute('open', '')
+  await expect(page.getByRole('button', { name: 'Render graph' })).toBeVisible()
+  const summary = diagnostics.locator('summary')
+  await summary.focus()
+  await page.keyboard.press('Enter')
+  await expect(diagnostics).not.toHaveAttribute('open')
+  await expect(summary).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Render graph' })).toBeHidden()
+})
+
+test('the graph stays usable next to the side panel on desktop and phone', async ({
+  page
+}) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 }
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/vanilla/exploration/')
+    const stage = await page.locator('.demo-stage').boundingBox()
+    const panel = await page.locator('.demo-panel').boundingBox()
+    expect(stage!.width).toBeGreaterThan(Math.min(viewport.width - 40, 600))
+    // Side by side on desktop, stacked on phones; never overlapping.
+    const overlaps =
+      stage!.x < panel!.x + panel!.width &&
+      panel!.x < stage!.x + stage!.width &&
+      stage!.y < panel!.y + panel!.height &&
+      panel!.y < stage!.y + stage!.height
+    expect(overlaps).toBe(false)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(viewport.width)
+  }
+})

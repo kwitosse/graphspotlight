@@ -6,34 +6,53 @@
     <title>Graphora GEXF Service Exchange</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <h1>Exchange a typed GEXF service graph</h1>
-      <p>
-        Original IDs, mixed edge directions, explicit parallel kinds and
-        declared scalar values roundtrip. Labels and circular positions belong
-        to this display; they are not added to the exchange file.
-      </p>
-      <div id="graph" aria-label="Imported service multigraph"></div>
-      <label for="xml">GEXF source</label
-      ><textarea id="xml" rows="10" spellcheck="false"></textarea>
-      <nav aria-label="Exchange controls">
-        <button id="import">Validate and import</button
-        ><button id="export">Export declared graph</button
-        ><button id="invalid">Try unsupported hierarchy fixture</button
-        ><label
-          >Open UTF-8 GEXF file
-          <input id="file" type="file" accept=".gexf,.xml" /></label
-        ><a id="download" download="services.gexf" hidden>Download GEXF</a>
-      </nav>
-      <output id="status" aria-live="polite">Preparing service graph</output>
-      <details>
+  <body class="demo-shell">
+    <main class="demo exchange">
+      <header class="demo-header">
+        <div>
+          <p class="demo-eyebrow">Vanilla · Data exchange</p>
+          <h1>Exchange a typed GEXF service graph</h1>
+          <p class="demo-lead">
+            Original IDs, mixed edge directions, explicit parallel kinds and
+            declared scalar values roundtrip. Labels and circular positions
+            belong to this display; they are not added to the exchange file.
+          </p>
+        </div>
+      </header>
+      <div class="demo-layout">
+        <section class="demo-stage" aria-label="Graph">
+          <div
+            id="graph"
+            class="demo-graph"
+            aria-label="Imported service multigraph"
+          ></div>
+          <output id="status" class="demo-status" aria-live="polite"
+            >Preparing service graph</output
+          >
+        </section>
+        <aside class="demo-panel exchange-source">
+          <label for="xml">GEXF source</label
+          ><textarea id="xml" rows="10" spellcheck="false"></textarea>
+          <nav aria-label="Exchange controls">
+            <button id="import">Validate and import</button
+            ><button id="export">Export declared graph</button
+            ><button id="invalid">Try unsupported hierarchy fixture</button
+            ><label
+              >Open UTF-8 GEXF file
+              <input id="file" type="file" accept=".gexf,.xml" /></label
+            ><a id="download" download="services.gexf" hidden>Download GEXF</a>
+          </nav>
+          <label for="exported">Exported GEXF</label
+          ><textarea id="exported" rows="5" readonly></textarea>
+        </aside>
+      </div>
+      <details class="demo-diagnostics">
         <summary>Exchange evidence and diagnostics</summary>
-        <pre id="evidence"></pre>
+        <div class="demo-diagnostics-body">
+          <pre id="evidence"></pre>
+          <p><a href="./saxe-LICENSE.txt">XML parser third-party license</a></p>
+        </div>
       </details>
-      <label for="exported">Exported GEXF</label
-      ><textarea id="exported" rows="5" readonly></textarea>
-      <p><a href="./saxe-LICENSE.txt">XML parser third-party license</a></p>
     </main>
   </body>
 </html>

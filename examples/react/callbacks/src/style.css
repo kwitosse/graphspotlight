@@ -1,88 +1,25 @@
-:root {
-  color: #1f2933;
-  background: #f5f7fa;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-}
-
-.example-shell {
-  width: min(1100px, calc(100% - 32px));
-  margin: 0 auto;
-  padding: 32px 0;
-}
-
-header {
-  margin-bottom: 18px;
-}
-
-h1,
-.eyebrow {
-  margin: 0;
-}
-
-h1 {
-  font-size: 32px;
-  line-height: 1.1;
-}
-
-.eyebrow {
-  margin-bottom: 6px;
-  color: #7a5b10;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
 .callback-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem);
   gap: 16px;
+  align-items: start;
+}
+
+.callback-layout > [aria-label='Keyboard callback graph'] {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
 
 .graph-surface {
   position: relative;
-  min-height: 560px;
+  height: var(--demo-stage-height);
+  min-height: 360px;
   overflow: hidden;
-  border: 1px solid #d7dde2;
-  border-radius: 8px;
-  background: #ffffff;
-}
-
-.status-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  gap: 12px;
-  align-content: start;
-  border: 1px solid #d7dde2;
-  border-radius: 8px;
-  padding: 16px;
-  background: #ffffff;
-}
-
-.status-panel h2,
-.status-panel p {
-  margin: 0;
-}
-
-.status-panel h2 {
-  font-size: 18px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--demo-radius);
+  background: var(--product-surface);
+  box-shadow: var(--demo-raised);
 }
 
 .status-panel code {
@@ -92,47 +29,55 @@ h1 {
 
 [aria-label='Region selection controls'] label,
 [data-region-result] {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
   margin: 8px 0;
   overflow-wrap: anywhere;
 }
 
 .status-panel button {
   width: max-content;
-  min-height: 34px;
-  border: 1px solid #a7b4be;
-  border-radius: 6px;
-  padding: 0 14px;
-  background: #f8fafb;
-  color: #1f2933;
-  font: inherit;
-  font-weight: 650;
+  max-inline-size: 100%;
+  white-space: normal;
 }
 
 @media (max-width: 820px) {
   .callback-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .callback-layout > .status-panel {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+.callback-layout > .status-panel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 .keyboard-panel {
-  grid-column: 1 / -1;
-  padding: 12px;
-  background: #fff;
-  border: 1px solid #d7dde2;
+  grid-column: 1;
+  padding: 12px 14px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--demo-radius);
+  background: var(--product-surface);
+  font-size: 13px;
 }
+
 .keyboard-panel p {
   margin: 8px 0;
 }
-[tabindex='0']:focus-visible {
-  outline: 3px solid #1d4ed8;
+
+.keyboard-panel label {
+  flex-wrap: wrap;
 }
 
-.keyboard-panel input,
-.status-panel button {
+.keyboard-panel input {
   max-inline-size: 100%;
 }
 
-.status-panel button {
-  white-space: normal;
+[tabindex='0']:focus-visible {
+  outline: 3px solid var(--product-focus);
 }
