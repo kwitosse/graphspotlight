@@ -1,0 +1,19 @@
+{
+  "$comment": "WEB-17 #168 lab budgets for scripts/site-web-vitals-diagnostic.mjs --check. p75 of 5 cold samples per route on the loopback server with deploy/nginx.conf gzip settings. Vitals stay at or below the field targets of product/specs/demo-site-experience.md; transfer budgets are the 2026-11-27 measurement plus about 15 % and only grow with a stated reason. Lab values, not field data. Evidence: product/development/web-17-site-web-vitals.md",
+  "profiles": {
+    "desktop": {
+      "default": { "lcpMs": 1000, "inpMs": 100, "cls": 0.05 }
+    },
+    "mobile": {
+      "default": { "lcpMs": 1500, "inpMs": 200, "cls": 0.05 }
+    }
+  },
+  "routes": {
+    "landing": { "transferBytes": 155000 },
+    "gallery": { "transferBytes": 52000 },
+    "docs": { "transferBytes": 230000 },
+    "playground": { "transferBytes": 130000 },
+    "force-demo": { "transferBytes": 146000 }
+  },
+  "navigation": { "pageListeners": 0, "pageWorkers": 0, "tabWorkers": 0 }
+}
