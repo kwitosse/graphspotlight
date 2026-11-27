@@ -21,7 +21,12 @@ resolve to one instance. Vite aliases use only built public package entrypoints,
 never SDK source. The output lives in `dist/examples/geo-maplibre`; serve that
 whole directory, retaining its `assets/` worker/CSS/notices and both entry folders.
 The shared app uses `?url` for the ESM worker and sets it before Map creation.
-There are no external tile URLs, keys, fonts or data fetches.
+The visitor app defaults to [OpenFreeMap Positron](https://openfreemap.org/) in
+`shared/app.ts`. MapLibre fetches the public style and map assets without a key
+and displays the map data attribution. The local grid is the startup fallback.
+To choose another provider, configure the app-owned MapLibre style and matching
+saved-view provider and style IDs. The standalone copy recipes use a local style
+so they can run without a tile service.
 
 See [the task guide](../../docs/guides/geographic-infrastructure.md) and
 [bounded spec](../../../product/specs/geo-infrastructure-demo.md). Source links in

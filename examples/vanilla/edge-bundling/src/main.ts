@@ -18,6 +18,7 @@ const container = required<HTMLDivElement>('#graph'),
   status = required<HTMLOutputElement>('#status'),
   inspection = required<HTMLOutputElement>('#inspection'),
   members = required<HTMLOListElement>('#members'),
+  inspectButton = required<HTMLButtonElement>('#inspect'),
   focus = required<HTMLParagraphElement>('#focus')
 const renderer = createEdgeBundlingRenderer(new CanvasGraphRenderer(), {
   enabled: true
@@ -41,11 +42,13 @@ let enabled = true,
   inspected: string | null = null,
   page = 0,
   edgeBudget = 5000
+const memberRows = new Map<string, { item: HTMLLIElement; label: Text }>()
+
 function show(bundle: EdgeBundle | null): void {
   inspected = bundle?.id ?? null
-  members.replaceChildren()
   if (!bundle) {
     inspection.value = 'No corridor inspected.'
+    renderMembers([])
     return
   }
   page = Math.min(page, Math.max(0, Math.ceil(bundle.edges.length / 100) - 1))
@@ -56,24 +59,64 @@ function show(bundle: EdgeBundle | null): void {
   inspection.dataset.sourceIds = JSON.stringify(
     bundle.sourceEdges.map((edge) => edge.id)
   )
-  for (const edge of shown) {
-    const li = document.createElement('li'),
-      button = document.createElement('button')
-    li.textContent = `${String(edge.sourceId)} → ${String(edge.targetId)}; source ${edge.sourceEdges.map((item) => String(item.id)).join(', ')} `
-    button.textContent = `Focus ${String(edge.id)}`
-    button.addEventListener('click', () => {
-      engine.setInteractionState({
-        ...engine.getInteractionState(),
-        hoveredEdgeId: null,
-        focusedEdgeId: edge.id,
-        selectedEdgeIds: [edge.id]
-      })
-      focus.textContent = `Focused ${String(edge.id)}: restored original route.`
-      focus.dataset.edgeId = String(edge.id)
-    })
-    li.append(button)
-    members.append(li)
+  renderMembers(shown)
+}
+
+function renderMembers(shown: EdgeBundle['edges']): void {
+  const active = document.activeElement
+  const previousRows = Array.from(members.children)
+  const activeIndex = previousRows.findIndex((row) => row.contains(active))
+  const shownKeys = new Set(shown.map((edge) => edge.key))
+  for (const [key, row] of memberRows) {
+    if (shownKeys.has(key)) continue
+    row.item.remove()
+    memberRows.delete(key)
   }
+
+  for (const [index, edge] of shown.entries()) {
+    const description = `${String(edge.sourceId)} → ${String(edge.targetId)}; source ${edge.sourceEdges.map((item) => String(item.id)).join(', ')} `
+    let row = memberRows.get(edge.key)
+    if (!row) {
+      const item = document.createElement('li')
+      const label = document.createTextNode(description)
+      const button = document.createElement('button')
+      const edgeId = edge.id
+      button.textContent = `Focus ${String(edgeId)}`
+      button.addEventListener('click', () => {
+        engine.setInteractionState({
+          ...engine.getInteractionState(),
+          hoveredEdgeId: null,
+          focusedEdgeId: edgeId,
+          selectedEdgeIds: [edgeId]
+        })
+        focus.textContent = `Focused ${String(edgeId)}: restored original route.`
+        focus.dataset.edgeId = String(edgeId)
+      })
+      item.append(label, button)
+      row = { item, label }
+      memberRows.set(edge.key, row)
+    } else if (row.label.data !== description) {
+      row.label.data = description
+    }
+    const current = members.children.item(index)
+    if (row.item !== current) members.insertBefore(row.item, current)
+  }
+
+  if (activeIndex < 0 || active === document.activeElement) return
+  if (active instanceof HTMLButtonElement && members.contains(active)) {
+    active.focus({ preventScroll: true })
+    return
+  }
+  // Focused graph edges leave the corridor while they use their original route.
+  const nextIndex = Math.min(activeIndex, members.children.length - 1)
+  const nearbyRows = [
+    previousRows[activeIndex + 1],
+    previousRows[activeIndex - 1],
+    members.children[nextIndex]
+  ]
+  const next = nearbyRows.find((row) => row && members.contains(row))
+  const returnTarget = next?.querySelector('button') ?? inspectButton
+  returnTarget.focus()
 }
 function refresh(): void {
   const report = renderer.getBundlingReport()
@@ -134,7 +177,7 @@ const inspectPointer = (event: PointerEvent) => {
 }
 container.addEventListener('pointerdown', inspectPointer, { capture: true })
 const disposeInput = attachGraphInput(container, engine, renderer)
-required<HTMLButtonElement>('#inspect').addEventListener('click', () => {
+inspectButton.addEventListener('click', () => {
   page = 0
   show(
     [...renderer.getBundlingReport()!.bundles].sort(

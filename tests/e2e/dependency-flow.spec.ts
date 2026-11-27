@@ -360,8 +360,14 @@ for (const adapter of ['vanilla', 'react'] as const)
     })
   }
 
-for (const mode of ['cancel', 'stale', 'dispose'] as const)
-  test(`delayed real fetch ${mode} never publishes a late page`, async ({
+const delayedFetchScenarios = [
+  { adapter: 'vanilla', mode: 'cancel' },
+  { adapter: 'react', mode: 'cancel' },
+  { adapter: 'vanilla', mode: 'stale' },
+  { adapter: 'vanilla', mode: 'dispose' }
+] as const
+for (const { adapter, mode } of delayedFetchScenarios)
+  test(`${adapter} delayed real fetch ${mode} never publishes a late page`, async ({
     page
   }) => {
     let release!: () => void,
@@ -380,42 +386,55 @@ for (const mode of ['cancel', 'stale', 'dispose'] as const)
         })
         .catch(() => {})
     })
-    await page.goto('/vanilla/dependency-flow/')
-    await page
-      .getByRole('button', { name: 'Load next neighbor page', exact: true })
-      .click()
-    await expect.poll(() => requests).toBe(1)
-    await expect(page.locator('#load-neighbors')).toHaveAccessibleDescription(
-      'Load: wait for the current neighbor request to finish or cancel it.'
-    )
-    await expect(page.locator('#retry-loading')).toHaveAccessibleDescription(
-      'Retry: wait for the current neighbor request to finish or cancel it.'
-    )
-    await expect(page.locator('#cancel-loading')).toBeEnabled()
-    await expect(page.locator('#cancel-loading-reason')).toBeHidden()
-    if (mode === 'cancel')
+    await page.goto(`/${adapter}/dependency-flow/`)
+    const cancel = page.getByRole('button', {
+      name: 'Cancel current loading',
+      exact: true
+    })
+    const edit = page.getByRole('button', {
+      name: 'Change selected source while loading',
+      exact: true
+    })
+    try {
       await page
-        .getByRole('button', { name: 'Cancel current loading', exact: true })
-        .click()
-    if (mode === 'stale')
-      await page
-        .getByRole('button', {
-          name: 'Change selected source while loading',
-          exact: true
+        .getByRole('button', { name: 'Load next neighbor page', exact: true })
+        .press('Enter')
+      await expect.poll(() => requests).toBe(1)
+      await expect(page.locator('#load-neighbors')).toHaveAccessibleDescription(
+        'Load: wait for the current neighbor request to finish or cancel it.'
+      )
+      await expect(page.locator('#retry-loading')).toHaveAccessibleDescription(
+        'Retry: wait for the current neighbor request to finish or cancel it.'
+      )
+      await expect(cancel).toBeEnabled()
+      await expect(cancel).toBeFocused()
+      await expect(page.locator('#cancel-loading-reason')).toBeHidden()
+      if (mode === 'cancel') await page.keyboard.press('Enter')
+      if (mode === 'stale') await edit.press('Enter')
+      if (mode === 'dispose')
+        await page
+          .getByRole('button', { name: 'Dispose journey session', exact: true })
+          .click()
+      if (mode !== 'dispose') {
+        await expect
+          .poll(async () => (await state(page)).phase)
+          .toBe('cancelled')
+        expect((await state(page)).lastLoad).toMatchObject({
+          dataCommitted: false,
+          reason: mode === 'stale' ? 'source-changed' : 'cancelled'
         })
-        .click()
-    if (mode === 'dispose')
-      await page
-        .getByRole('button', { name: 'Dispose journey session', exact: true })
-        .click()
-    if (mode !== 'dispose') {
-      await expect.poll(async () => (await state(page)).phase).toBe('cancelled')
-      expect((await state(page)).lastLoad).toMatchObject({
-        dataCommitted: false,
-        reason: mode === 'stale' ? 'source-changed' : 'cancelled'
-      })
+        if (mode === 'stale') await expect(edit).toBeFocused()
+        else
+          await expect(
+            page.getByRole('button', {
+              name: 'Retry uncommitted request',
+              exact: true
+            })
+          ).toBeFocused()
+      }
+    } finally {
+      release()
     }
-    release()
     await page.waitForTimeout(100)
     if (mode === 'dispose')
       await expect(page.locator('#evidence')).toHaveAttribute(
@@ -429,29 +448,49 @@ test('a failed simulated API request retains its cursor and retries through the 
   page
 }) => {
   let first = true
-  await page.route(apiPattern, (route) => {
+  let releaseRetry!: () => void
+  const retryGate = new Promise<void>((resolve) => {
+    releaseRetry = resolve
+  })
+  await page.route(apiPattern, async (route) => {
     if (first) {
       first = false
       return route.fulfill({ status: 503, body: 'temporarily unavailable' })
     }
+    await retryGate
     return route.continue()
   })
   await page.goto('/react/dependency-flow/')
-  await page
-    .getByRole('button', { name: 'Load next neighbor page', exact: true })
-    .click()
+  const loadButton = page.getByRole('button', {
+    name: 'Load next neighbor page',
+    exact: true
+  })
+  const retryButton = page.getByRole('button', {
+    name: 'Retry uncommitted request',
+    exact: true
+  })
+  const cancelButton = page.getByRole('button', {
+    name: 'Cancel current loading',
+    exact: true
+  })
+  await loadButton.press('Enter')
   await expect.poll(async () => (await state(page)).phase).toBe('error')
   await expect(page.locator('#journey-status')).toHaveAttribute('role', 'alert')
   expect((await state(page)).lastLoad).toMatchObject({
     phase: 'transport',
     dataCommitted: false
   })
-  await page
-    .getByRole('button', { name: 'Retry uncommitted request', exact: true })
-    .click()
+  await expect(retryButton).toBeFocused()
+  try {
+    await page.keyboard.press('Enter')
+    await expect(cancelButton).toBeFocused()
+  } finally {
+    releaseRetry()
+  }
   await expect
     .poll(async () => (await state(page)).phase, { timeout: 10000 })
     .toBe('success')
+  await expect(loadButton).toBeFocused()
   expect((await state(page)).sourceNodeIds).toEqual([
     'web',
     'gateway',
@@ -463,15 +502,15 @@ test('cancelling committed local animation retains data/cursor and prevents a la
   page
 }) => {
   await page.goto('/vanilla/dependency-flow/')
-  await page
-    .getByRole('button', { name: 'Load next neighbor page', exact: true })
-    .click()
+  const loadButton = page.getByRole('button', {
+    name: 'Load next neighbor page',
+    exact: true
+  })
+  await loadButton.press('Enter')
   await expect
     .poll(async () => (await state(page)).phase, { intervals: [5, 10, 20] })
     .toBe('animating')
-  await page
-    .getByRole('button', { name: 'Cancel current loading', exact: true })
-    .click()
+  await page.keyboard.press('Enter')
   await expect.poll(async () => (await state(page)).phase).toBe('cancelled')
   const cancelled = await state(page)
   expect(cancelled.lastLoad).toMatchObject({
@@ -483,7 +522,8 @@ test('cancelling committed local animation retains data/cursor and prevents a la
     'Retry: this result already committed source data; use Load next neighbor page to continue.'
   )
   await expect(page.locator('#retry-loading-reason')).toBeVisible()
-  await expect(page.locator('#load-neighbors')).toBeEnabled()
+  await expect(loadButton).toBeEnabled()
+  await expect(loadButton).toBeFocused()
   await page.waitForTimeout(380)
   expect((await state(page)).sourcePositions).toEqual(cancelled.sourcePositions)
   expect((await state(page)).sourceVersion).toBe(cancelled.sourceVersion)

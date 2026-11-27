@@ -10,7 +10,13 @@ import {
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { expect, test, type Page, type Route } from '@playwright/test'
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route
+} from '@playwright/test'
 
 async function ready(page: Page): Promise<void> {
   await page.goto('/vanilla/csv-import/')
@@ -27,6 +33,120 @@ const preview = (page: Page) =>
   page.getByRole('button', { name: 'Read columns' })
 const importGraph = (page: Page) =>
   page.getByRole('button', { name: 'Import graph' })
+
+async function finishHeldWorker(
+  page: Page,
+  start: () => Promise<unknown>,
+  focus: Locator,
+  outcome: 'continue' | 'abort' = 'continue'
+): Promise<void> {
+  const pattern = '**/import-worker-*.js'
+  let held: Route | undefined
+  let intercepted!: (route: Route) => void
+  const requested = new Promise<Route>((resolve) => {
+    intercepted = resolve
+  })
+  const hold = (route: Route) => {
+    held = route
+    intercepted(route)
+  }
+  await page.route(pattern, hold, { times: 1 })
+  try {
+    await start()
+    const route = await requested
+    await expect(status(page)).toHaveText('Processing locally…')
+    await focus.focus()
+    await expect(focus).toBeFocused()
+    await route[outcome]()
+    held = undefined
+  } finally {
+    await held?.abort().catch(() => {})
+    await page.unroute(pattern, hold)
+  }
+}
+
+test('the focused Cancel action hands off to an available control after worker success', async ({
+  page
+}) => {
+  await ready(page)
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true })
+  const layout = page.getByRole('combobox', { name: 'Layout', exact: true })
+  const importButton = importGraph(page)
+  await page.locator('#nodes').fill('id,label\nx,Queue\ny,Database')
+  await page.locator('#edges').fill('source,target\nx,y')
+
+  await finishHeldWorker(page, () => preview(page).click(), cancel)
+  await expect(status(page)).toContainText('Review the preview')
+  await expect(importButton).toBeFocused()
+  await expect(ids(page)).toHaveAttribute(
+    'data-node-ids',
+    '["api","worker","db"]'
+  )
+
+  await finishHeldWorker(page, () => importButton.click(), cancel)
+  await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
+  await expect(importButton).toBeFocused()
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+
+  await finishHeldWorker(page, () => layout.selectOption('grid'), cancel)
+  await expect(status(page)).toHaveText('Presentation applied.')
+  await expect(layout).toBeFocused()
+  await expect(cancel).toBeDisabled()
+})
+
+test('worker failure hands off focused Cancel to Retry and a successful retry preserves input focus', async ({
+  page
+}) => {
+  await ready(page)
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true })
+  const retry = page.getByRole('button', { name: 'Retry', exact: true })
+  const nodes = page.getByRole('textbox', { name: 'Node table', exact: true })
+  await nodes.fill('id,label\nx,Queue\ny,Database')
+  await page.locator('#edges').fill('source,target\nx,y')
+
+  await finishHeldWorker(page, () => importGraph(page).click(), cancel, 'abort')
+  await expect(status(page)).toContainText('Local processing failed.')
+  await expect(retry).toBeFocused()
+  await expect(cancel).toBeDisabled()
+  await expect(ids(page)).toHaveAttribute(
+    'data-node-ids',
+    '["api","worker","db"]'
+  )
+
+  await finishHeldWorker(page, () => retry.click(), nodes)
+  await expect(status(page)).toHaveText('Imported 2 nodes and 1 edge.')
+  await expect(nodes).toBeFocused()
+  await expect(ids(page)).toHaveAttribute('data-node-ids', '["x","y"]')
+})
+
+test('refreshing the pending preview keeps focus in the same records region', async ({
+  page
+}) => {
+  await ready(page)
+  await preview(page).click()
+  await expect(status(page)).toContainText('Review the preview')
+
+  for (const name of ['nodes records', 'edges records']) {
+    const region = page.getByRole('region', { name, exact: true })
+    await finishHeldWorker(page, () => preview(page).click(), region)
+    await expect(status(page)).toContainText('Review the preview')
+    await expect(region).toBeFocused()
+  }
+
+  // Replace the draft without clearing the current preview via an input event.
+  await page.locator('#edges').evaluate((input: HTMLTextAreaElement) => {
+    input.value = 'source,target'
+  })
+  const edges = page.getByRole('region', { name: 'edges records', exact: true })
+  await finishHeldWorker(page, () => preview(page).click(), edges)
+  await expect(status(page)).toContainText('Review the preview')
+  await expect(edges).toHaveCount(0)
+  await expect(preview(page)).toBeFocused()
+  await expect(ids(page)).toHaveAttribute(
+    'data-node-ids',
+    '["api","worker","db"]'
+  )
+})
 
 test('JSON file, typed mapping, endpoint and row diagnostics retain the valid canvas', async ({
   page

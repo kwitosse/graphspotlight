@@ -41,6 +41,8 @@ const status = required<HTMLOutputElement>('#status')
 const exportStatus = required<HTMLOutputElement>('#export-status')
 const diagnostics = required<HTMLUListElement>('#issues')
 const previewResult = required<HTMLDivElement>('#preview-result')
+const previewButton = required<HTMLButtonElement>('#preview')
+const importButton = required<HTMLButtonElement>('#import')
 const cancelButton = required<HTMLButtonElement>('#cancel')
 const retryButton = required<HTMLButtonElement>('#retry')
 const exportButton = required<HTMLButtonElement>('#download-graph')
@@ -116,7 +118,7 @@ function updateAvailability(): void {
       : 'Retry repeats the last action with the current input.'
 }
 
-function showIssues(issues: string[]): void {
+function showIssues(issues: string[]): HTMLButtonElement {
   diagnostics.replaceChildren(
     ...issues.map((issue) => {
       const item = document.createElement('li')
@@ -128,6 +130,7 @@ function showIssues(issues: string[]): void {
   status.value = `Import rejected. Current graph retained.${issues[0] ? ` ${issues[0]}` : ''}`
   retryButton.disabled = false
   updateAvailability()
+  return retryButton
 }
 
 function populate(
@@ -150,13 +153,15 @@ function populate(
 }
 
 function showPreview(): void {
+  const focused = previewResult.querySelector<HTMLDivElement>(
+    '.preview-table:focus'
+  )
+  const scrollLeft = focused?.scrollLeft ?? 0
+  const scrollTop = focused?.scrollTop ?? 0
+  const tables = preview ? Object.entries(preview) : []
   previewResult.hidden = !preview
-  if (!preview) {
-    previewResult.replaceChildren()
-    return
-  }
   previewResult.replaceChildren(
-    ...Object.entries(preview).map(([name, data]) => {
+    ...tables.map(([name, data]) => {
       const table = name as keyof Preview
       const section = document.createElement('section')
       const heading = document.createElement('h2')
@@ -168,6 +173,7 @@ function showPreview(): void {
         .filter(Boolean)
       const columns = [...new Set([...mapped, ...data.columns])].slice(0, 12)
       const wrapper = document.createElement('div')
+      wrapper.id = `preview-${table}-records`
       wrapper.className = 'preview-table'
       wrapper.tabIndex = 0
       wrapper.setAttribute('role', 'region')
@@ -197,6 +203,15 @@ function showPreview(): void {
       return section
     })
   )
+  if (!focused) return
+
+  const replacement = document.getElementById(focused.id)
+  if (replacement) {
+    replacement.scrollTo(scrollLeft, scrollTop)
+    replacement.focus({ preventScroll: true })
+  } else {
+    previewButton.focus()
+  }
 }
 
 function readMapping(): Mapping {
@@ -293,7 +308,21 @@ function cancelJob(): void {
   if (restoreFocus) retryButton.focus()
 }
 
-function complete(job: Job, outcome: Outcome): void {
+function finishJob(finish: () => HTMLElement): void {
+  const cancelWasFocused = document.activeElement === cancelButton
+  const stopped = stopJob()
+  let nextControl: HTMLElement
+  try {
+    nextControl = finish()
+  } catch (error) {
+    nextControl = showIssues([
+      error instanceof Error ? error.message : String(error)
+    ])
+  }
+  if (stopped && cancelWasFocused) nextControl.focus()
+}
+
+function complete(job: Job, outcome: Outcome): HTMLElement {
   if (!outcome.ok) return showIssues(outcome.issues)
   if ('preview' in outcome) {
     preview = outcome.preview
@@ -308,9 +337,9 @@ function complete(job: Job, outcome: Outcome): void {
     }
     showPreview()
     status.value = 'Review the preview and field mappings, then import.'
-    return
+    return importButton
   }
-  if (job.action === 'preview') return
+  if (job.action === 'preview') return importButton
   engine.loadGraph(outcome.graph)
   if (job.action === 'import') graphTable.clearFilter()
   config = job.config
@@ -329,6 +358,7 @@ function complete(job: Job, outcome: Outcome): void {
   required('#download-help').textContent =
     'Download graph saves the last successfully imported graph, even if a later import fails.'
   updateRecipe()
+  return job.action === 'import' ? importButton : select('layout')
 }
 
 function run(action: Job['action']): void {
@@ -371,10 +401,11 @@ function run(action: Job['action']): void {
     active = {
       worker,
       timeout: window.setTimeout(() => {
-        stopJob()
-        showIssues([
-          'Processing exceeded the 10-second limit. Try a smaller input.'
-        ])
+        finishJob(() =>
+          showIssues([
+            'Processing exceeded the 10-second limit. Try a smaller input.'
+          ])
+        )
       }, deadline)
     }
     cancelButton.disabled = false
@@ -382,24 +413,21 @@ function run(action: Job['action']): void {
     status.value = 'Processing locally…'
     worker.onmessage = (event: MessageEvent<Outcome>) => {
       if (active?.worker !== worker) return
-      stopJob()
-      try {
-        complete(job, event.data)
-      } catch (error) {
-        showIssues([error instanceof Error ? error.message : String(error)])
-      }
+      finishJob(() => complete(job, event.data))
     }
     const workerFailed = () => {
       if (active?.worker !== worker) return
-      stopJob()
-      showIssues(['Local processing failed. Retry or reset the input.'])
+      finishJob(() =>
+        showIssues(['Local processing failed. Retry or reset the input.'])
+      )
     }
     worker.onerror = workerFailed
     worker.onmessageerror = workerFailed
     worker.postMessage(job)
   } catch (error) {
-    stopJob()
-    showIssues([error instanceof Error ? error.message : String(error)])
+    finishJob(() =>
+      showIssues([error instanceof Error ? error.message : String(error)])
+    )
   }
 }
 
@@ -553,7 +581,7 @@ on(separator, 'change', () => {
   cancelJob()
   formatChanged()
 })
-on(required('#preview'), 'click', () => run('preview'))
+on(previewButton, 'click', () => run('preview'))
 on(required('#example'), 'click', () => {
   example()
   run('preview')
@@ -564,8 +592,7 @@ on(required('#import-form'), 'submit', (event) => {
 })
 on(cancelButton, 'click', cancelJob)
 on(retryButton, 'click', () => {
-  if (document.activeElement === retryButton)
-    required<HTMLButtonElement>('#import').focus()
+  if (document.activeElement === retryButton) importButton.focus()
   run(lastAttempt)
 })
 on(required('#reset'), 'click', reset)
