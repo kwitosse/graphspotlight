@@ -1,0 +1,247 @@
+// Rehearse a fixed-family prerelease from a clean checkout without publishing.
+//
+//   pnpm release:candidate [outDir] [--expect 0.1.0-alpha.0] [--ref HEAD]
+//                          [--skip-consumer] [--allow-dirty]
+//
+// The current checkout is never modified: the selected revision is checked out
+// into a temporary Git worktree, versioned there with Changesets, built,
+// checked with the installed-consumer artifact check and packed. The output
+// directory receives the tarballs, SHA256SUMS, candidate.json and a release
+// notes draft. Nothing is published, tagged or pushed.
+import assert from 'node:assert/strict'
+import process from 'node:process'
+import { log } from 'node:console'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  mkdtemp,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  writeFile
+} from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath, URL } from 'node:url'
+import { checkFixedFamily } from './release-policy.mjs'
+import {
+  checkPackedCandidate,
+  checkVersionedFamily,
+  contentDigest,
+  parseCandidateArgs,
+  publishOrder
+} from './release-candidate-lib.mjs'
+
+const options = parseCandidateArgs(process.argv.slice(2))
+const root = fileURLToPath(new URL('..', import.meta.url))
+const run = (command, args, cwd = root, stdio = 'pipe') =>
+  execFileSync(command, args, {
+    cwd,
+    stdio: ['ignore', stdio, stdio === 'pipe' ? 'pipe' : 'inherit'],
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, NODE_OPTIONS: '' }
+  })
+const step = (message) => log(`release:candidate: ${message}`)
+
+const repository = run('git', ['rev-parse', '--show-toplevel']).trim()
+const workspaceDir = path.relative(repository, root)
+const revision = run('git', ['rev-parse', `${options.ref}^{commit}`]).trim()
+const dirty = run('git', ['status', '--porcelain', '--', '.']).trim()
+if (dirty && !options.allowDirty)
+  throw new Error(
+    'Uncommitted changes in graph-library/ would not be part of the candidate. ' +
+      'Commit them or pass --allow-dirty to rehearse the committed revision anyway.'
+  )
+
+const outDir = path.resolve(
+  options.outDir ?? path.join(root, 'dist', 'release-candidate')
+)
+await rm(outDir, { recursive: true, force: true })
+await mkdir(path.join(outDir, 'tarballs'), { recursive: true })
+
+const scratch = await mkdtemp(path.join(tmpdir(), 'graphora-release-'))
+const checkout = path.join(scratch, 'checkout')
+const wt = path.join(checkout, workspaceDir)
+step(`checking out ${revision} into a clean temporary worktree`)
+run('git', ['worktree', 'add', '--detach', checkout, revision], repository)
+try {
+  step('installing the frozen lockfile')
+  try {
+    run('pnpm', ['install', '--frozen-lockfile', '--offline'], wt)
+  } catch {
+    run('pnpm', ['install', '--frozen-lockfile'], wt)
+  }
+
+  const pre = JSON.parse(
+    await readFile(path.join(wt, '.changeset/pre.json'), 'utf8')
+  )
+  assert.equal(pre.mode, 'pre', 'Changesets must be in prerelease mode')
+  const changesetFiles = (await readdir(path.join(wt, '.changeset')))
+    .filter((name) => name.endsWith('.md') && name !== 'README.md')
+    .sort()
+  assert.ok(changesetFiles.length > 0, 'No changesets to release')
+  const changesets = []
+  for (const name of changesetFiles) {
+    const text = await readFile(path.join(wt, '.changeset', name), 'utf8')
+    const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text)
+    assert.ok(match, `${name}: missing changeset front matter`)
+    changesets.push({ id: name.slice(0, -3), summary: match[2].trim() })
+  }
+
+  step('versioning the fixed family with Changesets')
+  run('pnpm', ['exec', 'changeset', 'version'], wt)
+  const manifests = []
+  for (const folder of (await readdir(path.join(wt, 'packages'))).sort())
+    manifests.push(
+      JSON.parse(
+        await readFile(
+          path.join(wt, 'packages', folder, 'package.json'),
+          'utf8'
+        )
+      )
+    )
+  const family = checkFixedFamily(manifests)
+  const version = checkVersionedFamily({
+    family,
+    pre: JSON.parse(
+      await readFile(path.join(wt, '.changeset/pre.json'), 'utf8')
+    ),
+    expected: options.expect
+  })
+  step(`candidate version ${version} (dist-tag "${pre.tag}")`)
+
+  if (options.consumer) {
+    step('build + pack + offline installed-consumer check (artifact:check)')
+    run(
+      process.execPath,
+      [
+        'scripts/artifact-check.mjs',
+        path.join(outDir, 'artifact-evidence.json')
+      ],
+      wt,
+      'inherit'
+    )
+  } else {
+    step('building packages (installed-consumer check skipped)')
+    run('pnpm', ['clean'], wt)
+    run('pnpm', ['build'], wt)
+  }
+
+  step('packing tarballs')
+  const tarballs = path.join(outDir, 'tarballs')
+  for (const manifest of manifests)
+    run(
+      'pnpm',
+      ['pack', '--pack-destination', tarballs],
+      path.join(wt, 'packages', manifest.name.split('/')[1])
+    )
+  const packed = []
+  const packages = []
+  for (const file of (await readdir(tarballs)).sort()) {
+    const absolute = path.join(tarballs, file)
+    const manifest = JSON.parse(
+      run('tar', ['-xOf', absolute, 'package/package.json'])
+    )
+    const bytes = await readFile(absolute)
+    const extracted = path.join(scratch, 'extract', file)
+    await mkdir(extracted, { recursive: true })
+    run('tar', ['-xzf', absolute, '-C', extracted])
+    const contents = new Map()
+    for (const entry of await readdir(extracted, {
+      recursive: true,
+      withFileTypes: true
+    }))
+      if (entry.isFile()) {
+        const full = path.join(entry.parentPath, entry.name)
+        contents.set(
+          path.relative(extracted, full).split(path.sep).join('/'),
+          await readFile(full)
+        )
+      }
+    packed.push(manifest)
+    packages.push({
+      name: manifest.name,
+      version: manifest.version,
+      file: `tarballs/${file}`,
+      bytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}`,
+      contentSha256: contentDigest(contents, createHash)
+    })
+  }
+  checkPackedCandidate(packed, { version, names: family.packages })
+
+  const changelogs = {}
+  for (const manifest of manifests)
+    changelogs[manifest.name] = await readFile(
+      path.join(wt, 'packages', manifest.name.split('/')[1], 'CHANGELOG.md'),
+      'utf8'
+    )
+
+  const candidate = {
+    version,
+    distTag: pre.tag,
+    revision,
+    workspace: workspaceDir,
+    createdAt: new Date().toISOString(),
+    tools: {
+      node: process.version,
+      pnpm: run('pnpm', ['--version'], wt).trim(),
+      changesets: run('pnpm', ['exec', 'changeset', '--version'], wt).trim()
+    },
+    installedConsumerCheck: options.consumer
+      ? 'artifact-evidence.json'
+      : 'skipped',
+    changesets: changesets.map(({ id }) => id),
+    publishOrder: publishOrder(packed),
+    packages,
+    published: false
+  }
+  await writeFile(
+    path.join(outDir, 'candidate.json'),
+    `${JSON.stringify(candidate, null, 2)}\n`
+  )
+  await writeFile(
+    path.join(outDir, 'SHA256SUMS'),
+    packages.map(({ sha256, file }) => `${sha256}  ${file}\n`).join('')
+  )
+  await writeFile(
+    path.join(outDir, 'CONTENT-SHA256'),
+    packages
+      .map(({ contentSha256, name }) => `${contentSha256}  ${name}\n`)
+      .join('')
+  )
+  await writeFile(
+    path.join(outDir, 'RELEASE_NOTES.draft.md'),
+    [
+      `# Graphora ${version}`,
+      '',
+      `Prerelease on the npm dist-tag \`${pre.tag}\`. Source revision \`${revision}\`.`,
+      'All packages below share this exact version; install them together.',
+      '',
+      ...family.packages.map((name) => `- \`${name}@${version}\``),
+      '',
+      '## Changes',
+      '',
+      ...changesets.flatMap(({ summary }) => [summary, '']),
+      '## Verification',
+      '',
+      options.consumer
+        ? '- Installed-consumer check passed against these tarballs (`artifact-evidence.json`).'
+        : '- Installed-consumer check was skipped for this rehearsal.',
+      '- Tarball hashes: `SHA256SUMS`. Not yet published; provenance is attached only by the approved publish workflow.',
+      ''
+    ].join('\n')
+  )
+  await writeFile(
+    path.join(outDir, 'CHANGELOG.core.md'),
+    changelogs['@graphora/core'] ?? ''
+  )
+  step(`wrote ${packages.length} tarballs and candidate.json to ${outDir}`)
+  log(JSON.stringify({ version, revision, packages: packages.length }))
+} finally {
+  run('git', ['worktree', 'remove', '--force', checkout], repository)
+  await rm(scratch, { recursive: true, force: true })
+}

@@ -120,10 +120,13 @@
     "examples:build:structural-lanes": "vite build examples/vanilla --config examples/vanilla/structural-lanes.vite.config.ts --outDir ../../dist/examples/vanilla --base ./",
     "examples:build:temporal-infrastructure": "vite build examples/vanilla/temporal-infrastructure --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/temporal-infrastructure --emptyOutDir --base ./",
     "examples:build:node-visuals": "vite build examples/vanilla --config examples/vanilla/node-visuals.vite.config.ts --outDir ../../dist/examples/vanilla --base ./",
-    "examples:build:spatial": "vite build examples/vanilla/spatial --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/spatial --emptyOutDir --base ./"
+    "examples:build:spatial": "vite build examples/vanilla/spatial --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/spatial --emptyOutDir --base ./",
+    "release:candidate": "node scripts/release-candidate.mjs",
+    "changeset": "changeset"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.0",
+    "@changesets/cli": "2.29.7",
     "@eslint/js": "^9.18.0",
     "@playwright/test": "^1.61.1",
     "@shikijs/transformers": "2.5.0",

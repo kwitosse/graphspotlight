@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
+import { prerelease, valid } from 'semver'
+
+/** Parse `release:candidate` arguments without reading the environment. */
+export function parseCandidateArgs(argv) {
+  const options = {
+    outDir: undefined,
+    expect: undefined,
+    ref: 'HEAD',
+    consumer: true,
+    allowDirty: false
+  }
+  const rest = [...argv]
+  while (rest.length > 0) {
+    const arg = rest.shift()
+    if (arg === '--') continue
+    if (arg === '--expect' || arg === '--ref') {
+      const value = rest.shift()
+      assert.ok(value && !value.startsWith('--'), `${arg} requires a value`)
+      options[arg.slice(2)] = value
+    } else if (arg === '--skip-consumer') options.consumer = false
+    else if (arg === '--allow-dirty') options.allowDirty = true
+    else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}`)
+    else {
+      assert.equal(options.outDir, undefined, 'Only one output directory')
+      options.outDir = arg
+    }
+  }
+  if (options.expect !== undefined)
+    assert.ok(valid(options.expect), `--expect ${options.expect} is not SemVer`)
+  return options
+}
+
+/**
+ * Verify the versioned (pre-pack) workspace manifests: the fixed family moved
+ * together from its initial version to a prerelease on the configured tag.
+ */
+export function checkVersionedFamily({ family, pre, expected }) {
+  const { version } = family
+  assert.ok(
+    prerelease(version)?.[0] === pre?.tag,
+    `Candidate ${version} must be a "${pre?.tag}" prerelease; refusing a stable version`
+  )
+  if (expected !== undefined)
+    assert.equal(version, expected, `Expected candidate ${expected}`)
+  for (const [name, initial] of Object.entries(pre.initialVersions ?? {}))
+    assert.notEqual(initial, version, `${name} was not versioned`)
+  return version
+}
+
+/**
+ * Verify packed manifests: every family member is present exactly once, carries
+ * the candidate version and pins internal dependencies to that exact version.
+ */
+export function checkPackedCandidate(packedManifests, { version, names }) {
+  const seen = new Set()
+  for (const manifest of packedManifests) {
+    assert.ok(names.includes(manifest.name), `Unexpected ${manifest.name}`)
+    assert.ok(!seen.has(manifest.name), `Duplicate tarball ${manifest.name}`)
+    seen.add(manifest.name)
+    assert.equal(manifest.version, version, `${manifest.name}: wrong version`)
+    assert.notEqual(manifest.private, true, `${manifest.name}: private`)
+    for (const kind of [
+      'dependencies',
+      'peerDependencies',
+      'optionalDependencies'
+    ]) {
+      for (const [name, range] of Object.entries(manifest[kind] ?? {})) {
+        assert.ok(
+          !String(range).startsWith('workspace:'),
+          `${manifest.name}: unresolved ${kind} ${name}@${range}`
+        )
+        if (name.startsWith('@graphora/'))
+          assert.equal(
+            range,
+            version,
+            `${manifest.name}: ${kind} ${name} must pin the family version`
+          )
+      }
+    }
+  }
+  const missing = names.filter((name) => !seen.has(name))
+  assert.deepEqual(missing, [], `Missing tarballs: ${missing.join(', ')}`)
+}
+
+/** Order packages so every internal dependency is published before its dependents. */
+export function publishOrder(manifests) {
+  const byName = new Map(manifests.map((item) => [item.name, item]))
+  const order = []
+  const state = new Map()
+  const visit = (name, trail) => {
+    if (state.get(name) === 'done') return
+    assert.notEqual(
+      state.get(name),
+      'visiting',
+      `Dependency cycle: ${[...trail, name].join(' -> ')}`
+    )
+    state.set(name, 'visiting')
+    const manifest = byName.get(name)
+    for (const kind of [
+      'dependencies',
+      'peerDependencies',
+      'optionalDependencies'
+    ])
+      for (const dependency of Object.keys(manifest[kind] ?? {}).sort())
+        if (byName.has(dependency)) visit(dependency, [...trail, name])
+    state.set(name, 'done')
+    order.push(name)
+  }
+  for (const name of [...byName.keys()].sort()) visit(name, [])
+  return order
+}
+
+/** JSON with recursively sorted object keys, so key order cannot change a digest. */
+export function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  if (value && typeof value === 'object')
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
+      .join(',')}}`
+  return JSON.stringify(value)
+}
+
+/**
+ * Digest of a tarball's contents independent of archive metadata and of the
+ * dependency key order that `pnpm pack` does not keep stable between runs.
+ * `files` maps archive paths to their bytes.
+ */
+export function contentDigest(files, createHash) {
+  const hash = createHash('sha256')
+  for (const name of [...files.keys()].sort()) {
+    const bytes =
+      name === 'package/package.json'
+        ? Buffer.from(canonicalJson(JSON.parse(files.get(name).toString())))
+        : files.get(name)
+    hash.update(`${name}\0${bytes.length}\0`)
+    hash.update(bytes)
+  }
+  return hash.digest('hex')
+}

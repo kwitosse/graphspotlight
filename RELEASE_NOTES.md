@@ -83,5 +83,8 @@ individual methods remain supported. An isolated installed-tarball check runs
 both patterns and verifies rollback and event/version differences.
 
 [Version policy](docs/versioning.md) records breaking-change notices, deprecation
-and saved-schema expectations. Fixed-family Changesets and published-artifact
-provenance remain future release gates; no version bump or publishing is included.
+and saved-schema expectations. Fixed-family Changesets (prerelease tag `alpha`)
+now collect user-facing changes, and `pnpm release:candidate` rehearses the
+planned `0.1.0-alpha.0` from a clean worktree with an installed-consumer check
+and hashed tarballs. Manifests stay at `0.0.0`; published-artifact provenance and
+npm rights remain release gates, and nothing is published.

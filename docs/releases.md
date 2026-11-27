@@ -69,6 +69,28 @@ CPU behavior, installed declarations and the limited React SSR host.
 The second additionally requires matching Chromium and verifies real API/CLI
 PNG/SVG/PDF outputs. Neither is a registry publish command.
 
+## Prepare a prerelease candidate
+
+Every user-visible change adds a changeset (`pnpm changeset`). To rehearse the
+next fixed-family prerelease from a clean checkout of the committed revision:
+
+```sh
+pnpm release:candidate -- --expect 0.1.0-alpha.0
+```
+
+The output in `dist/release-candidate/` holds the tarballs, their hashes, the
+dependency-ordered publish list and a release-notes draft for review. The
+versioned manifests exist only in the temporary worktree; `main` keeps `0.0.0`
+until an authorized release PR commits the `changeset version` result.
+
+Publishing is a separate maintainer step. The inactive template
+`release/publish-npm.workflow.yml` repeats the same rehearsal in GitHub Actions
+and, only when its `confirm` input reads `publish <version>`, publishes the
+tarballs with npm provenance through trusted publishing (OIDC, no stored npm
+token) under the `alpha` dist-tag. Activating it requires npm rights for the
+scope, a trusted-publisher entry on npmjs.com and a protected `npm-release`
+environment; until then, no workflow in this repository can publish.
+
 ## Recorded release policy
 
 - Library-owned implementation: MIT; preserved third-party licenses and notices
@@ -79,13 +101,15 @@ PNG/SVG/PDF outputs. Neither is a registry publish command.
   fixed package-family `0.1.0-alpha.0`, after actual release prerequisites.
 - Package metadata uses Graphora contributors, the existing repository and issue
   URLs; funding and unverified side-effect assertions are intentionally omitted.
-- No registry publication, token creation, OIDC permission change or trusted
-  publishing setup has been performed by the preview workflow.
+- Fixed-family Changesets in `alpha` prerelease mode and the
+  `release:candidate` rehearsal are in place. No registry publication, token
+  creation, OIDC permission change or trusted-publishing setup has been
+  performed; the publish workflow exists only as an inactive template.
 
 A registry release still needs real account/scope access, inspected final
 artifacts and an explicit final publish instruction under the repository's
-publishing policy. Changesets/provenance infrastructure should follow that
-confirmed release path, not substitute for account rights.
+publishing policy. The prepared Changesets/candidate tooling does not
+substitute for account rights.
 
 ## Compatibility expectations
 

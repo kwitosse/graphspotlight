@@ -1,0 +1,28 @@
+{
+  "mode": "pre",
+  "tag": "alpha",
+  "initialVersions": {
+    "@graphora/adapter-csv": "0.0.0",
+    "@graphora/adapter-gexf": "0.0.0",
+    "@graphora/adapter-graphml": "0.0.0",
+    "@graphora/adapter-graphology": "0.0.0",
+    "@graphora/adapter-maplibre": "0.0.0",
+    "@graphora/analytics": "0.0.0",
+    "@graphora/core": "0.0.0",
+    "@graphora/editing": "0.0.0",
+    "@graphora/engine": "0.0.0",
+    "@graphora/export-browser": "0.0.0",
+    "@graphora/interactions": "0.0.0",
+    "@graphora/layer-density": "0.0.0",
+    "@graphora/layer-minimap": "0.0.0",
+    "@graphora/layout-elk": "0.0.0",
+    "@graphora/layout-webgl": "0.0.0",
+    "@graphora/layouts": "0.0.0",
+    "@graphora/react": "0.0.0",
+    "@graphora/renderer": "0.0.0",
+    "@graphora/renderer-webgl": "0.0.0",
+    "@graphora/spatial": "0.0.0",
+    "@graphora/vue": "0.0.0"
+  },
+  "changesets": []
+}
