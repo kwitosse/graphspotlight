@@ -100,7 +100,7 @@ async function start(): Promise<void> {
       form.querySelector<HTMLSelectElement>('select[name="ratio"]')!,
       form.querySelector<HTMLElement>('#ratio-help')!,
       selected('format') === 'SVG'
-        ? 'Pixel ratio applies to PNG only. SVG stays vector at any size.'
+        ? 'PNG resolution applies only to PNG files. SVG stays vector at any size.'
         : null
     )
   })

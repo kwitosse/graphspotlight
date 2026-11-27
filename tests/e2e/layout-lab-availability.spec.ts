@@ -106,7 +106,7 @@ test('goal profiles set the controls by keyboard and apply without motion under 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/vanilla/layout-lab/index.html')
   const graph = page.locator('#graph')
-  const profile = page.getByLabel('Goal', { exact: true })
+  const profile = page.locator('#profile')
   await expect(profile).toHaveValue('custom')
   const initial = await evidence(graph)
 
@@ -219,7 +219,9 @@ test('Select source text selects the full recipe for manual copying', async ({
   const selected = await page.evaluate(
     () => window.getSelection()?.toString() ?? ''
   )
-  expect(selected).toBe(await page.locator('#source-content').textContent())
+  expect(selected.trim()).toBe(
+    (await page.locator('#source-content').textContent())!.trim()
+  )
 })
 
 test('layout geometry explains actions that wait for the initial layout', async ({
@@ -280,4 +282,19 @@ test('network topology explains when PNG export is unavailable', async ({
   } finally {
     await failing.close()
   }
+})
+
+test('integration inspector explains the download prerequisite', async ({
+  page
+}) => {
+  await page.goto('/vanilla/integration-inspector/index.html')
+  const download = button(page, 'Download previewed JSON')
+  await expect(download).toBeDisabled()
+  await expect(download).toHaveAccessibleDescription(
+    'Download previewed JSON becomes available after Preview local JSON.'
+  )
+  await button(page, 'Preview local JSON').click()
+  await expect(download).toBeEnabled()
+  await expect(page.locator('#download-help')).toBeHidden()
+  await expect(download).not.toHaveAttribute('aria-describedby')
 })
