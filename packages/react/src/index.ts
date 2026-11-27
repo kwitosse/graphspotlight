@@ -12,6 +12,11 @@ export type {
   GraphHtmlReactRoot,
   ReactHtmlNodeLayerOptions
 } from './html-nodes.js'
+export {
+  createReactEdgeOverlayLayer,
+  type ReactEdgeOverlayLayerOptions,
+  type ReactEdgeOverlayVisual
+} from './edge-overlays.js'
 
 import {
   corePackageName,
@@ -157,6 +162,8 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly className?: string
   readonly style?: React.CSSProperties
   readonly ariaLabel?: string
+  /** Use a named group when the surface contains interactive DOM overlays. */
+  readonly role?: 'img' | 'group'
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
@@ -532,7 +539,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const inputPolicy = resolveInteractionOptions(props.interactive)
   return React.createElement('div', {
     ref: containerRef,
-    role: 'img',
+    role: props.role ?? 'img',
     'aria-label': props.ariaLabel ?? 'Graph visualization',
     tabIndex: 0,
     className: props.className,

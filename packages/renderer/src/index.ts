@@ -190,6 +190,14 @@ export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
 
 export { createHtmlNodeLayer } from './html-nodes.js'
+export {
+  createEdgeOverlayLayer,
+  edgePathToSvgPath,
+  type EdgeOverlayContext,
+  type EdgeOverlayContent,
+  type EdgeOverlayVisual,
+  type EdgeOverlayLayerOptions
+} from './edge-overlays.js'
 export type {
   HtmlNodeMeasurementHost,
   HtmlNodeCardContext,

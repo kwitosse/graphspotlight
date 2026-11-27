@@ -110,6 +110,107 @@ such as `(edge) => edge.data?.utilization` to derive the percentage.
 Each edge's outer width is measured in CSS pixels and controls its picking
 envelope and viewport culling. PNG exports include the contour and fill.
 
+## SVG and HTML edge overlays
+
+Register a layer on the Canvas renderer to render live DOM at resolved edges.
+The layer supplies the original edge ID and data, the screen-space geometry,
+an SVG path string, and an anchor at a fraction of the path length. The
+default anchor is the halfway point. Pan, zoom, drag, and routing update the
+path and reposition overlays. An HTML overlay keeps its size in CSS pixels.
+
+### Vanilla overlay
+
+```ts
+import { createEdgeOverlayLayer } from '@graphora/renderer'
+
+renderer.addLayer(
+  createEdgeOverlayLayer({
+    overlay: {
+      kind: 'html',
+      anchor: 0.6,
+      mount(host, context) {
+        const button = host.ownerDocument.createElement('button')
+        button.type = 'button'
+        button.textContent = `Inspect ${context.edge.id}`
+        button.addEventListener('click', () => inspectEdge(context.edge.id), {
+          signal: context.signal
+        })
+        host.append(button)
+      }
+    },
+    override: (edge) => (edge.id === 'maintenance' ? null : undefined)
+  })
+)
+```
+
+For SVG use `kind: 'svg'`. The mount receives an SVG `<g>` inside a shared
+SVG viewport. Append an SVG `<path>`, set its `d` to `context.path` or to your
+own path, and update it in the returned `update(next)` callback. Use unique
+layer IDs to add both SVG and HTML overlays to the same edge.
+
+### React overlay
+
+```tsx
+import { createRoot } from 'react-dom/client'
+import { Graph, createReactEdgeOverlayLayer } from '@graphora/react'
+import {
+  CanvasGraphRenderer,
+  type EdgeOverlayContext
+} from '@graphora/renderer'
+
+function EdgeStroke({ path }: EdgeOverlayContext) {
+  return (
+    <path
+      d={path}
+      fill="none"
+      stroke="#0891b2"
+      strokeWidth={4}
+      strokeDasharray="8 4"
+    />
+  )
+}
+
+const rendererFactory = () => {
+  const renderer = new CanvasGraphRenderer()
+  renderer.addLayer(
+    createReactEdgeOverlayLayer({
+      createRoot,
+      overlay: { kind: 'svg', component: EdgeStroke }
+    })
+  )
+  return renderer
+}
+
+// Use the same factory with `kind: 'html'` and a component returning a button.
+const view = (
+  <Graph
+    graph={graph}
+    role="group"
+    ariaLabel="Network relationships"
+    rendererFactory={rendererFactory}
+  />
+)
+```
+
+An interactive HTML overlay owns pointer and keyboard input inside its
+content. The Canvas still picks its edges through gaps and decorative SVG
+paths. Application-drawn SVG can opt into its own pointer handling with CSS
+`pointer-events`. The graph's Canvas picking follows its resolved path. Use
+`visuals.edge` for a custom Canvas hit region. For an SVG-only appearance
+with the standard centerline hit region, return
+`createCanvasEdgeStrokeVisual(hitWidth, () => {})` for that edge.
+Use native buttons for actions and `interactive: false` for passive labels.
+Keep mount functions or React component types stable to preserve local state.
+The layer removes entries as their edges disappear or move outside the viewport.
+When a focused overlay is removed, focus goes to the graph host by default.
+Make the Vanilla host focusable with `tabindex="0"` or provide a
+`focusFallback` that returns an appropriate element.
+
+PNG and SVG exports contain the Canvas scene and omit live DOM overlays,
+including SVG elements mounted in the overlay. For an exportable fallback,
+draw the visual on Canvas and use the Canvas visual's `svg` callback for
+vector export. The SDK reports omitted DOM layer IDs in export metadata.
+
 ## Path-bound edge strokes
 
 Use `createCanvasEdgeStrokeVisual(width, draw)` when your paint follows the
