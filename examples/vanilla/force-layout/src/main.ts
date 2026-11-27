@@ -8,7 +8,6 @@ import {
 } from '@graphora/layouts'
 import { attachGraphInput } from '@graphora/interactions'
 import {
-  CanvasGraphRenderer,
   createViewport,
   worldToScreen,
   exportGraphImage
@@ -21,7 +20,7 @@ import {
   type ServiceForceEdge
 } from '../../../shared/force-accessor-fixture.js'
 
-import './style.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -68,7 +67,9 @@ async function main(): Promise<void> {
     }
   }
 
-  const renderer = new CanvasGraphRenderer<ServiceForceNode, ServiceForceEdge>()
+  const renderer = new DemoShellRenderer<ServiceForceNode, ServiceForceEdge>({
+    labels: { sizeToNode: { basis: 'screen' } }
+  })
   const engine = createGraphEngine<ServiceForceNode, ServiceForceEdge>({
     graph,
     renderer,
@@ -86,7 +87,7 @@ async function main(): Promise<void> {
 
   const initialSnapshot = engine.viewSnapshot()
   engine.mount(container)
-  await engine.runLayout({ fitToView: { padding: 64 } })
+  await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
   const surface = container
   let simulation: GraphSimulationHandle | null = null
   let closing = false,
@@ -200,7 +201,7 @@ async function main(): Promise<void> {
     }
     surface.dataset.forceJob = 'running'
     try {
-      await engine.runLayout({ fitToView: { padding: 64 } })
+      await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
       if (closing || generation !== layoutGeneration) return
       updateCoordinates()
       engine.render()

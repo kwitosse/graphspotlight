@@ -42,3 +42,10 @@ export class GraphError extends Error {
     this.issues = Object.freeze([...issues])
   }
 }
+
+/** Internal: throws a single graph-level `INVALID_GRAPH` issue for `field`. */
+export function invalidGraph(field: string, message: string): never {
+  throw new GraphError([
+    { code: 'INVALID_GRAPH', itemType: 'graph', field, message }
+  ])
+}

@@ -152,6 +152,7 @@ export {
   constrainViewportToBounds,
   fitWorldRectangle,
   fitBounds,
+  fitSceneExtents,
   panBy,
   screenToWorld,
   setViewport,
@@ -161,6 +162,7 @@ export {
 
 export type {
   FitBoundsOptions,
+  SceneExtentItem,
   ScreenPoint,
   ViewportChangeReason,
   ViewportChangedEvent,
@@ -294,6 +296,8 @@ export {
   estimateLabelTextMetrics
 } from './label-rendering.js'
 export type {
+  NodeLabelPresentationOptions,
+  NodeLabelSizeOptions,
   PositionedRenderLabel,
   RenderLabelLayouts,
   RenderLabelLayoutOptions

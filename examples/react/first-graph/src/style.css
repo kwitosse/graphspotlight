@@ -1,9 +1,12 @@
+:root {
+  color-scheme: light dark;
+}
 html,
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+  background: light-dark(#f8fafc, #171d29);
+  color: light-dark(#0f172a, #f1f5fb);
 }
 h1 {
   font-size: 1rem;

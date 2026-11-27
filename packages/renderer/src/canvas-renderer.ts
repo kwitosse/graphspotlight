@@ -17,6 +17,9 @@ import {
 import {
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
+  resolveLabelHaloWidth,
+  resolveNodeLabelSize,
+  type NodeLabelPresentationOptions,
   type PositionedRenderLabel
 } from './label-rendering.js'
 import { pickRenderLabel } from './label-picking.js'
@@ -694,6 +697,7 @@ export class CanvasGraphRenderer<
           )
       })
 
+      this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
       const resolved = resolveRenderLabelLayouts(
         snapshot,
         options.metrics.createPass(),
@@ -1477,7 +1481,8 @@ export class CanvasGraphRenderer<
       context.fillStyle = label.style.fill
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor
-    context.lineWidth = 3
+    const halo = label.haloWidth ?? resolveLabelHaloWidth(label)
+    context.lineWidth = halo
     context.lineJoin = 'round'
     // Preserve existing Canvas em-box anchors for unformatted single lines.
     if (
@@ -1495,7 +1500,12 @@ export class CanvasGraphRenderer<
       const y =
         label.screenPoint.y -
         (belowNode ? label.textLayout.nodeAnchorOffset : 0)
-      context.strokeText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      if (halo > 0)
+        context.strokeText(
+          label.textLayout.lines[0].text,
+          label.screenPoint.x,
+          y
+        )
       context.fillText(label.textLayout.lines[0].text, label.screenPoint.x, y)
       context.restore()
       return
@@ -1503,7 +1513,7 @@ export class CanvasGraphRenderer<
     for (const line of label.textLayout.lines) {
       const x = label.screenPoint.x + line.x
       const y = label.screenPoint.y + line.baseline
-      context.strokeText(line.text, x, y)
+      if (halo > 0) context.strokeText(line.text, x, y)
       context.fillText(line.text, x, y)
     }
     context.restore()
@@ -1605,7 +1615,8 @@ export interface CanvasGraphRendererOptions<
   readonly styleTransitions?: StyleTransitionOptions
 }
 
-export interface AutomaticLabelOptions extends LabelPlacementOptions {
+export interface AutomaticLabelOptions
+  extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly pickable?: boolean
   readonly mode?: 'all' | 'automatic' | 'placement'
   readonly minZoom?: number
@@ -1614,7 +1625,8 @@ export interface AutomaticLabelOptions extends LabelPlacementOptions {
   readonly showEdgeLabels?: boolean
 }
 
-interface ResolvedAutomaticLabelOptions extends LabelPlacementOptions {
+interface ResolvedAutomaticLabelOptions
+  extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly pickable?: boolean
   readonly mode: 'all' | 'automatic' | 'placement'
   readonly minZoom: number
@@ -1772,8 +1784,21 @@ function resolveLabelOptions(
     minZoom: finiteNonNegative(options?.minZoom, 0.65),
     edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
-    showEdgeLabels: options?.showEdgeLabels ?? true
+    showEdgeLabels: options?.showEdgeLabels ?? true,
+    haloWidth: optionalNonNegative(options?.haloWidth, 'haloWidth'),
+    nodeGap: optionalNonNegative(options?.nodeGap, 'nodeGap'),
+    sizeToNode: resolveNodeLabelSize(options?.sizeToNode) ?? undefined
   }
+}
+
+function optionalNonNegative(
+  value: number | undefined,
+  name: string
+): number | undefined {
+  if (value === undefined) return undefined
+  if (!Number.isFinite(value) || value < 0)
+    throw new RangeError(`labels.${name} must be finite and nonnegative.`)
+  return value
 }
 
 function finiteNonNegative(

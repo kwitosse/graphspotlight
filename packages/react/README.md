@@ -117,6 +117,24 @@ subscribes or invokes extension factories. Supply matching initial state for
 hydration. The [callback example](https://graphora.194.164.194.141.sslip.io/react/callbacks/)
 demonstrates both hooks under StrictMode.
 
+## Supported versions and render cost
+
+Checked consumers (installed tarballs, 2026-11-27,
+[ADOPT-14 evidence](../../../product/development/adopt14-react-consumer-baseline.md)):
+React and React DOM 18.3.1, 19.0.0 and 19.3.1; Node.js 20, 22 and 24 for
+server rendering and headless engine use; TypeScript 5.0 through 7.0 with
+`moduleResolution` `Bundler` or `NodeNext`. TypeScript 4.9 works only with
+`NodeNext`. The peer range is `^18.3.1 || ^19.0.0`; React 20 is not claimed
+until a consumer check covers it.
+
+Camera and hover changes do not rerender React: pan, zoom and pointer moves stay
+inside the engine. `onHoverChange` fires once per hover target change, not per
+pointer move. `onViewportChange` fires once per camera input event (wheel tick,
+drag move). Mirroring either in parent state rerenders that parent and `<Graph>`
+itself on each call (a cheap prop refresh; the engine is not rebuilt). Keep such
+readouts in a small child component, or wrap app-owned panels in `React.memo`,
+so details that do not depend on the camera stay untouched.
+
 ## Boundary Guardrails
 
 Pointer gestures delegate to the same `@graphora/interactions` controller as

@@ -1,12 +1,8 @@
 import { createGraphEngine, installGraphExtension } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
-import {
-  CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 
-import './style.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
 const lifecycleOutput = document.querySelector<HTMLOutputElement>('#lifecycle')
@@ -18,7 +14,7 @@ if (container === null || lifecycleOutput === null) {
 void main()
 
 async function main(): Promise<void> {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -115,5 +111,5 @@ async function main(): Promise<void> {
   window.addEventListener('pagehide', () => engine.destroy(), { once: true })
 
   engine.mount(container)
-  await engine.runLayout({ fitToView: { padding: 56 } })
+  await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
 }

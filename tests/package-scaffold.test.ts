@@ -94,6 +94,13 @@ describe('optional package scaffold', () => {
     expect(base.compilerOptions.paths['@graphora/adapter-test']).toEqual([
       'packages/adapter-test/src/index.ts'
     ])
+    const packageConfig = JSON.parse(
+      await readFile(
+        path.join(root, 'packages/adapter-test/tsconfig.json'),
+        'utf8'
+      )
+    )
+    expect(packageConfig.extends).toBe('../../tsconfig.packages.json')
   })
 
   it('refuses an existing package without overwriting its source or workspace', async () => {

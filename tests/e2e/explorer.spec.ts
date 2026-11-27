@@ -99,13 +99,26 @@ test('layout switching, real edge picking, wheel zoom and keyboard navigation', 
       (await page.getByLabel('Zoom level').textContent())!.replace('%', '')
     ) / 100
   // Pick the unambiguous Storefront → API Gateway segment in the top grid row.
-  await page.mouse.click(
-    box.x + box.width / 2 - 155 * zoom,
-    box.y + box.height / 2 - 120 * zoom
-  )
-  await expect(
-    page.getByRole('heading', { name: 'Connection', exact: true })
-  ).toBeVisible()
+  // The rendered-extent fit frames labels too, so the scene center sits a few
+  // pixels off the world origin; probe a short vertical span over the segment.
+  const connection = page.getByRole('heading', {
+    name: 'Connection',
+    exact: true
+  })
+  for (const dy of [0, -4, 4, -8, 8, -12, 12, -16, 16, -20, 20, -24, 24]) {
+    await page.mouse.click(
+      box.x + box.width / 2 - 155 * zoom,
+      box.y + box.height / 2 - 120 * zoom + dy
+    )
+    const picked = await connection
+      .waitFor({ state: 'visible', timeout: 400 })
+      .then(
+        () => true,
+        () => false
+      )
+    if (picked) break
+  }
+  await expect(connection).toBeVisible()
   await expect(page.locator('.connection-title')).toHaveText(
     'Storefront → API Gateway'
   )
