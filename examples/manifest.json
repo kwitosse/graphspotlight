@@ -896,6 +896,44 @@
       ]
     },
     {
+      "id": "vanilla-temporal-infrastructure",
+      "title": "Time Filter and Timeline",
+      "section": "vanilla",
+      "description": "Filter a fictional fibre network by UTC time: scrub a timeline or type an exact moment or range, with half-open lifetimes, edges clipped to their endpoints, counted undated records and a saved-view codec.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "selection",
+        "visibility-state",
+        "source-provenance",
+        "labels"
+      ],
+      "path": "examples/vanilla/temporal-infrastructure",
+      "sourcePath": "examples/vanilla/temporal-infrastructure/src/main.ts",
+      "previewPath": "../vanilla/temporal-infrastructure/index.html",
+      "buildScript": "examples:build:temporal-infrastructure",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/temporal-filter.html",
+      "prompt": "Scrub to 15 March 2022, 06:00 UTC and watch Cabinet A1 hand over to A2 without overlap. Select Cabinet C1, move past 2024 and back: it stays selected.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional town fibre network, 2018 to 2025: 13 sites, 17 links and 8 events, including deliberately missing, ambiguous and invalid dates."
+      },
+      "apiLinks": [
+        {
+          "label": "View filter",
+          "path": "/docs/api/reference/types/_graphora_engine.GraphViewFilter.html"
+        },
+        {
+          "label": "Saved-view filter codec",
+          "path": "/docs/api/reference/interfaces/_graphora_engine.SavedViewFilterCodec.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-clustering",
       "title": "Clustering",
       "section": "vanilla",
