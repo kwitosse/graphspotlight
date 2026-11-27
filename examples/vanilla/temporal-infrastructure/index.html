@@ -18,65 +18,65 @@
         </p>
       </header>
 
-      <form id="time-form" class="controls" aria-label="Time filter">
-        <fieldset class="mode">
-          <legend>Show items</legend>
-          <label
-            ><input type="radio" name="mode" value="instant" checked /> At one
-            moment</label
-          >
-          <label
-            ><input type="radio" name="mode" value="range" /> Overlapping a
-            range</label
-          >
-        </fieldset>
-        <div class="exact">
-          <label id="at-field"
-            >Moment (UTC)
-            <input id="at" type="datetime-local" step="1" required
-          /></label>
-          <label id="from-field" hidden
-            >From (UTC, inclusive)
-            <input id="from" type="datetime-local" step="1" required
-          /></label>
-          <label id="to-field" hidden
-            >To (UTC, exclusive)
-            <input id="to" type="datetime-local" step="1" required
-          /></label>
-          <button type="submit">Apply</button>
-        </div>
-        <label class="scrub"
-          ><span id="scrub-label">Scrub moment</span>
-          <input
-            id="scrub"
-            type="range"
-            aria-describedby="scrub-hint"
-            aria-valuetext=""
-        /></label>
-        <p id="scrub-hint" class="hint">
-          Arrow keys move one day, Page Up/Down 30 days, Home/End jump to the
-          ends. No playback is needed.
-        </p>
-        <div class="actions">
-          <button id="previous-event" type="button">Previous event</button>
-          <button id="next-event" type="button">Next event</button>
-          <button id="reset" type="button">Reset</button>
-          <label class="undated"
-            ><input id="undated" type="checkbox" /> Show items without a usable
-            date</label
-          >
-        </div>
-        <p id="form-error" class="error" role="alert" hidden></p>
-      </form>
-
-      <p id="counts" class="counts" aria-live="polite"></p>
-
       <div class="workspace">
         <div
           id="graph"
           tabindex="0"
           aria-label="Fibre network graph filtered by time"
         ></div>
+        <form id="time-form" class="controls" aria-label="Time filter">
+          <fieldset class="mode">
+            <legend>Show items</legend>
+            <label
+              ><input type="radio" name="mode" value="instant" checked /> At one
+              moment</label
+            >
+            <label
+              ><input type="radio" name="mode" value="range" /> Overlapping a
+              range</label
+            >
+          </fieldset>
+          <div class="exact">
+            <label id="at-field"
+              >Moment (UTC)
+              <input id="at" type="datetime-local" step="1" required
+            /></label>
+            <label id="from-field" hidden
+              >From (UTC, inclusive)
+              <input id="from" type="datetime-local" step="1" required
+            /></label>
+            <label id="to-field" hidden
+              >To (UTC, exclusive)
+              <input id="to" type="datetime-local" step="1" required
+            /></label>
+            <button type="submit">Apply</button>
+          </div>
+          <label class="scrub"
+            ><span id="scrub-label">Scrub moment</span>
+            <input
+              id="scrub"
+              type="range"
+              aria-describedby="scrub-hint"
+              aria-valuetext=""
+          /></label>
+          <p id="scrub-hint" class="hint">
+            Arrow keys move one day, Page Up/Down 30 days, Home/End jump to the
+            ends. No playback is needed.
+          </p>
+          <div class="actions">
+            <button id="previous-event" type="button">Previous event</button>
+            <button id="next-event" type="button">Next event</button>
+            <button id="reset" type="button">Reset</button>
+            <label class="undated"
+              ><input id="undated" type="checkbox" /> Show items without a
+              usable date</label
+            >
+          </div>
+          <p id="form-error" class="error" role="alert" hidden></p>
+        </form>
+
+        <p id="counts" class="counts" aria-live="polite"></p>
+
         <aside aria-label="Selection and saved view">
           <h2>Selection</h2>
           <label class="pick"
