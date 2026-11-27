@@ -629,12 +629,18 @@ export function createInvestigationStoryPlayer<N, E>(
     readonly engine: GraphEngine<N, E>
     readonly annotations: GraphAnnotations
     readonly history: SavedViewHistory
-    readonly diagnosis: StoryDiagnosisOptions<N, E>
+    /** Pass a function when the loaded dataset revision can change later. */
+    readonly diagnosis:
+      StoryDiagnosisOptions<N, E> | (() => StoryDiagnosisOptions<N, E>)
   }
 ): InvestigationStoryPlayer {
   const { engine, annotations, history } = context
+  const currentOptions = () =>
+    typeof context.diagnosis === 'function'
+      ? context.diagnosis()
+      : context.diagnosis
   const baseline = {
-    view: captureSavedView(engine, context.diagnosis.savedView),
+    view: captureSavedView(engine, currentOptions().savedView),
     notes: annotations.capture()
   }
   let index = -1
@@ -655,7 +661,7 @@ export function createInvestigationStoryPlayer<N, E>(
     const diagnosis = diagnoseInvestigationStory(
       story,
       engine,
-      context.diagnosis
+      currentOptions()
     ).steps[next]!
     if (diagnosis.status === 'blocked')
       return Object.freeze({

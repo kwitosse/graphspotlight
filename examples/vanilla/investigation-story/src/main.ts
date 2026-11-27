@@ -306,7 +306,7 @@ function openStory(input: unknown, origin: string) {
     engine,
     annotations: notes,
     history,
-    diagnosis: datasetOptions()
+    diagnosis: datasetOptions
   })
   pending = null
   confirmBox.hidden = true

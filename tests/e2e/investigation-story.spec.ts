@@ -101,6 +101,9 @@ test('changed data is explained and confirmed before a stale step is restored', 
   await expect(page.locator('#diagnosis')).toContainText(
     'Nothing was changed yet'
   )
+  await expect(page.locator('#diagnosis')).toContainText(
+    'the loaded data ("Service inventory 2026-12-04 (Ledger retired)")'
+  )
   await expect(
     page.locator('#diagnosis [data-code="missing-nodes"]')
   ).toContainText('ledger')
