@@ -230,7 +230,19 @@ const manifest = JSON.parse(await read('manifest.json'))
 for (const example of manifest.examples) {
   await checkHtml(new URL(example.previewPath, new URL('gallery/', base)))
   await checkResource(`source/${example.sourcePath}`)
+  // Readable viewer next to the raw file (VIS-11): highlighted, numbered,
+  // linked back to the live example and to its raw bytes.
+  const viewer = await read(`source/${example.sourcePath}.html`)
+  assert.ok(
+    viewer.includes(`href="/source/${example.sourcePath}" data-raw-source`),
+    `Source viewer lacks its raw link: ${example.sourcePath}`
+  )
+  assert.match(viewer, /class="line" id="L1"/)
+  assert.match(viewer, /class="source-back" href="\/[^"]+\/index\.html"/)
+  await checkHtml(`source/${example.sourcePath}.html`)
 }
+await checkResource('source-viewer.css')
+await checkResource('source-viewer.js')
 
 await checkHtml(new URL('react/explorer/index.html?dataset=workspace', base))
 for (const sourcePath of [

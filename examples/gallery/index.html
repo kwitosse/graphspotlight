@@ -232,18 +232,46 @@
         </div>
       </section>
 
-      <section class="quickstart" aria-labelledby="recipe-title">
-        <div class="section-heading">
-          <p class="eyebrow">From the working example</p>
-          <h2 id="recipe-title">Mount your first service graph.</h2>
+      <section class="quickstart recipe-section" aria-labelledby="recipe-title">
+        <div class="recipe-intro">
+          <div class="section-heading">
+            <p class="eyebrow">From the working example</p>
+            <h2 id="recipe-title">Mount your first service graph.</h2>
+          </div>
+          <p>
+            This excerpt comes from the Vanilla first graph example. Its full
+            source sets up the container, service records, renderer and theme,
+            then adds layout and click controls. The example starts with three
+            services.
+          </p>
+          <div class="recipe-actions">
+            <a
+              class="button button-primary"
+              href="../vanilla/first-graph/index.html"
+              >Try the first graph example</a
+            >
+            <a
+              class="button button-secondary"
+              href="../source/examples/vanilla/first-graph/src/main.ts.html"
+              >Read the full recipe source</a
+            >
+          </div>
         </div>
-        <p>
-          This excerpt comes from the Vanilla first graph example. Its full
-          source sets up the container, service records, renderer and theme,
-          then adds layout and click controls. The example starts with three
-          services.
-        </p>
-        <pre class="landing-recipe"><code>function create(dark: boolean) {
+        <figure class="recipe-card">
+          <figcaption>
+            <span class="recipe-file">vanilla/first-graph/src/main.ts</span>
+            <a
+              href="../source/examples/vanilla/first-graph/src/main.ts.html#LLANDING_RECIPE_LINE"
+              aria-label="Open this excerpt in the source viewer"
+              ><!-- landing-recipe-lines --></a
+            >
+          </figcaption>
+          <pre
+            class="landing-recipe"
+            tabindex="0"
+            role="region"
+            aria-label="Recipe excerpt"
+          ><code>function create(dark: boolean) {
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({
     graph,
@@ -256,18 +284,7 @@
     theme: themeFor(theme, dark)
   })
   engine.mount(container)</code></pre>
-        <div class="hero-actions">
-          <a
-            class="button button-secondary"
-            href="../vanilla/first-graph/index.html"
-            >Try the first graph example</a
-          >
-          <a
-            class="button button-secondary"
-            href="../source/examples/vanilla/first-graph/src/main.ts"
-            >Read the full recipe source</a
-          >
-        </div>
+        </figure>
       </section>
 
       <section id="docs" class="docs-section" aria-labelledby="docs-title">

@@ -759,7 +759,7 @@ function App(): React.ReactElement {
               Layout APIs
             </a>
             {' · '}
-            <a href="../../source/examples/react/explorer/src/main.tsx">
+            <a href="../../source/examples/react/explorer/src/main.tsx.html">
               Selection and explorer source
             </a>
             {' · '}

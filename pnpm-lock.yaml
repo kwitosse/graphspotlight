@@ -14,6 +14,9 @@ importers:
       '@playwright/test':
         specifier: ^1.61.1
         version: 1.61.1
+      '@shikijs/transformers':
+        specifier: 2.5.0
+        version: 2.5.0
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.0
@@ -62,6 +65,9 @@ importers:
       semver:
         specifier: 7.8.5
         version: 7.8.5
+      shiki:
+        specifier: 2.5.0
+        version: 2.5.0
       typedoc:
         specifier: ^0.28.20
         version: 0.28.20(typescript@5.9.3)

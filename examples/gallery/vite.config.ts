@@ -1,5 +1,6 @@
 import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
+import { landingRecipe } from '../../scripts/landing-recipe.mjs'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
@@ -24,6 +25,7 @@ export default defineConfig({
   plugins: [
     bundleNotices(),
     productAppearance('gallery'),
+    landingRecipe(),
     {
       name: 'graphora-gallery-catalog',
       configResolved({ build }) {

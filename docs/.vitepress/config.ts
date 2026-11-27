@@ -32,7 +32,7 @@ export default defineConfig({
   ignoreDeadLinks: [
     /api\/reference\//,
     /(?:vanilla|react|performance)\/[^/]+\/index$/,
-    /source\/examples\//
+    /source\//
   ],
   srcExclude: ['api/reference/**'],
   head: [
