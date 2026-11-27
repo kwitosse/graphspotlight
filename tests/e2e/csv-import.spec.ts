@@ -166,3 +166,39 @@ test('an optional direction column maps undirected edges and rejects unknown val
   expect(await pixels(page)).toBe(before)
   expect(errors).toEqual([])
 })
+
+test('JSON direction mapping accepts booleans and the CSV vocabulary', async ({
+  page
+}) => {
+  await ready(page)
+  await page.getByLabel('Separator', { exact: true }).selectOption('json')
+  await page.getByLabel('Graph JSON', { exact: true }).fill(
+    JSON.stringify({
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      edges: [
+        { source: 'a', target: 'b', twoWay: false },
+        { source: 'b', target: 'c', twoWay: 'Undirected' }
+      ]
+    })
+  )
+  await page.getByRole('button', { name: 'Read columns', exact: true }).click()
+  await page
+    .getByRole('combobox', { name: 'Edge direction', exact: true })
+    .selectOption('twoWay')
+  await page.getByRole('button', { name: 'Import graph', exact: true }).click()
+  await expect(page.locator('#status')).toHaveText(
+    'Imported 3 nodes and 2 edges.'
+  )
+  const saved = page.waitForEvent('download')
+  await page
+    .getByRole('button', { name: 'Download graph', exact: true })
+    .click()
+  const { readFile } = await import('node:fs/promises')
+  const exported = JSON.parse(
+    await readFile((await (await saved).path())!, 'utf8')
+  ) as { edges: { directed?: boolean }[] }
+  expect(exported.edges.map((edge) => edge.directed ?? true)).toEqual([
+    false,
+    false
+  ])
+})
