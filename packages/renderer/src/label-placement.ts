@@ -54,6 +54,11 @@ export interface RenderLabelPlacement {
   readonly screenCenter: ScreenPoint | null
   readonly worldCenter: WorldPoint | null
   readonly bounds: LabelRectangle | null
+  /**
+   * Set by the renderer when a blocked artifact `layoutCenter` was replaced by
+   * one of the owner's own candidates at the current camera.
+   */
+  readonly fallback?: 'owner'
 }
 export interface LabelPlacementReport {
   readonly placements: readonly RenderLabelPlacement[]

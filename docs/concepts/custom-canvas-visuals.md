@@ -72,3 +72,240 @@ Canvas. [Managed image assets](managed-visual-assets.md) provide shared loading,
 cleanup and export-readiness checks. [Measured HTML cards](measured-html-nodes.md)
 provide the explicit rectangle basis and thin React adapter; arbitrary custom
 outer attachment geometry remains separate work.
+
+## Waterpipe edges
+
+Set a Waterpipe resolver once for the graph. It takes a percentage from edge
+data and draws a solid turquoise fill along the full path. At 0% the dark
+channel is empty. The fill grows from the centerline toward both sides until
+it reaches the inner walls at 100%. Missing or non-finite values render as
+an empty pipe.
+
+```ts
+import {
+  CanvasGraphRenderer,
+  createWaterpipeEdgeVisual
+} from '@graphora/renderer'
+
+type LinkData = { utilization: number; width?: number }
+
+const visuals = {
+  edge: createWaterpipeEdgeVisual<unknown, LinkData>({
+    utilization: 'utilization',
+    width: 18,
+    getWidth: (edge) => edge.data?.width,
+    override: (edge) => (edge.id === 'maintenance' ? null : undefined)
+  })
+}
+
+// Vanilla: pass renderer to createGraphEngine({ graph, renderer }).
+const renderer = new CanvasGraphRenderer({ visuals })
+```
+
+In React, pass `visuals={visuals}` to `<Graph graph={graph} />`. A custom
+`rendererFactory` configures its own renderer. Set `utilization` to an accessor
+such as `(edge) => edge.data?.utilization` to derive the percentage.
+`override` can also return a different `CanvasEdgeVisual` for any edge.
+
+Each edge's outer width is measured in CSS pixels and controls its picking
+envelope and viewport culling. PNG exports include the contour and fill.
+
+## SVG and HTML edge overlays
+
+Register a layer on the Canvas renderer to render live DOM at resolved edges.
+The layer supplies the original edge ID and data, the screen-space geometry,
+an SVG path string, and an anchor at a fraction of the path length. The
+default anchor is the halfway point. Pan, zoom, drag, and routing update the
+path and reposition overlays. An HTML overlay keeps its size in CSS pixels.
+
+### Vanilla overlay
+
+```ts
+import { createEdgeOverlayLayer } from '@graphora/renderer'
+
+renderer.addLayer(
+  createEdgeOverlayLayer({
+    overlay: {
+      kind: 'html',
+      anchor: 0.6,
+      mount(host, context) {
+        const button = host.ownerDocument.createElement('button')
+        button.type = 'button'
+        button.textContent = `Inspect ${context.edge.id}`
+        button.addEventListener('click', () => inspectEdge(context.edge.id), {
+          signal: context.signal
+        })
+        host.append(button)
+      }
+    },
+    override: (edge) => (edge.id === 'maintenance' ? null : undefined)
+  })
+)
+```
+
+For SVG use `kind: 'svg'`. The mount receives an SVG `<g>` inside a shared
+SVG viewport. Append an SVG `<path>`, set its `d` to `context.path` or to your
+own path, and update it in the returned `update(next)` callback. Use unique
+layer IDs to add both SVG and HTML overlays to the same edge.
+
+### React overlay
+
+```tsx
+import { createRoot } from 'react-dom/client'
+import { Graph, createReactEdgeOverlayLayer } from '@graphora/react'
+import {
+  CanvasGraphRenderer,
+  type EdgeOverlayContext
+} from '@graphora/renderer'
+
+function EdgeStroke({ path }: EdgeOverlayContext) {
+  return (
+    <path
+      d={path}
+      fill="none"
+      stroke="#0891b2"
+      strokeWidth={4}
+      strokeDasharray="8 4"
+    />
+  )
+}
+
+const rendererFactory = () => {
+  const renderer = new CanvasGraphRenderer()
+  renderer.addLayer(
+    createReactEdgeOverlayLayer({
+      createRoot,
+      overlay: { kind: 'svg', component: EdgeStroke }
+    })
+  )
+  return renderer
+}
+
+// Use the same factory with `kind: 'html'` and a component returning a button.
+const view = (
+  <Graph
+    graph={graph}
+    role="group"
+    ariaLabel="Network relationships"
+    rendererFactory={rendererFactory}
+  />
+)
+```
+
+An interactive HTML overlay owns pointer and keyboard input inside its
+content. The Canvas still picks its edges through gaps and decorative SVG
+paths. Application-drawn SVG can opt into its own pointer handling with CSS
+`pointer-events`. The graph's Canvas picking follows its resolved path. Use
+`visuals.edge` for a custom Canvas hit region. For an SVG-only appearance
+with the standard centerline hit region, return
+`createCanvasEdgeStrokeVisual(hitWidth, () => {})` for that edge.
+Use native buttons for actions and `interactive: false` for passive labels.
+Keep mount functions or React component types stable to preserve local state.
+The layer removes entries as their edges disappear or move outside the viewport.
+When a focused overlay is removed, focus goes to the graph host by default.
+Make the Vanilla host focusable with `tabindex="0"` or provide a
+`focusFallback` that returns an appropriate element.
+
+PNG and SVG exports contain the Canvas scene and omit live DOM overlays,
+including SVG elements mounted in the overlay. For an exportable fallback,
+draw the visual on Canvas and use the Canvas visual's `svg` callback for
+vector export. The SDK reports omitted DOM layer IDs in export metadata.
+
+## Path-bound edge strokes
+
+Use `createCanvasEdgeStrokeVisual(width, draw)` when your paint follows the
+resolved centerline. The callback receives `edge.data`, the resolved
+`edge.style` (including interaction styles), and `geometry`. Its Canvas
+context starts with the declared width, resolved stroke color and opacity.
+`traceEdgePath` appends the full path from source to target, with support for
+straight, quadratic, parallel, loop and explicitly routed polyline edges.
+
+Declare the widest stroke in CSS pixels and keep caps and joins inside that
+stroke envelope. The helper uses that width for culling, clipping and picking.
+The entire centerline is pickable within `max(6, width / 2)` CSS pixels even if
+the painted stroke is thinner, dashed or only partially filled. Use
+`CanvasEdgeVisual` directly when you need a different hit region. The
+renderer restores Canvas state and clears the current path after custom edge
+drawing. Return `null` from the resolver to keep the standard edge, or omit
+`simplified` to use the standard edge at reduced detail. Callback errors
+propagate after Canvas state is restored.
+
+### Vanilla
+
+```ts
+import {
+  CanvasGraphRenderer,
+  createCanvasEdgeStrokeVisual,
+  traceEdgePath
+} from '@graphora/renderer'
+
+type LinkData = { monitored: boolean }
+
+const monitoredLink = createCanvasEdgeStrokeVisual<unknown, LinkData>(
+  10,
+  (context, { geometry }) => {
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    context.beginPath()
+    traceEdgePath(context, geometry)
+    context.stroke()
+  }
+)
+
+const rendererFactory = () =>
+  new CanvasGraphRenderer<unknown, LinkData>({
+    visuals: {
+      edge: (edge) => (edge.data?.monitored ? monitoredLink : null)
+    }
+  })
+
+const renderer = rendererFactory()
+// Pass renderer to createGraphEngine({ graph, renderer }).
+```
+
+### React
+
+Keep the factory from the Vanilla snippet at module scope and pass it to
+`Graph`. The same typed edge data selects the visual when the graph updates.
+
+```tsx
+import { Graph } from '@graphora/react'
+
+export function MonitoredNetwork() {
+  return (
+    <Graph<unknown, LinkData>
+      graph={{
+        nodes: [
+          { id: 'core', position: { x: -80, y: 0 } },
+          { id: 'access', position: { x: 80, y: 0 } }
+        ],
+        edges: [
+          {
+            id: 'uplink',
+            source: 'core',
+            target: 'access',
+            data: { monitored: true }
+          }
+        ]
+      }}
+      rendererFactory={rendererFactory}
+      style={{ height: 360 }}
+    />
+  )
+}
+```
+
+### Waterpipe example
+
+The [Waterpipe demo](/vanilla/waterpipe/) reads utilization as a percentage
+from `edge.data.utilization`. It draws the whole pipe, then fills a prefix
+starting at the source. For quadratic curves it estimates cumulative arc length
+and uses that distance to split the original Bézier. Loops use their angle
+sweep and polylines use segment lengths.
+
+A pass-through [HTML layer](custom-layers.md) positions the badges at
+`geometry.label` for each render snapshot, so the badges follow camera and
+node changes. The PNG contains the pipe and its liquid fill. It omits HTML
+badges and reports their layer ID, `utilization-badges`, in
+`GraphImageExport.omittedLayerIds`. SVG export requires its own visual
+primitives.

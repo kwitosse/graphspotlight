@@ -7,7 +7,10 @@ import {
   graphFromText,
   graphMessage,
   initialRecords,
-  themes
+  prefersDark,
+  themeFor,
+  themes,
+  watchColorScheme
 } from '../../../shared/first-own-graph'
 import './style.css'
 
@@ -21,6 +24,10 @@ function App(): React.ReactElement {
   const [graph, setGraph] = React.useState(initialGraph)
   const [status, setStatus] = React.useState(graphMessage(graph.nodes.length))
   const [clicked, setClicked] = React.useState('Nothing clicked yet.')
+  const [dark, setDark] = React.useState(prefersDark)
+  React.useEffect(() => watchColorScheme(setDark), [])
+  // A new theme object recreates the engine, so keep one per color scheme.
+  const graphTheme = React.useMemo(() => themeFor(theme, dark), [dark])
   function load(event: React.FormEvent): void {
     event.preventDefault()
     try {
@@ -40,7 +47,7 @@ function App(): React.ReactElement {
         fitToViewOnLayout={{ padding: 48 }}
         ariaLabel="Service dependency graph"
         className="graph-surface"
-        theme={theme}
+        theme={graphTheme}
         onNodeClick={({ nodeId }) => setClicked(`Node: ${nodeId}`)}
         onEdgeClick={({ edgeId }) => setClicked(`Connection: ${edgeId}`)}
         onCanvasClick={() => setClicked('Canvas: selection cleared.')}

@@ -269,7 +269,8 @@ ul {
   position: relative;
 }
 .graph-surface {
-  height: min(67vh, 650px);
+  /* Keep the whole graph above the fold below the explorer header. */
+  height: clamp(420px, calc(100svh - 380px), 650px);
   min-height: 420px;
   width: 100%;
   touch-action: none;

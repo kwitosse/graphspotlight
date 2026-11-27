@@ -162,7 +162,7 @@ export async function applySiteMetadata(output, libraryRoot) {
   const files = await htmlFiles(output)
   await mkdir(path.join(output, 'social'), { recursive: true })
   await cp(
-    path.join(libraryRoot, 'docs/public/social-dependency-explorer.png'),
+    path.join(libraryRoot, 'scripts/site-social-dependency-explorer.png'),
     path.join(output, imagePath)
   )
   await cp(

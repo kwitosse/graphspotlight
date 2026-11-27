@@ -132,6 +132,16 @@ async function ownership(
   return { url: page.url(), ...sample }
 }
 
+async function galleryHeroOwnership(page: Page) {
+  // The gallery link opens the catalog. Bring the separate hero into view
+  // before sampling its actual mounted handlers, including after history.
+  await page.locator('details.hero-items summary').focus()
+  const hero = page.locator('#hero-graph')
+  await hero.scrollIntoViewIfNeeded()
+  await expect(hero).toHaveAttribute('data-ready', 'true')
+  return ownership(page, 'gallery')
+}
+
 async function explorer(page: Page) {
   await page.getByRole('button', { name: 'Reset view', exact: true }).click()
   await page.getByLabel('Layout', { exact: true }).selectOption('grid')
@@ -258,11 +268,7 @@ test('actual demo links and native history retain one usable graph owner', async
     .click()
   receipts.push(await playground(page))
   await navigation.getByRole('link', { name: 'Gallery', exact: true }).click()
-  await expect(page.locator('#hero-graph')).toHaveAttribute(
-    'data-ready',
-    'true'
-  )
-  receipts.push(await ownership(page, 'gallery'))
+  receipts.push(await galleryHeroOwnership(page))
   await page
     .locator('[data-example-id="react-explorer"]')
     .getByRole('link', { name: /^Open example:/ })
@@ -270,11 +276,7 @@ test('actual demo links and native history retain one usable graph owner', async
   receipts.push(await explorer(page))
   await page.goBack()
   await expect(page).toHaveURL(/\/gallery\/#examples$/)
-  await expect(page.locator('#hero-graph')).toHaveAttribute(
-    'data-ready',
-    'true'
-  )
-  receipts.push(await ownership(page, 'gallery'))
+  receipts.push(await galleryHeroOwnership(page))
   await page.goBack()
   await expect(page).toHaveURL(/\/vanilla\/csv-import\/index.html$/)
   receipts.push(await playground(page))
@@ -285,11 +287,7 @@ test('actual demo links and native history retain one usable graph owner', async
   receipts.push(await playground(page))
   await page.goForward()
   await expect(page).toHaveURL(/\/gallery\/#examples$/)
-  await expect(page.locator('#hero-graph')).toHaveAttribute(
-    'data-ready',
-    'true'
-  )
-  receipts.push(await ownership(page, 'gallery'))
+  receipts.push(await galleryHeroOwnership(page))
   await page.goForward()
   receipts.push(await explorer(page))
   expect(errors).toEqual([])

@@ -130,14 +130,15 @@ export function attachGraphQueryBuilder<N, E>(
           }
         : null
     })
+  const reportError = (error: unknown) => {
+    message(`Error: ${error instanceof Error ? error.message : String(error)}`)
+  }
   const attempt = (action: () => void) => {
     try {
       action()
     } catch (error) {
       cancel()
-      message(
-        `Error: ${error instanceof Error ? error.message : String(error)}`
-      )
+      reportError(error)
     }
   }
   const apply = (next: GraphQueryRecipe) => {
@@ -288,7 +289,16 @@ export function attachGraphQueryBuilder<N, E>(
       json.value = stringifyGraphQuery(read())
       message('Validated recipe saved locally in JSON.')
     },
-    restore: () => apply(parseGraphQuery(json.value)),
+    restore: () => {
+      let next: GraphQueryRecipe
+      try {
+        next = parseGraphQuery(json.value)
+      } catch (error) {
+        reportError(error)
+        return
+      }
+      apply(next)
+    },
     'save-view': () => {
       viewJson.value = JSON.stringify(
         captureSavedQueryView(engine, read(), viewOptions),
@@ -298,18 +308,28 @@ export function attachGraphQueryBuilder<N, E>(
       message('View and validated query saved locally.')
     },
     'restore-view': () => {
-      restoreSavedQueryView(
-        engine,
-        viewJson.value,
-        {
-          begin: invalidateSession,
-          apply(next) {
-            recipe = next
-            sync()
-          }
-        },
-        viewOptions
-      )
+      let restoreStarted = false
+      try {
+        restoreSavedQueryView(
+          engine,
+          viewJson.value,
+          {
+            begin() {
+              restoreStarted = true
+              invalidateSession()
+            },
+            apply(next) {
+              recipe = next
+              sync()
+            }
+          },
+          viewOptions
+        )
+      } catch (error) {
+        if (restoreStarted) throw error
+        reportError(error)
+        return
+      }
       message('View and query restored. Preview to recompute.')
     }
   }

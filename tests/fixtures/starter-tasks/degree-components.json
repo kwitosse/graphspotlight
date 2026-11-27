@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    { "id": "gateway" },
+    { "id": "api" },
+    { "id": "worker" },
+    { "id": "cache" },
+    { "id": "billing" },
+    { "id": "ledger" },
+    { "id": "archive" }
+  ],
+  "edges": [
+    { "id": "gateway-api", "source": "gateway", "target": "api" },
+    { "id": "api-worker", "source": "api", "target": "worker" },
+    {
+      "id": "api-cache",
+      "source": "api",
+      "target": "cache",
+      "directed": false
+    },
+    { "id": "worker-retry", "source": "worker", "target": "worker" },
+    { "id": "billing-ledger", "source": "billing", "target": "ledger" }
+  ]
+}

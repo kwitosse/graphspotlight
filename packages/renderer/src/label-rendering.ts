@@ -1,3 +1,4 @@
+import type { GraphId } from '@graphora/core'
 import type {
   RenderEdge,
   RenderLabel,
@@ -15,6 +16,7 @@ import {
   pathAnchorCandidates,
   placeLabelsWithGeometry,
   samplePath,
+  type LabelRectangle,
   type LabelPlacementOptions,
   type LabelPlacementContext,
   type LabelPlacementReport
@@ -27,7 +29,45 @@ import {
 import { nodeExtent } from './node-shapes.js'
 import { worldToScreen, screenToWorld, type ScreenPoint } from './viewport.js'
 
-export interface RenderLabelLayoutOptions extends LabelPlacementOptions {
+/**
+ * Opt-in scaling of node label font sizes with node size.
+ *
+ * The resolved font size is `fontSize * clamp(nodeSize / reference, min, max)`,
+ * where `nodeSize` is the smaller node extent (diameter for circles). With the
+ * default `basis: 'world'` the extent ignores zoom, so text stays screen-sized
+ * while large and small nodes get proportionate labels. `basis: 'screen'`
+ * measures the drawn size, so labels also follow zoom within the clamp.
+ */
+export interface NodeLabelSizeOptions {
+  /** Node size measurement: zoom-independent `world` (default) or `screen`. */
+  readonly basis?: 'world' | 'screen'
+  /** Node size (in `basis` units) that keeps the authored font size. Default 32. */
+  readonly reference?: number
+  /** Smallest font scale. Default 0.85. */
+  readonly min?: number
+  /** Largest font scale. Default 1.6. */
+  readonly max?: number
+}
+/** Readability of node labels against edges, node outlines and rings. */
+export interface NodeLabelPresentationOptions {
+  /**
+   * Total width in CSS pixels of the background-colored text halo that keeps
+   * edges and outlines from running through glyphs. `0` disables it. Default:
+   * `max(3, fontSize / 3)`.
+   */
+  readonly haloWidth?: number
+  /**
+   * CSS-pixel gap between a node's outer stroke edge and its default
+   * below-node label in `all`/`automatic` modes. Reserve room here for
+   * application selection/focus rings. `placement` mode uses `placementGap`.
+   * Default: `max(5, fontSize * 0.4)`.
+   */
+  readonly nodeGap?: number
+  /** Scale node label font sizes with node size; `true` uses the defaults. */
+  readonly sizeToNode?: boolean | NodeLabelSizeOptions
+}
+export interface RenderLabelLayoutOptions
+  extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly mode?: 'all' | 'automatic' | 'placement'
   readonly pickable?: boolean
 }
@@ -35,6 +75,82 @@ export interface PositionedRenderLabel extends RenderLabel {
   /** Center of the complete measured block, including halo/backing padding. */
   readonly screenPoint: ScreenPoint
   readonly textLayout: LabelTextLayout
+  /** Resolved halo stroke width in CSS pixels shared by Canvas and SVG. */
+  readonly haloWidth?: number
+}
+
+/** Halo stroke width for a label; explicit option wins over the size default. */
+export function resolveLabelHaloWidth(
+  label: Pick<RenderLabel, 'style'>,
+  haloWidth?: number
+): number {
+  if (haloWidth !== undefined) {
+    if (!Number.isFinite(haloWidth) || haloWidth < 0)
+      throw new RangeError('Label halo width must be finite and nonnegative.')
+    return haloWidth
+  }
+  return Math.max(3, label.style.fontSize / 3)
+}
+
+/** Validated `sizeToNode` options, or null when disabled. */
+export function resolveNodeLabelSize(
+  input: boolean | NodeLabelSizeOptions | undefined
+): Required<NodeLabelSizeOptions> | null {
+  if (input === undefined || input === false) return null
+  const options = input === true ? {} : input
+  const basis = options.basis ?? 'world'
+  if (basis !== 'world' && basis !== 'screen')
+    throw new RangeError("sizeToNode basis must be 'world' or 'screen'.")
+  const reference = options.reference ?? 32,
+    min = options.min ?? 0.85,
+    max = options.max ?? 1.6
+  if (
+    ![reference, min, max].every(Number.isFinite) ||
+    reference <= 0 ||
+    min <= 0 ||
+    max < min
+  )
+    throw new RangeError(
+      'sizeToNode needs a positive reference and 0 < min <= max scales.'
+    )
+  return { basis, reference, min, max }
+}
+
+function sizeNodeLabels<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  options: Required<NodeLabelSizeOptions>
+): RenderSnapshot<NodeData, EdgeData> {
+  const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
+  let changed = false
+  const labels = snapshot.labels.map((label) => {
+    if (label.ownerType !== 'node') return label
+    const node = nodes.get(label.ownerKey)
+    if (node === undefined) return label
+    const extent = nodeExtent(node)
+    const scale = Math.min(
+      options.max,
+      Math.max(
+        options.min,
+        (2 *
+          Math.min(extent.x, extent.y) *
+          (options.basis === 'screen' ? snapshot.viewport.zoom : 1)) /
+          options.reference
+      )
+    )
+    if (scale === 1) return label
+    changed = true
+    return {
+      ...label,
+      style: {
+        ...label.style,
+        fontSize: label.style.fontSize * scale,
+        ...(label.style.lineHeight !== undefined
+          ? { lineHeight: label.style.lineHeight * scale }
+          : {})
+      }
+    }
+  })
+  return changed ? { ...snapshot, labels } : snapshot
 }
 export interface RenderLabelLayouts {
   readonly labels: readonly PositionedRenderLabel[]
@@ -58,6 +174,15 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
 ): RenderLabelLayouts {
   if (options.mode !== 'placement' && snapshot.labels.length === 0)
     return EMPTY_LABEL_LAYOUTS
+  const nodeSize = resolveNodeLabelSize(options.sizeToNode)
+  if (nodeSize !== null) snapshot = sizeNodeLabels(snapshot, nodeSize)
+  const haloWidth = (label: RenderLabel) =>
+    resolveLabelHaloWidth(label, options.haloWidth)
+  if (
+    options.nodeGap !== undefined &&
+    (!Number.isFinite(options.nodeGap) || options.nodeGap < 0)
+  )
+    throw new RangeError('Node label gap must be finite and nonnegative.')
   const nodes = new Map<string, RenderNode<NodeData>>()
   const edges = new Map<string, RenderEdge<EdgeData>>()
   for (const node of snapshot.nodes) nodes.set(node.key, node)
@@ -94,12 +219,27 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           })
         }
       : snapshot
-    const report = placeLabelsWithGeometry(
+    const report = withOwnerFallback(
       placementSnapshot,
-      geometries,
-      (label) => layout(byId.get(label.id) ?? label),
-      options,
-      context
+      byId,
+      placeLabelsWithGeometry(
+        placementSnapshot,
+        geometries,
+        (label) => layout(byId.get(label.id) ?? label),
+        options,
+        context
+      ),
+      (input, obstacles) =>
+        placeLabelsWithGeometry(
+          input,
+          geometries,
+          (label) => layout(byId.get(label.id) ?? label),
+          options,
+          {
+            ...context,
+            obstacles: [...(context.obstacles ?? []), ...obstacles]
+          }
+        )
     )
     return Object.freeze({
       labels: Object.freeze(
@@ -111,7 +251,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
               ...label,
               screenPoint: item.screenCenter!,
               layoutCenter: item.worldCenter!,
-              textLayout: layout(label)
+              textLayout: layout(label),
+              haloWidth: haloWidth(label)
             })
           })
       ),
@@ -182,8 +323,11 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         x: point.x,
         y:
           point.y +
-          (node ? nodeExtent(node).y : 0) * snapshot.viewport.zoom +
-          Math.max(4, label.style.fontSize * 0.25) +
+          (node
+            ? nodeExtent(node).y * snapshot.viewport.zoom +
+              Math.max(0, node.style.strokeWidth) / 2
+            : 0) +
+          (options.nodeGap ?? Math.max(5, label.style.fontSize * 0.4)) +
           block.nodeAnchorOffset
       }
     }
@@ -202,7 +346,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       return Object.freeze({
         ...label,
         screenPoint: Object.freeze(point),
-        textLayout: block
+        textLayout: block,
+        haloWidth: haloWidth(label)
       })
     })
   if (options.mode !== 'automatic')
@@ -245,6 +390,60 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     return true
   })
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })
+}
+
+/**
+ * Artifact label centers (`layoutCenter`, e.g. accepted by layout repair at a
+ * reference zoom) are tried first. When one is blocked at the current camera,
+ * the label gets a second pass with its owner's own candidates around the
+ * labels already accepted, instead of disappearing. Application screen offsets
+ * stay fixed candidates.
+ */
+function withOwnerFallback<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  original: ReadonlyMap<GraphId, RenderLabel>,
+  report: LabelPlacementReport,
+  place: (
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    obstacles: readonly LabelRectangle[]
+  ) => LabelPlacementReport
+): LabelPlacementReport {
+  const retry = new Set(
+    report.placements
+      .filter(
+        (item) =>
+          item.status === 'conflict' &&
+          original.get(item.id)?.layoutCenter !== undefined
+      )
+      .map((item) => item.id)
+  )
+  if (retry.size === 0 || report.exhausted !== null) return report
+  const second = place(
+    {
+      ...snapshot,
+      labels: snapshot.labels
+        .filter((label) => retry.has(label.id))
+        .map((label) => ({ ...label, layoutCenter: undefined }))
+    },
+    report.placements.flatMap((item) =>
+      item.status === 'placed' && item.bounds !== null ? [item.bounds] : []
+    )
+  )
+  const replaced = new Map(
+    second.placements.map((item) => [
+      item.id,
+      item.status === 'placed'
+        ? Object.freeze({ ...item, fallback: 'owner' as const })
+        : item
+    ])
+  )
+  return Object.freeze({
+    placements: Object.freeze(
+      report.placements.map((item) => replaced.get(item.id) ?? item)
+    ),
+    checks: report.checks + second.checks,
+    exhausted: second.exhausted
+  })
 }
 
 /** Conservative non-Canvas inspection provider; not exact font metrics. */

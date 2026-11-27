@@ -66,6 +66,9 @@ test('appearance retains the real hero and catalog state across live changes', a
   await page.mouse.move(box.x + 65, box.y + 50, { steps: 4 })
   await page.mouse.up()
   await page.getByRole('searchbox', { name: 'Search examples' }).fill('layout')
+  // The search commits ?q= via history.replaceState; page.url() only sees that
+  // same-document navigation asynchronously, so wait for it before capturing.
+  await expect(page).toHaveURL(/[?&]q=layout(?:&|#|$)/)
   const url = page.url()
   const count = await page.locator('#examples-result-count').textContent()
   const before = await paint(page)
@@ -422,6 +425,52 @@ test('native modes retain readable responsive navigation and keyboard focus', as
       }
     }
   }
+})
+
+test('one hero lifecycle handles duplicate native intersection entries', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    const NativeObserver = window.IntersectionObserver
+    window.IntersectionObserver = class extends NativeObserver {
+      constructor(
+        callback: IntersectionObserverCallback,
+        options?: IntersectionObserverInit
+      ) {
+        super((entries, observer) => {
+          // Disconnecting during delivery leaves the queued entries intact.
+          const heroEntry = entries.find(
+            (entry) =>
+              entry.isIntersecting && entry.target.matches('.hero-visual')
+          )
+          callback(heroEntry ? [...entries, heroEntry] : entries, observer)
+        }, options)
+      }
+    }
+  })
+  await page.goto('/gallery/#examples')
+  await expect(page.locator('#examples-title')).toBeInViewport()
+  await expect(page.locator('#runtime-status')).toHaveText('loads in view')
+  const hero = page.locator('#hero-graph')
+  const canvas = hero.locator('canvas')
+  const companion = page.getByLabel('Find a sample service or connection')
+  await expect(canvas).toHaveCount(0)
+
+  await hero.scrollIntoViewIfNeeded()
+  await expect(hero).toHaveAttribute('data-ready', 'true')
+  await expect(canvas).toHaveCount(1)
+  await expect(companion).toHaveCount(1)
+
+  await page.evaluate(() =>
+    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+  )
+  await expect(canvas).toHaveCount(1)
+  await expect(companion).toHaveCount(1)
+
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')))
+  await expect(canvas).toHaveCount(0)
+  await expect(companion).toHaveCount(0)
 })
 
 test('the live hero remains selectable and appearance listeners clean up', async ({
