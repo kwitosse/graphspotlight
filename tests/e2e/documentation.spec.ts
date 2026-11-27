@@ -19,6 +19,77 @@ test.describe('documentation adoption journey', () => {
     expect(code).toContain('pnpm')
   })
 
+  test('release provenance and example source come from the visited site', async ({
+    page,
+    request
+  }) => {
+    await page.goto('/docs/releases.html')
+    const releases = page.locator('.vp-doc')
+    const site = new URL('../', page.url())
+
+    const revision = releases.getByRole('link', {
+      name: 'revision.txt',
+      exact: true
+    })
+    const revisionUrl = new URL('revision.txt', site)
+    expect(
+      new URL((await revision.getAttribute('href'))!, page.url()).href
+    ).toBe(revisionUrl.href)
+    await revision.click()
+    await expect(page).toHaveURL(revisionUrl.href)
+    await expect(page.locator('body')).toHaveText(
+      /^\s*(?:[0-9a-f]{40}|local)\s*$/
+    )
+
+    await page.goto('/docs/releases.html')
+    const manifestUrl = new URL('manifest.json', site)
+    const manifestResponse = page.waitForResponse(
+      (response) =>
+        response.url() === manifestUrl.href &&
+        response.request().isNavigationRequest()
+    )
+    await releases.getByRole('link', { name: 'example manifest' }).click()
+    await expect(page).toHaveURL(manifestUrl.href)
+    const response = await manifestResponse
+    expect(response.status()).toBe(200)
+    const manifest: {
+      examples: Array<{ id: string; path: string; sourcePath: string }>
+    } = await response.json()
+    const example = manifest.examples.find(
+      ({ id }) => id === 'vanilla-quick-start'
+    )
+    expect(example).toBeDefined()
+    const sourceResponse = await request.get(
+      new URL(`source/${example!.sourcePath}`, site).href
+    )
+    expect(sourceResponse.status()).toBe(200)
+    expect(await sourceResponse.body()).toEqual(
+      readFileSync(new URL(`../../${example!.sourcePath}`, import.meta.url))
+    )
+    await page.goto(
+      new URL(`${example!.path.replace(/^examples\//, '')}/index.html`, site)
+        .href
+    )
+    await expect(
+      page.locator('canvas[data-graphora-renderer="canvas-2d"]')
+    ).toBeVisible()
+
+    await page.goto('/docs/releases.html')
+    for (const name of [
+      'project status',
+      'API reference',
+      'unreleased changelog',
+      'contribution and support paths',
+      'synthetic reproduction guide',
+      'atomic-batch migration'
+    ]) {
+      const link = releases.getByRole('link', { name, exact: true }).first()
+      const target = new URL((await link.getAttribute('href'))!, page.url())
+      expect(target.origin).toBe(site.origin)
+      expect((await request.get(target.href)).status()).toBe(200)
+    }
+  })
+
   test('explorer guide leads to an inspectable dependency', async ({
     page
   }, testInfo) => {
@@ -108,12 +179,71 @@ test.describe('documentation adoption journey', () => {
     const source = page.locator('.vp-doc a[href*="/source/"]').first()
     const sourceHref = await source.getAttribute('href')
     expect(sourceHref).toBeTruthy()
+    expect(sourceHref).toMatch(/\.html$/)
     const response = await request.get(new URL(sourceHref!, page.url()).href)
     expect(response.status()).toBe(200)
-    expect(await response.text()).toMatch(/import /)
+    expect(await response.text()).toMatch(/data-raw-source/)
     await page.locator('a[href*="/docs/api/reference/"]').first().click()
     await expect(page).toHaveURL(/\/docs\/api\/reference\/(?:index.html)?$/)
     await expect(page.locator('body')).toContainText('@graphora/engine')
+  })
+
+  test('Graphology example connects the live workflow to its deployed source and API', async ({
+    page,
+    request
+  }) => {
+    await page.goto('/vanilla/data-roundtrip/index.html')
+    await page
+      .getByRole('button', { name: 'Change Graphology records' })
+      .click()
+    await page.getByRole('button', { name: 'Pull Graphology snapshot' }).click()
+    await expect(page.locator('#graphology-status')).toContainText(
+      'applied; committed: true'
+    )
+    await page.getByRole('link', { name: 'Read the guide' }).click()
+    await page
+      .getByRole('link', {
+        name: 'how to pull an explicit Graphology snapshot'
+      })
+      .click()
+    await expect(page).toHaveURL(
+      /\/docs\/concepts\/data-reconciliation\.html#explicit-graphology-adoption$/
+    )
+
+    const live = page.getByRole('link', { name: 'live Graphology workflow' })
+    const liveHref = await live.getAttribute('href')
+    expect(liveHref).toBeTruthy()
+    expect(new URL(liveHref!, page.url()).href).toBe(
+      new URL('/vanilla/data-roundtrip/index.html#graphology-panel', page.url())
+        .href
+    )
+    const source = page.getByRole('link', { name: 'Graphology example source' })
+    const sourceHref = await source.getAttribute('href')
+    expect(sourceHref).toMatch(/\.ts\.html$/)
+    // The viewer page's raw file is the byte-identical source.
+    const response = await request.get(
+      new URL(sourceHref!.replace(/\.html$/, ''), page.url()).href
+    )
+    expect(response.status()).toBe(200)
+    expect(await response.body()).toEqual(
+      readFileSync(
+        new URL(
+          '../../examples/vanilla/data-roundtrip/src/graphology-demo.ts',
+          import.meta.url
+        )
+      )
+    )
+
+    await page.getByRole('link', { name: 'Graphology adapter API' }).click()
+    await expect(page).toHaveURL(
+      /\/docs\/api\/reference\/modules\/_graphora_adapter-graphology\.html$/
+    )
+    await page
+      .getByRole('link', { name: 'createGraphologyPullBridge', exact: true })
+      .click()
+    await expect(page).toHaveURL(
+      /\/docs\/api\/reference\/functions\/.*\.createGraphologyPullBridge\.html$/
+    )
   })
 
   test('mobile docs navigation stays usable without page overflow', async ({

@@ -5,6 +5,7 @@ import {
   minimumSpanningForest,
   detectCommunities,
   pageRank,
+  reduceTransitiveEdges,
   getTraversalPath,
   traverseNeighborhood,
   type NeighborhoodTraversalOptions,
@@ -293,6 +294,143 @@ window.addEventListener(
   () => {
     observer.disconnect()
     engine.destroy()
+  },
+  { once: true }
+)
+
+// Transitive reduction recipe: analytics result applied as an ordinary edge view filter.
+const packageEdges = [
+  { id: 'app-api', source: 'app', target: 'api' },
+  { id: 'app-ui', source: 'app', target: 'ui' },
+  { id: 'api-core', source: 'api', target: 'core' },
+  { id: 'ui-core', source: 'ui', target: 'core' },
+  { id: 'core-logger', source: 'core', target: 'logger' },
+  { id: 'app-core', source: 'app', target: 'core' },
+  { id: 'app-logger', source: 'app', target: 'logger' },
+  { id: 'api-logger', source: 'api', target: 'logger' },
+  { id: 'api-core-2', source: 'api', target: 'core' }
+]
+const reductionContainer = required<HTMLDivElement>('#reduction-graph')
+const reductionEngine = createGraphEngine({
+  graph: {
+    nodes: [
+      { id: 'app', label: 'app', position: { x: -240, y: 0 } },
+      { id: 'api', label: 'api', position: { x: -80, y: -80 } },
+      { id: 'ui', label: 'ui', position: { x: -80, y: 80 } },
+      { id: 'core', label: 'core', position: { x: 80, y: 0 } },
+      { id: 'logger', label: 'logger', position: { x: 240, y: 0 } },
+      { id: 'docs', label: 'docs', position: { x: 240, y: 110 } }
+    ],
+    edges: packageEdges
+  },
+  renderer: new CanvasGraphRenderer(),
+  viewport: createViewport({
+    width: reductionContainer.clientWidth,
+    height: reductionContainer.clientHeight
+  }),
+  theme: {
+    backgroundColor: '#f8fafc',
+    node: { radius: 17, stroke: '#ffffff', strokeWidth: 2 },
+    edge: { strokeWidth: 1.5 },
+    label: { fontSize: 12 }
+  }
+})
+reductionEngine.mount(reductionContainer)
+const reduceInput = required<HTMLInputElement>('#reduce')
+const protectInput = required<HTMLInputElement>('#protect')
+const cycleInput = required<HTMLInputElement>('#add-cycle')
+const selectionInput = required<HTMLSelectElement>('#reduction-selection')
+const reductionStatus = required<HTMLOutputElement>('#reduction-status')
+const evidenceList = required<HTMLUListElement>('#reduction-evidence')
+for (const edge of packageEdges) {
+  const option = document.createElement('option')
+  option.value = edge.id
+  option.textContent = `${edge.id}: ${edge.source} → ${edge.target}`
+  selectionInput.append(option)
+}
+let hiddenEdges = new Set<string>()
+reductionEngine.setViewFilters([
+  {
+    id: 'transitive-reduction',
+    kind: 'edge-filter',
+    predicate: (edge) => !hiddenEdges.has(String(edge.id))
+  }
+])
+reductionEngine.setViewFilterEnabled('transitive-reduction', false)
+
+function updateReduction(): void {
+  const source = reductionEngine.store.snapshot()
+  const hasCycle = source.edges.some((edge) => edge.id === 'logger-app')
+  if (cycleInput.checked !== hasCycle)
+    reductionEngine.store.applyBatch([
+      cycleInput.checked
+        ? {
+            type: 'add-edge',
+            edge: { id: 'logger-app', source: 'logger', target: 'app' }
+          }
+        : { type: 'remove-edge', id: 'logger-app' }
+    ])
+  const result = reduceTransitiveEdges(reductionEngine.store.snapshot(), {
+    protectEdge: (edge) => protectInput.checked && edge.id === 'app-logger'
+  })
+  hiddenEdges = new Set(
+    reduceInput.checked ? result.removedEdgeIds.map(String) : []
+  )
+  reductionEngine.refreshView()
+  reductionEngine.setViewFilterEnabled(
+    'transitive-reduction',
+    reduceInput.checked && result.complete
+  )
+  const selected = selectionInput.value
+  reductionEngine.setInteractionState({
+    selectedEdgeIds: selected ? [selected] : []
+  })
+  const visible = reductionEngine.viewSnapshot().edges.length
+  if (!result.complete) {
+    reductionStatus.value = `Full view: ${result.explanation} Blocking edges: ${result.blockingEdgeIds.join(', ')}.`
+  } else if (!reduceInput.checked) {
+    reductionStatus.value = `Full view: ${visible} dependencies. ${result.removedEdgeIds.length} are redundant.`
+  } else {
+    reductionStatus.value = `Reduced view: ${visible} of ${source.edges.length} dependencies visible; reachability is unchanged.`
+  }
+  evidenceList.replaceChildren(
+    ...(reduceInput.checked ? result.evidence : []).map((item) => {
+      const row = document.createElement('li')
+      row.dataset.edgeId = String(item.edgeId)
+      row.textContent = `${item.edgeId} (${item.reason}) hidden: ${item.pathNodeIds.join(' → ')} via ${item.pathEdgeIds.join(', ')}${String(item.edgeId) === selected ? ' (selected, hidden in graph)' : ''}`
+      return row
+    })
+  )
+}
+required<HTMLFormElement>('#reduction-controls').addEventListener(
+  'change',
+  updateReduction
+)
+const fitReduction = (): void => {
+  reductionEngine.resize({
+    width: reductionContainer.clientWidth,
+    height: reductionContainer.clientHeight
+  })
+  reductionEngine.setViewport(
+    fitBounds(
+      reductionEngine.getViewport(),
+      reductionEngine.store.getBounds(),
+      {
+        padding: 40
+      }
+    )
+  )
+}
+const reductionObserver = new ResizeObserver(fitReduction)
+reductionObserver.observe(reductionContainer)
+fitReduction()
+updateReduction()
+Object.assign(window, { graphoraReductionEngine: reductionEngine })
+window.addEventListener(
+  'pagehide',
+  () => {
+    reductionObserver.disconnect()
+    reductionEngine.destroy()
   },
   { once: true }
 )

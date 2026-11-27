@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   canonicalJson,
@@ -143,6 +143,15 @@ describe('release candidate rehearsal', () => {
     expect(config.access).toBe('public')
     expect(mode.mode).toBe('pre')
     expect(mode.tag).toBe('alpha')
+    const published = readdirSync('packages', { withFileTypes: true })
+      .filter((folder) => folder.isDirectory())
+      .map((folder) =>
+        JSON.parse(readFileSync(`packages/${folder.name}/package.json`, 'utf8'))
+      )
+      .filter((manifest) => !manifest.private)
+    expect(mode.initialVersions).toEqual(
+      Object.fromEntries(published.map(({ name, version }) => [name, version]))
+    )
     expect(new Set(Object.values(mode.initialVersions))).toEqual(
       new Set(['0.0.0'])
     )

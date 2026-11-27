@@ -12,19 +12,27 @@
       "@graphora/layouts": ["packages/layouts/src/index.ts"],
       "@graphora/interactions": ["packages/interactions/src/index.ts"],
       "@graphora/react": ["packages/react/src/index.ts"],
+      "@graphora/vue": ["packages/vue/src/index.ts"],
       "@graphora/adapter-graphology": [
         "packages/adapter-graphology/src/index.ts"
       ],
       "@graphora/analytics": ["packages/analytics/src/index.ts"],
       "@graphora/adapter-csv": ["packages/adapter-csv/src/index.ts"],
       "@graphora/layer-minimap": ["packages/layer-minimap/src/index.ts"],
+      "@graphora/layout-elk": ["packages/layout-elk/src/index.ts"],
       "@graphora/adapter-graphml": ["packages/adapter-graphml/src/index.ts"],
       "@graphora/adapter-gexf": ["packages/adapter-gexf/src/index.ts"],
       "@graphora/adapter-maplibre": ["packages/adapter-maplibre/src/index.ts"],
       "@graphora/export-browser": ["packages/export-browser/src/index.ts"],
+      "@graphora/spatial": ["packages/spatial/src/index.ts"],
+      "@graphora/spatial/react": ["packages/spatial/src/react.ts"],
+      "@graphora/renderer-webgl": ["packages/renderer-webgl/src/index.ts"],
+      "@graphora/layout-webgl": ["packages/layout-webgl/src/index.ts"],
+      "@graphora/layer-density": ["packages/layer-density/src/index.ts"],
       "@graphora/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
-      ]
+      ],
+      "@graphora/editing": ["packages/editing/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

@@ -37,7 +37,10 @@ contract; validate it again on publication if you transform it.
 Use `{ delimiter: '\t' }` for TSV. Quoted delimiters/newlines, doubled quotes,
 CRLF/LF/CR and an initial BOM are supported. Only physically empty records are
 skipped. Duplicate/empty headers, wrong row widths and malformed quoting fail.
-Node IDs and edge endpoints must be nonblank. Optional blank edge IDs use core's
+Node IDs and edge endpoints must be nonblank. An optional `directed` edge column
+accepts `true`/`false`, `yes`/`no`, `1`/`0` or `directed`/`undirected` (trimmed,
+any case); blank cells keep core's directed default and other values fail with
+`INVALID_EDGE` on `field: 'directed'`. Optional blank edge IDs use core's
 existing generated-ID policy. Core errors retain their codes; errors that cannot
 be attributed to a single row do not invent one.
 

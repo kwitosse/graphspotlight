@@ -1,6 +1,6 @@
 # Versions and API changes
 
-Graphora is an unreleased development preview. All fourteen SDK packages use
+Graphora is an unreleased development preview. All SDK packages use
 `0.0.0`; a Git revision identifies a tested checkout. This policy prepares a
 repeatable release, without promising that a registry release exists.
 
@@ -89,7 +89,7 @@ release-notes draft.
 `pnpm release:candidate` rehearses the next candidate without touching the
 checkout: it versions the committed revision in a temporary Git worktree, runs
 the installed-consumer artifact check against the candidate version, packs all
-fourteen tarballs and verifies that each one carries the exact family version
+the family tarballs and verifies that each one carries the exact family version
 and pins internal dependencies to it. It writes `candidate.json` (revision,
 dist-tag, publish order, tarball hashes), `SHA256SUMS`, `CONTENT-SHA256` and
 `RELEASE_NOTES.draft.md` to `dist/release-candidate/`. Two runs on the same

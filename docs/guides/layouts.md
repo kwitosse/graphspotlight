@@ -47,6 +47,24 @@ The force layout is bounded and deterministic for the same input, options, and
 seed. More iterations usually cost more CPU time. Tune against your own data and
 target devices.
 
+## Frame what is drawn, not only node centers
+
+`fitToView` frames node positions by default. Positions are node centers, so
+edge nodes and the labels under them can end up partly outside a small canvas
+whatever padding you pick. Ask for the rendered extent instead:
+
+```ts
+await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
+engine.fitToView({ padding: 24, extent: 'rendered' }) // reframe later
+```
+
+`extent: 'rendered'` includes each visible node at its resolved size (styles,
+themes and measured HTML nodes) plus its label below it. Labels keep their
+screen size while bodies scale with zoom, so the Engine searches the largest
+zoom that keeps both inside the padded viewport. Label width is estimated, not
+measured, so keep some padding. The default stays `extent: 'positions'`, and
+React accepts the same options in `fitToViewOnLayout` and `fitToView()`.
+
 ## Switch layouts in an existing vanilla view
 
 An engine's configured layout does not have a setter. Run another layout against
@@ -124,6 +142,68 @@ bundled module Worker. The application owns that layout and must call its
 `dispose()` method when finished; destroying an engine does not dispose a layout
 that may be shared.
 
+## Run custom and incremental layouts in a Worker
+
+`createBrowserWorkerIncrementalLayout()` runs the same solver as
+`createIncrementalLayout()` in a bundled module Worker. Fixed and controlled
+keys are protected: a reply that moves them is rejected.
+
+Your own layout runs off the main thread through `createBrowserWorkerLayout()`
+plus `serveLayoutWorker()` inside your Worker module. Keep the `new Worker(...)`
+call in application source so your bundler emits the Worker chunk:
+
+```ts
+// main.ts
+import { createBrowserWorkerLayout } from '@graphora/layouts'
+
+const layout = createBrowserWorkerLayout<Service>({
+  name: 'lanes',
+  // Runs on the main thread. Only these scalars cross the boundary.
+  nodeFields: (node) => ({ column: node.data!.teamIndex }),
+  options: { gap: 60 },
+  timeoutMs: 10_000,
+  createWorker: () =>
+    new Worker(new URL('./lane-worker.ts', import.meta.url), { type: 'module' })
+})
+
+// lane-worker.ts
+import { serveLayoutWorker } from '@graphora/layouts'
+
+serveLayoutWorker(self, (input) => ({
+  positions: input.snapshot.nodes.map((node, row) => ({
+    id: node.id,
+    key: node.key,
+    position: { x: Number(node.fields?.column) * 60, y: row * 60 }
+  })),
+  bounds: null
+}))
+```
+
+The Worker receives a plain DTO: source ids and keys, finite positions,
+`needsLayout`, edge endpoints, measured geometry when the layout declares it,
+the output request and your plain `options`. Application `data`, attributes,
+accessor functions and the AbortSignal are never structured-cloned, so business
+objects holding functions do not cause a `DataCloneError`. Inside the Worker,
+`createLayoutInputFromWorkerDto()` rebuilds a `LayoutInput` (compiled `fields`
+become `attributes`) for running an existing `GraphLayout` unchanged.
+
+Ownership decides what cancellation means:
+
+| `ownership`         | Worker lifetime                     | Cancel, timeout, supersession, engine abort                                                                                         |
+| ------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `per-run` (default) | One Worker per run                  | The Worker is terminated, so CPU work stops                                                                                         |
+| `shared`            | One reused Worker until `dispose()` | A `cancel` message aborts the Worker-local signal. Work stops only when your handler yields and checks it; late replies are ignored |
+
+An ignored reply is not stopped CPU work. Synchronous Worker code runs to
+completion unless the Worker is terminated, and accessors such as `nodeFields`
+run on the calling thread, where no AbortSignal can interrupt them. The
+main-thread `IncrementalLayout` yields in chunks but still computes on the main
+thread; only the Worker variants are off-main-thread. Progress is not reported
+through this promise contract; use the continuous simulation API for progress.
+
+Source, view and newer-run guards in the engine still decide whether a result
+is applied. The application owns every Worker layout and must call `dispose()`.
+
 See the [layouts API](../api/reference/modules/_graphora_layouts.html),
 especially `GraphLayout`, the built-in option types, and `applyNoOverlap`.
 
@@ -137,6 +217,43 @@ diagnostics: impossible or budget-limited routes retain the renderer fallback.
 
 For explicit local route and label repair after an edit, see
 [`engine.createLocalArtifactRepair()`](../local-artifact-repair.md).
+
+## Use the optional ELK Layered adapter
+
+`@graphora/layout-elk` maps measured Graphora boxes to
+[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
+and returns positions plus center-anchored orthogonal or polyline edge routes.
+Graphora never imports elkjs: install `elkjs` yourself (EPL-2.0 or
+GPL-3.0-or-later) and pass an instance, ideally running in a Worker.
+
+```ts
+import { createElkLayout, createElkWorkerEngine } from '@graphora/layout-elk'
+
+// elk.worker.ts:
+//   import ELK from 'elkjs/lib/elk.bundled.js'
+//   import { serveElkLayoutRequests } from '@graphora/layout-elk'
+//   serveElkLayoutRequests(self, new ELK())
+const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
+  type: 'module'
+})
+const layout = createElkLayout({
+  elk: createElkWorkerEngine(worker),
+  direction: 'LR',
+  edgeRouting: 'orthogonal'
+})
+await engine.startLayout(layout, {
+  measureNodes: { padding: 10 },
+  output: { edgeRoutes: 'required' },
+  fitToView: true
+}).finished
+```
+
+The supported subset is deliberately small: flat graphs, measured boxes, four
+directions, orthogonal or polyline routes and an optional model-order hint.
+Exact pins, ports and compound nodes are reported by `preflightElkLayout()` as
+unsupported before ELK runs. Use the built-in hierarchical layout when you only
+need positions; it ships without the roughly 1.5 MB ELK Worker. Compare both in
+the [ELK Layered example](../../vanilla/elk-layout/index.html).
 
 ## Preview before applying
 

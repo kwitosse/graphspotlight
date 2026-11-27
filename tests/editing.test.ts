@@ -1,0 +1,557 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createGraphStore,
+  parseRawGraphJson,
+  serializeRawGraph,
+  snapshotToRawGraph,
+  type GraphEvent,
+  type RawGraph
+} from '@graphora/core'
+import { createGraphEngine, installGraphExtension } from '@graphora/engine'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  resolveEdgeGeometries,
+  type RenderSnapshot
+} from '@graphora/renderer'
+import {
+  commitEdgeEdit,
+  countPortConnections,
+  createEdgeEditing,
+  createPortAnchorResolver,
+  createPortModel,
+  planCreateEdge,
+  planDeleteEdges,
+  planReconnect,
+  portPosition,
+  validateConnection
+} from '@graphora/editing'
+
+const ports = [
+  { id: 'in-a', side: 'left', offset: 0.25, direction: 'in' },
+  {
+    id: 'in-b',
+    side: 'left',
+    offset: 0.75,
+    direction: 'in',
+    maxConnections: 1
+  },
+  { id: 'out', side: 'right', direction: 'out' }
+]
+
+function fixture(): RawGraph {
+  return {
+    nodes: [
+      { id: 'a', position: { x: 0, y: 0 }, attributes: { ports } },
+      { id: 'b', position: { x: 200, y: 0 }, attributes: { ports } },
+      { id: 'c', position: { x: 200, y: 150 }, attributes: { ports } },
+      { id: 'plain', position: { x: 0, y: 150 } }
+    ],
+    edges: [
+      {
+        id: 'ab',
+        source: 'a',
+        target: 'b',
+        directed: true,
+        attributes: { sourcePort: 'out', targetPort: 'in-a', weight: 3 }
+      },
+      {
+        id: 'cb',
+        source: 'c',
+        target: 'b',
+        directed: true,
+        attributes: { sourcePort: 'out', targetPort: 'in-b' }
+      }
+    ]
+  }
+}
+
+describe('port model', () => {
+  it('reads valid ports with defaults and skips malformed or duplicate entries', () => {
+    const model = createPortModel()
+    const node = {
+      id: 'n',
+      attributes: {
+        ports: [
+          { id: 'p', side: 'top' },
+          { id: 'p', side: 'left' },
+          { id: 'bad-side', side: 'middle' },
+          { id: 'bad-offset', side: 'top', offset: 2 },
+          { id: 'bad-capacity', side: 'top', maxConnections: 1.5 },
+          'not-an-object',
+          { id: 'q', side: 'bottom', offset: 0, direction: 'out', label: 'Q' }
+        ]
+      }
+    }
+    expect(model.getPorts(node)).toEqual([
+      {
+        id: 'p',
+        side: 'top',
+        offset: 0.5,
+        direction: 'both',
+        maxConnections: Infinity
+      },
+      {
+        id: 'q',
+        side: 'bottom',
+        offset: 0,
+        direction: 'out',
+        maxConnections: Infinity,
+        label: 'Q'
+      }
+    ])
+    // Results are cached per immutable attribute object.
+    expect(model.getPorts(node)).toBe(model.getPorts(node))
+    expect(model.getEdgePorts({ attributes: { sourcePort: 'p' } })).toEqual({
+      source: 'p'
+    })
+    expect(() =>
+      createPortModel({ sourceAttribute: 'x', targetAttribute: 'x' })
+    ).toThrow('differ')
+  })
+
+  it('places ports on rectangular sides and on circle quarter arcs', () => {
+    const rect = {
+      id: 'r',
+      key: 'r',
+      position: { x: 10, y: 20 },
+      radius: 30,
+      size: { width: 60, height: 40 },
+      boundary: 'rectangle' as const,
+      attributes: {},
+      needsLayout: false,
+      style: { fill: '#000' }
+    } as never
+    const model = createPortModel()
+    const port = (side: string, offset = 0.5) =>
+      model.getPorts({
+        id: 'x',
+        attributes: { ports: [{ id: 'p', side, offset }] }
+      })[0]
+    expect(portPosition(rect, port('left', 0))).toEqual({ x: -20, y: 0 })
+    expect(portPosition(rect, port('right', 1))).toEqual({ x: 40, y: 40 })
+    expect(portPosition(rect, port('top', 0.5))).toEqual({ x: 10, y: 0 })
+    const round = {
+      ...(rect as object),
+      boundary: undefined,
+      radius: 10,
+      size: { width: 20, height: 20 }
+    } as never
+    const right = portPosition(round, port('right'))
+    expect(right.x).toBeCloseTo(20)
+    expect(right.y).toBeCloseTo(20)
+    const top = portPosition(round, port('top'))
+    expect(top.x).toBeCloseTo(10)
+    expect(top.y).toBeCloseTo(10)
+  })
+
+  it('round-trips port declarations and assignments through JSON', () => {
+    const store = createGraphStore(fixture())
+    const json = serializeRawGraph(snapshotToRawGraph(store.snapshot()))
+    const restored = createGraphStore(parseRawGraphJson(json))
+    const model = createPortModel()
+    expect(model.getPorts(restored.getNode('a')!).map((p) => p.id)).toEqual([
+      'in-a',
+      'in-b',
+      'out'
+    ])
+    expect(model.getEdgePorts(restored.getEdge('ab')!)).toEqual({
+      source: 'out',
+      target: 'in-a'
+    })
+  })
+})
+
+describe('engine edge anchors', () => {
+  function capture() {
+    const renderer = new CanvasGraphRenderer()
+    let snapshot: RenderSnapshot | undefined
+    const pick = renderer.pick.bind(renderer)
+    renderer.pick = (point, value) => {
+      snapshot = value
+      return pick(point, value)
+    }
+    const engine = createGraphEngine({
+      renderer,
+      graph: fixture(),
+      theme: { node: { shape: 'square', radius: 20 } },
+      viewport: createViewport({
+        width: 400,
+        height: 300,
+        center: { x: 100, y: 75 },
+        zoom: 1
+      })
+    })
+    return { engine, latest: () => snapshot! }
+  }
+
+  it('attaches edges at their ports for drawing, picking and export geometry', () => {
+    const { engine, latest } = capture()
+    engine.pick({ x: 0, y: 0 })
+    expect(latest().edges[0].sourceAnchor).toBeUndefined()
+    engine.setEdgeAnchors(createPortAnchorResolver())
+    engine.pick({ x: 0, y: 0 })
+    const ab = latest().edges.find((edge) => edge.id === 'ab')!
+    // Square nodes of radius 20: output on the right side, input A at the
+    // upper quarter of the left side.
+    expect(ab.sourceAnchor).toEqual({ x: 20, y: 0 })
+    expect(ab.targetAnchor).toEqual({ x: 180, y: -10 })
+    const geometry = resolveEdgeGeometries(latest()).get(ab.key)!
+    expect(geometry.kind).toBe('polyline')
+    const screen = (x: number, y: number) => ({
+      x: x - 100 + 200,
+      y: y - 75 + 150
+    })
+    expect(geometry.source).toEqual(screen(20, 0))
+    expect(geometry.target).toEqual(screen(180, -10))
+    // The stub leaves the port along the side normal.
+    if (geometry.kind === 'polyline')
+      expect(geometry.points[1]).toEqual({
+        ...screen(20, 0),
+        x: screen(20, 0).x + 14
+      })
+    // Picking follows the anchored path (near the target port, off-center).
+    const hit = engine.pick(screen(170, -10))
+    expect(hit).toMatchObject({ type: 'edge', edgeId: 'ab' })
+    engine.setEdgeAnchors(null)
+    engine.pick({ x: 0, y: 0 })
+    expect(latest().edges[0].sourceAnchor).toBeUndefined()
+    expect(() => engine.setEdgeAnchors(42 as never)).toThrow('function or null')
+    engine.destroy()
+  })
+
+  it('falls back to boundary clipping for malformed anchors and unknown ports', () => {
+    const { engine, latest } = capture()
+    engine.setEdgeAnchors(({ edge }) =>
+      edge.id === 'ab' ? { source: { x: Number.NaN, y: 0 } } : undefined
+    )
+    engine.pick({ x: 0, y: 0 })
+    expect(
+      latest().edges.every((edge) => edge.sourceAnchor === undefined)
+    ).toBe(true)
+    engine.setEdgeAnchors(createPortAnchorResolver())
+    engine.store.updateEdgeAttributes('ab', { sourcePort: 'missing' })
+    engine.pick({ x: 0, y: 0 })
+    const ab = latest().edges.find((edge) => edge.id === 'ab')!
+    expect(ab.sourceAnchor).toBeUndefined()
+    expect(ab.targetAnchor).toEqual({ x: 180, y: -10 })
+    engine.destroy()
+  })
+})
+
+describe('connection validation', () => {
+  it('enforces direction, capacity, duplicates, self-loops and required ports', () => {
+    const store = createGraphStore(fixture())
+    const reconnect = (
+      nodeId: string,
+      portId?: string,
+      end = 'target' as const
+    ) =>
+      validateConnection(store, {
+        kind: 'reconnect',
+        edgeId: 'ab',
+        end,
+        to: { nodeId, ...(portId ? { portId } : {}) }
+      })
+    expect(reconnect('c', 'in-a').ok).toBe(true)
+    expect(reconnect('c', 'out')).toMatchObject({
+      ok: false,
+      reason: 'direction'
+    })
+    expect(reconnect('b', 'in-b')).toMatchObject({
+      ok: false,
+      reason: 'capacity'
+    })
+    expect(reconnect('b', 'in-a')).toMatchObject({
+      ok: false,
+      reason: 'unchanged'
+    })
+    expect(reconnect('a', 'in-a')).toMatchObject({
+      ok: false,
+      reason: 'self-loop'
+    })
+    expect(reconnect('c')).toMatchObject({ ok: false, reason: 'port-required' })
+    expect(reconnect('c', 'nope')).toMatchObject({
+      ok: false,
+      reason: 'missing-port'
+    })
+    expect(reconnect('zzz', 'in-a')).toMatchObject({
+      ok: false,
+      reason: 'missing-node'
+    })
+    expect(reconnect('plain').ok).toBe(true)
+    expect(
+      validateConnection(store, {
+        kind: 'create',
+        source: { nodeId: 'a', portId: 'out' },
+        target: { nodeId: 'b', portId: 'in-a' }
+      })
+    ).toMatchObject({ ok: false, reason: 'duplicate' })
+    expect(
+      validateConnection(
+        store,
+        {
+          kind: 'create',
+          source: { nodeId: 'a', portId: 'out' },
+          target: { nodeId: 'b', portId: 'in-a' }
+        },
+        { allowDuplicates: true }
+      ).ok
+    ).toBe(true)
+    // Moving the end that already occupies a capacity-1 port is allowed.
+    expect(
+      validateConnection(store, {
+        kind: 'reconnect',
+        edgeId: 'cb',
+        end: 'source',
+        to: { nodeId: 'a', portId: 'out' }
+      }).ok
+    ).toBe(true)
+    expect(countPortConnections(store, createPortModel(), 'b', 'in-b')).toBe(1)
+  })
+
+  it('lets the application reject candidates and protect read-only edges', () => {
+    const store = createGraphStore(fixture())
+    const validate = vi.fn((candidate) =>
+      candidate.target.node.id === 'c' ? 'C is in maintenance.' : true
+    )
+    expect(
+      validateConnection(
+        store,
+        {
+          kind: 'reconnect',
+          edgeId: 'ab',
+          end: 'target',
+          to: { nodeId: 'c', portId: 'in-a' }
+        },
+        { validate }
+      )
+    ).toEqual({
+      ok: false,
+      reason: 'rejected',
+      message: 'C is in maintenance.'
+    })
+    expect(validate.mock.calls[0][0]).toMatchObject({
+      kind: 'reconnect',
+      end: 'target',
+      directed: true,
+      source: { nodeId: 'a', portId: 'out' },
+      target: { nodeId: 'c', portId: 'in-a' }
+    })
+    expect(
+      planDeleteEdges(store, ['ab'], {
+        isEdgeEditable: (edge) => edge.id !== 'ab'
+      })
+    ).toMatchObject({ ok: false, reason: 'read-only' })
+  })
+})
+
+describe('atomic edge edit plans', () => {
+  it('reconnects endpoint and port in one batch and preserves other attributes', () => {
+    const store = createGraphStore(fixture())
+    const events: GraphEvent[] = []
+    store.onAny((event) => events.push(event))
+    const planned = planReconnect(store, {
+      edgeId: 'ab',
+      end: 'target',
+      to: { nodeId: 'c', portId: 'in-a' }
+    })
+    expect(planned.ok).toBe(true)
+    if (!planned.ok) return
+    // Same port id on the new node: only the endpoint changes.
+    expect(planned.plan.operations.map((op) => op.type)).toEqual([
+      'update-edge-endpoints'
+    ])
+    const before = store.getVersion()
+    const committed = commitEdgeEdit(store, planned.plan)
+    expect(committed.ok).toBe(true)
+    expect(store.getVersion()).toBe(before + 1)
+    const edge = store.getEdge('ab')!
+    expect([edge.source, edge.target]).toEqual(['a', 'c'])
+    expect(edge.attributes).toEqual({
+      sourcePort: 'out',
+      targetPort: 'in-a',
+      weight: 3
+    })
+    expect(
+      events.filter((event) => event.type === 'graph:batch-applied')
+    ).toHaveLength(1)
+    // A plan for an older version is refused, not applied.
+    expect(commitEdgeEdit(store, planned.plan)).toMatchObject({
+      ok: false,
+      reason: 'stale'
+    })
+  })
+
+  it('changes only the port when the node stays the same', () => {
+    const store = createGraphStore(fixture())
+    store.removeEdge('cb')
+    const planned = planReconnect(store, {
+      edgeId: 'ab',
+      end: 'target',
+      to: { nodeId: 'b', portId: 'in-b' }
+    })
+    expect(planned.ok && planned.plan.operations.map((op) => op.type)).toEqual([
+      'update-edge-attributes'
+    ])
+  })
+
+  it('removes the port assignment when reconnecting to a portless node', () => {
+    const store = createGraphStore(fixture())
+    const planned = planReconnect(store, {
+      edgeId: 'ab',
+      end: 'target',
+      to: { nodeId: 'plain' }
+    })
+    expect(planned.ok).toBe(true)
+    if (planned.ok) commitEdgeEdit(store, planned.plan)
+    expect(store.getEdge('ab')!.attributes).toEqual({
+      sourcePort: 'out',
+      weight: 3
+    })
+  })
+
+  it('creates port-bound edges and deletes edges atomically', () => {
+    const store = createGraphStore(fixture())
+    const created = planCreateEdge(store, {
+      id: 'ca',
+      source: { nodeId: 'c', portId: 'out' },
+      target: { nodeId: 'a', portId: 'in-a' },
+      label: 'new'
+    })
+    expect(created.ok).toBe(true)
+    if (created.ok) commitEdgeEdit(store, created.plan)
+    expect(store.getEdge('ca')).toMatchObject({
+      source: 'c',
+      target: 'a',
+      directed: true,
+      label: 'new',
+      attributes: { sourcePort: 'out', targetPort: 'in-a' }
+    })
+    expect(
+      planCreateEdge(store, {
+        id: 'ca',
+        source: { nodeId: 'plain' },
+        target: { nodeId: 'a', portId: 'in-b' }
+      })
+    ).toMatchObject({ ok: false, reason: 'duplicate' })
+    const removed = planDeleteEdges(store, ['ca', 'ab', 'ab'])
+    expect(removed.ok && removed.plan.operations).toHaveLength(2)
+    if (removed.ok) commitEdgeEdit(store, removed.plan)
+    expect(store.getEdges().map((edge) => edge.id)).toEqual(['cb'])
+    expect(planDeleteEdges(store, ['ab'])).toMatchObject({
+      reason: 'missing-edge'
+    })
+  })
+})
+
+describe('edge editing extension lifecycle', () => {
+  function fakeContainer() {
+    const listeners = new Map<string, Set<unknown>>()
+    return {
+      style: { cursor: '' },
+      listeners,
+      addEventListener(type: string, listener: unknown) {
+        if (!listeners.has(type)) listeners.set(type, new Set())
+        listeners.get(type)!.add(listener)
+      },
+      removeEventListener(type: string, listener: unknown) {
+        listeners.get(type)?.delete(listener)
+      },
+      getBoundingClientRect: () => ({ left: 0, top: 0 })
+    }
+  }
+
+  it('installs and removes its overlay, input listeners and fallback anchors', () => {
+    const engine = createGraphEngine({ graph: fixture() })
+    const layers: { id: string; disposed: boolean }[] = []
+    const container = fakeContainer()
+    const editing = createEdgeEditing({
+      renderer: {
+        addLayer(layer) {
+          const entry = { id: layer.id, disposed: false }
+          layers.push(entry)
+          return {
+            id: layer.id,
+            enabled: true,
+            get disposed() {
+              return entry.disposed
+            },
+            enable() {},
+            disable() {},
+            dispose() {
+              entry.disposed = true
+            }
+          }
+        }
+      },
+      container: container as never
+    })
+    const handle = installGraphExtension(engine, editing)
+    expect(engine.getEdgeAnchors()).not.toBeNull()
+    expect(layers).toEqual([
+      { id: 'graphora-edge-editing-overlay', disposed: false }
+    ])
+    expect(
+      [...container.listeners.values()].every((set) => set.size === 1)
+    ).toBe(true)
+    expect(editing.getState()).toEqual({ status: 'idle' })
+    handle.disable()
+    expect(engine.getEdgeAnchors()).toBeNull()
+    expect(layers[0].disposed).toBe(true)
+    expect(
+      [...container.listeners.values()].every((set) => set.size === 0)
+    ).toBe(true)
+    // An app-owned resolver is kept across edit-mode toggles.
+    const own = createPortAnchorResolver()
+    engine.setEdgeAnchors(own)
+    handle.enable()
+    handle.disable()
+    expect(engine.getEdgeAnchors()).toBe(own)
+    engine.destroy()
+  })
+
+  it('deletes edges through the extension with optional confirmation', async () => {
+    const engine = createGraphEngine({ graph: fixture() })
+    const confirm = vi
+      .fn()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true)
+    const onEdit = vi.fn()
+    const onCancel = vi.fn()
+    const editing = createEdgeEditing({
+      renderer: {
+        addLayer: (layer) => ({
+          id: layer.id,
+          enabled: true,
+          disposed: false,
+          enable() {},
+          disable() {},
+          dispose() {}
+        })
+      },
+      container: fakeContainer() as never,
+      confirm,
+      onEdit,
+      onCancel
+    })
+    installGraphExtension(engine, editing)
+    await expect(editing.deleteEdges(['ab'])).resolves.toMatchObject({
+      ok: false,
+      reason: 'declined'
+    })
+    expect(engine.store.getEdge('ab')).toBeDefined()
+    expect(onCancel).toHaveBeenCalledWith({
+      gesture: 'delete',
+      reason: 'declined'
+    })
+    await expect(editing.deleteEdges(['ab'])).resolves.toMatchObject({
+      ok: true
+    })
+    expect(engine.store.getEdge('ab')).toBeUndefined()
+    expect(onEdit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'delete' })
+    )
+    engine.destroy()
+  })
+})

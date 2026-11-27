@@ -1,0 +1,68 @@
+---
+sidebar: false
+---
+
+# Graphora or Cytoscape.js
+
+**Evaluate Cytoscape.js** when graph analysis and a long-lived, broad ecosystem
+matter as much as the picture. Cytoscape.js is MIT-licensed for the core and all
+first-party extensions. Its model covers directed, undirected and mixed graphs,
+loops, multigraphs and compound nodes. Stylesheets with selectors keep
+presentation apart from data. The same API runs headlessly in Node.js, and the
+collection API ships graph theory algorithms from BFS to PageRank, betweenness
+centrality, Dijkstra and Kruskal. Built-in layouts are `null`, `random`,
+`preset`, `grid`, `circle`, `concentric`, `breadthfirst` and `cose`. Dagre, ELK,
+Cola, fCoSE and other layouts are separate extensions, as are UI extensions such
+as edge drawing and context menus. The project describes a weekly patch and
+monthly feature release cadence.
+[Factsheet](https://js.cytoscape.org/#introduction/factsheet) ·
+[Graph model](https://js.cytoscape.org/#notation/graph-model) ·
+[Headless use](https://js.cytoscape.org/#init-opts/headless) ·
+[Algorithms](https://js.cytoscape.org/#collection/algorithms) ·
+[Extensions](https://js.cytoscape.org/#extensions)
+
+**Evaluate Graphora** when the product is a dependency view in a TypeScript or
+React app and you want layout, rendering, picking, selection and controlled
+updates coordinated by one engine. Its own packages include force,
+hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
+local insertion for new data, and a smaller analytics set (traversal, shortest
+and weighted paths, components, degree, PageRank, communities). Graphora's
+library code is MIT. Packages are a `0.0.0` preview that installs from
+revision-matched tarballs, so your team tests each upgrade and maintains the
+integration.
+
+## Choose Cytoscape.js when
+
+- Analysts need many graph algorithms, or the same graph code runs on a server
+  without a browser.
+- Your team relies on an existing extension, for example a specific layout or an
+  edge-drawing UI, and wants a library with a long public release history.
+- Styling by selector over data fits the application better than per-item
+  rules.
+
+## Choose Graphora when
+
+- The core task is reading dependencies: find a service, follow its direction,
+  inspect a link and keep orientation when new nodes arrive.
+- You want built-in layouts that keep known positions stable while new data is
+  inserted locally.
+- You can accept a preview SDK without a public npm release yet.
+
+## Try the same task in both
+
+Load ten services with directed calls. In Cytoscape.js, create a
+`cytoscape({ container, elements, style, layout: { name: 'breadthfirst' } })`
+instance from the elements JSON and select an edge. In Graphora, run the
+[Vanilla or React starter](../getting-started/) and click **Gateway → Orders**.
+Then add a node with an edge in both and check whether known nodes stay put.
+Cytoscape.js elements use `data.id`, `data.source` and `data.target`, which map
+onto Graphora's `id`, `source` and `target`. Graphora has no Cytoscape.js
+adapter; convert the JSON in your app.
+
+## Checked versions
+
+Checked on **November 27, 2026** against Cytoscape.js **3.35.0** (npm
+`latest`, released November 10, 2026) and its documentation at
+[js.cytoscape.org](https://js.cytoscape.org/). Capabilities above come from that
+documentation. This page has not run Cytoscape.js and makes no performance
+comparison. Measure both with your graph's shape and target devices.

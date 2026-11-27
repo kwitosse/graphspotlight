@@ -1,4 +1,4 @@
-import type { GraphBounds, Point } from '@graphora/core'
+import type { Point } from '@graphora/core'
 
 import type {
   GraphLayout,
@@ -6,6 +6,14 @@ import type {
   LayoutNodePosition,
   LayoutResult
 } from './types.js'
+import {
+  boundsFromPoints,
+  clonePoint,
+  freezeLayoutResult,
+  freezePoint,
+  validateFiniteNumber,
+  validatePoint
+} from './utils.js'
 
 export const DEFAULT_CIRCULAR_LAYOUT_RADIUS = 100
 
@@ -130,68 +138,4 @@ function pointOnCircle(center: Point, radius: number, angle: number): Point {
     x: center.x + Math.cos(angle) * radius,
     y: center.y + Math.sin(angle) * radius
   })
-}
-
-function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
-  if (points.length === 0) {
-    return null
-  }
-
-  let minX = Number.POSITIVE_INFINITY
-  let minY = Number.POSITIVE_INFINITY
-  let maxX = Number.NEGATIVE_INFINITY
-  let maxY = Number.NEGATIVE_INFINITY
-
-  for (const point of points) {
-    minX = Math.min(minX, point.x)
-    minY = Math.min(minY, point.y)
-    maxX = Math.max(maxX, point.x)
-    maxY = Math.max(maxY, point.y)
-  }
-
-  return Object.freeze({
-    minX,
-    minY,
-    maxX,
-    maxY,
-    width: maxX - minX,
-    height: maxY - minY
-  })
-}
-
-function freezeLayoutResult(
-  positions: readonly LayoutNodePosition[],
-  bounds: GraphBounds | null
-): LayoutResult {
-  return Object.freeze({
-    positions: Object.freeze(
-      positions.map((nodePosition) =>
-        Object.freeze({
-          id: nodePosition.id,
-          key: nodePosition.key,
-          position: freezePoint(nodePosition.position)
-        })
-      )
-    ),
-    bounds
-  })
-}
-
-function clonePoint(point: Point): Point {
-  return freezePoint({ x: point.x, y: point.y })
-}
-
-function freezePoint(point: Point): Point {
-  return Object.freeze({ x: point.x, y: point.y })
-}
-
-function validatePoint(point: Point, label: string): void {
-  validateFiniteNumber(point.x, `${label} x`)
-  validateFiniteNumber(point.y, `${label} y`)
-}
-
-function validateFiniteNumber(value: number, label: string): void {
-  if (!Number.isFinite(value)) {
-    throw new RangeError(`${label} must be finite.`)
-  }
 }

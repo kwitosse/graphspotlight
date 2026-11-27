@@ -1,0 +1,108 @@
+# Filter a graph by time
+
+[Open the live time filter and timeline example](/vanilla/temporal-infrastructure/).
+A fictional town fibre network from 2018 to 2025: 13 sites, 17 links and 8
+events. Scrub the timeline or type an exact UTC moment or range. Only the
+visible membership changes; positions, camera and selection stay.
+
+This is an application recipe, not a package API. Copy
+`examples/shared/temporal-window.ts` and adapt the attribute names. It is built
+from two public building blocks: [composable view
+filters](../concepts/composable-views.md) and [saved
+views](../concepts/saved-views.md).
+
+## Time rules
+
+| Rule                | Meaning                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Time zone           | Everything is UTC. `2024-03-15` is UTC midnight; `2020-02-01T00:00:00+01:00` becomes `2020-01-31T23:00Z`.    |
+| Ambiguous times     | A date-time without `Z` or offset (`2021-05-01T08:00`) is rejected, never guessed. Numbers are rejected too. |
+| Lifetime            | `[validFrom, validTo)`: start inclusive, end exclusive.                                                      |
+| Open ends           | `validTo` missing or `null` means still in service. `validFrom: null` means since before records.            |
+| Missing or invalid  | A missing `validFrom`, an impossible date or `validTo <= validFrom` makes the item undated.                  |
+| Edges and endpoints | An edge is valid only while it **and** both endpoints are valid (intersection).                              |
+| At a moment `t`     | Visible when `start <= t < end`.                                                                             |
+| Range `[from, to)`  | Visible when the lifetime overlaps: `start < to && end > from`.                                              |
+| Undated items       | Hidden by default, optionally shown, always counted and listed.                                              |
+
+Half-open lifetimes make hand-overs exact. In the example Cabinet A1 ends and
+Cabinet A2 starts at `2022-03-15T06:00:00Z`. One millisecond earlier only A1
+is visible, at that instant only A2. They never overlap and never leave a gap.
+
+## Install the filters
+
+```ts
+import {
+  createTemporalFilterCodec,
+  createTemporalFilters,
+  createTemporalIndexCache,
+  evaluateTemporalMembership
+} from './temporal-window.js'
+
+const cache = createTemporalIndexCache()
+const state = {
+  query: { mode: 'instant', at: Date.UTC(2023, 7, 14, 13, 20) },
+  undated: 'hide'
+} as const
+
+const engine = createGraphEngine({
+  graph,
+  renderer,
+  viewFilters: createTemporalFilters(state, cache)
+})
+
+// Later, for a new time: one refresh, no layout, no camera change.
+engine.setViewFilters(createTemporalFilters(nextState, cache))
+
+// Counts and IDs for the same source and state, e.g. for a status line.
+const membership = evaluateTemporalMembership(engine.snapshot(), nextState)
+```
+
+`createTemporalFilters` returns a node filter and an edge filter. The node
+filter runs first; the engine then removes edges with a hidden endpoint, and
+the edge filter hides edges whose own effective lifetime misses the query.
+Dates are parsed once per source version through the shared cache.
+
+## Scrub without extra work
+
+Keep the slider as the only fast input and commit at most one state per
+animation frame:
+
+```ts
+let pending: TemporalFilterState | null = null
+let frame = 0
+function schedule(state: TemporalFilterState) {
+  pending = state
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    engine.setViewFilters(createTemporalFilters(pending!, cache))
+  })
+}
+```
+
+Frame the camera on the whole source, not on the visible subset, so moving
+through time never moves the camera. Selected items that leave the window
+stay selected and reappear when they are valid again.
+
+## Save and restore the time
+
+```ts
+const { codec, filterCodecIds } = createTemporalFilterCodec(cache)
+const saved = captureSavedView(engine, { codecs: [codec], filterCodecIds })
+restoreSavedView(engine, saved, { codecs: [codec], filterCodecIds })
+```
+
+The codec stores `{ version: 1, mode, at | from, to, undated }` with canonical
+UTC strings. Decoding rejects unknown fields, zone-less times and empty ranges
+before any restore phase, so a broken saved view leaves the current one as it
+is.
+
+## Boundaries
+
+- The app owns data history. The recipe reads lifetimes from the current
+  source attributes; the store version is not a time axis.
+- Time-based layout and animated playback are separate follow-ups. Every
+  control in the example works with the keyboard and nothing animates, so
+  reduced motion needs no special path.
+- The full contract is in `product/specs/temporal-filter-timeline.md`.

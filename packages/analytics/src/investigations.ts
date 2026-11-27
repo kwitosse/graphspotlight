@@ -16,6 +16,14 @@ import {
   type PageRankOptions,
   type PageRankResult
 } from './ranking.js'
+import {
+  kShortestPaths,
+  maximumFlow,
+  type KShortestPathsOptions,
+  type KShortestPathsResult,
+  type MaximumFlowOptions,
+  type MaximumFlowResult
+} from './paths-and-flows.js'
 
 export type InvestigationScope = 'source' | 'visible'
 export type GraphInvestigationRequest<E = unknown> = {
@@ -26,6 +34,18 @@ export type GraphInvestigationRequest<E = unknown> = {
       readonly source: GraphId
       readonly target: GraphId
       readonly options?: WeightedPathOptions<E>
+    }
+  | {
+      readonly kind: 'k-shortest-paths'
+      readonly source: GraphId
+      readonly target: GraphId
+      readonly options?: KShortestPathsOptions<E>
+    }
+  | {
+      readonly kind: 'maximum-flow'
+      readonly source: GraphId
+      readonly target: GraphId
+      readonly options?: MaximumFlowOptions<E>
     }
   | { readonly kind: 'cycles' }
   | { readonly kind: 'critical-connections'; readonly projection: 'undirected' }
@@ -61,6 +81,8 @@ export interface GraphInvestigationResult {
   readonly message: string
   readonly details:
     | WeightedPath
+    | KShortestPathsResult
+    | MaximumFlowResult
     | DependencyAnalysis
     | UndirectedConnectivity
     | CommunityResult
@@ -80,6 +102,20 @@ export interface GraphInvestigationProjection {
 }
 const membership = (graph: GraphSnapshot) =>
   JSON.stringify([graph.nodes.map((n) => n.key), graph.edges.map((e) => e.key)])
+function missingEndpointMessage(
+  source: GraphSnapshot<unknown, unknown>,
+  graph: GraphSnapshot<unknown, unknown>,
+  request: { readonly source: GraphId; readonly target: GraphId }
+): string | null {
+  const endpoints = [request.source, request.target].map(String)
+  const has = (snapshot: GraphSnapshot<unknown, unknown>, key: string) =>
+    snapshot.nodes.some((node) => node.key === key)
+  if (endpoints.some((key) => !has(source, key)))
+    return 'One or both path endpoints do not exist in the source graph.'
+  if (endpoints.some((key) => !has(graph, key)))
+    return 'One or both endpoints are hidden in the visible graph. Show them or choose source scope.'
+  return null
+}
 const frozenIds = (ids: readonly GraphId[]) => Object.freeze([...new Set(ids)])
 
 /** Dispatch existing algorithms and retain their exact identities. Errors propagate unchanged. */
@@ -110,17 +146,70 @@ export function investigateGraph<N, E>(
       message = path
         ? `Weighted path: ${edgeIds.length} edges; total cost ${path.totalWeight}.`
         : 'No path connects these endpoints in the chosen scope.'
-      if (!path) {
-        const endpoints = [request.source, request.target].map(String)
-        const has = (snapshot: GraphSnapshot, key: string) =>
-          snapshot.nodes.some((node) => node.key === key)
-        if (endpoints.some((key) => !has(source, key)))
-          message =
-            'One or both path endpoints do not exist in the source graph.'
-        else if (endpoints.some((key) => !has(graph, key)))
-          message =
-            'One or both endpoints are hidden in the visible graph. Show them or choose source scope.'
-      }
+      if (!path)
+        message = missingEndpointMessage(source, graph, request) ?? message
+      break
+    }
+    case 'k-shortest-paths': {
+      const analysis = kShortestPaths(
+        graph,
+        request.source,
+        request.target,
+        request.options
+      )
+      details = analysis
+      const paths = analysis?.paths ?? []
+      nodeIds = paths.flatMap((path) => path.nodeIds)
+      edgeIds = paths.flatMap((path) => path.edgeIds)
+      const routesOf = new Map<string, number[]>()
+      paths.forEach((path, index) => {
+        for (const id of [
+          ...path.nodeIds.map((n) => `node:${n}`),
+          ...path.edgeIds.map((e) => `edge:${e}`)
+        ])
+          if (!routesOf.get(id)?.includes(index + 1))
+            routesOf.set(id, [...(routesOf.get(id) ?? []), index + 1])
+      })
+      for (const [key, routes] of routesOf)
+        descriptions.set(
+          key,
+          `${routes.length === 1 ? 'Route' : 'Routes'} ${routes.join(', ')} of ${paths.length}`
+        )
+      message = paths.length
+        ? `${paths.length} loopless routes; costs ${paths.map((path) => path.totalWeight).join(', ')}; ${analysis!.status}, ${analysis!.edgeVisits} edge visits.`
+        : (missingEndpointMessage(source, graph, request) ??
+          'No path connects these endpoints in the chosen scope.')
+      break
+    }
+    case 'maximum-flow': {
+      const analysis = maximumFlow(
+        graph,
+        request.source,
+        request.target,
+        request.options
+      )
+      details = analysis
+      const cut = new Set((analysis?.minimumCut?.edgeIds ?? []).map(String))
+      nodeIds = analysis?.paths.flatMap((path) => path.nodeIds) ?? []
+      edgeIds = [
+        ...(analysis?.edgeFlows.map((item) => item.edgeId) ?? []),
+        ...(analysis?.minimumCut?.edgeIds ?? [])
+      ]
+      for (const item of analysis?.edgeFlows ?? [])
+        descriptions.set(
+          `edge:${item.edgeId}`,
+          `Flow ${item.flow} of capacity ${item.capacity} from ${item.fromId} to ${item.toId}${cut.has(String(item.edgeId)) ? '; minimum-cut edge' : ''}`
+        )
+      for (const id of cut)
+        if (!descriptions.has(`edge:${id}`))
+          descriptions.set(`edge:${id}`, 'Minimum-cut edge')
+      message = !analysis
+        ? (missingEndpointMessage(source, graph, request) ?? '')
+        : analysis.value === 0
+          ? 'No flow reaches the target in the chosen scope.'
+          : analysis.minimumCut
+            ? `Maximum flow ${analysis.value} over ${analysis.paths.length} routes; minimum cut ${analysis.minimumCut.edgeIds.length} ${analysis.minimumCut.edgeIds.length === 1 ? 'edge' : 'edges'} with capacity ${analysis.minimumCut.capacity}.`
+            : `Partial flow ${analysis.value} after ${analysis.edgeVisits} edge visits; work limit reached, no minimum cut.`
       break
     }
     case 'cycles': {
@@ -197,11 +286,13 @@ export function investigateGraph<N, E>(
     })),
     ...edgeIds.map((id) => {
       const edge = edges.get(String(id))!
+      const exact = `${edge.source} ${edge.directed ? '→' : '—'} ${edge.target}; exact edge ${id}`
+      const detail = descriptions.get(`edge:${id}`)
       return {
         key: `edge:${id}`,
         target: Object.freeze({ type: 'edge' as const, edgeId: id }),
         label: edge.label ?? String(id),
-        description: `${edge.source} ${edge.directed ? '→' : '—'} ${edge.target}; exact edge ${id}`
+        description: detail ? `${detail}; ${exact}` : exact
       }
     })
   ]

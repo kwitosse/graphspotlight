@@ -36,7 +36,7 @@ fallbacks, CORS and ownership details. The same visual API accepts PNG files.
 
 ## Source and icon credits
 
-[Read the example source](/source/examples/vanilla/network-topology/src/main.ts).
+[Read the example source](/source/examples/vanilla/network-topology/src/main.ts.html).
 The repository folder `examples/vanilla/network-topology/` includes HTML, styles
 and the two SVG files; run `pnpm examples:build:network-topology` after `pnpm build`.
 

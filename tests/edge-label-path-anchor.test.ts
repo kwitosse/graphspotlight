@@ -1,0 +1,544 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { RawGraph } from '@graphora/core'
+import {
+  createGraphEngine,
+  type AdditionalLabel,
+  type GraphEngineOptions
+} from '@graphora/engine'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  pathAnchorCandidates,
+  pickRenderLabel,
+  resolveEdgeGeometries,
+  resolveRenderLabelLayouts,
+  samplePath,
+  type EdgeLabelPathAnchor,
+  type RenderSnapshot,
+  type ScreenPoint
+} from '@graphora/renderer'
+
+/**
+ * Directed service topology (GAP-R18): each link carries the provider-side and
+ * consumer-side interface. With center/automatic placement both values sit
+ * around the midpoint and on reciprocal links (api <-> db) nothing says which
+ * value belongs to which end. Path anchors keep each value at its own end.
+ */
+const graph: RawGraph = {
+  nodes: [
+    { id: 'api', position: { x: -120, y: 0 } },
+    { id: 'db', position: { x: 120, y: 0 } }
+  ],
+  edges: [{ id: 'call', source: 'api', target: 'db' }]
+}
+const endLabels = (
+  edgeId: string,
+  extra: Partial<EdgeLabelPathAnchor> = {}
+): AdditionalLabel[] => [
+  {
+    id: `${edgeId}:out`,
+    ownerType: 'edge',
+    ownerId: edgeId,
+    text: 'eth0',
+    pathAnchor: { position: 'source', ...extra }
+  },
+  {
+    id: `${edgeId}:in`,
+    ownerType: 'edge',
+    ownerId: edgeId,
+    text: 'eth1',
+    pathAnchor: { position: 'target', ...extra }
+  }
+]
+const measure = (text: string) => ({ width: Array.from(text).length * 7 })
+
+function frame(options: Partial<GraphEngineOptions> = {}): RenderSnapshot {
+  let rendered!: RenderSnapshot
+  const engine = createGraphEngine({
+    graph,
+    viewport: createViewport({ width: 600, height: 400 }),
+    additionalLabels: endLabels('call'),
+    renderer: {
+      mount() {},
+      unmount() {},
+      resize() {},
+      pick: () => null,
+      render(value) {
+        rendered = value
+      }
+    },
+    ...options
+  })
+  engine.render()
+  engine.destroy()
+  return rendered
+}
+const center = (
+  snapshot: RenderSnapshot,
+  id: string,
+  mode: 'all' | 'automatic' | 'placement' = 'all'
+): ScreenPoint =>
+  resolveRenderLabelLayouts(snapshot, measure, {
+    mode,
+    maxPlacementMs: 1000,
+    edgeMinZoom: 0
+  }).labels.find((label) => label.id === id)!.screenPoint
+const distance = (a: ScreenPoint, b: ScreenPoint) =>
+  Math.hypot(a.x - b.x, a.y - b.y)
+/** Arc-length share of the closest sampled path point, source = 0. */
+function share(snapshot: RenderSnapshot, edgeKey: string, point: ScreenPoint) {
+  const points = samplePath(resolveEdgeGeometries(snapshot).get(edgeKey)!)
+  let total = 0,
+    best = Infinity,
+    at = 0
+  const lengths = [0]
+  for (let i = 1; i < points.length; i++)
+    lengths.push(
+      (total += Math.hypot(
+        points[i].x - points[i - 1].x,
+        points[i].y - points[i - 1].y
+      ))
+    )
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i]
+    const length = lengths[i] - lengths[i - 1]
+    const t =
+      length === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(
+              1,
+              ((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) /
+                length ** 2
+            )
+          )
+    const d = Math.hypot(
+      a.x + (b.x - a.x) * t - point.x,
+      a.y + (b.y - a.y) * t - point.y
+    )
+    if (d < best) {
+      best = d
+      at = (lengths[i - 1] + length * t) / total
+    }
+  }
+  return at
+}
+
+describe('path-anchored edge labels', () => {
+  it('shows the midpoint ambiguity and resolves it at the measured ends', () => {
+    const plain = frame({
+      additionalLabels: endLabels('call').map((label) => ({
+        id: label.id,
+        ownerType: label.ownerType,
+        ownerId: label.ownerId,
+        text: label.text
+      }))
+    })
+    // Default placement: both values stack on the midpoint (offset 0,0).
+    expect(center(plain, 'call:out')).toEqual(center(plain, 'call:in'))
+    const input = frame()
+    const out = center(input, 'call:out'),
+      inbound = center(input, 'call:in')
+    const geometry = resolveEdgeGeometries(input).get('call')!
+    expect(geometry.kind).toBe('line')
+    if (geometry.kind !== 'line') return
+    expect(distance(out, geometry.source)).toBeLessThan(
+      distance(out, geometry.target)
+    )
+    expect(distance(inbound, geometry.target)).toBeLessThan(
+      distance(inbound, geometry.source)
+    )
+    // Measured: the block's near edge sits 8px from the visible end.
+    const half =
+      resolveRenderLabelLayouts(input, measure).labels.find(
+        (label) => label.id === 'call:out'
+      )!.textLayout.width / 2
+    expect(out.x - half - geometry.source.x).toBeCloseTo(8, 6)
+    expect(geometry.target.x - (inbound.x + half)).toBeCloseTo(8, 6)
+    // Explicit layout centers remain the workaround and still win.
+    const pinned = {
+      ...input,
+      labels: input.labels.map((label) =>
+        label.id === 'call:out'
+          ? { ...label, layoutCenter: { x: 0, y: 0 } }
+          : label
+      )
+    }
+    expect(center(pinned, 'call:out')).toEqual({ x: 300, y: 200 })
+  })
+
+  it('follows reversed direction, zoom and resize on current geometry', () => {
+    const reversed = frame({
+      graph: {
+        ...graph,
+        edges: [{ id: 'call', source: 'db', target: 'api' }]
+      }
+    })
+    expect(center(reversed, 'call:out').x).toBeGreaterThan(300)
+    expect(center(reversed, 'call:in').x).toBeLessThan(300)
+    const base = frame()
+    for (const viewport of [
+      { ...base.viewport, zoom: 2 },
+      { ...base.viewport, width: 900, height: 300 }
+    ]) {
+      const scaled = { ...base, viewport }
+      expect(share(scaled, 'call', center(scaled, 'call:out'))).toBeLessThan(
+        0.4
+      )
+      expect(share(scaled, 'call', center(scaled, 'call:in'))).toBeGreaterThan(
+        0.6
+      )
+    }
+  })
+
+  it('keeps ends on obstacle polylines, reciprocal and parallel curves', () => {
+    const base = frame({
+      graph: {
+        ...graph,
+        edges: [
+          { id: 'call', source: 'api', target: 'db' },
+          { id: 'reply', source: 'db', target: 'api' },
+          { id: 'call2', source: 'api', target: 'db' }
+        ]
+      },
+      additionalLabels: [
+        ...endLabels('call'),
+        ...endLabels('reply'),
+        ...endLabels('call2')
+      ]
+    })
+    const routed = {
+      ...base,
+      edges: base.edges.map((edge) =>
+        edge.id === 'call'
+          ? {
+              ...edge,
+              route: [
+                { x: -120, y: 0 },
+                { x: -120, y: -120 },
+                { x: 120, y: -120 },
+                { x: 120, y: 0 }
+              ]
+            }
+          : edge
+      )
+    }
+    for (const id of ['call', 'reply', 'call2']) {
+      const key = routed.edges.find((edge) => edge.id === id)!.key
+      expect(share(routed, key, center(routed, `${id}:out`))).toBeLessThan(0.4)
+      expect(share(routed, key, center(routed, `${id}:in`))).toBeGreaterThan(
+        0.6
+      )
+    }
+    // The reciprocal edge puts its source label on the db side.
+    expect(center(routed, 'reply:out').x).toBeGreaterThan(300)
+    // On the obstacle route the source label sits on the first (vertical) leg.
+    expect(center(routed, 'call:out').y).toBeLessThan(200)
+  })
+
+  it('places sides relative to travel direction', () => {
+    const left = frame({
+      additionalLabels: endLabels('call', { side: 'left' })
+    })
+    const right = frame({
+      additionalLabels: endLabels('call', { side: 'right' })
+    })
+    // Travelling right on screen: left is up (smaller y).
+    expect(center(left, 'call:out').y).toBeLessThan(200)
+    expect(center(right, 'call:out').y).toBeGreaterThan(200)
+  })
+
+  it('has deterministic fallbacks for short paths, self-loops and blocked preferences', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 20, y: 0 }
+    ]
+    const size = { width: 40, height: 10 }
+    const [source] = pathAnchorCandidates(points, size, 0, {
+      position: 'source'
+    })
+    const [target] = pathAnchorCandidates(points, size, 0, {
+      position: 'target'
+    })
+    // Clamped to 40% of the path from each own end.
+    expect(source.x).toBeCloseTo(8, 6)
+    expect(target.x).toBeCloseTo(12, 6)
+    expect(
+      pathAnchorCandidates(points, size, 0, { position: 'source' })
+    ).toEqual(pathAnchorCandidates(points, size, 0, { position: 'source' }))
+    expect(() =>
+      pathAnchorCandidates(points, size, 0, {
+        position: 'middle' as 'center'
+      })
+    ).toThrow(RangeError)
+    expect(
+      pathAnchorCandidates([{ x: 5, y: 5 }], size, 0, { position: 'target' })
+    ).toHaveLength(2)
+
+    const loop = frame({
+      graph: {
+        ...graph,
+        edges: [{ id: 'self', source: 'api', target: 'api' }]
+      },
+      additionalLabels: endLabels('self')
+    })
+    const arc = samplePath(resolveEdgeGeometries(loop).get(loop.edges[0].key)!)
+    const start = arc[0],
+      end = arc[arc.length - 1]
+    const loopOut = center(loop, 'self:out'),
+      loopIn = center(loop, 'self:in')
+    expect(distance(loopOut, start)).toBeLessThan(distance(loopOut, end))
+    expect(distance(loopIn, end)).toBeLessThan(distance(loopIn, start))
+    // Auto side keeps loop labels outside the loop circle.
+    const geometry = resolveEdgeGeometries(loop).get(loop.edges[0].key)!
+    if (geometry.kind === 'loop')
+      for (const point of [loopOut, loopIn])
+        expect(distance(point, geometry.center)).toBeGreaterThan(
+          geometry.radius
+        )
+
+    // Too short for a 28px block: reported as conflict, never moved to the
+    // other end; the configured value stays reachable through the registry.
+    const tight = frame({
+      graph: {
+        nodes: [
+          { id: 'api', position: { x: -20, y: 0 } },
+          { id: 'db', position: { x: 20, y: 0 } }
+        ],
+        edges: [{ id: 'call', source: 'api', target: 'db' }]
+      }
+    })
+    const report = resolveRenderLabelLayouts(tight, measure, {
+      mode: 'placement',
+      maxPlacementMs: 1000,
+      edgeMinZoom: 0
+    }).placementReport!
+    const statuses = Object.fromEntries(
+      report.placements.map((item) => [item.id, item.status])
+    )
+    expect(statuses['call:out']).toBe('conflict')
+    expect(statuses['call:in']).toBe('conflict')
+  })
+
+  it('keeps labels visible on their own half in tight bundles and on small self-loops', () => {
+    const placement = (snapshot: RenderSnapshot) =>
+      Object.fromEntries(
+        resolveRenderLabelLayouts(snapshot, measure, {
+          mode: 'placement',
+          maxPlacementMs: 1000,
+          edgeMinZoom: 0
+        }).placementReport!.placements.map((item) => [item.id, item])
+      )
+    const bundle = frame({
+      graph: {
+        ...graph,
+        edges: [
+          { id: 'call', source: 'api', target: 'db' },
+          { id: 'reply', source: 'db', target: 'api' },
+          { id: 'call2', source: 'api', target: 'db' }
+        ]
+      },
+      additionalLabels: [
+        ...endLabels('call'),
+        ...endLabels('reply'),
+        ...endLabels('call2')
+      ]
+    })
+    const placed = placement(bundle)
+    for (const id of ['call', 'reply', 'call2']) {
+      const key = bundle.edges.find((edge) => edge.id === id)!.key
+      const out = placed[`${id}:out`],
+        inbound = placed[`${id}:in`]
+      expect(out.status).toBe('placed')
+      expect(inbound.status).toBe('placed')
+      expect(share(bundle, key, out.screenCenter!)).toBeLessThan(0.5)
+      expect(share(bundle, key, inbound.screenCenter!)).toBeGreaterThan(0.5)
+    }
+    // The middle edge has no free side: its labels sit on its own path.
+    const middle = bundle.edges.find((edge) => edge.id === 'call2')!.key
+    const points = samplePath(resolveEdgeGeometries(bundle).get(middle)!)
+    const onPath = (point: ScreenPoint) =>
+      Math.min(...points.map((item) => distance(item, point)))
+    expect(onPath(placed['call2:out'].screenCenter!)).toBeLessThan(8)
+
+    const loop = frame({
+      graph: {
+        nodes: [{ id: 'db', position: { x: 0, y: 0 } }],
+        edges: [{ id: 'self', source: 'db', target: 'db' }]
+      },
+      additionalLabels: [
+        ...endLabels('self').map((label) => ({ ...label, text: 'loop-end' }))
+      ]
+    })
+    const loopPlaced = placement(loop)
+    expect(loopPlaced['self:out'].status).toBe('placed')
+    expect(loopPlaced['self:in'].status).toBe('placed')
+    const arc = samplePath(resolveEdgeGeometries(loop).get(loop.edges[0].key)!)
+    const start = arc[0],
+      end = arc[arc.length - 1]
+    const a = loopPlaced['self:out'].screenCenter!,
+      b = loopPlaced['self:in'].screenCenter!
+    expect(distance(a, start)).toBeLessThan(distance(a, end))
+    expect(distance(b, end)).toBeLessThan(distance(b, start))
+  })
+
+  it('ignores stale repair hints, keeps hidden/budget statuses and matches non-placement centers', () => {
+    const input = frame()
+    const layouts = resolveRenderLabelLayouts(
+      input,
+      measure,
+      { mode: 'placement', maxPlacementMs: 1000, edgeMinZoom: 0 },
+      undefined,
+      { preferredCenters: new Map([['call:out', { x: 110, y: 0 }]]) }
+    )
+    const placed = layouts.labels.find((label) => label.id === 'call:out')!
+    expect(placed.screenPoint).toEqual(center(input, 'call:out'))
+    const hidden = {
+      ...input,
+      labels: input.labels.map((label) =>
+        label.id === 'call:in'
+          ? { ...label, style: { ...label.style, visible: false } }
+          : label
+      )
+    }
+    expect(
+      resolveRenderLabelLayouts(hidden, measure, {
+        mode: 'placement',
+        maxPlacementMs: 1000,
+        edgeMinZoom: 0
+      }).placementReport!.placements.find((item) => item.id === 'call:in')
+        ?.status
+    ).toBe('hidden')
+    expect(
+      resolveRenderLabelLayouts(input, measure, {
+        mode: 'placement',
+        maxPlacementChecks: 1,
+        edgeMinZoom: 0
+      })
+        .placementReport!.placements.filter((item) =>
+          item.id.toString().startsWith('call:')
+        )
+        .some((item) => item.status === 'budget')
+    ).toBe(true)
+  })
+
+  it('picks the same identity at the drawn center and exports the same layout', () => {
+    const input = frame()
+    const layouts = resolveRenderLabelLayouts(input, measure).labels
+    for (const id of ['call:out', 'call:in']) {
+      const label = layouts.find((item) => item.id === id)!
+      expect(pickRenderLabel(label.screenPoint, input, layouts)).toMatchObject({
+        type: 'edge',
+        edgeId: 'call',
+        label: { id }
+      })
+    }
+
+    const commands: string[] = []
+    const context = new Proxy(
+      {
+        measureText: (text: string) => ({
+          width: text.length * 8,
+          actualBoundingBoxAscent: 9,
+          actualBoundingBoxDescent: 3,
+          fontBoundingBoxAscent: 11,
+          fontBoundingBoxDescent: 3
+        })
+      } as unknown as CanvasRenderingContext2D,
+      {
+        get(target, key) {
+          if (key in target) return Reflect.get(target, key)
+          return () => commands.push(String(key))
+        }
+      }
+    )
+    const container = {
+      style: {},
+      appendChild: vi.fn(),
+      removeChild: vi.fn(),
+      ownerDocument: {
+        createElement: () => ({
+          width: 0,
+          height: 0,
+          style: {},
+          parentNode: null,
+          setAttribute: vi.fn(),
+          getContext: () => context,
+          toDataURL: () => 'data:image/png;base64,'
+        })
+      }
+    }
+    for (const mode of ['automatic', 'placement'] as const) {
+      const renderer = new CanvasGraphRenderer({
+        pixelRatio: () => 1,
+        labels: { mode, edgeMinZoom: 0, pickable: true }
+      })
+      renderer.mount(container as unknown as HTMLElement)
+      renderer.resize({ width: 600, height: 400 })
+      renderer.render(input)
+      const svg = renderer.exportSvg({ scope: 'viewport', layers: 'none' }).svg
+      const attribute = (text: string, name: 'x') =>
+        Number(
+          new RegExp(
+            `<text [^>]*\\b${name}="([-0-9.]+)"[^>]*>(?:<tspan[^>]*>)?${text}`
+          ).exec(svg)?.[1] ?? NaN
+        )
+      expect(attribute('eth0', 'x')).toBeLessThan(300)
+      expect(attribute('eth1', 'x')).toBeGreaterThan(300)
+      const column = Array.from({ length: 120 }, (_, offset) =>
+        renderer.pickLabel({ x: attribute('eth0', 'x'), y: 140 + offset })
+      ).filter((hit) => hit !== null)
+      expect(column.length).toBeGreaterThan(0)
+      expect(
+        new Set(
+          column.map((hit) => (hit.type === 'edge' ? hit.label.id : null))
+        )
+      ).toEqual(new Set(['call:out']))
+      renderer.unmount()
+    }
+  })
+
+  it('validates anchors atomically and keeps them out of screen offsets', () => {
+    let rendered!: RenderSnapshot
+    const engine = createGraphEngine({
+      graph,
+      additionalLabels: endLabels('call', { distance: 4, side: 'right' }),
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        pick: () => null,
+        render(value) {
+          rendered = value
+        }
+      }
+    })
+    engine.render()
+    const saved = engine.getAdditionalLabels()
+    expect(saved[0].pathAnchor).toEqual({
+      position: 'source',
+      distance: 4,
+      side: 'right'
+    })
+    expect(Object.isFrozen(saved[0].pathAnchor)).toBe(true)
+    const label = rendered.labels.find((item) => item.id === 'call:out')!
+    expect(label.screenOffset).toBeUndefined()
+    expect(label.pathAnchor).toEqual(saved[0].pathAnchor)
+    for (const bad of [
+      { ...saved[0], ownerType: 'node', ownerId: 'api' },
+      { ...saved[0], screenOffset: { x: 0, y: 0 } },
+      { ...saved[0], pathAnchor: { position: 'start' } },
+      { ...saved[0], pathAnchor: { position: 'source', distance: -1 } },
+      { ...saved[0], pathAnchor: { position: 'source', side: 'up' } },
+      { ...saved[0], pathAnchor: { position: 'source', extra: true } }
+    ]) {
+      expect(() =>
+        engine.setAdditionalLabels([bad as unknown as AdditionalLabel])
+      ).toThrow(TypeError)
+      expect(engine.getAdditionalLabels()).toBe(saved)
+    }
+    engine.destroy()
+  })
+})

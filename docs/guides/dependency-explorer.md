@@ -5,7 +5,7 @@ fictional commerce system to show how graph navigation and ordinary DOM controls
 work together.
 
 [Open the hosted dependency explorer](../../react/explorer/index.html) or
-[view its deployed source](../../source/examples/react/explorer/src/main.tsx).
+[view its deployed source](../../source/examples/react/explorer/src/main.tsx.html).
 
 ## Trace Orders → Payments
 
@@ -120,9 +120,9 @@ The mapping is application-owned domain glue. It uses the existing explorer,
 [public analysis API](../api/reference/functions/_graphora_analytics.investigateGraph.html),
 [layout API](../api/reference/functions/_graphora_layouts.createHierarchicalLayout.html),
 and public engine selection/filter/view lifecycle. It adds no engine API or
-second runtime. See the [app-owned mapping](../../source/examples/react/explorer/src/workspace-data.ts),
-[original manifest facts and MIT notice](../../source/examples/react/explorer/src/workspace-dependencies.json)
-and [deterministic generator](../../source/scripts/workspace-dependency-dataset.mjs)
+second runtime. See the [app-owned mapping](../../source/examples/react/explorer/src/workspace-data.ts.html),
+[original manifest facts and MIT notice](../../source/examples/react/explorer/src/workspace-dependencies.json.html)
+and [deterministic generator](../../source/scripts/workspace-dependency-dataset.mjs.html)
 for the exact transformation. These sources ship beside the explorer entry.
 
 ### Version-matched review recording

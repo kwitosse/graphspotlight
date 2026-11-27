@@ -9,8 +9,10 @@ falls back to longitude/latitude zero.
 
 These seven services and all relationships are fictional. Lines are schematic
 connections between original endpoints; they do not show routing, outages,
-geographic distance, causal inference or a real customer deployment. The local
-reference grid is synthetic and has no basemap tile provider.
+geographic distance, causal inference or a real customer deployment.
+The map underneath uses [OpenFreeMap Positron](https://openfreemap.org/) and
+displays its OpenStreetMap and OpenMapTiles attribution. If the basemap fails
+during startup, the demo shows a local reference grid.
 
 Open the <a href="../../geo-maplibre/vanilla/index.html">Vanilla example</a> or
 <a href="../../geo-maplibre/react/index.html">React example</a>. Both use the same source and UI;
@@ -45,7 +47,16 @@ Keyboard users can use source results without manipulating the map. Details are
 inline, dismissible and return focus to their invoker. On narrow screens, source
 results flow below the map rather than covering it. Attribution remains outside
 the canvas. If native map creation fails, the source catalog and topology remain
-available. Composite map image export is intentionally unavailable.
+available. **Export map image (PNG)** captures one current frame of basemap, graph
+overlay and attribution through `adapter.exportComposite()`. It is disabled in
+topology mode and while the map frame is not current, with the reason shown
+beside the button. The image never changes the camera, selection or source; see
+the adapter README's _Composite map export_ section for the full contract.
+
+**Group nearby locations** turns on presentation-only clustering: close services
+are drawn as one "N locations" marker. Click a marker or use its **Expand group**
+button to fit the members. Search, details, selection and source data always
+keep the original services.
 
 ## Bring your own data
 
@@ -118,7 +129,13 @@ compatible React and React DOM instance (this example uses 18.3.1). Import
 before constructing the map. The example builds with `base: './'`, emits worker
 and CSS assets, and preserves legal notices through the normal bundle-notice
 plugin. Deploy the complete output directory, including worker and notices.
-No tile service, token, account or external font is required by this demo.
+The visitor example sets `style: 'https://tiles.openfreemap.org/styles/positron'`
+on its MapLibre instance and sets an explicit Mercator projection with
+`transformStyle`. It needs network access for the public style, tiles,
+sprites and fonts. The standalone copy recipes use a local style and run
+without a tile service. In your own app, set the MapLibre `style` to your
+provider URL or a local style object, declare Mercator in the style, and pass
+the map instance to Graphora.
 
 Source/provider/style/binding IDs in saved modes are opaque configuration IDs,
 not credentials or payload containers. Do not put credentials or customer data

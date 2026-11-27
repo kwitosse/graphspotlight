@@ -2,10 +2,11 @@ import { execFileSync } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
-import { quickStartSources } from './quick-start-sources.mjs'
+import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
+import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
 import { fileURLToPath, URL } from 'node:url'
 import {
   copyEvidenceArchives,
@@ -67,6 +68,23 @@ await cp(
   path.join(root, 'examples/shared/demo-page.css'),
   path.join(output, 'demo-page.css')
 )
+const recipes = {
+  'quick-start': quickStartSources,
+  'first-graph': firstGraphSources
+}
+const sourcePairs = Object.keys(recipes)
+  .map((recipe) =>
+    manifest.examples.filter(({ id }) =>
+      [`vanilla-${recipe}`, `react-${recipe}`].includes(id)
+    )
+  )
+  .filter((pair) => pair.length === 2)
+if (sourcePairs.length) {
+  await cp(
+    path.join(root, 'examples/shared/demo-source-panel.js'),
+    path.join(output, 'demo-source-panel.js')
+  )
+}
 for (const example of manifest.examples) {
   const previewFile = path.join(
     output,
@@ -81,29 +99,42 @@ for (const example of manifest.examples) {
     // The docs already provide navigation around these embedded views.
     await cp(previewFile, path.join(path.dirname(previewFile), 'embed.html'))
   }
+  const sourcePair = sourcePairs.find((pair) => pair.includes(example))
+  const sourceHref = sourcePair
+    ? revisionSourceHref(example)
+    : '/source/' + example.sourcePath
   await addDemoIntroduction(previewFile, {
     context: renderDemoContext(example, root),
     title: example.path.endsWith('/quick-start') ? example.title : undefined,
     description: example.description,
     prompt: example.prompt,
     guidePath,
-    sourceHref: '/source/' + example.sourcePath
+    // The readable viewer; the raw file stays at sourceHref.
+    sourceHref: sourceViewerHref(sourceHref),
+    sourcePanel: sourcePair ? renderSourcePanel(example, sourcePair) : ''
   })
   const destination = path.join(output, 'source', example.sourcePath)
   await mkdir(path.dirname(destination), { recursive: true })
   await cp(path.join(root, example.sourcePath), destination)
+  if (sourcePair) {
+    const revisionDestination = path.join(output, sourceHref.slice(1))
+    await mkdir(path.dirname(revisionDestination), { recursive: true })
+    await cp(destination, revisionDestination)
+  }
 }
-for (const framework of ['vanilla', 'react']) {
-  execFileSync(
-    'tar',
-    [
-      '-cf',
-      path.join(output, framework, 'quick-start/source.tar'),
-      ...quickStartSources(framework),
-      'LICENSE'
-    ],
-    { cwd: root }
-  )
+for (const [recipe, sources] of Object.entries(recipes)) {
+  for (const framework of ['vanilla', 'react']) {
+    const directory = path.join(output, framework, recipe)
+    const files = [...sources(framework), 'LICENSE']
+    execFileSync('tar', ['-cf', path.join(directory, 'source.tar'), ...files], {
+      cwd: root
+    })
+    execFileSync(
+      'tar',
+      ['-czf', path.join(directory, revisionArchiveName()), ...files],
+      { cwd: root }
+    )
+  }
 }
 // Linked standalone consumers ship inside the geographic example build.
 for (const framework of ['vanilla', 'react']) {
@@ -121,7 +152,7 @@ for (const framework of ['vanilla', 'react']) {
     }
   )
 }
-// Public provenance includes the showcase facts and shared query implementation.
+// Publish the supporting source files linked from guides and examples.
 for (const sourcePath of [
   'examples/shared/product-appearance.ts',
   'examples/shared/product-paint.ts',
@@ -133,6 +164,8 @@ for (const sourcePath of [
   'examples/react/explorer/src/workspace-dependencies.json',
   'scripts/workspace-dependency-dataset.mjs',
   'scripts/capture-workspace-showcase.mjs',
+  'scripts/capture-social-image.mjs',
+  'examples/shared/export-frame.ts',
   'examples/shared/demo-fit.ts',
   'examples/shared/saved-query-demo.ts',
   'examples/shared/saved-query-demo.css',
@@ -147,6 +180,7 @@ for (const sourcePath of [
   'examples/vanilla/documentation-references/README.md',
   'examples/shared/graph-table.ts',
   'examples/shared/graph-table.css',
+  'examples/vanilla/data-roundtrip/src/graphology-demo.ts',
   'examples/vanilla/integration-inspector/tsconfig.json',
   'examples/vanilla/integration-inspector/src/main.ts',
   'examples/vanilla/integration-inspector/src/inspector.ts',
@@ -167,6 +201,12 @@ await cp(
     'source/examples/vanilla/integration-inspector/index.html.txt'
   )
 )
+const sourceViewers = await writeSourceViewers({
+  siteRoot: output,
+  manifest,
+  revision
+})
+process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeFile(
   path.join(output, 'index.html'),
@@ -212,9 +252,49 @@ async function copyDocumentationSources(directory, relative = '') {
   }
 }
 
+function revisionSourceHref(example) {
+  return `/source/revisions/${revision}/${example.sourcePath}`
+}
+
+function revisionArchiveName() {
+  return `source-${revision}.tar.gz`
+}
+
+function renderSourcePanel(example, pair) {
+  const archive = (entry) =>
+    '/' + entry.path.replace(/^examples\//, '') + '/' + revisionArchiveName()
+  const options = pair
+    .map(
+      (entry) =>
+        `<option data-source="${escapeAttribute(revisionSourceHref(entry))}" data-archive="${escapeAttribute(archive(entry))}"${entry === example ? ' selected' : ''}>${entry.section === 'react' ? 'React' : 'Vanilla'}</option>`
+    )
+    .join('')
+  return (
+    `<details class="example-source-panel" data-revision="${revision}">` +
+    '<summary>Inspect starter source</summary>' +
+    '<div class="example-source-controls">' +
+    `<label hidden>Framework <select>${options}</select></label>` +
+    '<button type="button" data-copy-source hidden>Copy source</button>' +
+    '<button type="button" data-retry-source hidden>Retry source</button>' +
+    `<a data-raw-source href="${escapeAttribute(revisionSourceHref(example))}">Open raw source</a>` +
+    `<a download data-source-archive href="${escapeAttribute(archive(example))}">Download complete recipe</a>` +
+    '</div><p role="status"></p>' +
+    '<textarea aria-label="Starter source code" rows="12" wrap="soft" readonly spellcheck="false" hidden></textarea>' +
+    '</details><script type="module" src="/demo-source-panel.js"></script>'
+  )
+}
+
 async function addDemoIntroduction(
   previewFile,
-  { description, prompt, guidePath, sourceHref, title, context = '' }
+  {
+    description,
+    prompt,
+    guidePath,
+    sourceHref,
+    title,
+    context = '',
+    sourcePanel = ''
+  }
 ) {
   const previewHtml = await readFile(previewFile, 'utf8')
   const introduction =
@@ -227,7 +307,9 @@ async function addDemoIntroduction(
     context +
     '</nav>' +
     (title ? `<h1>${escapeHtml(title)}</h1>` : '') +
-    `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p></div>`
+    `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p>` +
+    sourcePanel +
+    '</div>'
   await writeFile(
     previewFile,
     previewHtml
@@ -235,7 +317,7 @@ async function addDemoIntroduction(
         '</head>',
         '<link rel="stylesheet" href="/demo-page.css"></head>'
       )
-      .replace('<body>', () => '<body>' + introduction)
+      .replace(/<body(?:\s[^>]*)?>/, (body) => body + introduction)
   )
 }
 
@@ -244,4 +326,8 @@ function escapeHtml(value) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
+}
+
+function escapeAttribute(value) {
+  return escapeHtml(value).replaceAll('"', '&quot;')
 }

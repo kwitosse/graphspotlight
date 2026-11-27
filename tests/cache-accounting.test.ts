@@ -388,6 +388,74 @@ describe('ordered cache observation opt-in', () => {
     })
     expect(JSON.stringify(ordered)).not.toContain('ordered-request-secret')
   })
+
+  it('groups adjacent lookups by the supplied label object within one pass/render', () => {
+    const f = fixture()
+    const observer = installCacheAccounting(f.prototype, {}, false, {})
+    observer.attach(f.renderer)
+    const pass = f.cache.createPass(),
+      nextPass = f.cache.createPass(),
+      secondLabel = { ...label, text: 'unreported-label-data' }
+    f.renderer.render(() => {
+      pass('a', label)
+      pass('b', label)
+      pass('a', secondLabel)
+      pass('b', secondLabel)
+      pass('a', label)
+      nextPass('a', label)
+    })
+    f.renderer.render(() => nextPass('a', label))
+
+    const report = observer.stop(),
+      ordered = report.orderedLookupTrace!
+    expect(ordered.complete).toBe(true)
+    expect(ordered.records.map((record) => record.labelGroup)).toEqual([
+      undefined,
+      1,
+      1,
+      2,
+      2,
+      3,
+      4,
+      5
+    ])
+    expect(
+      ordered.records
+        .filter((record) => record.type === 'lookup')
+        .map((record) => record.key)
+    ).toEqual([1, 2, 1, 2, 1, 1, 1])
+    expect(JSON.stringify(ordered)).not.toContain(secondLabel.text)
+    const legacy = structuredClone(report)
+    for (const record of legacy.orderedLookupTrace!.records)
+      delete record.labelGroup
+    expect(replayCacheLookups(report)).toEqual(replayCacheLookups(legacy))
+  })
+
+  it('forwards an ungroupable label argument and breaks the observed group', () => {
+    const f = fixture()
+    const createPass = f.cache.createPass.bind(f.cache)
+    f.cache.createPass = () => {
+      const measure = createPass()
+      return (text, value) => measure(text, value ?? label)
+    }
+    const observer = installCacheAccounting(f.prototype, {}, false, {})
+    observer.attach(f.renderer)
+    const pass = f.cache.createPass()
+    const first = pass('same', label)
+    expect(Reflect.apply(pass, undefined, ['same', null])).toBe(first)
+    expect(pass('same', label)).toBe(first)
+    const report = observer.stop()
+    expect(report.orderedLookupTrace?.complete).toBe(true)
+    expect(
+      report.orderedLookupTrace?.records.map((record) => record.labelGroup)
+    ).toEqual([undefined, 1, undefined, 2])
+    expect(replayCacheLookups(report).totals).toMatchObject({
+      lookups: 3,
+      hits: 2,
+      misses: 1
+    })
+  })
+
   it('fails replay eligibility on nested/error/bypass/generation-drop requests while forwarding unchanged', () => {
     const f = fixture(),
       observer = installCacheAccounting(f.prototype, {}, false, {})
@@ -417,6 +485,8 @@ describe('ordered cache observation opt-in', () => {
     const result = observer.stop(),
       ordered = result.orderedLookupTrace!
     expect(ordered.complete).toBe(false)
+    expect(ordered.records[2]).toMatchObject({ type: 'lookup' })
+    expect(ordered.records[2]).not.toHaveProperty('labelGroup')
     expect(ordered.invalidReasons).toEqual(
       expect.arrayContaining([
         'reentrant-request',

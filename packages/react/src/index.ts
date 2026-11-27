@@ -12,6 +12,11 @@ export type {
   GraphHtmlReactRoot,
   ReactHtmlNodeLayerOptions
 } from './html-nodes.js'
+export {
+  createReactEdgeOverlayLayer,
+  type ReactEdgeOverlayLayerOptions,
+  type ReactEdgeOverlayVisual
+} from './edge-overlays.js'
 
 import {
   corePackageName,
@@ -26,6 +31,7 @@ import {
   createGraphPositionMemory,
   enginePackageName,
   type GraphEngine,
+  type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphPositionMemory
@@ -62,7 +68,7 @@ import {
   fitBounds,
   rendererPackageName,
   screenToWorld,
-  type FitBoundsOptions,
+  type CanvasVisualsOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type PickResult,
@@ -141,7 +147,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly graphUpdatePolicy?: GraphUpdatePolicy
   readonly layout?: GraphLayout<NodeData, EdgeData>
   readonly layoutOptions?: GraphEngineLayoutOptions
-  readonly fitToViewOnLayout?: boolean | FitBoundsOptions
+  readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   readonly theme?: RenderThemeInput
   readonly interactionStyles?: InteractionStyleInput
   readonly highlight?: HighlightStateInput
@@ -150,10 +156,14 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly selection?: GraphSelectionInput
   readonly defaultSelection?: GraphSelectionInput
   readonly interactive?: boolean | GraphInteractionOptions
+  /** Custom visuals for the default Canvas renderer. */
+  readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
   readonly className?: string
   readonly style?: React.CSSProperties
   readonly ariaLabel?: string
+  /** Use a named group when the surface contains interactive DOM overlays. */
+  readonly role?: 'img' | 'group'
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
@@ -182,7 +192,8 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   getEngine(): GraphEngine<NodeData, EdgeData> | null
   getViewport(): ViewportState | null
   setViewport(viewport: ViewportPartial): ViewportState | null
-  fitToView(options?: FitBoundsOptions): ViewportState | null
+  /** `extent: 'rendered'` frames node bodies and labels, not only centers. */
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -202,6 +213,7 @@ interface Runtime<NodeData, EdgeData> {
   active: boolean
   readonly engine: GraphEngine<NodeData, EdgeData>
   readonly renderer: GraphRenderer<NodeData, EdgeData>
+  visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
@@ -295,7 +307,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       props.selection ??
         (appearanceChanged ? retired.selection : props.defaultSelection)
     )
-    const renderer = props.rendererFactory?.() ?? new CanvasGraphRenderer()
+    const renderer =
+      props.rendererFactory?.() ??
+      new CanvasGraphRenderer({ visuals: props.visuals })
     const positionMemory = positionMemoryRef.current!
     const initialGraph = preserveUpdates
       ? positionMemory.prepare(props.graph)
@@ -321,6 +335,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       active: true,
       engine,
       renderer,
+      visuals: props.visuals,
       positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
@@ -407,6 +422,23 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.theme,
     props.interactionStyles
   ])
+
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (
+      runtime === null ||
+      props.rendererFactory !== undefined ||
+      !(runtime.renderer instanceof CanvasGraphRenderer) ||
+      runtime.visuals === props.visuals
+    )
+      return
+    try {
+      runtime.renderer.setVisuals(props.visuals ?? {})
+      runtime.visuals = props.visuals
+    } catch (error) {
+      handleError(error, latestPropsRef.current)
+    }
+  }, [props.rendererFactory, props.visuals])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -508,7 +540,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const inputPolicy = resolveInteractionOptions(props.interactive)
   return React.createElement('div', {
     ref: containerRef,
-    role: 'img',
+    role: props.role ?? 'img',
     'aria-label': props.ariaLabel ?? 'Graph visualization',
     tabIndex: 0,
     className: props.className,
@@ -585,13 +617,16 @@ function createGraphRef<NodeData, EdgeData>(
         return null
       }
 
-      const viewport = runtime.engine.setViewport(
-        fitBounds(
-          runtime.engine.getViewport(),
-          runtime.engine.snapshot().bounds,
-          options
-        )
-      )
+      const viewport =
+        options?.extent === 'rendered'
+          ? runtime.engine.fitToView(options)
+          : runtime.engine.setViewport(
+              fitBounds(
+                runtime.engine.getViewport(),
+                runtime.engine.snapshot().bounds,
+                options
+              )
+            )
       latestPropsRef.current.onViewportChange?.(viewport)
 
       return viewport

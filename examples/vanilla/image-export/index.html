@@ -16,13 +16,29 @@
             resolution</span
           >
         </div>
+        <ul class="legend" aria-label="Node color legend">
+          <li>
+            <span class="swatch intake" aria-hidden="true"></span>Data intake
+          </li>
+          <li>
+            <span class="swatch processing" aria-hidden="true"></span>Graph
+            processing
+          </li>
+          <li><span class="swatch output" aria-hidden="true"></span>Output</li>
+        </ul>
       </div>
-      <div id="graph" aria-label="Exportable Graphora graph"></div>
-      <div class="toolbar" aria-label="Export options">
+      <div role="group" id="graph" aria-label="Exportable Graphora graph"></div>
+      <div role="group" class="toolbar" aria-label="Export options">
         <button id="export-image" type="button">Export PNG</button>
         <button id="export-graph" type="button">Export whole graph 3×</button>
         <button id="export-selection" type="button">Export selection 2×</button>
         <button id="export-svg" type="button">Export standalone SVG</button>
+        <button id="export-framed" type="button">
+          Export with title &amp; legend
+        </button>
+        <button id="export-transparent" type="button">
+          Export transparent PNG
+        </button>
         <button id="crop-view" type="button">Crop live viewport</button>
         <button id="open-annotations" type="button">
           Open annotation editor

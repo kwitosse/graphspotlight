@@ -1,18 +1,18 @@
+import { once } from 'node:events'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { resolve, join, relative } from 'node:path'
 import os from 'node:os'
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
-import { URL } from 'node:url'
+import { pathToFileURL, URL } from 'node:url'
 import { chromium, firefox, webkit } from '@playwright/test'
 import {
   summarizeQualitySamples,
   combinedTargetLimits
 } from './quality-comparison.mjs'
 
-const options = parse(process.argv.slice(2))
 const emit = (value) => process.stdout.write(`${JSON.stringify(value)}\n`)
 const git = (root, args) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
@@ -50,15 +50,27 @@ function artifactStamp(root, sourceStamp) {
   }
 }
 async function verifyServedArtifact(root, url) {
+  const fetchDirect = async (target) => {
+    const response = await globalThis.fetch(target, { redirect: 'manual' })
+    if (
+      response.status >= 300 &&
+      response.status < 400 &&
+      response.headers.has('location')
+    )
+      throw new Error(
+        `Artifact URL must be served directly without redirect: ${target.href}`
+      )
+    return response
+  }
   const html = readFileSync(join(root, 'index.html'), 'utf8'),
-    response = await globalThis.fetch(url)
+    response = await fetchDirect(url)
   if (!response.ok || digest(await response.text()) !== digest(html))
     throw new Error(
       'Served HTML does not match the declared isolated build artifact.'
     )
   const script = html.match(/<script[^>]+\bsrc="([^"]+)"/)
   if (!script) throw new Error('Artifact has no module script.')
-  const module = await globalThis.fetch(new URL(script[1], url)),
+  const module = await fetchDirect(new URL(script[1], url)),
     local = readFileSync(join(root, script[1].replace(/^\.\//, '')))
   if (
     !module.ok ||
@@ -66,15 +78,37 @@ async function verifyServedArtifact(root, url) {
   )
     throw new Error('Served module does not match the declared build artifact.')
 }
-const inventory = Object.entries({ chromium, firefox, webkit }).map(
-  ([name, launcher]) => ({
-    name,
-    executable: launcher.executablePath(),
-    exists: existsSync(launcher.executablePath()),
-    launcher
-  })
-)
-async function main() {
+export function resolveQualityPage(baseUrl, phase) {
+  const base = new URL(baseUrl)
+  if (
+    !['http:', 'https:'].includes(base.protocol) ||
+    base.username ||
+    base.password
+  )
+    throw new Error('Invalid measurement base URL.')
+  if (phase === 'primitive' && base.href !== `${base.origin}/`)
+    throw new Error(
+      'Primitive measurements require --base-url at the origin root, without a path prefix, query or fragment.'
+    )
+  const path =
+    phase === 'primitive'
+      ? 'performance/medium-graph/'
+      : 'performance/combined-quality/'
+  const url = new URL(
+    path,
+    base.href.endsWith('/') ? base.href : `${base.href}/`
+  )
+  return { origin: base.origin, path, url }
+}
+async function main(options) {
+  const inventory = Object.entries({ chromium, firefox, webkit }).map(
+    ([name, launcher]) => ({
+      name,
+      executable: launcher.executablePath(),
+      exists: existsSync(launcher.executablePath()),
+      launcher
+    })
+  )
   if (options.phase === 'inventory') {
     for (const entry of inventory)
       emit({
@@ -86,31 +120,20 @@ async function main() {
       })
     return
   }
+  if (!options.baseUrl)
+    throw new Error(
+      'Provide --base-url for an independently built and served artifact.'
+    )
+  const { origin, path, url } = resolveQualityPage(
+    options.baseUrl,
+    options.phase
+  )
   const root = resolve(options.sourceRoot),
     stamp = source(root)
   if (stamp.sourceDirty && options.phase !== 'smoke')
     throw new Error(
       'Measurement requires a clean committed source tree; smoke is functional only.'
     )
-  if (!options.baseUrl)
-    throw new Error(
-      'Provide --base-url for an independently built and served artifact.'
-    )
-  const base = new URL(options.baseUrl)
-  if (
-    !['http:', 'https:'].includes(base.protocol) ||
-    base.username ||
-    base.password
-  )
-    throw new Error('Invalid measurement base URL.')
-  const path =
-    options.phase === 'primitive'
-      ? 'performance/medium-graph/'
-      : 'performance/combined-quality/'
-  const url = new URL(
-    path,
-    base.href.endsWith('/') ? base.href : `${base.href}/`
-  )
   const artifactRoot = resolve(
       options.artifactRoot ?? join(root, 'dist/examples', path)
     ),
@@ -145,41 +168,50 @@ async function main() {
     if (options.shape !== 'both') args.push('--shape', options.shape)
     const child = spawn(process.execPath, args, {
       cwd: root,
-      env: { ...process.env, GRAPHORA_BASE_URL: base.href },
+      env: { ...process.env, GRAPHORA_BASE_URL: origin },
       stdio: ['ignore', 'pipe', 'pipe']
     })
-    let buffer = '',
+    let stdout = '',
       stderr = ''
-    child.stdout.on('data', (data) => {
-      buffer += data
-      for (;;) {
-        const end = buffer.indexOf('\n')
-        if (end < 0) break
-        const line = buffer.slice(0, end)
-        buffer = buffer.slice(end + 1)
-        if (line.trim())
-          emit({
-            kind: 'primitive',
-            artifact,
-            record: JSON.parse(line),
-            command: [process.execPath, ...args].join(' ')
-          })
-      }
+    child.stdout.setEncoding('utf8').on('data', (data) => {
+      stdout += data
     })
-    child.stderr.on('data', (data) => {
-      stderr += data
-      if (stderr.length > 8000) stderr = stderr.slice(-8000)
+    child.stderr.setEncoding('utf8').on('data', (data) => {
+      stderr = (stderr + data).slice(-8000)
     })
-    const code = await new Promise((done, fail) => {
-      child.once('error', fail)
-      child.once('exit', done)
-    })
+    const [code, signal] = await once(child, 'close')
     if (code !== 0)
-      throw new Error(`Primitive harness failed (${code}): ${stderr}`)
-    if (buffer.trim())
+      throw new Error(`Primitive harness failed (${signal ?? code}): ${stderr}`)
+    if (stdout.slice(stdout.lastIndexOf('\n') + 1).trim())
       throw new Error(
         'Primitive harness ended with an incomplete JSONL record.'
       )
+    const expectedShapes =
+      options.shape === 'both' ? ['clustered', 'dense-hubs'] : [options.shape]
+    const lines = stdout.split('\n').filter((line) => line.trim())
+    if (lines.length !== expectedShapes.length)
+      throw new Error(
+        `Primitive harness expected ${expectedShapes.length} JSONL record(s) for ${expectedShapes.join(', ')}, received ${lines.length}.`
+      )
+    const records = lines.map((line, index) => {
+      let record
+      try {
+        record = JSON.parse(line)
+      } catch {
+        throw new Error(
+          `Primitive harness returned invalid JSONL record ${index + 1}.`
+        )
+      }
+      const expectedShape = expectedShapes[index]
+      if (record?.fixture?.shape !== expectedShape)
+        throw new Error(
+          `Primitive harness record ${index + 1} expected shape ${expectedShape}, received ${record?.fixture?.shape ?? '(missing)'}.`
+        )
+      return record
+    })
+    const command = [process.execPath, ...args].join(' ')
+    for (const record of records)
+      emit({ kind: 'primitive', artifact, record, command })
     return
   }
   const buildResponse = await globalThis.fetch(
@@ -497,10 +529,19 @@ function parse(args) {
     throw new Error('overview must be true/false.')
   return result
 }
-main().catch((error) => {
-  emit({
-    kind: 'quality-error',
-    message: error instanceof Error ? error.message : String(error)
+const entry = process.argv[1]
+if (
+  entry &&
+  (import.meta.url === pathToFileURL(entry).href ||
+    (existsSync(entry) &&
+      import.meta.url === pathToFileURL(realpathSync(entry)).href))
+) {
+  const options = parse(process.argv.slice(2))
+  main(options).catch((error) => {
+    emit({
+      kind: 'quality-error',
+      message: error instanceof Error ? error.message : String(error)
+    })
+    process.exitCode = 1
   })
-  process.exitCode = 1
-})
+}

@@ -6,7 +6,7 @@ import {
 } from '@graphora/adapter-gexf'
 import { createGraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
-import { CanvasGraphRenderer } from '@graphora/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -45,7 +45,7 @@ const fixture = `<?xml version="1.0" encoding="UTF-8"?>
 source.value = fixture
 let exchangeDocument: GexfDocument | undefined
 let importGeneration = 0
-const renderer = new CanvasGraphRenderer<GexfValues, GexfValues>()
+const renderer = new DemoShellRenderer<GexfValues, GexfValues>()
 const engine = createGraphEngine<GexfValues, GexfValues>({
   renderer,
   layout: createCircularLayout({ radius: 130 }),
