@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Renderer Comparison</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <div>
+          <h1>Renderer comparison</h1>
+          <span id="status" role="status">Preparing graph...</span>
+        </div>
+        <nav class="actions" aria-label="Renderer">
+          <a id="use-canvas" href="?renderer=canvas">Canvas 2D</a>
+          <a id="use-webgl" href="?renderer=webgl">WebGL2</a>
+          <button id="run" type="button" disabled>Run render workload</button>
+        </nav>
+      </div>
+      <div class="info">
+        <p id="backend" aria-live="polite"></p>
+        <p id="overview" aria-live="polite"></p>
+        <button id="densest" type="button" hidden>
+          Inspect densest density cell
+        </button>
+      </div>
+      <div id="graph" aria-label="Graphora renderer comparison graph"></div>
+      <pre id="result" aria-label="Workload result"></pre>
+    </main>
+  </body>
+</html>

@@ -43,6 +43,18 @@ export default defineConfig({
         './packages/editing/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/layer-density': new URL(
+        './packages/layer-density/src/index.ts',
+        import.meta.url
+      ).pathname,
+      '@graphora/layout-webgl': new URL(
+        './packages/layout-webgl/src/index.ts',
+        import.meta.url
+      ).pathname,
+      '@graphora/renderer-webgl': new URL(
+        './packages/renderer-webgl/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layer-minimap': new URL(
         './packages/layer-minimap/src/index.ts',
         import.meta.url

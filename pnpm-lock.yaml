@@ -207,6 +207,15 @@ importers:
         specifier: workspace:*
         version: link:../renderer
 
+  packages/layer-density:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphora/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+
   packages/layer-minimap:
     dependencies:
       '@graphora/core':
@@ -230,6 +239,15 @@ importers:
       elkjs:
         specifier: '>=0.11.0 <0.13.0'
         version: 0.12.1
+
+  packages/layout-webgl:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphora/layouts':
+        specifier: workspace:*
+        version: link:../layouts
 
   packages/layouts:
     dependencies:
@@ -277,6 +295,15 @@ importers:
       '@graphora/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/renderer-webgl:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphora/renderer':
+        specifier: workspace:*
+        version: link:../renderer
 
   packages/spatial:
     dependencies:

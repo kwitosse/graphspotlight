@@ -1,0 +1,517 @@
+import {
+  CanvasGraphRenderer,
+  resolveEdgeGeometries,
+  type AutomaticLabelOptions,
+  type GraphImageExport,
+  type GraphImageExportOptions,
+  type GraphRenderer,
+  type GraphSvgExport,
+  type GraphSvgExportOptions,
+  type LabelPickResult,
+  type PickResult,
+  type RenderLabelLayoutOptions,
+  type RenderSnapshot,
+  type ScreenPoint,
+  type ViewportSize
+} from '@graphora/renderer'
+
+import { createColorResolver, type ColorResolver } from './color.js'
+import { WebGLSceneProgram } from './gl.js'
+import { CanvasLabelPainter } from './labels.js'
+import { buildWebGLScene, type WebGLUnsupportedFeature } from './scene.js'
+
+/** Which backend painted the latest frame. */
+export type GraphRendererBackend = 'webgl' | 'canvas'
+
+/** Why a frame was painted by the Canvas 2D fallback instead of WebGL. */
+export type WebGLFallbackReason =
+  | 'webgl-unavailable'
+  | 'initialization-failed'
+  | 'context-lost'
+  | WebGLUnsupportedFeature
+
+export interface WebGLFrameReport {
+  readonly backend: GraphRendererBackend
+  readonly fallbackReason?: WebGLFallbackReason
+  /** Node instances and edge triangle vertices uploaded for this frame. */
+  readonly nodeInstances: number
+  readonly edgeVertices: number
+  readonly labels: number
+  /** True when a pan reused the previous GPU buffers with a new offset. */
+  readonly reusedBuffers: boolean
+}
+
+export interface WebGLGraphRendererOptions {
+  readonly pixelRatio?: () => number
+  /** Same label policy as CanvasGraphRenderer, so both backends place identical labels. */
+  readonly labels?: AutomaticLabelOptions
+  /** Called when the painting backend changes (for example after context loss). */
+  readonly onBackendChange?: (report: WebGLFrameReport) => void
+  /** Test and diagnostics hook: treat WebGL as unavailable. */
+  readonly disableWebGL?: boolean
+}
+
+const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
+
+/**
+ * Optional WebGL2 renderer for the existing GraphRenderer contract. Nodes,
+ * edges and markers are drawn on the GPU; labels use a Canvas 2D text pass;
+ * picking and image/SVG export delegate to an internal CanvasGraphRenderer so
+ * results stay identical to the default backend. Any frame the GPU slice
+ * cannot draw (no WebGL2, context loss, dashed edges) is painted by Canvas.
+ */
+export class WebGLGraphRenderer<
+  NodeData = unknown,
+  EdgeData = unknown
+> implements GraphRenderer<NodeData, EdgeData> {
+  private readonly canvasRenderer: CanvasGraphRenderer<NodeData, EdgeData>
+  private readonly pixelRatio: () => number
+  private readonly labelOptions: RenderLabelLayoutOptions
+  private readonly options: WebGLGraphRendererOptions
+  private readonly colors: ColorResolver
+  private container: HTMLElement | null = null
+  private root: HTMLDivElement | null = null
+  private glCanvas: HTMLCanvasElement | null = null
+  private labelCanvas: HTMLCanvasElement | null = null
+  private fallbackHost: HTMLDivElement | null = null
+  private gl: WebGL2RenderingContext | null = null
+  private program: WebGLSceneProgram | null = null
+  private labelPainter: CanvasLabelPainter | null = null
+  private contextLost = false
+  private unavailable: WebGLFallbackReason | null = null
+  private size: ViewportSize = DEFAULT_SIZE
+  private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
+  private uploaded: {
+    nodes: RenderSnapshot['nodes']
+    edges: RenderSnapshot['edges']
+    zoom: number
+    width: number
+    height: number
+    centerX: number
+    centerY: number
+  } | null = null
+  private report: WebGLFrameReport | null = null
+  private invalidationHandler: (() => void) | null = null
+  private destroyed = false
+  private readonly onContextLost = (event: Event) => {
+    event.preventDefault()
+    this.contextLost = true
+    this.program = null
+    this.uploaded = null
+    this.invalidationHandler?.()
+  }
+  private readonly onContextRestored = () => {
+    this.contextLost = false
+    this.initializeProgram()
+    this.invalidationHandler?.()
+  }
+
+  constructor(options: WebGLGraphRendererOptions = {}) {
+    this.options = options
+    this.pixelRatio =
+      options.pixelRatio ?? (() => globalThis.devicePixelRatio ?? 1)
+    this.labelOptions = resolveLabelOptions(options.labels)
+    this.colors = createColorResolver()
+    this.canvasRenderer = new CanvasGraphRenderer<NodeData, EdgeData>({
+      pixelRatio: () => this.ratio(),
+      ...(options.labels ? { labels: options.labels } : {})
+    })
+  }
+
+  /** Backend of the latest frame, or the one the next frame will use. */
+  get backend(): GraphRendererBackend {
+    return this.report?.backend ?? (this.webglReady() ? 'webgl' : 'canvas')
+  }
+
+  getFrameReport(): WebGLFrameReport | null {
+    return this.report
+  }
+
+  setInvalidationHandler(handler: (() => void) | null): void {
+    this.invalidationHandler = handler
+    this.canvasRenderer.setInvalidationHandler(handler)
+  }
+
+  mount(container: HTMLElement): void {
+    this.assertActive()
+    if (this.container === container && this.root !== null) return
+    this.unmount()
+    const document = container.ownerDocument ?? globalThis.document
+    const root = document.createElement('div')
+    root.setAttribute('data-graphora-renderer', 'webgl')
+    root.style.position = 'relative'
+    root.style.display = 'block'
+    const glCanvas = document.createElement('canvas')
+    glCanvas.setAttribute('data-graphora-renderer-layer', 'webgl')
+    glCanvas.style.display = 'block'
+    const labelCanvas = document.createElement('canvas')
+    labelCanvas.setAttribute('data-graphora-renderer-layer', 'labels')
+    Object.assign(labelCanvas.style, {
+      position: 'absolute',
+      left: '0',
+      top: '0',
+      pointerEvents: 'none'
+    })
+    const fallbackHost = document.createElement('div')
+    fallbackHost.setAttribute('data-graphora-renderer-layer', 'canvas-fallback')
+    fallbackHost.style.display = 'none'
+    root.append(glCanvas, labelCanvas, fallbackHost)
+    container.appendChild(root)
+    this.container = container
+    this.root = root
+    this.glCanvas = glCanvas
+    this.labelCanvas = labelCanvas
+    this.fallbackHost = fallbackHost
+    const labelContext = labelCanvas.getContext('2d')
+    if (labelContext === null)
+      throw new Error('WebGLGraphRenderer requires a 2D canvas for labels.')
+    this.labelPainter = new CanvasLabelPainter(labelContext)
+    this.canvasRenderer.mount(fallbackHost)
+    this.unavailable = null
+    if (this.options.disableWebGL) this.unavailable = 'webgl-unavailable'
+    else {
+      const gl = glCanvas.getContext('webgl2', {
+        alpha: true,
+        antialias: true,
+        premultipliedAlpha: true,
+        preserveDrawingBuffer: false
+      })
+      if (gl === null) this.unavailable = 'webgl-unavailable'
+      else {
+        this.gl = gl
+        glCanvas.addEventListener('webglcontextlost', this.onContextLost)
+        glCanvas.addEventListener(
+          'webglcontextrestored',
+          this.onContextRestored
+        )
+        this.initializeProgram()
+      }
+    }
+    this.applySize()
+  }
+
+  unmount(): void {
+    if (this.glCanvas) {
+      this.glCanvas.removeEventListener('webglcontextlost', this.onContextLost)
+      this.glCanvas.removeEventListener(
+        'webglcontextrestored',
+        this.onContextRestored
+      )
+    }
+    try {
+      this.program?.dispose()
+    } finally {
+      this.program = null
+      this.gl = null
+      this.uploaded = null
+      this.contextLost = false
+      this.canvasRenderer.unmount()
+      this.labelPainter?.clear()
+      this.labelPainter = null
+      this.root?.remove()
+      this.root = null
+      this.glCanvas = null
+      this.labelCanvas = null
+      this.fallbackHost = null
+      this.container = null
+      this.lastSnapshot = null
+      this.report = null
+    }
+  }
+
+  destroy(): void {
+    if (this.destroyed) return
+    this.invalidationHandler = null
+    try {
+      this.unmount()
+    } finally {
+      this.destroyed = true
+      this.canvasRenderer.destroy()
+    }
+  }
+
+  resize(size: ViewportSize): void {
+    this.assertActive()
+    if (
+      !Number.isFinite(size.width) ||
+      !Number.isFinite(size.height) ||
+      size.width <= 0 ||
+      size.height <= 0
+    )
+      throw new RangeError('Renderer size must be finite and positive.')
+    this.size = { width: size.width, height: size.height }
+    this.canvasRenderer.resize(this.size)
+    this.uploaded = null
+    this.applySize()
+  }
+
+  render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
+    this.assertActive()
+    this.lastSnapshot = snapshot
+    if (this.root === null) return
+    const previous = this.report?.backend
+    const reason = this.fallbackReason()
+    let report: WebGLFrameReport
+    if (reason === null) {
+      const painted = this.paintWebGL(snapshot)
+      report = painted ?? this.paintCanvas(snapshot, 'edge-dash')
+    } else report = this.paintCanvas(snapshot, reason)
+    this.report = Object.freeze(report)
+    if (previous !== report.backend) this.options.onBackendChange?.(this.report)
+  }
+
+  pick(
+    point: ScreenPoint,
+    snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
+      .lastSnapshot ?? undefined
+  ): PickResult<NodeData, EdgeData> | null {
+    this.assertActive()
+    return this.canvasRenderer.pick(point, snapshot)
+  }
+
+  pickLabel(
+    point: ScreenPoint,
+    snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this
+      .lastSnapshot ?? undefined
+  ): LabelPickResult<NodeData, EdgeData> | null {
+    this.assertActive()
+    return this.canvasRenderer.pickLabel(point, snapshot)
+  }
+
+  /** Exports through the Canvas backend, so bitmaps match the default renderer. */
+  exportImage(options?: GraphImageExportOptions): GraphImageExport {
+    this.prepareCanvasExport()
+    return this.canvasRenderer.exportImage(options)
+  }
+
+  /** Exports through the Canvas backend's SVG writer. */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport {
+    this.prepareCanvasExport()
+    return this.canvasRenderer.exportSvg(options)
+  }
+
+  getLabelPlacements() {
+    return this.canvasRenderer.getLabelPlacements()
+  }
+
+  private prepareCanvasExport(): void {
+    this.assertActive()
+    if (this.root === null || this.lastSnapshot === null)
+      throw new Error(
+        'WebGLGraphRenderer must be mounted and render a snapshot before exporting.'
+      )
+    if (this.report?.backend !== 'canvas')
+      this.canvasRenderer.render(this.lastSnapshot)
+  }
+
+  private paintWebGL(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): WebGLFrameReport | null {
+    const program = this.program!
+    const { viewport } = snapshot
+    const uploaded = this.uploaded
+    const reusable =
+      uploaded !== null &&
+      uploaded.nodes === snapshot.nodes &&
+      uploaded.edges === snapshot.edges &&
+      uploaded.zoom === viewport.zoom &&
+      uploaded.width === viewport.width &&
+      uploaded.height === viewport.height
+    let geometries
+    let nodeInstances = this.report?.nodeInstances ?? 0
+    let edgeVertices = this.report?.edgeVertices ?? 0
+    if (!reusable) {
+      const scene = buildWebGLScene(snapshot, this.colors)
+      if (scene.unsupported.length > 0) return null
+      program.upload(scene)
+      geometries = scene.geometries
+      nodeInstances = scene.nodeCount
+      edgeVertices = scene.edgeVertexCount
+      this.uploaded = {
+        nodes: snapshot.nodes,
+        edges: snapshot.edges,
+        zoom: viewport.zoom,
+        width: viewport.width,
+        height: viewport.height,
+        centerX: viewport.center.x,
+        centerY: viewport.center.y
+      }
+    }
+    const base = this.uploaded!
+    this.showBackend('webgl')
+    program.draw({
+      width: this.size.width,
+      height: this.size.height,
+      ratio: this.ratio(),
+      offsetX: (base.centerX - viewport.center.x) * viewport.zoom,
+      offsetY: (base.centerY - viewport.center.y) * viewport.zoom,
+      background: this.colors(snapshot.theme.backgroundColor)
+    })
+    const labels = this.paintLabels(snapshot, geometries)
+    return {
+      backend: 'webgl',
+      nodeInstances,
+      edgeVertices,
+      labels,
+      reusedBuffers: reusable
+    }
+  }
+
+  private paintLabels(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    geometries?: ReturnType<typeof buildWebGLScene>['geometries']
+  ): number {
+    const canvas = this.labelCanvas!,
+      painter = this.labelPainter!
+    const context = canvas.getContext('2d')!
+    const ratio = this.ratio()
+    context.setTransform(1, 0, 0, 1, 0, 0)
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    if (snapshot.labels.length === 0 && this.labelOptions.mode !== 'placement')
+      return 0
+    context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    const layouts = painter.layout(
+      snapshot,
+      this.labelOptions,
+      geometries ?? resolveEdgeGeometries(snapshot)
+    )
+    return painter.paint(
+      layouts.labels,
+      snapshot.theme.backgroundColor,
+      snapshot.viewport.width,
+      snapshot.viewport.height
+    )
+  }
+
+  private paintCanvas(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    reason: WebGLFallbackReason
+  ): WebGLFrameReport {
+    this.showBackend('canvas')
+    this.uploaded = null
+    this.canvasRenderer.render(snapshot)
+    return {
+      backend: 'canvas',
+      fallbackReason: reason,
+      nodeInstances: 0,
+      edgeVertices: 0,
+      labels: 0,
+      reusedBuffers: false
+    }
+  }
+
+  private showBackend(backend: GraphRendererBackend): void {
+    const webgl = backend === 'webgl'
+    this.glCanvas!.style.display = webgl ? 'block' : 'none'
+    this.labelCanvas!.style.display = webgl ? 'block' : 'none'
+    this.fallbackHost!.style.display = webgl ? 'none' : 'block'
+  }
+
+  private fallbackReason(): WebGLFallbackReason | null {
+    if (this.unavailable !== null) return this.unavailable
+    if (this.contextLost || this.gl?.isContextLost()) return 'context-lost'
+    if (this.program === null) return 'initialization-failed'
+    return null
+  }
+
+  private webglReady(): boolean {
+    return this.root !== null && this.fallbackReason() === null
+  }
+
+  private initializeProgram(): void {
+    if (this.gl === null) return
+    try {
+      this.program = new WebGLSceneProgram(this.gl)
+      this.uploaded = null
+    } catch {
+      this.program = null
+      if (!this.gl.isContextLost()) this.unavailable = 'initialization-failed'
+    }
+  }
+
+  private applySize(): void {
+    const ratio = this.ratio()
+    const width = Math.max(1, Math.round(this.size.width * ratio))
+    const height = Math.max(1, Math.round(this.size.height * ratio))
+    for (const canvas of [this.glCanvas, this.labelCanvas]) {
+      if (canvas === null) continue
+      canvas.width = width
+      canvas.height = height
+      canvas.style.width = `${this.size.width}px`
+      canvas.style.height = `${this.size.height}px`
+    }
+    if (this.root) {
+      this.root.style.width = `${this.size.width}px`
+      this.root.style.height = `${this.size.height}px`
+    }
+  }
+
+  private ratio(): number {
+    const ratio = this.pixelRatio()
+    return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+  }
+
+  private assertActive(): void {
+    if (this.destroyed)
+      throw new Error('WebGLGraphRenderer has been destroyed.')
+  }
+}
+
+/** Mirrors CanvasGraphRenderer's automatic-label defaults. */
+export function resolveLabelOptions(
+  options: AutomaticLabelOptions | undefined
+): RenderLabelLayoutOptions {
+  const finite = (value: number | undefined, fallback: number) =>
+    value === undefined || !Number.isFinite(value) || value < 0
+      ? fallback
+      : value
+  return {
+    ...options,
+    mode: options?.mode ?? 'all',
+    minZoom: finite(options?.minZoom, 0.65),
+    edgeMinZoom: finite(options?.edgeMinZoom, 1),
+    collisionPadding: finite(options?.collisionPadding, 3),
+    showEdgeLabels: options?.showEdgeLabels ?? true
+  } as RenderLabelLayoutOptions
+}
+
+/** Whether this document can create a WebGL2 context. */
+export function isWebGL2Available(
+  document: Document | undefined = globalThis.document
+): boolean {
+  if (document === undefined) return false
+  try {
+    const canvas = document.createElement('canvas')
+    const gl = canvas.getContext('webgl2')
+    if (gl === null) return false
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
+  } catch {
+    return false
+  }
+}
+
+export type GraphRendererPreference = 'canvas' | 'webgl' | 'auto'
+
+export interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
+  /** `canvas` (default) keeps CanvasGraphRenderer; `webgl` opts in; `auto` uses WebGL2 when available. */
+  readonly renderer?: GraphRendererPreference
+}
+
+/**
+ * Choose a renderer by explicit preference. Canvas stays the default; WebGL is
+ * opt-in and still falls back to Canvas per frame when it cannot paint.
+ */
+export function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(
+  options: CreateGraphRendererOptions = {}
+): GraphRenderer<NodeData, EdgeData> {
+  const preference = options.renderer ?? 'canvas'
+  const useWebGL =
+    preference === 'webgl' || (preference === 'auto' && isWebGL2Available())
+  if (!useWebGL)
+    return new CanvasGraphRenderer<NodeData, EdgeData>({
+      ...(options.pixelRatio ? { pixelRatio: options.pixelRatio } : {}),
+      ...(options.labels ? { labels: options.labels } : {})
+    })
+  return new WebGLGraphRenderer<NodeData, EdgeData>(options)
+}

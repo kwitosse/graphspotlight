@@ -41,6 +41,9 @@ const descriptions = {
   spatial:
     'Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs',
   editing: 'Optional ports and validated edge editing gestures',
+  'layer-density': 'Derived density overview layer for dense graphs',
+  'layout-webgl': 'Optional WebGL2 force layout with CPU fallback',
+  'renderer-webgl': 'Optional WebGL2 graph renderer with Canvas fallback',
   'export-browser':
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }

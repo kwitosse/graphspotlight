@@ -14,11 +14,15 @@ export default defineConfig({
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
+      '@graphora/analytics': packageEntry('analytics'),
       '@graphora/core': packageEntry('core'),
       '@graphora/engine': packageEntry('engine'),
       '@graphora/interactions': packageEntry('interactions'),
       '@graphora/layouts': packageEntry('layouts'),
-      '@graphora/renderer': packageEntry('renderer')
+      '@graphora/renderer': packageEntry('renderer'),
+      '@graphora/renderer-webgl': packageEntry('renderer-webgl'),
+      '@graphora/layout-webgl': packageEntry('layout-webgl'),
+      '@graphora/layer-density': packageEntry('layer-density')
     }
   }
 })

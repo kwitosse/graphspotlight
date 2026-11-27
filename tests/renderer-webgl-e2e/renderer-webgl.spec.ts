@@ -1,0 +1,180 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const base =
+  '/performance/renderer-comparison/?nodes=300&density=1.8&layout=main'
+
+async function open(page: Page, query: string): Promise<void> {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 1000, height: 760 })
+  await page.goto(`${base}&${query}`)
+  await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true', {
+    timeout: 30_000
+  })
+  expect(errors).toEqual([])
+}
+
+async function backend(page: Page): Promise<string | null> {
+  return page.locator('#graph').getAttribute('data-backend')
+}
+
+test.describe('optional WebGL renderer', () => {
+  test.beforeEach(async ({ page }) => {
+    await open(page, 'renderer=webgl')
+    test.skip(
+      (await backend(page)) !== 'webgl',
+      'This Chromium build exposes no WebGL2 context.'
+    )
+  })
+
+  test('paints the same graph as Canvas within a small pixel tolerance', async ({
+    page,
+    browser
+  }) => {
+    const webgl = await page.locator('#graph').screenshot()
+    const canvasPage = await browser.newPage()
+    await open(canvasPage, 'renderer=canvas')
+    expect(await backend(canvasPage)).toBe('canvas')
+    const canvas = await canvasPage.locator('#graph').screenshot()
+    await canvasPage.close()
+    const diff = await page.evaluate(
+      async ([a, b]) => {
+        const decode = async (base64: string) => {
+          const bitmap = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${base64}`)).blob()
+          )
+          const surface = new OffscreenCanvas(bitmap.width, bitmap.height)
+          const context = surface.getContext('2d')!
+          context.drawImage(bitmap, 0, 0)
+          return context.getImageData(0, 0, bitmap.width, bitmap.height)
+        }
+        const [left, right] = await Promise.all([decode(a), decode(b)])
+        if (left.width !== right.width || left.height !== right.height)
+          return { sizeMismatch: true, ink: 0, differing: 1 }
+        let ink = 0,
+          differing = 0
+        for (let i = 0; i < left.data.length; i += 4) {
+          const delta =
+            Math.abs(left.data[i] - right.data[i]) +
+            Math.abs(left.data[i + 1] - right.data[i + 1]) +
+            Math.abs(left.data[i + 2] - right.data[i + 2])
+          const background =
+            right.data[i] > 240 &&
+            right.data[i + 1] > 240 &&
+            right.data[i + 2] > 240
+          if (!background) ink++
+          if (delta > 96) differing++
+        }
+        return { sizeMismatch: false, ink, differing: differing / ink }
+      },
+      [webgl.toString('base64'), canvas.toString('base64')] as const
+    )
+    expect(diff.sizeMismatch).toBe(false)
+    expect(diff.ink).toBeGreaterThan(5_000)
+    // Anti-aliasing differs between MSAA/SDF and Skia; geometry and colors must not.
+    expect(diff.differing).toBeLessThan(0.12)
+  })
+
+  test('picks nodes through the shared Canvas picking path', async ({
+    page
+  }) => {
+    const picked = await page.evaluate(() => {
+      const { engine } = window.__graphoraRendererComparison!
+      const viewport = engine.getViewport()
+      const node = engine.snapshot().nodes[7]
+      const position = node.position!
+      const result = engine.pick({
+        x:
+          (position.x - viewport.center.x) * viewport.zoom + viewport.width / 2,
+        y:
+          (position.y - viewport.center.y) * viewport.zoom + viewport.height / 2
+      })
+      return {
+        expected: node.id,
+        result: result?.type === 'node' ? result.nodeId : null
+      }
+    })
+    expect(picked.result).toBe(picked.expected)
+  })
+
+  test('reuses GPU buffers while panning and exports through Canvas', async ({
+    page
+  }) => {
+    await page.goto(`${base}&renderer=webgl&frames=12`)
+    await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true', {
+      timeout: 30_000
+    })
+    await page.getByRole('button', { name: 'Run render workload' }).click()
+    await expect(page.locator('#graph')).toHaveAttribute(
+      'data-workload-ready',
+      'true',
+      { timeout: 30_000 }
+    )
+    const evidence = await page.evaluate(
+      () => window.__GRAPHORA_RENDERER_COMPARISON__
+    )
+    expect(evidence?.backend).toBe('webgl')
+    expect(evidence?.panReusedBuffers).toBe(true)
+    expect(evidence?.pan?.frames).toBeGreaterThanOrEqual(10)
+    const exported = await page.evaluate(() => {
+      const image = window.__graphoraRendererComparison!.renderer.exportImage!()
+      return {
+        type: image.type,
+        width: image.width,
+        prefix: image.dataUrl.slice(0, 22)
+      }
+    })
+    expect(exported).toMatchObject({
+      type: 'image/png',
+      prefix: 'data:image/png;base64,'
+    })
+    expect(exported.width).toBeGreaterThan(100)
+  })
+
+  test('falls back to Canvas on context loss and returns after restore', async ({
+    page
+  }) => {
+    const graph = page.locator('#graph')
+    await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>(
+        'canvas[data-graphora-renderer-layer="webgl"]'
+      )!
+      const extension = canvas
+        .getContext('webgl2')!
+        .getExtension('WEBGL_lose_context')!
+      ;(window as unknown as { __lose: WEBGL_lose_context }).__lose = extension
+      extension.loseContext()
+    })
+    await expect(graph).toHaveAttribute('data-backend', 'canvas')
+    await expect(graph).toHaveAttribute('data-fallback-reason', 'context-lost')
+    await expect(
+      page.locator('[data-graphora-renderer-layer="canvas-fallback"] canvas')
+    ).toBeVisible()
+    await page.evaluate(() =>
+      (
+        window as unknown as { __lose: WEBGL_lose_context }
+      ).__lose.restoreContext()
+    )
+    await expect(graph).toHaveAttribute('data-backend', 'webgl')
+    await expect(
+      page.locator('canvas[data-graphora-renderer-layer="webgl"]')
+    ).toBeVisible()
+  })
+})
+
+test('uses Canvas when WebGL is unavailable or a frame needs dashed strokes', async ({
+  page
+}) => {
+  await open(page, 'renderer=webgl&webgl=off')
+  await expect(page.locator('#graph')).toHaveAttribute('data-backend', 'canvas')
+  await expect(page.locator('#graph')).toHaveAttribute(
+    'data-fallback-reason',
+    'webgl-unavailable'
+  )
+  await open(page, 'renderer=webgl&dash=1')
+  const reason = await page
+    .locator('#graph')
+    .getAttribute('data-fallback-reason')
+  expect(['edge-dash', 'webgl-unavailable']).toContain(reason)
+  await expect(page.locator('#graph')).toHaveAttribute('data-backend', 'canvas')
+})

@@ -19,7 +19,10 @@
     "packages/adapter-graphml",
     "packages/adapter-gexf",
     "packages/adapter-maplibre",
-    "packages/layout-elk"
+    "packages/layout-elk",
+    "packages/renderer-webgl",
+    "packages/layout-webgl",
+    "packages/layer-density"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",
