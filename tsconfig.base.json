@@ -12,6 +12,7 @@
       "@graphora/layouts": ["packages/layouts/src/index.ts"],
       "@graphora/interactions": ["packages/interactions/src/index.ts"],
       "@graphora/react": ["packages/react/src/index.ts"],
+      "@graphora/vue": ["packages/vue/src/index.ts"],
       "@graphora/adapter-graphology": [
         "packages/adapter-graphology/src/index.ts"
       ],

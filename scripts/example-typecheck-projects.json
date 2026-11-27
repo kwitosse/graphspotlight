@@ -46,5 +46,6 @@
   "examples/react/group-scope/tsconfig.json",
   "examples/vanilla/team-lanes/tsconfig.json",
   "examples/vanilla/investigation-story/tsconfig.json",
-  "examples/vanilla/temporal-infrastructure/tsconfig.json"
+  "examples/vanilla/temporal-infrastructure/tsconfig.json",
+  "examples/vue/basic/tsconfig.json"
 ]

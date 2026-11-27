@@ -1,0 +1,779 @@
+import {
+  defineComponent,
+  getCurrentInstance,
+  h,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  watch,
+  type PropType,
+  type StyleValue
+} from 'vue'
+
+import type { GraphEvent, GraphId, Point, RawGraph } from '@graphora/core'
+import {
+  createGraphEngine,
+  createGraphPositionMemory,
+  type GraphEngine,
+  type GraphEngineLayoutOptions,
+  type GraphEngineLayoutRun,
+  type GraphPositionMemory
+} from '@graphora/engine'
+import {
+  clearSelection,
+  clickEventFromPick,
+  createGraphInputController,
+  createHighlightState,
+  createHoverState,
+  createSelectionState,
+  highlightToInteractionRenderState,
+  hoverTargetFromPick,
+  isGraphGestureEscape,
+  isGraphInputTarget,
+  selectionToInteractionRenderState,
+  updateHoverFromPick,
+  type GraphInputController,
+  type GraphInputDragEvent,
+  type GraphInputPolicy,
+  type GraphPointerInput,
+  type GraphRegionEvent,
+  type HighlightStateInput,
+  type HoverState,
+  type HoverTarget,
+  type SelectionState,
+  type SelectionStateInput
+} from '@graphora/interactions'
+import type { GraphLayout } from '@graphora/layouts'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  fitBounds,
+  screenToWorld,
+  type FitBoundsOptions,
+  type GraphRegionProposal,
+  type GraphRenderer,
+  type InteractionStyleInput,
+  type LabelHit,
+  type PickResult,
+  type RenderThemeInput,
+  type ScreenPoint,
+  type ViewportPartial,
+  type ViewportState,
+  type WorldPoint
+} from '@graphora/renderer'
+
+export type GraphRendererFactory<
+  N = unknown,
+  E = unknown
+> = () => GraphRenderer<N, E>
+export type GraphInteractionOptions = GraphInputPolicy
+export type GraphSelectionInput = SelectionStateInput
+export type GraphSelectionState = SelectionState
+export type GraphHoverTarget = HoverTarget
+export type GraphUpdatePolicy = 'relayout' | 'preserve'
+
+export interface GraphPointerEventBase {
+  readonly label?: LabelHit
+  readonly screenPoint: ScreenPoint
+  readonly worldPoint: WorldPoint
+  readonly viewport: ViewportState
+  readonly nativeEvent: PointerEvent | MouseEvent | WheelEvent
+}
+
+export interface GraphNodeClickEvent<
+  N = unknown
+> extends GraphPointerEventBase {
+  readonly nodeId: GraphId
+  readonly data: N | undefined
+}
+
+export interface GraphEdgeClickEvent<
+  E = unknown
+> extends GraphPointerEventBase {
+  readonly edgeId: GraphId
+  readonly data: E | undefined
+}
+
+export type GraphCanvasClickEvent = GraphPointerEventBase
+
+export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
+  readonly nodeId: GraphId
+  readonly data: N | undefined
+  readonly position: Point
+  readonly previousPosition: Point | null
+  readonly group?: GraphInputDragEvent<N>['group']
+}
+
+export interface GraphLongPressEvent<
+  N = unknown,
+  E = unknown
+> extends GraphPointerEventBase {
+  readonly target: PickResult<N, E> | null
+}
+
+/** Imperative handle exposed through a template ref (`ref="graph"`). */
+export interface GraphExpose<N = unknown, E = unknown> {
+  /** Reactive current engine (null before mount, after unmount or during recreation). */
+  readonly engine: GraphEngine<N, E> | null
+  getEngine(): GraphEngine<N, E> | null
+  getViewport(): ViewportState | null
+  setViewport(viewport: ViewportPartial): ViewportState | null
+  fitToView(options?: FitBoundsOptions): ViewportState | null
+  runLayout(
+    options?: GraphEngineLayoutOptions
+  ): Promise<GraphEngineLayoutRun | null>
+  clearPositionMemory(): void
+  render(): void
+  getSelection(): GraphSelectionState
+  setSelection(selection: GraphSelectionInput): GraphSelectionState
+  clearSelection(): GraphSelectionState
+}
+
+type AnyGraph = RawGraph<unknown, unknown>
+type AnyEngine = GraphEngine<unknown, unknown>
+type AnyRenderer = GraphRenderer<unknown, unknown>
+type AnyPick = PickResult<unknown, unknown>
+
+interface Runtime {
+  active: boolean
+  readonly engine: AnyEngine
+  readonly renderer: AnyRenderer
+  selection: SelectionState
+  hover: HoverState
+  input: GraphInputController | null
+  readonly cleanups: (() => void)[]
+}
+
+const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
+  hover: true,
+  click: true,
+  selection: true,
+  drag: true,
+  pan: true,
+  zoom: true,
+  touch: true,
+  touchOwnership: 'graph',
+  dragThresholdPx: 4,
+  longPressMs: 500,
+  dragSelectedNodes: false,
+  maxDragNodes: 256,
+  maxDragSelectionIds: 4096,
+  maxDragViewNodes: 20000,
+  regionSelection: false
+})
+
+export function resolveInteractionOptions(
+  input: boolean | GraphInteractionOptions | undefined
+): Required<GraphInputPolicy> {
+  if (input === false) {
+    return {
+      ...DEFAULT_INTERACTION_OPTIONS,
+      hover: false,
+      click: false,
+      selection: false,
+      drag: false,
+      pan: false,
+      zoom: false,
+      touch: false
+    }
+  }
+  if (input === true || input === undefined) return DEFAULT_INTERACTION_OPTIONS
+  return { ...DEFAULT_INTERACTION_OPTIONS, ...input }
+}
+
+// Vue components are not generic at runtime. Data-typed props and event
+// payloads use `any` so typed consumers (`GraphLayout<MyNode>`, handlers taking
+// `GraphNodeClickEvent<MyNode>`) bind without casts.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const graphProps = {
+  graph: {
+    type: Object as PropType<RawGraph<any, any>>,
+    required: true as const
+  },
+  graphUpdatePolicy: {
+    type: String as PropType<GraphUpdatePolicy>,
+    default: 'relayout'
+  },
+  layout: { type: Object as PropType<GraphLayout<any, any>> },
+  layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
+  fitToViewOnLayout: {
+    type: [Boolean, Object] as PropType<boolean | FitBoundsOptions>,
+    default: undefined
+  },
+  theme: { type: Object as PropType<RenderThemeInput> },
+  interactionStyles: { type: Object as PropType<InteractionStyleInput> },
+  highlight: { type: Object as PropType<HighlightStateInput> },
+  viewport: { type: Object as PropType<ViewportPartial> },
+  defaultViewport: { type: Object as PropType<ViewportPartial> },
+  /** Controlled selection; pair with `v-model:selection`. */
+  selection: { type: Object as PropType<GraphSelectionInput> },
+  defaultSelection: { type: Object as PropType<GraphSelectionInput> },
+  interactive: {
+    type: [Boolean, Object] as PropType<boolean | GraphInteractionOptions>,
+    default: undefined
+  },
+  rendererFactory: {
+    type: Function as PropType<GraphRendererFactory<any, any>>
+  },
+  ariaLabel: { type: String, default: 'Graph visualization' }
+}
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
+const graphEmits = {
+  ready: (_api: GraphExpose<any, any>) => true,
+  graphEvent: (_event: GraphEvent<any, any>) => true,
+  viewportChange: (_viewport: ViewportState) => true,
+  'update:selection': (_selection: GraphSelectionState) => true,
+  selectionChange: (
+    _selection: GraphSelectionState,
+    _proposal?: GraphRegionProposal
+  ) => true,
+  regionChange: (_event: GraphRegionEvent) => true,
+  hoverChange: (_target: GraphHoverTarget | null) => true,
+  nodeClick: (_event: GraphNodeClickEvent<any>) => true,
+  edgeClick: (_event: GraphEdgeClickEvent<any>) => true,
+  canvasClick: (_event: GraphCanvasClickEvent) => true,
+  nodeDragStart: (_event: GraphNodeDragEvent<any>) => true,
+  nodeDrag: (_event: GraphNodeDragEvent<any>) => true,
+  nodeDragEnd: (_event: GraphNodeDragEvent<any>) => true,
+  dragGroupReject: (_reason: string) => true,
+  longPress: (_event: GraphLongPressEvent<any, any>) => true,
+  error: (_error: unknown) => true
+}
+/* eslint-enable @typescript-eslint/no-unused-vars */
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+/**
+ * Thin Vue 3 binding over the Graphora engine. It owns one engine per mounted
+ * host element, forwards props through public engine/interaction contracts and
+ * destroys the engine on unmount. Theme, layout, interaction styles and
+ * renderer factory changes recreate the engine, matching `@graphora/react`.
+ */
+export const Graph = defineComponent({
+  name: 'GraphoraGraph',
+  inheritAttrs: true,
+  props: graphProps,
+  emits: graphEmits,
+  setup(props, { emit, expose }) {
+    const instance = getCurrentInstance()
+    const hasListener = (name: string): boolean => {
+      const vnodeProps = instance?.vnode.props as Record<string, unknown> | null
+      return typeof vnodeProps?.[name] === 'function'
+    }
+    const host = shallowRef<HTMLDivElement | null>(null)
+    const engine = shallowRef<AnyEngine | null>(null)
+    const positionMemory: GraphPositionMemory = createGraphPositionMemory()
+    let runtime: Runtime | null = null
+    let lastGraph: AnyGraph | null = null
+    let preservedViewport: ViewportState | null = null
+    let retiredSelection: SelectionState | null = null
+    let previousLayout: GraphLayout<unknown, unknown> | undefined
+    let unmounted = false
+
+    const report = (error: unknown, current: Runtime | null) => {
+      if (current !== null && !current.active) return
+      if (hasListener('onError')) emit('error', error)
+      else throw error
+    }
+
+    const layoutOptions = (): GraphEngineLayoutOptions | undefined =>
+      props.fitToViewOnLayout === undefined
+        ? props.layoutOptions
+        : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
+
+    async function runPropsLayout(current: Runtime): Promise<void> {
+      if (props.layout === undefined) return
+      try {
+        await current.engine.runLayout(layoutOptions())
+        if (!current.active) return
+        positionMemory.capture(current.engine.snapshot())
+      } catch (error) {
+        try {
+          report(error, current)
+        } catch (unhandled) {
+          // An async layout failure without an error listener must not become
+          // an unhandled rejection with no owner; surface it like Vue does.
+          console.error(unhandled)
+        }
+      }
+    }
+
+    function applySelection(
+      current: Runtime,
+      selection: GraphSelectionInput,
+      notify: boolean,
+      proposal?: GraphRegionProposal
+    ): GraphSelectionState {
+      current.selection = createSelectionState(selection)
+      current.engine.setInteractionState(
+        selectionToInteractionRenderState(
+          current.selection,
+          current.engine.getInteractionState()
+        )
+      )
+      if (notify) {
+        emit('update:selection', current.selection)
+        emit('selectionChange', current.selection, proposal)
+      }
+      return current.selection
+    }
+
+    function pointerEvent(
+      current: Runtime,
+      input: GraphPointerInput
+    ): GraphPointerEventBase {
+      const viewport = current.engine.getViewport()
+      return {
+        screenPoint: input.point,
+        worldPoint: screenToWorld(viewport, input.point),
+        viewport,
+        nativeEvent: input.nativeEvent!
+      }
+    }
+
+    function dragEvent(
+      current: Runtime,
+      drag: GraphInputDragEvent<unknown>
+    ): GraphNodeDragEvent {
+      return {
+        ...pointerEvent(current, drag.input),
+        nodeId: drag.nodeId,
+        data: drag.data,
+        position: drag.position,
+        previousPosition: drag.previousPosition,
+        ...(drag.group ? { group: drag.group } : {})
+      }
+    }
+
+    function handleClick(current: Runtime, pick: AnyPick, event: PointerEvent) {
+      const click = clickEventFromPick(pick, current.engine.getViewport())
+      if (click === null) return
+      const base = {
+        ...(click.label === undefined ? {} : { label: click.label }),
+        screenPoint: click.screenPoint,
+        worldPoint: click.worldPoint,
+        viewport: click.viewport,
+        nativeEvent: event
+      }
+      if (click.type === 'node:clicked')
+        emit('nodeClick', {
+          ...base,
+          nodeId: click.nodeId,
+          data: click.node.data
+        })
+      else if (click.type === 'edge:clicked')
+        emit('edgeClick', {
+          ...base,
+          edgeId: click.edgeId,
+          data: click.edge.data
+        })
+      else
+        emit('canvasClick', {
+          screenPoint: click.screenPoint,
+          worldPoint: click.worldPoint,
+          viewport: click.viewport,
+          nativeEvent: event
+        })
+    }
+
+    function attachInput(current: Runtime, surface: HTMLDivElement): void {
+      const input = createGraphInputController(
+        current.engine,
+        current.renderer,
+        {
+          policy: () => {
+            const policy = resolveInteractionOptions(props.interactive)
+            return {
+              ...policy,
+              longPressMs: hasListener('onLongPress') ? policy.longPressMs : 0
+            }
+          },
+          onCapture(id, active) {
+            if (active) surface.setPointerCapture?.(id)
+            else if (
+              !surface.hasPointerCapture ||
+              surface.hasPointerCapture(id)
+            )
+              surface.releasePointerCapture?.(id)
+          },
+          onViewportChange: (viewport) => emit('viewportChange', viewport),
+          onHoverChange(pick) {
+            current.hover = updateHoverFromPick(current.hover, pick).state
+            emit('hoverChange', hoverTargetFromPick(pick))
+          },
+          onClick(pick, pointer) {
+            if (pick !== null)
+              handleClick(current, pick, pointer.nativeEvent as PointerEvent)
+          },
+          onSelectionChange(selection, proposal) {
+            if (!resolveInteractionOptions(props.interactive).selection) return
+            if (props.selection !== undefined) {
+              const next = createSelectionState(selection)
+              emit('update:selection', next)
+              emit('selectionChange', next, proposal)
+              return
+            }
+            applySelection(current, selection, true, proposal)
+          },
+          selectionControlled: () => props.selection !== undefined,
+          onRegionChange: (event) => emit('regionChange', event),
+          onDragStart: (drag) =>
+            emit('nodeDragStart', dragEvent(current, drag)),
+          onDrag: (drag) => emit('nodeDrag', dragEvent(current, drag)),
+          onDragEnd: (drag) => emit('nodeDragEnd', dragEvent(current, drag)),
+          onDragGroupReject: (reason) => emit('dragGroupReject', reason),
+          onLongPress: (pick, pointer) =>
+            emit('longPress', {
+              ...pointerEvent(current, pointer),
+              target: pick
+            })
+        }
+      )
+      current.input = input
+      const point = (event: MouseEvent): ScreenPoint => {
+        const box = surface.getBoundingClientRect()
+        return { x: event.clientX - box.left, y: event.clientY - box.top }
+      }
+      const pointer = (event: PointerEvent): GraphPointerInput => ({
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+        button: event.button,
+        isPrimary: event.isPrimary,
+        point: point(event),
+        allowed: isGraphInputTarget(surface, event.target ?? surface),
+        nativeEvent: event,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey
+      })
+      const listeners: [string, EventListener, AddEventListenerOptions?][] = [
+        [
+          'pointerdown',
+          (event) => {
+            if (input.pointerDown(pointer(event as PointerEvent)))
+              event.preventDefault()
+          }
+        ],
+        [
+          'pointermove',
+          (event) => {
+            if (input.pointerMove(pointer(event as PointerEvent)))
+              event.preventDefault()
+          }
+        ],
+        [
+          'pointerup',
+          (event) => {
+            if (input.pointerUp(pointer(event as PointerEvent)))
+              event.preventDefault()
+          }
+        ],
+        [
+          'pointercancel',
+          (event) => input.pointerCancel((event as PointerEvent).pointerId)
+        ],
+        [
+          'lostpointercapture',
+          (event) => input.pointerCancel((event as PointerEvent).pointerId)
+        ],
+        ['pointerleave', () => input.pointerLeave()],
+        [
+          'wheel',
+          (event) => {
+            const wheel = event as WheelEvent
+            if (!isGraphInputTarget(surface, wheel.target)) return
+            const unit =
+              wheel.deltaMode === 1
+                ? 16
+                : wheel.deltaMode === 2
+                  ? surface.clientHeight
+                  : 1
+            if (input.wheel(point(wheel), wheel.deltaY * unit))
+              event.preventDefault()
+          },
+          { passive: false }
+        ],
+        [
+          'keydown',
+          (event) => {
+            if (
+              isGraphGestureEscape(event as KeyboardEvent) &&
+              input.cancelGesture('escape')
+            ) {
+              event.preventDefault()
+              event.stopPropagation()
+            }
+          },
+          { capture: true }
+        ]
+      ]
+      for (const [type, listener, options] of listeners)
+        surface.addEventListener(type, listener, options)
+      current.cleanups.push(() => {
+        for (const [type, listener, options] of listeners)
+          surface.removeEventListener(type, listener, options)
+      })
+    }
+
+    function retire(current: Runtime, hostDestroyed: boolean): void {
+      if (!current.active) return
+      current.active = false
+      if (runtime === current) {
+        if (!hostDestroyed) retiredSelection = current.selection
+        runtime = null
+        engine.value = null
+        lastGraph = null
+        if (hostDestroyed) previousLayout = undefined
+      }
+      const errors: unknown[] = []
+      const release = (cleanup: () => void) => {
+        try {
+          cleanup()
+        } catch (error) {
+          errors.push(error)
+        }
+      }
+      if (!hostDestroyed && props.graphUpdatePolicy === 'preserve') {
+        release(() => {
+          positionMemory.capture(current.engine.snapshot())
+          preservedViewport = current.engine.getViewport()
+        })
+      }
+      for (const cleanup of current.cleanups.splice(0).reverse())
+        release(cleanup)
+      release(() => current.input?.dispose({ hostDestroyed }))
+      if (!hostDestroyed) release(() => current.engine.destroy())
+      if (errors.length === 1) throw errors[0]
+      if (errors.length > 1)
+        throw new AggregateError(errors, 'Vue graph cleanup failed.')
+    }
+
+    function start(appearanceOnly: boolean): void {
+      const surface = host.value
+      if (surface === null || unmounted) return
+      const preserve = props.graphUpdatePolicy === 'preserve'
+      const selection = createSelectionState(
+        props.selection ??
+          (appearanceOnly && retiredSelection !== null
+            ? retiredSelection
+            : props.defaultSelection)
+      )
+      retiredSelection = null
+      let current: Runtime | null = null
+      try {
+        const renderer = (props.rendererFactory?.() ??
+          new CanvasGraphRenderer()) as AnyRenderer
+        const created = createGraphEngine<unknown, unknown>({
+          graph: preserve ? positionMemory.prepare(props.graph) : props.graph,
+          renderer,
+          layout: props.layout,
+          viewport:
+            props.viewport !== undefined
+              ? createViewport(props.viewport)
+              : preserve && preservedViewport !== null
+                ? preservedViewport
+                : createViewport(props.defaultViewport),
+          theme: props.theme,
+          interaction: highlightToInteractionRenderState(
+            createHighlightState(props.highlight),
+            selectionToInteractionRenderState(selection)
+          ),
+          interactionStyles: props.interactionStyles
+        })
+        const next: Runtime = {
+          active: true,
+          engine: created,
+          renderer,
+          selection,
+          hover: createHoverState(),
+          input: null,
+          cleanups: []
+        }
+        current = next
+        runtime = next
+        lastGraph = props.graph
+        next.cleanups.push(created.onAny((event) => emit('graphEvent', event)))
+        next.cleanups.push(
+          created.onLifecycle('engine:destroyed', () => retire(next, true))
+        )
+        attachInput(next, surface)
+        created.mount(surface)
+        if (!next.active) return
+        engine.value = created
+        emit('ready', exposed)
+        if (!next.active) return
+        const layoutChanged = previousLayout !== props.layout
+        previousLayout = props.layout
+        if (!preserve || layoutChanged) void runPropsLayout(next)
+      } catch (error) {
+        report(error, current)
+      }
+    }
+
+    const api: Omit<GraphExpose<unknown, unknown>, 'engine'> = {
+      getEngine: () => runtime?.engine ?? null,
+      getViewport: () => runtime?.engine.getViewport() ?? null,
+      setViewport(viewport) {
+        if (runtime === null) return null
+        const next = runtime.engine.setViewport(viewport)
+        emit('viewportChange', next)
+        return next
+      },
+      fitToView(options) {
+        if (runtime === null) return null
+        const current = runtime.engine
+        const next = current.setViewport(
+          fitBounds(current.getViewport(), current.snapshot().bounds, options)
+        )
+        emit('viewportChange', next)
+        return next
+      },
+      runLayout(options) {
+        const current = runtime
+        if (current === null) return Promise.resolve(null)
+        return current.engine.runLayout(options).then((result) => {
+          if (current.active) positionMemory.capture(current.engine.snapshot())
+          return result
+        })
+      },
+      clearPositionMemory: () => positionMemory.clear(),
+      render: () => runtime?.engine.render(),
+      getSelection: () => runtime?.selection ?? createSelectionState(),
+      setSelection(selection) {
+        if (runtime === null) return createSelectionState(selection)
+        return applySelection(runtime, selection, true)
+      },
+      clearSelection() {
+        if (runtime === null) return createSelectionState()
+        return applySelection(
+          runtime,
+          clearSelection(runtime.selection).state,
+          true
+        )
+      }
+    }
+    const exposed = {
+      ...api,
+      get engine() {
+        return engine.value
+      }
+    } as GraphExpose<unknown, unknown>
+    expose(exposed)
+
+    onMounted(() => start(false))
+    onBeforeUnmount(() => {
+      unmounted = true
+      if (runtime !== null) retire(runtime, false)
+    })
+
+    // Appearance and pipeline inputs without a live engine setter: recreate.
+    watch(
+      () =>
+        [
+          props.rendererFactory,
+          props.layout,
+          props.theme,
+          props.interactionStyles
+        ] as const,
+      (next, previous) => {
+        const appearanceOnly =
+          props.graphUpdatePolicy === 'preserve' &&
+          next[0] === previous[0] &&
+          next[1] === previous[1]
+        if (runtime !== null) retire(runtime, false)
+        start(appearanceOnly)
+      }
+    )
+
+    watch(
+      () => props.graph,
+      (graph) => {
+        const current = runtime
+        if (current === null || lastGraph === graph) return
+        lastGraph = graph
+        try {
+          current.input?.pointerCancel()
+          if (props.graphUpdatePolicy === 'preserve') {
+            positionMemory.capture(current.engine.snapshot())
+            current.engine.loadGraph(positionMemory.prepare(graph))
+          } else {
+            current.engine.loadGraph(graph)
+            void runPropsLayout(current)
+          }
+        } catch (error) {
+          report(error, current)
+        }
+      }
+    )
+
+    watch(
+      () => props.viewport,
+      (viewport) => {
+        const current = runtime
+        if (current === null || viewport === undefined) return
+        try {
+          if (matchesViewportPatch(current.engine.getViewport(), viewport))
+            return
+          emit('viewportChange', current.engine.setViewport(viewport))
+        } catch (error) {
+          report(error, current)
+        }
+      }
+    )
+
+    watch(
+      () => props.selection,
+      (selection) => {
+        if (runtime === null || selection === undefined) return
+        applySelection(runtime, selection, false)
+      }
+    )
+
+    watch(
+      () => props.highlight,
+      (highlight) => {
+        const current = runtime
+        if (current === null) return
+        current.engine.setInteractionState(
+          highlightToInteractionRenderState(
+            createHighlightState(highlight),
+            current.engine.getInteractionState()
+          )
+        )
+      }
+    )
+
+    return () => {
+      const policy = resolveInteractionOptions(props.interactive)
+      return h('div', {
+        ref: host,
+        role: 'img',
+        'aria-label': props.ariaLabel,
+        tabindex: 0,
+        style: {
+          touchAction:
+            policy.touch && policy.touchOwnership === 'graph' ? 'none' : 'auto'
+        } satisfies StyleValue
+      })
+    }
+  }
+})
+
+export type GraphInstance = InstanceType<typeof Graph> & GraphExpose
+
+function matchesViewportPatch(
+  current: ViewportState,
+  patch: ViewportPartial
+): boolean {
+  const center = patch.center ?? current.center
+  return (
+    Object.is(patch.width ?? current.width, current.width) &&
+    Object.is(patch.height ?? current.height, current.height) &&
+    Object.is(patch.zoom ?? current.zoom, current.zoom) &&
+    Object.is(patch.minZoom ?? current.minZoom, current.minZoom) &&
+    Object.is(patch.maxZoom ?? current.maxZoom, current.maxZoom) &&
+    Object.is(center.x, current.center.x) &&
+    Object.is(center.y, current.center.y)
+  )
+}

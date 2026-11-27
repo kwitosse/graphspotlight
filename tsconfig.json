@@ -20,6 +20,9 @@
       "path": "./packages/react"
     },
     {
+      "path": "./packages/vue"
+    },
+    {
       "path": "./packages/adapter-graphology"
     },
     {

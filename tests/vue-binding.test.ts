@@ -1,0 +1,408 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  shallowRef,
+  type App,
+  type ShallowRef
+} from 'vue'
+
+import { createGraphEngine, type GraphExtension } from '@graphora/engine'
+import type { GraphLayout } from '@graphora/layouts'
+import type {
+  GraphRenderer,
+  PickResult,
+  RenderSnapshot
+} from '@graphora/renderer'
+import {
+  Graph,
+  useGraphExtension,
+  useGraphSelector,
+  vuePackageInfo,
+  type GraphExpose,
+  type GraphNodeClickEvent,
+  type GraphSelectionState
+} from '@graphora/vue'
+
+interface TestNodeData {
+  readonly label: string
+}
+
+const baseGraph = {
+  nodes: [{ id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }]
+}
+
+let apps: App[] = []
+
+afterEach(() => {
+  for (const app of apps.splice(0)) app.unmount()
+  document.body.innerHTML = ''
+})
+
+describe('Graph Vue binding', () => {
+  it('mounts one engine on its host and reports ready with a live handle', async () => {
+    const mounted = mountGraph()
+    await flush()
+    const api = mounted.api()
+    const engine = api.getEngine()!
+    expect(engine).not.toBeNull()
+    expect(api.engine).toBe(engine)
+    expect(mounted.ready).toHaveBeenCalledOnce()
+    expect(mounted.renderer.mount).toHaveBeenCalledWith(mounted.host())
+    expect(mounted.host().getAttribute('role')).toBe('img')
+    expect(mounted.host().getAttribute('aria-label')).toBe('Vue test graph')
+    expect(mounted.host().style.touchAction).toBe('none')
+    expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a'])
+    expect(vuePackageInfo).toEqual({ name: '@graphora/vue', area: 'vue' })
+  })
+
+  it('loads a new graph prop into the same engine and reruns the layout', async () => {
+    const run = vi.fn(async () => ({ positions: [], bounds: null }))
+    const layout: GraphLayout<TestNodeData> = { name: 'spy', run }
+    const mounted = mountGraph({ layout })
+    await flush()
+    const engine = mounted.api().getEngine()!
+    expect(run).toHaveBeenCalledOnce()
+    mounted.props.value = {
+      ...mounted.props.value,
+      graph: {
+        nodes: [...baseGraph.nodes, { id: 'b', data: { label: 'Beta' } }]
+      }
+    }
+    await flush()
+    expect(mounted.api().getEngine()).toBe(engine)
+    expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a', 'b'])
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('recreates the engine for a new theme and destroys the previous one', async () => {
+    const mounted = mountGraph()
+    await flush()
+    const first = mounted.api().getEngine()!
+    const destroyed = vi.fn()
+    first.onLifecycle('engine:destroyed', destroyed)
+    mounted.props.value = {
+      ...mounted.props.value,
+      theme: { backgroundColor: '#000000' }
+    }
+    await flush()
+    const second = mounted.api().getEngine()!
+    expect(second).not.toBe(first)
+    expect(destroyed).toHaveBeenCalledOnce()
+    expect(mounted.ready).toHaveBeenCalledTimes(2)
+    expect(mounted.api().engine).toBe(second)
+  })
+
+  it('releases engine and DOM listeners on unmount', async () => {
+    const mounted = mountGraph()
+    await flush()
+    const host = mounted.host()
+    const added = vi.spyOn(host, 'addEventListener')
+    const removed = vi.spyOn(host, 'removeEventListener')
+    // Recreate once so listener bookkeeping is observed from a clean start.
+    mounted.props.value = { ...mounted.props.value, theme: {} }
+    await flush()
+    const engine = mounted.api().getEngine()!
+    const destroyed = vi.fn()
+    engine.onLifecycle('engine:destroyed', destroyed)
+    const addedTypes = added.mock.calls.map(([type]) => type)
+    removed.mockClear()
+    mounted.app.unmount()
+    apps = apps.filter((app) => app !== mounted.app)
+    expect(destroyed).toHaveBeenCalledOnce()
+    expect(removed.mock.calls.map(([type]) => type).sort()).toEqual(
+      [...addedTypes].sort()
+    )
+    expect(mounted.api().getEngine()).toBeNull()
+    expect(mounted.api().engine).toBeNull()
+  })
+
+  it('emits node clicks and uncontrolled selection from real pointer events', async () => {
+    const nodeClick = vi.fn()
+    const selection = vi.fn()
+    const mounted = mountGraph({
+      onNodeClick: nodeClick,
+      'onUpdate:selection': selection
+    })
+    await flush()
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    click(mounted.host(), { x: 20, y: 30 })
+    expect(nodeClick).toHaveBeenCalledOnce()
+    const event = nodeClick.mock
+      .calls[0]![0] as GraphNodeClickEvent<TestNodeData>
+    expect(event.nodeId).toBe('a')
+    expect(event.data).toEqual({ label: 'Alpha' })
+    expect(event.screenPoint).toEqual({ x: 20, y: 30 })
+    expect(selection).toHaveBeenCalledOnce()
+    expect(mounted.api().getSelection().selectedNodeIds).toEqual(['a'])
+  })
+
+  it('keeps a controlled selection until the owner commits v-model', async () => {
+    const update = vi.fn()
+    const mounted = mountGraph({
+      selection: { selectedNodeIds: [] },
+      'onUpdate:selection': update
+    })
+    await flush()
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    click(mounted.host(), { x: 5, y: 5 })
+    const proposed = update.mock.calls[0]![0] as GraphSelectionState
+    expect(proposed.selectedNodeIds).toEqual(['a'])
+    expect(mounted.api().getSelection().selectedNodeIds).toEqual([])
+    mounted.props.value = { ...mounted.props.value, selection: proposed }
+    await flush()
+    expect(mounted.api().getSelection().selectedNodeIds).toEqual(['a'])
+    expect(
+      mounted.api().getEngine()!.getInteractionState().selectedNodeIds
+    ).toEqual(['a'])
+  })
+
+  it('applies controlled viewport patches without echoing equivalent ones', async () => {
+    const viewportChange = vi.fn()
+    const mounted = mountGraph({
+      viewport: { center: { x: 10, y: 20 }, zoom: 1.2 },
+      onViewportChange: viewportChange
+    })
+    await flush()
+    const publish = vi.spyOn(mounted.api().getEngine()!, 'setViewport')
+    mounted.props.value = {
+      ...mounted.props.value,
+      viewport: { center: { x: 10, y: 20 }, zoom: 1.2 }
+    }
+    await flush()
+    expect(publish).not.toHaveBeenCalled()
+    mounted.props.value = { ...mounted.props.value, viewport: { zoom: 1.5 } }
+    await flush()
+    expect(publish.mock.calls).toEqual([[{ zoom: 1.5 }]])
+    expect(viewportChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ zoom: 1.5 })
+    )
+  })
+
+  it('reports layout failures through the error event', async () => {
+    const failure = new Error('layout failed')
+    const onError = vi.fn()
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'failing',
+      run: () => Promise.reject(failure)
+    }
+    mountGraph({ layout, onError })
+    await flush()
+    expect(onError.mock.calls).toEqual([[failure]])
+  })
+
+  it('retires its runtime when the engine is destroyed externally', async () => {
+    const mounted = mountGraph()
+    await flush()
+    mounted.api().getEngine()!.destroy()
+    expect(mounted.api().getEngine()).toBeNull()
+    expect(mounted.api().fitToView()).toBeNull()
+    mounted.app.unmount()
+    apps = apps.filter((app) => app !== mounted.app)
+  })
+
+  it('disables interaction listeners and touch ownership when not interactive', async () => {
+    const nodeClick = vi.fn()
+    const mounted = mountGraph({ interactive: false, onNodeClick: nodeClick })
+    await flush()
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    click(mounted.host(), { x: 5, y: 5 })
+    expect(nodeClick).not.toHaveBeenCalled()
+    expect(mounted.host().style.touchAction).toBe('auto')
+  })
+})
+
+describe('Vue graph composables', () => {
+  it('selects source state into a ref that follows the engine', async () => {
+    const engine = createGraphEngine<unknown, unknown>({
+      graph: { nodes: [{ id: 'a', data: 0 }], edges: [] }
+    })
+    const source = shallowRef<typeof engine | null>(engine)
+    let count!: Readonly<ShallowRef<number>>
+    const app = mountComponent(() => {
+      count = useGraphSelector(
+        source,
+        (snapshot) => snapshot?.nodes.length ?? 0
+      )
+    })
+    expect(count.value).toBe(1)
+    engine.store.addNode({ id: 'b', data: 1 })
+    expect(count.value).toBe(2)
+    source.value = null
+    await nextTick()
+    expect(count.value).toBe(0)
+    source.value = engine
+    await nextTick()
+    expect(count.value).toBe(2)
+    engine.destroy()
+    expect(count.value).toBe(0)
+    app.unmount()
+  })
+
+  it('installs, toggles and disposes an extension with the scope', async () => {
+    const engine = createGraphEngine<unknown, unknown>({
+      graph: { nodes: [{ id: 'a' }], edges: [] }
+    })
+    const calls: string[] = []
+    const factory = (): GraphExtension<unknown, unknown> => ({
+      id: 'probe',
+      category: 'behavior',
+      activate: () => {
+        calls.push('activate')
+        return () => calls.push('deactivate')
+      },
+      dispose: () => calls.push('dispose')
+    })
+    const enabled = shallowRef(true)
+    const app = mountComponent(() => {
+      useGraphExtension(engine, factory, { enabled })
+    })
+    enabled.value = false
+    await nextTick()
+    enabled.value = true
+    await nextTick()
+    app.unmount()
+    expect(calls).toEqual([
+      'activate',
+      'deactivate',
+      'activate',
+      'deactivate',
+      'dispose'
+    ])
+    engine.destroy()
+  })
+})
+
+function mountComponent(setup: () => void): App {
+  const app = createApp(
+    defineComponent({
+      setup() {
+        setup()
+        return () => h('div')
+      }
+    })
+  )
+  app.mount(document.body.appendChild(document.createElement('div')))
+  return app
+}
+
+function mountGraph(extra: Record<string, unknown> = {}) {
+  const renderer = mockRenderer<TestNodeData>()
+  const ready = vi.fn()
+  const graphRef = shallowRef<GraphExpose<TestNodeData> | null>(null)
+  const props = shallowRef<Record<string, unknown>>({
+    graph: baseGraph,
+    rendererFactory: () => renderer,
+    ariaLabel: 'Vue test graph',
+    ...extra
+  })
+  let captured: GraphExpose<TestNodeData> | null = null
+  const app = createApp(
+    defineComponent({
+      setup() {
+        return () =>
+          h(Graph, {
+            ...props.value,
+            ref: graphRef,
+            style: 'width: 640px; height: 480px',
+            onReady: (api: GraphExpose<TestNodeData>) => {
+              captured = api
+              ready(api)
+            }
+          })
+      }
+    })
+  )
+  const root = document.body.appendChild(document.createElement('div'))
+  app.mount(root)
+  apps.push(app)
+  return {
+    app,
+    props,
+    renderer,
+    ready,
+    host: () => root.firstElementChild as HTMLDivElement,
+    api: () => {
+      const api = graphRef.value ?? captured
+      if (api === null) throw new Error('Graph did not mount.')
+      return api
+    }
+  }
+}
+
+async function flush(): Promise<void> {
+  await nextTick()
+  for (let index = 0; index < 5; index++) await Promise.resolve()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+function click(host: HTMLElement, point: { x: number; y: number }): void {
+  const init = {
+    clientX: point.x,
+    clientY: point.y,
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    isPrimary: true,
+    bubbles: true
+  }
+  host.dispatchEvent(new PointerEvent('pointerdown', init))
+  host.dispatchEvent(new PointerEvent('pointerup', init))
+}
+
+function mockRenderer<NodeData>(): GraphRenderer<NodeData> {
+  return {
+    mount: vi.fn(),
+    unmount: vi.fn(),
+    resize: vi.fn(),
+    render: vi.fn((snapshot: RenderSnapshot<NodeData>) => {
+      void snapshot
+    }),
+    pick: vi.fn((): PickResult<NodeData> => ({
+      type: 'canvas',
+      screenPoint: { x: 0, y: 0 },
+      worldPoint: { x: 0, y: 0 }
+    })),
+    destroy: vi.fn()
+  }
+}
+
+function nodePick(point: {
+  readonly x: number
+  readonly y: number
+}): PickResult<TestNodeData> {
+  return {
+    type: 'node',
+    nodeId: 'a',
+    screenPoint: point,
+    worldPoint: { x: 0, y: 0 },
+    distance: 0,
+    node: {
+      id: 'a',
+      key: 'a',
+      position: { x: 0, y: 0 },
+      radius: 12,
+      size: { width: 24, height: 24 },
+      data: { label: 'Alpha' },
+      attributes: {},
+      needsLayout: false,
+      style: {
+        visible: true,
+        fill: '#000000',
+        stroke: '#000000',
+        strokeWidth: 0,
+        radius: 12,
+        opacity: 1
+      }
+    }
+  } as unknown as PickResult<TestNodeData>
+}

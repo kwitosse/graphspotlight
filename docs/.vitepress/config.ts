@@ -31,7 +31,7 @@ export default defineConfig({
   // after VitePress builds. scripts/check-site.mjs verifies all of these links.
   ignoreDeadLinks: [
     /api\/reference\//,
-    /(?:vanilla|react|performance)\/[^/]+\/index$/,
+    /(?:vanilla|react|vue|performance)\/[^/]+\/index$/,
     /source\//
   ],
   srcExclude: ['api/reference/**'],
@@ -56,7 +56,7 @@ export default defineConfig({
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
         if (
-          /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|performance)\/[^/]+)\//.test(
+          /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|vue|performance)\/[^/]+)\//.test(
             href
           ) ||
           /\.jsonl(?:[?#].*)?$/.test(href)
@@ -193,7 +193,11 @@ export default defineConfig({
             link: '/concepts/accessibility-and-input.html'
           },
           { text: 'React adapter', link: '/concepts/react.html' },
-          { text: 'Spatial graphs (3D)', link: '/concepts/spatial-graphs.html' }
+          {
+            text: 'Spatial graphs (3D)',
+            link: '/concepts/spatial-graphs.html'
+          },
+          { text: 'Vue binding', link: '/concepts/vue.html' }
         ]
       },
       {

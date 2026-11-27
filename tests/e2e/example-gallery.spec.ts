@@ -39,6 +39,7 @@ test('combines search, platform and feature, with reset and history', async ({
     await platform.evaluate((button) => getComputedStyle(button).outlineStyle)
   ).toBe('solid')
 
+  await page.keyboard.press('Tab') // Vue
   await page.keyboard.press('Tab') // Performance
   await page.keyboard.press('Tab')
   await expect(feature).toBeFocused()

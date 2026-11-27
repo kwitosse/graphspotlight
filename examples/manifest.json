@@ -1295,6 +1295,43 @@
       ]
     },
     {
+      "id": "vue-basic",
+      "title": "Vue Graph Binding",
+      "section": "vue",
+      "description": "Mount, update, select and dispose a graph with the thin Vue 3 binding.",
+      "features": [
+        "vue-wrapper",
+        "callbacks",
+        "controlled-selection",
+        "source-subscriptions",
+        "graph-ref",
+        "lifecycle-events",
+        "circular-layout",
+        "fit-to-view",
+        "labels"
+      ],
+      "path": "examples/vue/basic",
+      "sourcePath": "examples/vue/basic/src/main.ts",
+      "previewPath": "../vue/basic/index.html",
+      "buildScript": "examples:build:vue-basic",
+      "qa": {
+        "canvas": false,
+        "interaction": false
+      },
+      "guidePath": "/docs/concepts/vue.html",
+      "prompt": "Click a service to select it through v-model. Add a service, switch the theme, then unmount and mount the graph again.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with fictional Ingest, Model, Render and Interact services passed as Vue props; Audit is an authored sample addition."
+      },
+      "apiLinks": [
+        {
+          "label": "Vue Graph",
+          "path": "/docs/api/reference/modules/_graphora_vue.html"
+        }
+      ]
+    },
+    {
       "id": "performance-medium-graph",
       "title": "Performance Medium Graph",
       "section": "performance",

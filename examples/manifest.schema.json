@@ -49,7 +49,7 @@
         },
         "section": {
           "type": "string",
-          "enum": ["vanilla", "react", "performance"]
+          "enum": ["vanilla", "react", "vue", "performance"]
         },
         "description": {
           "type": "string",

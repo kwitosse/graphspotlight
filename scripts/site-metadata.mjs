@@ -29,7 +29,7 @@ export function isPublicHtml(file) {
     file === 'index.html' ||
     file === 'gallery/index.html' ||
     /^docs\/[a-zA-Z0-9_./-]+\.html$/.test(file) ||
-    /^(?:vanilla|react|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
+    /^(?:vanilla|react|vue|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
       file
     )
   )

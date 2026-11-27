@@ -28,6 +28,7 @@ const descriptions = {
   layouts: 'CPU graph layouts and browser worker adapters',
   interactions: 'Graph pointer, keyboard and exploration interactions',
   react: 'Thin React bindings for the Graphora engine',
+  vue: 'Thin Vue 3 bindings for the Graphora engine',
   analytics: 'Pure graph analysis over public graph snapshots',
   'adapter-csv': 'CSV and TSV graph data import',
   'adapter-graphology': 'Structural Graphology graph adapter',
