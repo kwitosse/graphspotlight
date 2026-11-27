@@ -120,6 +120,10 @@ button:disabled {
     padding-inline: 6px;
   }
 
+  .scope-layout {
+    margin-top: 6px;
+  }
+
   .scope-graph {
     height: min(430px, 52vh);
   }
