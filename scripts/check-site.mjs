@@ -11,6 +11,10 @@ import {
 import { fileURLToPath, URL } from 'node:url'
 import { createRequestQueue } from './public-requests.mjs'
 
+// The deploy receiver (deploy/receive.py MAX_BYTES) enforces the same limit on
+// the unpacked site. Raise both together, receiver on the VPS first.
+const SITE_LIMIT_BYTES = 200 * 1024 * 1024
+
 // The same checks run against the exact local artifact and the public HTTPS site.
 const root = fileURLToPath(new URL('../', import.meta.url))
 const output = path.join(root, 'dist/site')
@@ -335,8 +339,8 @@ if (!remote) {
     if (name.endsWith('.html')) await checkHtml(name)
   }
   assert.ok(
-    totalBytes <= 100 * 1024 * 1024,
-    `Artifact is ${totalBytes} bytes; limit is 100 MiB.`
+    totalBytes <= SITE_LIMIT_BYTES,
+    `Artifact is ${totalBytes} bytes; limit is ${SITE_LIMIT_BYTES / 1024 / 1024} MiB.`
   )
 }
 
