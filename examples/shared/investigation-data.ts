@@ -4,6 +4,8 @@ export interface InvestigationNode {
 }
 export interface InvestigationEdge {
   readonly cost: number
+  /** Throughput for maximum-flow demos; independent of the route cost. */
+  readonly capacity?: number
 }
 /** Small service dependency fixture; costs are application-owned configuration. */
 export const investigationGraph: RawGraph<
@@ -27,21 +29,21 @@ export const investigationGraph: RawGraph<
     position: { x: Number(x), y: Number(y) }
   })),
   edges: [
-    ['web-gateway', 'web', 'gateway', 1],
-    ['gateway-orders-slow', 'gateway', 'orders', 8],
-    ['gateway-orders-fast', 'gateway', 'orders', 1],
-    ['orders-payments', 'orders', 'payments', 2],
-    ['payments-ledger', 'payments', 'ledger', 1],
-    ['ledger-orders', 'ledger', 'orders', 1],
-    ['ledger-archive', 'ledger', 'archive', 1],
-    ['gateway-events', 'gateway', 'queue', 2],
-    ['events-worker', 'queue', 'worker', 1]
-  ].map(([id, source, target, cost]) => ({
+    ['web-gateway', 'web', 'gateway', 1, 10],
+    ['gateway-orders-slow', 'gateway', 'orders', 8, 3],
+    ['gateway-orders-fast', 'gateway', 'orders', 1, 5],
+    ['orders-payments', 'orders', 'payments', 2, 6],
+    ['payments-ledger', 'payments', 'ledger', 1, 6],
+    ['ledger-orders', 'ledger', 'orders', 1, 2],
+    ['ledger-archive', 'ledger', 'archive', 1, 4],
+    ['gateway-events', 'gateway', 'queue', 2, 4],
+    ['events-worker', 'queue', 'worker', 1, 4]
+  ].map(([id, source, target, cost, capacity]) => ({
     id: String(id),
     source: String(source),
     target: String(target),
     directed: true,
-    data: { cost: Number(cost) },
+    data: { cost: Number(cost), capacity: Number(capacity) },
     label: String(id)
   }))
 }

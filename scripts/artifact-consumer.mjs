@@ -4,7 +4,13 @@ import { log } from 'node:console'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+const names = process.argv[2]
+  ? [process.argv[2]]
+  : JSON.parse(process.env.GRAPHORA_CONSUMER_PACKAGES)
+
 // Every invocation is a fresh Node process, before any Graphora import.
+let initializingVueHost = false
+let vueDocumentReads = 0
 let windowReads = 0
 if (process.env.GRAPHORA_WINDOW_PROBE)
   Object.defineProperty(globalThis, 'window', {
@@ -26,14 +32,27 @@ for (const name of [
   Object.defineProperty(globalThis, name, {
     configurable: true,
     get() {
+      if (initializingVueHost && name === 'document') {
+        vueDocumentReads++
+        return undefined
+      }
       throw new Error(`Unexpected browser access: ${name}`)
     }
   })
   assert.throws(() => globalThis[name], /Unexpected browser access/)
 }
-const names = process.argv[2]
-  ? [process.argv[2]]
-  : JSON.parse(process.env.GRAPHORA_CONSUMER_PACKAGES)
+if (names.includes('@graphora/vue')) {
+  // The app-provided Vue host probes typeof document on import. Give it
+  // ordinary DOM-free Node semantics before turning the strict guard back
+  // on for every Graphora import, including the Vue adapter itself.
+  initializingVueHost = true
+  try {
+    await import('vue')
+  } finally {
+    initializingVueHost = false
+  }
+  assert.throws(() => globalThis.document, /Unexpected browser access/)
+}
 const resolutions = []
 for (const name of names) {
   const resolved = realpathSync(fileURLToPath(import.meta.resolve(name)))
@@ -44,7 +63,14 @@ for (const name of names) {
 }
 if (process.argv[2]) {
   log(
-    JSON.stringify({ resolutions, mode: 'fresh-guarded-import', windowReads })
+    JSON.stringify({
+      resolutions,
+      mode: 'fresh-guarded-import',
+      windowReads,
+      ...(vueDocumentReads
+        ? { vueHostDocumentFeatureProbes: vueDocumentReads }
+        : {})
+    })
   )
   process.exit(0)
 }

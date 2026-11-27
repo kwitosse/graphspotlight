@@ -122,6 +122,54 @@ export function createDirectNeighborhoodHighlight<NodeData, EdgeData>(
   }
 }
 
+/**
+ * Canvas counterpart of the component search: matching nodes and the
+ * connections between them stay emphasized while the rest is dimmed.
+ * Returns null when the search would not narrow the visible graph.
+ */
+export function createSearchHighlight<NodeData, EdgeData>(
+  visibleGraph: GraphSnapshot<NodeData, EdgeData>,
+  matchedNodeIds: readonly GraphId[]
+): HighlightState | null {
+  const keys = new Set(matchedNodeIds.map(String))
+  const nodeIds = visibleGraph.nodes
+    .filter((node) => keys.has(node.key))
+    .map((node) => node.id)
+  if (nodeIds.length === 0 || nodeIds.length === visibleGraph.nodes.length)
+    return null
+  return createHighlightState({
+    highlightedNodeIds: nodeIds,
+    highlightedEdgeIds: visibleGraph.edges
+      .filter((edge) => keys.has(edge.sourceKey) && keys.has(edge.targetKey))
+      .map((edge) => edge.id),
+    source: 'programmatic'
+  })
+}
+
+/**
+ * A selected connection keeps its two endpoints in context and dims the rest,
+ * so the relationship stays readable without a separate path trace.
+ */
+export function createConnectionHighlight<NodeData, EdgeData>(
+  visibleGraph: GraphSnapshot<NodeData, EdgeData>,
+  edgeId: GraphId
+): HighlightState | null {
+  const edge = visibleGraph.edges.find(
+    (candidate) => String(candidate.id) === String(edgeId)
+  )
+  if (!edge) return null
+  const nodeIds = visibleGraph.nodes
+    .filter(
+      (node) => node.key === edge.sourceKey || node.key === edge.targetKey
+    )
+    .map((node) => node.id)
+  return createHighlightState({
+    highlightedNodeIds: nodeIds,
+    highlightedEdgeIds: [edge.id],
+    source: 'programmatic'
+  })
+}
+
 function emptyResult(
   status: 'idle' | 'invalid' | 'filtered' | 'no-path',
   message: string

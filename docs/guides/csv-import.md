@@ -11,8 +11,8 @@ selected format.
 1. **Read columns** shows up to five rows and twelve fields per table. The
    chosen mapping fields come first. A file selection starts preview
    automatically.
-2. Select a node ID and, for edges, source and target fields. Labels and the edge
-   ID are optional. The names are exact, including case and spaces. CSV/TSV IDs
+2. Select a node ID and, for edges, source and target fields. Labels, the edge
+   ID and the edge direction are optional. The names are exact, including case and spaces. CSV/TSV IDs
    stay strings, so `001` and `1` differ. JSON retains string and numeric IDs.
    For JSON, `1` and `"1"` collide because their normalized core keys match.
 3. **Import graph** applies the graph after validation and layout. Diagnostics
@@ -103,6 +103,67 @@ starting lines. Pass `{ delimiter: '\t' }` for TSV or `{ delimiter: ';' }` for
 semicolon exports. Quoted separators, newlines and doubled quotes are supported.
 Headers must be unique and nonblank. Table input cells remain as strings in each
 item's `data`. Blank optional edge IDs receive normal core-generated IDs.
+
+Map `directed` to a column when some connections have no direction:
+
+```ts
+parseCsvGraph({
+  nodes: { text: 'id\na\nb', columns: { id: 'id' } },
+  edges: {
+    text: 'from,to,mode\na,b,undirected\nb,a,',
+    columns: { source: 'from', target: 'to', directed: 'mode' }
+  }
+})
+```
+
+Cells are trimmed and compared without case: `true`, `yes`, `1` and `directed`
+mean directed; `false`, `no`, `0` and `undirected` mean undirected. A blank cell
+keeps core's default, which is directed. Any other value fails the whole import
+with `INVALID_EDGE`, `field: 'directed'`, the physical line and the column. The
+playground offers the same choice as **Edge direction**; for JSON it also accepts
+booleans, and an unmapped direction keeps a JSON `directed` flag.
 The adapter runs synchronously and exposes `maxCharacters`, `maxRows`,
 `maxColumns` and `maxIssues` options. Workbook, coercion and fetching concerns
 belong to the consumer. [Generated adapter API](../api/reference/modules/_graphora_adapter-csv.html).
+
+## Map a JSON API response
+
+A REST or database API needs no adapter package. Keep fetching, authentication,
+retries and caching in your app, check each decoded page, then let core validate
+the complete graph once. A bad page or a link to a missing node yields an error
+and no partial graph, just like the CSV adapter.
+
+```ts
+import { createRawGraphFromRecords } from '@graphora/core'
+
+// Example response: { services: [{ id, name }], links: [{ id, from, to, kind }], next }
+const response = await fetch('/api/catalog', {
+  headers: { authorization: `Bearer ${token}` },
+  signal
+})
+if (!response.ok) throw new Error(`HTTP ${response.status}`)
+const page = mapPage(await response.json()) // your shape checks
+
+const graph = createRawGraphFromRecords({
+  nodes: page.services,
+  node: { id: (s) => s.id, label: (s) => s.name, data: (s) => s },
+  edges: page.links,
+  edge: {
+    id: (l) => l.id,
+    source: (l) => l.from,
+    target: (l) => l.to,
+    directed: (l) => l.kind !== 'peer',
+    data: (l) => l
+  }
+})
+engine.loadGraph(graph)
+```
+
+The complete recipe in
+[`docs/recipes/json-api-graph.ts`](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/docs/recipes/json-api-graph.ts)
+adds field checks with page and record positions, follows `next` links until
+the last page, and stops at a page limit, a repeated URL or a record budget. Its
+test, `tests/json-api-recipe.test.ts`, uses a fake `fetch`, so you can replace
+the source without an account. `createRawGraphFromRecords` throws `GraphError`
+with core codes such as `MISSING_EDGE_TARGET` when the records do not form a
+valid graph.

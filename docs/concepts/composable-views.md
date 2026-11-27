@@ -71,3 +71,6 @@ transforms are outside this contract.
 See `examples/vanilla/composable-filters/` for a Canvas example that sends a
 filtered snapshot through the browser Worker layout, changes the rendered view,
 and reports source provenance from `engine.pick()`.
+
+For a time filter built from two ordinary view filters, see [Filter a graph
+by time](../guides/temporal-filter.md).

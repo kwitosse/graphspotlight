@@ -1,5 +1,5 @@
 import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { createViewport } from '@graphora/renderer'
 import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,
@@ -8,10 +8,11 @@ import {
   layoutDemoInteractionStyles,
   type LayoutDemoNode
 } from '../../../shared/layout-update-demo.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import '../../../shared/layout-update-demo.css'
 const required = (id: string) => document.getElementById(id)!
 const surface = required('graph')
-const renderer = new CanvasGraphRenderer<LayoutDemoNode>()
+const renderer = new DemoShellRenderer<LayoutDemoNode>()
 const engine = createGraphEngine({
   graph: initialLayoutDemoGraph(),
   renderer,

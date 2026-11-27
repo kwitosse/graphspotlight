@@ -293,6 +293,98 @@ describe('atomic CSV graph mapping', () => {
     ])
   })
 
+  it('maps an optional direction column and keeps blank cells on the core default', () => {
+    const result = parseCsvGraph({
+      nodes: nodeInput,
+      edges: {
+        text: [
+          'from,to,mode',
+          'a,b,undirected',
+          'b,a, TRUE ',
+          'a,b,',
+          'b,a,No',
+          'a,b,1',
+          'b,a,0',
+          'a,b,Directed',
+          'b,a,yes'
+        ].join('\n'),
+        columns: { source: 'from', target: 'to', directed: 'mode' }
+      }
+    })
+    if (!result.ok) throw new Error(JSON.stringify(result.issues))
+    expect(result.graph.edges!.map((edge) => edge.directed)).toEqual([
+      false,
+      true,
+      undefined,
+      false,
+      true,
+      false,
+      true,
+      true
+    ])
+    expect(result.graph.edges![0]!.data).toEqual({
+      from: 'a',
+      to: 'b',
+      mode: 'undirected'
+    })
+    const snapshot = createGraphStore(result.graph).snapshot()
+    expect(snapshot.edges.map((edge) => edge.directed)).toEqual([
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true
+    ])
+  })
+
+  it('rejects unknown direction values at their line without a partial graph', () => {
+    const result = parseCsvGraph({
+      nodes: nodeInput,
+      edges: {
+        text: 'id,from,to,mode\ne1,a,b,both\ne2,b,a,false\ne3,a,b,"two\nway"',
+        columns: { id: 'id', source: 'from', target: 'to', directed: 'mode' }
+      }
+    })
+    if (result.ok) throw new Error('Expected direction failures')
+    expect(result).not.toHaveProperty('graph')
+    expect(result.issues).toMatchObject([
+      {
+        code: 'INVALID_EDGE',
+        table: 'edges',
+        line: 2,
+        column: 'mode',
+        field: 'directed',
+        itemType: 'edge',
+        itemId: 'e1'
+      },
+      {
+        code: 'INVALID_EDGE',
+        table: 'edges',
+        line: 4,
+        column: 'mode',
+        field: 'directed',
+        itemId: 'e3'
+      }
+    ])
+    expect(result.issues[0]!.message).toContain('"both"')
+    const missing = parseCsvGraph({
+      nodes: nodeInput,
+      edges: {
+        text: 'from,to\na,b',
+        columns: { source: 'from', target: 'to', directed: 'mode' }
+      }
+    })
+    expect(missing).toMatchObject({
+      ok: false,
+      issues: [
+        { code: 'CSV_MAPPING', field: 'columns.directed', column: 'mode' }
+      ]
+    })
+  })
+
   it('preserves header case/whitespace and validates every explicitly mapped column', () => {
     const valid = parseCsvGraph({
       nodes: {

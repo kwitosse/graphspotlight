@@ -123,7 +123,7 @@ export async function createPackage(
     [
       `packages/${name}/tsconfig.json`,
       json({
-        extends: '../../tsconfig.base.json',
+        extends: '../../tsconfig.packages.json',
         compilerOptions: {
           composite: true,
           rootDir: 'src',

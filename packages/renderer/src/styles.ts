@@ -231,6 +231,15 @@ export function resolveNodeStyle(
   input: ResolveNodeStyleInput
 ): ResolvedNodeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
+  const overlays = nodeInteractionOverlays(input)
+  const memo = styleMemoEntry(nodeStyleMemo, [
+    theme.node,
+    input.baseStyle,
+    styleAttributeObject(input.attributes),
+    input.style,
+    ...overlays
+  ])
+  if (memo?.value !== undefined) return memo.value as ResolvedNodeStyle
   let style = mergeNodeStyle(
     mergeNodeStyle(theme.node, input.baseStyle),
     nodeStyleFromAttributes(input.attributes)
@@ -238,17 +247,28 @@ export function resolveNodeStyle(
   style = mergeNodeStyle(style, input.style)
 
   const shape = style.shape
-  for (const overlay of nodeInteractionOverlays(input)) {
+  for (const overlay of overlays) {
     style = { ...mergeNodeStyle(style, overlay), shape }
   }
 
-  return Object.freeze(style)
+  const resolved = Object.freeze(style)
+  if (memo !== undefined) memo.value = resolved
+  return resolved
 }
 
 export function resolveEdgeStyle(
   input: ResolveEdgeStyleInput
 ): ResolvedEdgeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
+  const overlays = edgeInteractionOverlays(input)
+  const memo = styleMemoEntry(edgeStyleMemo, [
+    theme.edge,
+    input.baseStyle,
+    styleAttributeObject(input.attributes),
+    input.style,
+    ...overlays
+  ])
+  if (memo?.value !== undefined) return memo.value as ResolvedEdgeStyle
   let style = mergeEdgeStyle(
     mergeEdgeStyle(theme.edge, input.baseStyle),
     edgeStyleFromAttributes(input.attributes)
@@ -257,12 +277,65 @@ export function resolveEdgeStyle(
 
   const shape = style.shape
   const curved = style.curved
-  for (const overlay of edgeInteractionOverlays(input)) {
+  for (const overlay of overlays) {
     style = { ...mergeEdgeStyle(style, overlay), shape, curved }
   }
 
   Object.freeze(style.arrow)
-  return Object.freeze(style)
+  const resolved = Object.freeze(style)
+  if (memo !== undefined) memo.value = resolved
+  return resolved
+}
+
+// Resolution is a pure function of its style inputs. When every input is a
+// deeply frozen plain object, identical inputs (by reference) reuse the
+// previous frozen result, so frames that only move nodes skip re-merging.
+interface StyleMemoEntry {
+  readonly next: WeakMap<object, StyleMemoEntry>
+  value?: object
+}
+
+const ABSENT_STYLE_INPUT = Object.freeze({})
+const nodeStyleMemo: StyleMemoEntry = { next: new WeakMap() }
+const edgeStyleMemo: StyleMemoEntry = { next: new WeakMap() }
+const deeplyFrozenStyleInputs = new WeakSet<object>()
+
+function styleMemoEntry(
+  root: StyleMemoEntry,
+  keys: readonly (object | undefined)[]
+): StyleMemoEntry | undefined {
+  let entry = root
+  for (const candidate of keys) {
+    const key = candidate ?? ABSENT_STYLE_INPUT
+    if (!isDeeplyFrozenData(key)) return undefined
+    let child = entry.next.get(key)
+    if (child === undefined) {
+      child = { next: new WeakMap() }
+      entry.next.set(key, child)
+    }
+    entry = child
+  }
+  return entry
+}
+
+function isDeeplyFrozenData(value: object): boolean {
+  if (deeplyFrozenStyleInputs.has(value)) return true
+  if (!Object.isFrozen(value)) return false
+  for (const descriptor of Object.values(
+    Object.getOwnPropertyDescriptors(value)
+  )) {
+    if (!('value' in descriptor)) return false
+    const nested: unknown = descriptor.value
+    if (
+      typeof nested === 'object' &&
+      nested !== null &&
+      !isDeeplyFrozenData(nested)
+    )
+      return false
+    if (typeof nested === 'function') return false
+  }
+  deeplyFrozenStyleInputs.add(value)
+  return true
 }
 
 export function resolveLabelStyle(

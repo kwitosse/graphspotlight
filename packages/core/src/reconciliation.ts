@@ -1,4 +1,4 @@
-import { GraphError } from './errors.js'
+import { invalidGraph } from './errors.js'
 import { isValidGraphId, normalizeGraphId } from './ids.js'
 import type { GraphStore } from './graph-store.js'
 import type {
@@ -38,12 +38,6 @@ export interface GraphReconciliationResult extends GraphBatchMutationResult {
   readonly unchangedEdgeIds: readonly GraphId[]
 }
 
-function invalid(field: string, message: string): never {
-  throw new GraphError([
-    { code: 'INVALID_GRAPH', itemType: 'graph', field, message }
-  ])
-}
-
 function equalAttributes(left: unknown, right: unknown): boolean {
   const stack: [unknown, unknown][] = [[left, right]]
   while (stack.length) {
@@ -77,32 +71,35 @@ export function reconcileGraph<N = unknown, E = unknown>(
   options: GraphReconciliationOptions<N, E> = {}
 ): GraphReconciliationResult {
   if (!options || typeof options !== 'object' || Array.isArray(options))
-    invalid('options', 'Reconciliation options must be an object.')
+    invalidGraph('options', 'Reconciliation options must be an object.')
   const mode = options.mode ?? 'replace',
     positions = options.positions ?? 'preserve'
   if (mode !== 'replace' && mode !== 'upsert')
-    invalid('mode', 'Unknown reconciliation mode.')
+    invalidGraph('mode', 'Unknown reconciliation mode.')
   if (positions !== 'preserve' && positions !== 'replace')
-    invalid('positions', 'Unknown reconciliation position policy.')
+    invalidGraph('positions', 'Unknown reconciliation position policy.')
   for (const field of ['equalNodeData', 'equalEdgeData'] as const)
     if (options[field] !== undefined && typeof options[field] !== 'function')
-      invalid(field, 'Data equality must be a function.')
+      invalidGraph(field, 'Data equality must be a function.')
   if (
     !input ||
     typeof input !== 'object' ||
     !Array.isArray(input.nodes) ||
     (input.edges !== undefined && !Array.isArray(input.edges))
   )
-    invalid('input', 'Expected a RawGraph with node and optional edge arrays.')
+    invalidGraph(
+      'input',
+      'Expected a RawGraph with node and optional edge arrays.'
+    )
   validateRawGraph({ nodes: input.nodes, edges: [] })
   const incomingEdges = input.edges ?? []
   const incomingEdgeKeys = new Set<string>()
   for (const edge of incomingEdges) {
     if (!edge || !isValidGraphId(edge.id))
-      invalid('id', 'Reconciliation requires explicit stable edge IDs.')
+      invalidGraph('id', 'Reconciliation requires explicit stable edge IDs.')
     const key = normalizeGraphId(edge.id)
     if (incomingEdgeKeys.has(key))
-      invalid('id', 'Duplicate incoming edge ID after normalization.')
+      invalidGraph('id', 'Duplicate incoming edge ID after normalization.')
     incomingEdgeKeys.add(key)
   }
   const before = store.snapshot(),
@@ -134,7 +131,7 @@ export function reconcileGraph<N = unknown, E = unknown>(
     unchangedEdgeIds: GraphId[] = []
   const unchangedVersion = () => {
     if (store.snapshot().version !== version)
-      invalid(
+      invalidGraph(
         'version',
         'The source graph changed during reconciliation callbacks.'
       )

@@ -47,6 +47,9 @@ After regenerating TypeDoc, refresh the bridge with `pnpm docs:search`.
   [API reference](./reference/modules/_graphora_interactions.html).
 - `@graphora/react`: thin `<Graph />` React adapter and imperative ref helpers.
   Generated reference: [API reference](./reference/modules/_graphora_react.html).
+- `@graphora/vue`: thin Vue 3 `Graph` component with `v-model:selection`, an
+  exposed handle and `useGraphSelector`/`useGraphExtension` composables.
+  Generated reference: [API reference](./reference/modules/_graphora_vue.html).
 - `@graphora/adapter-graphology`: optional structural Graphology adapter that
   converts Graphology-like graph instances into Graphora `RawGraph` input
   without adding Graphology to core dependencies. Generated reference:
@@ -131,6 +134,12 @@ for React-managed mounting, prop updates, callbacks, selection, and ref access.
 Use the engine, renderer, layouts, and interactions docs to understand the
 underlying behavior.
 
+## Vue API Groups
+
+`@graphora/vue` mirrors the React adapter for Vue 3: `Graph` with props,
+events and an exposed handle, plus `useGraphSelector` and `useGraphExtension`.
+See [the Vue binding guide](../concepts/vue.md).
+
 ## Adapter API Groups
 
 - Graphology: `graphologyToRawGraph`, `fromGraphology`, structural
@@ -158,4 +167,5 @@ underlying behavior.
 - `examples/vanilla/image-export/`
 - `examples/react/basic/`
 - `examples/react/callbacks/`
+- `examples/vue/basic/`
 - `examples/performance/medium-graph/`

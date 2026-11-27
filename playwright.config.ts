@@ -3,6 +3,42 @@ import { defineConfig, devices } from '@playwright/test'
 const port = Number(process.env.GRAPHORA_TEST_PORT ?? 4173)
 const deployedBaseUrl = process.env.GRAPHORA_BASE_URL
 
+/**
+ * Firefox and WebKit run a curated core-flow subset and are opt-in:
+ * `GRAPHORA_E2E_BROWSERS=firefox,webkit pnpm test:e2e:built --project firefox --project webkit`.
+ * Chromium stays the only default project so CI minutes do not triple.
+ */
+const crossBrowserCoreFlows = [
+  'landing-page.spec.ts',
+  'first-graph-preview.spec.ts',
+  'quick-start-source-panel.spec.ts',
+  'explorer.spec.ts',
+  'website-keyboard-recovery.spec.ts',
+  'keyboard.spec.ts',
+  'csv-import.spec.ts',
+  'own-data-playground.spec.ts',
+  'bitmap-export.spec.ts',
+  'image-export-recovery.spec.ts',
+  'site-navigation.spec.ts'
+]
+// Reads the system clipboard through Chromium-only permissions. Other copy
+// flows use tests/e2e/support/clipboard.ts and run everywhere.
+const chromiumOnlyChecks = /keeps the running graph while inspecting source/
+const crossBrowserProjects = (process.env.GRAPHORA_E2E_BROWSERS ?? '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter((name): name is 'firefox' | 'webkit' =>
+    ['firefox', 'webkit'].includes(name)
+  )
+  .map((name) => ({
+    name,
+    testMatch: crossBrowserCoreFlows,
+    grepInvert: chromiumOnlyChecks,
+    use: {
+      ...devices[name === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari']
+    }
+  }))
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -37,6 +73,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] }
-    }
+    },
+    ...crossBrowserProjects
   ]
 })

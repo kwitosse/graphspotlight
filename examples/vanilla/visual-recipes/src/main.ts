@@ -2,6 +2,11 @@ import {
   createExampleStateLayer,
   exampleInteractionStyles
 } from '../../../shared/graph-state-recipe.js'
+import {
+  applyColorMode,
+  colorMode,
+  watchColorMode
+} from '../../../shared/product-appearance.js'
 import { createGraphEngine } from '@graphora/engine'
 import { attachGraphInput } from '@graphora/interactions'
 import {
@@ -29,6 +34,9 @@ const reverse = element<HTMLInputElement>('reverse')
 const connections = element('connections')
 const categoryLegend = element('category-legend')
 const sizeLegend = element('size-legend')
+const root = document.documentElement
+// Start with the site appearance; the local Theme control previews either mode.
+theme.value = colorMode(root)
 const dark = () => theme.value === 'dark'
 categoryFilter.append(
   ...kinds.map((kind) => new Option(kind, kind)),
@@ -220,11 +228,17 @@ function updateScene() {
 theme.addEventListener(
   'change',
   () => {
-    document.documentElement.dataset.theme = theme.value
+    applyColorMode(root, dark() ? 'dark' : 'light')
     updateRecipe()
   },
   listener
 )
+const stopWatching = watchColorMode(root, (mode) => {
+  if (theme.value === mode) return
+  theme.value = mode
+  updateRecipe()
+})
+lifetime.signal.addEventListener('abort', stopWatching)
 categoryFilter.addEventListener('change', filterServices, listener)
 reverse.addEventListener('change', updateScene, listener)
 element('select-service').addEventListener(

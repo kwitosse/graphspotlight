@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { defineLoader } from 'vitepress'
 
-export type ExampleSection = 'vanilla' | 'react' | 'performance'
+export type ExampleSection = 'vanilla' | 'react' | 'vue' | 'performance'
 
 export type ExampleCatalogEntry = {
   id: string
@@ -37,6 +37,7 @@ export function parseExampleManifest(source: string): ExampleCatalogData {
   const catalog: ExampleCatalogData = {
     vanilla: [],
     react: [],
+    vue: [],
     performance: []
   }
 
@@ -61,7 +62,7 @@ export function parseExampleManifest(source: string): ExampleCatalogData {
       features: example.features,
       demoHref,
       guideHref: example.guidePath ?? '/docs/examples/',
-      sourceHref: `/source/${example.sourcePath}`
+      sourceHref: `/source/${example.sourcePath}.html`
     })
   }
 

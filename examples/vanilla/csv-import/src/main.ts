@@ -221,7 +221,8 @@ function readMapping(): Mapping {
     'edge-source': select('edge-source').value,
     'edge-target': select('edge-target').value,
     'edge-id': select('edge-id').value,
-    'edge-label': select('edge-label').value
+    'edge-label': select('edge-label').value,
+    'edge-directed': select('edge-directed').value
   }
 }
 

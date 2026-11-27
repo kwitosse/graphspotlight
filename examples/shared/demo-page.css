@@ -72,14 +72,14 @@
 
 :root[data-theme='dark'] .example-introduction,
 :root[data-graphora-theme='dark'] .example-introduction {
-  border-color: var(--product-line, #454640);
-  background: var(--product-surface, #24251f);
-  color: var(--product-text, #efefeb);
+  border-color: var(--product-line, #47546a);
+  background: var(--product-surface, #222c3c);
+  color: var(--product-text, #f1f5fb);
 }
 
 :root[data-theme='dark'] .example-introduction a,
 :root[data-graphora-theme='dark'] .example-introduction a {
-  color: var(--product-accent, #d0ccff);
+  color: var(--product-accent, #b5a9ff);
 }
 
 /* A canvas has a pixel-sized intrinsic width. Let its host shrink first so

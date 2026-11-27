@@ -20,6 +20,9 @@
       "path": "./packages/react"
     },
     {
+      "path": "./packages/vue"
+    },
+    {
       "path": "./packages/adapter-graphology"
     },
     {
@@ -42,6 +45,12 @@
     },
     {
       "path": "./packages/export-browser"
+    },
+    {
+      "path": "./packages/layout-elk"
+    },
+    {
+      "path": "./packages/spatial"
     },
     {
       "path": "./packages/editing"
