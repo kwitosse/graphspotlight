@@ -120,6 +120,7 @@ export default defineConfig({
             text: 'Author a custom layout',
             link: '/guides/custom-layouts.html'
           },
+          { text: 'Team lanes', link: '/guides/team-lanes.html' },
           { text: 'Style nodes and edges', link: '/guides/styling.html' },
           {
             text: 'Router and switch SVG nodes',
