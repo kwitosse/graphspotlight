@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graphora Time Filter and Timeline</title>
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Graphora / app-owned time filter</p>
+        <h1>Time filter and timeline</h1>
+        <p class="lead">
+          Which sites and fibre links of a fictional town network existed at a
+          given moment? Scrub the timeline or type an exact UTC time. Layout,
+          camera and selection stay where they are; only membership changes.
+        </p>
+      </header>
+
+      <form id="time-form" class="controls" aria-label="Time filter">
+        <fieldset class="mode">
+          <legend>Show items</legend>
+          <label
+            ><input type="radio" name="mode" value="instant" checked /> At one
+            moment</label
+          >
+          <label
+            ><input type="radio" name="mode" value="range" /> Overlapping a
+            range</label
+          >
+        </fieldset>
+        <div class="exact">
+          <label id="at-field"
+            >Moment (UTC)
+            <input id="at" type="datetime-local" step="1" required
+          /></label>
+          <label id="from-field" hidden
+            >From (UTC, inclusive)
+            <input id="from" type="datetime-local" step="1" required
+          /></label>
+          <label id="to-field" hidden
+            >To (UTC, exclusive)
+            <input id="to" type="datetime-local" step="1" required
+          /></label>
+          <button type="submit">Apply</button>
+        </div>
+        <label class="scrub"
+          ><span id="scrub-label">Scrub moment</span>
+          <input
+            id="scrub"
+            type="range"
+            aria-describedby="scrub-hint"
+            aria-valuetext=""
+        /></label>
+        <p id="scrub-hint" class="hint">
+          Arrow keys move one day, Page Up/Down 30 days, Home/End jump to the
+          ends. No playback is needed.
+        </p>
+        <div class="actions">
+          <button id="previous-event" type="button">Previous event</button>
+          <button id="next-event" type="button">Next event</button>
+          <button id="reset" type="button">Reset</button>
+          <label class="undated"
+            ><input id="undated" type="checkbox" /> Show items without a usable
+            date</label
+          >
+        </div>
+        <p id="form-error" class="error" role="alert" hidden></p>
+      </form>
+
+      <p id="counts" class="counts" aria-live="polite"></p>
+
+      <div class="workspace">
+        <div
+          id="graph"
+          tabindex="0"
+          aria-label="Fibre network graph filtered by time"
+        ></div>
+        <aside aria-label="Selection and saved view">
+          <h2>Selection</h2>
+          <label class="pick"
+            >Select a site or link
+            <select id="pick"></select>
+          </label>
+          <p id="selection">Click a site or link to inspect it.</p>
+          <h2>Saved view</h2>
+          <p class="hint">
+            Time filter, camera, positions and selection as JSON (the
+            <code>SavedView</code> codec).
+          </p>
+          <div class="saved-actions">
+            <button id="save" type="button">Save view</button>
+            <button id="restore" type="button">Restore view</button>
+          </div>
+          <label class="saved"
+            >Saved view JSON
+            <textarea id="saved" rows="6" spellcheck="false"></textarea>
+          </label>
+          <p id="saved-status" class="hint" aria-live="polite"></p>
+        </aside>
+      </div>
+
+      <section class="timeline" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">Timeline</h2>
+        <div id="timeline-chart"></div>
+        <h3>Events</h3>
+        <ol id="events" class="events"></ol>
+      </section>
+
+      <section aria-labelledby="issues-title">
+        <h2 id="issues-title">Data issues</h2>
+        <p class="hint">
+          Times are never guessed. These records are hidden unless you show
+          undated items, and are always counted.
+        </p>
+        <ul id="issues" class="issues"></ul>
+      </section>
+      <output id="state" hidden></output>
+    </main>
+  </body>
+</html>

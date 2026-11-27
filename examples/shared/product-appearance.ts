@@ -73,3 +73,34 @@ export function mountAppearance(
     window?.removeEventListener('pageshow', pageshow)
   }
 }
+
+/** Root color mode as set by the appearance head script or a page control. */
+export function colorMode(root: HTMLElement): ColorMode {
+  return root.dataset.graphoraTheme === 'dark' ? 'dark' : 'light'
+}
+
+/** Sets the page's color mode without storing it as the site preference. */
+export function applyColorMode(root: HTMLElement, mode: ColorMode): void {
+  root.dataset.graphoraTheme = mode
+  root.classList.toggle('dark', mode === 'dark')
+  root.style.colorScheme = mode
+}
+
+/**
+ * Reports root color-mode changes, such as a site preference or system change
+ * applied by the following head script. Example pages repaint their graph here.
+ */
+export function watchColorMode(
+  root: HTMLElement,
+  report: (mode: ColorMode) => void
+): () => void {
+  let current = colorMode(root)
+  const observer = new MutationObserver(() => {
+    const next = colorMode(root)
+    if (next === current) return
+    current = next
+    report(next)
+  })
+  observer.observe(root, { attributeFilter: ['data-graphora-theme'] })
+  return () => observer.disconnect()
+}

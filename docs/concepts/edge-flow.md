@@ -83,5 +83,6 @@ renderers must do the same if they expose this optional capability.
 Runtime failure stops that capability; Canvas valid reconfiguration creates a
 fresh identity. Source publication is never rolled back by a paint error.
 Secondary cancellation/error-hook failures preserve the original failure and
-cannot discard another pending source repaint. Layout/camera animation and
-future style-state tweening remain separate features.
+cannot discard another pending source repaint. See the separate controls for
+[layout and camera animation](./layout-animation.md) and
+[native color transitions](./styling.md#optional-native-color-transitions).

@@ -5,12 +5,18 @@ import path from 'node:path'
 import { mergeConfig, type ResolvedConfig } from 'vite'
 import base from './vite.config'
 
-const examples = ['node-shapes', 'custom-styles', 'network-topology']
+const examples = [
+  'node-shapes',
+  'custom-styles',
+  'network-topology',
+  'waterpipe',
+  'temporal-infrastructure'
+]
 const root = fileURLToPath(new URL('./', import.meta.url))
 let output: string
 
-// These small examples share the same engine and renderer. Building them
-// together keeps the complete site within the receiver's 100 MiB limit.
+// These small visual examples share the same engine and renderer. Building them
+// together keeps the complete site smaller (receiver limit: deploy/receive.py).
 export default mergeConfig(base, {
   publicDir: false,
   plugins: [

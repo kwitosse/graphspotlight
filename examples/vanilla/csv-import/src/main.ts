@@ -41,6 +41,7 @@ const status = required<HTMLOutputElement>('#status')
 const exportStatus = required<HTMLOutputElement>('#export-status')
 const diagnostics = required<HTMLUListElement>('#issues')
 const previewResult = required<HTMLDivElement>('#preview-result')
+const previewButton = required<HTMLButtonElement>('#preview')
 const importButton = required<HTMLButtonElement>('#import')
 const cancelButton = required<HTMLButtonElement>('#cancel')
 const retryButton = required<HTMLButtonElement>('#retry')
@@ -152,13 +153,15 @@ function populate(
 }
 
 function showPreview(): void {
+  const focused = previewResult.querySelector<HTMLDivElement>(
+    '.preview-table:focus'
+  )
+  const scrollLeft = focused?.scrollLeft ?? 0
+  const scrollTop = focused?.scrollTop ?? 0
+  const tables = preview ? Object.entries(preview) : []
   previewResult.hidden = !preview
-  if (!preview) {
-    previewResult.replaceChildren()
-    return
-  }
   previewResult.replaceChildren(
-    ...Object.entries(preview).map(([name, data]) => {
+    ...tables.map(([name, data]) => {
       const table = name as keyof Preview
       const section = document.createElement('section')
       const heading = document.createElement('h2')
@@ -170,6 +173,7 @@ function showPreview(): void {
         .filter(Boolean)
       const columns = [...new Set([...mapped, ...data.columns])].slice(0, 12)
       const wrapper = document.createElement('div')
+      wrapper.id = `preview-${table}-records`
       wrapper.className = 'preview-table'
       wrapper.tabIndex = 0
       wrapper.setAttribute('role', 'region')
@@ -199,6 +203,15 @@ function showPreview(): void {
       return section
     })
   )
+  if (!focused) return
+
+  const replacement = document.getElementById(focused.id)
+  if (replacement) {
+    replacement.scrollTo(scrollLeft, scrollTop)
+    replacement.focus({ preventScroll: true })
+  } else {
+    previewButton.focus()
+  }
 }
 
 function readMapping(): Mapping {
@@ -208,7 +221,8 @@ function readMapping(): Mapping {
     'edge-source': select('edge-source').value,
     'edge-target': select('edge-target').value,
     'edge-id': select('edge-id').value,
-    'edge-label': select('edge-label').value
+    'edge-label': select('edge-label').value,
+    'edge-directed': select('edge-directed').value
   }
 }
 
@@ -568,7 +582,7 @@ on(separator, 'change', () => {
   cancelJob()
   formatChanged()
 })
-on(required('#preview'), 'click', () => run('preview'))
+on(previewButton, 'click', () => run('preview'))
 on(required('#example'), 'click', () => {
   example()
   run('preview')

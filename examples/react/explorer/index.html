@@ -5,6 +5,47 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- product-appearance -->
     <title>Dependency Explorer — Graphora</title>
+    <script>
+      // Before React mounts, turn a script that fails to load or start into an
+      // actionable message instead of leaving the loading state forever.
+      ;(() => {
+        const fail = () => {
+          const boot = document.querySelector('.explorer-boot')
+          if (!boot || boot.dataset.bootState === 'failed') return
+          boot.dataset.bootState = 'failed'
+          boot.setAttribute('role', 'alert')
+          boot.querySelector('.graph-spinner')?.remove()
+          boot.querySelector('.explorer-boot-title').textContent =
+            'The dependency explorer could not start'
+          boot.querySelector('.explorer-boot-detail').textContent =
+            'Part of the application did not load. Check your connection and reload the page. The guide explains the example without the live graph.'
+          boot.querySelector('.explorer-boot-actions').hidden = false
+        }
+        addEventListener(
+          'error',
+          (event) => {
+            const target = event.target
+            if (
+              target instanceof HTMLScriptElement ||
+              (target instanceof HTMLLinkElement &&
+                target.rel === 'modulepreload') ||
+              event instanceof ErrorEvent
+            )
+              fail()
+          },
+          true
+        )
+        addEventListener('unhandledrejection', fail)
+      })()
+    </script>
+    <noscript>
+      <style>
+        .explorer-boot .graph-spinner,
+        .explorer-boot > .explorer-boot-detail {
+          display: none;
+        }
+      </style>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </head>
   <body>
@@ -20,6 +61,25 @@
           document.documentElement.dataset.appearancePreference || 'system'
       </script>
     </div>
-    <div id="root"></div>
+    <div id="root">
+      <div class="explorer-boot" role="status" data-boot-state="loading">
+        <span class="graph-spinner" aria-hidden="true"></span>
+        <p class="explorer-boot-title">Loading the dependency explorer…</p>
+        <p class="explorer-boot-detail">
+          Preparing components, connections and the first layout.
+        </p>
+        <div class="explorer-boot-actions" hidden>
+          <button type="button" onclick="location.reload()">Reload page</button>
+          <a href="/docs/guides/dependency-explorer.html">Read the guide</a>
+        </div>
+        <noscript>
+          <p class="explorer-boot-detail">
+            The live graph needs JavaScript.
+            <a href="/docs/guides/dependency-explorer.html">Read the guide</a>
+            instead.
+          </p>
+        </noscript>
+      </div>
+    </div>
   </body>
 </html>

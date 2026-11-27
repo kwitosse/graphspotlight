@@ -27,7 +27,7 @@
   <body>
     <a class="skip-link" href="#example-search">Skip to example search</a>
     <main id="top" class="site-shell">
-      <header class="site-nav" aria-label="Graphora site navigation">
+      <header class="site-nav">
         <a class="brand" href="#top" aria-label="Graphora home">
           <span class="brand-mark" aria-hidden="true"></span>
           <span>Graphora</span>
@@ -66,7 +66,7 @@
             Inspect dependencies, respond to selections in your app, and keep
             the current view as new data arrives.
           </p>
-          <div class="hero-actions" aria-label="Primary actions">
+          <div class="hero-actions" role="group" aria-label="Primary actions">
             <a class="button button-primary" href="../react/explorer/index.html"
               >Explore dependencies</a
             >
@@ -140,7 +140,7 @@
 
       <section class="proof-grid" aria-label="Graphora preview at a glance">
         <article>
-          <span id="example-count" aria-label="Example count loading">…</span>
+          <span id="example-count"><!-- gallery-count --></span>
           <p>runnable examples you can explore in the browser</p>
         </article>
         <article>
@@ -232,40 +232,59 @@
         </div>
       </section>
 
-      <section class="quickstart" aria-labelledby="recipe-title">
-        <div class="section-heading">
-          <p class="eyebrow">From the working example</p>
-          <h2 id="recipe-title">Mount your first service graph.</h2>
+      <section class="quickstart recipe-section" aria-labelledby="recipe-title">
+        <div class="recipe-intro">
+          <div class="section-heading">
+            <p class="eyebrow">From the working example</p>
+            <h2 id="recipe-title">Mount your first service graph.</h2>
+          </div>
+          <p>
+            This excerpt comes from the Vanilla first graph example. Its full
+            source sets up the container, service records, renderer and theme,
+            then adds layout and click controls. The example starts with three
+            services.
+          </p>
+          <div class="recipe-actions">
+            <a
+              class="button button-primary"
+              href="../vanilla/first-graph/index.html"
+              >Try the first graph example</a
+            >
+            <a
+              class="button button-secondary"
+              href="../source/examples/vanilla/first-graph/src/main.ts.html"
+              >Read the full recipe source</a
+            >
+          </div>
         </div>
-        <p>
-          This excerpt comes from the Vanilla first graph example. Its full
-          source sets up the container, service records, renderer and theme,
-          then adds layout and click controls. The example starts with three
-          services.
-        </p>
-        <pre class="landing-recipe"><code>const engine = createGraphEngine({
-  graph,
-  renderer,
-  layout: createCircularLayout({ radius: 120 }),
-  viewport: createViewport({
-    width: container.clientWidth,
-    height: container.clientHeight
-  }),
-  theme: themes.blue // Choose themes.teal for a different default node color.
-})
-engine.mount(container)</code></pre>
-        <div class="hero-actions">
-          <a
-            class="button button-secondary"
-            href="../vanilla/first-graph/index.html"
-            >Try the first graph example</a
-          >
-          <a
-            class="button button-secondary"
-            href="../source/examples/vanilla/first-graph/src/main.ts"
-            >Read the full recipe source</a
-          >
-        </div>
+        <figure class="recipe-card">
+          <figcaption>
+            <span class="recipe-file">vanilla/first-graph/src/main.ts</span>
+            <a
+              href="../source/examples/vanilla/first-graph/src/main.ts.html#LLANDING_RECIPE_LINE"
+              aria-label="Open this excerpt in the source viewer"
+              ><!-- landing-recipe-lines --></a
+            >
+          </figcaption>
+          <pre
+            class="landing-recipe"
+            tabindex="0"
+            role="region"
+            aria-label="Recipe excerpt"
+          ><code>function create(dark: boolean) {
+  const renderer = new CanvasGraphRenderer()
+  const engine = createGraphEngine({
+    graph,
+    renderer,
+    layout: createCircularLayout({ radius: 120 }),
+    viewport: createViewport({
+      width: container.clientWidth,
+      height: container.clientHeight
+    }),
+    theme: themeFor(theme, dark)
+  })
+  engine.mount(container)</code></pre>
+        </figure>
       </section>
 
       <section id="docs" class="docs-section" aria-labelledby="docs-title">
@@ -273,7 +292,7 @@ engine.mount(container)</code></pre>
           <p class="eyebrow">Guides</p>
           <h2 id="docs-title">Go from a question to a working graph.</h2>
         </div>
-        <div id="docs-list" class="docs-list"></div>
+        <div id="docs-list" class="docs-list"><!-- gallery-guides --></div>
       </section>
 
       <section
@@ -292,23 +311,34 @@ engine.mount(container)</code></pre>
             type="search"
             placeholder="Try “layout” or “React”"
             autocomplete="off"
+            disabled
           />
           <div
             id="example-filters"
             role="group"
             class="example-filters"
             aria-label="Filter examples by platform"
-          ></div>
+          >
+            <!-- gallery-platforms -->
+          </div>
           <div class="catalog-feature">
             <label for="example-feature">Feature</label>
-            <select id="example-feature">
+            <select id="example-feature" disabled>
               <option value="">All features</option>
+              <!-- gallery-options -->
             </select>
           </div>
-          <button class="example-action" id="example-reset" type="button">
+          <button
+            class="example-action"
+            id="example-reset"
+            type="button"
+            disabled
+          >
             Reset filters
           </button>
-          <p id="examples-result-count" class="result-count" role="status"></p>
+          <p id="examples-result-count" class="result-count" role="status">
+            <!-- gallery-results -->
+          </p>
         </div>
         <p class="catalog-note">
           Source links open the published files. The full repository requires
@@ -318,18 +348,30 @@ engine.mount(container)</code></pre>
         <div
           id="featured-examples"
           class="featured-examples"
+          role="group"
           aria-labelledby="featured-title"
         >
           <h3 id="featured-title">Recommended starting points</h3>
-          <div id="featured-list" class="featured-grid"></div>
+          <div id="featured-list" class="featured-grid">
+            <!-- gallery-recommendations -->
+          </div>
         </div>
 
         <div
           id="examples-list"
           class="examples-list"
+          role="group"
           aria-label="Graphora examples"
-        ></div>
+        >
+          <p class="empty-state" hidden>
+            No examples match these filters. Try a shorter search, choose
+            another platform or feature, or reset filters.
+          </p>
+          <!-- gallery-rows -->
+        </div>
       </section>
+
+      <!-- gallery-catalog-controller -->
 
       <footer class="site-footer">
         <div>

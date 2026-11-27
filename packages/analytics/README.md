@@ -23,10 +23,17 @@ Included helpers:
 - unweighted shortest path
 - bounded neighborhood traversal with hop distances and exact parent-edge paths
 - weighted shortest paths with exact edge IDs
+- loopless k-shortest route alternatives (Yen) with a work budget
+- maximum flow (Edmonds–Karp) with per-edge flow, route decomposition and the
+  minimum cut; unit capacity counts edge-disjoint routes
 - strongly connected components, cycle diagnostics and topological ordering
 - bridges and articulation points in an explicit undirected projection
 - seeded weighted label-propagation communities with explicit work limits
 - weighted PageRank with convergence diagnostics and dangling-node handling
+- `analyzeWhatIf` and `getWhatIfStaleness`: hypothetical node/edge removal
+  compared with the baseline (lost and rerouted nodes, baseline and
+  alternative paths, work budget, topology-based stale check) without
+  touching the source graph
 
 Use these helpers with public `GraphSnapshot` values from `@graphora/core`.
 Results are plain node IDs or metrics that applications can feed into styling,
@@ -38,8 +45,31 @@ Examples:
   and [React Explorer](https://graphora.194.164.194.141.sslip.io/react/explorer/)
   share public analysis/result contracts; see [the guide](../../docs/concepts/graph-investigations.md).
 
+- `examples/vanilla/what-if/`: reversible what-if view over a fictional service
+  platform; discard restores data, positions and selection
+
 - `examples/vanilla/bounded-traversal/`: direction, hop/result limits, path table
   and Canvas highlights with explicit partial-result explanations
+
+## Route alternatives and bottlenecks
+
+```ts
+import { kShortestPaths, maximumFlow } from '@graphora/analytics'
+
+const alternatives = kShortestPaths(snapshot, 'web', 'archive', {
+  k: 3,
+  weight: (edge) => edge.data.cost
+})
+const throughput = maximumFlow(snapshot, 'web', 'archive', {
+  capacity: (edge) => edge.data.capacity
+})
+throughput?.minimumCut?.edgeIds // exact bottleneck edges
+```
+
+Both return `null` for missing endpoints, validate every weight/capacity and
+stop at `maxEdgeVisits`. A budget stop keeps only proven routes
+(`status: 'edges'`) or a valid partial flow without a minimum cut. See the
+[specification](../../../product/specs/path-alternatives-and-flows.md).
 
 ## Minimum-cost connection backbone
 

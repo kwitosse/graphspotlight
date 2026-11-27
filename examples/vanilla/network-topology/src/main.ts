@@ -1,3 +1,4 @@
+import { explainAvailability } from '../../../shared/action-availability.js'
 import { createGraphEngine } from '@graphora/engine'
 import { attachGraphInput } from '@graphora/interactions'
 import {
@@ -5,9 +6,44 @@ import {
   createCanvasImageCache,
   createCanvasImageVisual,
   createViewport,
-  type CanvasNodeVisual
+  type CanvasNodeVisual,
+  type GraphRenderFrame,
+  type RenderSnapshot
 } from '@graphora/renderer'
+import { paletteSwaps, swapPaint } from '../../../shared/paint-swap.js'
+import {
+  colorMode,
+  watchColorMode
+} from '../../../shared/product-appearance.js'
 import './style.css'
+
+// Graph colors per page color mode. The icon tiles stay light in both modes.
+const light = {
+  canvas: '#f8fafc',
+  outline: '#cbd5e1',
+  edge: '#94a3b8',
+  label: '#334155',
+  accent: '#2563eb'
+}
+const dark = {
+  canvas: '#171d29',
+  outline: '#5b6b84',
+  edge: '#8291a8',
+  label: '#e2e8f0',
+  accent: '#7fb0ff'
+}
+const darkSwaps = paletteSwaps(light, dark)
+const root = document.documentElement
+
+// Paint-time swap: the engine keeps its light theme, camera and selection.
+class TopologyRenderer extends CanvasGraphRenderer {
+  override render(snapshot: RenderSnapshot, frame?: GraphRenderFrame): void {
+    super.render(
+      colorMode(root) === 'dark' ? swapPaint(snapshot, darkSwaps) : snapshot,
+      frame
+    )
+  }
+}
 
 const devices = [
   {
@@ -61,7 +97,8 @@ const container = document.querySelector<HTMLDivElement>('#graph')!
 const assetStatus = document.querySelector<HTMLOutputElement>('#asset-status')!
 const selection = document.querySelector<HTMLOutputElement>('#selection')!
 const exportButton = document.querySelector<HTMLButtonElement>('#export')!
-const renderer = new CanvasGraphRenderer()
+const exportHelp = document.querySelector<HTMLElement>('#export-help')!
+const renderer = new TopologyRenderer()
 const engine = createGraphEngine({
   graph: {
     nodes: devices.map((device) => ({
@@ -81,14 +118,19 @@ const engine = createGraphEngine({
     height: container.clientHeight
   }),
   theme: {
-    backgroundColor: '#f8fafc',
-    node: { shape: 'square', radius: 36, stroke: '#cbd5e1', strokeWidth: 1 },
-    edge: { stroke: '#94a3b8', strokeWidth: 2 },
-    label: { fontSize: 13, fill: '#334155' }
+    backgroundColor: light.canvas,
+    node: {
+      shape: 'square',
+      radius: 36,
+      stroke: light.outline,
+      strokeWidth: 1
+    },
+    edge: { stroke: light.edge, strokeWidth: 2 },
+    label: { fontSize: 13, fill: light.label }
   },
   interactionStyles: {
-    hover: { node: { stroke: '#2563eb', strokeWidth: 3 } },
-    selection: { node: { stroke: '#2563eb', strokeWidth: 4 } }
+    hover: { node: { stroke: light.accent, strokeWidth: 3 } },
+    selection: { node: { stroke: light.accent, strokeWidth: 4 } }
   }
 })
 
@@ -105,7 +147,7 @@ const visuals: Record<string, CanvasNodeVisual> = Object.fromEntries(
       width: 60,
       height: 60,
       fit: 'contain',
-      background: '#f8fafc'
+      background: light.canvas
     })
   ])
 )
@@ -116,6 +158,7 @@ renderer.setVisuals({
   }
 })
 engine.mount(container)
+const stopWatching = watchColorMode(root, () => engine.render())
 
 function updateAssets(): void {
   const states = Object.values(assets).map((asset) => asset.getState().status)
@@ -130,7 +173,15 @@ function updateAssets(): void {
     : states.includes('error')
       ? 'error'
       : 'loading'
-  exportButton.disabled = !ready
+  explainAvailability(
+    exportButton,
+    exportHelp,
+    ready
+      ? null
+      : states.includes('error')
+        ? 'Export PNG is unavailable because an SVG icon failed to load. Reload the example to retry.'
+        : 'Export PNG becomes available when both SVG icons have loaded.'
+  )
   renderer.invalidateVisuals()
 }
 const unsubscribeAssets = Object.values(assets).map((asset) =>
@@ -196,6 +247,7 @@ window.addEventListener(
   'pagehide',
   () => {
     resizeObserver.disconnect()
+    stopWatching()
     detachInput()
     for (const unsubscribe of unsubscribeAssets) unsubscribe()
     engine.destroy()

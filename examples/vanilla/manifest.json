@@ -1,6 +1,39 @@
 {
   "examples": [
     {
+      "id": "vanilla-waterpipe",
+      "title": "Waterpipe · Network Utilization",
+      "section": "vanilla",
+      "description": "Live utilization fills network links along their routed length, with HTML percentage badges and bitmap export.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "selection",
+        "image-export",
+        "labels"
+      ],
+      "path": "examples/vanilla/waterpipe",
+      "sourcePath": "examples/vanilla/waterpipe/src/main.ts",
+      "previewPath": "../vanilla/waterpipe/index.html",
+      "buildScript": "examples:build:waterpipe",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/custom-canvas-visuals.html",
+      "prompt": "Select a link, change its utilization, then export a PNG of the network.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Three fictional network devices with four editable links."
+      },
+      "apiLinks": [
+        {
+          "label": "Canvas edge stroke visual",
+          "path": "/docs/api/reference/functions/_graphora_renderer.createCanvasEdgeStrokeVisual.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-network-topology",
       "title": "Network Topology · SVG Nodes",
       "section": "vanilla",
@@ -93,6 +126,38 @@
         {
           "label": "Local group layouts",
           "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-group-scope",
+      "title": "Enter a Group as Its Own View",
+      "section": "vanilla",
+      "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
+      "features": [
+        "expand-collapse",
+        "composable-filters",
+        "saved-views",
+        "source-provenance",
+        "fit-to-view"
+      ],
+      "path": "examples/vanilla/group-scope",
+      "sourcePath": "examples/vanilla/group-scope/src/main.ts",
+      "previewPath": "../vanilla/group-scope/index.html",
+      "buildScript": "examples:build:group-scope",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/group-scope.html",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Thirteen fictional services in three group levels, including one empty group and one deprecated service hidden by the default filter."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved views",
+          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
         }
       ]
     },
@@ -225,6 +290,40 @@
       ]
     },
     {
+      "id": "vanilla-team-lanes",
+      "title": "Team Lanes",
+      "section": "vanilla",
+      "description": "Arrange services in one lane per owning team, with dependency stages as columns, and see which teams an outage reaches.",
+      "features": [
+        "canvas-renderer",
+        "constrained-dag-layout",
+        "measured-layout",
+        "custom-layers",
+        "composable-filters",
+        "selection"
+      ],
+      "path": "examples/vanilla/team-lanes",
+      "sourcePath": "examples/vanilla/team-lanes/src/main.ts",
+      "previewPath": "../vanilla/team-lanes/index.html",
+      "buildScript": "examples:build:team-lanes",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/team-lanes.html",
+      "prompt": "Click postgres to see which teams an outage reaches, then hide a team or add a service and watch the other lanes stay put.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional service catalog with four teams and one service that has no owner. Sizes, teams and dependencies are sample inputs."
+      },
+      "apiLinks": [
+        {
+          "label": "Structural layouts",
+          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",
@@ -287,6 +386,40 @@
         {
           "label": "Graph investigation",
           "path": "/docs/api/reference/functions/_graphora_analytics.investigateGraph.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-what-if",
+      "title": "What-if Reachability",
+      "section": "vanilla",
+      "description": "Hypothetically remove services or links and compare reachability with the baseline, with lost and rerouted nodes, path evidence and a reset that leaves the source graph untouched.",
+      "features": [
+        "canvas-renderer",
+        "directed-graph",
+        "style-rules",
+        "interaction-state",
+        "selection",
+        "graph-input"
+      ],
+      "path": "examples/vanilla/what-if",
+      "sourcePath": "examples/vanilla/what-if/src/main.ts",
+      "previewPath": "../vanilla/what-if/index.html",
+      "buildScript": "examples:build:what-if",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/graph-investigations.html",
+      "prompt": "Start a what-if, remove Load balancer A, then also Load balancer B, and compare which services the Storefront can still reach. Discard restores the original view.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional shop platform with 15 services and 20 dependencies. Reachability describes routes in this sample graph, not real outages."
+      },
+      "apiLinks": [
+        {
+          "label": "What-if analysis",
+          "path": "/docs/api/reference/functions/_graphora_analytics.analyzeWhatIf.html"
         }
       ]
     },
@@ -629,6 +762,44 @@
         {
           "label": "Graph view filters",
           "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-temporal-infrastructure",
+      "title": "Time Filter and Timeline",
+      "section": "vanilla",
+      "description": "Filter a fictional fibre network by UTC time: scrub a timeline or type an exact moment or range, with half-open lifetimes, edges clipped to their endpoints, counted undated records and a saved-view codec.",
+      "features": [
+        "canvas-renderer",
+        "graph-input",
+        "selection",
+        "visibility-state",
+        "source-provenance",
+        "labels"
+      ],
+      "path": "examples/vanilla/temporal-infrastructure",
+      "sourcePath": "examples/vanilla/temporal-infrastructure/src/main.ts",
+      "previewPath": "../vanilla/temporal-infrastructure/index.html",
+      "buildScript": "examples:build:temporal-infrastructure",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/temporal-filter.html",
+      "prompt": "Scrub to 15 March 2022, 06:00 UTC and watch Cabinet A1 hand over to A2 without overlap. Select Cabinet C1, move past 2024 and back: it stays selected.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "A fictional town fibre network, 2018 to 2025: 13 sites, 17 links and 8 events, including deliberately missing, ambiguous and invalid dates."
+      },
+      "apiLinks": [
+        {
+          "label": "View filter",
+          "path": "/docs/api/reference/types/_graphora_engine.GraphViewFilter.html"
+        },
+        {
+          "label": "Saved-view filter codec",
+          "path": "/docs/api/reference/interfaces/_graphora_engine.SavedViewFilterCodec.html"
         }
       ]
     },
@@ -1163,6 +1334,41 @@
         {
           "label": "Runtime diagnostics",
           "path": "/docs/api/reference/modules/_graphora_engine.html"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-investigation-story",
+      "title": "Shareable Investigation Story",
+      "section": "vanilla",
+      "description": "Step through a local JSON story of saved views and anchored notes, and see changed data or unknown codecs explained before anything is restored.",
+      "features": [
+        "canvas-renderer",
+        "saved-views",
+        "json-roundtrip",
+        "composable-filters",
+        "interaction-state",
+        "selection",
+        "labels"
+      ],
+      "path": "examples/vanilla/investigation-story",
+      "sourcePath": "examples/vanilla/investigation-story/src/main.ts",
+      "previewPath": "../vanilla/investigation-story/index.html",
+      "buildScript": "examples:build:investigation-story",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/investigation-stories.html",
+      "prompt": "Open the sample story and press Next, then load the newer data and see which steps ask before restoring.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with the shared fictional service dependency graph. The story file holds IDs, camera, filter descriptors and notes, never labels or attributes."
+      },
+      "apiLinks": [
+        {
+          "label": "Saved view history",
+          "path": "/docs/api/reference/functions/_graphora_engine.createSavedViewHistory.html"
         }
       ]
     }

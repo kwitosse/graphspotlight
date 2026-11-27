@@ -48,25 +48,8 @@ input:focus-visible {
   overflow: hidden;
 }
 .node-card {
-  width: 196px;
-  padding: 12px;
-  display: grid;
-  gap: 10px;
-  background: white;
+  width: 220px;
 }
-.node-card label {
-  display: grid;
-  gap: 4px;
-}
-.node-card input {
-  width: 100%;
-  min-width: 0;
-}
-.node-card strong {
-  color: #0f172a;
-}
-.details {
-  min-height: 80px;
-  background: #e0f2fe;
-  padding: 8px;
+.graphora-node-card__details[hidden] {
+  display: none;
 }

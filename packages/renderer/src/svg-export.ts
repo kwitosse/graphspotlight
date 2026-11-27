@@ -9,7 +9,7 @@ import type {
   CanvasVisualRuntime,
   ResolvedCanvasVisuals
 } from './custom-visuals.js'
-import type { EdgePathGeometry } from './edge-geometry.js'
+import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
 import { groupEdgeFlowDots, type EdgeFlowReport } from './edge-flow.js'
 import {
   scopedStyleTransitionReport,
@@ -25,7 +25,8 @@ import {
   resolveEdgeDash,
   resolveEdgeMarkerGeometries
 } from './edge-decorations.js'
-import type { CanvasLayerRuntime } from './layers.js'
+import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
+import { resolveLabelHaloWidth } from './label-rendering.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
 import { traceNodeShape } from './node-shapes.js'
 import { worldToScreen, type ScreenPoint } from './viewport.js'
@@ -80,6 +81,7 @@ export interface GraphSvgExport {
 /** Structural contract supplied by the shared measured-label resolver. */
 export interface SvgResolvedLabel extends RenderLabel {
   readonly screenPoint: ScreenPoint
+  readonly haloWidth?: number
   readonly textLayout: {
     readonly lines: readonly {
       readonly text: string
@@ -171,7 +173,7 @@ export function paintSvgSnapshot<N, E>(input: {
     `<g transform="translate(${num(offset)} ${num(offset)})"><g clip-path="url(#graphora-viewport)">`,
     2
   )
-  const layer = (order: 'background' | 'underlay' | 'overlay') =>
+  const layer = (order: CanvasLayerOrder) =>
     included.push(...layers.drawSvg(order, writer, snapshot, layerIds))
   const unavailable = (
     reference: GraphSvgVisualReference,
@@ -238,7 +240,7 @@ export function paintSvgSnapshot<N, E>(input: {
     const dots = flowDots.get(edge.key) ?? []
     const separate = crossing !== undefined || dots.length > 0
     if (crossing) traceEdgeCrossingDisplay(path, crossing)
-    else traceEdge(path, geometry)
+    else traceEdgePath(path, geometry)
     writer.append(
       separate
         ? `<g opacity="1" stroke-linecap="round"><g opacity="${num(edge.style.opacity)}">`
@@ -388,6 +390,7 @@ export function paintSvgSnapshot<N, E>(input: {
       raster.push({ ownerType: 'node', ownerId: node.id })
     writer.append('</svg></g>', 0)
   }
+  layer('decoration')
   for (const label of labels) {
     const style = label.style as RenderLabel['style'] & {
         backgroundFill?: string
@@ -415,7 +418,7 @@ export function paintSvgSnapshot<N, E>(input: {
         }
       ])
     writer.append(
-      `<text x="${num(label.screenPoint.x)}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(style.fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="3" stroke-linejoin="round" paint-order="stroke fill">`
+      `<text x="${num(label.screenPoint.x)}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(style.fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num(label.haloWidth ?? resolveLabelHaloWidth(label))}" stroke-linejoin="round" paint-order="stroke fill">`
     )
     for (const line of layout.lines)
       writer.append(
@@ -517,28 +520,4 @@ export class SvgPathBuilder {
       ])
     }
   }
-}
-function traceEdge(path: SvgPathBuilder, geometry: EdgePathGeometry): void {
-  if (geometry.kind === 'loop') {
-    path.arc(
-      geometry.center.x,
-      geometry.center.y,
-      geometry.radius,
-      geometry.startAngle,
-      geometry.endAngle,
-      geometry.counterclockwise
-    )
-    return
-  }
-  path.moveTo(geometry.source.x, geometry.source.y)
-  if (geometry.kind === 'polyline')
-    for (const point of geometry.points.slice(1)) path.lineTo(point.x, point.y)
-  else if (geometry.kind === 'quadratic')
-    path.quadraticCurveTo(
-      geometry.control.x,
-      geometry.control.y,
-      geometry.target.x,
-      geometry.target.y
-    )
-  else path.lineTo(geometry.target.x, geometry.target.y)
 }

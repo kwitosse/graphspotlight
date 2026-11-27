@@ -1,15 +1,222 @@
 /* global document, window, Event */
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import process from 'node:process'
 import { realpathSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 import { createServer } from 'node:http'
 import { build, version as viteVersion } from 'vite'
 import { chromium } from 'playwright'
 
 const output = path.resolve(process.argv[2])
+const measureStartup = process.argv[3] === '--measure-startup'
+
+function sha256(bytes) {
+  return createHash('sha256').update(bytes).digest('hex')
+}
+
+async function emittedFiles(dist) {
+  const assets = {}
+  const entries = await readdir(dist, { recursive: true, withFileTypes: true })
+  for (const entry of entries.filter((file) => file.isFile())) {
+    const filename = path.join(entry.parentPath, entry.name)
+    const bytes = await readFile(filename)
+    assets[path.relative(dist, filename).split(path.sep).join('/')] = {
+      bytes: bytes.length,
+      sha256: sha256(bytes)
+    }
+  }
+  return assets
+}
+
+function moduleIdentity(id) {
+  const virtual = id.startsWith('\0')
+  const [filename, qualifier, extra] = (virtual ? id.slice(1) : id).split('?')
+  assert.ok(
+    extra === undefined && (!qualifier || /^[\w-]+$/.test(qualifier)),
+    'Unexpected Rollup module qualifier'
+  )
+  const file = (
+    path.isAbsolute(filename)
+      ? path.relative(process.cwd(), filename)
+      : filename
+  )
+    .split(path.sep)
+    .join('/')
+  assert.ok(
+    /^[\w@.-]+(?:\/[\w@.-]+)*$/.test(file) && !file.split('/').includes('..'),
+    'Rollup module identity must be local to the installed consumer or virtual'
+  )
+  const local = {
+    file,
+    ...(virtual && { virtual }),
+    ...(qualifier && { qualifier })
+  }
+  const installedPath = file.split(/(?:^|\/)node_modules\//).at(-1)
+  if (installedPath === file) return local
+  const installedModule = /^((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(installedPath)
+  assert.ok(installedModule, 'Expected a package-relative Rollup module path')
+  const [, packageName, subpath] = installedModule
+  return { ...local, package: packageName, subpath }
+}
+
+function rollupModules(buildResult, assets, requests, draw) {
+  assert.ok(Array.isArray(buildResult.output), 'Expected one Rollup output')
+  const responses = new Map(
+    requests.map((response) => [response.file, response])
+  )
+  const chunks = buildResult.output
+    .filter((item) => item.type === 'chunk')
+    .map((chunk) => {
+      const {
+        fileName: file,
+        code,
+        imports,
+        dynamicImports,
+        referencedFiles,
+        isEntry,
+        modules
+      } = chunk
+      assert.ok(
+        Object.hasOwn(assets, file),
+        `Rollup chunk missing from emitted files: ${file}`
+      )
+      assert.equal(
+        sha256(code),
+        assets[file].sha256,
+        `Rollup and on-disk chunk ${file}`
+      )
+      assert.ok(
+        [...imports, ...dynamicImports, ...referencedFiles].every(
+          (dependency) => Object.hasOwn(assets, dependency)
+        ),
+        `Rollup dependencies must be emitted assets: ${file}`
+      )
+      const response = responses.get(file)
+      return {
+        file,
+        sha256: assets[file].sha256,
+        isEntry,
+        imports,
+        dynamicImports,
+        referencedFiles,
+        completedByObservedCanvasEdge:
+          response !== undefined && response.responseEnd <= draw,
+        completedByObservedSuccessfulAction: response !== undefined,
+        modules: Object.keys(modules)
+          .sort()
+          .filter((id) => modules[id].renderedLength > 0)
+          .map((id) => ({
+            ...moduleIdentity(id),
+            renderedExports: modules[id].renderedExports
+          }))
+      }
+    })
+  const files = new Set(chunks.map(({ file }) => file))
+  return {
+    chunks,
+    requestedJavaScriptWithoutChunkMetadata: requests
+      .map(({ file }) => file)
+      .filter((file) => /\.[cm]?js$/.test(file) && !files.has(file))
+  }
+}
+
+async function startupPayload({
+  buildResult,
+  page,
+  origin,
+  entry,
+  assets,
+  responses,
+  draw,
+  action
+}) {
+  assert.ok(
+    draw > 0 && draw <= action,
+    'Canvas and interaction observation order'
+  )
+  const timings = await page.evaluate(() =>
+    [
+      ...window.performance.getEntriesByType('navigation'),
+      ...window.performance.getEntriesByType('resource')
+    ].map((timing) => ({
+      name: timing.name,
+      initiatorType: timing.initiatorType,
+      startTime: timing.startTime,
+      responseEnd: timing.responseEnd,
+      transferSize: timing.transferSize,
+      encodedBodySize: timing.encodedBodySize,
+      decodedBodySize: timing.decodedBodySize
+    }))
+  )
+  const requests = []
+  for (const { name, ...timing } of timings) {
+    if (timing.responseEnd > action) continue
+    assert.ok(timing.responseEnd > 0, `Completed timing: ${name}`)
+    const url = new URL(name)
+    const file = url.pathname.slice(1)
+    assert.equal(
+      url.href,
+      `${origin}/${file}`,
+      `Exact local asset URL: ${name}`
+    )
+    assert.ok(Object.hasOwn(assets, file), `Emitted asset missing: ${file}`)
+    const asset = assets[file]
+    const matches = responses.get(name) ?? []
+    assert.equal(matches.length, 1, `One browser response for ${file}`)
+    const [response] = matches
+    assert.equal(response.request().method(), 'GET', file)
+    assert.equal(response.status(), 200, file)
+    assert.equal(await response.headerValue('content-encoding'), null, file)
+    const body = await response.body()
+    assert.equal(body.length, asset.bytes, file)
+    assert.equal(sha256(body), asset.sha256, file)
+    assert.equal(timing.encodedBodySize, asset.bytes, file)
+    assert.equal(timing.decodedBodySize, asset.bytes, file)
+    assert.ok(timing.transferSize >= asset.bytes, `Cold transfer size: ${file}`)
+    requests.push({ file, status: response.status(), ...timing })
+  }
+  const at = (cutoffMs) => {
+    const completed = requests.filter(
+      ({ responseEnd }) => responseEnd <= cutoffMs
+    )
+    return {
+      cutoffMs,
+      requests: completed.length,
+      rawBodyBytes: completed.reduce(
+        (sum, { decodedBodySize }) => sum + decodedBodySize,
+        0
+      ),
+      browserTransferSizeBytes: completed.reduce(
+        (sum, { transferSize }) => sum + transferSize,
+        0
+      )
+    }
+  }
+  const byDraw = requests.filter(({ responseEnd }) => responseEnd <= draw)
+  assert.ok(
+    byDraw.some(({ file }) => file === entry),
+    'Navigation HTML before draw'
+  )
+  assert.ok(
+    byDraw.some(({ file }) => path.extname(file) === '.js'),
+    'JavaScript before draw'
+  )
+  assert.ok(
+    byDraw.some(({ file }) => path.extname(file) === '.css'),
+    'CSS before draw'
+  )
+  return {
+    assets,
+    requests,
+    rollup: rollupModules(buildResult, assets, requests, draw),
+    observedCanvasEdge: at(draw),
+    observedSuccessfulAction: at(action)
+  }
+}
+
 const resolutions = {}
 for (const name of [
   '@graphora/core',
@@ -31,20 +238,22 @@ for (const name of [
 const browser = await chromium.launch({ headless: true })
 const cases = []
 try {
-  for (const { framework, mode, lesson = 'first-graph' } of [
+  const variants = [
     { framework: 'vanilla', mode: 'production' },
     { framework: 'react', mode: 'production' },
     { framework: 'react', mode: 'development' },
     { framework: 'vanilla', mode: 'production', lesson: 'quick-start' },
     { framework: 'react', mode: 'production', lesson: 'quick-start' }
-  ]) {
+  ]
+  for (const { framework, mode, lesson = 'first-graph' } of variants) {
+    if (measureStartup && lesson !== 'quick-start') continue
     // Separate roots preserve the exact HTML entry, without rewriting it.
     const root = path.resolve(`examples/${framework}/${lesson}`)
     const variant = `${framework}-${mode}-${lesson}`
     const entry =
       mode === 'development' ? 'index.development.html' : 'index.html'
     const dist = path.resolve(`dist-${variant}`)
-    await build({
+    const buildResult = await build({
       configFile: false,
       root,
       publicDir: false,
@@ -57,6 +266,7 @@ try {
         rollupOptions: { input: path.join(root, entry) }
       }
     })
+    const assets = measureStartup ? await emittedFiles(dist) : null
     const server = createServer(async (request, response) => {
       try {
         const pathname = new URL(request.url, 'http://127.0.0.1').pathname
@@ -73,6 +283,7 @@ try {
             '.css': 'text/css'
           }[path.extname(filename)] ?? 'application/octet-stream'
         )
+        if (measureStartup) response.setHeader('Cache-Control', 'no-store')
         response.end(await readFile(filename))
       } catch {
         response.writeHead(404).end()
@@ -80,7 +291,8 @@ try {
     })
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
     const page = await browser.newPage({
-      viewport: { width: 1000, height: 850 }
+      viewport: { width: 1000, height: 850 },
+      ...(measureStartup && { serviceWorkers: 'block' })
     })
     const errors = []
     const consoleMessages = []
@@ -90,6 +302,15 @@ try {
     page.on('pageerror', (error) => errors.push(error.message))
     const origin = `http://127.0.0.1:${server.address().port}`
     const external = []
+    const responses = new Map()
+    if (measureStartup) {
+      page.on('response', (response) => {
+        const url = response.url()
+        const items = responses.get(url) ?? []
+        items.push(response)
+        responses.set(url, items)
+      })
+    }
     await page.route('**/*', (route) => {
       if (new URL(route.request().url()).origin === origin)
         return route.continue()
@@ -149,7 +370,9 @@ try {
       await page.getByRole('button', { name: 'Load records' }).click()
     }
     try {
-      await page.goto(`${origin}/${entry}`)
+      await page.goto(`${origin}/${entry}`, {
+        waitUntil: measureStartup ? 'commit' : 'load'
+      })
       if (lesson === 'quick-start') {
         const canvas = page.locator('canvas')
         const pixels = () => canvas.evaluate((element) => element.toDataURL())
@@ -160,7 +383,7 @@ try {
               ?.getContext('2d')
               .getImageData(0, 0, 1, 1).data[3] === 255
         )
-        const edgePoint = await canvas.evaluate((element) => {
+        const edgePoint = await canvas.evaluate((element, measure) => {
           const { width, height } = element
           const data = element
             .getContext('2d')
@@ -175,14 +398,22 @@ try {
               )
                 return {
                   x: (x * element.clientWidth) / width,
-                  y: (y * element.clientHeight) / height
+                  y: (y * element.clientHeight) / height,
+                  ...(measure && { observedMs: window.performance.now() })
                 }
             }
           return null
-        })
+        }, measureStartup)
         assert.ok(edgePoint, 'Gateway → Orders line must be painted')
-        await canvas.click({ position: edgePoint })
-        const firstClick = await page.locator('#clicked').innerText()
+        await canvas.click({ position: { x: edgePoint.x, y: edgePoint.y } })
+        const clicked = page.locator('#clicked')
+        const action = measureStartup
+          ? await clicked.evaluate((element) => ({
+              text: element.innerText,
+              observedMs: window.performance.now()
+            }))
+          : null
+        const firstClick = action?.text ?? (await clicked.innerText())
         assert.equal(firstClick, 'Gateway → Orders')
         const selectedColor = () =>
           canvas.evaluate((element, point) => {
@@ -234,6 +465,18 @@ try {
             390 * window.devicePixelRatio
         )
         await page.screenshot({ path: path.join(output, `${variant}.png`) })
+        const startup = measureStartup
+          ? await startupPayload({
+              buildResult,
+              page,
+              origin,
+              entry,
+              assets,
+              responses,
+              draw: edgePoint.observedMs,
+              action: action.observedMs
+            })
+          : null
         await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
         await page.waitForFunction(() => !document.querySelector('canvas'))
         assert.deepEqual(errors, [])
@@ -245,7 +488,8 @@ try {
           updated: true,
           selectionRetained: true,
           resized: true,
-          unmounted: true
+          unmounted: true,
+          ...(startup && { startup })
         })
         continue
       }
@@ -456,6 +700,20 @@ try {
         browser: await browser.version(),
         vite: viteVersion,
         resolutions,
+        ...(measureStartup && {
+          startupMeasurement: {
+            cache:
+              'Fresh page with Playwright routing and Cache-Control: no-store; service workers blocked.',
+            network:
+              'Unthrottled loopback and uncompressed responses. Browser transferSize is reported separately from verified response body bytes.',
+            sampling:
+              'One navigation per production example. Times use navigation-relative observations from Canvas pixel readback and a real click result. Probe and Playwright delays are included. Resource counts cover completed navigation/resource timing entries by each observation.',
+            modules:
+              'Rollup lists modules with nonzero rendered length before final Vite minification. Chunk hashes match emitted files, with separate flags for verified document responses. Module presence does not measure per-module bytes or execution. Worker assets without chunk metadata cannot be attributed here.',
+            scope:
+              'Vanilla and React are separate recipes and baselines. Warm cache, parse/eval, Worker paths, optional imports, field timing and performance thresholds are outside this run.'
+          }
+        }),
         cases
       },
       null,

@@ -68,6 +68,13 @@ export interface CsvEdgeColumns {
   readonly target: string
   readonly id?: string
   readonly label?: string
+  /**
+   * Optional per-row direction column. Accepted cells, trimmed and
+   * case-insensitive: `true`, `yes`, `1`, `directed` or `false`, `no`, `0`,
+   * `undirected`. Blank cells keep core's default (directed); any other value
+   * fails with `INVALID_EDGE` and `field: 'directed'`.
+   */
+  readonly directed?: string
 }
 
 export interface CsvGraphInput {

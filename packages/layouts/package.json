@@ -4,6 +4,10 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "./dist/force-worker.js",
+    "./dist/simulation-worker.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

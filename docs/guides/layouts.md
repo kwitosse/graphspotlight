@@ -47,6 +47,24 @@ The force layout is bounded and deterministic for the same input, options, and
 seed. More iterations usually cost more CPU time. Tune against your own data and
 target devices.
 
+## Frame what is drawn, not only node centers
+
+`fitToView` frames node positions by default. Positions are node centers, so
+edge nodes and the labels under them can end up partly outside a small canvas
+whatever padding you pick. Ask for the rendered extent instead:
+
+```ts
+await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
+engine.fitToView({ padding: 24, extent: 'rendered' }) // reframe later
+```
+
+`extent: 'rendered'` includes each visible node at its resolved size (styles,
+themes and measured HTML nodes) plus its label below it. Labels keep their
+screen size while bodies scale with zoom, so the Engine searches the largest
+zoom that keeps both inside the padded viewport. Label width is estimated, not
+measured, so keep some padding. The default stays `extent: 'positions'`, and
+React accepts the same options in `fitToViewOnLayout` and `fitToView()`.
+
 ## Switch layouts in an existing vanilla view
 
 An engine's configured layout does not have a setter. Run another layout against
