@@ -93,3 +93,53 @@ section > p {
   color: #475569;
   font-size: 0.875rem;
 }
+
+.link-action button {
+  padding: 0.1rem 0.55rem;
+  border-color: #0b2942;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #fff;
+  background: #0b2942;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
+  cursor: pointer;
+}
+
+.link-action button:focus-visible,
+#open-details:focus-visible {
+  outline: 3px solid #0891b2;
+  outline-offset: 2px;
+}
+
+dialog {
+  border: 1px solid #94a3b8;
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  min-width: min(22rem, calc(100vw - 4rem));
+}
+
+dialog::backdrop {
+  background: rgb(15 23 42 / 0.35);
+}
+
+dialog h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+dialog dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0 0 1rem;
+}
+
+dialog dt {
+  color: #475569;
+}
+
+dialog dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

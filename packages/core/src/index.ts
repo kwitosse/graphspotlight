@@ -3,7 +3,13 @@ export const corePackageName = '@graphora/core'
 export interface PackageInfo {
   readonly name: string
   readonly area:
-    'core' | 'engine' | 'renderer' | 'layouts' | 'interactions' | 'react'
+    | 'core'
+    | 'engine'
+    | 'renderer'
+    | 'layouts'
+    | 'interactions'
+    | 'react'
+    | 'vue'
 }
 
 export const corePackageInfo: PackageInfo = {

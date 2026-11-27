@@ -8,6 +8,8 @@ your nodes and edges; the renderer and layout can stay the same.
 mapping business records, editing saved JSON and reloading a graph.
 For data owned by another graph instance, see
 [how to pull an explicit Graphology snapshot](../concepts/data-reconciliation.html#explicit-graphology-adoption).
+Moving an app from Graphology? Follow the
+[Graphology migration guide](../migrations/graphology.md).
 
 ## Describe nodes and connections
 

@@ -118,6 +118,9 @@ export type {
   RenderEdgeSource,
   RenderItemKind,
   RenderLabel,
+  EdgeLabelPathAnchor,
+  EdgeLabelPathPosition,
+  EdgeLabelPathSide,
   RenderNode,
   RenderSize,
   RenderSnapshot,
@@ -152,6 +155,7 @@ export {
   constrainViewportToBounds,
   fitWorldRectangle,
   fitBounds,
+  fitSceneExtents,
   panBy,
   screenToWorld,
   setViewport,
@@ -161,6 +165,7 @@ export {
 
 export type {
   FitBoundsOptions,
+  SceneExtentItem,
   ScreenPoint,
   ViewportChangeReason,
   ViewportChangedEvent,
@@ -245,7 +250,12 @@ export type {
   CanvasVisualsOptions
 } from './custom-visuals.js'
 
-export { placeRenderLabels } from './label-placement.js'
+export {
+  pathAnchorCandidates,
+  pathAnchorOnPathCandidates,
+  placeRenderLabels,
+  samplePath
+} from './label-placement.js'
 export {
   normalizeEdgeCrossingOptions,
   resolveEdgeCrossings,
@@ -294,6 +304,8 @@ export {
   estimateLabelTextMetrics
 } from './label-rendering.js'
 export type {
+  NodeLabelPresentationOptions,
+  NodeLabelSizeOptions,
   PositionedRenderLabel,
   RenderLabelLayouts,
   RenderLabelLayoutOptions

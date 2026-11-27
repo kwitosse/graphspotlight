@@ -12,17 +12,67 @@ import {
   type GraphLayerHandle
 } from '@graphora/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
+import '../../../shared/node-card.css'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
 const status = document.querySelector<HTMLOutputElement>('#status')!
+interface CardData {
+  readonly role: string
+  readonly status: 'healthy' | 'degraded' | 'offline'
+  readonly meta: string
+}
+const statusText = {
+  healthy: 'Healthy',
+  degraded: 'Degraded',
+  offline: 'Offline'
+} as const
+/** Shared card text for React and vanilla cards; status is text, not only color. */
+function cardText(context: HtmlNodeCardContext) {
+  const data = context.node.data as CardData | undefined
+  const status = data?.status ?? 'healthy'
+  return {
+    title: context.node.label ?? String(context.node.id),
+    role: data?.role ?? 'Node',
+    status,
+    statusLabel: statusText[status],
+    meta: data?.meta ?? ''
+  }
+}
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph: {
     nodes: [
-      { id: 'api', label: 'API', position: { x: -140, y: -40 } },
-      { id: 'worker', label: 'Worker', position: { x: 160, y: 80 } },
-      { id: 'far', label: 'Distant', position: { x: 3000, y: 0 } }
+      {
+        id: 'api',
+        label: 'API',
+        position: { x: -140, y: -40 },
+        data: {
+          role: 'Service',
+          status: 'healthy',
+          meta: 'p95 120 ms · 3 replicas'
+        }
+      },
+      {
+        id: 'worker',
+        label: 'Worker',
+        position: { x: 160, y: 80 },
+        data: {
+          role: 'Queue worker',
+          status: 'degraded',
+          meta: '42 jobs waiting'
+        }
+      },
+      {
+        id: 'far',
+        label: 'Distant',
+        position: { x: 3000, y: 0 },
+        data: {
+          role: 'Edge cache',
+          status: 'offline',
+          meta: 'Last seen 2 h ago'
+        }
+      }
     ],
     edges: [{ id: 'work', source: 'api', target: 'worker', directed: true }]
   },
@@ -34,7 +84,7 @@ const engine = createGraphEngine({
   }),
   theme: {
     backgroundColor: '#f8fafc',
-    node: { fill: '#2563eb', radius: 16, strokeWidth: 2 },
+    node: { fill: '#2563eb', radius: 16, stroke: '#cbd5e1', strokeWidth: 1 },
     label: { visible: false }
   }
 })
@@ -61,29 +111,43 @@ function inspect(context: HtmlNodeCardContext) {
     focusedEdgeId: null
   })
 }
+const detailsText = 'Application-owned details resize the shared measured body.'
 function ReactCard({ context }: { context: HtmlNodeCardContext }) {
-  const [note, setNote] = React.useState(context.node.label ?? '')
+  const text = cardText(context)
+  const [note, setNote] = React.useState('')
   const [expanded, setExpanded] = React.useState(false)
+  // A reused id with new content starts with an empty draft.
   React.useEffect(() => {
-    setNote(context.node.label ?? '')
+    setNote('')
   }, [context.node.label])
   return (
-    <article className="node-card">
-      <strong>{context.node.label ?? String(context.node.id)}</strong>
-      <label>
-        Note{' '}
-        <input
-          aria-label={`${context.node.id} note`}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </label>
-      <div className="actions">
-        <button type="button" onClick={() => inspect(context)}>
+    <article className="graphora-node-card node-card">
+      <small className="graphora-node-card__eyebrow">
+        <span>{text.role}</span>
+        <span className="graphora-node-card__status" data-status={text.status}>
+          {text.statusLabel}
+        </span>
+      </small>
+      <strong className="graphora-node-card__title">{text.title}</strong>
+      <span className="graphora-node-card__meta">{text.meta}</span>
+      <input
+        className="graphora-node-card__note"
+        aria-label={`${context.node.id} note`}
+        placeholder="Add a note…"
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+      />
+      <div className="graphora-node-card__row">
+        <button
+          type="button"
+          className="graphora-node-card__button"
+          onClick={() => inspect(context)}
+        >
           Inspect
         </button>
         <button
           type="button"
+          className="graphora-node-card__button"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
@@ -91,9 +155,7 @@ function ReactCard({ context }: { context: HtmlNodeCardContext }) {
         </button>
       </div>
       {expanded && (
-        <div className="details">
-          Application-owned details resize the shared measured body.
-        </div>
+        <div className="graphora-node-card__details">{detailsText}</div>
       )}
     </article>
   )
@@ -107,28 +169,51 @@ function installCards() {
           mountCard(content, initial) {
             mounts++
             let context = initial
-            const article = document.createElement('article')
-            article.className = 'node-card'
-            const title = document.createElement('strong')
-            title.textContent = context.node.label ?? String(context.node.id)
-            const label = document.createElement('label')
-            label.textContent = 'Note '
-            const input = document.createElement('input')
+            const element = <K extends keyof HTMLElementTagNameMap>(
+              tag: K,
+              className: string
+            ) => {
+              const node = document.createElement(tag)
+              node.className = className
+              return node
+            }
+            const article = element('article', 'graphora-node-card node-card')
+            const eyebrow = element('small', 'graphora-node-card__eyebrow')
+            const role = document.createElement('span')
+            const status = element('span', 'graphora-node-card__status')
+            eyebrow.append(role, status)
+            const title = element('strong', 'graphora-node-card__title')
+            const meta = element('span', 'graphora-node-card__meta')
+            const input = element('input', 'graphora-node-card__note')
             input.setAttribute('aria-label', `${context.node.id} note`)
-            input.value = context.node.label ?? ''
-            label.append(input)
-            const actions = document.createElement('div')
-            actions.className = 'actions'
-            const inspectButton = document.createElement('button')
+            input.placeholder = 'Add a note…'
+            const actions = element('div', 'graphora-node-card__row')
+            const inspectButton = element(
+              'button',
+              'graphora-node-card__button'
+            )
+            inspectButton.type = 'button'
             inspectButton.textContent = 'Inspect'
-            const detailsButton = document.createElement('button')
+            const detailsButton = element(
+              'button',
+              'graphora-node-card__button'
+            )
+            detailsButton.type = 'button'
             detailsButton.textContent = 'Details'
             detailsButton.setAttribute('aria-expanded', 'false')
-            const details = document.createElement('div')
-            details.className = 'details'
-            details.textContent =
-              'Application-owned details resize the shared measured body.'
+            const details = element('div', 'graphora-node-card__details')
+            details.textContent = detailsText
             details.hidden = true
+            const render = (next: HtmlNodeCardContext) => {
+              const text = cardText(next)
+              if (next.node.label !== context.node.label) input.value = ''
+              context = next
+              role.textContent = text.role
+              status.textContent = text.statusLabel
+              status.dataset.status = text.status
+              title.textContent = text.title
+              meta.textContent = text.meta
+            }
             const onInspect = () => inspect(context)
             const onDetails = () => {
               details.hidden = !details.hidden
@@ -140,13 +225,11 @@ function installCards() {
             inspectButton.addEventListener('click', onInspect)
             detailsButton.addEventListener('click', onDetails)
             actions.append(inspectButton, detailsButton)
-            article.append(title, label, actions, details)
+            article.append(eyebrow, title, meta, input, actions, details)
             content.append(article)
+            render(context)
             return {
-              update(next) {
-                context = next
-                title.textContent = next.node.label ?? String(next.node.id)
-              },
+              update: render,
               dispose() {
                 cleanups++
                 inspectButton.removeEventListener('click', onInspect)

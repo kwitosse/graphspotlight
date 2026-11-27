@@ -51,7 +51,7 @@ URLs, error objects/messages, credentials, telemetry or uploads. The export has
 its own `graphora-integration-inspector/v1` schema and `three-node/v1` fixture
 marker; build metadata and generic provenance stay unavailable.
 
-The [original HTML source](../../source/examples/vanilla/integration-inspector/index.html.txt)
+The [original HTML source](../../source/examples/vanilla/integration-inspector/index.html.txt.html)
 is served as plain text so its unchanged relative references are inspectable,
 not treated as another runnable page. The catalog source entry links the TypeScript
 entrypoint; its helper, fixture, async gate and stylesheet are shipped alongside it.

@@ -41,6 +41,13 @@
   "examples/react/quick-start/tsconfig.json",
   "examples/vanilla/network-topology/tsconfig.json",
   "examples/vanilla/waterpipe/tsconfig.json",
+  "examples/vanilla/what-if/tsconfig.json",
+  "examples/vanilla/group-scope/tsconfig.json",
+  "examples/react/group-scope/tsconfig.json",
+  "examples/vanilla/team-lanes/tsconfig.json",
+  "examples/vanilla/investigation-story/tsconfig.json",
+  "examples/vanilla/temporal-infrastructure/tsconfig.json",
+  "examples/vue/basic/tsconfig.json",
   "examples/performance/renderer-comparison/tsconfig.json",
   "examples/performance/layout-comparison/tsconfig.json",
   "examples/performance/neighborhood-view/tsconfig.json"

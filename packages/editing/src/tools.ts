@@ -1,0 +1,709 @@
+import type {
+  GraphAttributes,
+  GraphAttributeValue,
+  GraphId,
+  RawNode
+} from '@graphora/core'
+import type { GraphEngine, GraphExtension } from '@graphora/engine'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  resolveEdgeGeometries,
+  screenToWorld,
+  worldToScreen,
+  type GraphLayerContext,
+  type RenderSnapshot,
+  type ScreenPoint,
+  type WorldPoint
+} from '@graphora/renderer'
+import type { EdgeEditingLayerRegistrar } from './controller.js'
+import {
+  createEditHistory,
+  type EditHistory,
+  type EditTransaction
+} from './history.js'
+import { createPortModel, nodeHalfExtent, type PortModel } from './ports.js'
+
+export type DiagramToolKind =
+  'resize' | 'bend-move' | 'bend-add' | 'bend-remove' | 'label'
+
+export interface DiagramToolEvent {
+  readonly kind: DiagramToolKind
+  readonly itemType: 'node' | 'edge'
+  readonly id: GraphId
+}
+
+export interface DiagramToolHandle {
+  readonly kind: 'resize' | 'bend' | 'bend-add'
+  readonly itemType: 'node' | 'edge'
+  readonly id: GraphId
+  /** Bend index, or insertion index for `bend-add`. */
+  readonly index?: number
+  readonly point: ScreenPoint
+}
+
+export interface DiagramToolsOptions<N = unknown, E = unknown> {
+  readonly renderer: EdgeEditingLayerRegistrar<N, E>
+  readonly container: HTMLElement
+  readonly id?: string
+  /** Shares the bend attribute with port anchors. */
+  readonly ports?: PortModel<N>
+  /** Records each finished tool action as one undo step. */
+  readonly history?: EditHistory<N, E>
+  readonly tools?: {
+    readonly resize?: boolean
+    readonly bends?: boolean
+    readonly labels?: boolean
+  }
+  /** World radius limits for resizing. Default 8..240. */
+  readonly minRadius?: number
+  readonly maxRadius?: number
+  /** Optional world grid for resize and bend placement. */
+  readonly grid?: () => number | null
+  readonly hitRadius?: number
+  readonly onEdit?: (event: DiagramToolEvent) => void
+  readonly onCancel?: (event: {
+    readonly kind: DiagramToolKind
+    readonly reason: 'escape' | 'pointer-cancel' | 'disabled'
+  }) => void
+}
+
+export interface DiagramToolsController<
+  N = unknown,
+  E = unknown
+> extends GraphExtension<N, E> {
+  /** Handles from the most recent draw, for tests and assistive UI. */
+  getHandles(): readonly DiagramToolHandle[]
+  /** Open the inline label editor for a node or edge. */
+  editLabel(itemType: 'node' | 'edge', id: GraphId): boolean
+  cancel(): boolean
+}
+
+interface ToolGesture {
+  readonly pointerId: number
+  readonly kind: 'resize' | 'bend-move' | 'bend-add'
+  readonly itemType: 'node' | 'edge'
+  readonly id: GraphId
+  readonly index: number
+  readonly transaction: EditTransaction
+}
+
+const distance = (a: ScreenPoint, b: ScreenPoint) =>
+  Math.hypot(a.x - b.x, a.y - b.y)
+
+function styleOf(attributes: Readonly<GraphAttributes>): GraphAttributes {
+  const value = attributes[GRAPHORA_STYLE_ATTRIBUTE]
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? { ...(value as GraphAttributes) }
+    : {}
+}
+
+/**
+ * Diagram tools for edit mode: resize selected nodes with a corner handle,
+ * add/move/remove bend points of selected edges, and edit labels inline by
+ * double-click. Every finished action is one atomic undo step; Escape or
+ * pointer cancel restores the start state.
+ */
+export function createDiagramTools<N = unknown, E = unknown>(
+  options: DiagramToolsOptions<N, E>
+): DiagramToolsController<N, E> {
+  if (typeof options?.renderer?.addLayer !== 'function')
+    throw new TypeError('Diagram tools need a renderer with addLayer().')
+  if (typeof options.container?.addEventListener !== 'function')
+    throw new TypeError('Diagram tools need a container element.')
+  const id = options.id ?? 'graphora-diagram-tools'
+  const model = options.ports ?? createPortModel<N>()
+  const tools = {
+    resize: options.tools?.resize ?? true,
+    bends: options.tools?.bends ?? true,
+    labels: options.tools?.labels ?? true
+  }
+  const minRadius = options.minRadius ?? 8
+  const maxRadius = options.maxRadius ?? 240
+  if (!(minRadius > 0 && maxRadius >= minRadius))
+    throw new TypeError('Radius limits must satisfy 0 < min <= max.')
+  const hitRadius = options.hitRadius ?? 9
+  const container = options.container
+
+  let engine: GraphEngine<N, E> | null = null
+  let history: EditHistory<N, E> | null = null
+  let handles: readonly DiagramToolHandle[] = []
+  let gesture: ToolGesture | null = null
+  let editor: {
+    input: HTMLInputElement
+    close: (commit: boolean) => void
+  } | null = null
+
+  const snap = (value: number) => {
+    const grid = options.grid?.() ?? null
+    return grid && grid > 0 ? Math.round(value / grid) * grid : value
+  }
+  const point = (event: MouseEvent): ScreenPoint => {
+    const box = container.getBoundingClientRect()
+    return { x: event.clientX - box.left, y: event.clientY - box.top }
+  }
+  const allowedTarget = (target: EventTarget | null) =>
+    target === container ||
+    (typeof HTMLCanvasElement !== 'undefined' &&
+      target instanceof HTMLCanvasElement &&
+      target.parentElement === container)
+  const invalidate = () => {
+    try {
+      engine?.invalidateRender()
+    } catch {
+      // Destroyed engines no longer render.
+    }
+  }
+  const hit = (at: ScreenPoint) => {
+    let best: DiagramToolHandle | null = null
+    let bestDistance = hitRadius
+    for (const handle of handles) {
+      const d = distance(handle.point, at)
+      // Existing bends win over add handles at equal distance.
+      if (d < bestDistance || (d === bestDistance && handle.kind === 'bend')) {
+        best = handle
+        bestDistance = d
+      }
+    }
+    return best
+  }
+
+  const collect = (
+    snapshot: RenderSnapshot<N, E>,
+    layer: GraphLayerContext<N, E>
+  ) => {
+    const next: DiagramToolHandle[] = []
+    const zoom = snapshot.viewport.zoom
+    const selectedNodes = new Set(snapshot.interaction.selectedNodeIds)
+    const selectedEdges = new Set(snapshot.interaction.selectedEdgeIds)
+    if (tools.resize && selectedNodes.size > 0)
+      for (const node of snapshot.nodes) {
+        if (!selectedNodes.has(node.id) || node.boundary === 'rectangle')
+          continue
+        const extent = nodeHalfExtent(node)
+        const center = layer.worldToScreen(node.position)
+        next.push({
+          kind: 'resize',
+          itemType: 'node',
+          id: node.id,
+          point: {
+            x: center.x + extent.x * zoom,
+            y: center.y + extent.y * zoom
+          }
+        })
+      }
+    if (tools.bends && selectedEdges.size > 0) {
+      const geometries = resolveEdgeGeometries(snapshot)
+      for (const edge of snapshot.edges) {
+        if (!selectedEdges.has(edge.id) || edge.provenance !== undefined)
+          continue
+        const geometry = geometries.get(edge.key)
+        if (geometry === undefined || geometry.kind === 'loop') continue
+        const bends = model.getEdgeBends(edge)
+        const screenBends = bends.map((bend) => layer.worldToScreen(bend))
+        screenBends.forEach((bendPoint, index) =>
+          next.push({
+            kind: 'bend',
+            itemType: 'edge',
+            id: edge.id,
+            index,
+            point: bendPoint
+          })
+        )
+        // Add handles sit between the visible ends and existing bends.
+        const chain = [geometry.source, ...screenBends, geometry.target]
+        for (let index = 0; index < chain.length - 1; index += 1)
+          next.push({
+            kind: 'bend-add',
+            itemType: 'edge',
+            id: edge.id,
+            index,
+            point: {
+              x: (chain[index].x + chain[index + 1].x) / 2,
+              y: (chain[index].y + chain[index + 1].y) / 2
+            }
+          })
+      }
+    }
+    handles = Object.freeze(next)
+  }
+
+  const draw = (
+    context: CanvasRenderingContext2D,
+    layer: GraphLayerContext<N, E>
+  ) => {
+    collect(layer.snapshot, layer)
+    context.save()
+    context.lineWidth = 2
+    for (const handle of handles) {
+      context.beginPath()
+      if (handle.kind === 'resize') {
+        context.rect(handle.point.x - 5, handle.point.y - 5, 10, 10)
+        context.fillStyle = '#ffffff'
+        context.strokeStyle = '#7c3aed'
+      } else if (handle.kind === 'bend') {
+        context.rect(handle.point.x - 4.5, handle.point.y - 4.5, 9, 9)
+        context.fillStyle = '#7c3aed'
+        context.strokeStyle = '#ffffff'
+      } else {
+        context.arc(handle.point.x, handle.point.y, 4, 0, Math.PI * 2)
+        context.fillStyle = 'rgba(255,255,255,0.9)'
+        context.strokeStyle = '#7c3aed'
+      }
+      context.fill()
+      context.stroke()
+    }
+    context.restore()
+  }
+
+  const bendsOf = (edgeId: GraphId): WorldPoint[] => {
+    const edge = engine!.store.getEdge(edgeId)
+    return edge ? [...model.getEdgeBends(edge)] : []
+  }
+  const writeBends = (edgeId: GraphId, bends: readonly WorldPoint[]) => {
+    const value: GraphAttributeValue = bends.map((bend) => ({
+      x: bend.x,
+      y: bend.y
+    }))
+    engine!.store.updateEdgeAttributes(edgeId, {
+      [model.bendsAttribute]: value
+    })
+  }
+  const writeRadius = (nodeId: GraphId, radius: number) => {
+    const node = engine!.store.getNode(nodeId)
+    if (!node) return
+    engine!.store.updateNodeAttributes(nodeId, {
+      [GRAPHORA_STYLE_ATTRIBUTE]: { ...styleOf(node.attributes), radius }
+    })
+  }
+
+  const finish = (
+    commit: boolean,
+    reason?: 'escape' | 'pointer-cancel' | 'disabled'
+  ) => {
+    const current = gesture
+    if (current === null) return false
+    gesture = null
+    try {
+      if (container.hasPointerCapture?.(current.pointerId))
+        container.releasePointerCapture(current.pointerId)
+    } catch {
+      // Capture already released.
+    }
+    if (commit) {
+      const entry = current.transaction.end()
+      if (entry)
+        options.onEdit?.({
+          kind: current.kind,
+          itemType: current.itemType,
+          id: current.id
+        })
+    } else {
+      current.transaction.rollback()
+      options.onCancel?.({ kind: current.kind, reason: reason ?? 'escape' })
+    }
+    invalidate()
+    return true
+  }
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (engine === null || gesture !== null || editor !== null) return
+    if (!event.isPrimary || event.button !== 0 || !allowedTarget(event.target))
+      return
+    const handle = hit(point(event))
+    if (handle === null) return
+    event.stopImmediatePropagation()
+    event.preventDefault()
+    const kind =
+      handle.kind === 'resize'
+        ? 'resize'
+        : handle.kind === 'bend'
+          ? 'bend-move'
+          : 'bend-add'
+    const transaction = history!.begin(
+      kind === 'resize'
+        ? 'Resize node'
+        : kind === 'bend-add'
+          ? 'Add bend'
+          : 'Move bend'
+    )
+    const index = handle.index ?? 0
+    if (kind === 'bend-add') {
+      const bends = bendsOf(handle.id)
+      const world = screenToWorld(engine.getViewport(), handle.point)
+      bends.splice(index, 0, { x: snap(world.x), y: snap(world.y) })
+      writeBends(handle.id, bends)
+    }
+    gesture = {
+      pointerId: event.pointerId,
+      kind,
+      itemType: handle.itemType,
+      id: handle.id,
+      index,
+      transaction
+    }
+    try {
+      container.setPointerCapture?.(event.pointerId)
+    } catch {
+      // Synthetic pointers cannot be captured.
+    }
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    const current = gesture
+    if (current === null || event.pointerId !== current.pointerId || !engine)
+      return
+    event.stopImmediatePropagation()
+    const at = point(event)
+    const viewport = engine.getViewport()
+    if (current.kind === 'resize') {
+      const node = engine.store.getNode(current.id)
+      if (!node?.position) return
+      const center = worldToScreen(viewport, node.position)
+      const raw =
+        Math.max(Math.abs(at.x - center.x), Math.abs(at.y - center.y)) /
+        viewport.zoom
+      writeRadius(
+        current.id,
+        Math.min(maxRadius, Math.max(minRadius, snap(raw)))
+      )
+    } else {
+      const world = screenToWorld(viewport, at)
+      const bends = bendsOf(current.id)
+      if (current.index >= bends.length) return
+      bends[current.index] = { x: snap(world.x), y: snap(world.y) }
+      writeBends(current.id, bends)
+    }
+  }
+
+  const onPointerUp = (event: PointerEvent) => {
+    const current = gesture
+    if (current === null || event.pointerId !== current.pointerId) return
+    event.stopImmediatePropagation()
+    event.preventDefault()
+    finish(true)
+  }
+  const onPointerCancel = (event: PointerEvent) => {
+    if (gesture && event.pointerId === gesture.pointerId) {
+      event.stopImmediatePropagation()
+      finish(false, 'pointer-cancel')
+    }
+  }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && gesture !== null) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      finish(false, 'escape')
+    }
+  }
+
+  const openEditor = (
+    itemType: 'node' | 'edge',
+    itemId: GraphId,
+    at?: ScreenPoint
+  ) => {
+    if (engine === null || !tools.labels) return false
+    const item =
+      itemType === 'node'
+        ? engine.store.getNode(itemId)
+        : engine.store.getEdge(itemId)
+    if (item === undefined) return false
+    editor?.close(false)
+    const viewport = engine.getViewport()
+    let anchor = at
+    if (anchor === undefined && itemType === 'node') {
+      const position = (item as { position: WorldPoint | null }).position
+      anchor = position
+        ? worldToScreen(viewport, position)
+        : { x: viewport.width / 2, y: viewport.height / 2 }
+    }
+    anchor ??= { x: viewport.width / 2, y: viewport.height / 2 }
+    const document = container.ownerDocument
+    const input = document.createElement('input')
+    input.type = 'text'
+    input.value = item.label ?? ''
+    input.setAttribute(
+      'aria-label',
+      `${itemType === 'node' ? 'Node' : 'Connection'} label for ${String(itemId)}`
+    )
+    input.dataset.graphoraLabelEditor = ''
+    input.style.cssText = `position:absolute;left:${String(Math.round(anchor.x - 80))}px;top:${String(Math.round(anchor.y - 14))}px;width:160px;z-index:10;font:inherit;padding:2px 6px;`
+    const previousPosition = container.style.position
+    const restorePosition =
+      document.defaultView?.getComputedStyle(container).position === 'static'
+    if (restorePosition) container.style.position = 'relative'
+    let closed = false
+    const close = (commit: boolean) => {
+      if (closed) return
+      closed = true
+      editor = null
+      input.removeEventListener('keydown', onEditorKey)
+      input.removeEventListener('blur', onBlur)
+      const value = input.value.trim()
+      input.remove()
+      if (restorePosition) container.style.position = previousPosition
+      if (!commit || engine === null) {
+        options.onCancel?.({ kind: 'label', reason: 'escape' })
+        container.focus?.()
+        return
+      }
+      const current =
+        itemType === 'node'
+          ? engine.store.getNode(itemId)
+          : engine.store.getEdge(itemId)
+      const label = value === '' ? undefined : value
+      if (current && current.label !== label) {
+        history!.apply(
+          itemType === 'node' ? 'Rename node' : 'Rename connection',
+          [
+            itemType === 'node'
+              ? { type: 'update-node-label', id: itemId, label }
+              : { type: 'update-edge-label', id: itemId, label }
+          ]
+        )
+        options.onEdit?.({ kind: 'label', itemType, id: itemId })
+      }
+      container.focus?.()
+    }
+    const onEditorKey = (event: KeyboardEvent) => {
+      event.stopPropagation()
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        close(true)
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        close(false)
+      }
+    }
+    const onBlur = () => close(true)
+    input.addEventListener('keydown', onEditorKey)
+    input.addEventListener('blur', onBlur)
+    container.append(input)
+    editor = { input, close }
+    input.focus()
+    input.select()
+    return true
+  }
+
+  const onDoubleClick = (event: MouseEvent) => {
+    if (engine === null || gesture !== null || !allowedTarget(event.target))
+      return
+    const at = point(event)
+    const handle = hit(at)
+    if (handle?.kind === 'bend' && tools.bends) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      const bends = bendsOf(handle.id)
+      bends.splice(handle.index!, 1)
+      const edge = engine.store.getEdge(handle.id)
+      if (!edge) return
+      const attributes: GraphAttributes = { ...edge.attributes }
+      if (bends.length)
+        attributes[model.bendsAttribute] = bends.map((b) => ({
+          x: b.x,
+          y: b.y
+        }))
+      else delete attributes[model.bendsAttribute]
+      history!.apply('Remove bend', [
+        {
+          type: 'update-edge-attributes',
+          id: handle.id,
+          mode: 'replace',
+          attributes
+        }
+      ])
+      options.onEdit?.({ kind: 'bend-remove', itemType: 'edge', id: handle.id })
+      return
+    }
+    if (!tools.labels) return
+    const picked = engine.pick(at)
+    if (picked?.type !== 'node' && picked?.type !== 'edge') return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    openEditor(
+      picked.type,
+      picked.type === 'node' ? picked.nodeId : picked.edgeId,
+      at
+    )
+  }
+
+  let windowTarget: Window | null = null
+  const controller: DiagramToolsController<N, E> = {
+    id,
+    category: 'behavior',
+    activate(scope) {
+      const activeEngine = scope.engine
+      engine = activeEngine
+      const ownHistory = options.history === undefined
+      history =
+        options.history ?? createEditHistory(activeEngine.store, { limit: 1 })
+      const layer = options.renderer.addLayer({
+        id: `${id}-overlay`,
+        type: 'canvas',
+        order: 'overlay',
+        coordinates: 'screen',
+        draw
+      })
+      windowTarget = container.ownerDocument?.defaultView ?? null
+      container.addEventListener('pointerdown', onPointerDown, true)
+      container.addEventListener('pointermove', onPointerMove, true)
+      container.addEventListener('pointerup', onPointerUp, true)
+      container.addEventListener('pointercancel', onPointerCancel, true)
+      container.addEventListener('dblclick', onDoubleClick, true)
+      windowTarget?.addEventListener('keydown', onKeyDown, true)
+      scope.onCleanup(() => {
+        finish(false, 'disabled')
+        editor?.close(false)
+        container.removeEventListener('pointerdown', onPointerDown, true)
+        container.removeEventListener('pointermove', onPointerMove, true)
+        container.removeEventListener('pointerup', onPointerUp, true)
+        container.removeEventListener('pointercancel', onPointerCancel, true)
+        container.removeEventListener('dblclick', onDoubleClick, true)
+        windowTarget?.removeEventListener('keydown', onKeyDown, true)
+        windowTarget = null
+        handles = Object.freeze([])
+        layer.dispose()
+        if (ownHistory) history?.dispose()
+        history = null
+        if (engine === activeEngine) engine = null
+      })
+    },
+    getHandles: () => handles,
+    editLabel: (itemType, itemId) => openEditor(itemType, itemId),
+    cancel: () =>
+      finish(false, 'escape') || (editor ? (editor.close(false), true) : false)
+  }
+  return controller
+}
+
+export interface NodePaletteOptions<N = unknown, E = unknown> {
+  readonly engine: GraphEngine<N, E>
+  /** Graph host; a drop inside it adds the node. */
+  readonly container: HTMLElement
+  readonly history?: EditHistory<N, E>
+  /** Build the node for a palette item key at a world position. */
+  readonly createNode: (key: string, position: WorldPoint) => RawNode<N>
+  readonly onAdd?: (nodeId: GraphId) => void
+  readonly onCancel?: (reason: 'outside' | 'escape' | 'pointer-cancel') => void
+}
+
+/**
+ * Palette drag-and-drop: drag an element marked `data-graphora-palette-item`
+ * onto the graph to add a node there; dropping outside or Escape cancels.
+ * Keyboard activation (Enter/Space) adds the node at the viewport center.
+ */
+export function attachNodePalette<N = unknown, E = unknown>(
+  palette: HTMLElement,
+  options: NodePaletteOptions<N, E>
+): () => void {
+  const { engine, container } = options
+  const document = palette.ownerDocument
+  const view = document.defaultView
+  let drag: { pointerId: number; key: string; ghost: HTMLElement } | null = null
+
+  const freshId = (base: GraphId) => {
+    let id = String(base)
+    for (let index = 2; engine.store.getNode(id) !== undefined; index += 1)
+      id = `${String(base)}-${String(index)}`
+    return id
+  }
+  const add = (key: string, position: WorldPoint) => {
+    const node = options.createNode(key, position)
+    const id = freshId(node.id)
+    const operation = {
+      type: 'add-node' as const,
+      node: { ...node, id, position }
+    }
+    if (options.history) options.history.apply('Add node', [operation])
+    else engine.store.applyBatch([operation])
+    options.onAdd?.(id)
+  }
+  const itemOf = (target: EventTarget | null) =>
+    (target as Element | null)?.closest?.<HTMLElement>(
+      '[data-graphora-palette-item]'
+    ) ?? null
+  const stop = () => {
+    drag?.ghost.remove()
+    drag = null
+    view?.removeEventListener('pointermove', onMove, true)
+    view?.removeEventListener('pointerup', onUp, true)
+    view?.removeEventListener('pointercancel', onCancel, true)
+    view?.removeEventListener('keydown', onKey, true)
+  }
+  const place = (event: PointerEvent) => {
+    if (!drag) return
+    drag.ghost.style.left = `${String(event.clientX + 6)}px`
+    drag.ghost.style.top = `${String(event.clientY + 6)}px`
+  }
+  const onDown = (event: PointerEvent) => {
+    const item = itemOf(event.target)
+    if (!item || !palette.contains(item) || event.button !== 0 || drag) return
+    const key = item.dataset.graphoraPaletteItem ?? ''
+    event.preventDefault()
+    const ghost = item.cloneNode(true) as HTMLElement
+    ghost.removeAttribute('id')
+    ghost.setAttribute('aria-hidden', 'true')
+    ghost.style.cssText +=
+      ';position:fixed;pointer-events:none;opacity:0.75;z-index:1000;margin:0;'
+    document.body.append(ghost)
+    drag = { pointerId: event.pointerId, key, ghost }
+    place(event)
+    view?.addEventListener('pointermove', onMove, true)
+    view?.addEventListener('pointerup', onUp, true)
+    view?.addEventListener('pointercancel', onCancel, true)
+    view?.addEventListener('keydown', onKey, true)
+  }
+  const onMove = (event: PointerEvent) => {
+    if (drag && event.pointerId === drag.pointerId) place(event)
+  }
+  const onUp = (event: PointerEvent) => {
+    if (!drag || event.pointerId !== drag.pointerId) return
+    const key = drag.key
+    stop()
+    const box = container.getBoundingClientRect()
+    const inside =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom
+    if (!inside) {
+      options.onCancel?.('outside')
+      return
+    }
+    add(
+      key,
+      screenToWorld(engine.getViewport(), {
+        x: event.clientX - box.left,
+        y: event.clientY - box.top
+      })
+    )
+  }
+  const onCancel = (event: PointerEvent) => {
+    if (drag && event.pointerId === drag.pointerId) {
+      stop()
+      options.onCancel?.('pointer-cancel')
+    }
+  }
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && drag) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      stop()
+      options.onCancel?.('escape')
+    }
+  }
+  const onClick = (event: MouseEvent) => {
+    // Pointer clicks are handled as drags; detail 0 is keyboard activation.
+    if (event.detail !== 0) return
+    const item = itemOf(event.target)
+    if (!item || !palette.contains(item)) return
+    event.preventDefault()
+    add(item.dataset.graphoraPaletteItem ?? '', engine.getViewport().center)
+  }
+  palette.addEventListener('pointerdown', onDown)
+  palette.addEventListener('click', onClick)
+  return () => {
+    stop()
+    palette.removeEventListener('pointerdown', onDown)
+    palette.removeEventListener('click', onClick)
+  }
+}

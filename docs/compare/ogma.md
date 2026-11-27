@@ -25,3 +25,10 @@ and apply a layout and transformation to a synthetic network. Then try the
 [Graphora Dependency Explorer](../../react/explorer/index.html), trace
 **Orders → Payments**, and identify which grouping and inspection actions your
 application would need. Ogma capabilities here are documented by Linkurious.
+
+## Checked versions
+
+Checked on **November 27, 2026** against the Ogma **6.1.1** documentation at
+[doc.linkurious.com](https://doc.linkurious.com/ogma/latest/). Ogma is
+distributed to licensees rather than through the public npm registry. This page
+has not run Ogma and makes no performance comparison.

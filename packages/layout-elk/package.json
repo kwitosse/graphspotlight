@@ -1,0 +1,51 @@
+{
+  "name": "@graphora/layout-elk",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean && rimraf dist"
+  },
+  "dependencies": {
+    "@graphora/core": "workspace:*",
+    "@graphora/layouts": "workspace:*"
+  },
+  "peerDependencies": {
+    "elkjs": ">=0.11.0 <0.13.0"
+  },
+  "peerDependenciesMeta": {
+    "elkjs": {
+      "optional": true
+    }
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "description": "Graphora: Optional ELK Layered adapter for measured directed graphs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
+    "directory": "graph-library/packages/layout-elk"
+  },
+  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+  },
+  "keywords": [
+    "graphora",
+    "graph",
+    "visualization",
+    "layout-elk"
+  ]
+}

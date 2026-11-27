@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { createGraphStore } from '@graphora/core'
 import {
+  createConnectionHighlight,
   createDirectedPathHighlight,
-  createDirectNeighborhoodHighlight
+  createDirectNeighborhoodHighlight,
+  createSearchHighlight
 } from '../examples/react/explorer/src/highlighting.js'
 
 const source = createGraphStore({
@@ -53,5 +55,32 @@ describe('explorer highlighting', () => {
       nodeIds: ['b', 'a', 'c'],
       edgeIds: ['a-b', 'b-c']
     })
+  })
+
+  it('highlights search matches and only the connections between them', () => {
+    expect(createSearchHighlight(source, ['a', 'b'])).toMatchObject({
+      highlightedNodeIds: ['a', 'b'],
+      highlightedEdgeIds: ['a-b']
+    })
+    expect(createSearchHighlight(source, ['a', 'c'])).toMatchObject({
+      highlightedNodeIds: ['a', 'c'],
+      highlightedEdgeIds: []
+    })
+  })
+
+  it('does not dim the graph when a search matches nothing or everything', () => {
+    expect(createSearchHighlight(source, [])).toBeNull()
+    expect(createSearchHighlight(source, ['missing'])).toBeNull()
+    expect(
+      createSearchHighlight(source, ['a', 'b', 'c', 'isolated'])
+    ).toBeNull()
+  })
+
+  it('keeps a selected connection and both endpoints in context', () => {
+    expect(createConnectionHighlight(source, 'b-c')).toMatchObject({
+      highlightedNodeIds: ['b', 'c'],
+      highlightedEdgeIds: ['b-c']
+    })
+    expect(createConnectionHighlight(source, 'missing')).toBeNull()
   })
 })

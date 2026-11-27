@@ -1,5 +1,9 @@
 import type { GraphId, GraphSnapshot } from '@graphora/core'
-import type { LabelStyleInput, ScreenPoint } from '@graphora/renderer'
+import type {
+  EdgeLabelPathAnchor,
+  LabelStyleInput,
+  ScreenPoint
+} from '@graphora/renderer'
 import { normalizeLabelStyle } from './style-rules.js'
 
 export interface AdditionalLabel {
@@ -8,6 +12,11 @@ export interface AdditionalLabel {
   readonly ownerId: GraphId
   readonly text: string
   readonly screenOffset?: ScreenPoint
+  /**
+   * Edge labels only: place relative to the rendered source/target end or the
+   * middle. Mutually exclusive with `screenOffset`; layout artifacts still win.
+   */
+  readonly pathAnchor?: EdgeLabelPathAnchor
   readonly style?: LabelStyleInput
 }
 export interface AdditionalLabelReportEntry {
@@ -41,6 +50,7 @@ export function normalizeAdditionalLabels(
         'ownerId',
         'text',
         'screenOffset',
+        'pathAnchor',
         'style'
       ])
       if (
@@ -77,6 +87,35 @@ export function normalizeAdditionalLabels(
           y: value.screenOffset.y
         })
       }
+      let pathAnchor: EdgeLabelPathAnchor | undefined
+      if (value.pathAnchor !== undefined) {
+        plain(value.pathAnchor, ['position', 'distance', 'side'])
+        const { position, distance, side } = value.pathAnchor
+        if (
+          value.ownerType !== 'edge' ||
+          screenOffset !== undefined ||
+          (position !== 'source' &&
+            position !== 'center' &&
+            position !== 'target') ||
+          (side !== undefined &&
+            side !== 'left' &&
+            side !== 'right' &&
+            side !== 'auto') ||
+          (distance !== undefined &&
+            (typeof distance !== 'number' ||
+              !Number.isFinite(distance) ||
+              distance < 0 ||
+              distance > 100000))
+        )
+          throw new TypeError(
+            'Additional label path anchors require an edge owner, no screenOffset, source/center/target, left/right/auto and a finite nonnegative distance.'
+          )
+        pathAnchor = Object.freeze({
+          position,
+          ...(distance === undefined ? {} : { distance }),
+          ...(side === undefined ? {} : { side })
+        })
+      }
       let style: LabelStyleInput | undefined
       if (value.style !== undefined) {
         plain(value.style)
@@ -90,6 +129,7 @@ export function normalizeAdditionalLabels(
         ownerId: value.ownerId,
         text: value.text,
         ...(screenOffset === undefined ? {} : { screenOffset }),
+        ...(pathAnchor === undefined ? {} : { pathAnchor }),
         ...(style === undefined ? {} : { style })
       })
     })

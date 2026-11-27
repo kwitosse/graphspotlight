@@ -1,0 +1,60 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const watchErrors = (page: Page) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(String(error)))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  return errors
+}
+
+for (const kind of ['vanilla', 'react'] as const) {
+  test(`${kind} group scope: enter, breadcrumb and Back without the Canvas`, async ({
+    page
+  }) => {
+    const errors = watchErrors(page)
+    await page.goto(`/${kind}/group-scope/`)
+    const graph = page.locator('.scope-graph')
+    const path = page.getByRole('navigation', { name: 'Group path' })
+    await expect(graph.locator('canvas').first()).toBeVisible()
+    await expect(graph).toHaveAttribute('data-scope-status', 'overview')
+
+    await page.getByRole('button', { name: /^Open Company/ }).click()
+    await page.getByRole('button', { name: /^Open Platform/ }).click()
+    await page.getByRole('button', { name: /^Open Payments/ }).click()
+    await expect(graph).toHaveAttribute('data-scope', 'payments')
+    await expect(path.locator('[aria-current="location"]')).toHaveText(
+      'Payments'
+    )
+    await expect(page.getByText(/Checkout → Payments API/)).toBeVisible()
+
+    await path.getByRole('button', { name: 'Platform' }).click()
+    await expect(graph).toHaveAttribute('data-scope', 'platform')
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(graph).toHaveAttribute('data-scope', 'company')
+    await path.getByRole('button', { name: 'Overview' }).click()
+    await expect(graph).toHaveAttribute('data-scope-status', 'overview')
+
+    await page.getByRole('button', { name: /^Open Company/ }).click()
+    await page.getByRole('button', { name: /^Open Labs/ }).click()
+    await expect(graph).toHaveAttribute('data-scope-status', 'empty-group')
+    expect(errors).toEqual([])
+  })
+
+  test(`${kind} group scope: keyboard entry and Escape`, async ({ page }) => {
+    await page.goto(`/${kind}/group-scope/`)
+    const graph = page.locator('.scope-graph')
+    await expect(graph.locator('canvas').first()).toBeVisible()
+    await graph.focus()
+    const status = page.getByRole('status')
+    for (let step = 0; step < 8; step++) {
+      await page.keyboard.press('ArrowRight')
+      if ((await status.innerText()).includes('Enter opens')) break
+    }
+    await page.keyboard.press('Enter')
+    await expect(graph).not.toHaveAttribute('data-scope', '')
+    await page.keyboard.press('Escape')
+    await expect(graph).toHaveAttribute('data-scope-status', 'overview')
+  })
+}

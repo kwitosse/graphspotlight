@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { GraphId, RawGraph } from '@graphora/core'
 import { observeDemoFit } from './demo-fit.js'
 import {
   createGroupBackgroundLayer,
@@ -39,8 +39,32 @@ export const localGroupGraph = (): RawGraph => ({
 })
 export const localGroupTheme = {
   backgroundColor: '#f8fafc',
-  node: { fill: '#0f766e', strokeWidth: 2 },
+  node: { fill: '#0f766e', stroke: '#cbd5e1', strokeWidth: 1 },
   label: { visible: false }
+}
+const memberRoles: Readonly<Record<string, string>> = {
+  a: 'Hard pin',
+  b: 'Releasable',
+  new: 'Nested member',
+  outside: 'Controlled'
+}
+/**
+ * Card text for both Vanilla and React cards: the layout role moves out of
+ * the label into the eyebrow, so the title is just the service name.
+ */
+export function localGroupCardText(node: {
+  readonly id: GraphId
+  readonly label?: string
+}): {
+  readonly kind: 'member' | 'group'
+  readonly role: string
+  readonly title: string
+} {
+  const role = memberRoles[String(node.id)]
+  const label = node.label ?? String(node.id)
+  return role === undefined
+    ? { kind: 'group', role: 'Collapsed group', title: label }
+    : { kind: 'member', role, title: label.split(' · ')[0] ?? label }
 }
 export type LocalGroupCardFactory = (
   host: HtmlNodeMeasurementHost,
@@ -61,16 +85,31 @@ export const vanillaGroupCards: LocalGroupCardFactory = (
     estimatedSize: { width: 170, height: 80 },
     mountCard(element, context) {
       const article = document.createElement('article')
-      article.className = 'group-card'
-      const title = document.createElement('strong'),
+      article.className = 'graphora-node-card group-card'
+      const eyebrow = document.createElement('small'),
+        role = document.createElement('span'),
+        title = document.createElement('strong'),
+        row = document.createElement('div'),
         button = document.createElement('button')
+      eyebrow.className = 'graphora-node-card__eyebrow'
+      title.className = 'graphora-node-card__title'
+      row.className = 'graphora-node-card__row'
+      button.className = 'graphora-node-card__button'
+      button.type = 'button'
       button.textContent = 'Select'
       button.onclick = () => inspect(context)
       const update = () => {
-        title.textContent = context.node.label ?? context.node.key
+        const text = localGroupCardText(context.node)
+        role.textContent = text.role
+        title.textContent = text.title
+        title.title = text.title
+        button.setAttribute('aria-label', `Select ${text.title} card`)
+        article.dataset.kind = text.kind
         article.style.width = `${width(context.node.key)}px`
       }
-      article.append(title, document.createElement('br'), button)
+      eyebrow.append(role)
+      row.append(button)
+      article.append(eyebrow, title, row)
       element.append(article)
       update()
       return {

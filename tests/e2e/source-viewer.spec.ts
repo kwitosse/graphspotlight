@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+
+const explorerSource = readFileSync(
+  new URL('../../examples/react/explorer/src/main.tsx', import.meta.url),
+  'utf8'
+)
+
+test('example → readable source → copy → back to the live example', async ({
+  page,
+  context
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/react/explorer/index.html')
+  await page
+    .getByRole('navigation', { name: 'Example documentation' })
+    .getByRole('link', { name: 'View source' })
+    .click()
+  await expect(page).toHaveURL(
+    /\/source\/examples\/react\/explorer\/src\/main\.tsx\.html$/
+  )
+  await expect(page).toHaveTitle('main.tsx · Graphora source')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('main.tsx')
+
+  const code = page.locator('.source-code code')
+  expect(await code.textContent()).toBe(explorerSource.replace(/\n$/, ''))
+  // Highlighted tokens and one numbered line per source line.
+  await expect(page.locator('.source-code .line')).toHaveCount(
+    explorerSource.replace(/\n$/, '').split('\n').length
+  )
+  expect(
+    await page.locator('.source-code [class*="sv-"]').count()
+  ).toBeGreaterThan(100)
+
+  await page.getByRole('button', { name: 'Copy source' }).click()
+  await expect(page.getByRole('status')).toHaveText('Source copied.')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    explorerSource.replace(/\n$/, '')
+  )
+
+  const raw = page.getByRole('link', { name: 'Raw file' })
+  const rawResponse = await page.request.get(
+    new URL((await raw.getAttribute('href'))!, page.url()).href
+  )
+  expect(await rawResponse.text()).toBe(explorerSource)
+
+  await page.getByRole('link', { name: /Back to Dependency Explorer/ }).click()
+  await expect(page).toHaveURL(/\/react\/explorer\/index\.html$/)
+})
+
+test('line anchors, wrapping and dark appearance on a phone', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/source/examples/react/explorer/src/main.tsx.html#L40')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-graphora-theme',
+    'dark'
+  )
+  const background = await page.evaluate(
+    () => getComputedStyle(document.body).backgroundColor
+  )
+  expect(background).toBe('rgb(23, 29, 41)')
+  await expect(page.locator('#L40')).toBeInViewport()
+  // Long lines scroll inside the code box, never the page.
+  const pageFits = () =>
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+  expect(await pageFits()).toBe(true)
+  const codeBox = page.locator('.source-code')
+  expect(
+    await codeBox.evaluate((box) => box.scrollWidth > box.clientWidth)
+  ).toBe(true)
+
+  const wrap = page.getByRole('button', { name: 'Wrap lines' })
+  await wrap.click()
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    await codeBox.evaluate((box) => box.scrollWidth <= box.clientWidth + 1)
+  ).toBe(true)
+  expect(await pageFits()).toBe(true)
+})
+
+test('supporting files link back to their example and docs links open the viewer', async ({
+  page
+}) => {
+  await page.goto('/docs/guides/dependency-explorer.html')
+  await page.getByRole('link', { name: 'app-owned mapping' }).click()
+  await expect(page).toHaveURL(/workspace-data\.ts\.html$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'workspace-data.ts'
+  )
+  await expect(
+    page.getByRole('link', { name: /Back to Dependency Explorer/ })
+  ).toHaveAttribute('href', '/react/explorer/index.html')
+  await expect(page.getByRole('link', { name: 'Guide' })).toHaveAttribute(
+    'href',
+    '/docs/guides/dependency-explorer.html'
+  )
+})
+
+test('landing recipe is highlighted, numbered from main.ts and opens its lines', async ({
+  page
+}) => {
+  await page.goto('/gallery/')
+  const card = page.locator('.recipe-card')
+  await card.scrollIntoViewIfNeeded()
+  const excerpt = (await card.locator('code').textContent())!
+  const firstGraph = readFileSync(
+    new URL('../../examples/vanilla/first-graph/src/main.ts', import.meta.url),
+    'utf8'
+  )
+  const firstLine = firstGraph
+    .slice(0, firstGraph.indexOf(excerpt))
+    .split('\n').length
+  await card
+    .getByRole('link', { name: 'Open this excerpt in the source viewer' })
+    .click()
+  await expect(page).toHaveURL(new RegExp(`main\\.ts\\.html#L${firstLine}$`))
+  const excerptLines = excerpt.split('\n')
+  expect(excerptLines.some((line) => line.includes('createGraphEngine'))).toBe(
+    true
+  )
+  await expect(
+    page.locator(
+      excerptLines.map((_, index) => `#L${firstLine + index}`).join(', ')
+    )
+  ).toHaveText(excerptLines)
+})

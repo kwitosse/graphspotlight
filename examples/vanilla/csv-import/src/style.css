@@ -78,6 +78,12 @@ select {
   display: block;
   margin-top: 6px;
 }
+.mapping .hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--shell-muted);
+  font-size: 0.875rem;
+}
 .actions {
   display: flex;
   gap: 12px;

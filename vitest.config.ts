@@ -27,6 +27,22 @@ export default defineConfig({
         './packages/export-browser/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/layout-elk': new URL(
+        './packages/layout-elk/src/index.ts',
+        import.meta.url
+      ).pathname,
+      '@graphora/spatial/react': new URL(
+        './packages/spatial/src/react.ts',
+        import.meta.url
+      ).pathname,
+      '@graphora/spatial': new URL(
+        './packages/spatial/src/index.ts',
+        import.meta.url
+      ).pathname,
+      '@graphora/editing': new URL(
+        './packages/editing/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layer-density': new URL(
         './packages/layer-density/src/index.ts',
         import.meta.url
@@ -69,6 +85,8 @@ export default defineConfig({
         './packages/react/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/vue': new URL('./packages/vue/src/index.ts', import.meta.url)
+        .pathname,
       '@graphora/adapter-graphology': new URL(
         './packages/adapter-graphology/src/index.ts',
         import.meta.url

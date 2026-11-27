@@ -1,89 +1,113 @@
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  color: #172033;
-  background: #f8fafc;
-  font-family: system-ui, sans-serif;
-}
-h1 {
-  font-size: 22px;
-}
-h1,
-main > p,
-nav {
-  margin: 16px;
-}
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-button {
-  padding: 8px 12px;
-  border: 1px solid #bcc8d6;
-  border-radius: 6px;
-  background: white;
-  color: #172033;
-  font: inherit;
-  cursor: pointer;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.65;
-}
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid #2563eb;
-  outline-offset: 2px;
-}
-.workspace {
+.exploration-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 10px;
 }
-#graph {
-  height: 560px;
-  min-width: 0;
+
+.exploration-actions .demo-section-title {
+  min-width: 11rem;
 }
+
+.exploration > details:not(.demo-diagnostics) {
+  padding: 0 14px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--demo-radius);
+  background: var(--product-surface);
+}
+
+.exploration > details:not(.demo-diagnostics) > summary {
+  min-height: 40px;
+  align-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.exploration pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.exploration pre:empty {
+  display: none;
+}
+
+.exploration details[open] > pre {
+  margin-bottom: 14px;
+}
+
 #companion {
-  padding: 16px;
-  background: white;
-  border-left: 1px solid #d7dee8;
+  max-height: var(--demo-stage-height);
+  overflow: auto;
 }
+
+.graphora-companion {
+  display: grid;
+  gap: 10px;
+}
+
 .graphora-companion > label {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
+
 .graphora-companion input[type='search'] {
   width: 100%;
-  padding: 8px;
-  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
 }
-.graphora-companion h2 {
-  font-size: 16px;
-}
-.graphora-companion ul {
-  list-style: none;
-  padding: 0;
-}
-.graphora-companion li {
-  padding: 8px 0;
-  border-bottom: 1px solid #d7dee8;
-}
-.graphora-companion li[data-focused='true'] {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
-}
-.graphora-companion li label {
-  margin-left: 8px;
-}
-.graphora-companion li span {
-  display: block;
+
+.graphora-companion [role='status'] {
+  color: var(--product-muted);
   font-size: 13px;
 }
-@media (max-width: 760px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
+
+.graphora-companion h2 {
+  margin: 6px 0 0;
+  color: var(--product-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.graphora-companion ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graphora-companion li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--product-line);
+}
+
+.graphora-companion li[data-focused='true'] {
+  border-radius: 6px;
+  outline: 2px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+.demo-shell .graphora-companion li button {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.graphora-companion li label {
+  font-size: 13px;
+}
+
+.graphora-companion li span {
+  flex-basis: 100%;
+  color: var(--product-muted);
+  font-size: 12px;
 }

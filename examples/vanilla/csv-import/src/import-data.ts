@@ -24,7 +24,13 @@ const previewRows = 5
 export type Format = 'json' | ',' | 'tab' | ';'
 export const fieldNames = {
   nodes: ['node-id', 'node-label'],
-  edges: ['edge-source', 'edge-target', 'edge-id', 'edge-label']
+  edges: [
+    'edge-source',
+    'edge-target',
+    'edge-id',
+    'edge-label',
+    'edge-directed'
+  ]
 } as const
 type Field = (typeof fieldNames)[keyof typeof fieldNames][number]
 export type Mapping = Record<Field, string>
@@ -34,7 +40,9 @@ export const defaultMapping: Mapping = {
   'edge-source': 'source',
   'edge-target': 'target',
   'edge-id': 'id',
-  'edge-label': 'label'
+  'edge-label': 'label',
+  // Opt-in: an unmapped direction keeps JSON `directed` or the directed default.
+  'edge-directed': ''
 }
 type Table = 'nodes' | 'edges'
 type Values = Record<string, unknown>
@@ -201,6 +209,34 @@ function mappedLabel(
   )
 }
 
+const directions: Record<string, boolean> = {
+  true: true,
+  yes: true,
+  '1': true,
+  directed: true,
+  false: false,
+  no: false,
+  '0': false,
+  undirected: false
+}
+
+/** Same vocabulary as the CSV adapter, plus JSON booleans. */
+function mappedDirection(
+  row: Values,
+  field: string,
+  index: number
+): boolean | undefined {
+  if (!field) return undefined
+  const value = access(row, field)
+  if (value === undefined || typeof value === 'boolean') return value
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : null
+  if (text === '') return undefined
+  if (text !== null && Object.hasOwn(directions, text)) return directions[text]
+  throw new Error(
+    `edges row ${index + 1} (${field}): expected true/false, yes/no, 1/0 or directed/undirected.`
+  )
+}
+
 function mappedJson(text: string, mapping: Mapping): RawGraph {
   const records = jsonRecords(text)
   const hasDefaultField = (field: Field, table: Table, optional: boolean) =>
@@ -215,7 +251,8 @@ function mappedJson(text: string, mapping: Mapping): RawGraph {
       (hasDefaultField('edge-source', 'edges', false) &&
         hasDefaultField('edge-target', 'edges', false) &&
         hasDefaultField('edge-id', 'edges', true) &&
-        hasDefaultField('edge-label', 'edges', true)))
+        hasDefaultField('edge-label', 'edges', true) &&
+        !mapping['edge-directed']))
   ) {
     return parseRawGraphJson(text)
   }
@@ -241,7 +278,14 @@ function mappedJson(text: string, mapping: Mapping): RawGraph {
       target: (row, index) =>
         mappedId(row, mapping['edge-target'], 'edges', index),
       label: (row, index) =>
-        mappedLabel(row, mapping['edge-label'], 'edges', index)
+        mappedLabel(row, mapping['edge-label'], 'edges', index),
+      directed: (row, index) =>
+        mapping['edge-directed']
+          ? mappedDirection(row, mapping['edge-directed'], index)
+          : // Keep a native JSON flag when the user remaps other fields.
+            typeof access(row, 'directed') === 'boolean'
+            ? (access(row, 'directed') as boolean)
+            : undefined
     }
   })
 }
@@ -264,7 +308,8 @@ function mappedGraph(input: Input, mapping: Mapping): RawGraph {
               source: mapping['edge-source'],
               target: mapping['edge-target'],
               id: mapping['edge-id'] || undefined,
-              label: mapping['edge-label'] || undefined
+              label: mapping['edge-label'] || undefined,
+              directed: mapping['edge-directed'] || undefined
             }
           }
         : undefined

@@ -134,6 +134,10 @@ import {
 } from './node-measurements.js'
 import { graphExtensionCounts } from './extensions.js'
 import {
+  resolveEdgeAnchors,
+  type GraphEdgeAnchorResolver
+} from './edge-anchors.js'
+import {
   readRendererDiagnostics,
   type GraphEngineDiagnostics,
   type GraphDiagnosticsReadOptions,
@@ -203,7 +207,9 @@ import {
   createViewportConstraints,
   constrainViewportToBounds,
   fitWorldRectangle,
+  fitSceneExtents,
   type FitBoundsOptions,
+  type SceneExtentItem,
   type GraphRenderer,
   type GraphRendererFrameCapability,
   type GraphRenderFrame,
@@ -384,6 +390,11 @@ export type {
 } from './collapse.js'
 export { createGraphPositionMemory } from './position-memory.js'
 export type {
+  GraphEdgeAnchorInput,
+  GraphEdgeAnchorResolver,
+  GraphEdgeAnchors
+} from './edge-anchors.js'
+export type {
   GraphPositionMemory,
   GraphPositionMemoryOptions
 } from './position-memory.js'
@@ -407,8 +418,18 @@ export type GraphEngineLayout<
   EdgeData = unknown
 > = GraphLayout<NodeData, EdgeData>
 
+/**
+ * Fit options for Engine framing. `extent: 'positions'` (default, unchanged)
+ * frames node centers only; `'rendered'` frames what is drawn: node bodies
+ * at their resolved size plus node labels below them, so start views never
+ * cut off edge nodes or their labels.
+ */
+export interface GraphEngineFitOptions extends FitBoundsOptions {
+  readonly extent?: 'positions' | 'rendered'
+}
+
 export interface GraphEngineLayoutOptions {
-  readonly fitToView?: boolean | FitBoundsOptions
+  readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
 }
 
@@ -487,6 +508,8 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   theme?: RenderThemeInput
   styleRules?: GraphStyleRules<NodeData, EdgeData>
   additionalLabels?: readonly AdditionalLabel[]
+  /** Optional explicit edge attachment points, for example semantic ports. */
+  edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
   interaction?: InteractionRenderStateInput
   interactionStyles?: InteractionStyleInput
   renderScheduler?: GraphEngineRenderScheduler
@@ -628,7 +651,10 @@ export class GraphEngine<
   private additionalLabels: readonly AdditionalLabel[]
   private readonly interactionStyles: ResolvedInteractionStyleSet
   private readonly viewRuntime: GraphViewRuntime<NodeData, EdgeData>
-  private syntheticInteractionMembership = new Map<string, string>()
+  private syntheticInteractionMembership: ReadonlyMap<string, string> = new Map<
+    string,
+    string
+  >()
   private animation: GraphAnimationHandle | null = null
   private positionWorkCancellation = 0
   private animationPositions: ReadonlyMap<string, Point> | null = null
@@ -654,6 +680,7 @@ export class GraphEngine<
   private regionBlocked = false
   private renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null =
     null
+  private edgeAnchors: GraphEdgeAnchorResolver<NodeData, EdgeData> | null = null
   private displayDetail: Readonly<Required<DisplayDetailOptions>>
   private displayDecision?: DisplayDetailDecision
   private readonly motionOwners = new Set<object>()
@@ -712,6 +739,13 @@ export class GraphEngine<
     this.additionalLabels = normalizeAdditionalLabels(
       options.additionalLabels ?? []
     )
+    if (
+      options.edgeAnchors !== undefined &&
+      options.edgeAnchors !== null &&
+      typeof options.edgeAnchors !== 'function'
+    )
+      throw new TypeError('edgeAnchors must be a function or null.')
+    this.edgeAnchors = options.edgeAnchors ?? null
     this.styleRules = normalizeStyleRules(
       options.styleRules === undefined ? {} : options.styleRules
     )
@@ -952,7 +986,7 @@ export class GraphEngine<
       errors.push(error)
     }
     this.viewRuntime.destroy()
-    this.syntheticInteractionMembership.clear()
+    this.syntheticInteractionMembership = new Map<string, string>()
     this.styleEvaluation = null
     this.nodeMeasurements.clear()
     this.styleRules = normalizeStyleRules({})
@@ -1611,6 +1645,69 @@ export class GraphEngine<
     )
   }
 
+  /** Frame the current scene; see {@link GraphEngineFitOptions}. */
+  fitToView(options: GraphEngineFitOptions = {}): ViewportState {
+    this.assertActive()
+    validateFitOptions(options)
+    return this.setViewport(this.fitViewport(this.viewport, null, options))
+  }
+
+  private fitViewport(
+    viewport: ViewportState,
+    result: LayoutResult | null,
+    options: GraphEngineFitOptions
+  ): ViewportState {
+    if (options.extent !== 'rendered')
+      return fitBounds(
+        viewport,
+        result ? result.bounds : this.viewSnapshot().bounds,
+        options
+      )
+    const positions = new Map(
+      result?.positions.map((item) => [item.key, item.position])
+    )
+    const render = this.createRenderSnapshot()
+    const labels = new Map(
+      render.labels
+        .filter(
+          (label) =>
+            label.ownerType === 'node' && label.layoutCenter === undefined
+        )
+        .map((label) => [label.ownerKey, label])
+    )
+    const items: SceneExtentItem[] = []
+    for (const node of render.nodes) {
+      if (!node.style.visible) continue
+      const label = labels.get(node.key)
+      items.push({
+        center: positions.get(node.key) ?? node.position,
+        halfWidth: node.size.width / 2,
+        halfHeight: node.size.height / 2,
+        ...(label
+          ? {
+              labelBelow: estimateNodeLabelBlock(label, node.style.strokeWidth)
+            }
+          : {})
+      })
+    }
+    if (items.length === 0 && result !== null)
+      return fitBounds(viewport, result.bounds, options)
+    return fitSceneExtents(viewport, items, options)
+  }
+
+  private fitViewportAfterLayout(
+    viewport: ViewportState,
+    result: LayoutResult,
+    options: GraphEngineLayoutOptions
+  ): ViewportState {
+    if (result.positions.length === 0) return viewport
+    if (options.fitToView === undefined || options.fitToView === false)
+      return viewport
+    const fit = options.fitToView === true ? {} : options.fitToView
+    validateFitOptions(fit)
+    return this.fitViewport(viewport, result, fit)
+  }
+
   private constrainCamera(viewport: ViewportState): ViewportState {
     return this.viewportConstraints
       ? constrainViewportToBounds(viewport, this.viewportConstraints.panExtent)
@@ -1691,6 +1788,28 @@ export class GraphEngine<
     return this.viewport
   }
 
+  /** Current explicit edge attachment resolver, or null for boundary clipping. */
+  getEdgeAnchors(): GraphEdgeAnchorResolver<NodeData, EdgeData> | null {
+    this.assertActive()
+    return this.edgeAnchors
+  }
+
+  /**
+   * Replace the explicit edge attachment resolver. Drawing, picking and SVG
+   * export share the resulting endpoints. Pass null to restore clipping.
+   */
+  setEdgeAnchors(
+    resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
+  ): void {
+    this.assertActive()
+    if (resolver !== null && typeof resolver !== 'function')
+      throw new TypeError('Edge anchor resolver must be a function or null.')
+    if (resolver === this.edgeAnchors) return
+    this.edgeAnchors = resolver
+    this.renderSnapshotCache = null
+    this.scheduleRenderIfMounted('manual')
+  }
+
   invalidateRender(): void {
     this.assertActive()
     if (this.handlingFrameFailure) return
@@ -1727,7 +1846,7 @@ export class GraphEngine<
         { positions: options.fromPositions, bounds: null },
         this.viewSnapshot()
       )
-    const viewport = fitViewportAfterLayout(this.viewport, target, options)
+    const viewport = this.fitViewportAfterLayout(this.viewport, target, options)
     return this.startAnimation(target, viewport, options)
   }
 
@@ -2390,7 +2509,11 @@ export class GraphEngine<
     )
     validateResultProvenance(result, geometryBefore)
     validateGeometryAwareBounds(result, snapshotBefore)
-    const nextViewport = fitViewportAfterLayout(this.viewport, result, options)
+    const nextViewport = this.fitViewportAfterLayout(
+      this.viewport,
+      result,
+      options
+    )
 
     let appliedVersion = snapshotBefore.version
     const previousExpectedPositionVersion = this.expectedLayoutPositionVersion
@@ -2575,6 +2698,7 @@ export class GraphEngine<
       (!fit || typeof fit !== 'object' || Array.isArray(fit))
     )
       throw new TypeError('fitToView must be boolean or fit options.')
+    if (fit && fit !== true) validateFitOptions(fit)
     if (fit) fitBounds(this.viewport, null, fit === true ? {} : fit)
     options = {
       ...options,
@@ -3841,7 +3965,7 @@ export class GraphEngine<
         return
       }
 
-      this.resize(size)
+      this.resizeToContainer(container, size)
     })
 
     if (observer === null || observer === undefined) {
@@ -3850,6 +3974,32 @@ export class GraphEngine<
 
     observer.observe(container)
     this.resizeObserver = observer
+  }
+
+  /**
+   * Fit the canvas to an observed container size without feeding back into
+   * it (ADR 0073). The canvas stays in normal flow. When the container also
+   * holds other in-flow content and has no definite height (for example only
+   * `min-height`), a canvas as tall as the container makes the container
+   * taller again, so a ResizeObserver would grow it every frame. After
+   * resizing, any growth of the container that the canvas itself caused is
+   * given back by shrinking the canvas, which keeps the observed size stable.
+   */
+  private resizeToContainer(container: HTMLElement, size: ViewportSize): void {
+    const beforeWidth = container.clientWidth
+    const beforeHeight = container.clientHeight
+    this.resize(size)
+    if (this.destroyed || !this.mounted) return
+
+    const grownWidth = container.clientWidth - beforeWidth
+    const grownHeight = container.clientHeight - beforeHeight
+    if (!(grownWidth > 0.5) && !(grownHeight > 0.5)) return
+
+    const fitted = {
+      width: grownWidth > 0.5 ? size.width - grownWidth : size.width,
+      height: grownHeight > 0.5 ? size.height - grownHeight : size.height
+    }
+    if (isUsableViewportSize(fitted)) this.resize(fitted)
   }
 
   private disconnectResizeObserver(): void {
@@ -3999,6 +4149,7 @@ export class GraphEngine<
     const interaction = projectInteraction(this.interaction, snapshot)
     const styles = this.getEvaluatedStyles(snapshot)
     const nodePositions = new Map<string, WorldPoint>()
+    const renderNodes = new Map<string, RenderNode<NodeData>>()
     const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
       const position =
         this.previewPositions?.get(node.key) ??
@@ -4018,7 +4169,7 @@ export class GraphEngine<
       nodePositions.set(node.key, position)
       const measurement = this.nodeMeasurements.get(node.key)
 
-      return Object.freeze({
+      const renderNode: RenderNode<NodeData> = Object.freeze({
         id: node.id,
         key: node.key,
         position,
@@ -4040,6 +4191,8 @@ export class GraphEngine<
         needsLayout: node.needsLayout,
         style
       })
+      renderNodes.set(node.key, renderNode)
+      return renderNode
     })
     const routes = new Map(
       this.previewPositions === null &&
@@ -4078,6 +4231,20 @@ export class GraphEngine<
         interactionStyles: this.interactionStyles
       })
 
+      const anchorSource = renderNodes.get(edge.sourceKey)
+      const anchorTarget = renderNodes.get(edge.targetKey)
+      const anchors: ReturnType<typeof resolveEdgeAnchors> =
+        this.edgeAnchors === null ||
+        edgeProvenance.has(edge.key) ||
+        anchorSource === undefined ||
+        anchorTarget === undefined
+          ? {}
+          : resolveEdgeAnchors(this.edgeAnchors, {
+              edge,
+              source: anchorSource,
+              target: anchorTarget
+            })
+
       return Object.freeze({
         id: edge.id,
         key: edge.key,
@@ -4107,9 +4274,19 @@ export class GraphEngine<
               })
             }
           : {}),
-        ...(routes.has(edge.key)
-          ? { route: routes.get(edge.key)!.points }
-          : {}),
+        ...(anchors.waypoints
+          ? {
+              route: Object.freeze([
+                nodePositions.get(edge.sourceKey) ?? { x: 0, y: 0 },
+                ...anchors.waypoints,
+                nodePositions.get(edge.targetKey) ?? { x: 0, y: 0 }
+              ])
+            }
+          : routes.has(edge.key)
+            ? { route: routes.get(edge.key)!.points }
+            : {}),
+        ...(anchors.sourceAnchor ? { sourceAnchor: anchors.sourceAnchor } : {}),
+        ...(anchors.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
         style
       })
     })
@@ -4276,21 +4453,48 @@ function isCurrentViewIdentity<NodeData, EdgeData>(
   )
 }
 
-function fitViewportAfterLayout(
-  viewport: ViewportState,
-  result: LayoutResult,
-  options: GraphEngineLayoutOptions
-): ViewportState {
-  if (result.positions.length === 0) {
-    return viewport
-  }
-  if (options.fitToView === undefined || options.fitToView === false) {
-    return viewport
-  }
+function validateFitOptions(options: GraphEngineFitOptions): void {
+  if (
+    options.extent !== undefined &&
+    options.extent !== 'positions' &&
+    options.extent !== 'rendered'
+  )
+    throw new TypeError('Fit extent must be "positions" or "rendered".')
+}
 
-  const fitOptions = options.fitToView === true ? undefined : options.fitToView
-
-  return fitBounds(viewport, result.bounds, fitOptions)
+/** Conservative screen-pixel block of a node label hung below its node. */
+function estimateNodeLabelBlock(
+  label: RenderLabel,
+  nodeStrokeWidth: number
+): {
+  width: number
+  height: number
+} {
+  const style = label.style
+  const lineHeight = style.lineHeight ?? style.fontSize * 1.25
+  // Engine has no text metrics; 0.6em per character covers common UI fonts.
+  const natural = Array.from(label.text).length * style.fontSize * 0.6
+  const lines =
+    style.maxWidth !== undefined && natural > style.maxWidth
+      ? Math.min(
+          Math.ceil(natural / style.maxWidth),
+          style.maxLines ?? Infinity
+        )
+      : 1
+  const width = Math.min(natural, style.maxWidth ?? natural)
+  const background = (style.backgroundPadding ?? 0) * 2
+  const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
+  // Gap below the body covers the Canvas label anchor before and after VIS-04
+  // (#354): half the node outline plus max(5, 0.4em), which is never smaller
+  // than the earlier max(4, 0.25em). The halo uses VIS-04's default width,
+  // max(3, fontSize / 3). A larger renderer `nodeGap` is not visible here.
+  const gap =
+    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
+  const halo = Math.max(3, style.fontSize / 3)
+  return {
+    width: width + background + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
+    height: gap + lines * lineHeight + background + halo + offsetY
+  }
 }
 
 function normalizeLayoutOutputRequest(
@@ -4691,16 +4895,29 @@ function createRenderLabels<NodeData, EdgeData>(
         text: label.text,
         position,
         style,
-        screenOffset: label.screenOffset ?? Object.freeze({ x: 0, y: 0 })
+        ...(label.pathAnchor === undefined
+          ? {
+              screenOffset: label.screenOffset ?? Object.freeze({ x: 0, y: 0 })
+            }
+          : { pathAnchor: label.pathAnchor })
       })
     }
   }
   return labels
 }
 
+// View snapshots with unchanged topology share their provenance object, so
+// position-only refreshes reuse the membership instead of rescanning it.
+const syntheticMembershipCache = new WeakMap<
+  GraphViewSnapshot['provenance'],
+  ReadonlyMap<string, string>
+>()
+
 function collectSyntheticMembership(
   provenance: GraphViewSnapshot['provenance']
-): Map<string, string> {
+): ReadonlyMap<string, string> {
+  const cached = syntheticMembershipCache.get(provenance)
+  if (cached !== undefined) return cached
   const membership = new Map<string, string>()
   for (const entries of [provenance.nodes, provenance.edges]) {
     for (const entry of entries) {
@@ -4708,6 +4925,7 @@ function collectSyntheticMembership(
         membership.set(entry.visibleKey, syntheticMembership(entry))
     }
   }
+  syntheticMembershipCache.set(provenance, membership)
   return membership
 }
 

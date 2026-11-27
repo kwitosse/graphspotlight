@@ -13,6 +13,7 @@ import {
   fitBounds,
   worldToScreen
 } from '@graphora/renderer'
+import { explainAvailability } from '../../../shared/action-availability.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
@@ -101,22 +102,33 @@ const geometry = engine.createLayoutGeometry({ padding: 10 })
 engine.setLayoutGeometry(geometry)
 engine.mount(container)
 
-crowdButton.disabled = true
-separateButton.disabled = true
+const readyHelp = document.querySelector<HTMLElement>('#ready-help')!
+const readyActions = [
+  crowdButton,
+  separateButton,
+  overlapComponentsButton,
+  routeButton
+]
+const explainReady = (reason: string | null) => {
+  for (const button of readyActions)
+    explainAvailability(button, readyHelp, reason)
+}
+explainReady(readyHelp.textContent!.replace(/\s+/g, ' ').trim())
 
 void engine
   .runLayout({ fitToView: { padding: 72 } })
   .then(() => {
     reportOverlapStatus(engine.getLayoutGeometry()!, 'ready')
     status.dataset.ready = 'true'
-    crowdButton.disabled = false
-    separateButton.disabled = false
-    overlapComponentsButton.disabled = false
-    routeButton.disabled = false
+    explainReady(null)
   })
   .catch((error: unknown) => {
-    status.textContent = error instanceof Error ? error.message : String(error)
+    const message = error instanceof Error ? error.message : String(error)
+    status.textContent = message
     status.dataset.ready = 'error'
+    explainReady(
+      `The initial layout failed, so the layout actions stay unavailable. Reload the page to retry. (${message})`
+    )
   })
 
 crowdButton.addEventListener('click', () => {
