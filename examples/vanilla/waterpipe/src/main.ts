@@ -2,9 +2,13 @@ import { createGraphEngine } from '@graphora/engine'
 import { attachGraphInput } from '@graphora/interactions'
 import {
   CanvasGraphRenderer,
+  createEdgeOverlayLayer,
   createViewport,
-  resolveEdgeGeometries
+  resolveEdgeGeometries,
+  type EdgePathGeometry,
+  type ScreenPoint
 } from '@graphora/renderer'
+import { createLinkDetails } from './details.js'
 import { utilizationFraction, waterpipe, type LinkData } from './waterpipe.js'
 import './style.css'
 
@@ -107,16 +111,118 @@ renderer.addLayer({
 const selection = document.querySelector<HTMLSelectElement>('#link')!
 const slider = document.querySelector<HTMLInputElement>('#utilization')!
 const value = document.querySelector<HTMLOutputElement>('#value')!
+const showBackup = document.querySelector<HTMLInputElement>('#show-backup')!
 for (const { id, name } of links) selection.add(new Option(name, id))
 
+const details = createLinkDetails({
+  dialog: document.querySelector<HTMLDialogElement>('#link-details')!,
+  // The link list stays reachable when the pipe is filtered or removed.
+  fallback: selection,
+  describe(id) {
+    const link = links.find((item) => item.id === id)
+    const edge = engine.store
+      .snapshot()
+      .edges.find((item) => String(item.id) === id)
+    if (!link || !edge) return undefined
+    return {
+      id,
+      name: link.name,
+      route: `${link.source} → ${link.target}`,
+      utilization: `${Math.round(utilizationFraction(edge.data) * 100)}%`,
+      visible: engine.viewSnapshot().edges.some((item) => item.id === id)
+    }
+  }
+})
+
+// Exactly one action, on the selected pipe. The exclusive overlay layer owns
+// pointer and keyboard input, so pressing it never reaches the Canvas pick.
+renderer.addLayer(
+  createEdgeOverlayLayer<unknown, LinkData>({
+    id: 'link-action',
+    overlay: {
+      kind: 'html',
+      anchor: 0.3,
+      mount(host, { edge, signal, geometry, anchor }) {
+        host.classList.add('link-action')
+        const button = host.ownerDocument.createElement('button')
+        button.type = 'button'
+        button.dataset.edge = String(edge.id)
+        button.textContent = 'Details'
+        const name = links.find((link) => link.id === edge.id)?.name
+        button.setAttribute('aria-label', `Open link details: ${name}`)
+        button.addEventListener(
+          'click',
+          () => details.open(String(edge.id), button),
+          { signal }
+        )
+        host.append(button)
+        // Move the whole host, not only the button: the host is the input
+        // target, so it must not stay behind on the pipe it is attached to.
+        host.style.translate = besidePipe(geometry, anchor)
+        return {
+          update: (next) => {
+            host.style.translate = besidePipe(next.geometry, next.anchor)
+          }
+        }
+      }
+    },
+    override: (edge, snapshot) =>
+      snapshot.interaction.selectedEdgeIds[0] === edge.id ? undefined : null,
+    focusFallback: () => selection
+  })
+)
+
+/** Offset the action to the outer side of a curve so parallel pipes stay clear. */
+function besidePipe(geometry: EdgePathGeometry, anchor: ScreenPoint): string {
+  const distance = 24
+  let dx: number
+  let dy: number
+  if (geometry.kind === 'loop') {
+    dx = anchor.x - geometry.center.x
+    dy = anchor.y - geometry.center.y
+  } else {
+    // Normal of the source→target chord, turned towards the bulge.
+    const chordX = geometry.target.x - geometry.source.x
+    const chordY = geometry.target.y - geometry.source.y
+    dx = -chordY
+    dy = chordX
+    const side =
+      (anchor.x - geometry.source.x) * dx + (anchor.y - geometry.source.y) * dy
+    if (side < 0 || (side === 0 && dy > 0)) [dx, dy] = [-dx, -dy]
+  }
+  const length = Math.hypot(dx, dy) || 1
+  return `${Math.round((dx / length) * distance)}px ${Math.round((dy / length) * distance)}px`
+}
+
 function selectLink(id: string): void {
-  const data = engine.snapshot().edges.find((edge) => edge.id === id)?.data
+  const data = engine.store
+    .snapshot()
+    .edges.find((edge) => edge.id === id)?.data
   if (!data) return
   selection.value = id
   slider.value = String(data.utilization)
   value.value = `${slider.value}%`
   engine.setInteractionState({ selectedEdgeIds: [id] })
 }
+
+document
+  .querySelector('#open-details')!
+  .addEventListener('click', (event) =>
+    details.open(selection.value, event.currentTarget as HTMLElement)
+  )
+showBackup.addEventListener('change', () => {
+  engine.setViewFilters(
+    showBackup.checked
+      ? []
+      : [
+          {
+            id: 'hide-backup',
+            kind: 'edge-filter',
+            predicate: (edge) => edge.id !== 'secondary'
+          }
+        ]
+  )
+})
 
 selection.addEventListener('change', () => selectLink(selection.value))
 slider.addEventListener('input', () => {
@@ -127,9 +233,12 @@ slider.addEventListener('input', () => {
 })
 
 engine.mount(host)
+let edgePicks = 0
 const detach = attachGraphInput(host, engine, renderer, {
   onClick: (pick) => {
-    if (pick?.type === 'edge') selectLink(String(pick.edgeId))
+    if (pick?.type !== 'edge') return
+    edgePicks += 1
+    selectLink(String(pick.edgeId))
   }
 })
 engine.zoomToRectangle(
@@ -137,6 +246,15 @@ engine.zoomToRectangle(
   { padding: 28 }
 )
 selectLink('primary')
+Object.assign(window, {
+  waterpipeDemo: {
+    edgePicks: () => edgePicks,
+    viewport: () => engine.getViewport(),
+    removeLink: (id: string) => engine.store.removeEdge(id),
+    moveNode: (id: string, x: number, y: number) =>
+      engine.store.updateNodePosition(id, { x, y })
+  }
+})
 const resize = new ResizeObserver(() =>
   engine.resize({ width: host.clientWidth, height: host.clientHeight })
 )
@@ -152,6 +270,7 @@ function releaseOnExit(event: PageTransitionEvent) {
   if (event.persisted) return
   window.removeEventListener('pagehide', releaseOnExit)
   resize.disconnect()
+  details.close()
   detach()
   engine.destroy()
 }

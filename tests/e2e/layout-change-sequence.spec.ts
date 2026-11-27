@@ -30,7 +30,7 @@ test('keeps source authority while visible group cards expand, resize, filter an
     state.source.nodes.find((node) => node.id === id)
   await press('Select Worker')
   await press('Open services')
-  await expect(card('API · hard pin')).toBeVisible()
+  await expect(card('Hard pin')).toBeVisible()
   await press('Open nested team')
   await expect(card('New nested member')).toBeVisible()
   await expect
@@ -42,11 +42,11 @@ test('keeps source authority while visible group cards expand, resize, filter an
     )
     .toEqual({ x: expect.any(Number), y: expect.any(Number) })
   await press('Close services')
-  await expect(card('API · hard pin')).toHaveCount(0)
+  await expect(card('Hard pin')).toHaveCount(0)
   await press('Open services')
-  await expect(card('API · hard pin')).toBeVisible()
+  await expect(card('Hard pin')).toBeVisible()
   await press('Grow pinned API card')
-  await expect(card('API · hard pin')).toHaveCSS('width', '330px')
+  await expect(card('Hard pin')).toHaveCSS('width', '330px')
   await expect
     .poll(
       async () =>

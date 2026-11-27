@@ -86,7 +86,12 @@
         </p>
         <button id="repro">Run separate support reproduction</button
         ><button id="preview">Preview local JSON</button
-        ><button id="download" disabled>Download previewed JSON</button>
+        ><button id="download" disabled aria-describedby="download-help">
+          Download previewed JSON
+        </button>
+        <p id="download-help" class="availability">
+          Download previewed JSON becomes available after Preview local JSON.
+        </p>
         <p id="repro-status" role="status">Separate reproduction: not run.</p>
         <pre id="packet" tabindex="0" aria-label="Local JSON preview">
 No preview yet.</pre>
