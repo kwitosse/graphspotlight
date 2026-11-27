@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Vanilla starter</title>
   </head>
   <body>
@@ -14,9 +15,11 @@
     ></div>
     <div class="controls">
       <button id="inspect">Inspect Gateway → Orders</button>
-      <button id="payments">Add Payments</button>
+      <button id="payments" aria-describedby="updated-text">
+        Add Payments
+      </button>
       <output id="clicked">Select a dependency.</output>
-      <output id="updated"></output>
+      <output id="updated"><span id="updated-text"></span></output>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

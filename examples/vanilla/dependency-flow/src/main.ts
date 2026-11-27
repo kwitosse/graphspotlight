@@ -8,6 +8,7 @@ import {
   type FlowEdge
 } from '../../../shared/dependency-flow-data.js'
 import { createDependencyFlowSession } from '../../../shared/dependency-flow-session.js'
+import '../../../shared/node-card.css'
 import '../../../shared/dependency-flow.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!

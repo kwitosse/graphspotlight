@@ -6,9 +6,12 @@ import { Graph, type GraphRef } from '@graphora/react'
 import type { GraphId, RawGraph } from '@graphora/core'
 import {
   colors,
+  darkColors,
   dependencyText,
   firstDependency,
   graph,
+  prefersDark,
+  watchColorScheme,
   withPayments
 } from '../../../shared/quick-start'
 import './style.css'
@@ -17,9 +20,13 @@ const layout = createCircularLayout({ preserveExistingPositions: true })
 
 function App() {
   const view = React.useRef<GraphRef>(null)
+  const inspect = React.useRef<HTMLButtonElement>(null)
   const [data, setData] = React.useState<RawGraph>(graph)
   const [edge, setEdge] = React.useState<GraphId>()
   const [error, setError] = React.useState('')
+  // A new theme keeps the selection and camera with graphUpdatePolicy="preserve".
+  const [dark, setDark] = React.useState(prefersDark)
+  React.useEffect(() => watchColorScheme(setDark), [])
   const inspectFirst = () => {
     view.current?.setSelection({ selectedEdgeIds: [firstDependency] })
     setEdge(firstDependency)
@@ -31,18 +38,26 @@ function App() {
         graph={data}
         graphUpdatePolicy="preserve"
         layout={layout}
-        theme={colors}
-        fitToViewOnLayout={{ padding: 40 }}
+        theme={dark ? darkColors : colors}
+        fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
         className="graph"
         ariaLabel="Service dependencies"
         onSelectionChange={({ selectedEdgeIds }) => setEdge(selectedEdgeIds[0])}
         onError={(error) => setError(String(error))}
       />
       <div className="controls">
-        <button onClick={inspectFirst}>Inspect Gateway → Orders</button>
+        <button ref={inspect} onClick={inspectFirst}>
+          Inspect Gateway → Orders
+        </button>
         <button
+          aria-describedby="updated-text"
           disabled={data === withPayments}
-          onClick={() => setData(withPayments)}
+          onClick={(event) => {
+            if (document.activeElement === event.currentTarget) {
+              inspect.current?.focus()
+            }
+            setData(withPayments)
+          }}
         >
           Add Payments
         </button>
@@ -53,7 +68,9 @@ function App() {
               : dependencyText(data, edge))}
         </output>
         <output id="updated">
-          {data === withPayments ? 'Payments added.' : ''}
+          <span id="updated-text">
+            {data === withPayments ? 'Payments added.' : ''}
+          </span>
         </output>
       </div>
     </>

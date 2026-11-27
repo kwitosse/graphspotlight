@@ -64,6 +64,51 @@ test('shared stems are inspectable, focus restores individual geometry and SVG u
     .toBeGreaterThan(before.zoom)
   expect(errors).toEqual([])
 })
+
+test('keyboard focus follows the remaining corridor actions when a route becomes individual', async ({
+  page
+}) => {
+  await page.goto('/vanilla/edge-bundling/')
+  await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
+  const inspect = page.getByRole('button', { name: 'Inspect largest corridor' })
+  await inspect.focus()
+  await page.keyboard.press('Enter')
+
+  const memberButtons = page.locator('#members').getByRole('button')
+  const firstName = (await memberButtons.nth(0).innerText()).trim()
+  const secondName = (await memberButtons.nth(1).innerText()).trim()
+  const thirdName = (await memberButtons.nth(2).innerText()).trim()
+  const first = page.getByRole('button', { name: firstName, exact: true })
+  const second = page.getByRole('button', { name: secondName, exact: true })
+  const third = page.getByRole('button', { name: thirdName, exact: true })
+  for (const name of ['Clear focus', 'Keep branch 0', 'Zoom 2×']) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
+  }
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+
+  const focusedEdge = page.locator('#focus')
+  await page.keyboard.press('Enter')
+  await expect(focusedEdge).toHaveAttribute(
+    'data-edge-id',
+    firstName.slice('Focus '.length)
+  )
+  await expect
+    .poll(async () => (await report(page)).focusedFallbacks)
+    .toBeGreaterThan(0)
+  await expect(first).toHaveCount(0)
+  await expect(second).toBeFocused()
+
+  await page.keyboard.press('Space')
+  await expect(focusedEdge).toHaveAttribute(
+    'data-edge-id',
+    secondName.slice('Focus '.length)
+  )
+  await expect(second).toHaveCount(0)
+  await expect(third).toBeFocused()
+})
+
 test('dense default budget falls back before the explicit 15k-edge opt-in', async ({
   page
 }) => {

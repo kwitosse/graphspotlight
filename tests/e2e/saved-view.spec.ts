@@ -69,3 +69,32 @@ test('saved view JSON, navigation and bookmarks restore real grouped Canvas view
   )
   await expect(graph).toHaveAttribute('data-visible-count', '2')
 })
+
+test('keyboard focus follows the available history action at both endpoints', async ({
+  page
+}) => {
+  await page.goto('/vanilla/composable-filters/')
+  const graph = page.locator('#graph')
+  await expect(graph).toHaveAttribute('data-worker-layout', 'complete')
+  await expect(graph).toHaveAttribute('data-visible-count', '3')
+  await page.getByText('Saved views and navigation', { exact: true }).click()
+
+  const back = page.getByRole('button', { name: 'Back', exact: true })
+  const forward = page.getByRole('button', { name: 'Forward', exact: true })
+  await page
+    .getByRole('button', { name: 'Collapse organization', exact: true })
+    .click()
+  await expect(graph).toHaveAttribute('data-visible-count', '2')
+
+  await back.focus()
+  await page.keyboard.press('Enter')
+  await expect(graph).toHaveAttribute('data-visible-count', '3')
+  await expect(back).toBeDisabled()
+  await expect(forward).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(graph).toHaveAttribute('data-visible-count', '2')
+  await expect(forward).toBeDisabled()
+  await expect(back).toBeFocused()
+  await expect(graph).toHaveAttribute('data-source-count', '4')
+})

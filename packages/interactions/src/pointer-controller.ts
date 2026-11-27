@@ -15,13 +15,15 @@ import type {
 } from '@graphora/renderer'
 import {
   DEFAULT_NODE_DRAG_STATE,
-  DEFAULT_PAN_STATE,
   startNodeDrag,
-  updateNodeDrag,
+  updateNodeDrag
+} from './node-drag.js'
+import {
+  DEFAULT_PAN_STATE,
   startPan,
   updatePan,
   zoomViewportByWheel
-} from './index.js'
+} from './pan-zoom.js'
 import { sameLabelHit } from './label-hit.js'
 import { guardRegionPolicy } from './region-proposal.js'
 import {
@@ -42,7 +44,7 @@ import type {
   GraphRegionProposal,
   GraphRegionSelection
 } from '@graphora/renderer'
-import { startLasso, updateLasso, type LassoState } from './index.js'
+import { startLasso, updateLasso, type LassoState } from './lasso.js'
 
 export interface GraphInputPolicy {
   readonly hover?: boolean

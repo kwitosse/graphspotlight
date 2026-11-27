@@ -5,6 +5,7 @@ import {
   localGroupGraph,
   localGroupTheme
 } from '../../../shared/local-group-demo.js'
+import '../../../shared/node-card.css'
 import '../../../shared/local-group-demo.css'
 const el = (id: string) => document.getElementById(id)!
 const surface = el('graph'),

@@ -24,7 +24,11 @@
           <textarea id="saved-json" spellcheck="false"></textarea>
         </label>
         <div class="preview">
-          <div id="graph" aria-label="Reloaded Graphora graph"></div>
+          <div
+            role="group"
+            id="graph"
+            aria-label="Reloaded Graphora graph"
+          ></div>
           <p id="status" role="status">Preparing graph…</p>
           <section aria-label="Lazy neighbors">
             <p>
@@ -34,13 +38,33 @@
               ><input id="fail-next" type="checkbox" />Fail next neighbor
               request</label
             >
-            <button id="load-neighbors" type="button">
+            <button
+              id="load-neighbors"
+              type="button"
+              aria-describedby="neighbor-actions-help"
+              disabled
+            >
               Load Gateway neighbors
             </button>
-            <button id="retry-neighbors" type="button">Retry neighbors</button>
-            <button id="cancel-neighbors" type="button">
+            <button
+              id="retry-neighbors"
+              type="button"
+              aria-describedby="neighbor-actions-help"
+              disabled
+            >
+              Retry neighbors
+            </button>
+            <button
+              id="cancel-neighbors"
+              type="button"
+              aria-describedby="neighbor-actions-help"
+              disabled
+            >
               Cancel neighbors
             </button>
+            <p id="neighbor-actions-help">
+              Neighbor actions are unavailable while the graph is prepared.
+            </p>
             <output id="neighbor-status" aria-live="polite"></output>
           </section>
           <div id="graphology-panel"></div>

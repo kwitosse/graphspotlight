@@ -116,17 +116,27 @@ export function applyNoOverlap(
   ) {
     let moved = false
 
+    const minimumDistance = normalizedOptions.minimumDistance
     for (let firstIndex = 0; firstIndex < positions.length; firstIndex += 1) {
+      const first = positions[firstIndex].position
       for (
         let secondIndex = firstIndex + 1;
         secondIndex < positions.length;
         secondIndex += 1
       ) {
+        const second = positions[secondIndex].position
+        // Exact early reject: hypot(dx, dy) >= max(|dx|, |dy|), so either
+        // axis gap alone proves the pair is already far enough apart.
+        if (
+          Math.abs(second.x - first.x) >= minimumDistance ||
+          Math.abs(second.y - first.y) >= minimumDistance
+        )
+          continue
         moved =
           separatePair(
-            positions[firstIndex].position,
-            positions[secondIndex].position,
-            normalizedOptions.minimumDistance,
+            first,
+            second,
+            minimumDistance,
             firstIndex,
             secondIndex
           ) || moved

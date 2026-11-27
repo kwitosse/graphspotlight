@@ -169,7 +169,27 @@ export interface RenderLabel {
   readonly position: WorldPoint
   /** Presentation offset in screen CSS pixels; explicit layoutCenter wins. */
   readonly screenOffset?: ScreenPoint
+  /**
+   * Edge labels only: opt-in preference relative to the rendered path's source
+   * or target end. Explicit layoutCenter wins; pathAnchor wins over screenOffset.
+   */
+  readonly pathAnchor?: EdgeLabelPathAnchor
   readonly style: ResolvedLabelStyle
+}
+
+export type EdgeLabelPathPosition = 'source' | 'center' | 'target'
+export type EdgeLabelPathSide = 'left' | 'right' | 'auto'
+
+/** Path-relative edge label preference, measured on current rendered geometry. */
+export interface EdgeLabelPathAnchor {
+  readonly position: EdgeLabelPathPosition
+  /**
+   * CSS pixels along the rendered path between the visible end and the near
+   * edge of the label block. Ignored for `center`. Default 8.
+   */
+  readonly distance?: number
+  /** Side relative to the source-to-target direction. Default `auto`. */
+  readonly side?: EdgeLabelPathSide
 }
 
 export interface RenderSize {

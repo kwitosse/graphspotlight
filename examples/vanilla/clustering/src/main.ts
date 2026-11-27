@@ -1,14 +1,10 @@
 import { createGraphStore } from '@graphora/core'
 import { createClusteredGraph, createGraphEngine } from '@graphora/engine'
 import { createCircularLayout } from '@graphora/layouts'
-import {
-  CanvasGraphRenderer,
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
-import './style.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 
 interface ServiceNodeData {
   readonly domain: 'ingest' | 'model' | 'ops' | 'external'
@@ -17,6 +13,8 @@ interface ServiceNodeData {
 const container = document.querySelector<HTMLDivElement>('#graph')
 const status = document.querySelector<HTMLOutputElement>('#status')
 const compare = document.querySelector<HTMLButtonElement>('#compare')!
+const compareHelp =
+  document.querySelector<HTMLParagraphElement>('#compare-help')!
 
 if (container === null || status === null) {
   throw new Error('Missing clustering example elements.')
@@ -69,7 +67,7 @@ async function main(): Promise<void> {
       }
     })
   })
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: clusteredGraph,
     renderer,
@@ -106,8 +104,9 @@ async function main(): Promise<void> {
   }
   let expanded = false
   compare.addEventListener('click', async () => {
-    compare.disabled = true
-    document.querySelector('#compare-help')!.textContent =
+    if (compare.getAttribute('aria-disabled') === 'true') return
+    compare.setAttribute('aria-disabled', 'true')
+    compareHelp.textContent =
       'Comparison is unavailable while the current layout is running.'
     expanded = !expanded
     try {
@@ -135,8 +134,8 @@ async function main(): Promise<void> {
       compare.textContent = expanded ? 'Show clusters' : 'Show all services'
       describe(expanded)
     } finally {
-      compare.disabled = false
-      document.querySelector('#compare-help')!.textContent = ''
+      compare.removeAttribute('aria-disabled')
+      compareHelp.textContent = ''
     }
   })
   window.addEventListener('pagehide', (event) => {

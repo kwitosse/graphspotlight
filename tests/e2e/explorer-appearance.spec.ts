@@ -8,22 +8,26 @@ async function open(page: Page) {
   await page.goto('/react/explorer/')
   await expect(page.locator('canvas')).toBeVisible()
 }
-async function kindPixels(page: Page) {
-  return page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-    const pixels = canvas
-      .getContext('2d')!
-      .getImageData(0, 0, canvas.width, canvas.height).data
-    const points: number[] = []
-    // Exact retained Client-kind fill: excludes appearance-dependent outlines/text.
-    for (let offset = 0; offset < pixels.length; offset += 4)
-      if (
-        pixels[offset] === 12 &&
-        pixels[offset + 1] === 12 &&
-        pixels[offset + 2] === 9
-      )
-        points.push(offset)
-    return points
-  })
+// Client-kind fill per appearance: #0c0c09 on light, #d5dde9 on dark (distinct from the #e3e9f3 outline).
+async function kindPixels(page: Page, [r, g, b] = [12, 12, 9]) {
+  return page.locator('canvas').evaluate(
+    (canvas: HTMLCanvasElement, [r, g, b]) => {
+      const pixels = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, canvas.height).data
+      const points: number[] = []
+      // Exact Client-kind fill: excludes appearance-dependent outlines/text.
+      for (let offset = 0; offset < pixels.length; offset += 4)
+        if (
+          pixels[offset] === r &&
+          pixels[offset + 1] === g &&
+          pixels[offset + 2] === b
+        )
+          points.push(offset)
+      return points
+    },
+    [r, g, b]
+  )
 }
 
 test('appearance preserves the live graph, camera, dragged positions and exploration state', async ({
@@ -49,7 +53,9 @@ test('appearance preserves the live graph, camera, dragged positions and explora
   await page.getByRole('img', { name: /^Commerce dependencies/ }).focus()
   await page.keyboard.press('ArrowRight')
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
-  await page.getByLabel('Find a component', { exact: true }).fill('orders')
+  // "checkout" matches Storefront and Orders, so the measured Client fill
+  // stays undimmed by the canvas search highlight.
+  await page.getByLabel('Find a component', { exact: true }).fill('checkout')
   await page
     .locator('.component-list')
     .getByRole('button', { name: /^Orders/ })
@@ -69,13 +75,37 @@ test('appearance preserves the live graph, camera, dragged positions and explora
     await expect(page.locator('canvas')).toHaveCount(1)
     await expect(
       page.getByLabel('Find a component', { exact: true })
-    ).toHaveValue('orders')
+    ).toHaveValue('checkout')
     await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('grid')
     await expect(
       page.getByRole('heading', { name: 'Orders', exact: true })
     ).toBeVisible()
     await expect(page.getByLabel('Zoom level')).toHaveText(zoomBefore!)
-    await expect.poll(() => kindPixels(page)).toEqual(before)
+    // Color-dependent anti-aliasing can shift the exact-fill edge by one
+    // pixel. Check interior coverage both ways; keep exact light-mode pixels.
+    if (mode === 'dark') {
+      const width = await canvas.evaluate(
+        (element: HTMLCanvasElement) => element.width
+      )
+      const neighbors = [-4, 4, -4 * width, 4 * width]
+      const interiorMatches = (from: Set<number>, to: Set<number>) =>
+        [...from].every(
+          (offset) =>
+            !neighbors.every((delta) => from.has(offset + delta)) ||
+            to.has(offset)
+        )
+      const light = new Set(before)
+      await expect
+        .poll(async () => {
+          const dark = new Set(await kindPixels(page, [213, 221, 233]))
+          return (
+            dark.size > 10 &&
+            interiorMatches(light, dark) &&
+            interiorMatches(dark, light)
+          )
+        })
+        .toBe(true)
+    } else await expect.poll(() => kindPixels(page)).toEqual(before)
     expect(
       await page
         .getByRole('table', { name: 'Source graph items' })
@@ -86,7 +116,7 @@ test('appearance preserves the live graph, camera, dragged positions and explora
   await page.getByRole('button', { name: 'Fit graph', exact: true }).click()
   await expect(
     page.getByLabel('Find a component', { exact: true })
-  ).toHaveValue('orders')
+  ).toHaveValue('checkout')
   await page.getByRole('button', { name: 'Reset view', exact: true }).click()
   await expect(
     page.getByLabel('Find a component', { exact: true })
@@ -316,7 +346,9 @@ test('head and actual static selector resolve while the app module is paused', a
   await expect(
     page.getByRole('navigation', { name: 'Example documentation' })
   ).toBeVisible()
-  await expect(page.locator('#root')).toBeEmpty()
+  await expect(page.locator('#root').getByRole('status')).toHaveText(
+    /Loading the dependency explorer/
+  )
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(
     'dark'
   )

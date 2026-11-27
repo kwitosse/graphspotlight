@@ -7,7 +7,10 @@ import {
   graphFromText,
   graphMessage,
   initialRecords,
-  themes
+  prefersDark,
+  themeFor,
+  themes,
+  watchColorScheme
 } from '../../../shared/first-own-graph'
 import './style.css'
 
@@ -17,33 +20,50 @@ const input = document.querySelector<HTMLTextAreaElement>('#records')!
 const status = document.querySelector<HTMLOutputElement>('#status')!
 const clicked = document.querySelector<HTMLOutputElement>('#clicked')!
 input.value = JSON.stringify(initialRecords, null, 2)
-const graph = graphFromText(input.value)
-const renderer = new CanvasGraphRenderer()
-const engine = createGraphEngine({
-  graph,
-  renderer,
-  layout: createCircularLayout({ radius: 120 }),
-  viewport: createViewport({
-    width: container.clientWidth,
-    height: container.clientHeight
-  }),
-  theme: themes.blue // Choose themes.teal for a different default node color.
-})
-engine.mount(container)
-const disposeInput = attachGraphInput(container, engine, renderer, {
-  onClick(pick) {
-    clicked.textContent =
-      pick?.type === 'node'
-        ? `Node: ${pick.nodeId}`
-        : pick?.type === 'edge'
-          ? `Connection: ${pick.edgeId}`
-          : 'Canvas: selection cleared.'
+let graph = graphFromText(input.value)
+const theme = themes.blue // Choose themes.teal for a different default node color.
+// The theme is fixed per engine, so a color-scheme change creates a new one.
+function create(dark: boolean) {
+  const renderer = new CanvasGraphRenderer()
+  const engine = createGraphEngine({
+    graph,
+    renderer,
+    layout: createCircularLayout({ radius: 120 }),
+    viewport: createViewport({
+      width: container.clientWidth,
+      height: container.clientHeight
+    }),
+    theme: themeFor(theme, dark)
+  })
+  engine.mount(container)
+  const disposeInput = attachGraphInput(container, engine, renderer, {
+    onClick(pick) {
+      clicked.textContent =
+        pick?.type === 'node'
+          ? `Node: ${pick.nodeId}`
+          : pick?.type === 'edge'
+            ? `Connection: ${pick.edgeId}`
+            : 'Canvas: selection cleared.'
+    }
+  })
+  return {
+    engine,
+    destroy() {
+      disposeInput()
+      engine.destroy()
+    }
   }
+}
+let view = create(prefersDark())
+const stopWatching = watchColorScheme((dark) => {
+  view.destroy()
+  view = create(dark)
+  void draw()
 })
 status.textContent = graphMessage(graph.nodes.length)
 async function draw(): Promise<void> {
   try {
-    await engine.runLayout({ fitToView: { padding: 48 } })
+    await view.engine.runLayout({ fitToView: { padding: 48 } })
   } catch (error) {
     status.textContent = `Layout failed: ${String(error)}`
   }
@@ -52,7 +72,8 @@ function load(event: SubmitEvent): void {
   event.preventDefault()
   try {
     const next = graphFromText(input.value) // Validate before changing the engine.
-    engine.loadGraph(next)
+    view.engine.loadGraph(next)
+    graph = next
     status.textContent = graphMessage(next.nodes.length)
     clicked.textContent = 'Nothing clicked yet.'
     void draw()
@@ -66,8 +87,8 @@ void draw()
 function dispose(): void {
   window.removeEventListener('pagehide', dispose)
   form.removeEventListener('submit', load)
-  disposeInput()
-  engine.destroy()
+  stopWatching()
+  view.destroy()
 }
 window.addEventListener('pagehide', dispose, { once: true })
 if (import.meta.hot) import.meta.hot.dispose(dispose)

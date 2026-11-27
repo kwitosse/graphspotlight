@@ -31,18 +31,25 @@ export function ExplorerInvestigations(props: {
             source: props.endpoints.source,
             target: props.endpoints.target
           }
-        : kind === 'communities'
+        : kind === 'k-shortest-paths' || kind === 'maximum-flow'
           ? {
               kind,
               scope,
-              containingNode: props.endpoints.source,
-              options: { projection: 'undirected', seed: 7 }
+              source: props.endpoints.source,
+              target: props.endpoints.target
             }
-          : kind === 'critical-connections'
-            ? { kind, scope, projection: 'undirected' }
-            : kind === 'ranking'
-              ? { kind, scope, topK: 5 }
-              : { kind, scope }
+          : kind === 'communities'
+            ? {
+                kind,
+                scope,
+                containingNode: props.endpoints.source,
+                options: { projection: 'undirected', seed: 7 }
+              }
+            : kind === 'critical-connections'
+              ? { kind, scope, projection: 'undirected' }
+              : kind === 'ranking'
+                ? { kind, scope, topK: 5 }
+                : { kind, scope }
     try {
       props.onResult(investigateGraph(props.source, props.visible, request))
     } catch (cause) {
@@ -53,8 +60,9 @@ export function ExplorerInvestigations(props: {
     <details className="investigation-tools">
       <summary>Dependency investigations</summary>
       <p>
-        Uses the path endpoints above. Weighted path uses unit edge costs in
-        this fixture. Selection remains independent from analysis.
+        Uses the path endpoints above. Weighted path, routes and flow use unit
+        edge costs and capacities in this fixture. Selection remains independent
+        from analysis.
       </p>
       <label>
         Investigation scope{' '}
@@ -72,6 +80,8 @@ export function ExplorerInvestigations(props: {
         {(
           [
             'weighted-path',
+            'k-shortest-paths',
+            'maximum-flow',
             'cycles',
             'critical-connections',
             'communities',
@@ -82,6 +92,8 @@ export function ExplorerInvestigations(props: {
             {
               {
                 'weighted-path': 'Weighted path',
+                'k-shortest-paths': 'Top 3 routes',
+                'maximum-flow': 'Edge-disjoint routes and minimum cut',
                 cycles: 'Dependency cycles',
                 'critical-connections': 'Undirected critical connections',
                 communities: 'Community containing path source',

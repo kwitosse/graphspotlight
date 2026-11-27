@@ -73,11 +73,12 @@ export type {
 } from './svg-primitives.js'
 export {
   CanvasGraphRenderer,
-  resolveVisibleLabelIds,
-  distanceToEdgePath
+  resolveVisibleLabelIds
 } from './canvas-renderer.js'
 export {
   resolveEdgeGeometries,
+  distanceToEdgePath,
+  traceEdgePath,
   type EdgePathGeometry
 } from './edge-geometry.js'
 export {
@@ -117,6 +118,9 @@ export type {
   RenderEdgeSource,
   RenderItemKind,
   RenderLabel,
+  EdgeLabelPathAnchor,
+  EdgeLabelPathPosition,
+  EdgeLabelPathSide,
   RenderNode,
   RenderSize,
   RenderSnapshot,
@@ -151,6 +155,7 @@ export {
   constrainViewportToBounds,
   fitWorldRectangle,
   fitBounds,
+  fitSceneExtents,
   panBy,
   screenToWorld,
   setViewport,
@@ -160,6 +165,7 @@ export {
 
 export type {
   FitBoundsOptions,
+  SceneExtentItem,
   ScreenPoint,
   ViewportChangeReason,
   ViewportChangedEvent,
@@ -189,6 +195,14 @@ export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
 
 export { createHtmlNodeLayer } from './html-nodes.js'
+export {
+  createEdgeOverlayLayer,
+  edgePathToSvgPath,
+  type EdgeOverlayContext,
+  type EdgeOverlayContent,
+  type EdgeOverlayVisual,
+  type EdgeOverlayLayerOptions
+} from './edge-overlays.js'
 export type {
   HtmlNodeMeasurementHost,
   HtmlNodeCardContext,
@@ -221,6 +235,11 @@ export type {
   CanvasImageVisualOptions
 } from './visual-presets.js'
 
+export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
+export {
+  createWaterpipeEdgeVisual,
+  type WaterpipeEdgeOptions
+} from './waterpipe.js'
 export type {
   CanvasVisualBounds,
   CanvasVisualExportStatus,
@@ -231,7 +250,12 @@ export type {
   CanvasVisualsOptions
 } from './custom-visuals.js'
 
-export { placeRenderLabels } from './label-placement.js'
+export {
+  pathAnchorCandidates,
+  pathAnchorOnPathCandidates,
+  placeRenderLabels,
+  samplePath
+} from './label-placement.js'
 export {
   normalizeEdgeCrossingOptions,
   resolveEdgeCrossings,
@@ -280,6 +304,8 @@ export {
   estimateLabelTextMetrics
 } from './label-rendering.js'
 export type {
+  NodeLabelPresentationOptions,
+  NodeLabelSizeOptions,
   PositionedRenderLabel,
   RenderLabelLayouts,
   RenderLabelLayoutOptions

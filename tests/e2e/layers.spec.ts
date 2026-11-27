@@ -97,13 +97,15 @@ test('world and screen layers align after camera/resize and preserve input and e
   expect(errors).toEqual([])
 })
 
-test('repeated remounts release HTML roots and external listeners; destroy is terminal', async ({
+test('repeated remounts release resources and keyboard users can restart after destroy', async ({
   page
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/vanilla/layers/')
   await expect(page.getByLabel('Annotation text')).toBeVisible()
+  const restart = page.getByRole('link', { name: 'Restart this example' })
+  await expect(restart).toBeHidden()
   for (let index = 0; index < 5; index++) {
     await page.click('#remount')
     await expect.poll(async () => (await state(page)).mounts).toBe(index + 2)
@@ -115,7 +117,8 @@ test('repeated remounts release HTML roots and external listeners; destroy is te
     expect((await state(page)).pulses).toBe(index + 1)
     expect((await state(page)).cleanups).toBe(index + 1)
   }
-  await page.click('#destroy')
+  await page.getByRole('button', { name: 'Destroy engine' }).focus()
+  await page.keyboard.press('Enter')
   await expect(
     page.getByRole('button', { name: 'Remount renderer' })
   ).toBeDisabled()
@@ -140,5 +143,21 @@ test('repeated remounts release HTML roots and external listeners; destroy is te
   expect(
     await page.locator('#graph').evaluate((host) => host.style.position)
   ).toBe('')
+
+  await expect(restart).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/vanilla\/layers\/index\.html$/)
+  await expect(restart).toBeHidden()
+  await expect(page.getByLabel('Annotation text')).toHaveValue('Team platform')
+  await expect(
+    page.getByRole('button', { name: 'Remount renderer' })
+  ).toBeEnabled()
+  await expect.poll(() => paint(page, 'band')).toEqual([196, 181, 253, 255])
+  expect(await state(page)).toMatchObject({
+    mounts: 1,
+    cleanups: 0,
+    pulses: 0,
+    disposed: false
+  })
   expect(errors).toEqual([])
 })

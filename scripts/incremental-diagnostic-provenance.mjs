@@ -11,6 +11,19 @@ if (!/^[a-f0-9]{40}$/.test(runtimeBase))
   throw new Error('Diagnostic runtime ref must be a pinned full Git SHA')
 export const sha256 = (bytes) =>
   createHash('sha256').update(bytes).digest('hex')
+export const harnessFiles = [
+  'scripts/incremental-await-diagnostic.mjs',
+  'scripts/incremental-diagnostic-provenance.mjs',
+  'scripts/replay-cache-lookups.mjs',
+  'examples/performance/incremental-diagnostic/index.html',
+  'examples/performance/incremental-diagnostic/vite.config.ts',
+  'examples/performance/incremental-diagnostic/tsconfig.json',
+  'examples/performance/incremental-diagnostic/src/main.ts',
+  'examples/performance/incremental-diagnostic/src/trace.ts',
+  'examples/performance/incremental-diagnostic/src/native-attribution.ts',
+  'examples/performance/incremental-diagnostic/src/cache-accounting.ts',
+  'examples/performance/incremental-diagnostic/src/cache-accounting-probe.ts'
+]
 export function runtimeProof(libraryRoot) {
   const root = path.resolve(libraryRoot, '..')
   const git = (args) =>
@@ -91,7 +104,14 @@ export function runtimeProof(libraryRoot) {
   }))
     if (entry.isDirectory())
       walk(path.join(libraryRoot, 'packages', entry.name, 'dist'))
+  const harness = Object.fromEntries(
+    harnessFiles.map((name) => [
+      name,
+      sha256(readFileSync(path.join(libraryRoot, name)))
+    ])
+  )
   return {
+    harness,
     runtimeBase,
     sourceRevision: git(['rev-parse', 'HEAD']),
     sourceDirty: Boolean(git(['status', '--porcelain'])),

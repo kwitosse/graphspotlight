@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LAY-15 layout sequence fixture</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          14px system-ui,
+          sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      #graph {
+        width: 800px;
+        height: 600px;
+        position: relative;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>LAY-15 layout sequence fixture</h1>
+    <p>
+      Test-only page. It runs the shared service-map sequence with a real Canvas
+      renderer and the package-owned browser Worker.
+    </p>
+    <output id="status" role="status">Loading…</output>
+    <div id="graph"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

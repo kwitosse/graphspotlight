@@ -11,7 +11,7 @@
   --color-surface: var(--product-page);
   --color-panel: var(--product-surface);
   --color-secondary: var(--product-accent);
-  --color-success: #16a34a;
+  --color-success: #166534;
   --color-warning: var(--product-focus);
   --color-note: var(--product-active);
   --color-visual: rgb(244 244 241 / 92%);
@@ -215,6 +215,8 @@ button:focus-visible {
 .hero-visual {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   grid-template-rows: auto minmax(360px, 48vh) auto;
   min-height: 520px;
   border: 1px solid var(--color-ink);
@@ -251,6 +253,7 @@ button:focus-visible {
 }
 
 .hero-graph {
+  min-width: 0;
   min-height: 360px;
 }
 
@@ -954,12 +957,206 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+/* Landing recipe: intro and actions on the left, a numbered code card on the
+   right. The line numbers are the excerpt's real lines in main.ts. */
+.recipe-section {
+  align-items: start;
+}
+
+.recipe-intro {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  min-width: 0;
+}
+
+.recipe-intro > p {
+  max-width: 520px;
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.recipe-card {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 4%),
+    0 12px 32px -18px rgb(0 0 0 / 22%);
+}
+
+.recipe-card figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.recipe-file {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+}
+
+.recipe-card figcaption a {
+  color: var(--color-secondary);
+  font-weight: 700;
+}
+
 .landing-recipe {
   max-width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: 20px;
+  margin: 0;
+  padding: var(--space-4) 0;
+  overflow-x: auto;
   background: var(--color-panel);
-  border: 1px solid var(--color-rule);
   color: var(--color-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.landing-recipe:focus-visible {
+  outline: 3px solid var(--color-warning);
+  outline-offset: -3px;
+}
+
+.landing-recipe code {
+  display: block;
+  font: inherit;
+}
+
+.landing-recipe .line {
+  /* Shiki separates lines with newlines; a block line would double them. */
+  display: inline-block;
+  min-width: 100%;
+  padding-right: var(--space-5);
+}
+
+.landing-recipe .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 3ch;
+  margin-right: var(--space-4);
+  padding-right: var(--space-3);
+  border-right: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  text-align: right;
+  user-select: none;
+}
+
+.landing-recipe span[style] {
+  color: var(--shiki-light);
+}
+
+:root[data-graphora-theme='dark'] .landing-recipe span[style] {
+  color: var(--shiki-dark);
+}
+
+:root[data-graphora-theme='dark'] .recipe-card {
+  box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .landing-recipe {
+    font-size: 12.5px;
+  }
+
+  .recipe-intro > p {
+    font-size: 16px;
+  }
+}
+
+/* Keep the semantic sample alongside its canvas without expanding the hero. */
+.hero-items {
+  min-width: 0;
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-panel);
+  overflow-wrap: anywhere;
+}
+
+.hero-items summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.hero-items :is(summary, button, input):focus-visible {
+  outline: 3px solid var(--color-warning);
+  outline-offset: 3px;
+}
+
+.hero-items .graphora-companion {
+  max-height: 360px;
+  overflow: auto;
+  /* Leave room for the focus outline when Tab scrolls a control into view. */
+  scroll-padding-block: 6px;
+  padding: var(--space-2);
+}
+
+.hero-items :is(button, input[type='search']) {
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--space-2);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--product-control);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.hero-items input[type='search'] {
+  display: block;
+  width: 100%;
+  margin-block: var(--space-2);
+}
+
+.hero-items h2 {
+  font-size: 1rem;
+}
+
+.hero-items ul {
+  padding-inline-start: var(--space-4);
+}
+
+.hero-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.hero-items button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.hero-items li[data-focused='true'] button {
+  border-color: var(--color-secondary);
+}
+/* github-dark comments are too faint on the dark panel. */
+:root[data-graphora-theme='dark']
+  .landing-recipe
+  span[style*='--shiki-dark:#6A737D'] {
+  color: #9aa5b5;
 }
