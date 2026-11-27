@@ -9,7 +9,13 @@ import {
   highlightToInteractionRenderState
 } from '@graphora/interactions'
 import {
+  createDensityOverview,
+  type DensityCell
+} from '@graphora/layer-density'
+import {
+  CanvasGraphRenderer,
   createViewport,
+  fitBounds,
   type GraphRenderer,
   type RenderSnapshot
 } from '@graphora/renderer'
@@ -68,6 +74,7 @@ declare global {
     __graphoraRendererComparison?: {
       readonly engine: ReturnType<typeof createGraphEngine>
       readonly renderer: GraphRenderer
+      readonly density?: ReturnType<typeof createDensityOverview>
     }
   }
 }
@@ -77,6 +84,8 @@ const status = document.querySelector<HTMLSpanElement>('#status')!
 const backendText = document.querySelector<HTMLParagraphElement>('#backend')!
 const runButton = document.querySelector<HTMLButtonElement>('#run')!
 const resultText = document.querySelector<HTMLPreElement>('#result')!
+const overviewText = document.querySelector<HTMLParagraphElement>('#overview')!
+const densestButton = document.querySelector<HTMLButtonElement>('#densest')!
 
 /** Delegating renderer that times render() and a forced pixel readback. */
 class MeasuredRenderer implements GraphRenderer {
@@ -199,7 +208,12 @@ async function main(): Promise<void> {
     }
   })
   engine.mount(container)
-  window.__graphoraRendererComparison = { engine, renderer: inner }
+  const densityOverview = setupDensityOverview(query, inner, engine)
+  window.__graphoraRendererComparison = {
+    engine,
+    renderer: inner,
+    ...(densityOverview ? { density: densityOverview } : {})
+  }
 
   function showBackend(): void {
     const report =
@@ -317,6 +331,66 @@ async function main(): Promise<void> {
       runButton.disabled = false
     }
   })
+}
+
+/**
+ * GAP-R14 (#189): opt-in derived density underlay (`?overview=density`, Canvas
+ * renderer). Clicking an empty spot inside a cell, or the keyboard button for
+ * the densest cell, selects that cell's members and zooms to them.
+ */
+function setupDensityOverview(
+  query: URLSearchParams,
+  inner: GraphRenderer,
+  engine: ReturnType<typeof createGraphEngine>
+): ReturnType<typeof createDensityOverview> | null {
+  if (query.get('overview') !== 'density') return null
+  if (!(inner instanceof CanvasGraphRenderer)) {
+    overviewText.textContent =
+      'Density overview needs the Canvas renderer in this slice.'
+    return null
+  }
+  const overview = createDensityOverview({
+    minNodes: positiveInteger(query, 'overviewMinNodes', 500),
+    onChange: (state) => {
+      overviewText.textContent = state.description
+      container.dataset.overview = state.active ? 'density' : 'off'
+      densestButton.hidden = !state.active
+    }
+  })
+  inner.addLayer(overview.layer)
+  const drill = (cell: DensityCell) => {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: cell.nodeIds,
+      selectedEdgeIds: []
+    })
+    const { minX, minY, maxX, maxY } = cell.bounds
+    engine.setViewport(
+      fitBounds(
+        engine.getViewport(),
+        { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY },
+        { padding: 48 }
+      )
+    )
+    container.dataset.drilledCell = `${cell.column}:${cell.row}`
+    status.textContent = `Selected ${cell.nodeIds.length} nodes from a density cell.`
+  }
+  container.addEventListener('click', (event) => {
+    const rect = container.getBoundingClientRect()
+    const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    if (engine.pick(point)) return
+    const cell = overview.cellAt(point)
+    if (cell) drill(cell)
+  })
+  densestButton.addEventListener('click', () => {
+    const grid = overview.getState().grid
+    if (!grid) return
+    const densest = grid.cells.reduce((best, cell) =>
+      cell.value > best.value ? cell : best
+    )
+    drill(densest)
+  })
+  return overview
 }
 
 async function collect(

@@ -27,6 +27,10 @@ export default defineConfig({
         './packages/export-browser/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/layer-density': new URL(
+        './packages/layer-density/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layout-webgl': new URL(
         './packages/layout-webgl/src/index.ts',
         import.meta.url

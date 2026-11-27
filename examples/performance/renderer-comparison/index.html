@@ -19,7 +19,13 @@
           <button id="run" type="button" disabled>Run render workload</button>
         </nav>
       </div>
-      <p id="backend" aria-live="polite"></p>
+      <div class="info">
+        <p id="backend" aria-live="polite"></p>
+        <p id="overview" aria-live="polite"></p>
+        <button id="densest" type="button" hidden>
+          Inspect densest density cell
+        </button>
+      </div>
       <div id="graph" aria-label="Graphora renderer comparison graph"></div>
       <pre id="result" aria-label="Workload result"></pre>
     </main>

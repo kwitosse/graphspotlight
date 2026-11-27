@@ -48,6 +48,9 @@
     },
     {
       "path": "./packages/layout-webgl"
+    },
+    {
+      "path": "./packages/layer-density"
     }
   ]
 }

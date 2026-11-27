@@ -60,10 +60,33 @@ h1 {
   color: #ffffff;
 }
 
-#backend {
-  margin: 0;
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
   padding: 8px 22px;
   font-size: 14px;
+}
+
+.info p {
+  margin: 0;
+}
+
+.info p:empty {
+  display: none;
+}
+
+#densest {
+  border: 1px solid #b8c6d6;
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: #f8fafc;
+  font: inherit;
+}
+
+#densest[hidden] {
+  display: none;
 }
 
 #graph {

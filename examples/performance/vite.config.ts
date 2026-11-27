@@ -20,7 +20,8 @@ export default defineConfig({
       '@graphora/layouts': packageEntry('layouts'),
       '@graphora/renderer': packageEntry('renderer'),
       '@graphora/renderer-webgl': packageEntry('renderer-webgl'),
-      '@graphora/layout-webgl': packageEntry('layout-webgl')
+      '@graphora/layout-webgl': packageEntry('layout-webgl'),
+      '@graphora/layer-density': packageEntry('layer-density')
     }
   }
 })

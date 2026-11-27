@@ -36,6 +36,7 @@ const descriptions = {
   'adapter-maplibre':
     'Geographic graph anchors and scoped MapLibre presentation',
   'layer-minimap': 'Interactive graph overview minimap layer',
+  'layer-density': 'Derived density overview layer for dense graphs',
   'layout-webgl': 'Optional WebGL2 force layout with CPU fallback',
   'renderer-webgl': 'Optional WebGL2 graph renderer with Canvas fallback',
   'export-browser':

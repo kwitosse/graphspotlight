@@ -63,6 +63,22 @@ frame with dashed strokes, the frame is painted by Canvas and
 and style transitions remain Canvas-only. See the package README for the
 capability matrix and the `renderer:benchmark` comparison.
 
+## Density Overview
+
+For dense graphs without usable groups, `@graphora/layer-density` adds a
+derived density underlay to the Canvas renderer. Every visible node is counted
+in a deterministic world-aligned grid (no sampling); nodes stay drawn and
+pickable above it, and each cell exposes its member ids for an explicit
+drill-down. Use semantic zoom, grouped views and edge corridors first when the
+data has groups.
+
+```ts
+import { createDensityOverview } from '@graphora/layer-density'
+
+const overview = createDensityOverview({ maxZoom: 0.75, minNodes: 500 })
+canvasRenderer.addLayer(overview.layer)
+```
+
 ## Viewport Model
 
 The viewport is pure state:

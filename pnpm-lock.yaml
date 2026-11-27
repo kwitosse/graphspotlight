@@ -177,6 +177,15 @@ importers:
         specifier: workspace:*
         version: link:../renderer
 
+  packages/layer-density:
+    dependencies:
+      '@graphora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphora/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+
   packages/layer-minimap:
     dependencies:
       '@graphora/core':

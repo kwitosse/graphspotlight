@@ -17,7 +17,8 @@
     "packages/adapter-gexf",
     "packages/adapter-maplibre",
     "packages/renderer-webgl",
-    "packages/layout-webgl"
+    "packages/layout-webgl",
+    "packages/layer-density"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/api/reference",
