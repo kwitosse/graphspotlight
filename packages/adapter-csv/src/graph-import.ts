@@ -66,6 +66,24 @@ function value(row: CsvRow, column: string | undefined): string | undefined {
   return column === undefined ? undefined : row.values[column]
 }
 
+const directions = new Map<string, boolean>([
+  ['true', true],
+  ['yes', true],
+  ['1', true],
+  ['directed', true],
+  ['false', false],
+  ['no', false],
+  ['0', false],
+  ['undirected', false]
+])
+
+/** Blank cells keep core's default; `null` marks an unrecognized value. */
+function direction(cell: string | undefined): boolean | undefined | null {
+  const text = cell?.trim().toLowerCase()
+  if (!text) return undefined
+  return directions.get(text) ?? null
+}
+
 function optionalId(
   row: CsvRow,
   column: string | undefined
@@ -122,7 +140,7 @@ export function parseCsvGraph(
           edgeTable,
           input.edges?.columns,
           ['source', 'target'],
-          ['id', 'label'],
+          ['id', 'label', 'directed'],
           'edges',
           issues
         )
@@ -176,6 +194,17 @@ export function parseCsvGraph(
         })
       else edgeLines.set(id, row.line)
     }
+    if (direction(value(row, edgeMapping.directed)) === null)
+      issues.add({
+        code: 'INVALID_EDGE',
+        message: `Direction ${JSON.stringify(value(row, edgeMapping.directed))} is not one of true/false, yes/no, 1/0 or directed/undirected.`,
+        table: 'edges',
+        line: row.line,
+        column: edgeMapping.directed,
+        field: 'directed',
+        itemType: 'edge',
+        ...(id === undefined ? {} : { itemId: id })
+      })
     for (const field of ['source', 'target'] as const) {
       const endpoint = row.values[edgeMapping[field]!]
       if (!endpoint.trim() || !nodeLines.has(endpoint))
@@ -217,6 +246,8 @@ export function parseCsvGraph(
               source: (row: CsvRow) => row.values[edgeMapping.source!],
               target: (row: CsvRow) => row.values[edgeMapping.target!],
               label: (row: CsvRow) => value(row, edgeMapping.label),
+              directed: (row: CsvRow) =>
+                direction(value(row, edgeMapping.directed)) ?? undefined,
               data: (row: CsvRow) => row.values
             }
           })
