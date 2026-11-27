@@ -6,9 +6,12 @@ import { Graph, type GraphRef } from '@graphora/react'
 import type { GraphId, RawGraph } from '@graphora/core'
 import {
   colors,
+  darkColors,
   dependencyText,
   firstDependency,
   graph,
+  prefersDark,
+  watchColorScheme,
   withPayments
 } from '../../../shared/quick-start'
 import './style.css'
@@ -21,6 +24,9 @@ function App() {
   const [data, setData] = React.useState<RawGraph>(graph)
   const [edge, setEdge] = React.useState<GraphId>()
   const [error, setError] = React.useState('')
+  // A new theme keeps the selection and camera with graphUpdatePolicy="preserve".
+  const [dark, setDark] = React.useState(prefersDark)
+  React.useEffect(() => watchColorScheme(setDark), [])
   const inspectFirst = () => {
     view.current?.setSelection({ selectedEdgeIds: [firstDependency] })
     setEdge(firstDependency)
@@ -32,7 +38,7 @@ function App() {
         graph={data}
         graphUpdatePolicy="preserve"
         layout={layout}
-        theme={colors}
+        theme={dark ? darkColors : colors}
         fitToViewOnLayout={{ padding: 40 }}
         className="graph"
         ariaLabel="Service dependencies"
