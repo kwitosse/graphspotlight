@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
  * WEB-16 (#167): automated axe-core scan of the five website entry points in
  * light and dark, including WCAG AA colour contrast. This is the automated
  * half of the acceptance; the named manual keyboard check lives in
- * docs/guides/accessibility-review.md and real screen-reader / device
+ * product/development/accessibility-review-protocol.md and real screen-reader / device
  * evidence stays a separate human step.
  */
 
@@ -25,7 +25,10 @@ async function undecidedContrast(page: Page, selectors: readonly string[]) {
     type Rgba = [number, number, number, number]
     const parse = (value: string): Rgba[] =>
       [...value.matchAll(/rgba?\(([^)]+)\)/g)].map((match) => {
-        const parts = match[1]!.split(/[\s,/]+/).filter(Boolean).map(Number)
+        const parts = match[1]!
+          .split(/[\s,/]+/)
+          .filter(Boolean)
+          .map(Number)
         return [parts[0]!, parts[1]!, parts[2]!, parts[3] ?? 1]
       })
     const over = (top: Rgba, bottom: Rgba): Rgba => {
@@ -210,9 +213,7 @@ for (const scheme of ['light', 'dark'] as const) {
         )
       expect(violations).toEqual([])
       expect(undecided).toEqual([])
-      expect(
-        contrast.filter((item) => item.ratio < item.required)
-      ).toEqual([])
+      expect(contrast.filter((item) => item.ratio < item.required)).toEqual([])
     })
   }
 }
