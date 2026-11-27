@@ -54,7 +54,9 @@ const container = document.querySelector<HTMLElement>('#graph')!
 const controls = document.createElement('div')
 const status = document.createElement('p')
 status.setAttribute('role', 'status')
-container.before(controls, status)
+const availability = document.createElement('p')
+availability.id = 'lab-availability'
+container.before(controls, status, availability)
 function button(label: string, action: () => void) {
   const control = document.createElement('button')
   control.type = 'button'
@@ -71,6 +73,15 @@ function connect(engine: GraphEngine) {
     status.dataset.positions = JSON.stringify(job?.getState().positions ?? [])
     apply.disabled = job?.getState().status !== 'preview'
     discard.disabled = apply.disabled && job?.getState().status !== 'computing'
+    // Say why a control is unavailable instead of only disabling it.
+    availability.textContent = [
+      apply.disabled ? 'Apply needs a finished preview.' : '',
+      discard.disabled ? 'Discard needs a running or shown preview.' : ''
+    ].filter(Boolean).join(' ')
+    for (const control of [apply, discard]) {
+      if (control.disabled) control.setAttribute('aria-describedby', availability.id)
+      else control.removeAttribute('aria-describedby')
+    }
   }
   button('Preview', () => {
     job?.discard()
@@ -120,19 +131,47 @@ export function attachLabSource(
   }
   panel.addEventListener('toggle', refresh, { signal })
   language.addEventListener('change', refresh, { signal })
+  const selectSource = () => {
+    const selection = window.getSelection()
+    if (!selection) return false
+    const range = document.createRange()
+    range.selectNodeContents(output)
+    selection.removeAllRanges()
+    selection.addRange(range)
+    return true
+  }
+  const manual = () => {
+    const selected = selectSource()
+    status.textContent = selected
+      ? 'Copy is unavailable here. The source text is selected; press Ctrl+C or ⌘C to copy it.'
+      : 'Copy is unavailable here. Select the source text to copy it manually.'
+  }
   document.querySelector('#copy-source')!.addEventListener(
     'click',
     () => {
       refresh()
-      void navigator.clipboard.writeText(output.textContent ?? '').then(
-        () => {
-          status.textContent = 'Recipe copied.'
-        },
-        () => {
-          status.textContent =
-            'Copy is unavailable here. Select the source text to copy it manually.'
-        }
-      )
+      const text = output.textContent ?? ''
+      let pending: Promise<void>
+      try {
+        // Missing API (insecure origin, older browser) throws synchronously.
+        pending = navigator.clipboard.writeText(text)
+      } catch {
+        manual()
+        return
+      }
+      void pending.then(() => {
+        status.textContent = 'Recipe copied.'
+      }, manual)
+    },
+    { signal }
+  )
+  document.querySelector('#select-source')!.addEventListener(
+    'click',
+    () => {
+      refresh()
+      status.textContent = selectSource()
+        ? 'Source text selected. Press Ctrl+C or ⌘C to copy it.'
+        : 'Select the source text to copy it manually.'
     },
     { signal }
   )
