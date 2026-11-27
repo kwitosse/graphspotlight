@@ -45,3 +45,14 @@ preview packages. The Sigma handoff was compiled and clicked in Chromium with
 Sigma 3.0.2 and Graphology 0.26.0.
 For a representative workload, run both with your graph's shape and target
 devices.
+
+To move the other way, from Graphology into Graphora, follow the
+[Graphology migration guide](../migrations/graphology.md).
+
+## Checked versions
+
+Checked on **November 27, 2026**. npm lists Sigma **4.0.6** as `latest`
+(4.0.0 was released on October 8, 2026) and Graphology **0.26.0**. The handoff
+above was last run with Sigma 3.0.2; it has not been re-run on Sigma 4, so check
+the [Sigma changelog](https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md)
+before copying it into a Sigma 4 app.
