@@ -6,10 +6,12 @@ sidebar: false
 
 **Evaluate Sigma.js** when your application already uses Graphology or when you
 want a WebGL renderer and can supply positions and manage view updates in your
-app. Sigma consumes a Graphology graph. Choose an arrow edge program and opt in
-to edge events if the inspector needs clicks on directed links.
+app. Sigma consumes a Graphology graph. Declare an arrow extremity, map it in
+the edge styles and opt in to edge events if the inspector needs clicks on
+directed links.
 [Sigma rendering](https://www.sigmajs.org/concepts/rendering/) ·
 [Sigma interaction events](https://www.sigmajs.org/how-to/interactivity/interactions-events/) ·
+[Sigma edge extremities](https://www.sigmajs.org/how-to/edges/extremities/) ·
 [Graphology mutation API](https://graphology.github.io/mutation.html)
 
 **Evaluate Graphora** when you want layout, rendering, picking, selection and
@@ -29,7 +31,7 @@ dependencies even when endpoints repeat. The adapter exports string keys, keeps 
 order, and sets Graphology's `undirected` flag from the source edge direction.
 Meaningful domain data is copied into Graphology attributes by the mappers.
 
-In a Vite TypeScript app, install `sigma@3.0.2`, `graphology@0.26.0`, and the
+In a Vite TypeScript app, install `sigma@4.0.6`, `graphology@0.26.0`, and the
 matching local `@graphora/core`, `@graphora/renderer` and
 `@graphora/adapter-graphology` tarballs. Install `@types/events@3.0.3` as a
 development dependency for Sigma's TypeScript declarations. Keep the starter's
@@ -41,7 +43,22 @@ new node, add the next directed edge and keep the selected edge key in app state
 <<< ../recipes/sigma-dependencies.ts
 
 The Graphora starter was compiled and exercised in Chromium from installed
-preview packages. The Sigma handoff was compiled and clicked in Chromium with
-Sigma 3.0.2 and Graphology 0.26.0.
+preview packages. The Sigma handoff was compiled with strict TypeScript and clicked in Chromium
+with Sigma 4.0.6 and Graphology 0.26.0: the Gateway → Orders edge shows its
+arrow and a click writes it into `#details`. Sigma 4 replaced the v3 program
+classes with primitives and styles, so the earlier v3 version of this recipe
+(`EdgeArrowProgram`, top-level `enableEdgeEvents`) no longer compiles. The
+recipe keeps v3's pixel sizes with `itemSizesReference: 'screen'`; see the
+[v3 to v4 migration guide](https://www.sigmajs.org/how-to/technical/migration-v3-v4/).
 For a representative workload, run both with your graph's shape and target
 devices.
+
+To move the other way, from Graphology into Graphora, follow the
+[Graphology migration guide](../migrations/graphology.md).
+
+## Checked versions
+
+Checked on **November 27, 2026** with Sigma **4.0.6** (npm `latest`; 4.0.0 was
+released on October 8, 2026) and Graphology **0.26.0**. The handoff above was
+compiled and clicked on that version. Changes after it are listed in the
+[Sigma changelog](https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md).
