@@ -9,7 +9,7 @@ import type {
   CanvasVisualRuntime,
   ResolvedCanvasVisuals
 } from './custom-visuals.js'
-import type { EdgePathGeometry } from './edge-geometry.js'
+import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
 import { groupEdgeFlowDots, type EdgeFlowReport } from './edge-flow.js'
 import {
   scopedStyleTransitionReport,
@@ -240,7 +240,7 @@ export function paintSvgSnapshot<N, E>(input: {
     const dots = flowDots.get(edge.key) ?? []
     const separate = crossing !== undefined || dots.length > 0
     if (crossing) traceEdgeCrossingDisplay(path, crossing)
-    else traceEdge(path, geometry)
+    else traceEdgePath(path, geometry)
     writer.append(
       separate
         ? `<g opacity="1" stroke-linecap="round"><g opacity="${num(edge.style.opacity)}">`
@@ -520,28 +520,4 @@ export class SvgPathBuilder {
       ])
     }
   }
-}
-function traceEdge(path: SvgPathBuilder, geometry: EdgePathGeometry): void {
-  if (geometry.kind === 'loop') {
-    path.arc(
-      geometry.center.x,
-      geometry.center.y,
-      geometry.radius,
-      geometry.startAngle,
-      geometry.endAngle,
-      geometry.counterclockwise
-    )
-    return
-  }
-  path.moveTo(geometry.source.x, geometry.source.y)
-  if (geometry.kind === 'polyline')
-    for (const point of geometry.points.slice(1)) path.lineTo(point.x, point.y)
-  else if (geometry.kind === 'quadratic')
-    path.quadraticCurveTo(
-      geometry.control.x,
-      geometry.control.y,
-      geometry.target.x,
-      geometry.target.y
-    )
-  else path.lineTo(geometry.target.x, geometry.target.y)
 }
