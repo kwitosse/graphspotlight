@@ -87,8 +87,9 @@ for (const [framework, width, touch] of [
         page.getByRole('link', { name: 'View source' })
       ).toHaveAttribute('href', `${sourceHref(revision, framework)}.html`)
 
-      if (touch) await selector.selectOption({ label: 'Vanilla' })
-      else await selector.press('ArrowDown')
+      await selector.selectOption({
+        label: other === 'react' ? 'React' : 'Vanilla'
+      })
       await expect(code).toHaveValue(sourceText(other))
       expect(requestedSources).toEqual([
         sourceHref(revision, framework),
@@ -176,8 +177,9 @@ for (const [framework, width, touch] of [
       else await summary.press('Enter')
       await expect(code).toHaveValue(sourceText(framework, recipe))
       const selector = panel.getByRole('combobox', { name: 'Framework' })
-      if (touch) await selector.selectOption({ label: 'Vanilla' })
-      else await selector.press('ArrowDown')
+      await selector.selectOption({
+        label: other === 'react' ? 'React' : 'Vanilla'
+      })
       await expect(code).toHaveValue(sourceText(other, recipe))
       const archive = archiveHref(revision, other, recipe)
       await expect(
