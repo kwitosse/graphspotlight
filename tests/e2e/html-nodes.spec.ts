@@ -83,16 +83,44 @@ test('React cards measure real content, preserve input/zoom state and export can
   expect((await state(page)).measurements).toEqual(dimensions)
   await expect(note).toHaveValue('app-only draft')
   await page.setViewportSize({ width: 850, height: 850 })
+  const surfaceWidth = await page
+    .locator('#graph')
+    .evaluate((surface) => surface.clientWidth)
+  await expect
+    .poll(async () => (await state(page)).viewport.width)
+    .toBe(surfaceWidth)
+  await expect
+    .poll(async () => (await state(page)).measurements)
+    .toEqual(dimensions)
   await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
-  await page.getByRole('button', { name: 'Export fallback bitmap' }).click()
+  const exportButton = page.getByRole('button', {
+    name: 'Export fallback bitmap'
+  })
+  await exportButton.evaluate((element: HTMLButtonElement) => {
+    // Compare the PNG with the live pixels at activation. A later animation
+    // frame can independently update hover or measurements.
+    element.addEventListener(
+      'click',
+      () => {
+        const canvas =
+          document.querySelector<HTMLCanvasElement>('#graph canvas')!
+        element.dataset.canvasAtExport = canvas.toDataURL()
+      },
+      { once: true }
+    )
+  })
+  await exportButton.click()
   await expect(page.locator('#download')).toHaveAttribute(
     'data-omitted',
     'measured-cards'
   )
-  expect(await page.locator('#download').getAttribute('href')).toBe(
-    await page
-      .locator('#graph canvas')
-      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const canvasAtExport = await exportButton.getAttribute(
+    'data-canvas-at-export'
+  )
+  expect(canvasAtExport).toMatch(/^data:image\/png;base64,/)
+  await expect(page.locator('#download')).toHaveAttribute(
+    'href',
+    canvasAtExport!
   )
   const fallback = await page.locator('#graph canvas').evaluate(
     (element, current) => {
