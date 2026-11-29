@@ -9,7 +9,7 @@ import {
 } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import {
   expect,
   test,
@@ -602,15 +602,14 @@ test('fresh Vanilla and React consumers import the downloaded graph and reproduc
     response.writeHead(404).end()
   )
   try {
-    await mkdir(join(workspace, 'node_modules', '@graphora'), {
-      recursive: true
-    })
     for (const name of ['core', 'engine', 'layouts', 'renderer', 'react']) {
-      await symlink(
-        resolve('packages', name),
-        join(workspace, 'node_modules', '@graphora', name),
-        'dir'
+      const packageDirectory = resolve('packages', name)
+      const manifest: { name: string } = JSON.parse(
+        await readFile(join(packageDirectory, 'package.json'), 'utf8')
       )
+      const installed = join(workspace, 'node_modules', manifest.name)
+      await mkdir(dirname(installed), { recursive: true })
+      await symlink(packageDirectory, installed, 'dir')
     }
     for (const name of ['react', 'react-dom']) {
       await symlink(
