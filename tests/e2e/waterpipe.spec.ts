@@ -89,11 +89,103 @@ test('Waterpipe updates, follows the graph, picks the pipe and exports Canvas fi
       context.drawImage(image, 0, 0)
       const pixels = context.getImageData(0, 0, image.width, image.height).data
       for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i] === 8 && pixels[i + 1] === 145 && pixels[i + 2] === 178)
+        if (pixels[i] === 8 && pixels[i + 1] === 117 && pixels[i + 2] === 146)
           return true
       }
       return false
     }, exported)
   ).toBe(true)
   expect(errors).toEqual([])
+})
+
+test('retains link and camera state across dark mode, with touch and keyboard Fit', async ({
+  browser,
+  baseURL
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    viewport: { width: 320, height: 740 },
+    hasTouch: true,
+    colorScheme: 'light',
+    reducedMotion: 'reduce'
+  })
+  try {
+    await page.goto('/vanilla/waterpipe/')
+    const canvas = page.locator('#graph canvas')
+    const link = page.getByRole('combobox', { name: 'Link', exact: true })
+    const badge = page.locator('.badges [data-edge="primary"]')
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' })
+    const zoomOut = page.getByRole('button', { name: 'Zoom out' })
+    const fit = page.getByRole('button', { name: 'Fit graph' })
+    const center = async () => (await badge.boundingBox())!.x
+    for (const control of [zoomIn, zoomOut, fit]) {
+      const box = (await control.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(320)
+
+    await expect(badge).toHaveText('72%')
+    const overview = await center()
+    await zoomIn.tap()
+    await expect.poll(center).toBeGreaterThan(overview + 10)
+    await zoomOut.focus()
+    await page.keyboard.press('Space')
+    await expect.poll(center).toBeCloseTo(overview, 1)
+    await zoomIn.tap()
+    await expect.poll(center).toBeGreaterThan(overview + 10)
+    await fit.focus()
+    await page.keyboard.press('Enter')
+    await expect.poll(center).toBeCloseTo(overview, 1)
+    await link.selectOption('wan')
+    await page.getByRole('slider', { name: /Utilization/ }).fill('55')
+
+    const colors = () =>
+      canvas.evaluate((element: HTMLCanvasElement) => {
+        const context = element.getContext('2d')!
+        const pixels = context.getImageData(
+          0,
+          0,
+          element.width,
+          element.height
+        ).data
+        const rgb = (i: number) => [...pixels.slice(i, i + 3)].join(',')
+        const expected = ['8,117,146', '226,232,240', '90,213,235', '40,61,82']
+        const sampled = new Set<string>()
+        for (let i = 0; i < pixels.length; i += 4) {
+          const key = rgb(i)
+          if (expected.includes(key)) sampled.add(key)
+        }
+        return { background: rgb(0), pipe: [...sampled].sort() }
+      })
+    await expect.poll(colors).toEqual({
+      background: '248,250,252',
+      pipe: ['226,232,240', '8,117,146']
+    })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-graphora-theme',
+      'dark'
+    )
+    await expect.poll(colors).toEqual({
+      background: '17,27,40',
+      pipe: ['40,61,82', '90,213,235']
+    })
+    await expect(link).toHaveValue('wan')
+    await expect(page.locator('.badges [data-edge="wan"]')).toHaveText('55%')
+    expect(await center()).toBeCloseTo(overview, 1)
+    const details = page.getByRole('button', {
+      name: 'Link details',
+      exact: true
+    })
+    await details.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toContainText('55%')
+    await page.keyboard.press('Escape')
+    await expect(details).toBeFocused()
+  } finally {
+    await page.close()
+  }
 })

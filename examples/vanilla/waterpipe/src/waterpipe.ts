@@ -1,3 +1,4 @@
+import { demoPaint } from '../../../shared/demo-shell.js'
 import {
   createCanvasEdgeStrokeVisual,
   traceEdgePath,
@@ -16,6 +17,31 @@ export function utilizationFraction(data?: LinkData): number {
     : 0
 }
 
+export const pipePalette = {
+  light: {
+    background: '#f8fafc',
+    device: '#0f4661',
+    deviceOutline: '#0b3046',
+    text: '#0f172a',
+    pipe: '#475569',
+    hover: '#0e7490',
+    selected: '#0b2942',
+    available: '#e2e8f0',
+    used: '#087592'
+  },
+  dark: {
+    background: '#111b28',
+    device: '#174c64',
+    deviceOutline: '#8cbece',
+    text: '#e8f3fa',
+    pipe: '#8599ac',
+    hover: '#77d9e8',
+    selected: '#d4f5fa',
+    available: '#283d52',
+    used: '#5ad5eb'
+  }
+} as const
+
 export const waterpipe = createCanvasEdgeStrokeVisual<unknown, LinkData>(
   16,
   (context, { edge, geometry }) => {
@@ -24,7 +50,10 @@ export const waterpipe = createCanvasEdgeStrokeVisual<unknown, LinkData>(
     context.beginPath()
     traceEdgePath(context, geometry)
     context.stroke()
-    context.strokeStyle = '#e2e8f0'
+    context.strokeStyle = demoPaint(
+      pipePalette.light.available,
+      pipePalette.dark.available
+    )
     context.lineWidth = 12
     context.stroke()
 
@@ -32,7 +61,10 @@ export const waterpipe = createCanvasEdgeStrokeVisual<unknown, LinkData>(
     if (fraction === 0) return
     context.beginPath()
     traceFilledPath(context, geometry, fraction)
-    context.strokeStyle = '#0891b2'
+    context.strokeStyle = demoPaint(
+      pipePalette.light.used,
+      pipePalette.dark.used
+    )
     context.lineWidth = 12
     // A flat cap puts the liquid boundary at the measured distance.
     context.lineCap = fraction === 1 ? 'round' : 'butt'

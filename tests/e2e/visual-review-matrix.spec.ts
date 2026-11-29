@@ -51,6 +51,23 @@ const scenes: readonly Scene[] = [
     }
   },
   {
+    id: 'zoomed-waterpipe',
+    path: '/vanilla/waterpipe/',
+    async settle(page) {
+      const badge = page.locator('.badges [data-edge="primary"]')
+      await expect(badge).toHaveText('72%')
+      const canvas = page.locator('#graph canvas')
+      const center = async () => (await badge.boundingBox())!.x
+      const overview = await center()
+      await canvas.hover()
+      await page.mouse.wheel(0, -225)
+      await expect
+        .poll(async () => Math.abs((await center()) - overview))
+        .toBeGreaterThan(8)
+      await page.mouse.move(0, 0)
+    }
+  },
+  {
     id: 'original-positions-after-expand',
     path: '/vanilla/expand-collapse/',
     async settle(page) {

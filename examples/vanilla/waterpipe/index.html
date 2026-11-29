@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Network utilization · Graphora Waterpipe</title>
   </head>
   <body>
@@ -28,7 +29,22 @@
             link</label
           >
         </div>
-        <div id="graph" aria-label="Interactive network graph"></div>
+        <div class="graph-tools">
+          <ul class="pipe-key" aria-label="Pipe fill">
+            <li class="used">Used capacity</li>
+            <li>Available capacity</li>
+          </ul>
+          <div class="camera" role="group" aria-label="Graph camera">
+            <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+            <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button id="fit" type="button">Fit graph</button>
+          </div>
+        </div>
+        <div
+          id="graph"
+          role="group"
+          aria-label="Interactive network graph"
+        ></div>
         <p>
           Drag a device to move it, drag the background to pan, and scroll to
           zoom. Select a pipe to edit its utilization, then use its Details
