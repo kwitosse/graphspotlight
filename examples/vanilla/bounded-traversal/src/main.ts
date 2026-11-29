@@ -14,11 +14,11 @@ import {
 import { type GraphBatchOperation } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   fitBounds
 } from '@graphspotlight/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {
@@ -58,7 +58,7 @@ const engine = createGraphEngine({
       { id: 'retry', source: 'api', target: 'worker' }
     ]
   },
-  renderer: new CanvasGraphRenderer(),
+  renderer: new DemoShellRenderer(),
   viewport: createViewport({
     width: container.clientWidth,
     height: container.clientHeight
@@ -323,7 +323,7 @@ const reductionEngine = createGraphEngine({
     ],
     edges: packageEdges
   },
-  renderer: new CanvasGraphRenderer(),
+  renderer: new DemoShellRenderer(),
   viewport: createViewport({
     width: reductionContainer.clientWidth,
     height: reductionContainer.clientHeight

@@ -7,7 +7,6 @@ import {
   type GraphResultListRow
 } from '@graphspotlight/interactions'
 import {
-  CanvasGraphRenderer,
   createCategoricalStyleScale,
   createViewport,
   fitBounds
@@ -24,6 +23,7 @@ import {
   type DocumentData,
   type ReferenceData
 } from './data.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const element = <T extends HTMLElement>(id: string) =>
@@ -42,7 +42,7 @@ const palette = createCategoricalStyleScale({
   colors: ['#1d4ed8', '#047857', '#a21caf'],
   missing: '#64748b'
 })
-const renderer = new CanvasGraphRenderer<DocumentData, ReferenceData>()
+const renderer = new DemoShellRenderer<DocumentData, ReferenceData>()
 const engine = createGraphEngine({
   graph: documentGraph,
   renderer,

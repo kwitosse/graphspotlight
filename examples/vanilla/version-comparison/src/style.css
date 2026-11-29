@@ -1,7 +1,7 @@
 :root {
   font-family: system-ui, sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
+  color: light-dark(#0f172a, var(--product-text));
+  background: light-dark(#f8fafc, var(--product-surface));
 }
 body {
   margin: 0;
@@ -18,8 +18,8 @@ main {
 }
 .graph {
   height: 320px;
-  background: white;
-  border: 1px solid #94a3b8;
+  background: light-dark(white, var(--product-surface));
+  border: 1px solid light-dark(#94a3b8, var(--product-line));
 }
 button {
   padding: 8px 12px;
@@ -31,7 +31,7 @@ li {
 }
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid light-dark(#2563eb, var(--product-focus));
   outline-offset: 3px;
 }
 output {

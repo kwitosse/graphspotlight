@@ -3,17 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- product-appearance:follow -->
     <title>Graphora · Local group regions</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
+  <body class="demo-shell">
+    <main class="demo">
       <h1>Open groups and resize cards locally</h1>
       <div
         role="group"
         id="graph"
         tabindex="0"
         aria-label="Local group region graph"
+        class="demo-stage"
       ></div>
       <div id="controls"></div>
       <p id="status" role="status" aria-live="polite"></p>

@@ -9,7 +9,8 @@ import {
   attachGraphInput,
   createGraphExploration
 } from '@graphspotlight/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const oldGraph: RawGraph = {
@@ -51,7 +52,7 @@ function mount(side: 'before' | 'after') {
   const element = document.querySelector<HTMLElement>(
     side === 'before' ? '#graph' : '#after'
   )!
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: snapshotToRawGraph(side === 'before' ? before : after),
     renderer,

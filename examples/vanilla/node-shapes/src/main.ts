@@ -2,7 +2,6 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   BUILT_IN_NODE_SHAPES,
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   distanceToEdgePath,
@@ -17,11 +16,12 @@ import {
   type CanvasVisualsOptions
 } from '@graphspotlight/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
+import { DemoShellRenderer, demoPaint } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
 const output = document.querySelector<HTMLOutputElement>('#picked')!
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   graph: {
     nodes: BUILT_IN_NODE_SHAPES.map((shape, index) => ({
@@ -174,7 +174,7 @@ const visuals: CanvasVisualsOptions = {
         context.moveTo(geometry.source.x, geometry.source.y)
         context.lineTo(geometry.target.x, geometry.target.y)
         context.stroke()
-        context.fillStyle = '#be123c'
+        context.fillStyle = demoPaint('#be123c', '#ff9ab3')
         context.fillRect(
           geometry.label.x - 8,
           geometry.label.y + badgeOffset - 8,

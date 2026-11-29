@@ -12,8 +12,8 @@ body {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #172033;
-  background: #f8f3e8;
+  color: light-dark(#172033, var(--product-text));
+  background: light-dark(#f8f3e8, var(--product-surface));
 }
 
 main {
@@ -28,8 +28,8 @@ main {
   justify-content: space-between;
   gap: 24px;
   padding: 18px 24px;
-  border-bottom: 1px solid #e1d7c2;
-  background: #ffffff;
+  border-bottom: 1px solid light-dark(#e1d7c2, var(--product-line));
+  background: light-dark(#ffffff, var(--product-surface));
 }
 
 h1 {
@@ -38,7 +38,7 @@ h1 {
 }
 
 .toolbar span {
-  color: #685f51;
+  color: light-dark(#685f51, var(--product-muted));
   font-size: 13px;
 }
 
@@ -55,16 +55,16 @@ nav {
 button {
   padding: 8px;
   font: inherit;
-  border: 1px solid #a8a29e;
+  border: 1px solid light-dark(#a8a29e, var(--product-line));
   border-radius: 6px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
   cursor: pointer;
 }
 button[aria-pressed='true'] {
-  background: #dbeafe;
+  background: light-dark(#dbeafe, #1b3455);
 }
 button:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid light-dark(#2563eb, var(--product-focus));
   outline-offset: 2px;
 }
 

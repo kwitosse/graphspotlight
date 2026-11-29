@@ -3,8 +3,8 @@ body {
   font:
     16px/1.5 system-ui,
     sans-serif;
-  color: #142338;
-  background: #f6f8fc;
+  color: light-dark(#142338, var(--product-text));
+  background: light-dark(#f6f8fc, var(--product-surface));
 }
 main,
 #app {
@@ -28,7 +28,7 @@ label {
 }
 fieldset {
   margin: 0.8rem 0;
-  border: 1px solid #9cadc4;
+  border: 1px solid light-dark(#9cadc4, var(--product-line));
 }
 textarea {
   display: block;
@@ -40,12 +40,12 @@ li {
   white-space: pre-wrap;
 }
 :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid light-dark(#1d4ed8, var(--product-focus));
   outline-offset: 3px;
 }
 [data-graph] {
-  border: 1px solid #9cadc4;
-  background: white;
+  border: 1px solid light-dark(#9cadc4, var(--product-line));
+  background: light-dark(white, var(--product-surface));
 }
 [data-status] {
   font-weight: 600;

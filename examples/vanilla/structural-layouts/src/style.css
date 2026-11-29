@@ -6,13 +6,13 @@ body {
   font:
     14px system-ui,
     sans-serif;
-  background: #f1f5f9;
-  color: #172033;
+  background: light-dark(#f1f5f9, var(--product-surface));
+  color: light-dark(#172033, var(--product-text));
 }
 header {
   padding: 16px 24px;
-  background: white;
-  border-bottom: 1px solid #cbd5e1;
+  background: light-dark(white, var(--product-surface));
+  border-bottom: 1px solid light-dark(#cbd5e1, var(--product-line));
 }
 h1 {
   font-size: 20px;
@@ -26,19 +26,19 @@ h1 {
 button {
   font: inherit;
   padding: 8px 12px;
-  border: 1px solid #94a3b8;
+  border: 1px solid light-dark(#94a3b8, var(--product-line));
   border-radius: 5px;
-  background: #fff;
-  color: #172033;
+  background: light-dark(#fff, var(--product-surface));
+  color: light-dark(#172033, var(--product-text));
   cursor: pointer;
 }
 button:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid light-dark(#2563eb, var(--product-focus));
   outline-offset: 2px;
 }
 #graph {
   height: 620px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
 }
 output {
   display: block;

@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Obstacle Routing</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <header>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
         <h1>Obstacle-aware connections</h1>
         <p>
           Drag a node, or move the blocker onto a route. Valid unrelated routes
@@ -44,6 +45,7 @@
         role="group"
         id="graph"
         aria-label="Graph with obstacle-aware connections"
+        class="demo-stage"
       ></div>
       <p id="selection" role="status">
         Select a connection to inspect its exact edge ID.

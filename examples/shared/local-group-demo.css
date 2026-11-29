@@ -3,8 +3,8 @@ body {
   font:
     15px/1.5 system-ui,
     sans-serif;
-  color: #17243b;
-  background: #eef2f7;
+  color: light-dark(#17243b, var(--product-text));
+  background: light-dark(#eef2f7, var(--product-surface));
 }
 main {
   max-width: 1320px;
@@ -22,16 +22,16 @@ h1 {
 }
 button {
   padding: 8px 12px;
-  border: 1px solid #a9b6c9;
+  border: 1px solid light-dark(#a9b6c9, var(--product-line));
   border-radius: 6px;
-  background: white;
-  color: #17243b;
+  background: light-dark(white, var(--product-surface));
+  color: light-dark(#17243b, var(--product-text));
   cursor: pointer;
 }
 #graph {
   height: 620px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  border: 1px solid light-dark(#cbd5e1, var(--product-line));
+  background: light-dark(#f8fafc, var(--product-surface));
   position: relative;
   margin-top: 12px;
 }
@@ -44,7 +44,7 @@ button {
 }
 .group-card[data-kind='group'] {
   --card-tone: #0f766e;
-  background: #f0fdfa;
+  background: light-dark(#f0fdfa, var(--product-surface));
 }
 #status {
   min-height: 24px;
@@ -52,7 +52,7 @@ button {
 pre {
   max-height: 400px;
   overflow: auto;
-  background: white;
+  background: light-dark(white, var(--product-surface));
   padding: 16px;
   font-size: 12px;
 }

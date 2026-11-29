@@ -11,7 +11,7 @@ import {
   type GraphEngine,
   type SavedViewHistory
 } from '@graphspotlight/engine'
-import { CanvasGraphRenderer, fitBounds } from '@graphspotlight/renderer'
+import { fitBounds } from '@graphspotlight/renderer'
 import {
   createSelectionState,
   type FocusTarget,
@@ -43,6 +43,8 @@ import recipeConfig from '../recipes/vite.config.ts?raw'
 import recipePackage from '../recipes/package.json?raw'
 import recipeNotices from '../recipes/THIRD_PARTY_NOTICES.txt?raw'
 import recipeLicense from '../recipes/GRAPHORA-LICENSE.txt?raw'
+import { DemoShellRenderer } from '../../shared/demo-shell.js'
+import { darkSnapshot } from '../../shared/demo-paint.js'
 import './style.css'
 
 export const theme = {
@@ -115,10 +117,10 @@ export function createVisitorApp(
   root: HTMLElement,
   framework: 'Vanilla' | 'React'
 ) {
-  root.innerHTML = `<header><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Seven fictional services mapped across Europe.</p></header>
+  root.innerHTML = `<header class="demo-header"><div><span class="eyebrow">Graphora / ${framework} / local synthetic catalog</span><h1>Where does the Berlin gateway connect?</h1><p>Seven fictional services mapped across Europe.</p></div></header>
   <div class="toolbar" aria-label="Presentation"><button id="mode" aria-describedby="mode-availability">Show topology</button><button id="fit" aria-describedby="camera-availability">Fit locations</button><button id="reset" aria-describedby="camera-availability">Reset map</button></div><p id="mode-availability"></p><p id="camera-availability"></p>
   <div class="layout"><section class="panel sources"><h2>Original services & relationships</h2><label for="search">Search source catalog</label><input id="search" type="search" maxlength="200" placeholder="Try Berlin or queue"><div id="results"></div><p id="selection" class="selection">No selection</p><section id="details" hidden aria-label="Source details"><h2>Source details</h2><div id="detail-content"></div><p id="location-status"></p><p id="focus-availability"></p><button id="focus" aria-describedby="focus-availability location-status">Focus location</button> <button id="close">Close details</button></section></section>
-  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene"><div id="overlay" class="overlay"></div></div><p id="basemap-status" role="status">Loading OpenFreeMap…</p><label class="cluster-toggle"><input type="checkbox" id="cluster-toggle"> Group nearby locations</label><p id="cluster-note">Groups are a map presentation: counts summarize the original services, which stay unchanged and searchable.</p><div id="cluster-list" class="toolbar" aria-label="Location groups"></div><div class="toolbar" aria-label="Saved views"><button id="record" aria-describedby="capture-availability">Record view</button><button id="bookmark" aria-describedby="capture-availability">Bookmark</button><button id="restore" aria-describedby="restore-availability">Restore bookmark</button><button id="back" aria-describedby="back-availability">Back</button><button id="forward" aria-describedby="forward-availability">Forward</button></div><p id="capture-availability"></p><p><span id="back-availability"></span> <span id="forward-availability"></span> <span id="restore-availability"></span></p><div id="attribution">Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). Geographic lines are schematic.</div><p id="status" role="status">Preparing map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><div class="toolbar" aria-label="Export"><button id="export-map" aria-describedby="export-availability">Export map image (PNG)</button></div><p id="export-availability"></p><p id="export-status" role="status"></p><p>Map image export contains the basemap, graph, the basemap provider attribution and the attribution above. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
+  <section class="panel"><h2 id="scene-title">Service locations</h2><div id="scene" class="scene demo-stage"><div id="overlay" class="overlay"></div></div><p id="basemap-status" role="status">Loading OpenFreeMap…</p><label class="cluster-toggle"><input type="checkbox" id="cluster-toggle"> Group nearby locations</label><p id="cluster-note">Groups are a map presentation: counts summarize the original services, which stay unchanged and searchable.</p><div id="cluster-list" class="toolbar" aria-label="Location groups"></div><div class="toolbar" aria-label="Saved views"><button id="record" aria-describedby="capture-availability">Record view</button><button id="bookmark" aria-describedby="capture-availability">Bookmark</button><button id="restore" aria-describedby="restore-availability">Restore bookmark</button><button id="back" aria-describedby="back-availability">Back</button><button id="forward" aria-describedby="forward-availability">Forward</button></div><p id="capture-availability"></p><p><span id="back-availability"></span> <span id="forward-availability"></span> <span id="restore-availability"></span></p><div id="attribution">Fictional service data by Graphora · MapLibre GL JS (BSD-3-Clause). Geographic lines are schematic.</div><p id="status" role="status">Preparing map…</p><p id="saved-status" role="status">Record meaningful views explicitly; back/forward visits those records.</p><div class="toolbar" aria-label="Export"><button id="export-map" aria-describedby="export-availability">Export map image (PNG)</button></div><p id="export-availability"></p><p id="export-status" role="status"></p><p>Map image export contains the basemap, graph, the basemap provider attribution and the attribution above. Source IDs and topology coordinates stay unchanged by map navigation.</p></section></div>
   <nav aria-label="Learn and reuse"><a href="../../docs/guides/geographic-infrastructure.html">Task & own-data guide</a><a href="../../docs/api/reference/modules/_graphspotlight_adapter-maplibre.maplibre.html">Public adapter API</a><a href="../../vanilla/csv-import/index.html">Import your JSON / CSV / TSV</a><a href="../source.tar" download>Download complete example workspace</a></nav>
   <details class="panel own-data"><summary>Try validated own-data presets</summary><p>Use the existing import playground for uploads and column mapping. This bounded handoff accepts its canonical JSON or the explicitly documented CSV columns. Admission failures keep the current scene and view.</p><label for="preset">Example input</label><select id="preset"><option value="json">Nested business JSON</option><option value="csv">Mapped CSV strings</option></select><button id="fill">Fill preset</button><label for="nodes">Graph JSON or nodes CSV</label><textarea id="nodes" spellcheck="false"></textarea><label for="edges">Edges CSV (CSV mode only)</label><textarea id="edges" spellcheck="false"></textarea><button id="load">Validate & load</button><button id="catalog">Restore synthetic catalog</button><p id="admission" role="status">Nothing published from this form.</p></details><details class="panel own-data"><summary>Copy a public consumer recipe</summary><p>Create every file below at its shown path, then install dependencies and run npm run build. The SDK version placeholders identify this repository artifact; use matching published versions or locally packed Graphora packages. Supply your own public/graph.json (Vanilla) or public/nodes.csv and public/edges.csv (React). Keep the complete emitted worker, CSS and license assets. Source files contain no business data or credentials.</p><label for="recipe-file">Complete consumer files</label><select id="recipe-file"></select><button id="copy-recipe">Copy selected file</button><button id="copy-bundle">Copy complete file bundle (JSON)</button><pre id="recipe-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p id="recipe-status" role="status"></p></details>`
   const element = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -485,12 +487,18 @@ export function createVisitorApp(
     pending = map
       ? createMapLibreAdapter<ServiceData>({
           binding: { id: 'service-location-v1', read: nestedLocation },
+          createRenderer: ({ pixelRatio }) =>
+            new DemoShellRenderer<ServiceData>({ pixelRatio }, (snapshot) =>
+              snapshot.theme.backgroundColor === 'rgba(0,0,0,0)'
+                ? snapshot
+                : darkSnapshot(snapshot)
+            ),
           ...(root.querySelector<HTMLInputElement>('#cluster-toggle')?.checked
             ? { clustering: { radiusPx: 44 } }
             : {})
         })
       : null
-    return pending?.renderer ?? new CanvasGraphRenderer<ServiceData>()
+    return pending?.renderer ?? new DemoShellRenderer<ServiceData>()
   }
   function install(engine: GraphEngine<ServiceData>, surface: HTMLElement) {
     current?.dispose()

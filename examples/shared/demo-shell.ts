@@ -23,7 +23,12 @@ export class DemoShellRenderer<
   private painted: RenderSnapshot<NodeData, EdgeData> | null = null
   private stopWatching: (() => void) | null = null
 
-  constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
+  constructor(
+    options: CanvasGraphRendererOptions<NodeData, EdgeData> = {},
+    private readonly paintDark: (
+      snapshot: RenderSnapshot<NodeData, EdgeData>
+    ) => RenderSnapshot<NodeData, EdgeData> = darkSnapshot
+  ) {
     super(options)
   }
 
@@ -39,6 +44,8 @@ export class DemoShellRenderer<
   override unmount(): void {
     this.stopWatching?.()
     this.stopWatching = null
+    this.source = null
+    this.painted = null
     super.unmount()
   }
 
@@ -54,10 +61,16 @@ export class DemoShellRenderer<
     const root = globalThis.document?.documentElement
     this.painted =
       root !== undefined && colorMode(root) === 'dark'
-        ? darkSnapshot(source)
+        ? this.paintDark(source)
         : source
     super.render(this.painted, frame)
   }
+}
+
+/** Select an explicit pair for Canvas layers with their own visual meaning. */
+export function demoPaint(light: string, dark: string): string {
+  const root = globalThis.document?.documentElement
+  return root && colorMode(root) === 'dark' ? dark : light
 }
 
 /** `rendererFactory` for `@graphspotlight/react` pages in the demo shell. */

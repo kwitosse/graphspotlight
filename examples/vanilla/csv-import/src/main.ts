@@ -25,7 +25,7 @@ import { productPaint } from '../../../shared/product-paint.js'
 import { mountAppearance } from '../../../shared/product-appearance.js'
 import { attachInvestigationTable } from '../../../shared/graph-table'
 import '../../../shared/graph-table.css'
-import '../../../shared/product.css'
+import '../../../shared/demo-shell.css'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {

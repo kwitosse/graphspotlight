@@ -8,11 +8,7 @@ import {
   type GraphLayoutPreviewHandle
 } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
-import {
-  CanvasGraphRenderer,
-  createViewport,
-  fitBounds
-} from '@graphspotlight/renderer'
+import { createViewport, fitBounds } from '@graphspotlight/renderer'
 import {
   createLabComparison,
   initialLabGraph,
@@ -38,6 +34,7 @@ import {
   matchLabProfile,
   type LabProfileId
 } from './profiles.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const element = <T extends HTMLElement>(id: string) =>
@@ -71,7 +68,7 @@ const actions: Record<LabAction, HTMLButtonElement> = {
 const lifetime = new AbortController()
 const listeners = { signal: lifetime.signal }
 const pins = new Set<string>()
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   graph: initialLabGraph(),
   renderer,

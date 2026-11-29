@@ -17,6 +17,7 @@ import {
   createRadiusStyleScale
 } from '@graphspotlight/renderer'
 
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const containers = ['#graph', '#dark-graph'].map((selector) => {
@@ -49,6 +50,7 @@ async function main(
   preset: ResolvedTheme,
   dark: boolean
 ): Promise<void> {
+  // The two preset comparisons keep their named light and dark palettes.
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({
     graph: {
@@ -238,7 +240,7 @@ function mountRuleExample(): void {
         { id: 'persist', source: 'worker', target: 'db' }
       ]
     },
-    renderer: new CanvasGraphRenderer(),
+    renderer: new DemoShellRenderer(),
     styleRules: rules(),
     viewport: createViewport({
       width: container.clientWidth,
@@ -341,7 +343,7 @@ async function mountMultilineExample(): Promise<void> {
     item.textContent = node.label
     list.append(item)
   }
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: { nodes },
     renderer,
@@ -432,7 +434,7 @@ async function mountAdditionalLabels(): Promise<void> {
       style: { backgroundFill: '#e0f2fe' }
     }
   ]
-  const renderer = new CanvasGraphRenderer({ labels: { pickable: true } })
+  const renderer = new DemoShellRenderer({ labels: { pickable: true } })
   const engine = createGraphEngine({
     additionalLabels,
     renderer,

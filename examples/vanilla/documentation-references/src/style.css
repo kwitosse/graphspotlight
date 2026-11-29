@@ -1,7 +1,7 @@
 :root {
   font-family: system-ui, sans-serif;
-  color: #182537;
-  background: #f3f6fa;
+  color: light-dark(#182537, var(--product-text));
+  background: light-dark(#f3f6fa, var(--product-surface));
   color-scheme: light;
 }
 * {
@@ -19,8 +19,8 @@ header,
 .question,
 aside,
 details {
-  background: white;
-  border: 1px solid #d4dce7;
+  background: light-dark(white, var(--product-surface));
+  border: 1px solid light-dark(#d4dce7, var(--product-line));
   border-radius: 10px;
   padding: 20px;
   margin-bottom: 18px;
@@ -56,9 +56,9 @@ input,
 select {
   font: inherit;
   padding: 8px;
-  border: 1px solid #7d8da5;
+  border: 1px solid light-dark(#7d8da5, var(--product-line));
   border-radius: 5px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
   color: inherit;
   max-width: 100%;
 }
@@ -72,11 +72,11 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #a21caf;
+  outline: 3px solid light-dark(#a21caf, var(--product-focus));
   outline-offset: 3px;
 }
 a {
-  color: #1749a1;
+  color: light-dark(#1749a1, #90b2ee);
 }
 .view-controls {
   display: flex;
@@ -96,8 +96,8 @@ a {
 #graph {
   width: 100%;
   height: 680px;
-  background: white;
-  border: 1px solid #d4dce7;
+  background: light-dark(white, var(--product-surface));
+  border: 1px solid light-dark(#d4dce7, var(--product-line));
   border-radius: 10px;
 }
 #legend {

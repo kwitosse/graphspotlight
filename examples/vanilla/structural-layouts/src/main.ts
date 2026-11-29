@@ -9,10 +9,10 @@ import {
   type GraphLayout
 } from '@graphspotlight/layouts'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   worldToScreen
 } from '@graphspotlight/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {
@@ -51,7 +51,7 @@ const layout: GraphLayout = {
     return (override ?? active).run(snapshot, context)
   }
 }
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const edges = [
   { id: 'ab', source: 'a', target: 'b' },
   { id: 'ac', source: 'a', target: 'c' },

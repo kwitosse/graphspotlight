@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- product-appearance:follow -->
     <title>Graphora · Layout lab</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
+  <body class="demo-shell">
+    <main class="demo">
       <h1>Layout lab</h1>
       <p>
         Load a neighbor batch and compare three arrangements before committing
@@ -23,6 +24,7 @@
         id="graph"
         aria-label="Layout comparison graph"
         tabindex="0"
+        class="demo-stage"
       ></div>
       <div class="actions">
         <button id="load">Load neighbors</button>

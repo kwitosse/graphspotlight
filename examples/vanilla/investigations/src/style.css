@@ -1,8 +1,8 @@
 body {
   margin: 0;
   font: 16px/1.5 system-ui;
-  color: #13232c;
-  background: #f6f8fa;
+  color: light-dark(#13232c, var(--product-text));
+  background: light-dark(#f6f8fa, var(--product-surface));
 }
 main {
   max-width: 1400px;
@@ -28,14 +28,14 @@ button,
 select {
   font: inherit;
   padding: 7px;
-  border: 1px solid #75818a;
+  border: 1px solid light-dark(#75818a, var(--product-line));
   border-radius: 4px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
   color: inherit;
 }
 button:focus-visible,
 select:focus-visible {
-  outline: 3px solid #0369a1;
+  outline: 3px solid light-dark(#0369a1, var(--product-focus));
   outline-offset: 2px;
 }
 button:disabled {
@@ -49,15 +49,15 @@ button:disabled {
 #graph {
   height: 540px;
   position: relative;
-  background: white;
-  border: 1px solid #cbd5e1;
+  background: light-dark(white, var(--product-surface));
+  border: 1px solid light-dark(#cbd5e1, var(--product-line));
 }
 #results {
   max-height: 540px;
   overflow: auto;
-  border: 1px solid #cbd5e1;
+  border: 1px solid light-dark(#cbd5e1, var(--product-line));
   padding: 14px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
 }
 .graphora-result-list li {
   margin: 10px 0;

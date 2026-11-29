@@ -1,6 +1,7 @@
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import {
   initialDependencyGraph,
   dependencyFlowTheme,
@@ -12,7 +13,7 @@ import '../../../shared/node-card.css'
 import '../../../shared/dependency-flow.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
-const renderer = new CanvasGraphRenderer<FlowNode, FlowEdge>()
+const renderer = new DemoShellRenderer<FlowNode, FlowEdge>()
 const engine = createGraphEngine({
   graph: initialDependencyGraph,
   renderer,

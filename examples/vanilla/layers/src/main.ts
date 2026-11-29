@@ -1,15 +1,12 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
-import {
-  CanvasGraphRenderer,
-  createViewport,
-  worldToScreen
-} from '@graphspotlight/renderer'
+import { createViewport, worldToScreen } from '@graphspotlight/renderer'
+import { DemoShellRenderer, demoPaint } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const host = document.querySelector<HTMLDivElement>('#graph')!
 const status = document.querySelector<HTMLOutputElement>('#status')!
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   renderer,
   graph: {
@@ -37,7 +34,7 @@ const background = renderer.addLayer({
   order: 'background',
   coordinates: 'world',
   draw(context) {
-    context.fillStyle = '#c4b5fd'
+    context.fillStyle = demoPaint('#c4b5fd', '#3b3364')
     context.fillRect(-45, -45, 250, 90)
   }
 })
@@ -46,7 +43,7 @@ renderer.addLayer({
   type: 'canvas',
   coordinates: 'screen',
   draw(context) {
-    context.fillStyle = '#22c55e'
+    context.fillStyle = demoPaint('#22c55e', '#6ee7a1')
     context.fillRect(12, 12, 16, 16)
   }
 })
@@ -60,7 +57,7 @@ const card = renderer.addLayer({
     const label = document.createElement('label')
     label.textContent = 'Annotation '
     label.style.cssText =
-      'position:absolute;left:0;top:-100px;width:170px;padding:8px;background:white;border:1px solid #64748b;'
+      'position:absolute;left:0;top:-100px;width:170px;padding:8px;background:var(--product-surface);color:var(--product-text);border:1px solid var(--product-control);'
     const input = document.createElement('input')
     input.setAttribute('aria-label', 'Annotation text')
     input.value = 'Team platform'

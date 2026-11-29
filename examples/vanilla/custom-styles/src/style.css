@@ -12,8 +12,8 @@ body {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #172033;
-  background: #f8f3e8;
+  color: light-dark(#172033, var(--product-text));
+  background: light-dark(#f8f3e8, var(--product-surface));
 }
 
 main {
@@ -28,8 +28,8 @@ main {
   justify-content: space-between;
   gap: 24px;
   padding: 18px 24px;
-  border-bottom: 1px solid #e1d7c2;
-  background: #ffffff;
+  border-bottom: 1px solid light-dark(#e1d7c2, var(--product-line));
+  background: light-dark(#ffffff, var(--product-surface));
 }
 
 h1 {
@@ -38,7 +38,7 @@ h1 {
 }
 
 .toolbar span {
-  color: #685f51;
+  color: light-dark(#685f51, var(--product-muted));
   font-size: 13px;
 }
 
@@ -65,7 +65,7 @@ button {
   cursor: pointer;
 }
 button[aria-pressed='true'] {
-  background: #ccfbf1;
+  background: light-dark(#ccfbf1, #1b5549);
 }
 @media (max-width: 760px) {
   .comparisons {
@@ -75,14 +75,14 @@ button[aria-pressed='true'] {
 
 .rules-panel {
   padding: 24px;
-  background: #ffffff;
+  background: light-dark(#ffffff, var(--product-surface));
   min-width: 0;
 }
 .rules-panel h2 {
   padding: 0;
 }
 .rules-panel p {
-  color: #475569;
+  color: light-dark(#475569, var(--product-muted));
   line-height: 1.5;
 }
 .rule-controls {

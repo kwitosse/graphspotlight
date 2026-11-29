@@ -8,7 +8,6 @@ import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import { createReactHtmlNodeLayer } from '@graphspotlight/react'
 import {
-  CanvasGraphRenderer,
   createHtmlNodeLayer,
   createViewport,
   type HtmlNodeCardContext,
@@ -16,6 +15,7 @@ import {
 } from '@graphspotlight/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
 import '../../../shared/node-card.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
@@ -42,7 +42,7 @@ function cardText(context: HtmlNodeCardContext) {
     meta: data?.meta ?? ''
   }
 }
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   graph: {
     nodes: [
