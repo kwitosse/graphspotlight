@@ -18,6 +18,7 @@ import type {
 import type { Unsubscribe } from '@graphspotlight/core'
 import type { ViewportSize, ViewportState } from '@graphspotlight/renderer'
 import type { GraphEngineResizeObserver } from './engine-options.js'
+import { RenderRecordCache } from './render-record-cache.js'
 
 export function mount<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -157,6 +158,7 @@ export function destroy<NodeData, EdgeData>(
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.layoutGeometry = null
   runtime.renderSnapshotCache = null
+  runtime.renderRecords = new RenderRecordCache()
 
   if (
     runtime.publishingLayoutRun !== null ||
