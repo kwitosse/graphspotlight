@@ -1,3 +1,10 @@
+/**
+ * CPU graph layouts, layout contracts and Worker protocol helpers. Browser
+ * Worker adapters live on `@graphora/layouts/browser`.
+ *
+ * @packageDocumentation
+ * @mergeModuleWith <project>
+ */
 import { corePackageName, type PackageInfo } from '@graphora/core'
 
 export {
