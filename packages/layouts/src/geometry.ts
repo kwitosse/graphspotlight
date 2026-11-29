@@ -10,6 +10,17 @@ import type {
   LayoutSize
 } from './types.js'
 
+const validatedSnapshots = new WeakSet<LayoutGeometrySnapshot>()
+
+/** Read detached validated geometry for a consumer that will copy its fields. */
+export function validatedGeometryForCopy(
+  snapshot: LayoutGeometrySnapshot
+): LayoutGeometrySnapshot {
+  return validatedSnapshots.has(snapshot)
+    ? snapshot
+    : freezeLayoutGeometrySnapshot(snapshot)
+}
+
 /** Validate renderer-neutral measurements and return an isolated frozen copy. */
 export function freezeLayoutGeometrySnapshot(
   snapshot: LayoutGeometrySnapshot
@@ -44,12 +55,14 @@ export function freezeLayoutGeometrySnapshot(
     return frozen
   })
 
-  return Object.freeze({
+  const validated: LayoutGeometrySnapshot = Object.freeze({
     units: 'world',
     provenance: freezeLayoutGeometryProvenance(snapshot.provenance),
     nodes: Object.freeze(nodes),
     labels: Object.freeze(labels)
   })
+  validatedSnapshots.add(validated)
+  return validated
 }
 
 export function freezeLayoutGeometryProvenance(

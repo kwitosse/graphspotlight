@@ -11,7 +11,7 @@
     "build": "tsc -b && pnpm --filter @graphspotlight/angular build && pnpm --filter @graphspotlight/svelte build && node packages/export-browser/build-browser.mjs",
     "batch:diagnostic": "pnpm build && node scripts/batch-mutation-diagnostic.mjs",
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
-    "docs:api": "typedoc --options typedoc.json",
+    "docs:api": "node scripts/generate-api-docs.mjs",
     "docs:api:check": "node scripts/check-api-docs.mjs",
     "docs:search": "node scripts/docs-search-bridge.mjs",
     "docs:search:check": "node scripts/docs-search-bridge.mjs --check",

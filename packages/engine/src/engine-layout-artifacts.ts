@@ -1,0 +1,437 @@
+import type { EngineState } from './engine-state.js'
+import {
+  type CreateLayoutGeometryOptions,
+  createBaseLayoutGeometry,
+  validateGeometryForSnapshot,
+  rebaseLayoutGeometry,
+  layoutProvenanceEquals
+} from './layout-geometry.js'
+import {
+  type LayoutGeometrySnapshot,
+  freezeLayoutGeometrySnapshot,
+  type LayoutResult
+} from '@graphspotlight/layouts'
+import { assertActive } from './engine-lifecycle.js'
+import {
+  getEvaluatedStyles,
+  scheduleRenderIfMounted,
+  flushDeferredRenderReasons
+} from './engine-rendering.js'
+import { createArtifactRepairSnapshot } from './engine-render-snapshot.js'
+import {
+  invalidateActiveLayoutsForGeometryChange,
+  isCurrentViewIdentity,
+  cancelLayoutPreviews,
+  staleLayoutRun,
+  sameViewIdentity
+} from './engine-layout.js'
+import type {
+  GraphEngineLayoutOptions,
+  GraphEngineLayoutApplication
+} from './engine-options.js'
+import {
+  validateLayoutArtifacts,
+  applyArtifactUpdates,
+  EMPTY_LAYOUT_ARTIFACTS
+} from './layout-artifacts.js'
+import { fitViewportAfterLayout, constrainCamera } from './engine-camera.js'
+import { publishWithRegionInvalidation } from './engine-position-work.js'
+import { finishViewRefresh } from './engine-view.js'
+import type { GraphViewIdentity, GraphViewSnapshot } from './view.js'
+import type {
+  GraphSnapshot,
+  InternalGraphId,
+  Point,
+  GraphId
+} from '@graphspotlight/core'
+
+export function createLayoutGeometry<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  options: CreateLayoutGeometryOptions = {}
+): LayoutGeometrySnapshot {
+  assertActive(runtime)
+  const snapshot = runtime.engine.viewSnapshot()
+  const styles = getEvaluatedStyles(runtime, snapshot)
+  const geometry = createBaseLayoutGeometry(
+    snapshot.view === undefined ? runtime.engine.snapshot() : snapshot,
+    runtime.theme,
+    {
+      ...options,
+      styleRevision: options.styleRevision ?? runtime.styleGeometryRevision,
+      metricsRevision:
+        options.metricsRevision === undefined
+          ? runtime.nodeMeasurements.revision
+          : runtime.nodeMeasurements.revision === 0
+            ? options.metricsRevision
+            : JSON.stringify([
+                options.metricsRevision,
+                runtime.nodeMeasurements.revision
+              ])
+    },
+    snapshot.view,
+    (key) => styles.nodes.get(key)?.node,
+    (key) => runtime.nodeMeasurements.get(key)
+  )
+  if (!options.measureLabels) return geometry
+  const generation = runtime.layoutGeometryGeneration
+  const measured = freezeLayoutGeometrySnapshot({
+    ...geometry,
+    labels: createArtifactRepairSnapshot(runtime).labels.map((label) => ({
+      id: String(label.id),
+      ownerType: label.ownerType,
+      ownerId: label.ownerId,
+      ownerKey: label.ownerKey,
+      size: options.measureLabels!(label),
+      padding: { top: 0, right: 0, bottom: 0, left: 0 }
+    }))
+  })
+  const current = runtime.engine.createLayoutGeometry({
+    ...options,
+    measureLabels: undefined
+  })
+  if (
+    generation !== runtime.layoutGeometryGeneration ||
+    JSON.stringify(current.provenance) !== JSON.stringify(geometry.provenance)
+  )
+    throw new Error('Label measurement was superseded reentrantly.')
+  return measured
+}
+
+export function setLayoutGeometry<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  geometry: LayoutGeometrySnapshot | null
+): void {
+  assertActive(runtime)
+  runtime.animation?.cancel()
+  const viewSnapshot = runtime.engine.viewSnapshot()
+  const snapshot =
+    viewSnapshot.view === undefined ? runtime.engine.snapshot() : viewSnapshot
+  const nextGeometry =
+    geometry === null
+      ? null
+      : validateGeometryForSnapshot(
+          geometry,
+          snapshot,
+          viewSnapshot.view,
+          runtime.additionalLabels
+        )
+  if (nextGeometry !== null) {
+    const nodes = new Map(nextGeometry.nodes.map((node) => [node.key, node]))
+    for (const node of viewSnapshot.nodes) {
+      const measurement = runtime.nodeMeasurements.get(node.key)
+      const supplied = nodes.get(node.key)
+      if (
+        measurement &&
+        (!supplied ||
+          supplied.size.width !== measurement.width ||
+          supplied.size.height !== measurement.height)
+      )
+        throw new Error(
+          'Installed geometry must preserve measured node body dimensions.'
+        )
+    }
+  }
+  runtime.layoutGeometry = nextGeometry
+  runtime.layoutGeometryGeneration += 1
+  clearLayoutArtifacts(runtime)
+  invalidateActiveLayoutsForGeometryChange(runtime)
+  scheduleRenderIfMounted(runtime, 'layout')
+}
+
+export function applyLayoutResult<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  result: LayoutResult,
+  options: GraphEngineLayoutOptions = {}
+): GraphEngineLayoutApplication {
+  assertActive(runtime)
+  cancelLayoutPreviews(runtime, 'superseded')
+  const ownSimulationCommit =
+    runtime.simulationCommit !== null &&
+    runtime.simulationApplyingResult === result
+  const ownLayout =
+    runtime.publishingLayoutRun?.applyingResult === result
+      ? runtime.publishingLayoutRun
+      : null
+  if (ownLayout) delete ownLayout.applyingResult
+  runtime.simulationApplyingResult = null
+  const owner =
+    ownSimulationCommit || ownLayout !== null
+      ? runtime.positionOwnerSequence
+      : ++runtime.positionOwnerSequence
+  if (ownLayout && (ownLayout.terminal || ownLayout.positionOwner !== owner))
+    throw new Error('Layout publication lost position ownership.')
+  if (!ownSimulationCommit) runtime.simulation?.cancel('layout-applied')
+  runtime.animation?.cancel()
+  assertActive(runtime)
+  if (owner !== runtime.positionOwnerSequence)
+    throw new Error('Layout application was superseded reentrantly.')
+  const snapshotBefore = runtime.engine.viewSnapshot()
+  const geometryBefore = runtime.layoutGeometry
+  const geometryGeneration = runtime.layoutGeometryGeneration
+  validateLayoutResultForView(result, snapshotBefore)
+  const artifactUpdates = validateLayoutArtifacts(
+    result,
+    snapshotBefore,
+    geometryBefore
+  )
+  validateResultProvenance(result, geometryBefore)
+  validateGeometryAwareBounds(result, snapshotBefore)
+  const nextViewport = fitViewportAfterLayout(
+    runtime,
+    runtime.viewport,
+    result,
+    options
+  )
+
+  let appliedVersion = snapshotBefore.version
+  const previousExpectedPositionVersion = runtime.expectedLayoutPositionVersion
+  publishWithRegionInvalidation(runtime, 'layout-published', () => {
+    runtime.renderSuppressionDepth += 1
+    runtime.viewportGeneration++
+    runtime.viewport = constrainCamera(runtime, nextViewport)
+    if (result.positions.length > 0) clearLayoutArtifacts(runtime)
+    try {
+      const syntheticKeys = new Set(
+        snapshotBefore.provenance.nodes
+          .filter((p) => p.kind === 'group')
+          .map((p) => p.visibleKey)
+      )
+      const sourcePositions = result.positions.filter(
+        (p) => !syntheticKeys.has(String(p.id))
+      )
+      const syntheticPositions = result.positions.filter((p) =>
+        syntheticKeys.has(String(p.id))
+      )
+      runtime.expectedLayoutPositionVersion =
+        sourcePositions.length === 0 ? null : snapshotBefore.version + 1
+      if (ownSimulationCommit && runtime.simulationCommit !== null) {
+        runtime.simulationCommit.expected =
+          runtime.expectedLayoutPositionVersion
+        runtime.simulationCommit.version = snapshotBefore.version
+      }
+      runtime.viewRuntime.applySyntheticPositions(syntheticPositions)
+      if (ownSimulationCommit && runtime.simulationCommit !== null) {
+        runtime.simulationCommit.synthetic = syntheticPositions.length > 0
+        runtime.simulationCommit.entered = sourcePositions.length > 0
+      }
+      if (owner !== runtime.positionOwnerSequence || ownLayout?.terminal)
+        throw new Error('Layout publication was superseded before commit.')
+      if (ownLayout) ownLayout.commitEntered = true
+      appliedVersion =
+        runtime.engine.store.updateNodePositions(sourcePositions).version
+      if (sourcePositions.length === 0 && syntheticPositions.length > 0) {
+        const refreshed = runtime.viewRuntime.refresh(
+          runtime.engine.store.snapshot()
+        )
+        finishViewRefresh(runtime, 'source', refreshed)
+      }
+
+      if (
+        geometryBefore !== null &&
+        owner === runtime.positionOwnerSequence &&
+        !runtime.destroyed &&
+        runtime.engine.snapshot().version === appliedVersion &&
+        runtime.layoutGeometryGeneration === geometryGeneration &&
+        runtime.layoutGeometry === geometryBefore &&
+        isCurrentViewIdentity(
+          runtime.viewRuntime.getState(),
+          snapshotBefore.view
+        )
+      ) {
+        runtime.layoutGeometry =
+          result.positions.length > 0
+            ? rebaseLayoutGeometry(geometryBefore, appliedVersion)
+            : geometryBefore
+        runtime.layoutArtifacts = applyArtifactUpdates(
+          runtime.layoutArtifacts,
+          artifactUpdates,
+          runtime.layoutGeometry.provenance
+        )
+        runtime.renderSnapshotCache = null
+      } else if (
+        geometryBefore !== null &&
+        owner === runtime.positionOwnerSequence &&
+        runtime.layoutGeometry === geometryBefore &&
+        !isCurrentViewIdentity(
+          runtime.viewRuntime.getState(),
+          snapshotBefore.view
+        )
+      ) {
+        invalidateLayoutGeometry(runtime)
+      }
+    } finally {
+      runtime.expectedLayoutPositionVersion = previousExpectedPositionVersion
+      runtime.renderSuppressionDepth -= 1
+      if (runtime.renderSuppressionDepth === 0)
+        flushDeferredRenderReasons(runtime)
+    }
+
+    scheduleRenderIfMounted(runtime, 'layout')
+  })
+
+  return Object.freeze({
+    result,
+    appliedNodeCount: result.positions.length,
+    appliedVersion,
+    bounds: result.bounds,
+    viewport: runtime.viewport
+  })
+}
+
+export function clearLayoutArtifacts<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
+  runtime.renderSnapshotCache = null
+}
+
+export function invalidateLayoutGeometry<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  for (const run of [...runtime.activeLayoutRuns.values()]) {
+    if (run.preview)
+      staleLayoutRun(
+        runtime,
+        run,
+        runtime.engine.store.getVersion(),
+        'geometry-changed'
+      )
+  }
+  runtime.simulation?.cancel('geometry-changed')
+  runtime.animation?.cancel()
+  clearLayoutArtifacts(runtime)
+  if (runtime.layoutGeometry === null) return
+  runtime.layoutGeometry = null
+  runtime.layoutGeometryGeneration += 1
+}
+
+export function invalidateNodeMeasurementGeometry<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  runtime.layoutGeometry = null
+  runtime.layoutGeometryGeneration++
+  clearLayoutArtifacts(runtime)
+  invalidateActiveLayoutsForGeometryChange(runtime)
+  scheduleRenderIfMounted(runtime, 'manual')
+}
+
+export function invalidateGeometryForViewChange<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  previous: GraphViewIdentity | undefined,
+  current: GraphViewIdentity | undefined
+): void {
+  if (!sameViewIdentity(previous, current)) {
+    invalidateLayoutGeometry(runtime)
+  }
+}
+
+export function validateResultProvenance(
+  result: LayoutResult,
+  geometry: LayoutGeometrySnapshot | null
+): void {
+  if (result.provenance === undefined) return
+  if (
+    geometry === null ||
+    !layoutProvenanceEquals(result.provenance, geometry.provenance)
+  ) {
+    throw new Error('Layout result geometry provenance is not current.')
+  }
+}
+
+export function validateGeometryAwareBounds<NodeData, EdgeData>(
+  result: LayoutResult,
+  snapshot: GraphSnapshot<NodeData, EdgeData>
+): void {
+  if (result.provenance === undefined || result.bounds !== null) return
+  const positionedKeys = new Set(result.positions.map((item) => item.key))
+  const leavesPositionedNode = snapshot.nodes.some(
+    (node) => positionedKeys.has(node.key) || node.position !== null
+  )
+  if (leavesPositionedNode) {
+    throw new Error(
+      'A geometry-aware layout result cannot use null bounds while active nodes remain positioned.'
+    )
+  }
+}
+
+export function validateLayoutResultForView<NodeData, EdgeData>(
+  result: LayoutResult,
+  snapshot: GraphViewSnapshot<NodeData, EdgeData>
+): void {
+  if (typeof result !== 'object' || result === null) {
+    throw new TypeError('Layout result must be an object.')
+  }
+  if (!Array.isArray(result.positions)) {
+    throw new TypeError('Layout result positions must be an array.')
+  }
+  validateLayoutBounds(result.bounds)
+  const seenKeys = new Set<InternalGraphId>()
+  const nodesByKey = new Map(snapshot.nodes.map((node) => [node.key, node]))
+
+  for (const nodePosition of result.positions) {
+    validateLayoutNodePosition(nodePosition.position, nodePosition.id)
+
+    if (seenKeys.has(nodePosition.key)) {
+      throw new Error(
+        `Layout result contains duplicate node key ${JSON.stringify(nodePosition.key)}.`
+      )
+    }
+
+    seenKeys.add(nodePosition.key)
+
+    const node = nodesByKey.get(nodePosition.key)
+
+    if (!node || node.key !== nodePosition.key || node.id !== nodePosition.id) {
+      throw new Error(
+        `Layout result references unknown node ${JSON.stringify(nodePosition.id)}.`
+      )
+    }
+  }
+}
+
+function validateLayoutBounds(bounds: LayoutResult['bounds']): void {
+  if (bounds === null) return
+  if (typeof bounds !== 'object') {
+    throw new TypeError('Layout result bounds must be an object or null.')
+  }
+  for (const field of [
+    'minX',
+    'minY',
+    'maxX',
+    'maxY',
+    'width',
+    'height'
+  ] as const) {
+    if (!Number.isFinite(bounds[field])) {
+      throw new Error(`Layout result bounds ${field} must be finite.`)
+    }
+  }
+  if (
+    bounds.maxX < bounds.minX ||
+    bounds.maxY < bounds.minY ||
+    bounds.width < 0 ||
+    bounds.height < 0 ||
+    bounds.width !== bounds.maxX - bounds.minX ||
+    bounds.height !== bounds.maxY - bounds.minY
+  ) {
+    throw new Error('Layout result bounds are inconsistent.')
+  }
+}
+
+export function validateLayoutNodePosition(
+  position: Point,
+  nodeId: GraphId
+): void {
+  if (
+    typeof position !== 'object' ||
+    position === null ||
+    typeof position.x !== 'number' ||
+    !Number.isFinite(position.x) ||
+    typeof position.y !== 'number' ||
+    !Number.isFinite(position.y)
+  ) {
+    throw new Error(
+      `Layout result position for node ${JSON.stringify(nodeId)} must contain finite x and y numbers.`
+    )
+  }
+}
