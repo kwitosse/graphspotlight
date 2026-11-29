@@ -83,6 +83,7 @@ interface CardEntry<N, E> {
   readonly cleanups: Array<() => void>
   controller: AbortController
   observer: HtmlNodeResizeObserver | null
+  contentObserver: MutationObserver | null
   observationEpoch: number
   contentEpoch: number
   claimed: boolean
@@ -149,6 +150,7 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
       const focused = entry.shell.contains(root.ownerDocument.activeElement)
       const errors: unknown[] = []
       attempt(() => entry.observer?.disconnect(), errors)
+      attempt(() => entry.contentObserver?.disconnect(), errors)
       attempt(() => entry.controller.abort(), errors)
       attempt(() => entry.card?.dispose?.(), errors)
       for (const cleanup of entry.cleanups.splice(0).reverse())
@@ -200,6 +202,8 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
         return
       }
       entry.claimed = true
+      entry.contentObserver?.disconnect()
+      entry.contentObserver = null
       entry.width = width
       entry.height = height
       measured.set(entry.node.key, entry.node.id)
@@ -313,6 +317,7 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
             context: undefined as unknown as HtmlNodeCardContext<N, E>,
             controller: new AbortController(),
             observer: null,
+            contentObserver: null,
             observationEpoch: 0,
             contentEpoch: 0,
             cleanups: [],
@@ -354,9 +359,22 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
           entry.shell.style.top = `${node.position.y}px`
           entry.shell.style.opacity = String(node.style.opacity)
           entry.shell.style.border = `${borderWidth}px solid ${node.style.stroke}`
-          if (created)
+          if (created) {
+            // Some browsers miss the first ResizeObserver delivery for a
+            // hidden shell when an asynchronous card commits its children.
+            const Observer = root.ownerDocument.defaultView?.MutationObserver
+            if (Observer) {
+              const current = entry
+              entry.contentObserver = new Observer(() =>
+                report(current, current.observationEpoch, current.snapshot)
+              )
+              entry.contentObserver.observe(entry.content, {
+                childList: true,
+                subtree: true
+              })
+            }
             entry.card = mountCard(entry.content, entry.context) ?? undefined
-          else entry.card?.update?.(entry.context)
+          } else entry.card?.update?.(entry.context)
           if (changedEpoch) {
             entry.observer?.disconnect()
             entry.lost = false

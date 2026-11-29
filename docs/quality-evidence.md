@@ -11,6 +11,13 @@ report medians alongside the sample range. Keep time to render distinct from
 interaction measurements. A faster synthetic run does not establish a
 performance guarantee for an application or a different device.
 
+After building, run
+`node scripts/library-hot-path-benchmark.mjs --filter render --runs 7 --json /tmp/graphspotlight-render.json`
+to record the headless rendering workloads. Keep the sampled order, warm-up
+count, fixture script and package build hashes, and any failed repetitions with
+the result. These engine and scene timings complement the real Chromium
+workload from `pnpm perf:manual`. Compare Off and Auto as separate workloads.
+
 The standalone repository does not publish research archives. Its reproducible
 checks and package verification are described in the
 [release guide](./releases.md).

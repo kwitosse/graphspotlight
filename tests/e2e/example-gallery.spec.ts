@@ -115,7 +115,7 @@ test('derives catalogue entries and filters from the manifest', async ({
     `${ids.length} examples`
   )
 
-  for (const example of manifest.examples) {
+  async function verifyExample(example: (typeof manifest.examples)[number]) {
     const row = page.locator(`[data-example-id="${example.id}"]`)
     const previewFile = new URL(
       `../../examples/gallery/previews/${example.id}.webp`,
@@ -158,6 +158,18 @@ test('derives catalogue entries and filters from the manifest', async ({
       await response.dispose()
     }
   }
+
+  // Verify every entry with bounded request concurrency. Long catalogues can
+  // take the entire test budget when all independent asset requests queue.
+  const parallelEntries = 6
+  for (
+    let index = 0;
+    index < manifest.examples.length;
+    index += parallelEntries
+  )
+    await Promise.all(
+      manifest.examples.slice(index, index + parallelEntries).map(verifyExample)
+    )
 })
 
 test('puts search before recommendations and brings filtered cards forward on a phone', async ({

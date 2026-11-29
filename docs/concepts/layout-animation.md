@@ -45,3 +45,17 @@ this method; normal `runLayout()` retains its own stale-result safeguards.
 The composable-filter example includes local arrangement, animated layout and
 camera-focus buttons. This runtime provides no node-style morphing, fade-out
 ghost nodes or general animation timeline/editor.
+
+## Observe frame work
+
+Use the engine's `render:before` and `render:after` lifecycle events to count
+actual paints. Invalidation and frame requests can coalesce before a paint.
+Keep effects on the mounted renderer's frame contract so static presentation can
+settle and unmount can release its work. Edge flow and color transitions share
+that contract with the engine. [Directed activity flow](./edge-flow.md)
+
+When comparing scheduling or draw cost, record the active render detail mode,
+DPR, viewport, data and interaction. Compare `off` and `auto` as separate
+profiles. Capture the complete first steady frame after movement as well as the
+interaction frames. Check that picking, selection and export agree with the
+current rendered state. [Display detail](./display-detail.md)

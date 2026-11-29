@@ -40,6 +40,12 @@ class Element {
   }
 }
 class Document {
+  defaultView?: {
+    MutationObserver: new (notify: () => void) => {
+      observe(): void
+      disconnect(): void
+    }
+  }
   activeElement: Element | null = null
   createElement() {
     return new Element(this)
@@ -123,6 +129,49 @@ describe('measured HTML node layer', () => {
     layer.dispose!()
     engine.destroy()
   })
+  it('measures a newly committed hidden card when its resize observer stays silent', () => {
+    const { engine, document, root, scope } = fixture()
+    engine.updateNodeMeasurements([{ id: 'a', width: 120, height: 90 }])
+    let notify = () => {}
+    const disconnect = vi.fn()
+    document.defaultView = {
+      MutationObserver: class {
+        constructor(callback: () => void) {
+          notify = callback
+        }
+        observe() {}
+        disconnect = disconnect
+      }
+    }
+
+    const layer = createHtmlNodeLayer({
+      measurements: engine,
+      mountCard(content) {
+        const element = content as unknown as Element
+        element.offsetWidth = 0
+        element.offsetHeight = 0
+      },
+      resizeObserver: () => ({ observe() {}, disconnect() {} })
+    })
+    layer.mount(root as unknown as HTMLElement, scope())
+    const shell = root.children[0]
+    const content = shell.children[0]
+    expect(shell.style.visibility).toBe('hidden')
+    content.offsetWidth = 120
+    content.offsetHeight = 60
+    notify()
+    expect(engine.getNodeMeasurements()).toEqual([
+      { id: 'a', width: 120, height: 60 }
+    ])
+    expect(disconnect).toHaveBeenCalledOnce()
+    layer.update!(root as unknown as HTMLElement, scope())
+    expect(shell.style.visibility).toBe('visible')
+    layer.dispose!()
+    notify()
+    expect(engine.getNodeMeasurements()).toEqual([])
+    engine.destroy()
+  })
+
   it('does not replace retained measurements with an empty React shell and reveals equal-size committed content', () => {
     const { engine, root, scope } = fixture()
     engine.updateNodeMeasurements([{ id: 'a', width: 120, height: 60 }])
