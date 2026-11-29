@@ -338,7 +338,7 @@ test('real workspace showcase follows declared manifests through layout and rese
   await openExplorer(page)
   await page.getByRole('link', { name: 'Real workspace showcase' }).click()
   await expect(page.getByLabel('Dataset provenance')).toContainText(
-    '21 actual packages · 45 declared dependencies · MIT'
+    '23 actual packages · 55 declared dependencies · MIT'
   )
   await expect(page.getByLabel('Dataset provenance')).toContainText(
     /sha256:[a-f0-9]{64}/

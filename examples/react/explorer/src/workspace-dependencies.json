@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:4d7b15cfa101697f8e801b011afcfd9e762b712b6a31f8ec0754197aa7c9a9f4",
+    "revision": "sha256:a92cf34f161f6ab8723ce9154c9d1d433bc4d22ee14a79431f09b40329578d64",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -57,6 +57,14 @@
       "description": "GraphSpotlight: Pure graph analysis over public graph snapshots",
       "manifestPath": "packages/analytics/package.json",
       "manifestSha256": "9b51c32bed969eb7209fecb9b0ef16e258197b2685e7389aedbe2fe3f1f8388e"
+    },
+    {
+      "name": "@graphspotlight/angular",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: optional angular package",
+      "manifestPath": "packages/angular/package.json",
+      "manifestSha256": "9be61e1196d1127e1771e48afe9b0cf80cd73d278cc30c9be6a14967df6f4b49"
     },
     {
       "name": "@graphspotlight/core",
@@ -171,6 +179,14 @@
       "manifestSha256": "cd1cffe44c915cba9627559ce50221f7b8952a90a66ce3af3a93167b7628fc48"
     },
     {
+      "name": "@graphspotlight/svelte",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: optional svelte package",
+      "manifestPath": "packages/svelte/package.json",
+      "manifestSha256": "9cc7287ccff99c7740a5e8f475a416f3916e999588068ae0f4de30cb5b160287"
+    },
+    {
       "name": "@graphspotlight/vue",
       "version": "0.0.0",
       "license": "MIT",
@@ -242,6 +258,41 @@
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/analytics/package.json"
+    },
+    {
+      "source": "@graphspotlight/angular",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/angular/package.json"
+    },
+    {
+      "source": "@graphspotlight/angular",
+      "target": "@graphspotlight/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/angular/package.json"
+    },
+    {
+      "source": "@graphspotlight/angular",
+      "target": "@graphspotlight/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/angular/package.json"
+    },
+    {
+      "source": "@graphspotlight/angular",
+      "target": "@graphspotlight/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/angular/package.json"
+    },
+    {
+      "source": "@graphspotlight/angular",
+      "target": "@graphspotlight/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/angular/package.json"
     },
     {
       "source": "@graphspotlight/editing",
@@ -459,6 +510,41 @@
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/spatial/package.json"
+    },
+    {
+      "source": "@graphspotlight/svelte",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/svelte/package.json"
+    },
+    {
+      "source": "@graphspotlight/svelte",
+      "target": "@graphspotlight/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/svelte/package.json"
+    },
+    {
+      "source": "@graphspotlight/svelte",
+      "target": "@graphspotlight/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/svelte/package.json"
+    },
+    {
+      "source": "@graphspotlight/svelte",
+      "target": "@graphspotlight/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/svelte/package.json"
+    },
+    {
+      "source": "@graphspotlight/svelte",
+      "target": "@graphspotlight/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/svelte/package.json"
     },
     {
       "source": "@graphspotlight/vue",

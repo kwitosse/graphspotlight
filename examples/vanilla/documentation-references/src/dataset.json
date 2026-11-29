@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:a3b74989c4b9558efc27f1c6acbc20d7ce09878503dda675fd8eb2c6772fd675",
+    "revision": "sha256:4831d607d1b9e0274d1211e2ea3209ee3054e6a88eb08ea4d6104bb25a0a4682",
     "visibility": "Private source repository; source links require authorization.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -165,7 +165,7 @@
       "title": "Explore a dependency graph",
       "category": "guides",
       "bytes": 8776,
-      "sha256": "5629b51f8dc7a772ef2f6074448dce4cf8858d7d79e0875ee1663fc8eaeacacd",
+      "sha256": "d929172f2df27a0d298d60710cc6a43593c7441fdc4ff0e79a8696ff6b50e897",
       "exclusions": {
         "external": 1,
         "unsupported": 2,
