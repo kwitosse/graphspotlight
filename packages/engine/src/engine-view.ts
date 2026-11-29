@@ -15,7 +15,7 @@ import type {
   ViewNodeProvenance,
   ViewEdgeProvenance
 } from './view.js'
-import { currentViewIdentity, simulationGeometryToken } from './graph-engine.js'
+import { currentViewIdentity } from './graph-engine.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
@@ -35,6 +35,10 @@ import {
   scheduleRenderIfMounted,
   cancelPendingRender
 } from './engine-rendering.js'
+import {
+  simulationGeometryToken,
+  publishWithRegionInvalidation
+} from './engine-position-work.js'
 
 export function getDiagnostics<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -374,7 +378,7 @@ export function setInteractionState<NodeData, EdgeData>(
       runtime.interactionStyles
     )
   )
-    runtime.publishWithRegionInvalidation('interaction-changed', publish)
+    publishWithRegionInvalidation(runtime, 'interaction-changed', publish)
   else publish()
 
   return runtime.interaction
@@ -389,7 +393,7 @@ export function finishViewRefresh<NodeData, EdgeData>(
     finishViewRefreshBody(runtime, reason, result)
     return
   }
-  runtime.publishWithRegionInvalidation('view-changed', () =>
+  publishWithRegionInvalidation(runtime, 'view-changed', () =>
     finishViewRefreshBody(runtime, reason, result)
   )
 }

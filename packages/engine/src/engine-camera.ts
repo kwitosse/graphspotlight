@@ -25,6 +25,7 @@ import {
   type ViewportSize,
   type RenderLabel
 } from '@graphspotlight/renderer'
+import { invalidateRegion } from './engine-position-work.js'
 import type {
   GraphEngineFitOptions,
   GraphEngineLayoutOptions
@@ -88,7 +89,7 @@ export function setViewport<NodeData, EdgeData>(
   // Return this publication, not a successor installed by external callbacks.
   const publishedViewport = runtime.viewport
   if (!sameRegionViewport(previousViewport, runtime.viewport))
-    runtime.invalidateRegion('camera-changed')
+    invalidateRegion(runtime, 'camera-changed')
 
   if (hasViewportSizeChanged(previousViewport, runtime.viewport)) {
     runtime.renderer?.resize({
@@ -121,7 +122,7 @@ export function setViewportConstraints<NodeData, EdgeData>(
   runtime.viewportConstraints = next
   runtime.viewport = viewport
   if (!sameRegionViewport(previousViewport, runtime.viewport))
-    runtime.invalidateRegion('camera-changed')
+    invalidateRegion(runtime, 'camera-changed')
   scheduleRenderIfMounted(runtime, 'viewport')
   return runtime.viewport
 }

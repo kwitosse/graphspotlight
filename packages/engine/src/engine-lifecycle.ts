@@ -4,6 +4,7 @@ import {
   scheduleRenderIfMounted,
   cancelPendingRender
 } from './engine-rendering.js'
+import { invalidateRegion } from './engine-position-work.js'
 import { normalizeStyleRules } from './style-rules.js'
 import { EMPTY_LAYOUT_ARTIFACTS } from './layout-artifacts.js'
 import type {
@@ -41,7 +42,7 @@ export function unmount<NodeData, EdgeData>(
   runtime.nodeDragSequence++
   const errors: unknown[] = []
   try {
-    runtime.invalidateRegion('unmounted')
+    invalidateRegion(runtime, 'unmounted')
   } catch (error) {
     errors.push(error)
   }
@@ -83,7 +84,7 @@ export function destroy<NodeData, EdgeData>(
   runtime.regionBlocked = true
   const errors: unknown[] = []
   try {
-    runtime.invalidateRegion('destroyed')
+    invalidateRegion(runtime, 'destroyed')
   } catch (error) {
     errors.push(error)
   }

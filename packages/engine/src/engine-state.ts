@@ -214,8 +214,6 @@ export class EngineState<NodeData, EdgeData> {
 
   inspectingDiagnostics = false
 
-  invalidateRegion!: (reason: string) => void
-
   cancelLayoutPreviews!: (reason: 'superseded' | 'cancelled') => void
 
   cancelActiveLayoutRuns!: (reason: 'superseded' | 'destroyed') => void
@@ -231,9 +229,14 @@ export class EngineState<NodeData, EdgeData> {
 
   invalidateActiveLayoutsForGeometryChange!: () => void
 
-  publishWithRegionInvalidation!: (reason: string, publish: () => void) => void
-
   invalidateNodeMeasurementGeometry!: () => void
+
+  clearLayoutArtifacts!: () => void
+
+  cancelLayoutRun!: (
+    run: ActiveLayoutRun,
+    reason: 'superseded' | 'destroyed' | 'cancelled'
+  ) => void
 
   constructor(readonly engine: GraphEngine<NodeData, EdgeData>) {}
 }

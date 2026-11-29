@@ -10,6 +10,10 @@ import {
   evaluateStyleRules
 } from './style-rules.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle.js'
+import {
+  publishWithRegionInvalidation,
+  invalidateRegion
+} from './engine-position-work.js'
 import type {
   GraphNodeMeasurement,
   GraphNodeMeasurementOptions,
@@ -88,7 +92,7 @@ export function setStyleRules<NodeData, EdgeData>(
     runtime.invalidateLayoutGeometry()
     runtime.invalidateActiveLayoutsForGeometryChange()
   }
-  runtime.publishWithRegionInvalidation('styles-changed', () => {
+  publishWithRegionInvalidation(runtime, 'styles-changed', () => {
     scheduleRenderIfMounted(runtime, 'manual')
     runtime.nodeDragGroup?.end('styles-changed')
   })
@@ -530,7 +534,7 @@ export function resizeRenderer<NodeData, EdgeData>(
     updateViewport(runtime.viewport, size)
   )
   if (!sameRegionViewport(previousViewport, runtime.viewport))
-    runtime.invalidateRegion('camera-changed')
+    invalidateRegion(runtime, 'camera-changed')
   runtime.renderer?.resize({
     width: runtime.viewport.width,
     height: runtime.viewport.height
