@@ -13,11 +13,21 @@ interface Comparison {
   attributionLuma: number
 }
 
+interface VisibleFrame {
+  readonly url: string
+  readonly crop: {
+    readonly x: number
+    readonly y: number
+    readonly width: number
+    readonly height: number
+  }
+}
+
 /** Pixel comparison in the page; regions not part of the export contract are excluded. */
 async function compare(
   page: Page,
-  exported: string,
-  visible: string,
+  exported: string | VisibleFrame,
+  visible: VisibleFrame,
   exclude: { right: number; top: number; bottom: number; ratio: number }
 ): Promise<Comparison> {
   return page.evaluate(
@@ -29,19 +39,40 @@ async function compare(
           image.onerror = () => reject(Error('decode'))
           image.src = src
         })
-      const [a, b] = await Promise.all([load(exported), load(visible)])
-      const pixels = (image: HTMLImageElement) => {
+      const [a, b] = await Promise.all([
+        load(typeof exported === 'string' ? exported : exported.url),
+        load(visible.url)
+      ])
+      const width =
+          typeof exported === 'string' ? a.naturalWidth : exported.crop.width,
+        height =
+          typeof exported === 'string' ? a.naturalHeight : exported.crop.height
+      const pixels = (image: HTMLImageElement, crop?: VisibleFrame['crop']) => {
         const canvas = document.createElement('canvas')
-        canvas.width = a.naturalWidth
-        canvas.height = a.naturalHeight
+        canvas.width = width
+        canvas.height = height
         const context = canvas.getContext('2d')!
-        context.drawImage(image, 0, 0, canvas.width, canvas.height)
-        return context.getImageData(0, 0, canvas.width, canvas.height).data
+        if (crop) {
+          if (
+            crop.width !== width ||
+            crop.height !== height ||
+            crop.x + width > image.naturalWidth ||
+            crop.y + height > image.naturalHeight ||
+            image.naturalWidth - width > Math.ceil(exclude.ratio) ||
+            image.naturalHeight - height > Math.ceil(exclude.ratio)
+          )
+            throw new Error(
+              'The screenshot does not cover the map framebuffer.'
+            )
+          context.drawImage(image, -crop.x, -crop.y)
+        } else context.drawImage(image, 0, 0)
+        return context.getImageData(0, 0, width, height).data
       }
-      const pa = pixels(a),
-        pb = pixels(b),
-        width = a.naturalWidth,
-        height = a.naturalHeight,
+      const pa = pixels(
+          a,
+          typeof exported === 'string' ? undefined : exported.crop
+        ),
+        pb = pixels(b, visible.crop),
         r = exclude.ratio
       let compared = 0,
         differing = 0,
@@ -85,12 +116,26 @@ async function exportOnce(page: Page): Promise<string> {
   return `data:image/png;base64,${bytes.toString('base64')}`
 }
 
-const screenshot = async (page: Page) =>
-  `data:image/png;base64,${(
-    await page
-      .locator('.maplibregl-canvas')
-      .screenshot({ animations: 'disabled' })
-  ).toString('base64')}`
+async function screenshot(page: Page): Promise<VisibleFrame> {
+  const canvas = page.locator('.maplibregl-canvas')
+  await canvas.scrollIntoViewIfNeeded()
+  const crop = await canvas.evaluate((element: HTMLCanvasElement) => {
+    const box = element.getBoundingClientRect()
+    const left = box.left + window.scrollX
+    const top = box.top + window.scrollY
+    const ratio = window.devicePixelRatio
+    // Playwright encloses the bounds in CSS pixels. Chrome rasterizes the
+    // canvas at the nearest device pixel within that screenshot.
+    return {
+      x: Math.round(left * ratio) - Math.round(Math.floor(left) * ratio),
+      y: Math.round(top * ratio) - Math.round(Math.floor(top) * ratio),
+      width: element.width,
+      height: element.height
+    }
+  })
+  const png = await canvas.screenshot({ animations: 'disabled' })
+  return { url: `data:image/png;base64,${png.toString('base64')}`, crop }
+}
 
 for (const ratio of [1, 2])
   for (const framework of ['vanilla', 'react'])
