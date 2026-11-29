@@ -1,0 +1,36 @@
+# Visual demo hill climb
+
+Baseline `b8b21c4bed451c866905c03065f60c74bb1bfbfd`, clean `hillclimb/visual` before the capture-only changes. Scope is the gallery and the Vanilla Visual Recipes and Waterpipe demos. The private SDK backlog covers visual acceptance, edge and motion checks, and demo shell coverage in issues #17, #19, and #8. Earlier work in PRs #37, #38, #39, #41, and #43 established the existing responsive shell, edge DPR checks, motion guidance, screenshot matrix, and recipe URL. Use the checked-in gallery previews for graph framing and the existing matrix for cross-scene typography and state comparisons.
+
+## Fixed acceptance rubric
+
+Each criterion earns one pass only when the named checks hold across the relevant profiles. Score the unchanged baseline and each retained change against the same rows. Desktop is 1440 × 900 at DPR 1, mobile is 390 × 844 at DPR 2. Use fresh light and dark contexts, reduced motion and the actual built example routes. Also run the narrow interaction check at 320 px. Target twice the baseline pass count when the denominator allows, with no criterion regressing.
+
+| ID  | Dimension      | Acceptance                                                                                                                                                       |
+| --- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | Hierarchy      | The initial Visual Recipes and Waterpipe graphs each have at least 300 CSS px of vertical plotting area.                                                         |
+| H2  | Hierarchy      | Visual Recipes exposes the recipe, density and Fit controls fully within the first 390 × 844 viewport.                                                           |
+| L1  | Legibility     | The keyboard-accessible service reader displays the full label of service 3 in Long labels.                                                                      |
+| L2  | Legibility     | Zooming the dense directed scene visibly enlarges the rendered graph; horizontal arrowheads and several service names remain distinguishable in the center crop. |
+| C1  | Consistency    | The Visual Recipes category roles stay stable across both appearances and all three recipes, including the explicit missing/unknown category.                    |
+| C2  | Consistency    | Waterpipe follows site appearance in both the HTML shell and the painted graph.                                                                                  |
+| K1  | Contrast       | Normal and dimmed Visual Recipes label text has at least 4.5:1 contrast against the respective canvas palette in both appearances.                               |
+| K2  | Contrast       | Waterpipe liquid has at least 3:1 contrast against the empty track in both appearances.                                                                          |
+| S1  | State clarity  | Visual Recipes shows selection and keyboard focus simultaneously with a thick solid ring and dashed outline, plus a textual selection name.                      |
+| S2  | State clarity  | In Waterpipe, the selected link is identifiable without color by its colocated Details action and its current link name in the controls.                         |
+| R1  | Responsive use | Visual Recipes supports keyboard zoom in, zoom out, and Fit, with immediate viewport responses under reduced motion.                                             |
+| R2  | Responsive use | No horizontal page overflow at 320 px. The recipe and Waterpipe zoom/Fit controls have at least 44 CSS px targets and can restore overview after an interaction. |
+
+## Experiments
+
+1. Put the primary recipe and camera controls at the top edge of the graph, with settings and service inspection separate. Compare first-screen visibility, keyboard zoom and density changes.
+2. Tune the opt-in recipe's label and edge roles. Compare overview and zoomed dense states and quantify contrast including dimmed labels.
+3. Test a theme-aware Waterpipe appearance and a recoverable camera on narrow screens. Compare fill and track, real edge picking, link details and PNG export.
+
+Build the demos with `pnpm examples:build` and serve `dist/examples` on a worktree-specific loopback port. Run `tests/e2e/visual-review-matrix.spec.ts` with `GRAPHORA_BASE_URL`. The runner writes a PNG and attaches its SHA-256, browser version, DPR, viewport and canvas geometry per scene. The gallery reference shots and the graph previews use built application data.
+
+## Baseline observations
+
+Chromium matrix captured all 36 scenes from the unchanged built examples. Baseline passes H1, H2, L1, C1, S1 and S2 (6/12). Dense zoom at 390 px showed repeated “Ser / vi…” rather than distinguishable labels. Waterpipe painted its light frame in both schemes; fill to empty track was 2.99:1. Dimmed recipe labels were 4.10:1 on light and 4.18:1 on dark. Neither example exposed zoom buttons, and Waterpipe omitted a Fit control.
+
+Iteration 1 retained. The recipe, scene and camera stay above the plot, with a 44 px minimum camera target. In the 390 px light overview the plotting area remains 354 CSS px tall. At 320 px, keyboard Enter/Space and touch taps changed the Canvas and recovered the fitted overview with reduced motion. The two previous recipe workflows and eight overview/selection screenshots passed (11 Chromium checks).
