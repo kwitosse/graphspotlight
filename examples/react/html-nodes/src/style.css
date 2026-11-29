@@ -46,6 +46,9 @@ input:focus-visible {
 #graph {
   height: 560px;
   overflow: hidden;
+  border: 0;
+  outline: 1px solid var(--product-line);
+  outline-offset: -1px;
 }
 .node-card {
   width: 220px;
