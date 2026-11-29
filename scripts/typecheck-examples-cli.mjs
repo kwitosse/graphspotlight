@@ -97,7 +97,14 @@ export function runExampleCliProjects(
     }
     const signalChildren = (signal) => {
       for (const child of active.keys()) {
-        if (child.exitCode !== null || child.signalCode !== null) continue
+        // A synchronous spawn failure (for example, a missing cwd) never
+        // owns a process. Let its error/close events drain without signaling.
+        if (
+          child.pid === undefined ||
+          child.exitCode !== null ||
+          child.signalCode !== null
+        )
+          continue
         // ChildProcess.kill owns the original handle; never signal an unrelated PID.
         try {
           if (child.kill(signal))
