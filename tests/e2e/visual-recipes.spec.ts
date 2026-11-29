@@ -39,3 +39,70 @@ test('changes and resets rendered recipes, with full labels available on narrow 
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390)
 })
+
+test('reopens the selected visual recipe options from a copyable URL', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(
+    '/vanilla/visual-recipes/?recipe=invalid&scene=invalid&theme=invalid'
+  )
+  await expect(
+    page.getByRole('combobox', { name: 'Recipe', exact: true })
+  ).toHaveValue('network')
+  await expect(
+    page.getByRole('combobox', { name: 'Scene', exact: true })
+  ).toHaveValue('small')
+  await page
+    .getByRole('combobox', { name: 'Recipe', exact: true })
+    .selectOption('dependencies')
+  await page
+    .getByRole('combobox', { name: 'Scene', exact: true })
+    .selectOption('dense')
+  await page
+    .getByRole('combobox', { name: 'Theme', exact: true })
+    .selectOption('dark')
+  await page.getByLabel('Category filter').selectOption('fallback')
+  await page.getByLabel('Stronger edge lines').check()
+  await page.getByLabel('Reverse source order').check()
+  await page.getByText('Reproduce this recipe', { exact: true }).click()
+  const url = await page
+    .getByRole('textbox', { name: 'Reproduction URL' })
+    .inputValue()
+  expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+    recipe: 'dependencies',
+    scene: 'dense',
+    theme: 'dark',
+    'category-filter': 'fallback',
+    override: '1',
+    reverse: '1'
+  })
+  await page.goto(url)
+  await expect(
+    page.getByRole('combobox', { name: 'Recipe', exact: true })
+  ).toHaveValue('dependencies')
+  await expect(
+    page.getByRole('combobox', { name: 'Scene', exact: true })
+  ).toHaveValue('dense')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-graphora-theme',
+    'dark'
+  )
+  await expect(page.getByLabel('Category filter')).toHaveValue('fallback')
+  await expect(page.getByLabel('Stronger edge lines')).toBeChecked()
+  await expect(page.getByLabel('Reverse source order')).toBeChecked()
+  await expect(page.locator('#encoding')).toContainText(
+    'Arrowheads point to dependencies'
+  )
+  await page.getByRole('button', { name: 'Reset appearance' }).click()
+  await page.getByText('Reproduce this recipe', { exact: true }).click()
+  const reset = new URL(
+    await page.getByRole('textbox', { name: 'Reproduction URL' }).inputValue()
+  )
+  expect(reset.searchParams.get('recipe')).toBe('network')
+  expect(reset.searchParams.has('override')).toBe(false)
+  expect(reset.searchParams.has('category-filter')).toBe(false)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390)
+})
