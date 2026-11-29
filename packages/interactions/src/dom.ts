@@ -13,12 +13,13 @@ export function isGraphInputTarget(
   target: EventTarget | null
 ): boolean {
   if (target === surface) return true
-  if (
-    typeof HTMLCanvasElement === 'undefined' ||
-    !(target instanceof HTMLCanvasElement)
+  // An adopted canvas can retain its original window's prototype.
+  const element = target as Element | null
+  return (
+    element?.parentElement === surface &&
+    element.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
+    element.localName === 'canvas'
   )
-    return false
-  return target.parentElement === surface
 }
 
 /** Editable and exclusive descendants retain their Escape key. */
