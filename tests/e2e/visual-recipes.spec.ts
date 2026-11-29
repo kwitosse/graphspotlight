@@ -151,3 +151,50 @@ test('uses the camera by keyboard and touch on a narrow reduced-motion screen', 
     await page.close()
   }
 })
+
+test('paints readable dense labels and recolors dimmed text with the live theme', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText
+    const drawn = new Map<string, Set<string>>()
+    Object.assign(window, { drawnRecipeLabels: drawn })
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+      if (
+        this.canvas.closest('#graph') &&
+        x >= 40 &&
+        x <= this.canvas.clientWidth - 65 &&
+        y >= 20 &&
+        y <= this.canvas.clientHeight - 20
+      ) {
+        const color = String(this.fillStyle)
+        const labels = drawn.get(color) ?? new Set<string>()
+        labels.add(text)
+        drawn.set(color, labels)
+      }
+      return fillText.call(this, text, x, y)
+    }
+  })
+  const paintedLabels = (color: string) =>
+    page.evaluate((key) => {
+      const { drawnRecipeLabels } = window as unknown as {
+        drawnRecipeLabels: Map<string, Set<string>>
+      }
+      return [...(drawnRecipeLabels.get(key) ?? [])].filter((text) =>
+        /^Service \d+$/.test(text)
+      ).length
+    }, color)
+  await page.goto('/vanilla/visual-recipes/?recipe=dependencies&scene=dense')
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect.poll(() => paintedLabels('#24241e')).toBeGreaterThanOrEqual(3)
+
+  await page.getByText('Service data', { exact: true }).click()
+  await page.getByRole('button', { name: 'Highlight connections' }).click()
+  await expect(page.locator('#connections')).toContainText('Service 1')
+  await expect.poll(() => paintedLabels('#57594f')).toBeGreaterThanOrEqual(3)
+  await page.getByLabel('Theme').selectOption('dark')
+  await expect.poll(() => paintedLabels('#a7ab9f')).toBeGreaterThanOrEqual(3)
+  await expect(page.locator('#connections')).toContainText('Service 1')
+})

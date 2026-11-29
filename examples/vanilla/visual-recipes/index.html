@@ -35,11 +35,15 @@
         </div>
         <div
           id="graph"
+          role="group"
           aria-label="Service graph"
           aria-describedby="encoding"
           tabindex="0"
         ></div>
         <p id="encoding"></p>
+        <p id="selection" role="status">
+          Select a service to read its full label and values.
+        </p>
       </section>
       <div class="controls">
         <label
@@ -63,9 +67,6 @@
         >
         <button id="reset" type="button">Reset appearance</button>
       </div>
-      <p id="selection" role="status">
-        Select a service to read its full label and values.
-      </p>
       <details>
         <summary>Service data</summary>
         <label
@@ -78,7 +79,7 @@
           <button id="highlight-service">Highlight connections</button>
           <button id="clear-highlight">Clear highlight</button>
         </div>
-        <p id="connections"></p>
+        <p id="connections" role="status"></p>
       </details>
       <details open>
         <summary>Legend</summary>
