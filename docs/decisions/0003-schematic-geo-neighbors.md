@@ -31,7 +31,7 @@ its retained display offset at the new camera. It tries a bounded set of
 nearby positions when the resulting card would cover a geographic anchor, its
 label or another card. A marker absorbed into a geographic cluster has no
 individually visible anchor until the cluster expands. Omitted annotations are
-reported in the UI and remain available through source search. The local&nbsp;layout
+reported in the UI and remain available through source search. The local layout
 owns no topology position, graph store, map camera or coordinate binding.
 
 The layer is an app-owned HTML layer. Composite PNG is unavailable while

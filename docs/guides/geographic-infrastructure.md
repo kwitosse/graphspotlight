@@ -58,6 +58,21 @@ are drawn as one "N locations" marker. Click a marker or use its **Expand group*
 button to fit the members. Search, details, selection and source data always
 keep the original services.
 
+## Schematic neighbors
+
+Turn on **Show schematic neighbors** to inspect unlocated services that share
+an original relationship with a visible geographic anchor. An outlined card
+and a dashed connector distinguish the logical neighbor from a geographic pin.
+The card opens the same original source details as search. Its display offset
+follows the pinned service as the map moves and assigns no location to the
+unlocated service.
+
+The app keeps local offsets separate from topology positions and reuses them
+when returning from topology or restoring a view. It keeps cards and their text
+clear of visible anchors where space allows. Expand a location group to recover
+its separate anchors. The map reports omitted cards and keeps all source results
+available. Turn off the schematic layer before exporting the geographic PNG.
+
 ## Bring your own data
 
 Use the existing [JSON/CSV/TSV playground](/vanilla/csv-import/index.html) for
