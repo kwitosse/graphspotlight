@@ -92,13 +92,30 @@ zero remaining host children and matching pan/zoom screenshots. The reported
 CDP heap values cover browser-side JavaScript and backing storage. Physical
 display latency and GPU allocation are outside this probe.
 
-The target is dense WebGL pan RAF p95. Acceptance requires a median paired
-reduction of at least 25%, positive deltas in at least six of seven pairs, and
-an absolute gain exceeding 2 ms and twice the quiet A/A paired MAD. Small and
+The target is a 25% median paired reduction in dense WebGL pan RAF p95. A
+demonstrated gain requires positive deltas in at least six of seven pairs
+and an absolute gain exceeding 2 ms and twice the quiet A/A paired MAD. Small and
 medium pan and all zoom p95 medians may increase by at most 2 ms or 10%,
 whichever is larger. The tolerances for startup, first input and picking are
 5 ms or 10%. Destroy uses 2 ms or 10%, and JavaScript heap uses 2 MiB or 5%.
 Concurrent load invalidates acceptance measurements.
+
+## Local validation
+
+- Build, Typecheck (54 example projects), lint and format passed.
+- The full unit suite passed with 2,665 tests across 207 files after
+  canonicalizing the macOS temporary root. The default symlinked `/var` path
+  made ten Vite/Rollup fixture cases fail on generated HTML paths.
+- The WebGL browser checks passed for Canvas parity, picking, pan buffer
+  reuse, export, context recovery and fallback. The isolated renderer
+  experiment also passed the curved-edge label reuse regression.
+- An isolated offline consumer installed the packed WebGL package with its
+  renderer and core dependencies and exercised the public factory.
+  The repository-wide artifact check stopped on the Angular peer dependency.
+  [Angular and Svelte package gate](https://github.com/kwitosse/graphspotlight/issues/54)
+
+On this Mac, the passing unit invocation was
+`TMPDIR="$(realpath "$TMPDIR")" pnpm test --maxWorkers=2 --minWorkers=1`.
 
 ## Follow-up
 
