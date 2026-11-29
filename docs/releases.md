@@ -62,7 +62,9 @@ pnpm export:check /tmp/graphora-export-proof
 ```
 
 The first installs actual tarballs outside the checkout and checks imports,
-CPU behavior, installed declarations and the limited React SSR host.
+CPU behavior, installed declarations and the limited React SSR host. Separate
+offline consumers check Angular component metadata and compile and render the
+public Svelte component with the installed framework tools.
 The second additionally requires matching Chromium and verifies real API/CLI
 PNG/SVG/PDF outputs. Neither is a registry publish command.
 
@@ -77,6 +79,8 @@ pnpm release:candidate -- --expect 0.1.0-alpha.0
 
 The output in `dist/release-candidate/` holds the tarballs, their hashes, the
 dependency-ordered publish list and a release-notes draft for review. The
+release check installs these same tarballs and verifies that their SHA-256
+hashes match `artifact-evidence.json` before writing `candidate.json`. The
 versioned manifests exist only in the temporary worktree; `main` keeps `0.0.0`
 until an authorized release PR commits the `changeset version` result.
 

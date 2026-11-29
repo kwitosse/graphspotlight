@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   canonicalJson,
+  checkArtifactEvidence,
   checkPackedCandidate,
   checkVersionedFamily,
   contentDigest,
@@ -89,6 +90,35 @@ describe('release candidate rehearsal', () => {
     stale[0].version = '0.0.0'
     expect(() => checkPackedCandidate(stale, { version, names })).toThrow(
       'wrong version'
+    )
+  })
+
+  it('requires the checked artifact identities and hashes to match the release output', () => {
+    const packages = ['angular', 'svelte'].map((binding) => ({
+      name: `@graphspotlight/${binding}`,
+      version,
+      sha256: createHash('sha256').update(binding).digest('hex')
+    }))
+    const [angular, svelte] = packages
+    const peer = { name: '@angular/core', version: '20.3.0' }
+    expect(() =>
+      checkArtifactEvidence(packages, [...packages, peer])
+    ).not.toThrow()
+    expect(() => checkArtifactEvidence(packages, [angular, peer])).toThrow(
+      'Missing checked artifact: @graphspotlight/svelte'
+    )
+    expect(() =>
+      checkArtifactEvidence(packages, [
+        angular,
+        { ...svelte, version: '0.0.0' }
+      ])
+    ).toThrow('@graphspotlight/svelte: checked artifact version mismatch')
+    const changed = {
+      ...svelte,
+      sha256: createHash('sha256').update('changed bytes').digest('hex')
+    }
+    expect(() => checkArtifactEvidence([angular, changed], packages)).toThrow(
+      '@graphspotlight/svelte: checked artifact SHA-256 mismatch'
     )
   })
 

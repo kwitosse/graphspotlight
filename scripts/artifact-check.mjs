@@ -6,8 +6,13 @@ import { readFile, writeFile, copyFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { withPackedConsumer } from './packed-consumer.mjs'
+import {
+  checkFrameworkArtifacts,
+  frameworkArtifactConsumers
+} from './framework-artifact-check.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+const [reportFile, tarballDirectory] = process.argv.slice(2)
 await withPackedConsumer(
   root,
   async ({
@@ -17,8 +22,12 @@ await withPackedConsumer(
     artifacts,
     externalSources,
     versionChecks,
-    installation
+    installation,
+    installConsumer
   }) => {
+    const nodePackages = packages.filter(
+      ({ name }) => !Object.hasOwn(frameworkArtifactConsumers, name)
+    )
     await copyFile(
       path.join(root, 'scripts/artifact-consumer.mjs'),
       path.join(consumer, 'consumer.mjs')
@@ -61,14 +70,14 @@ await withPackedConsumer(
     )
     const oldNames = process.env.GRAPHORA_CONSUMER_PACKAGES
     process.env.GRAPHORA_CONSUMER_PACKAGES = JSON.stringify(
-      packages.map(({ name }) => name)
+      nodePackages.map(({ name }) => name)
     )
     let result
     const freshImports = []
     let windowProbe
     let adversarialWindow
     try {
-      for (const { name } of packages)
+      for (const { name } of nodePackages)
         freshImports.push(
           JSON.parse(run(process.execPath, ['consumer.mjs', name], consumer))
         )
@@ -107,7 +116,7 @@ await withPackedConsumer(
       `import { createGraphStore } from '@graphspotlight/core';\nimport { shortestPath } from '@graphspotlight/analytics';\nimport { createForceLayout } from '@graphspotlight/layouts';\nimport { Graph } from '@graphspotlight/react';\nimport { createElement } from 'react';\nimport { renderToString } from 'react-dom/server';\nconst snapshot = createGraphStore({ nodes: [{ id: 'a' }] }).snapshot();\nconst positions = createForceLayout().run(snapshot).positions;\nconst path: readonly (string | number)[] | null = shortestPath(snapshot, 'a', 'a');\nrenderToString(createElement(Graph, { graph: { nodes: [] } }));\nconsole.log(positions, path);\n`
     )
     const typingFile = path.join(consumer, 'consumer.ts')
-    const publicImports = packages
+    const publicImports = nodePackages
       .map(
         ({ name }, index) =>
           `import * as Package${index} from '${name}'; void Package${index};`
@@ -133,6 +142,11 @@ await withPackedConsumer(
       ],
       consumer
     )
+    const frameworks = await checkFrameworkArtifacts({
+      root,
+      run,
+      installConsumer
+    })
     const report = {
       schemaVersion: 1,
       revision: run('git', ['rev-parse', 'HEAD']).trim(),
@@ -150,6 +164,7 @@ await withPackedConsumer(
       freshImports,
       windowProbe,
       adversarialWindow,
+      frameworks,
       types: {
         status: 'passed',
         arguments: [
@@ -174,17 +189,20 @@ await withPackedConsumer(
       },
       serverExport: 'not tested or provided by this check'
     }
-    if (process.argv[2])
+    if (reportFile)
       await writeFile(
-        path.resolve(process.argv[2]),
+        path.resolve(reportFile),
         `${JSON.stringify(report, null, 2)}\n`
       )
     log(JSON.stringify(report, null, 2))
   },
   {
     packageManager: process.env.GRAPHORA_CONSUMER_PACKAGE_MANAGER ?? 'pnpm',
-    // The fixture imports every SDK package, including the opt-in Vue adapter.
-    // Seed its app-provided peer from the frozen workspace, never the registry.
-    extraDependencies: [{ name: 'vue', from: root }]
+    sdkTarballDirectory: tarballDirectory && path.resolve(tarballDirectory),
+    // Seed app-provided peers from the frozen workspace for offline installs.
+    extraDependencies: [
+      'vue',
+      ...Object.values(frameworkArtifactConsumers).flatMap(({ peers }) => peers)
+    ].map((name) => ({ name, from: root }))
   }
 )

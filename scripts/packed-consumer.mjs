@@ -27,7 +27,8 @@ export async function withPackedConsumer(
     packageManager = 'pnpm',
     npmPackedDependencies = [],
     consumerDependencies,
-    captureArtifactFiles = false
+    captureArtifactFiles = false,
+    sdkTarballDirectory
   } = {}
 ) {
   if (packageManager !== 'pnpm' && packageManager !== 'npm')
@@ -48,24 +49,54 @@ export async function withPackedConsumer(
       env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' }
     })
   try {
-    run('pnpm', ['clean'])
-    run('pnpm', ['build'])
+    if (sdkTarballDirectory === undefined) {
+      run('pnpm', ['clean'])
+      run('pnpm', ['build'])
+    }
     const workspace = JSON.parse(
       await readFile(path.join(root, 'package.json'), 'utf8')
     )
     const packs = path.join(work, 'packs')
-    const consumer = path.join(work, 'consumer')
+    const sdkPacks = sdkTarballDirectory ?? path.join(work, 'sdk-packs')
     await mkdir(packs)
-    await mkdir(consumer)
+    if (sdkTarballDirectory === undefined) await mkdir(sdkPacks)
     const packages = []
     for (const folder of (await readdir(path.join(root, 'packages'))).sort()) {
       const source = path.join(root, 'packages', folder)
       const manifest = JSON.parse(
         await readFile(path.join(source, 'package.json'), 'utf8')
       )
-      run('pnpm', ['pack', '--pack-destination', packs], source)
+      if (sdkTarballDirectory === undefined)
+        run('pnpm', ['pack', '--pack-destination', sdkPacks], source)
       packages.push(manifest)
     }
+    const sdkFiles = await readdir(sdkPacks)
+    const expected = new Map(
+      packages.map(({ name, version }) => [name, version])
+    )
+    const packedSdk = new Map()
+    for (const file of sdkFiles) {
+      const absolute = path.resolve(sdkPacks, file)
+      const manifest = JSON.parse(
+        run('tar', ['-xOf', absolute, 'package/package.json'])
+      )
+      assert.ok(
+        expected.has(manifest.name),
+        `Unexpected SDK tarball: ${manifest.name}`
+      )
+      assert.equal(
+        manifest.version,
+        expected.get(manifest.name),
+        `${manifest.name}: wrong tarball version`
+      )
+      assert.ok(
+        !packedSdk.has(manifest.name),
+        `Duplicate SDK tarball: ${manifest.name}`
+      )
+      packedSdk.set(manifest.name, { absolute, manifest })
+    }
+    const missing = [...expected.keys()].filter((name) => !packedSdk.has(name))
+    assert.deepEqual(missing, [], `Missing SDK tarballs: ${missing.join(', ')}`)
     const artifacts = []
     const dependencies = {}
     const seeds = [
@@ -144,11 +175,17 @@ export async function withPackedConsumer(
     }
     const overrides = {}
     const packedManifests = []
+    const tarballs = [...packedSdk.values()]
     for (const filename of await readdir(packs)) {
       const absolute = path.join(packs, filename)
-      const packed = JSON.parse(
-        run('tar', ['-xOf', absolute, 'package/package.json'])
-      )
+      tarballs.push({
+        absolute,
+        manifest: JSON.parse(
+          run('tar', ['-xOf', absolute, 'package/package.json'])
+        )
+      })
+    }
+    for (const { absolute, manifest: packed } of tarballs) {
       packedManifests.push(packed)
       const files = new Set(run('tar', ['-tf', absolute]).trim().split('\n'))
       if (packed.name.startsWith('@graphspotlight/')) {
@@ -188,60 +225,65 @@ export async function withPackedConsumer(
       })
     }
     const versionChecks = validateArtifactVersions(packedManifests)
-    if (
-      consumerDependencies !== undefined &&
-      (!Array.isArray(consumerDependencies) ||
-        consumerDependencies.some(
-          (name) =>
-            typeof name !== 'string' || !Object.hasOwn(dependencies, name)
-        ))
-    )
-      throw new TypeError(
-        'Consumer dependencies must name available packed artifacts.'
+    async function installConsumer(directory, names) {
+      if (
+        names !== undefined &&
+        (!Array.isArray(names) ||
+          names.some(
+            (name) =>
+              typeof name !== 'string' || !Object.hasOwn(dependencies, name)
+          ))
       )
-    const directDependencies =
-      consumerDependencies === undefined
-        ? dependencies
-        : Object.fromEntries(
-            consumerDependencies.map((name) => [name, dependencies[name]])
-          )
-    await writeFile(
-      path.join(consumer, 'package.json'),
-      JSON.stringify({
-        private: true,
-        type: 'module',
-        // Corepack resolves the version from this isolated project, outside the workspace.
-        ...(packageManager === 'pnpm'
-          ? { packageManager: workspace.packageManager }
-          : {}),
-        dependencies: directDependencies,
-        ...(packageManager === 'npm' && consumerDependencies !== undefined
-          ? { overrides }
-          : {})
-      })
-    )
-    let installArgs
-    if (packageManager === 'pnpm') {
+        throw new TypeError(
+          'Consumer dependencies must name available packed artifacts.'
+        )
+      const consumer = path.join(work, directory)
+      await mkdir(consumer)
       await writeFile(
-        path.join(consumer, 'pnpm-workspace.yaml'),
-        JSON.stringify({ packages: ['.'], overrides })
+        path.join(consumer, 'package.json'),
+        JSON.stringify({
+          private: true,
+          type: 'module',
+          // Corepack resolves the version from this isolated project, outside the workspace.
+          ...(packageManager === 'pnpm'
+            ? { packageManager: workspace.packageManager }
+            : {}),
+          dependencies:
+            names === undefined
+              ? dependencies
+              : Object.fromEntries(
+                  names.map((name) => [name, dependencies[name]])
+                ),
+          ...(packageManager === 'npm' && names !== undefined
+            ? { overrides }
+            : {})
+        })
       )
-      installArgs = ['install', '--offline', '--ignore-scripts']
-    } else {
-      installArgs = [
-        'install',
-        '--offline',
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        '--cache',
-        path.join(work, 'npm-cache')
-      ]
-    }
-    const installation = {
-      packageManager,
-      version: run(packageManager, ['--version'], consumer).trim(),
-      args: installArgs
+      let installArgs
+      if (packageManager === 'pnpm') {
+        await writeFile(
+          path.join(consumer, 'pnpm-workspace.yaml'),
+          JSON.stringify({ packages: ['.'], overrides })
+        )
+        installArgs = ['install', '--offline', '--ignore-scripts']
+      } else {
+        installArgs = [
+          'install',
+          '--offline',
+          '--ignore-scripts',
+          '--no-audit',
+          '--no-fund',
+          '--cache',
+          path.join(work, 'npm-cache')
+        ]
+      }
+      const installation = {
+        packageManager,
+        version: run(packageManager, ['--version'], consumer).trim(),
+        args: installArgs
+      }
+      run(packageManager, installArgs, consumer)
+      return { consumer, installation }
     }
     const externalPacking = {
       npmPackedDependencies: [...npmPacked],
@@ -252,16 +294,16 @@ export async function withPackedConsumer(
           : { npm: run('npm', ['--version']).trim() })
       }
     }
-    run(packageManager, installArgs, consumer)
+    const primary = await installConsumer('consumer', consumerDependencies)
 
     return await use({
-      consumer,
+      ...primary,
+      installConsumer,
       run,
       packages,
       artifacts,
       externalSources,
       versionChecks,
-      installation,
       externalPacking
     })
   } finally {
