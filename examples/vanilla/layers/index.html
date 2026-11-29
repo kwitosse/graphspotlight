@@ -14,13 +14,15 @@
         The purple band and annotation follow world coordinates. The green
         marker stays in screen coordinates. HTML input owns its events.
       </p>
-      <button id="toggle">Toggle annotation layers</button
-      ><button id="remount">Remount renderer</button
-      ><button id="zoom">Toggle zoom</button
-      ><button id="export">Export bitmap</button
-      ><button id="destroy">Destroy engine</button>
-      <a id="download" download="layers.png" hidden>Download PNG</a
-      ><output id="status" aria-live="polite"></output>
+      <div class="demo-toolbar">
+        <button id="toggle">Toggle annotation layers</button>
+        <button id="remount">Remount renderer</button>
+        <button id="zoom">Toggle zoom</button>
+        <button id="export">Export bitmap</button>
+        <button id="destroy">Destroy engine</button>
+        <a id="download" download="layers.png" hidden>Download PNG</a>
+        <output id="status" aria-live="polite"></output>
+      </div>
       <p id="controls-help"></p>
       <a id="restart" href="./index.html" hidden>Restart this example</a>
       <div

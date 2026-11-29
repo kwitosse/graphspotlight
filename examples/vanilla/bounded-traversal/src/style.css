@@ -34,10 +34,13 @@ label {
   display: grid;
   gap: 6px;
   font-size: 13px;
+  min-width: 0;
+  max-width: 100%;
 }
 select,
 input,
 button {
+  max-width: 100%;
   font: inherit;
   padding: 9px;
   border: 1px solid light-dark(#94a3b8, var(--product-line));
@@ -88,7 +91,7 @@ td small {
 }
 @media (max-width: 800px) {
   .exploration {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   #graph {
     height: 380px;

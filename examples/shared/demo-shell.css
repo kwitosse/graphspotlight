@@ -403,7 +403,7 @@ body.demo-shell {
   outline-offset: 2px;
 }
 
-.demo-shell :where(label) {
+:where(.demo-shell) :where(label) {
   display: inline-flex;
   align-items: center;
   gap: 6px;

@@ -30,6 +30,12 @@ label:has(textarea) {
   display: grid;
   min-width: 0;
 }
+fieldset label {
+  max-width: 100%;
+}
+fieldset input {
+  max-width: calc(100% - 0.6rem);
+}
 fieldset {
   margin: 0.8rem 0;
   border: 1px solid light-dark(#9cadc4, var(--product-line));
