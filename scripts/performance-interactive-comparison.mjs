@@ -182,6 +182,7 @@ async function measure(address, fixture) {
       ...(await cdp.send('Memory.getDOMCounters'))
     }
   }
+  let phase = 'startup'
   try {
     const url = new URL(pagePath, address)
     url.search = new URLSearchParams({ ...fixture, ...workload })
@@ -204,6 +205,7 @@ async function measure(address, fixture) {
       )
     })
     for (let run = 0; run <= warmupRuns; run++) {
+      phase = run < warmupRuns ? 'warmup' : 'measurement'
       await button.click({ timeout: limit })
       await page
         .locator('#graph[data-workload-ready="true"]')
@@ -238,6 +240,7 @@ async function measure(address, fixture) {
       assert.equal(timings.frames[name].intervals.length, frames - 1, name)
       assert.ok(timings.frames[name].samples.length > 0, name)
     }
+    phase = 'fidelity and lifecycle'
     const mounted = await heap()
     const hit = await page.evaluate(() => {
       const { engine } = globalThis.__graphoraRendererComparison
@@ -345,6 +348,16 @@ async function measure(address, fixture) {
       mounted,
       disposed
     }
+  } catch (error) {
+    const details = errors.length
+      ? ` Browser errors: ${errors.join(' | ')}`
+      : ''
+    throw new Error(
+      `${fixture.renderer} ${fixture.nodes}: ${phase}: ${error}.${details}`,
+      {
+        cause: error
+      }
+    )
   } finally {
     await page.close()
   }

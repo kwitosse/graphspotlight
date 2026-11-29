@@ -1,0 +1,102 @@
+# Interactive graph performance hill climb
+
+The SDK baseline is `b8b21c4bed451c866905c03065f60c74bb1bfbfd`.
+Commit `6b05dfc` adds the identical benchmark instrumentation used to build
+both sides. The untouched SDK baseline was built before the instrumentation
+and archived locally with its lockfile and executable file hashes. Compare
+built artifacts rather than a development server with live source transforms.
+
+## Baseline and hypotheses
+
+The existing renderer comparison runs the same seeded worker force layout,
+camera motion and label policy for Canvas and WebGL. The initial hardware
+profile covered 400/720, 3,000/9,000 and 8,000/48,000 nodes/edges. The dense
+case uses the existing dense-hub generator. Chrome reported ANGLE Metal on
+Apple M1 at DPR 1 with a 1280 × 800 viewport.
+
+1. **Reused WebGL buffers still trigger full edge geometry for labels.** The
+   diagnostic label pass accounted for nearly all synchronous dense WebGL pan
+   CPU. The fixture draws node labels. Retain geometry for placement mode and
+   when an edge label needs its path. Check a moved curved-edge label on both
+   the GPU buffer-reuse and rebuild paths.
+2. **Straight WebGL edges allocate temporary paths on rebuild.** Trial emits
+   the existing segment directly from unchanged endpoints and retains the
+   curve, loop and routed-polyline code. The expected effect is on zoom CPU.
+3. **Layout link preparation makes two passes.** Trial creates the same links
+   in order in one pass before passing them to the same seeded solver. Cold
+   Worker computation dominated startup at all three sizes. The existing
+   Worker DTO compilation and structured-clone probes are separate diagnostics.
+
+The baseline already includes viewport raster preview, render-record reuse,
+prepared Worker geometry and label-priority indexing. The relevant backlog
+covers Canvas viewport preview, record reuse, GPU evidence and long sessions.
+[#5](https://github.com/kwitosse/graphspotlight/issues/5)
+[#6](https://github.com/kwitosse/graphspotlight/issues/6)
+[#10](https://github.com/kwitosse/graphspotlight/issues/10)
+[#18](https://github.com/kwitosse/graphspotlight/issues/18)
+
+## Initial diagnostics
+
+These records came from the shared Mac under concurrent load. Use them for
+attribution and reproduction. The runs cannot establish an acceptance result.
+
+- At 8,000 nodes and 48,000 edges the instrumented WebGL pan label-pass CPU
+  matched virtually all of the renderer's synchronous p95. The buffers were
+  reused and the frame drew node labels. The dense Canvas preview path already
+  reused a raster and showed much less synchronous pan work.
+- On dense Canvas, Worker force layout used 6.43 s of the 7.06 s app-ready
+  boundary in the diagnostic sample. Canvas paint after layout occupied about
+  350 ms. The layout probe and interactive browser phases have separate clocks.
+- Identical dense WebGL artifacts produced very different tail samples as machine
+  saturation increased. The first dense A/B screen timed out. A medium pair
+  matched visual and picking checkpoints, with timing contaminated by a large
+  change in the duration of the unchanged Worker layout.
+- The curved-edge regression exercised the normal scheduler and verified that
+  a reused-buffer frame moves the label and matches a rebuild at that viewport.
+
+Raw baseline hardware profiles and the partial A/A series are retained below.
+The A/A series has six complete pairs and ended during the seventh under load.
+
+- [Baseline renderer screen](baseline-renderer-screen.jsonl)
+- [Baseline attribution](baseline-attribution.jsonl)
+- [Shared-host A/A](baseline-aa-shared.jsonl)
+
+## Reproduce
+
+Build the benchmark-only revision and the candidate in isolated checkouts with
+the same pinned dependencies. The runner serves the example bundles on
+ephemeral loopback ports. Save the JSONL output with the tested commit SHAs.
+
+```sh
+pnpm build
+pnpm examples:build:renderer-comparison
+node scripts/performance-interactive-comparison.mjs \
+  /path/to/baseline/dist/examples /path/to/candidate/dist/examples \
+  7 small/webgl medium/webgl dense/webgl > comparison.jsonl
+```
+
+Use the baseline directory for both inputs to measure A/A noise. Keep the same
+Chrome version, backend, hardware and warmup. The runner records asset hashes,
+raw per-frame samples, medians, extrema, MAD and paired deltas. It measures
+the demo's trusted workload click to renderer completion and the fitted graph's
+ready boundary after two RAF opportunities. It checks node picking, misses,
+zero remaining host children and matching pan/zoom screenshots. The reported
+CDP heap values cover browser-side JavaScript and backing storage. Physical
+display latency and GPU allocation are outside this probe.
+
+The target is dense WebGL pan RAF p95. Acceptance requires a median paired
+reduction of at least 25%, positive deltas in at least six of seven pairs, and
+an absolute gain exceeding 2 ms and twice the quiet A/A paired MAD. Small and
+medium pan and all zoom p95 medians may increase by at most 2 ms or 10%,
+whichever is larger. The tolerances for startup, first input and picking are
+5 ms or 10%. Destroy uses 2 ms or 10%, and JavaScript heap uses 2 MiB or 5%.
+Concurrent load invalidates acceptance measurements.
+
+## Engine handoff
+
+On the dense Canvas showcase, the instrumented highlight boundary spent more
+time from the dispatch through `render:before` than inside Canvas painting.
+Repeat in a quiet trace and separate scheduler wait from render snapshot CPU
+before assigning an engine bottleneck. The same trace can check why clamped
+zoom requests still schedule frames. Keep orchestration experiments on a
+separate branch.
