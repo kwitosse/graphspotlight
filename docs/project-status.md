@@ -1,7 +1,7 @@
 # Project status
 
 GraphSpotlight is an unreleased development preview, updated November 29, 2026.
-The source repository is private and all 21 SDK packages remain `0.0.0`,
+The source repository is private and all 23 SDK packages remain `0.0.0`,
 unpublished on npm. Six core packages carry the main API; the others are
 optional or experimental opt-ins.
 The hosted site demonstrates repository builds; local packed-package adoption

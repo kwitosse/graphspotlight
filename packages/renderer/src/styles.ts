@@ -688,7 +688,7 @@ function labelInteractionOverlays(
   ]
 }
 
-function interactionMembership(
+export function interactionMembership(
   interaction: InteractionRenderState
 ): InteractionMembership | undefined {
   const cached = interactionMembershipCache.get(interaction)
