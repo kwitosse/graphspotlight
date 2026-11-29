@@ -348,6 +348,12 @@ readService.addEventListener(
   },
   listener
 )
+function zoomBy(factor: number) {
+  engine.setViewport({ zoom: engine.getViewport().zoom * factor })
+}
+
+element('zoom-out').addEventListener('click', () => zoomBy(0.8), listener)
+element('zoom-in').addEventListener('click', () => zoomBy(1.25), listener)
 element('fit').addEventListener('click', fit, listener)
 element('copy-recipe-url').addEventListener(
   'click',
