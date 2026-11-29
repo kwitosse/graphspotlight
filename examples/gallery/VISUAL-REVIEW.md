@@ -56,4 +56,12 @@ GRAPHORA_BASE_URL=http://127.0.0.1:4387 pnpm exec playwright test \
   tests/e2e/visual-review-matrix.spec.ts --workers=2 --output=test-results/visual-review
 ```
 
-Chromium passed all 40 candidate matrix cases. Axe-core found zero WCAG AA violations in the two demos at 320 px in either theme. Touch and reduced motion were browser-emulated. Physical devices and screen readers remain open. On this host the pinned Firefox and WebKit versions timed out before navigation during browser or context startup.
+## Verification
+
+- Chromium passed all 40 candidate matrix cases, 14 focused interaction cases, and four assembled-site browser checks. The assembled-site checks covered gallery links and filters, preview loading and fallback, and Waterpipe's native back-forward cache restore.
+- After initial browser startup timeouts, Firefox and WebKit each passed the dense-label and live Waterpipe theme/camera checks.
+- Axe-core found zero WCAG AA violations in the two demos at 320 px in either theme. Touch and reduced motion were browser-emulated. Physical devices and screen readers remain open.
+- `pnpm build`, `pnpm typecheck` (54 example projects), `pnpm lint`, `pnpm format`, and `pnpm site:check` passed. The isolated documentation consumer installed from 43 packed artifacts offline and checked the installed public exports on clean revision `3912a1a`.
+- The first `pnpm test --maxWorkers=2 --minWorkers=1` run passed 2,649 of 2,665 tests. All 16 affected cases passed in focused reruns with a canonical macOS temp path, a longer host timeout, or after the isolated consumer's SDK rebuild had completed.
+
+If portrait devices expose a reach problem, test moving the service data disclosure next to the selection summary. Measure the tap path, focus order, and retention of at least 300 CSS px of graph height before accepting that change.
