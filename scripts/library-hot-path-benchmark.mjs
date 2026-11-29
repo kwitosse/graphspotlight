@@ -8,9 +8,14 @@
 //   node scripts/library-hot-path-benchmark.mjs [--filter text] [--runs 7]
 //        [--scale 1] [--json out.json]
 
-import { writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import { join, relative } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import process from 'node:process'
+import { fileURLToPath, URL } from 'node:url'
 
 import { createGraphStore } from '../packages/core/dist/index.js'
 import * as layouts from '../packages/layouts/dist/index.js'
@@ -19,6 +24,8 @@ import { createGraphEngine } from '../packages/engine/dist/index.js'
 import { createSpatialScene } from '../packages/renderer/dist/spatial-scene.js'
 
 const args = parseArguments(process.argv.slice(2))
+const warmupRuns = 2
+const reportEnvironment = args.json === undefined ? undefined : environment()
 
 function parseArguments(argv) {
   const result = { filter: undefined, runs: 7, scale: 1, json: undefined }
@@ -32,7 +39,51 @@ function parseArguments(argv) {
     else continue
     index += 1
   }
+  if (!Number.isSafeInteger(result.runs) || result.runs < 1)
+    throw new RangeError('--runs must be a positive integer.')
+  if (!Number.isFinite(result.scale) || result.scale <= 0)
+    throw new RangeError('--scale must be positive and finite.')
   return result
+}
+
+function environment() {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+  const executableFiles = (directory) =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(directory, entry.name)
+      if (entry.isDirectory()) return executableFiles(path)
+      return /\.(?:js|mjs|cjs|json)$/.test(entry.name) ? [path] : []
+    })
+  const artifactFiles = ['analytics', 'core', 'engine', 'layouts', 'renderer']
+    .flatMap((name) => {
+      const directory = join(root, 'packages', name)
+      return [
+        join(directory, 'package.json'),
+        ...executableFiles(join(directory, 'dist'))
+      ]
+    })
+    .sort()
+  const hash = (data) => createHash('sha256').update(data).digest('hex')
+  const artifacts = Object.fromEntries(
+    artifactFiles.map((path) => [
+      relative(root, path),
+      hash(readFileSync(path))
+    ])
+  )
+  return {
+    sourceRevision: git('rev-parse', 'HEAD'),
+    sourceDirty: git('status', '--porcelain').length > 0,
+    benchmarkSha256: hash(readFileSync(fileURLToPath(import.meta.url))),
+    dependencyLockSha256: hash(readFileSync(join(root, 'pnpm-lock.yaml'))),
+    artifactsSha256: hash(JSON.stringify(artifacts)),
+    artifacts,
+    os: os.platform(),
+    release: os.release(),
+    architecture: os.arch(),
+    cpu: os.cpus()[0]?.model ?? 'unknown'
+  }
 }
 
 function mulberry32(seed) {
@@ -393,38 +444,68 @@ function median(values) {
 }
 
 const results = []
+if (!selected.length) {
+  process.stderr.write(`No benchmark matches "${args.filter}".\n`)
+  process.exitCode = 1
+}
 for (const entry of selected) {
-  // Warm-up also builds fixtures, so it is never timed.
-  let error
+  const samplesMs = []
+  let completedWarmups = 0
   try {
-    for (let warm = 0; warm < 2; warm += 1) entry.run()
+    // Warm-up also builds fixtures, so it is never timed.
+    for (; completedWarmups < warmupRuns; completedWarmups += 1) entry.run()
+    for (let run = 0; run < args.runs; run += 1) {
+      const start = performance.now()
+      entry.run()
+      samplesMs.push(performance.now() - start)
+    }
   } catch (caught) {
-    error = caught
-  }
-  if (error !== undefined) {
-    process.stdout.write(`${entry.name.padEnd(42)} ERROR ${error.message}\n`)
-    results.push({ name: entry.name, error: String(error.message) })
+    const error = caught instanceof Error ? caught.message : String(caught)
+    const warmup = completedWarmups < warmupRuns
+    const stage = warmup ? 'warmup' : 'timed'
+    const repetition = (warmup ? completedWarmups : samplesMs.length) + 1
+    results.push({
+      name: entry.name,
+      completedWarmups,
+      samplesMs,
+      failure: { stage, repetition, error }
+    })
+    process.stderr.write(
+      `${entry.name.padEnd(42)} ERROR ${stage} ${repetition}: ${error}\n`
+    )
+    process.exitCode = 1
     continue
   }
-  const samples = []
-  for (let run = 0; run < args.runs; run += 1) {
-    const start = performance.now()
-    entry.run()
-    samples.push(performance.now() - start)
-  }
-  const value = median(samples)
+  const value = median(samplesMs)
+  const minMs = Math.min(...samplesMs)
   results.push({
     name: entry.name,
+    completedWarmups,
+    samplesMs,
     medianMs: value,
-    minMs: Math.min(...samples)
+    minMs,
+    maxMs: Math.max(...samplesMs)
   })
   process.stdout.write(
-    `${entry.name.padEnd(42)} ${value.toFixed(2).padStart(10)} ms  (min ${Math.min(...samples).toFixed(2)})\n`
+    `${entry.name.padEnd(42)} ${value.toFixed(2).padStart(10)} ms  (min ${minMs.toFixed(2)})\n`
   )
 }
 
 if (args.json !== undefined)
   writeFileSync(
     args.json,
-    `${JSON.stringify({ node: process.version, scale, results }, null, 2)}\n`
+    `${JSON.stringify(
+      {
+        node: process.version,
+        scale,
+        warmupRuns,
+        runs: args.runs,
+        filter: args.filter ?? null,
+        medianDefinition: 'upper middle sample after ascending sort',
+        environment: reportEnvironment,
+        results
+      },
+      null,
+      2
+    )}\n`
   )
