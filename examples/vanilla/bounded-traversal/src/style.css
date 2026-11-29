@@ -4,13 +4,13 @@
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  color: #172033;
-  background: #f8fafc;
+  color: light-dark(#172033, var(--product-text));
+  background: light-dark(#f8fafc, var(--product-surface));
 }
 header {
   padding: 24px;
-  background: white;
-  border-bottom: 1px solid #cbd5e1;
+  background: light-dark(white, var(--product-surface));
+  border-bottom: 1px solid light-dark(#cbd5e1, var(--product-line));
 }
 h1 {
   margin: 0;
@@ -20,7 +20,7 @@ h2 {
   font-size: 17px;
 }
 p {
-  color: #475569;
+  color: light-dark(#475569, var(--product-muted));
   line-height: 1.5;
 }
 form {
@@ -34,15 +34,18 @@ label {
   display: grid;
   gap: 6px;
   font-size: 13px;
+  min-width: 0;
+  max-width: 100%;
 }
 select,
 input,
 button {
+  max-width: 100%;
   font: inherit;
   padding: 9px;
-  border: 1px solid #94a3b8;
+  border: 1px solid light-dark(#94a3b8, var(--product-line));
   border-radius: 5px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
 }
 input {
   width: 130px;
@@ -66,8 +69,8 @@ output {
 }
 section {
   padding: 16px 20px;
-  background: white;
-  border-left: 1px solid #cbd5e1;
+  background: light-dark(white, var(--product-surface));
+  border-left: 1px solid light-dark(#cbd5e1, var(--product-line));
 }
 table {
   width: 100%;
@@ -78,17 +81,17 @@ th,
 td {
   padding: 10px 6px;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid light-dark(#e2e8f0, var(--product-line));
   overflow-wrap: anywhere;
 }
 td small {
   display: block;
-  color: #64748b;
+  color: light-dark(#64748b, var(--product-muted));
   margin-top: 6px;
 }
 @media (max-width: 800px) {
   .exploration {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   #graph {
     height: 380px;
@@ -109,9 +112,9 @@ td small {
 
 #reduction-graph {
   height: 320px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid light-dark(#cbd5e1, var(--product-line));
   border-radius: 6px;
-  background: #f8fafc;
+  background: light-dark(#f8fafc, var(--product-surface));
 }
 label.check {
   display: flex;

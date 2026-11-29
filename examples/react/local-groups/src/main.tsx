@@ -1,3 +1,4 @@
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -5,7 +6,7 @@ import {
   createReactHtmlNodeLayer,
   type GraphRef
 } from '@graphspotlight/react'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import type { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   attachLocalGroupDemo,
   localGroupGraph,
@@ -60,7 +61,7 @@ function App() {
   )
   const graph = React.useMemo(localGroupGraph, [])
   const factory = React.useCallback(() => {
-    renderer.current = new CanvasGraphRenderer()
+    renderer.current = new DemoShellRenderer()
     return renderer.current
   }, [])
   const ready = React.useCallback((api: GraphRef) => {
@@ -84,10 +85,11 @@ function App() {
     []
   )
   return (
-    <main>
+    <main className="demo">
       <h1>Local group regions with React cards</h1>
       <div
         id="graph"
+        className="demo-stage"
         ref={(n) => {
           refs.current.graph = n
         }}

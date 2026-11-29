@@ -1,7 +1,7 @@
 :root {
   font-family: system-ui, sans-serif;
-  color: #183040;
-  background: #edf2f5;
+  color: light-dark(#183040, var(--product-text));
+  background: light-dark(#edf2f5, var(--product-surface));
   font-synthesis: none;
 }
 * {
@@ -27,7 +27,7 @@ p {
   line-height: 1.5;
 }
 a {
-  color: #125a8e;
+  color: light-dark(#125a8e, #90c7ee);
 }
 button,
 input,
@@ -39,10 +39,10 @@ button,
 select,
 input {
   min-height: 42px;
-  border: 1px solid #aebfc9;
+  border: 1px solid light-dark(#aebfc9, var(--product-line));
   border-radius: 6px;
   padding: 8px 12px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
   color: inherit;
 }
 button {
@@ -56,15 +56,15 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #cf6820;
+  outline: 3px solid light-dark(#cf6820, var(--product-focus));
   outline-offset: 2px;
 }
 header p {
   max-width: 850px;
-  color: #486373;
+  color: light-dark(#486373, var(--product-muted));
 }
 .eyebrow {
-  color: #35677b;
+  color: light-dark(#35677b, #a6cad9);
   font-weight: 700;
   letter-spacing: 0.08em;
   font-size: 0.75rem;
@@ -82,8 +82,8 @@ header p {
   gap: 16px;
 }
 .panel {
-  background: white;
-  border: 1px solid #d1dce3;
+  background: light-dark(white, var(--product-surface));
+  border: 1px solid light-dark(#d1dce3, var(--product-line));
   border-radius: 10px;
   padding: 16px;
   min-width: 0;
@@ -93,7 +93,7 @@ header p {
   height: 540px;
   min-width: 0;
   overflow: hidden;
-  background: #f2f3ed;
+  background: light-dark(#f2f3ed, var(--product-surface));
   border-radius: 8px;
 }
 .overlay,
@@ -123,7 +123,7 @@ header p {
 }
 #details {
   margin-top: 12px;
-  border-top: 1px solid #d1dce3;
+  border-top: 1px solid light-dark(#d1dce3, var(--product-line));
   padding-top: 14px;
 }
 #detail-content {
@@ -146,7 +146,7 @@ header p {
 #attribution {
   padding: 10px 2px;
   font-size: 0.8rem;
-  color: #486373;
+  color: light-dark(#486373, var(--product-muted));
 }
 nav {
   display: flex;
@@ -161,7 +161,7 @@ nav {
   width: 100%;
   height: 180px;
   padding: 10px;
-  border: 1px solid #aebfc9;
+  border: 1px solid light-dark(#aebfc9, var(--product-line));
 }
 .own-data label {
   display: block;
@@ -173,7 +173,7 @@ nav {
 }
 .selection {
   font-size: 0.85rem;
-  color: #486373;
+  color: light-dark(#486373, var(--product-muted));
   overflow-wrap: anywhere;
 }
 [hidden] {

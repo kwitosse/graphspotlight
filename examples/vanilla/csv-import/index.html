@@ -6,7 +6,7 @@
     <!-- product-appearance -->
     <title>Graphora Own-data Playground</title>
   </head>
-  <body>
+  <body class="demo-shell">
     <main>
       <header>
         <label for="appearance">Appearance</label>
@@ -28,7 +28,12 @@
       </header>
       <section aria-labelledby="display-heading">
         <h2 id="display-heading">Graph presentation</h2>
-        <div id="graph" role="img" aria-label="Imported graph"></div>
+        <div
+          id="graph"
+          role="img"
+          aria-label="Imported graph"
+          class="demo-stage"
+        ></div>
         <p id="theme-help">
           Theme sets the default node color. Appearance applies to the page and
           the graph background, edges, and labels.

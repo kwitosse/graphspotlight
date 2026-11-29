@@ -44,6 +44,7 @@ body.demo-shell {
 
 .demo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: 100%;
   max-width: 80rem;
@@ -402,7 +403,7 @@ body.demo-shell {
   outline-offset: 2px;
 }
 
-.demo-shell :where(label) {
+:where(.demo-shell) :where(label) {
   display: inline-flex;
   align-items: center;
   gap: 6px;

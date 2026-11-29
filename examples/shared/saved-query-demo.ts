@@ -1,14 +1,15 @@
 import { createGraphEngine, type GraphViewFilter } from '@graphspotlight/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import { investigationGraph } from './investigation-data.js'
 import { attachGraphQueryBuilder } from './graph-query-builder.js'
 import { observeDemoFit } from './demo-fit.js'
+import { DemoShellRenderer } from './demo-shell.js'
 
 /** One engine and the same controls in both Vanilla and the thin React host. */
 export function mountSavedQueryDemo(container: HTMLElement) {
-  container.innerHTML = `<h1>Bounded saved graph queries</h1><p>Find Platform roots matching numeric risk OR missing risk, then follow outgoing dependencies. The cyclic fixture includes parallel original edges.</p>
-    <div data-graph tabindex="0" aria-label="Dependency graph"></div>
+  container.innerHTML = `<header class="demo-header"><div><h1>Bounded saved graph queries</h1><p class="demo-lead">Find Platform roots matching numeric risk OR missing risk, then follow outgoing dependencies. The cyclic fixture includes parallel original edges.</p></div></header>
+    <div class="demo-stage" data-graph tabindex="0" aria-label="Dependency graph"></div>
     <div data-builder></div>
     <button data-filter>Toggle Commerce visibility</button><button data-source>Change source risk</button><button data-invalid>Toggle invalid view</button>`
   const graph = {
@@ -22,7 +23,7 @@ export function mountSavedQueryDemo(container: HTMLElement) {
     }))
   }
   const surface = container.querySelector<HTMLElement>('[data-graph]')!
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph,
     renderer,

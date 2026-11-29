@@ -12,8 +12,8 @@ body {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #18212f;
-  background: #edf2f7;
+  color: light-dark(#18212f, var(--product-text));
+  background: light-dark(#edf2f7, var(--product-surface));
 }
 
 main {
@@ -29,8 +29,8 @@ main {
   justify-content: space-between;
   gap: 24px;
   padding: 18px 24px;
-  border-bottom: 1px solid #d8e1ea;
-  background: #ffffff;
+  border-bottom: 1px solid light-dark(#d8e1ea, var(--product-line));
+  background: light-dark(#ffffff, var(--product-surface));
 }
 
 h1 {
@@ -39,22 +39,22 @@ h1 {
 }
 
 .toolbar span {
-  color: #556474;
+  color: light-dark(#556474, var(--product-muted));
   font-size: 13px;
 }
 
 button {
-  border: 1px solid #a9b8c8;
+  border: 1px solid light-dark(#a9b8c8, var(--product-line));
   border-radius: 6px;
   padding: 8px 12px;
-  color: #102033;
-  background: #f8fafc;
+  color: light-dark(#102033, var(--product-text));
+  background: light-dark(#f8fafc, var(--product-surface));
   font: inherit;
   cursor: pointer;
 }
 
 button:hover {
-  background: #eef4fa;
+  background: light-dark(#eef4fa, var(--product-surface));
 }
 
 #graph {
@@ -85,9 +85,9 @@ button:hover {
 output {
   min-height: 42px;
   padding: 12px 24px;
-  border-top: 1px solid #d8e1ea;
-  color: #445160;
-  background: #ffffff;
+  border-top: 1px solid light-dark(#d8e1ea, var(--product-line));
+  color: light-dark(#445160, var(--product-muted));
+  background: light-dark(#ffffff, var(--product-surface));
   font-size: 13px;
 }
 
@@ -116,7 +116,7 @@ output {
   margin: 0;
   padding: 0;
   list-style: none;
-  color: #334155;
+  color: light-dark(#334155, var(--product-muted));
   font-size: 13px;
 }
 .legend li {
@@ -145,7 +145,7 @@ output {
   margin: 12px 16px;
   padding: 4px 8px;
   border-radius: 4px;
-  color: #334155;
+  color: light-dark(#334155, var(--product-muted));
   background: rgb(255 255 255 / 85%);
   font-size: 13px;
 }

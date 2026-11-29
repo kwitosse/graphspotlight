@@ -1,7 +1,8 @@
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Graph, type GraphRef } from '@graphspotlight/react'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import type { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   initialDependencyGraph,
   dependencyFlowTheme,
@@ -28,7 +29,7 @@ function App(): React.ReactElement {
   const session = React.useRef<DependencyFlowSession | null>(null)
   const [mounted, setMounted] = React.useState(true)
   const rendererFactory = React.useCallback(() => {
-    const next = new CanvasGraphRenderer<FlowNode, FlowEdge>()
+    const next = new DemoShellRenderer<FlowNode, FlowEdge>()
     renderer.current = next
     return next
   }, [])
@@ -57,7 +58,7 @@ function App(): React.ReactElement {
     []
   )
   return (
-    <main>
+    <main className="demo">
       <h1>Dependency investigation journey</h1>
       <div id="journey-guide" ref={guidance} />
       <div className="dependency-workspace">
@@ -68,7 +69,7 @@ function App(): React.ReactElement {
               graphUpdatePolicy="preserve"
               rendererFactory={rendererFactory}
               theme={dependencyFlowTheme}
-              className="dependency-graph"
+              className="dependency-graph demo-stage"
               ariaLabel="Dependency journey graph"
               onReady={ready}
             />

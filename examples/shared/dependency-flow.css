@@ -3,8 +3,8 @@
 }
 body {
   margin: 0;
-  background: #f6f8fa;
-  color: #152832;
+  background: light-dark(#f6f8fa, var(--product-surface));
+  color: light-dark(#152832, var(--product-text));
   font: 15px/1.5 system-ui;
 }
 main {
@@ -26,10 +26,10 @@ select {
 }
 button,
 select {
-  border: 1px solid #6b7d88;
+  border: 1px solid light-dark(#6b7d88, var(--product-line));
   border-radius: 4px;
   padding: 7px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
   color: inherit;
 }
 button {
@@ -43,7 +43,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid #0284c7;
+  outline: 3px solid light-dark(#0284c7, var(--product-focus));
   outline-offset: 2px;
 }
 .dependency-controls {
@@ -58,7 +58,7 @@ select:focus-visible,
 }
 #journey-status {
   padding: 10px;
-  background: #e0f2fe;
+  background: light-dark(#e0f2fe, var(--product-surface));
 }
 .dependency-workspace {
   display: grid;
@@ -72,14 +72,14 @@ select:focus-visible,
 .dependency-graph {
   height: 540px;
   position: relative;
-  background: white;
-  border: 1px solid #b8c8d1;
+  background: light-dark(white, var(--product-surface));
+  border: 1px solid light-dark(#b8c8d1, var(--product-line));
   overflow: hidden;
 }
 #source-items,
 #cycle-results {
-  border: 1px solid #b8c8d1;
-  background: white;
+  border: 1px solid light-dark(#b8c8d1, var(--product-line));
+  background: light-dark(white, var(--product-surface));
   padding: 12px;
   max-height: 400px;
   overflow: auto;
@@ -162,16 +162,16 @@ select:focus-visible,
 .dependency-guide {
   margin: 12px 0 20px;
   padding: 12px;
-  border: 1px solid #b8c8d1;
+  border: 1px solid light-dark(#b8c8d1, var(--product-line));
   border-radius: 4px;
-  background: white;
+  background: light-dark(white, var(--product-surface));
 }
 .dependency-guide summary {
   cursor: pointer;
   font-weight: 600;
 }
 .dependency-guide summary:focus-visible {
-  outline: 3px solid #0284c7;
+  outline: 3px solid light-dark(#0284c7, var(--product-focus));
   outline-offset: 2px;
 }
 .dependency-guide ol {
@@ -186,7 +186,7 @@ select:focus-visible,
 
 .dependency-availability {
   font-size: 13px;
-  color: #394f5d;
+  color: light-dark(#394f5d, var(--product-muted));
 }
 .dependency-availability span:not([hidden]) {
   display: block;

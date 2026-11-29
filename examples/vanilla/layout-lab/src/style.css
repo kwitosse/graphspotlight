@@ -2,8 +2,8 @@
   font:
     16px/1.5 system-ui,
     sans-serif;
-  color: #172e35;
-  background: #fbfdfd;
+  color: light-dark(#172e35, var(--product-text));
+  background: light-dark(#fbfdfd, var(--product-surface));
 }
 
 body {
@@ -32,7 +32,7 @@ fieldset {
 fieldset {
   margin-inline: 0;
   min-width: 0;
-  border: 1px solid #aebfc4;
+  border: 1px solid light-dark(#aebfc4, var(--product-line));
 }
 
 button,
@@ -45,7 +45,7 @@ select {
   position: relative;
   height: clamp(260px, 45vh, 460px);
   overflow: hidden;
-  border: 1px solid #aebfc4;
+  border: 1px solid light-dark(#aebfc4, var(--product-line));
   border-radius: 0.5rem;
 }
 
@@ -63,9 +63,9 @@ select {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 1rem;
-  border: 1px solid #aebfc4;
+  border: 1px solid light-dark(#aebfc4, var(--product-line));
   border-radius: 0.5rem;
-  background: #f1f6f6;
+  background: light-dark(#f1f6f6, var(--product-surface));
 }
 
 #source-status {
@@ -73,7 +73,7 @@ select {
 }
 
 #graph {
-  background: #f1f6f6;
+  background: light-dark(#f1f6f6, var(--product-surface));
 }
 
 :root[data-theme='dark'] {
@@ -103,7 +103,7 @@ h2 {
 #profile-panel {
   margin-block: 0.8rem;
   padding: 0.8rem 1rem;
-  border: 1px solid #aebfc4;
+  border: 1px solid light-dark(#aebfc4, var(--product-line));
   border-radius: 0.5rem;
 }
 
@@ -139,7 +139,7 @@ h2 {
 .availability,
 .note {
   margin-block: 0.25rem;
-  color: #3f565d;
+  color: light-dark(#3f565d, var(--product-muted));
   font-size: 0.92rem;
 }
 

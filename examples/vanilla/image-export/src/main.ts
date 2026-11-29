@@ -1,7 +1,6 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import { createGridLayout } from '@graphspotlight/layouts'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   createCanvasImageCache,
@@ -10,6 +9,8 @@ import {
 import type { GraphImageExportOptions } from '@graphspotlight/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit.js'
+import { darkPaint } from '../../../shared/demo-paint.js'
+import { DemoShellRenderer, demoPaint } from '../../../shared/demo-shell.js'
 import './style.css'
 import { attachAnnotationsDemo } from './annotations-demo.js'
 import { attachFlowDemo } from './flow-demo.js'
@@ -54,7 +55,7 @@ void main()
 
 async function main(): Promise<void> {
   let detachAnnotations: (() => void) | undefined
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -171,12 +172,12 @@ async function main(): Promise<void> {
           y: layer.viewport.height / 2,
           width: 2,
           height: 2,
-          fill: '#475569'
+          fill: demoPaint('#475569', '#a6b6cb')
         }
       ]
     },
     draw(context, layer) {
-      context.fillStyle = '#475569'
+      context.fillStyle = demoPaint('#475569', '#a6b6cb')
       context.fillRect(
         layer.viewport.width / 2,
         layer.viewport.height / 2,
@@ -408,9 +409,10 @@ async function main(): Promise<void> {
         backgroundColor: 'rgba(0, 0, 0, 0)',
         ...highResolutionLimits
       })
-      // Labels keep the light theme's dark text; say where the image reads correctly.
-      status.value +=
-        ' · Transparent background: labels are dark, place on light surfaces.'
+      status.value += demoPaint(
+        ' · Transparent background: labels are dark, place on light surfaces.',
+        ' · Transparent background: labels are light, place on dark surfaces.'
+      )
     }
   )
   const framedButton = requiredElement<HTMLButtonElement>('#export-framed')
@@ -430,26 +432,42 @@ async function main(): Promise<void> {
       return
     }
     const revision = engine.snapshot().version
+    const frameColors = {
+      page: demoPaint('#f7fbff', '#171d29'),
+      text: demoPaint('#18212f', '#f1f5fb'),
+      muted: demoPaint('#556474', '#b6c1d2')
+    }
     void frameGraphImage({
       image: image.dataUrl,
       pixelRatio,
       title: 'Service dependency pipeline',
       subtitle: 'Arrows show the order in which each stage hands data on.',
       legend: [
-        { label: 'Data intake', color: stageColors.intake, shape: 'circle' },
+        {
+          label: 'Data intake',
+          color: demoPaint(stageColors.intake, darkPaint(stageColors.intake)),
+          shape: 'circle'
+        },
         {
           label: 'Graph processing',
-          color: stageColors.processing,
+          color: demoPaint(
+            stageColors.processing,
+            darkPaint(stageColors.processing)
+          ),
           shape: 'circle'
         },
         { label: 'Output', color: stageColors.output, shape: 'square' },
-        { label: 'Hands data to', color: '#475569', shape: 'arrow' }
+        {
+          label: 'Hands data to',
+          color: demoPaint('#475569', darkPaint('#475569')),
+          shape: 'arrow'
+        }
       ],
       source: `Graphora image-export example · fictional pipeline · source revision ${revision}`,
-      colors: { page: '#f7fbff', text: '#18212f', muted: '#556474' }
+      colors: frameColors
     }).then(
       (frame) => {
-        status.value = `image/png ${frame.width}x${frame.height} #f7fbff · framed with title, legend and source · source revision ${revision}${describeOmissions(image.omittedLayerIds, image.assetFallbacks?.length ?? 0)}`
+        status.value = `image/png ${frame.width}x${frame.height} ${frameColors.page} · framed with title, legend and source · source revision ${revision}${describeOmissions(image.omittedLayerIds, image.assetFallbacks?.length ?? 0)}`
         status.dataset.imageUrl = frame.dataUrl
         status.dataset.metadata = JSON.stringify({
           ...image,

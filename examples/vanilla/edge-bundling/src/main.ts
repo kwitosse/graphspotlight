@@ -1,12 +1,12 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import {
-  CanvasGraphRenderer,
   createEdgeBundlingRenderer,
   worldToScreen,
   type EdgeBundle
 } from '@graphspotlight/renderer'
 import { createBundlingFixture } from '../../../shared/edge-bundling-fixture'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {
@@ -20,7 +20,7 @@ const container = required<HTMLDivElement>('#graph'),
   members = required<HTMLOListElement>('#members'),
   inspectButton = required<HTMLButtonElement>('#inspect'),
   focus = required<HTMLParagraphElement>('#focus')
-const renderer = createEdgeBundlingRenderer(new CanvasGraphRenderer(), {
+const renderer = createEdgeBundlingRenderer(new DemoShellRenderer(), {
   enabled: true
 })
 const engine = createGraphEngine({

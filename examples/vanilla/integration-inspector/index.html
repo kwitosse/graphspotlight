@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- product-appearance:follow -->
     <title>Integration inspector · Graphora</title>
   </head>
-  <body>
-    <main>
+  <body class="demo-shell">
+    <main class="demo">
       <a href="../../gallery/">Graphora examples</a>
       <h1>Integration inspector</h1>
       <p>
@@ -16,7 +17,12 @@
       <div class="columns">
         <section>
           <h2>Live fixture</h2>
-          <div id="graph" role="img" aria-label="Synthetic service graph"></div>
+          <div
+            id="graph"
+            role="img"
+            aria-label="Synthetic service graph"
+            class="demo-stage"
+          ></div>
           <p>
             The filter hides one service and its incident edge. Blue then amber
             compete for the visible service’s node.fill. The plain service has

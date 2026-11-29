@@ -3,8 +3,8 @@
 }
 body {
   margin: 0;
-  color: #172033;
-  background: #f8fafc;
+  color: light-dark(#172033, var(--product-text));
+  background: light-dark(#f8fafc, var(--product-surface));
   font:
     14px system-ui,
     sans-serif;
@@ -28,16 +28,16 @@ button,
 input {
   font: inherit;
   padding: 6px;
-  border: 1px solid #94a3b8;
+  border: 1px solid light-dark(#94a3b8, var(--product-line));
   border-radius: 4px;
 }
 button {
-  background: white;
+  background: light-dark(white, var(--product-surface));
   cursor: pointer;
 }
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid light-dark(#2563eb, var(--product-focus));
   outline-offset: 2px;
 }
 #status {
@@ -46,6 +46,9 @@ input:focus-visible {
 #graph {
   height: 560px;
   overflow: hidden;
+  border: 0;
+  outline: 1px solid var(--product-line);
+  outline-offset: -1px;
 }
 .node-card {
   width: 220px;

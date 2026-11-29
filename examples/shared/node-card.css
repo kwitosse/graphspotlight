@@ -160,3 +160,40 @@
   font-size: 12px;
   line-height: 16px;
 }
+
+[data-graphora-theme='dark'] .demo-shell .graphora-node-card {
+  --card-ink: var(--product-text);
+  --card-muted: var(--product-muted);
+  --card-line: var(--product-line);
+  --card-control: var(--product-control);
+  --card-accent: #94b4ff;
+  background: var(--product-surface);
+}
+[data-graphora-theme='dark'] .demo-shell .graphora-node-card__title {
+  color: var(--card-ink);
+}
+[data-graphora-theme='dark']
+  .demo-shell
+  :is(.graphora-node-card__note, .graphora-node-card__details) {
+  background: var(--product-page);
+}
+[data-graphora-theme='dark']
+  .demo-shell
+  :is(.graphora-node-card__button, .graphora-node-card__note:focus) {
+  background: var(--product-surface);
+}
+[data-graphora-theme='dark']
+  .demo-shell
+  .graphora-node-card__note::placeholder {
+  color: var(--card-muted);
+}
+[data-graphora-theme='dark'] .demo-shell .graphora-node-card__button:hover {
+  background: var(--product-active);
+}
+[data-graphora-theme='dark']
+  .demo-shell
+  .graphora-node-card__button[aria-expanded='true'] {
+  color: var(--card-ink);
+  border-color: var(--card-accent);
+  background: var(--product-active);
+}

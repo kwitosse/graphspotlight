@@ -1,15 +1,16 @@
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import { runSupportReproduction } from '../../../../scripts/support-reproduction/fixture.js'
 import { explainAvailability } from '../../../shared/action-availability.js'
 import { createInspectorFixture } from './fixture.js'
 import { exportInspector } from './inspector.js'
 import { createReproductionGate } from './reproduction.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T
 const graph = $('graph')
 const fixture = createInspectorFixture({
-  renderer: new CanvasGraphRenderer(),
+  renderer: new DemoShellRenderer(),
   viewport: createViewport({ width: graph.clientWidth, height: 360 })
 })
 const { engine, inspector } = fixture

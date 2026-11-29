@@ -14,13 +14,13 @@ import {
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   worldToScreen
 } from '@graphspotlight/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 interface ServiceData {
@@ -68,7 +68,7 @@ const frontendFilters: readonly GraphViewFilter<ServiceData, DependencyData>[] =
 void main()
 
 async function main(): Promise<void> {
-  const renderer = new CanvasGraphRenderer<ServiceData, DependencyData>()
+  const renderer = new DemoShellRenderer<ServiceData, DependencyData>()
   const workerLayout = createBrowserWorkerForceLayout<
     ServiceData,
     DependencyData

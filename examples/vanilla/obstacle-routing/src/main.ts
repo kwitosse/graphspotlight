@@ -2,12 +2,12 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import { createObstacleRouter } from '@graphspotlight/layouts'
 import {
-  CanvasGraphRenderer,
   createViewport,
   worldToScreen,
   type DisplayDetailMode,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
@@ -28,7 +28,7 @@ const initial = [
   { id: 'd', label: 'Queue', position: { x: 300, y: 220 } }
 ]
 const router = createObstacleRouter()
-const renderer = new CanvasGraphRenderer({
+const renderer = new DemoShellRenderer({
   labels: { mode: 'placement', maxPlacementMs: 50 }
 })
 const engine = createGraphEngine({

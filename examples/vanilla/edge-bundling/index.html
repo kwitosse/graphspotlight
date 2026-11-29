@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- product-appearance:follow -->
     <title>Graphora Inspectable Edge Corridors</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
-      <header>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
         <h1>Inspectable edge corridors</h1>
         <p>
           Routes share a corridor; edges keep their IDs. Focus restores the
@@ -26,6 +27,7 @@
         <div
           id="graph"
           aria-label="Bundled graph; drag to pan, wheel to zoom"
+          class="demo-stage"
         ></div>
         <aside>
           <h2>Corridor inspection</h2>

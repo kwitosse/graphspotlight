@@ -7,13 +7,13 @@ import {
   type LayoutResult
 } from '@graphspotlight/layouts'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   fitBounds,
   worldToScreen
 } from '@graphspotlight/renderer'
 import { explainAvailability } from '../../../shared/action-availability.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
@@ -29,7 +29,7 @@ const packComponentsButton =
 const routeButton = document.querySelector<HTMLButtonElement>('#route-view')!
 const moveGatewayButton =
   document.querySelector<HTMLButtonElement>('#move-gateway')!
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   graph: {
     nodes: [

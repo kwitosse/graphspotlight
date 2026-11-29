@@ -11,8 +11,9 @@ import {
 } from '@graphspotlight/core'
 import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
 import { createCircularLayout } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 import { attachGraphologyDemo } from './graphology-demo.js'
 
@@ -253,7 +254,7 @@ async function renderSavedJson(): Promise<void> {
     engine?.destroy()
     engine = createGraphEngine({
       graph,
-      renderer: new CanvasGraphRenderer(),
+      renderer: new DemoShellRenderer(),
       layout: createCircularLayout({ radius: 120 }),
       viewport: createViewport({
         width: container.clientWidth,

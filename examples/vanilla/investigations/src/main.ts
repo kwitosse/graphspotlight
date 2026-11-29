@@ -10,7 +10,7 @@ import {
   attachGraphInput,
   attachGraphResultList
 } from '@graphspotlight/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import {
   investigationGraph,
   type InvestigationNode,
@@ -19,10 +19,11 @@ import {
 import { attachInvestigationTable } from '../../../shared/graph-table.js'
 import { observeDemoFit } from '../../../shared/demo-fit.js'
 import '../../../shared/graph-table.css'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
-const renderer = new CanvasGraphRenderer<InvestigationNode, InvestigationEdge>()
+const renderer = new DemoShellRenderer<InvestigationNode, InvestigationEdge>()
 const engine = createGraphEngine({
   graph: investigationGraph,
   renderer,

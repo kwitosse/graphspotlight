@@ -1,5 +1,6 @@
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import {
   attachLocalGroupDemo,
   localGroupGraph,
@@ -9,7 +10,7 @@ import '../../../shared/node-card.css'
 import '../../../shared/local-group-demo.css'
 const el = (id: string) => document.getElementById(id)!
 const surface = el('graph'),
-  renderer = new CanvasGraphRenderer()
+  renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   graph: localGroupGraph(),
   renderer,

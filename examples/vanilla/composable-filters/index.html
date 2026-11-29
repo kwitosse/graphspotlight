@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>Graphora Composable Filters Example</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
-  <body>
-    <main>
+  <body class="demo-shell">
+    <main class="demo">
       <div class="toolbar">
         <div>
           <h1>Composable Filters</h1>
@@ -23,7 +24,12 @@
         </div>
         <output id="status" aria-live="polite">Starting Worker layout…</output>
       </div>
-      <div role="group" id="graph" aria-label="Filtered Graphora graph"></div>
+      <div
+        role="group"
+        id="graph"
+        aria-label="Filtered Graphora graph"
+        class="demo-stage"
+      ></div>
       <details class="saved-views" aria-label="Saved views and navigation">
         <summary>Saved views and navigation</summary>
         <div class="actions">
