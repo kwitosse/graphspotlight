@@ -1,6 +1,6 @@
-# Graphora development preview
+# GraphSpotlight development preview
 
-Status: unreleased, updated November 23, 2026. Manifests remain at `0.0.0`;
+Status: unreleased, updated November 29, 2026. Manifests remain at `0.0.0`;
 no stable API or public registry release is claimed.
 See [project status](docs/project-status.md) and [release policy](docs/releases.md).
 
@@ -15,8 +15,8 @@ See [project status](docs/project-status.md) and [release policy](docs/releases.
   records into a graph and handle input validation.
 - In the [Dependency Explorer](docs/guides/dependency-explorer.md), trace
   Orders → Payments in the commerce sample or inspect declared dependencies in
-  Graphora's workspace dataset.
-- Use the [comparison guides](docs/compare/index.md) to evaluate Graphora,
+  the GraphSpotlight workspace dataset.
+- Use the [comparison guides](docs/compare/index.md) to evaluate GraphSpotlight,
   Sigma.js, Ogma, and yFiles for HTML for a dependency-view workflow.
 
 ## Current workspace
@@ -56,14 +56,13 @@ preview. Local adoption checks use real tarballs and an isolated offline consume
 
 Run `pnpm release:check` for the common validation/site/archive gate.
 Use `pnpm artifact:check` for installed Node/CPU/SSR/declaration evidence and
-`pnpm export:check` for actual browser-backed file outputs. Hosted main deployment
-also verifies the activated public revision. Feature-specific proofs and exact
-measured revisions are retained in the documentation/evidence archives.
+`pnpm export:check` for actual browser-backed file outputs. The standalone
+verification workflow and local preview are not a public deployment.
 
-The bounded native READY-disposal correction passed the unchanged strict native
-DOM gate on its recorded revision
-and was integrated via PR #142, closing PERF-02 #123. Historical failed runs
-remain in that evidence; this is not a new current-main resource measurement.
+The [SDK boundaries and compatibility notes](docs/concepts/sdk-boundaries.md)
+cover app ownership, durable view and package contracts, zoom-to-fit and sizing
+regressions, and the limits of optional renderers. Historical native lifecycle
+verification is not a new current-main resource measurement.
 Decoder-memory plateau, sustained mixed workloads, physical device/screen-reader
 coverage, scenario variance and broader GPU/performance acceptance remain open.
 Browser automation, a small synthetic fixture or a successful export does not
