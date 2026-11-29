@@ -100,6 +100,7 @@ export function createNeighborLoader<N = unknown, E = unknown>(
     readonly resolve: (state: NeighborLoadState) => void
     anchor: GraphNode<N> | undefined
     settled: boolean
+    started: boolean
     applying: boolean
     dataCommitted: boolean
     result?: GraphReconciliationResult
@@ -139,6 +140,8 @@ export function createNeighborLoader<N = unknown, E = unknown>(
     request: Request,
     reason: NeighborLoadState['reason']
   ) => {
+    // Queued work has no transport or placement to keep the slot occupied.
+    if (!request.started) pending.delete(request)
     if (request.applying && store.snapshot().version !== request.commitVersion)
       request.dataCommitted = true
     finish(request, 'cancelled', { reason })
@@ -178,6 +181,7 @@ export function createNeighborLoader<N = unknown, E = unknown>(
     let phase: NonNullable<NeighborLoadState['phase']> = 'transport'
     try {
       if (!isCurrent(request)) return
+      request.started = true
       const input = await transport(
         Object.freeze({
           nodeId: request.nodeId,
@@ -277,6 +281,7 @@ export function createNeighborLoader<N = unknown, E = unknown>(
       resolve,
       anchor: node,
       settled: false,
+      started: false,
       applying: false,
       dataCommitted: false
     }
