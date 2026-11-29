@@ -67,5 +67,5 @@ real hardware (#384) before `auto` or GPU layout is recommended.
 - [Guides and concepts](docs/index.md) explain current behavior.
 - [Examples](examples/README.md) are runnable applications tracked by the manifest.
 - [Release notes](RELEASE_NOTES.md) describe the unreleased development preview.
-- [Contributing](../CONTRIBUTING.md) covers setup and review expectations.
+- [Develop locally](#develop-locally) covers contributor setup.
 - [AGENTS.md](AGENTS.md) guides implementation.

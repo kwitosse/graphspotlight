@@ -4,8 +4,9 @@ GraphSpotlight is a TypeScript library for drawing and interacting with node-lin
 graphs. It does not own the application's data, detail panels, or business logic.
 
 - Using the installed SDK? Start at [the agent quickstart](docs/getting-started/agent-start.md).
+- New to this checkout? See [local setup](README.md#develop-locally).
 - Changing the SDK? Start at the owning package's `package.json` exports,
-  `src/index.ts` and nearby tests. Core, engine, renderer, layouts and interactions
+  `src/index.ts` and the matching files under `tests/`. Core, engine, renderer, layouts and interactions
   are framework-independent. React and Vue are binding layers.
 - Keep published imports, saved-view version and wire IDs stable. Do not rename
   persisted storage keys, schema identities or codec identifiers as cosmetic work.

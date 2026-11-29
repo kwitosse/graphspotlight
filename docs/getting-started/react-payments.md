@@ -28,7 +28,6 @@ GraphSpotlight's packages are unpublished. From an authorized checkout, build an
 the checked-in React example against the local workspace packages:
 
 ```bash
-cd graph-library
 pnpm install --frozen-lockfile
 pnpm build
 pnpm exec vite examples/react/first-graph \

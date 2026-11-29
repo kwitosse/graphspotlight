@@ -36,13 +36,12 @@ the current workspace packages from the public registry.
 With an authorized checkout, use Node.js 22.13 or newer and pnpm 11.7.0:
 
 ```bash
-cd graph-library
 pnpm install --frozen-lockfile
 pnpm build
 ```
 
 The example applications import the local workspace packages. Run one from
-`graph-library/`:
+the repository root:
 
 ```bash
 pnpm exec vite examples/vanilla/quick-start \
@@ -61,7 +60,8 @@ The complete [examples catalog](../examples/) links every live preview and its
 source. Exact public signatures are in the
 [generated API reference](../api/reference/index.html).
 
-See the [complete site setup](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/README.md#run-the-complete-site) to build the full gallery and docs.
+See the [local setup](https://github.com/kwitosse/graphspotlight#develop-locally) for the prerequisites, then run
+`pnpm site:build` from the repository root to build the full gallery and docs.
 
 ## What the preview includes
 

@@ -27,7 +27,6 @@ Packages are not published to npm. [Project status](../project-status.html).
 From an authorized source checkout:
 
 ```bash
-cd graph-library
 pnpm install --frozen-lockfile
 pnpm build
 ```
@@ -65,7 +64,7 @@ current records.
 
 ## 4. Run it
 
-The checked-in example can be started from `graph-library/`:
+The checked-in example can be started from the repository root:
 
 ```bash
 pnpm exec vite examples/vanilla/first-graph \

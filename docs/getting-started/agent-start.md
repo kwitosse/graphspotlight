@@ -5,8 +5,10 @@ packages, not the GraphSpotlight source checkout. No MCP server is needed.
 
 ## Match the packages to the instructions
 
-- Ask for the preview tarballs and the full source commit (`revision.txt`).
-  The preview's `0.0.0` version does not distinguish different builds.
+- Ask for the preview tarballs, their hashes and the full source commit
+  (`revision.txt` for workspace previews or `revision` in an alpha candidate's
+  `candidate.json`). A shared preview version does not identify the contents.
+  Verify the supplied hashes before installing.
 - Use [the preview install instructions](isolated-consumers.md#install-a-supplied-preview-in-your-app).
   Install the React package and its five matching GraphSpotlight tarballs together.
   Keep your existing React dependencies. Do not substitute a registry package
@@ -19,8 +21,9 @@ packages, not the GraphSpotlight source checkout. No MCP server is needed.
 
 ## Prove one view before migrating more
 
-1. Start from the [runnable React starter](react.md). Keep the existing
-   renderer available on a separate route or behind a local flag.
+1. Start from the supplied React source archive, or the [React starter page](react.md)
+   if using the hosted docs. Keep the existing renderer on a separate route or
+   behind a local flag.
 2. Map one representative result to nodes and edges with stable IDs. Keep
    querying, permissions, and the detail panel in the host app. Give the
    GraphSpotlight container a nonzero width and height. Use the app's ID mapping
@@ -29,6 +32,8 @@ packages, not the GraphSpotlight source checkout. No MCP server is needed.
    detail opens. Add or filter data, and check that selection and camera
    behave as intended. For retained positions and camera, see
    [data updates in React](react-payments.md#data-that-changes-during-rendering).
+   Without the hosted docs, use the installed React declarations: `GraphRef`
+   provides `getSelection()` and `getViewport()` for before/after assertions.
 4. Run the host app's typecheck, production build, and a browser smoke test.
    Confirm no console or Worker loading errors if using a Worker layout.
    Report the commands and what was not verified.
@@ -40,14 +45,16 @@ For migration boundaries, see [GraphSpotlight and React Flow](../compare/react-f
 
 ## Hand off an offline preview
 
-Alongside the tarballs and `revision.txt`, provide this guide, the
+Alongside the tarballs, source revision and checksums, provide this guide, the
 [install guide](isolated-consumers.md), and the React starter source archive
-from the matching build. The [React starter](react.md) links the source archive;
-if the hosted version differs, use the matching checkout's example files and
-preserve their paths, including `examples/shared/quick-start.ts`. Use approved
-test data only. The two guides and starter suffice offline; other links are
-optional and need a matching docs copy. No GraphSpotlight checkout is required in
-the receiving app.
+from the matching build. Name the archive `react-source.tar` in the handoff.
+Extract it from the receiving app root with `tar -xf react-source.tar`. It
+contains `examples/react/quick-start/` and `examples/shared/quick-start.ts`;
+keep the paths until you have run the starter and adapted its imports.
+The hosted [React starter page](react.md) links the source archive for that
+site revision. Do not use it if it is from a different revision. Other guide
+links assume a matching copy of the full docs and are optional offline. Use
+approved test data only. No SDK checkout is required in the receiving app.
 
 In the host app's `AGENTS.md`, point to the local guide and the smoke test,
 not to a moving hosted URL. For example, if you copied the guide to
