@@ -56,7 +56,9 @@ keep the paths until you have run the starter and adapted its imports.
 The hosted [React starter page](react.md) links the source archive for that
 site revision. Do not use it if it is from a different revision. Other guide
 links assume a matching copy of the full docs and are optional offline. Use
-approved test data only. No SDK checkout is required in the receiving app.
+approved test data only. For work that spans sessions, also copy the
+[handoff and revalidation guide](agent-handoff.md) beside this page. No SDK
+checkout is required in the receiving app.
 
 In the host app's `AGENTS.md`, point to the local guide and the smoke test,
 not to a moving hosted URL. For example, if you copied the guide to
@@ -67,6 +69,7 @@ For GraphSpotlight work, read docs/graphspotlight/START-HERE.md and
 docs/graphspotlight/react-preview-v1.md. Match the SDK against the supplied
 revision.txt, use public package imports, and verify a real node or edge
 selection in the browser before replacing the existing view.
+For interrupted work, use docs/graphspotlight/agent-handoff.md.
 ```
 
 For TypeScript without React, use [the Vanilla guide](./vanilla.md).

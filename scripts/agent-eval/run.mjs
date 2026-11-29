@@ -268,7 +268,9 @@ async function runTurn(sample, stage) {
         if (
           firstCheckMs === null &&
           item.exit_code === 0 &&
-          /npm\s+(?:--prefix\s+\S+\s+)?run\s+check\b/.test(item.command)
+          /^> tsc --noEmit && node build-app\.mjs\s*$/m.test(
+            item.aggregated_output ?? ''
+          )
         ) {
           firstCheckMs = elapsedMs
         }
@@ -341,7 +343,10 @@ async function measure(sample) {
       } catch (error) {
         negativeControl = error.message
       }
-      assert.match(negativeControl ?? '', /Missing visible Canvas/)
+      assert.match(
+        negativeControl ?? '',
+        /Missing visible Canvas|All three fixture nodes must paint/
+      )
       await writeFile(
         path.join(app, 'browser-evidence.txt'),
         negativeControl + '\n'
@@ -436,7 +441,37 @@ if (process.env.GRAPHSPOTLIGHT_EVAL_TEMPLATE) {
       sha256
     )
   }
-} else
+} else {
+  const packInputs = [
+    'packages',
+    'package.json',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    'tsconfig.base.json',
+    'tsconfig.json',
+    'tsconfig.packages.json',
+    'scripts',
+    ':(exclude)scripts/agent-eval'
+  ]
+  await exec('git', ['diff', '--exit-code', revision, '--', ...packInputs], {
+    cwd: root
+  }).catch(() => {
+    throw new Error(
+      'Pack inputs differ from ' +
+        revision +
+        '. Use a matching checkout or verified template.'
+    )
+  })
+  const untracked = await exec(
+    'git',
+    ['ls-files', '--others', '--exclude-standard', '--', ...packInputs],
+    { cwd: root }
+  )
+  assert.equal(
+    untracked.stdout.trim(),
+    '',
+    'Pack inputs include untracked files'
+  )
   provenance = await withPackedConsumer(
     root,
     async ({ consumer, artifacts }) => {
@@ -513,6 +548,7 @@ if (process.env.GRAPHSPOTLIGHT_EVAL_TEMPLATE) {
       ]
     }
   )
+}
 const metadata = {
   phase,
   revision,
@@ -548,7 +584,9 @@ const cases =
       : ['first', 'panel', 'diagnose']
 const selector = process.env.GRAPHSPOTLIGHT_EVAL_CASE
 const results = []
+const scenarioFilter = process.env.GRAPHSPOTLIGHT_EVAL_SCENARIO
 for (const scenario of cases) {
+  if (scenarioFilter && scenarioFilter !== scenario) continue
   results.push(
     ...(await Promise.all(
       roles

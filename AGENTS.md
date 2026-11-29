@@ -28,3 +28,5 @@ graphs. It does not own the application's data, detail panels, or business logic
 | Blank graph or invalid edge | [Runtime diagnostics](docs/concepts/runtime-diagnostics.md) and [core entry point](packages/core/src/index.ts)                | Reproduce with the public graph validator or a browser, then verify the fixture after repairing the input or host size. |
 
 Start with the narrow check for your task and record the command and result. For a dependency-only reproduction, use the installed package declarations and the app’s own typecheck and production build.
+
+For interrupted work, use [the handoff and revalidation guide](docs/getting-started/agent-handoff.md).
