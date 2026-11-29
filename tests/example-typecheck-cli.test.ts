@@ -133,8 +133,10 @@ const pending = runExampleCliProjects(['hang', 'a', 'never'], { compiler: ${JSON
 const ready = setInterval(() => { try { if (readFileSync('starts.txt', 'utf8').includes('hang')) { clearInterval(ready); process.send('ready'); } } catch {} }, 10);
 const report = await pending;
 clearInterval(ready);
-process.send(report);
-process.exitCode = report.exitCode;
+process.send(report, (error) => {
+  process.exitCode = error ? 1 : report.exitCode;
+  process.disconnect();
+});
 `
     )
     const child = spawn(process.execPath, [wrapper], {
