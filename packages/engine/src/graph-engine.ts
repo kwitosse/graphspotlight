@@ -55,9 +55,7 @@ import {
   worldToScreen,
   type GraphNodeDragGroupOptions,
   type GraphNodeDragGroupStart,
-  type ResolvedInteractionStyleSet,
   type RenderSnapshot,
-  type PickResult,
   type RenderLabel
 } from '@graphspotlight/renderer'
 import {
@@ -67,13 +65,12 @@ import {
 } from './additional-labels.js'
 import {
   normalizeStyleRules,
-  GraphStyleEvaluationError,
   type ResolvedGraphStyleRules,
-  type GraphStyleRules
+  type GraphStyleRules,
+  GraphStyleEvaluationError
 } from './style-rules.js'
 import {
   defaultRenderScheduler,
-  createRenderSnapshot,
   setStyleRules,
   refreshStyles,
   updateNodeMeasurements,
@@ -84,11 +81,11 @@ import {
   createArtifactRepairSnapshot,
   scheduleRenderIfMounted,
   invalidateMotionDetail,
+  createRenderSnapshot,
   resizeRenderer,
   invalidateRender,
   render,
-  flushDeferredRenderReasons,
-  cancelPendingRender
+  flushDeferredRenderReasons
 } from './engine-rendering.js'
 import {
   createDefaultResizeObserver,
@@ -111,18 +108,28 @@ import {
   type GraphViewFilter,
   type GraphViewRefreshResult,
   type GraphViewPickResult,
-  type GraphViewRefreshReason,
-  type GraphViewIdentity,
-  type ViewNodeProvenance,
-  type ViewEdgeProvenance
+  type GraphViewIdentity
 } from './view.js'
 import {
-  type GraphDiagnosticsReadOptions,
-  type GraphEngineDiagnostics,
-  type GraphRendererDiagnostics,
-  readRendererDiagnostics
+  collectSyntheticMembership,
+  finishViewRefresh,
+  getDiagnostics,
+  setViewFilters,
+  setViewConfiguration,
+  setViewProjection,
+  setViewEdgeAggregation,
+  setSyntheticNodePositions,
+  setViewGroups,
+  updateViewFilter,
+  setViewFilterEnabled,
+  refreshView,
+  pick,
+  setInteractionState
+} from './engine-view.js'
+import type {
+  GraphDiagnosticsReadOptions,
+  GraphEngineDiagnostics
 } from './diagnostics.js'
-import { graphExtensionCounts } from './extensions.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
@@ -226,41 +233,7 @@ function sameRegionViewport(a: ViewportState, b: ViewportState): boolean {
   )
 }
 
-function regionInteractionChanged(
-  a: InteractionRenderState,
-  b: InteractionRenderState,
-  styles: ResolvedInteractionStyleSet
-): boolean {
-  const ids = (left: readonly GraphId[], right: readonly GraphId[]) =>
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
-  if (
-    !ids(a.selectedNodeIds, b.selectedNodeIds) ||
-    !ids(a.selectedEdgeIds, b.selectedEdgeIds) ||
-    a.draggingNodeId !== b.draggingNodeId
-  )
-    return true
-  const affects = (
-    style: ResolvedInteractionStyleSet[keyof ResolvedInteractionStyleSet]
-  ) =>
-    style.node?.visible !== undefined ||
-    style.node?.opacity !== undefined ||
-    style.edge?.visible !== undefined ||
-    style.edge?.opacity !== undefined
-  return (
-    ((a.hoveredNodeId !== b.hoveredNodeId ||
-      a.hoveredEdgeId !== b.hoveredEdgeId) &&
-      affects(styles.hover)) ||
-    ((a.focusedNodeId !== b.focusedNodeId ||
-      a.focusedEdgeId !== b.focusedEdgeId) &&
-      affects(styles.focus)) ||
-    ((!ids(a.highlightedNodeIds, b.highlightedNodeIds) ||
-      !ids(a.highlightedEdgeIds, b.highlightedEdgeIds)) &&
-      (affects(styles.highlight) || affects(styles.dimmed)))
-  )
-}
-
-function simulationGeometryToken(snapshot: RenderSnapshot): string {
+export function simulationGeometryToken(snapshot: RenderSnapshot): string {
   return JSON.stringify([
     snapshot.nodes.map((node) => [
       node.key,
@@ -286,27 +259,6 @@ function simulationGeometryToken(snapshot: RenderSnapshot): string {
   ])
 }
 
-function addPickProvenance<NodeData, EdgeData>(
-  picked: PickResult<NodeData, EdgeData> | null,
-  snapshot: GraphViewSnapshot<NodeData, EdgeData>
-): GraphViewPickResult<NodeData, EdgeData> | null {
-  if (picked?.type === 'node') {
-    const provenance = snapshot.provenance.nodes.find(
-      (item) => item.visibleKey === picked.node.key
-    )
-    if (provenance === undefined) return null
-    return Object.freeze({ ...picked, provenance })
-  }
-  if (picked?.type === 'edge') {
-    const provenance = snapshot.provenance.edges.find(
-      (item) => item.visibleKey === picked.edge.key
-    )
-    if (provenance === undefined) return null
-    return Object.freeze({ ...picked, provenance })
-  }
-  return picked
-}
-
 export function sameViewIdentity(
   first: GraphViewIdentity | undefined,
   second: GraphViewIdentity | undefined
@@ -320,7 +272,7 @@ export function sameViewIdentity(
   )
 }
 
-function currentViewIdentity<NodeData, EdgeData>(
+export function currentViewIdentity<NodeData, EdgeData>(
   state: GraphViewState<NodeData, EdgeData>
 ): GraphViewIdentity | undefined {
   return state.status === 'current'
@@ -546,43 +498,6 @@ function validateLayoutNodePosition(position: Point, nodeId: GraphId): void {
   }
 }
 
-// View snapshots with unchanged topology share their provenance object, so
-// position-only refreshes reuse the membership instead of rescanning it.
-const syntheticMembershipCache = new WeakMap<
-  GraphViewSnapshot['provenance'],
-  ReadonlyMap<string, string>
->()
-
-function collectSyntheticMembership(
-  provenance: GraphViewSnapshot['provenance']
-): ReadonlyMap<string, string> {
-  const cached = syntheticMembershipCache.get(provenance)
-  if (cached !== undefined) return cached
-  const membership = new Map<string, string>()
-  for (const entries of [provenance.nodes, provenance.edges]) {
-    for (const entry of entries) {
-      if (entry.kind !== 'source')
-        membership.set(entry.visibleKey, syntheticMembership(entry))
-    }
-  }
-  syntheticMembershipCache.set(provenance, membership)
-  return membership
-}
-
-function syntheticMembership(
-  provenance: ViewNodeProvenance | ViewEdgeProvenance
-): string {
-  // Metric refreshes change geometry/view identity, not the selected member set.
-  return provenance.kind === 'aggregate' && provenance.aggregation !== undefined
-    ? JSON.stringify({
-        kind: provenance.kind,
-        visibleKey: provenance.visibleKey,
-        sourceNodeKeys: provenance.sourceNodeKeys,
-        sourceEdgeKeys: provenance.sourceEdgeKeys
-      })
-    : JSON.stringify(provenance)
-}
-
 export class GraphEngine<
   NodeData = unknown,
   EdgeData = unknown
@@ -595,6 +510,10 @@ export class GraphEngine<
     this.state.invalidateRegion = this.invalidateRegion.bind(this)
     this.state.cancelLayoutPreviews = this.cancelLayoutPreviews.bind(this)
     this.state.cancelActiveLayoutRuns = this.cancelActiveLayoutRuns.bind(this)
+    this.state.invalidateGeometryForViewChange =
+      this.invalidateGeometryForViewChange.bind(this)
+    this.state.invalidateActiveLayoutsForViewChange =
+      this.invalidateActiveLayoutsForViewChange.bind(this)
     this.state.invalidateLayoutGeometry =
       this.invalidateLayoutGeometry.bind(this)
     this.state.invalidateActiveLayoutsForGeometryChange =
@@ -718,7 +637,7 @@ export class GraphEngine<
           }
 
           const result = this.state.viewRuntime.refresh(this.store.snapshot())
-          this.finishViewRefresh('source', result)
+          finishViewRefresh(this.state, 'source', result)
         }
         try {
           refresh()
@@ -786,96 +705,13 @@ export class GraphEngine<
   getDiagnostics(
     options: GraphDiagnosticsReadOptions = {}
   ): GraphEngineDiagnostics {
-    const requested = options.rendererReports ?? false
-    if (typeof requested !== 'boolean')
-      throw new TypeError('rendererReports must be boolean')
-    const read = () => {
-      const source = this.state.destroyed ? null : this.store.snapshot()
-      const state = this.state.destroyed
-        ? null
-        : this.state.viewRuntime.getState()
-      const view =
-        state === null
-          ? null
-          : state.status === 'current'
-            ? state.snapshot
-            : state.lastCommittedSnapshot
-      return {
-        source:
-          source === null
-            ? null
-            : Object.freeze({
-                version: source.version,
-                nodeCount: source.nodes.length,
-                edgeCount: source.edges.length
-              }),
-        view:
-          view === null || state === null
-            ? null
-            : Object.freeze({
-                status: state.status,
-                sourceVersion: view.sourceVersion,
-                viewVersion: view.view?.version ?? null,
-                nodeCount: view.nodes.length,
-                edgeCount: view.edges.length
-              }),
-        runtime: Object.freeze({
-          mounted: this.state.mounted,
-          destroyed: this.state.destroyed,
-          rendering: this.state.rendering,
-          renderPending: this.state.pendingRender !== null,
-          activeLayouts: this.state.activeLayoutRuns.size,
-          animation: this.state.animation !== null,
-          simulation: this.state.simulation?.getStatus() ?? null,
-          motionOwners: this.state.motionOwners.size
-        }),
-        extensions: graphExtensionCounts(this)
-      }
-    }
-    let state = read()
-    let renderer: GraphRendererDiagnostics = Object.freeze({
-      status: 'not-requested'
-    })
-    if (requested) {
-      if (this.state.destroyed)
-        renderer = Object.freeze({ status: 'destroyed' })
-      else if (this.state.inspectingDiagnostics)
-        renderer = Object.freeze({ status: 'reentrant' })
-      else {
-        this.state.inspectingDiagnostics = true
-        try {
-          const before = JSON.stringify(state)
-          renderer = readRendererDiagnostics(
-            this.state.renderer,
-            () => !this.state.destroyed && before === JSON.stringify(read())
-          )
-          state = read()
-          if (before !== JSON.stringify(state))
-            renderer = Object.freeze({ status: 'superseded' })
-        } finally {
-          this.state.inspectingDiagnostics = false
-        }
-      }
-    }
-    return Object.freeze({ ...state, renderer })
+    return getDiagnostics(this.state, options)
   }
 
   setViewFilters(
     filters: readonly GraphViewFilter<NodeData, EdgeData>[]
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    this.state.animation?.cancel()
-    const previousView = currentViewIdentity(this.state.viewRuntime.getState())
-    const result = this.state.viewRuntime.setFilters(
-      this.store.snapshot(),
-      filters
-    )
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-    }
-    this.finishViewRefresh('filters', result)
-    return result
+    return setViewFilters(this.state, filters)
   }
 
   getViewConfiguration() {
@@ -889,175 +725,59 @@ export class GraphEngine<
     projection?: GraphViewProjection | null,
     edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    const previous = currentViewIdentity(this.state.viewRuntime.getState())
-    const result = this.state.viewRuntime.setConfiguration(
-      this.store.snapshot(),
+    return setViewConfiguration(
+      this.state,
       filters,
       grouping,
       projection,
       edgeAggregation
     )
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(previous, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-    }
-    this.finishViewRefresh('filters', result)
-    return result
   }
 
   setViewProjection(
     projection: GraphViewProjection | undefined
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    const previous = currentViewIdentity(this.state.viewRuntime.getState())
-    const result = this.state.viewRuntime.setProjection(
-      this.store.snapshot(),
-      projection
-    )
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(previous, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-      this.state.animation?.cancel()
-    }
-    this.finishViewRefresh('filters', result)
-    return result
+    return setViewProjection(this.state, projection)
   }
 
   setViewEdgeAggregation(
     aggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    const previous = currentViewIdentity(this.state.viewRuntime.getState()),
-      result = this.state.viewRuntime.setEdgeAggregation(
-        this.store.snapshot(),
-        aggregation
-      )
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(previous, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-      this.state.animation?.cancel()
-    }
-    this.finishViewRefresh('filters', result)
-    return result
+    return setViewEdgeAggregation(this.state, aggregation)
   }
 
   setSyntheticNodePositions(
     updates: readonly NodePositionUpdate[]
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    const result = this.state.viewRuntime.setSyntheticPositions(
-      this.store.snapshot(),
-      updates
-    )
-    if (result.ok) {
-      this.invalidateLayoutGeometry()
-      this.state.renderSnapshotCache = null
-      this.invalidateActiveLayoutsForViewChange()
-    }
-    this.finishViewRefresh('source', result)
-    return result
+    return setSyntheticNodePositions(this.state, updates)
   }
 
   setViewGroups(
     grouping: GraphViewGrouping | undefined
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    this.state.animation?.cancel()
-    const previous = this.state.viewRuntime.getState()
-    const snapshot =
-      previous.status === 'current'
-        ? previous.snapshot
-        : previous.lastCommittedSnapshot
-    const result = this.state.viewRuntime.setGrouping(
-      this.store.snapshot(),
-      grouping
-    )
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(snapshot.view, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-    }
-    this.finishViewRefresh('filters', result)
-    return result
+    return setViewGroups(this.state, grouping)
   }
 
   updateViewFilter(
     id: string,
     replacement: GraphViewFilter<NodeData, EdgeData>
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    this.state.animation?.cancel()
-    const previousView = currentViewIdentity(this.state.viewRuntime.getState())
-    const result = this.state.viewRuntime.updateFilter(
-      this.store.snapshot(),
-      id,
-      replacement
-    )
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-    }
-    this.finishViewRefresh('filters', result)
-    return result
+    return updateViewFilter(this.state, id, replacement)
   }
 
   setViewFilterEnabled(
     id: string,
     enabled: boolean
   ): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    this.state.animation?.cancel()
-    const previousView = currentViewIdentity(this.state.viewRuntime.getState())
-    const result = this.state.viewRuntime.setFilterEnabled(
-      this.store.snapshot(),
-      id,
-      enabled
-    )
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-    }
-    this.finishViewRefresh('filters', result)
-    return result
+    return setViewFilterEnabled(this.state, id, enabled)
   }
 
   refreshView(): GraphViewRefreshResult<NodeData, EdgeData> {
-    assertActive(this.state)
-    this.state.animation?.cancel()
-    const previousView = currentViewIdentity(this.state.viewRuntime.getState())
-    const result = this.state.viewRuntime.refresh(this.store.snapshot())
-    if (result.ok) {
-      this.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-      this.invalidateActiveLayoutsForViewChange()
-    }
-    this.finishViewRefresh('refresh', result)
-    return result
+    return refreshView(this.state)
   }
 
   pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null {
-    assertActive(this.state)
-    if (
-      this.state.renderer === undefined ||
-      this.getViewState().status === 'stale'
-    ) {
-      return null
-    }
-
-    const snapshot = this.viewSnapshot()
-    try {
-      const picked = this.state.renderer.pick(
-        point,
-        createRenderSnapshot(this.state, snapshot)
-      )
-      return addPickProvenance(picked, snapshot)
-    } catch (error) {
-      if (
-        error instanceof GraphStyleEvaluationError &&
-        !this.state.evaluatingStyles
-      )
-        return null
-      throw error
-    }
+    return pick(this.state, point)
   }
 
   getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {
@@ -1415,65 +1135,7 @@ export class GraphEngine<
   setInteractionState(
     interaction: InteractionRenderStateInput
   ): InteractionRenderState {
-    assertActive(this.state)
-
-    if (
-      interaction.draggingNodeId !== undefined &&
-      interaction.draggingNodeId !== null &&
-      this.state.animation !== null
-    ) {
-      const view = this.viewSnapshot()
-      const positions = view.nodes.flatMap((node) => {
-        const position = this.state.animationPositions?.get(node.key)
-        return position === undefined
-          ? []
-          : [{ id: node.id, key: node.key, position }]
-      })
-      this.state.animation?.cancel()
-      if (positions.length > 0)
-        this.applyLayoutResult({ positions, bounds: null })
-    }
-
-    const previous = this.state.interaction
-    const geometryBefore = this.state.simulation
-      ? simulationGeometryToken(createRenderSnapshot(this.state))
-      : null
-    this.state.interaction = mergeInteractionRenderState(interaction)
-    if (
-      this.state.interaction.draggingNodeId !== null &&
-      this.state.interaction.draggingNodeId !== previous.draggingNodeId &&
-      this.state.previewRun === null
-    ) {
-      this.state.positionOwnerSequence++
-      this.cancelActiveLayoutRuns('superseded')
-    }
-    if (
-      geometryBefore !== null &&
-      geometryBefore !==
-        simulationGeometryToken(createRenderSnapshot(this.state))
-    )
-      this.state.simulation?.cancel('interaction-geometry-changed')
-    if (
-      previous.draggingNodeId !== null &&
-      this.state.interaction.draggingNodeId !== previous.draggingNodeId
-    )
-      this.state.simulation?.endDrag()
-    const publish = () => {
-      scheduleRenderIfMounted(this.state, 'interaction')
-      this.state.nodeDragGroup?.isCurrent()
-    }
-    if (
-      this.state.regionScope !== null &&
-      regionInteractionChanged(
-        previous,
-        this.state.interaction,
-        this.state.interactionStyles
-      )
-    )
-      this.publishWithRegionInvalidation('interaction-changed', publish)
-    else publish()
-
-    return this.state.interaction
+    return setInteractionState(this.state, interaction)
   }
 
   resize(size: ViewportSize): ViewportState {
@@ -1847,7 +1509,7 @@ export class GraphEngine<
               const refreshed = this.state.viewRuntime.refresh(
                 this.store.snapshot()
               )
-              this.finishViewRefresh('source', refreshed)
+              finishViewRefresh(this.state, 'source', refreshed)
             }
             throw error
           } finally {
@@ -2266,7 +1928,7 @@ export class GraphEngine<
           const refreshed = this.state.viewRuntime.refresh(
             this.store.snapshot()
           )
-          this.finishViewRefresh('source', refreshed)
+          finishViewRefresh(this.state, 'source', refreshed)
         }
 
         if (
@@ -2879,138 +2541,6 @@ export class GraphEngine<
     assertActive(this.state)
 
     return trackCleanup(this.state, this.store.onAny(handler))
-  }
-
-  private finishViewRefresh(
-    reason: GraphViewRefreshReason,
-    result: GraphViewRefreshResult<NodeData, EdgeData>
-  ): void {
-    if (result.ok && !this.isCurrentViewSnapshot(result.snapshot)) {
-      this.finishViewRefreshBody(reason, result)
-      return
-    }
-    this.publishWithRegionInvalidation('view-changed', () =>
-      this.finishViewRefreshBody(reason, result)
-    )
-  }
-
-  private finishViewRefreshBody(
-    reason: GraphViewRefreshReason,
-    result: GraphViewRefreshResult<NodeData, EdgeData>
-  ): void {
-    if (result.ok) {
-      if (this.state.destroyed) return
-      const current = this.isCurrentViewSnapshot(result.snapshot)
-      if (current && reason !== 'source') this.state.nodeDragViewRevision++
-      if (current && this.state.nodeMeasurements.size) {
-        const validMeasurementKeys = new Set(
-          [...this.snapshot().nodes, ...result.snapshot.nodes].map(
-            (node) => node.key
-          )
-        )
-        if (this.state.nodeMeasurements.prune(validMeasurementKeys))
-          this.invalidateNodeMeasurementGeometry()
-      }
-      // Layout terminal observers can publish a newer view or destroy the
-      // engine before this refresh reaches its interaction bookkeeping.
-      if (this.isCurrentViewSnapshot(result.snapshot))
-        this.reconcileSyntheticInteraction(result.snapshot)
-      if (this.state.destroyed) return
-      if (reason !== 'source' || result.snapshot.view !== undefined) {
-        emitLifecycle(this.state, {
-          type: 'view:changed',
-          reason,
-          sourceVersion: result.snapshot.sourceVersion,
-          ...(result.snapshot.view === undefined
-            ? {}
-            : { view: result.snapshot.view }),
-          nodeCount: result.snapshot.nodes.length,
-          edgeCount: result.snapshot.edges.length
-        })
-      }
-      if (!this.isCurrentViewSnapshot(result.snapshot)) return
-      scheduleRenderIfMounted(
-        this.state,
-        result.snapshot.view === undefined ? 'graph' : 'view'
-      )
-      if (reason !== 'source' && this.isCurrentViewSnapshot(result.snapshot))
-        this.state.nodeDragGroup?.end('view-changed')
-      return
-    }
-
-    if (reason !== 'source') this.state.nodeDragViewRevision++
-    emitLifecycle(this.state, {
-      type: 'view:error',
-      reason,
-      attemptedSourceVersion: result.attemptedSourceVersion,
-      lastCommittedSourceVersion: result.lastCommittedSnapshot.sourceVersion,
-      error: result.error
-    })
-    if (this.state.destroyed) {
-      return
-    }
-    if (this.state.viewRuntime.getState().status === 'stale') {
-      cancelPendingRender(this.state)
-      this.state.deferredRenderReasons.clear()
-    }
-    if (reason !== 'source') this.state.nodeDragGroup?.end('view-changed')
-  }
-
-  private isCurrentViewSnapshot(
-    snapshot: GraphViewSnapshot<NodeData, EdgeData>
-  ): boolean {
-    if (this.state.destroyed) return false
-    const state = this.state.viewRuntime.getState()
-    return state.status === 'current' && state.snapshot === snapshot
-  }
-
-  private reconcileSyntheticInteraction(
-    snapshot: GraphViewSnapshot<NodeData, EdgeData>
-  ): void {
-    const previous = this.state.syntheticInteractionMembership
-    const next = collectSyntheticMembership(snapshot.provenance)
-    const keep = (id: GraphId | null): boolean =>
-      id === null ||
-      !previous.has(String(id)) ||
-      previous.get(String(id)) === next.get(String(id))
-    this.state.syntheticInteractionMembership = next
-    if (
-      [
-        ...this.state.interaction.selectedNodeIds,
-        ...this.state.interaction.selectedEdgeIds,
-        ...this.state.interaction.highlightedNodeIds,
-        ...this.state.interaction.highlightedEdgeIds,
-        this.state.interaction.focusedNodeId,
-        this.state.interaction.focusedEdgeId,
-        this.state.interaction.hoveredNodeId,
-        this.state.interaction.hoveredEdgeId,
-        this.state.interaction.draggingNodeId
-      ].some((id) => !keep(id))
-    )
-      this.state.interaction = mergeInteractionRenderState({
-        ...this.state.interaction,
-        selectedNodeIds: this.state.interaction.selectedNodeIds.filter(keep),
-        selectedEdgeIds: this.state.interaction.selectedEdgeIds.filter(keep),
-        highlightedNodeIds:
-          this.state.interaction.highlightedNodeIds.filter(keep),
-        highlightedEdgeIds:
-          this.state.interaction.highlightedEdgeIds.filter(keep),
-        focusedNodeId: keep(this.state.interaction.focusedNodeId)
-          ? this.state.interaction.focusedNodeId
-          : null,
-        focusedEdgeId: keep(this.state.interaction.focusedEdgeId)
-          ? this.state.interaction.focusedEdgeId
-          : null,
-        hoveredNodeId: keep(this.state.interaction.hoveredNodeId)
-          ? this.state.interaction.hoveredNodeId
-          : null,
-        hoveredEdgeId: keep(this.state.interaction.hoveredEdgeId)
-          ? this.state.interaction.hoveredEdgeId
-          : null,
-        draggingNodeId: keep(this.state.interaction.draggingNodeId)
-          ? this.state.interaction.draggingNodeId
-          : null
-      })
   }
 
   private createActiveLayoutRun(

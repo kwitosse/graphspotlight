@@ -29,7 +29,11 @@ import {
   type EvaluatedStyles,
   GraphStyleEvaluationError
 } from './style-rules.js'
-import { type GraphViewSnapshot, GraphViewRuntime } from './view.js'
+import {
+  type GraphViewSnapshot,
+  GraphViewRuntime,
+  type GraphViewIdentity
+} from './view.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -215,6 +219,13 @@ export class EngineState<NodeData, EdgeData> {
   cancelLayoutPreviews!: (reason: 'superseded' | 'cancelled') => void
 
   cancelActiveLayoutRuns!: (reason: 'superseded' | 'destroyed') => void
+
+  invalidateGeometryForViewChange!: (
+    previous: GraphViewIdentity | undefined,
+    current: GraphViewIdentity | undefined
+  ) => void
+
+  invalidateActiveLayoutsForViewChange!: () => void
 
   invalidateLayoutGeometry!: () => void
 
