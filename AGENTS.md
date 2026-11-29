@@ -5,6 +5,7 @@ graphs. It does not own the application's data, detail panels, or business logic
 
 - Using the installed SDK? Start at [the agent quickstart](docs/getting-started/agent-start.md).
 - New to this checkout? See [local setup](README.md#develop-locally).
+- Reviewing a cross-package change? Read [SDK boundaries and compatibility](docs/concepts/sdk-boundaries.md).
 - Changing the SDK? Start at the owning package's `package.json` exports,
   `src/index.ts` and the matching files under `tests/`. Core, engine, renderer, layouts and interactions
   are framework-independent. React and Vue are binding layers.

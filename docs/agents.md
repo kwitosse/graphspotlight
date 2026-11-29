@@ -19,6 +19,7 @@ lists the strict TypeScript and production build commands.
 
 | Need                                                         | Exact entry                                                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| App ownership, compatibility and opt-in limits               | [SDK boundaries and compatibility](concepts/sdk-boundaries.md)                            |
 | Graph JSON structural contract                               | [RawGraph schema v1](/schemas/v1/raw-graph.schema.json)                                   |
 | View JSON structural contract                                | [SavedView schema v1](/schemas/v1/saved-view.schema.json)                                 |
 | Semantic, opaque-data, migration and callback boundaries     | [JSON contracts](concepts/machine-readable-docs.md)                                       |
