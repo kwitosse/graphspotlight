@@ -5,6 +5,10 @@ import {
   cancelPendingRender
 } from './engine-rendering.js'
 import { invalidateRegion } from './engine-position-work.js'
+import {
+  cancelLayoutPreviews,
+  cancelActiveLayoutRuns
+} from './engine-layout.js'
 import { normalizeStyleRules } from './style-rules.js'
 import { EMPTY_LAYOUT_ARTIFACTS } from './layout-artifacts.js'
 import type {
@@ -51,7 +55,7 @@ export function unmount<NodeData, EdgeData>(
   } catch (error) {
     errors.push(error)
   }
-  runtime.cancelLayoutPreviews('cancelled')
+  cancelLayoutPreviews(runtime, 'cancelled')
   runtime.simulation?.cancel('unmounted')
   runtime.animation?.cancel()
   if (!wasMounted) {
@@ -102,7 +106,7 @@ export function destroy<NodeData, EdgeData>(
   runtime.simulation?.cancel('destroyed')
   runtime.animation?.cancel()
   runtime.motionOwners.clear()
-  runtime.cancelActiveLayoutRuns('destroyed')
+  cancelActiveLayoutRuns(runtime, 'destroyed')
   runtime.layoutGeometry = null
   runtime.layoutGeometryGeneration += 1
 

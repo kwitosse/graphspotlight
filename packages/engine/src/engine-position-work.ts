@@ -17,7 +17,6 @@ import {
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds,
-  sameViewIdentity,
   validateLayoutNodePosition
 } from './graph-engine.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
@@ -42,6 +41,11 @@ import {
   type GraphNodeDragGroupStart,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import {
+  sameViewIdentity,
+  cancelActiveLayoutRuns,
+  cancelLayoutRun
+} from './engine-layout.js'
 import {
   scheduleRenderIfMounted,
   createRenderSnapshot
@@ -115,7 +119,7 @@ export function startAnimation<NodeData, EdgeData>(
       : ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('animation-started')
   runtime.animation?.cancel()
-  if (target !== null) runtime.cancelActiveLayoutRuns('superseded')
+  if (target !== null) cancelActiveLayoutRuns(runtime, 'superseded')
   assertActive(runtime)
   if (
     owner !== runtime.positionOwnerSequence ||
@@ -264,7 +268,7 @@ export function startSimulation<NodeData, EdgeData>(
   const owner = ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('superseded')
   runtime.animation?.cancel()
-  runtime.cancelActiveLayoutRuns('superseded')
+  cancelActiveLayoutRuns(runtime, 'superseded')
   assertActive(runtime)
   if (owner !== runtime.positionOwnerSequence)
     throw new Error('Simulation start was superseded reentrantly.')
@@ -736,7 +740,7 @@ export function cancelPositionWork<NodeData, EdgeData>(
   // Capture before callbacks: a reentrant successor never joins this cleanup.
   for (const run of runs) {
     if (!run.commitEntered)
-      attempt(() => runtime.cancelLayoutRun(run, 'cancelled'))
+      attempt(() => cancelLayoutRun(runtime, run, 'cancelled'))
   }
   attempt(() => simulation?.cancel('superseded'))
   attempt(() => animation?.cancel())

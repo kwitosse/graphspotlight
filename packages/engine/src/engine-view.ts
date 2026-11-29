@@ -15,7 +15,11 @@ import type {
   ViewNodeProvenance,
   ViewEdgeProvenance
 } from './view.js'
-import { currentViewIdentity } from './graph-engine.js'
+import {
+  currentViewIdentity,
+  invalidateActiveLayoutsForViewChange,
+  cancelActiveLayoutRuns
+} from './engine-layout.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
@@ -128,7 +132,7 @@ export function setViewFilters<NodeData, EdgeData>(
   )
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
   return result
@@ -152,7 +156,7 @@ export function setViewConfiguration<NodeData, EdgeData>(
   )
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(previous, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
   return result
@@ -170,7 +174,7 @@ export function setViewProjection<NodeData, EdgeData>(
   )
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(previous, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
     runtime.animation?.cancel()
   }
   finishViewRefresh(runtime, 'filters', result)
@@ -189,7 +193,7 @@ export function setViewEdgeAggregation<NodeData, EdgeData>(
     )
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(previous, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
     runtime.animation?.cancel()
   }
   finishViewRefresh(runtime, 'filters', result)
@@ -208,7 +212,7 @@ export function setSyntheticNodePositions<NodeData, EdgeData>(
   if (result.ok) {
     runtime.invalidateLayoutGeometry()
     runtime.renderSnapshotCache = null
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'source', result)
   return result
@@ -231,7 +235,7 @@ export function setViewGroups<NodeData, EdgeData>(
   )
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(snapshot.view, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
   return result
@@ -252,7 +256,7 @@ export function updateViewFilter<NodeData, EdgeData>(
   )
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
   return result
@@ -273,7 +277,7 @@ export function setViewFilterEnabled<NodeData, EdgeData>(
   )
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
   return result
@@ -288,7 +292,7 @@ export function refreshView<NodeData, EdgeData>(
   const result = runtime.viewRuntime.refresh(runtime.engine.store.snapshot())
   if (result.ok) {
     runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
-    runtime.invalidateActiveLayoutsForViewChange()
+    invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'refresh', result)
   return result
@@ -354,7 +358,7 @@ export function setInteractionState<NodeData, EdgeData>(
     runtime.previewRun === null
   ) {
     runtime.positionOwnerSequence++
-    runtime.cancelActiveLayoutRuns('superseded')
+    cancelActiveLayoutRuns(runtime, 'superseded')
   }
   if (
     geometryBefore !== null &&

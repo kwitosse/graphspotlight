@@ -11,6 +11,10 @@ import {
 } from './style-rules.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle.js'
 import {
+  invalidateActiveLayoutsForGeometryChange,
+  sameViewIdentity
+} from './engine-layout.js'
+import {
   publishWithRegionInvalidation,
   invalidateRegion
 } from './engine-position-work.js'
@@ -19,7 +23,6 @@ import type {
   GraphNodeMeasurementOptions,
   GraphNodeMeasurementClearOptions
 } from './node-measurements.js'
-import { sameViewIdentity } from './graph-engine.js'
 import type { GraphId } from '@graphspotlight/core'
 import {
   type AdditionalLabelReportEntry,
@@ -90,7 +93,7 @@ export function setStyleRules<NodeData, EdgeData>(
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
     runtime.invalidateLayoutGeometry()
-    runtime.invalidateActiveLayoutsForGeometryChange()
+    invalidateActiveLayoutsForGeometryChange(runtime)
   }
   publishWithRegionInvalidation(runtime, 'styles-changed', () => {
     scheduleRenderIfMounted(runtime, 'manual')
@@ -177,7 +180,7 @@ export function setAdditionalLabels<NodeData, EdgeData>(
   runtime.invalidateLayoutGeometry()
   if (runtime.layoutGeometryGeneration === generation)
     runtime.layoutGeometryGeneration += 1
-  runtime.invalidateActiveLayoutsForGeometryChange()
+  invalidateActiveLayoutsForGeometryChange(runtime)
   scheduleRenderIfMounted(runtime, 'manual')
 }
 

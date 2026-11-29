@@ -1,4 +1,4 @@
-import type { GraphEngine, ActiveLayoutRun } from './graph-engine.js'
+import type { GraphEngine } from './graph-engine.js'
 import type {
   GraphRenderer,
   ResolvedTheme,
@@ -38,6 +38,7 @@ import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
 import type { Point, Unsubscribe } from '@graphspotlight/core'
+import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type {
   LayoutResult,
@@ -214,29 +215,16 @@ export class EngineState<NodeData, EdgeData> {
 
   inspectingDiagnostics = false
 
-  cancelLayoutPreviews!: (reason: 'superseded' | 'cancelled') => void
-
-  cancelActiveLayoutRuns!: (reason: 'superseded' | 'destroyed') => void
-
   invalidateGeometryForViewChange!: (
     previous: GraphViewIdentity | undefined,
     current: GraphViewIdentity | undefined
   ) => void
 
-  invalidateActiveLayoutsForViewChange!: () => void
-
   invalidateLayoutGeometry!: () => void
-
-  invalidateActiveLayoutsForGeometryChange!: () => void
 
   invalidateNodeMeasurementGeometry!: () => void
 
   clearLayoutArtifacts!: () => void
-
-  cancelLayoutRun!: (
-    run: ActiveLayoutRun,
-    reason: 'superseded' | 'destroyed' | 'cancelled'
-  ) => void
 
   constructor(readonly engine: GraphEngine<NodeData, EdgeData>) {}
 }
