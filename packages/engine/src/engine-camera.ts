@@ -1,0 +1,286 @@
+import type { EngineState } from './engine-state.js'
+import { GraphStyleEvaluationError } from './style-rules.js'
+import { assertActive, hasViewportSizeChanged } from './engine-lifecycle.js'
+import {
+  invalidateMotionDetail,
+  scheduleRenderIfMounted,
+  resizeRenderer
+} from './engine-rendering.js'
+import {
+  type DisplayDetailOptions,
+  normalizeDisplayDetailOptions,
+  type ViewportPartial,
+  type ViewportState,
+  setViewport as updateViewport,
+  type ViewportConstraints,
+  createViewportConstraints,
+  constrainViewportToBounds,
+  type WorldRectangle,
+  type FitBoundsOptions,
+  fitWorldRectangle,
+  fitBounds,
+  type SceneExtentItem,
+  fitSceneExtents,
+  type ViewportSize,
+  type RenderLabel
+} from '@graphspotlight/renderer'
+import { invalidateRegion } from './engine-position-work.js'
+import type {
+  GraphEngineFitOptions,
+  GraphEngineLayoutOptions
+} from './engine-options.js'
+import type { LayoutResult } from '@graphspotlight/layouts'
+import { createRenderSnapshot } from './engine-render-snapshot.js'
+
+export function acquireMotion<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  reason: string
+): () => void {
+  assertActive(runtime)
+  if (runtime.evaluatingStyles)
+    throw new GraphStyleEvaluationError(
+      'Style callbacks cannot acquire motion.'
+    )
+  if (typeof reason !== 'string' || reason.trim().length === 0)
+    throw new TypeError('Motion reason must be a nonempty string.')
+  const owner = {}
+  const wasMoving = runtime.motionOwners.size > 0
+  runtime.motionOwners.add(owner)
+  try {
+    if (!wasMoving) invalidateMotionDetail(runtime)
+  } catch (error) {
+    // The scheduler can throw before the caller receives its release handle.
+    // Roll back only this acquisition: scheduler callbacks can acquire others.
+    runtime.motionOwners.delete(owner)
+    runtime.renderSnapshotCache = null
+    throw error
+  }
+  return () => {
+    if (!runtime.motionOwners.delete(owner) || runtime.destroyed) return
+    if (runtime.motionOwners.size === 0) invalidateMotionDetail(runtime)
+  }
+}
+
+export function setDisplayDetail<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  options: DisplayDetailOptions
+): void {
+  assertActive(runtime)
+  const config = normalizeDisplayDetailOptions(options)
+  runtime.displayDetail = config
+  runtime.displayDecision = undefined
+  runtime.renderSnapshotCache = null
+  scheduleRenderIfMounted(runtime, 'manual')
+}
+
+export function setViewport<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportPartial
+): ViewportState {
+  assertActive(runtime)
+  runtime.viewportGeneration++
+  runtime.animation?.cancel()
+
+  const previousViewport = runtime.viewport
+  runtime.viewport = constrainCamera(
+    runtime,
+    updateViewport(runtime.viewport, viewport)
+  )
+  // Return this publication, not a successor installed by external callbacks.
+  const publishedViewport = runtime.viewport
+  if (!sameRegionViewport(previousViewport, runtime.viewport))
+    invalidateRegion(runtime, 'camera-changed')
+
+  if (hasViewportSizeChanged(previousViewport, runtime.viewport)) {
+    runtime.renderer?.resize({
+      width: runtime.viewport.width,
+      height: runtime.viewport.height
+    })
+  }
+
+  scheduleRenderIfMounted(runtime, 'viewport')
+
+  return publishedViewport
+}
+
+export function setViewportConstraints<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  value: ViewportConstraints | undefined
+): ViewportState {
+  assertActive(runtime)
+  const next =
+    value === undefined ? undefined : createViewportConstraints(value)
+  const viewport = next
+    ? constrainViewportToBounds(runtime.viewport, next.panExtent)
+    : runtime.viewport
+  const owner = ++runtime.viewportGeneration
+  runtime.animation?.cancel()
+  assertActive(runtime)
+  if (owner !== runtime.viewportGeneration)
+    throw new Error('Viewport policy replacement was superseded reentrantly.')
+  const previousViewport = runtime.viewport
+  runtime.viewportConstraints = next
+  runtime.viewport = viewport
+  if (!sameRegionViewport(previousViewport, runtime.viewport))
+    invalidateRegion(runtime, 'camera-changed')
+  scheduleRenderIfMounted(runtime, 'viewport')
+  return runtime.viewport
+}
+
+export function zoomToRectangle<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  rectangle: WorldRectangle,
+  options: FitBoundsOptions = {}
+): ViewportState {
+  assertActive(runtime)
+  return runtime.engine.setViewport(
+    fitWorldRectangle(runtime.viewport, rectangle, options)
+  )
+}
+
+export function fitToView<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  options: GraphEngineFitOptions = {}
+): ViewportState {
+  assertActive(runtime)
+  validateFitOptions(options)
+  return runtime.engine.setViewport(
+    fitViewport(runtime, runtime.viewport, null, options)
+  )
+}
+
+export function fitViewport<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportState,
+  result: LayoutResult | null,
+  options: GraphEngineFitOptions
+): ViewportState {
+  if (options.extent !== 'rendered')
+    return fitBounds(
+      viewport,
+      result ? result.bounds : runtime.engine.viewSnapshot().bounds,
+      options
+    )
+  const positions = new Map(
+    result?.positions.map((item) => [item.key, item.position])
+  )
+  const render = createRenderSnapshot(runtime)
+  const labels = new Map(
+    render.labels
+      .filter(
+        (label) =>
+          label.ownerType === 'node' && label.layoutCenter === undefined
+      )
+      .map((label) => [label.ownerKey, label])
+  )
+  const items: SceneExtentItem[] = []
+  for (const node of render.nodes) {
+    if (!node.style.visible) continue
+    const label = labels.get(node.key)
+    items.push({
+      center: positions.get(node.key) ?? node.position,
+      halfWidth: node.size.width / 2,
+      halfHeight: node.size.height / 2,
+      ...(label
+        ? {
+            labelBelow: estimateNodeLabelBlock(label, node.style.strokeWidth)
+          }
+        : {})
+    })
+  }
+  if (items.length === 0 && result !== null)
+    return fitBounds(viewport, result.bounds, options)
+  return fitSceneExtents(viewport, items, options)
+}
+
+export function fitViewportAfterLayout<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportState,
+  result: LayoutResult,
+  options: GraphEngineLayoutOptions
+): ViewportState {
+  if (result.positions.length === 0) return viewport
+  if (options.fitToView === undefined || options.fitToView === false)
+    return viewport
+  const fit = options.fitToView === true ? {} : options.fitToView
+  validateFitOptions(fit)
+  return fitViewport(runtime, viewport, result, fit)
+}
+
+export function constrainCamera<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportState
+): ViewportState {
+  return runtime.viewportConstraints
+    ? constrainViewportToBounds(viewport, runtime.viewportConstraints.panExtent)
+    : viewport
+}
+
+export function resize<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  size: ViewportSize
+): ViewportState {
+  assertActive(runtime)
+  runtime.viewportGeneration++
+  runtime.animation?.cancel()
+
+  resizeRenderer(runtime, size)
+  scheduleRenderIfMounted(runtime, 'resize')
+
+  return runtime.viewport
+}
+
+export /** Region coordinates belong to one exact CSS viewport. */
+function sameRegionViewport(a: ViewportState, b: ViewportState): boolean {
+  return (
+    a.width === b.width &&
+    a.height === b.height &&
+    a.zoom === b.zoom &&
+    a.center.x === b.center.x &&
+    a.center.y === b.center.y
+  )
+}
+
+export function validateFitOptions(options: GraphEngineFitOptions): void {
+  if (
+    options.extent !== undefined &&
+    options.extent !== 'positions' &&
+    options.extent !== 'rendered'
+  )
+    throw new TypeError('Fit extent must be "positions" or "rendered".')
+}
+
+/** Conservative screen-pixel block of a node label hung below its node. */
+function estimateNodeLabelBlock(
+  label: RenderLabel,
+  nodeStrokeWidth: number
+): {
+  width: number
+  height: number
+} {
+  const style = label.style
+  const lineHeight = style.lineHeight ?? style.fontSize * 1.25
+  // Engine has no text metrics; 0.6em per character covers common UI fonts.
+  const natural = Array.from(label.text).length * style.fontSize * 0.6
+  const lines =
+    style.maxWidth !== undefined && natural > style.maxWidth
+      ? Math.min(
+          Math.ceil(natural / style.maxWidth),
+          style.maxLines ?? Infinity
+        )
+      : 1
+  const width = Math.min(natural, style.maxWidth ?? natural)
+  const background = (style.backgroundPadding ?? 0) * 2
+  const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
+  // Gap below the body covers the Canvas label anchor before and after VIS-04
+  // (#354): half the node outline plus max(5, 0.4em), which is never smaller
+  // than the earlier max(4, 0.25em). The halo uses VIS-04's default width,
+  // max(3, fontSize / 3). A larger renderer `nodeGap` is not visible here.
+  const gap =
+    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
+  const halo = Math.max(3, style.fontSize / 3)
+  return {
+    width: width + background + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
+    height: gap + lines * lineHeight + background + halo + offsetY
+  }
+}

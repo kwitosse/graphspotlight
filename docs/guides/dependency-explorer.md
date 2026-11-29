@@ -91,7 +91,7 @@ explicitly fictional and available at its existing entry.
 ### Real workspace provenance
 
 The checked-in dataset projects GraphSpotlight's own workspace manifests.
-The current snapshot contains 21 packages and 45 directed internal dependencies.
+The current snapshot contains 23 packages and 55 directed internal dependencies.
 The dataset identifies its inputs by content hash; links point to the current
 manifest in the private repository. This does not establish production usage,
 public npm availability or a customer case study.
