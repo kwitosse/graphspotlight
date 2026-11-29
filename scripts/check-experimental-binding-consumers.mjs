@@ -1,0 +1,148 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import process from 'node:process'
+import { fileURLToPath, URL } from 'node:url'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const manifest = JSON.parse(
+  await readFile(path.join(root, 'package.json'), 'utf8')
+)
+const run = (command, args, cwd = root) =>
+  execFileSync(command, args, { cwd, stdio: 'inherit' })
+
+const consumer = await mkdtemp(path.join(tmpdir(), 'graphspotlight-bindings-'))
+try {
+  run('pnpm', ['clean'])
+  run('pnpm', ['build'])
+  for (const name of [
+    'core',
+    'engine',
+    'renderer',
+    'layouts',
+    'interactions',
+    'angular',
+    'svelte'
+  ])
+    run(
+      'pnpm',
+      ['pack', '--pack-destination', consumer],
+      path.join(root, 'packages', name)
+    )
+
+  const overrides = Object.fromEntries(
+    (await readdir(consumer))
+      .filter((file) => file.endsWith('.tgz'))
+      .map((file) => {
+        const packed = JSON.parse(
+          execFileSync(
+            'tar',
+            ['-xOf', path.join(consumer, file), 'package/package.json'],
+            { encoding: 'utf8' }
+          )
+        )
+        return [packed.name, 'file:./' + file]
+      })
+  )
+  const peers = [
+    '@angular/core',
+    '@angular/compiler',
+    'rxjs',
+    'svelte',
+    'typescript'
+  ]
+  await writeFile(
+    path.join(consumer, 'package.json'),
+    JSON.stringify({
+      private: true,
+      type: 'module',
+      packageManager: manifest.packageManager,
+      dependencies: {
+        ...overrides,
+        ...Object.fromEntries(
+          peers.map((name) => [name, manifest.devDependencies[name]])
+        )
+      }
+    })
+  )
+  await writeFile(
+    path.join(consumer, 'pnpm-workspace.yaml'),
+    JSON.stringify({
+      packages: ['.'],
+      overrides
+    })
+  )
+  run('pnpm', ['install', '--ignore-scripts', '--prefer-offline'], consumer)
+
+  await writeFile(
+    path.join(consumer, 'consumer.ts'),
+    `import type { Component } from 'svelte'
+import { Graph, type GraphProps } from '@graphspotlight/svelte'
+import { GraphComponent } from '@graphspotlight/angular'
+import type { RawGraph } from '@graphspotlight/core'
+
+const graph = { nodes: [{ id: 'api' }], edges: [] } satisfies RawGraph
+const view: Component<GraphProps> = Graph
+const input: GraphProps = { graph, onselectionChange: (state) => state.selectedNodeIds }
+function angular(component: GraphComponent) {
+const current: RawGraph = component.graph()
+component.selectionChange.subscribe((state) => console.log(state.selectedNodeIds))
+return current
+}
+void [view, input, angular]
+`
+  )
+  run(
+    process.execPath,
+    [
+      'node_modules/typescript/bin/tsc',
+      '--strict',
+      '--noEmit',
+      '--skipLibCheck',
+      '--target',
+      'ES2022',
+      '--module',
+      'NodeNext',
+      'consumer.ts'
+    ],
+    consumer
+  )
+  await writeFile(
+    path.join(consumer, 'angular.mjs'),
+    `import '@angular/compiler'
+import assert from 'node:assert/strict'
+import { reflectComponentType } from '@angular/core'
+import { GraphComponent } from '@graphspotlight/angular'
+const metadata = reflectComponentType(GraphComponent)
+assert.equal(metadata.selector, 'graphspotlight-graph')
+assert.equal(metadata.isStandalone, true)
+assert.ok(metadata.inputs.some((input) => input.templateName === 'graph' && input.isSignal))
+assert.ok(metadata.outputs.some((output) => output.templateName === 'selectionChange'))
+`
+  )
+  run(process.execPath, ['angular.mjs'], consumer)
+  await writeFile(
+    path.join(consumer, 'svelte.mjs'),
+    `import assert from 'node:assert/strict'
+import { readFile, writeFile } from 'node:fs/promises'
+import { compile } from 'svelte/compiler'
+import { render } from 'svelte/server'
+const sourceUrl = new URL('./Graph.svelte', import.meta.resolve('@graphspotlight/svelte'))
+const source = await readFile(sourceUrl, 'utf8')
+const { js } = compile(source, { filename: 'Graph.svelte', generate: 'server' })
+await writeFile('graph.ssr.mjs', js.code)
+const { default: Graph } = await import('./graph.ssr.mjs')
+const { body } = render(Graph, {
+  props: { graph: { nodes: [], edges: [] }, ariaLabel: 'Installed graph' }
+})
+assert.match(body, /aria-label="Installed graph"/)
+`
+  )
+  run(process.execPath, ['svelte.mjs'], consumer)
+} finally {
+  await rm(consumer, { recursive: true, force: true })
+}
+process.stdout.write(
+  'Packed Angular and Svelte consumers resolved their own installed declarations.\n'
+)

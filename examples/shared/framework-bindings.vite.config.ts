@@ -2,10 +2,17 @@ import { mkdir, rename, rm } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 import path from 'node:path'
 
+import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { mergeConfig, type ResolvedConfig } from 'vite'
 import base from '../react/vite.config'
 
-const examples = ['react/basic', 'react/callbacks', 'vue/basic']
+const examples = [
+  'react/basic',
+  'react/callbacks',
+  'vue/basic',
+  'svelte/basic',
+  'angular/basic'
+]
 const root = fileURLToPath(new URL('../', import.meta.url))
 const assetsDir = '_binding-assets'
 // Notices are emitted at the build root; keep them with the shared assets so
@@ -31,9 +38,14 @@ export default mergeConfig(base, {
   root,
   publicDir: false,
   resolve: {
-    alias: { '@graphspotlight/vue': packageEntry('vue') }
+    alias: {
+      '@graphspotlight/vue': packageEntry('vue'),
+      '@graphspotlight/svelte': packageEntry('svelte'),
+      '@graphspotlight/angular': packageEntry('angular')
+    }
   },
   plugins: [
+    svelte(),
     {
       name: 'framework-binding-example-output',
       configResolved(config: ResolvedConfig) {
