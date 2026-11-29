@@ -90,6 +90,7 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React', link: '/getting-started/react.html' },
+          { text: 'Vue', link: '/concepts/vue.html' },
           {
             text: 'Installed consumers',
             link: '/getting-started/isolated-consumers.html'
@@ -127,6 +128,8 @@ export default defineConfig({
             link: '/guides/network-topology.html'
           },
           { text: 'Add interactions', link: '/guides/interactions.html' },
+          { text: 'Edit edges and ports', link: '/guides/editing.html' },
+          { text: 'GPU rendering and layout', link: '/guides/gpu.html' },
           { text: 'Explore dependencies', link: '/guides/analytics.html' },
           {
             text: 'Dependency explorer',
@@ -193,11 +196,11 @@ export default defineConfig({
             link: '/concepts/accessibility-and-input.html'
           },
           { text: 'React adapter', link: '/concepts/react.html' },
+          { text: 'Vue binding', link: '/concepts/vue.html' },
           {
             text: 'Spatial graphs (3D)',
             link: '/concepts/spatial-graphs.html'
-          },
-          { text: 'Vue binding', link: '/concepts/vue.html' }
+          }
         ]
       },
       {

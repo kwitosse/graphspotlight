@@ -1,8 +1,9 @@
 # Project status
 
-Graphora is an unreleased development preview, updated November 19, 2026.
-The source repository is private and all fourteen SDK packages remain `0.0.0`,
-unpublished on npm.
+Graphora is an unreleased development preview, updated November 29, 2026.
+The source repository is private and all 21 SDK packages remain `0.0.0`,
+unpublished on npm. Six core packages carry the main API; the others are
+optional or experimental opt-ins.
 The hosted site demonstrates repository builds; local packed-package adoption
 is verified separately from npm publication. Use
 [release provenance](./releases.html#identify-the-preview-you-are-using) to compare the deployed site, its example sources and a newer checkout.
@@ -15,18 +16,22 @@ not established by a successful build or deployment.
 
 ## Verified preview capabilities
 
-| Area                 | Current scope                                                                                                                                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source data          | Validated raw graphs and immutable snapshots; atomic mutations/collections, JSON and business-record mapping, ID reconciliation and explicitly requested neighbor loading                                                         |
-| Views                | Source-preserving filters, nested groups/collapse, explicit virtual relationships and independent business-key edge summaries with provenance; each mode has documented combination limits                                        |
-| Rendering            | Canvas drawing/picking, shared edge/marker geometry, multiline and additional labels, bounded automatic label placement, custom visuals/assets, measured rectangle bodies and optional HTML/layer extensions                      |
-| Layout and analysis  | Manual sync/async and Worker layouts, incremental/fixed-position workflows, constrained DAG stages, measured geometry/artifacts, opt-in force simulation and optional pure graph analytics                                        |
-| Input and navigation | Shared Vanilla/React pointer policy, pan/zoom, selected-node group drag, opt-in rectangle/polygon selection with explicit endpoint-based edge semantics, keyboard/touch helpers, context payloads and bounded viewport navigation |
-| Exploration          | Accessible companion/search/filter helpers, independent focus/selection, saved views and navigation history; applications own their product UI and transport                                                                      |
-| Data exchange        | Optional CSV/TSV import, bounded GraphML and static GEXF subsets, and explicit Graphology snapshot capture/pull plus detached consumer export                                                                                     |
-| React                | Thin engine binding, controlled/uncontrolled selection, callbacks, source selector subscriptions and scoped extensions                                                                                                            |
-| Diagnostics          | Scalar engine/runtime inspection and bounded default-off lifecycle observations; renderer details are optional capabilities                                                                                                       |
-| Export               | Browser bitmap/SVG export plus explicit packaged Chromium jobs for PNG, SVG and single-page PDF; see the environment and scope limits below                                                                                       |
+| Area                         | Current scope                                                                                                                                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source data                  | Validated raw graphs and immutable snapshots; atomic mutations/collections, JSON and business-record mapping, ID reconciliation and explicitly requested neighbor loading                                                         |
+| Views                        | Source-preserving filters, nested groups/collapse, explicit virtual relationships and independent business-key edge summaries with provenance; each mode has documented combination limits                                        |
+| Rendering                    | Canvas drawing/picking, shared edge/marker geometry, multiline and additional labels, bounded automatic label placement, custom visuals/assets, measured rectangle bodies and optional HTML/layer extensions                      |
+| Layout and analysis          | Manual sync/async and Worker layouts, incremental/fixed-position workflows, constrained DAG stages, measured geometry/artifacts, opt-in force simulation and optional pure graph analytics                                        |
+| Input and navigation         | Shared Vanilla/React pointer policy, pan/zoom, selected-node group drag, opt-in rectangle/polygon selection with explicit endpoint-based edge semantics, keyboard/touch helpers, context payloads and bounded viewport navigation |
+| Exploration                  | Accessible companion/search/filter helpers, independent focus/selection, saved views and navigation history; applications own their product UI and transport                                                                      |
+| Data exchange                | Optional CSV/TSV import, bounded GraphML and static GEXF subsets, and explicit Graphology snapshot capture/pull plus detached consumer export                                                                                     |
+| React and Vue                | Thin React binding with controlled/uncontrolled selection, callbacks, source selector subscriptions and scoped extensions; experimental Vue 3 binding with the same lifecycle contract                                            |
+| Analysis workflows           | Transitive reduction with path evidence, paths and flows, reversible what-if topology checks, time filter and timeline, shareable investigation stories                                                                           |
+| Editing (experimental)       | Opt-in ports, edge reconnect/create/delete, undo/redo with conflict refusal, subgraph clipboard, snapping, resize, bend points and a node palette                                                                                 |
+| GPU and scale (experimental) | Opt-in WebGL2 renderer, GPU force layout and density overview, each with a Canvas or CPU fallback; not yet measured on real GPU hardware                                                                                          |
+| Spatial (experimental)       | Opt-in 3D view for XYZ coordinates or named layers, with its own camera, picking, keyboard input and PNG export                                                                                                                   |
+| Diagnostics                  | Scalar engine/runtime inspection and bounded default-off lifecycle observations; renderer details are optional capabilities                                                                                                       |
+| Export                       | Browser bitmap/SVG export plus explicit packaged Chromium jobs for PNG, SVG and single-page PDF; see the environment and scope limits below                                                                                       |
 
 These workflows have named unit/type/browser evidence, not blanket compatibility
 with every renderer feature or every combination. The
@@ -82,8 +87,9 @@ workloads, scenario variance and the device/GPU matrix remain separate open
 gates. Functional checks, owned-handle cleanup and isolated optimizations do not
 establish general graph-size, frame-rate or physical-paint guarantees.
 
-The native Canvas renderer is the concrete backend. Database/auth services,
-collaboration backends, full workflow editing/undo/ports, 3D production rendering
-and advanced geographic capabilities require their own accepted contracts.
+The native Canvas renderer is the default backend; the WebGL renderer is an
+opt-in alternative. Database/auth services, collaboration backends, hyperedges
+and alternative matrix/Sankey views, and advanced geographic capabilities
+require their own accepted contracts.
 See [release status](./releases.html) before treating this preview as a supported
 registry release.
