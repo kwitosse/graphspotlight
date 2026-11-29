@@ -29,11 +29,7 @@ import {
   type EvaluatedStyles,
   GraphStyleEvaluationError
 } from './style-rules.js'
-import {
-  type GraphViewSnapshot,
-  GraphViewRuntime,
-  type GraphViewIdentity
-} from './view.js'
+import { type GraphViewSnapshot, GraphViewRuntime } from './view.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -214,17 +210,6 @@ export class EngineState<NodeData, EdgeData> {
   destroyed = false
 
   inspectingDiagnostics = false
-
-  invalidateGeometryForViewChange!: (
-    previous: GraphViewIdentity | undefined,
-    current: GraphViewIdentity | undefined
-  ) => void
-
-  invalidateLayoutGeometry!: () => void
-
-  invalidateNodeMeasurementGeometry!: () => void
-
-  clearLayoutArtifacts!: () => void
 
   constructor(readonly engine: GraphEngine<NodeData, EdgeData>) {}
 }

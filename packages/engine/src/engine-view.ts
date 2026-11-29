@@ -21,6 +21,11 @@ import {
   cancelActiveLayoutRuns
 } from './engine-layout.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle.js'
+import {
+  invalidateGeometryForViewChange,
+  invalidateLayoutGeometry,
+  invalidateNodeMeasurementGeometry
+} from './engine-layout-artifacts.js'
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
@@ -131,7 +136,7 @@ export function setViewFilters<NodeData, EdgeData>(
     filters
   )
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
@@ -155,7 +160,7 @@ export function setViewConfiguration<NodeData, EdgeData>(
     edgeAggregation
   )
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(previous, result.snapshot.view)
+    invalidateGeometryForViewChange(runtime, previous, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
@@ -173,7 +178,7 @@ export function setViewProjection<NodeData, EdgeData>(
     projection
   )
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(previous, result.snapshot.view)
+    invalidateGeometryForViewChange(runtime, previous, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
     runtime.animation?.cancel()
   }
@@ -192,7 +197,7 @@ export function setViewEdgeAggregation<NodeData, EdgeData>(
       aggregation
     )
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(previous, result.snapshot.view)
+    invalidateGeometryForViewChange(runtime, previous, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
     runtime.animation?.cancel()
   }
@@ -210,7 +215,7 @@ export function setSyntheticNodePositions<NodeData, EdgeData>(
     updates
   )
   if (result.ok) {
-    runtime.invalidateLayoutGeometry()
+    invalidateLayoutGeometry(runtime)
     runtime.renderSnapshotCache = null
     invalidateActiveLayoutsForViewChange(runtime)
   }
@@ -234,7 +239,11 @@ export function setViewGroups<NodeData, EdgeData>(
     grouping
   )
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(snapshot.view, result.snapshot.view)
+    invalidateGeometryForViewChange(
+      runtime,
+      snapshot.view,
+      result.snapshot.view
+    )
     invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
@@ -255,7 +264,7 @@ export function updateViewFilter<NodeData, EdgeData>(
     replacement
   )
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
@@ -276,7 +285,7 @@ export function setViewFilterEnabled<NodeData, EdgeData>(
     enabled
   )
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'filters', result)
@@ -291,7 +300,7 @@ export function refreshView<NodeData, EdgeData>(
   const previousView = currentViewIdentity(runtime.viewRuntime.getState())
   const result = runtime.viewRuntime.refresh(runtime.engine.store.snapshot())
   if (result.ok) {
-    runtime.invalidateGeometryForViewChange(previousView, result.snapshot.view)
+    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
     invalidateActiveLayoutsForViewChange(runtime)
   }
   finishViewRefresh(runtime, 'refresh', result)
@@ -418,7 +427,7 @@ export function finishViewRefreshBody<NodeData, EdgeData>(
         )
       )
       if (runtime.nodeMeasurements.prune(validMeasurementKeys))
-        runtime.invalidateNodeMeasurementGeometry()
+        invalidateNodeMeasurementGeometry(runtime)
     }
     // Layout terminal observers can publish a newer view or destroy the
     // engine before this refresh reaches its interaction bookkeeping.

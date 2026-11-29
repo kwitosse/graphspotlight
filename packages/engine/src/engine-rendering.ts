@@ -11,6 +11,10 @@ import {
 } from './style-rules.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle.js'
 import {
+  invalidateLayoutGeometry,
+  invalidateNodeMeasurementGeometry
+} from './engine-layout-artifacts.js'
+import {
   invalidateActiveLayoutsForGeometryChange,
   sameViewIdentity
 } from './engine-layout.js'
@@ -92,7 +96,7 @@ export function setStyleRules<NodeData, EdgeData>(
   runtime.renderSnapshotCache = null
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
-    runtime.invalidateLayoutGeometry()
+    invalidateLayoutGeometry(runtime)
     invalidateActiveLayoutsForGeometryChange(runtime)
   }
   publishWithRegionInvalidation(runtime, 'styles-changed', () => {
@@ -133,7 +137,7 @@ export function updateNodeMeasurements<NodeData, EdgeData>(
     runtime.engine.store.getNode(id)?.id ??
     state.snapshot.nodes.find((node) => node.key === key)?.id
   const result = runtime.nodeMeasurements.update(updates, valid, options)
-  if (result.changed) runtime.invalidateNodeMeasurementGeometry()
+  if (result.changed) invalidateNodeMeasurementGeometry(runtime)
   return result.accepted
 }
 
@@ -148,7 +152,7 @@ export function clearNodeMeasurements<NodeData, EdgeData>(
       'Style callbacks cannot clear node measurements.'
     )
   const count = runtime.nodeMeasurements.clear(ids, options)
-  if (count) runtime.invalidateNodeMeasurementGeometry()
+  if (count) invalidateNodeMeasurementGeometry(runtime)
   return count
 }
 
@@ -177,7 +181,7 @@ export function setAdditionalLabels<NodeData, EdgeData>(
   runtime.styleGeometryRevision += 1
   runtime.renderSnapshotCache = null
   const generation = runtime.layoutGeometryGeneration
-  runtime.invalidateLayoutGeometry()
+  invalidateLayoutGeometry(runtime)
   if (runtime.layoutGeometryGeneration === generation)
     runtime.layoutGeometryGeneration += 1
   invalidateActiveLayoutsForGeometryChange(runtime)

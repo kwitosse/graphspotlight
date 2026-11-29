@@ -17,8 +17,9 @@ import {
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds,
-  validateLayoutNodePosition
-} from './graph-engine.js'
+  validateLayoutNodePosition,
+  clearLayoutArtifacts
+} from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle.js'
 import {
@@ -390,7 +391,7 @@ export function startSimulation<NodeData, EdgeData>(
           ) {
             runtime.layoutGeometry = null
             runtime.layoutGeometryGeneration++
-            runtime.clearLayoutArtifacts()
+            clearLayoutArtifacts(runtime)
             const refreshed = runtime.viewRuntime.refresh(
               runtime.engine.store.snapshot()
             )

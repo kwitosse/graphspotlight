@@ -35,7 +35,7 @@ import {
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds
-} from './graph-engine.js'
+} from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
