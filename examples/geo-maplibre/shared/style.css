@@ -219,3 +219,32 @@ nav {
     max-width: 100%;
   }
 }
+
+.schematic-neighbors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.schematic-card {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 134px;
+  height: 42px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #512f73;
+  background: #faf6ff;
+  border: 2px dashed #745397;
+  font-size: 0.82rem;
+  pointer-events: auto;
+}
+.schematic-connector {
+  position: absolute;
+  border-top: 2px dashed #745397;
+  transform-origin: left center;
+}
+#schematic-note {
+  color: #486373;
+  font-size: 0.9rem;
+}
