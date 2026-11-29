@@ -76,7 +76,7 @@ button:disabled {
     padding: 12px;
   }
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   #graph {
     height: 390px;

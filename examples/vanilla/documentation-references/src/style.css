@@ -139,7 +139,7 @@ label {
 }
 @media (max-width: 850px) {
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   #graph {
     height: 520px;

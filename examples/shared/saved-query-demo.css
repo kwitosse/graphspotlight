@@ -26,13 +26,17 @@ button {
 label {
   display: inline-block;
 }
+label:has(textarea) {
+  display: grid;
+  min-width: 0;
+}
 fieldset {
   margin: 0.8rem 0;
   border: 1px solid light-dark(#9cadc4, var(--product-line));
 }
 textarea {
   display: block;
-  width: min(90vw, 48rem);
+  width: min(100%, 48rem);
 }
 pre,
 li {

@@ -1,9 +1,10 @@
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
+import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [bundleNotices()],
+  plugins: [bundleNotices(), productAppearance('explorer')],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     dedupe: ['react', 'react-dom'],

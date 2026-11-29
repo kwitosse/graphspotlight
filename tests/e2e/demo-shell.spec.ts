@@ -22,14 +22,29 @@ const shellPages = [
 const darkPage = 'rgb(23, 29, 41)'
 const lightPage = 'rgb(244, 244, 241)'
 
-/** Average lightness (0–255) of a 6×6 sample near the canvas' top-left. */
+/** Average visible lightness of a 6×6 sample, including the canvas backdrop. */
 async function canvasCornerLightness(page: Page): Promise<number> {
   return page
     .locator('canvas[data-graphora-renderer="canvas-2d"]')
     .first()
     .evaluate((canvas: HTMLCanvasElement) => {
-      const context = canvas.getContext('2d')!
-      const data = context.getImageData(4, 4, 6, 6).data
+      const backgroundLayers: string[] = []
+      for (
+        let element = canvas.parentElement;
+        element;
+        element = element.parentElement
+      )
+        backgroundLayers.unshift(getComputedStyle(element).backgroundColor)
+      const sample = canvas.ownerDocument.createElement('canvas')
+      sample.width = 6
+      sample.height = 6
+      const context = sample.getContext('2d')!
+      for (const background of backgroundLayers) {
+        context.fillStyle = background
+        context.fillRect(0, 0, 6, 6)
+      }
+      context.drawImage(canvas, 4, 4, 6, 6, 0, 0, 6, 6)
+      const data = context.getImageData(0, 0, 6, 6).data
       let sum = 0
       for (let index = 0; index < data.length; index += 4)
         sum += (data[index]! + data[index + 1]! + data[index + 2]!) / 3
