@@ -3,8 +3,8 @@
 The SDK baseline is `b8b21c4bed451c866905c03065f60c74bb1bfbfd`.
 Commit `6b05dfc` adds the identical benchmark instrumentation used to build
 both sides. The untouched SDK baseline was built before the instrumentation
-and archived locally with its lockfile and executable file hashes. Compare
-built artifacts rather than a development server with live source transforms.
+and archived locally with its lockfile and executable file hashes. Compare the
+built artifacts served on loopback.
 
 ## Baseline and hypotheses
 
@@ -55,11 +55,19 @@ attribution and reproduction. The runs cannot establish an acceptance result.
   a reused-buffer frame moves the label and matches a rebuild at that viewport.
 
 Raw baseline hardware profiles and the partial A/A series are retained below.
-The A/A series has six complete pairs and ended during the seventh under load.
+The A/A series has six complete pairs. Host saturation interrupted the seventh.
 
 - [Baseline renderer screen](baseline-renderer-screen.jsonl)
 - [Baseline attribution](baseline-attribution.jsonl)
 - [Shared-host A/A](baseline-aa-shared.jsonl)
+- [Candidate screening and failures](candidate-screen-shared.jsonl)
+
+Both follow-up trials used the medium profile and two opposite-order pairs.
+Direct straight-segment tessellation left RAF p95 at the refresh boundary.
+Its zoom CPU deltas changed sign. One-pass link preparation preserved the
+browser output and produced opposite-sign Worker startup deltas. Both trials
+were removed after screening. Cold layout warrants profiling within
+the seeded force ticks before another preparation optimization.
 
 ## Reproduce
 
@@ -92,11 +100,7 @@ whichever is larger. The tolerances for startup, first input and picking are
 5 ms or 10%. Destroy uses 2 ms or 10%, and JavaScript heap uses 2 MiB or 5%.
 Concurrent load invalidates acceptance measurements.
 
-## Engine handoff
+## Follow-up
 
-On the dense Canvas showcase, the instrumented highlight boundary spent more
-time from the dispatch through `render:before` than inside Canvas painting.
-Repeat in a quiet trace and separate scheduler wait from render snapshot CPU
-before assigning an engine bottleneck. The same trace can check why clamped
-zoom requests still schedule frames. Keep orchestration experiments on a
-separate branch.
+Engine orchestration has its own attribution handoff.
+[Engine handoff](engine-handoff.md)
