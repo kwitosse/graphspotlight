@@ -123,23 +123,24 @@ test('Explorer inspector and open path panel leave actual graph touch usable at 
     )
     const search = page.getByLabel('Find a component', { exact: true })
     await tap(search, events)
-    await search.fill('@graphora/react')
+    await search.fill('@graphspotlight/react')
     await tap(
-      page
-        .locator('.component-list')
-        .getByRole('button', { name: '@graphora/react Package', exact: true }),
+      page.locator('.component-list').getByRole('button', {
+        name: '@graphspotlight/react Package',
+        exact: true
+      }),
       events
     )
     await tap(
       page.getByRole('button', {
-        name: 'Inspect connection to @graphora/engine',
+        name: 'Inspect connection to @graphspotlight/engine',
         exact: true
       }),
       events
     )
     const inspector = page.getByLabel('Selection details')
     await expect(inspector).toContainText(
-      '@graphora/react declares @graphora/engine'
+      '@graphspotlight/react declares @graphspotlight/engine'
     )
     const summary = page.getByText('Trace a path', { exact: true })
     await tap(summary, events)
@@ -149,8 +150,8 @@ test('Explorer inspector and open path panel leave actual graph touch usable at 
       events
     )
     await expect(page.locator('.highlight-result li')).toHaveText([
-      '@graphora/react',
-      '@graphora/core'
+      '@graphspotlight/react',
+      '@graphspotlight/core'
     ])
     const source = await page
       .getByLabel('Path source', { exact: true })
@@ -195,9 +196,9 @@ test('Explorer inspector and open path panel leave actual graph touch usable at 
     await expect(page.getByLabel('Path target', { exact: true })).toHaveValue(
       target
     )
-    await expect(search).toHaveValue('@graphora/react')
+    await expect(search).toHaveValue('@graphspotlight/react')
     await expect(inspector).toContainText(
-      '@graphora/react declares @graphora/engine'
+      '@graphspotlight/react declares @graphspotlight/engine'
     )
     await expect(page.locator('.path-tools')).toHaveAttribute('open', '')
     await page.screenshot({

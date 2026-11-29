@@ -2,18 +2,18 @@ import assert from 'node:assert/strict'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
-import { createGraphStore } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createStableHierarchyLayout,
   captureHierarchyBaseline,
   DagConstraintError
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const resolutions = [
-  '@graphora/core',
-  '@graphora/layouts',
-  '@graphora/engine'
+  '@graphspotlight/core',
+  '@graphspotlight/layouts',
+  '@graphspotlight/engine'
 ].map((name) => {
   const resolved = realpathSync(fileURLToPath(import.meta.resolve(name)))
   assert.ok(resolved.startsWith(`${process.cwd()}/node_modules/`), resolved)

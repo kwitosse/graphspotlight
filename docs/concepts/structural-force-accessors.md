@@ -6,7 +6,7 @@ link distance or spring strength. It does not detect communities or implement a
 different solver or physical mass.
 
 ```ts
-import { createForceLayout } from '@graphora/layouts'
+import { createForceLayout } from '@graphspotlight/layouts'
 
 interface NodeData {
   community: string

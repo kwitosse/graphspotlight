@@ -1,4 +1,4 @@
-export const layerDensityPackageName = '@graphora/layer-density'
+export const layerDensityPackageName = '@graphspotlight/layer-density'
 
 export { computeDensityGrid, densityCellAt, paintDensityGrid } from './grid.js'
 export type {

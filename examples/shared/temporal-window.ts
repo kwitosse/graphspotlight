@@ -1,10 +1,10 @@
-import type { GraphEdge, GraphId, GraphNode } from '@graphora/core'
+import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 import type {
   GraphViewFilter,
   GraphViewFilterContext,
   SavedViewFilterCodec,
   SavedViewJson
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 /**
  * App-owned time filter recipe (EXP-03). Every rule here is the documented

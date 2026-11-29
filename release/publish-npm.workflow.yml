@@ -1,7 +1,7 @@
 # INACTIVE TEMPLATE. GitHub only runs workflows under .github/workflows/.
 #
 # Activation is a maintainer decision (docs/releases.md, "Publishing a
-# candidate"): it needs npm rights for @graphora, a trusted publisher on
+# candidate"): it needs npm rights for @graphspotlight, a trusted publisher on
 # npmjs.com for this repository and workflow file name, and a protected
 # `npm-release` environment with required reviewers. Copy this file to
 # .github/workflows/publish-npm.yml in a reviewed PR only after those exist.
@@ -9,7 +9,7 @@
 # The workflow never commits, tags or pushes; it rehearses the candidate in a
 # clean worktree exactly like `pnpm release:candidate`, then publishes those
 # tarballs with npm provenance through OIDC (no long-lived NPM_TOKEN).
-name: Publish Graphora prerelease
+name: Publish GraphSpotlight prerelease
 
 on:
   workflow_dispatch:
@@ -42,7 +42,7 @@ jobs:
       id-token: write # npm trusted publishing + provenance
     defaults:
       run:
-        working-directory: graph-library
+        working-directory: .
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

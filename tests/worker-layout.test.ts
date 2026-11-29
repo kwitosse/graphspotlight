@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createWorkerLayout,
   type LayoutResult,
   type WorkerLayoutTransport
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function deferred<T>(): {
   readonly promise: Promise<T>

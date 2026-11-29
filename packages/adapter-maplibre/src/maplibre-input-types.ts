@@ -1,12 +1,16 @@
-import type { GraphId, GraphNode, GraphEdge } from '@graphora/core'
-import type { GraphExtensionHandle } from '@graphora/engine'
+import type { GraphId, GraphNode, GraphEdge } from '@graphspotlight/core'
+import type { GraphExtensionHandle } from '@graphspotlight/engine'
 import type {
   FocusTarget,
   HoverTarget,
   SelectionState,
   GraphResultListState
-} from '@graphora/interactions'
-import type { LabelHit, ScreenPoint, ViewportState } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import type {
+  LabelHit,
+  ScreenPoint,
+  ViewportState
+} from '@graphspotlight/renderer'
 import type { GeoPickResult } from './maplibre-types.js'
 import type { GeoCluster } from './maplibre-cluster.js'
 

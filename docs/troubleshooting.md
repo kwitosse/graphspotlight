@@ -1,6 +1,6 @@
 # Troubleshooting
 
-These checks cover the current source-checkout preview. Graphora packages are
+These checks cover the current source-checkout preview. GraphSpotlight packages are
 not published to npm, and the repository is private.
 
 ## The package cannot be resolved
@@ -16,7 +16,7 @@ pnpm exec vite examples/vanilla/basic \
 ```
 
 Use `examples/react/vite.config.ts` for a React example. A public
-`pnpm add @graphora/engine` command cannot work yet because the packages have
+`pnpm add @graphspotlight/engine` command cannot work yet because the packages have
 not been published.
 
 ## The Canvas is blank or has the wrong size

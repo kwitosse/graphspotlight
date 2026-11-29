@@ -4,7 +4,7 @@ import type {
   GraphNode,
   GraphSnapshot,
   InternalGraphId
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import { isFiniteVec3, type Vec3 } from './vector.js'
 
 /** Human-readable meaning of one world axis, shown in legends and status. */

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createHierarchicalLayout,
   type HierarchicalLayoutDirection,
   type LayoutGeometrySnapshot,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function positionById(result: LayoutResult, id: string | number) {
   const item = result.positions.find((position) => position.id === id)

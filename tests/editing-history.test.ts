@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type RawGraph } from '@graphora/core'
-import { createGraphEngine, installGraphExtension } from '@graphora/engine'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
+import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
 import {
   createEdgeEditing,
   createEditHistory,
   planDeleteEdges,
   planReconnect
-} from '@graphora/editing'
+} from '@graphspotlight/editing'
 
 const ports = [
   { id: 'in', side: 'left', direction: 'in' },

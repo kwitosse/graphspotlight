@@ -14,15 +14,18 @@ const version = '0.1.0-alpha.0'
 const pre = {
   mode: 'pre',
   tag: 'alpha',
-  initialVersions: { '@graphora/core': '0.0.0', '@graphora/engine': '0.0.0' }
+  initialVersions: {
+    '@graphspotlight/core': '0.0.0',
+    '@graphspotlight/engine': '0.0.0'
+  }
 }
-const names = ['@graphora/core', '@graphora/engine']
+const names = ['@graphspotlight/core', '@graphspotlight/engine']
 const packed = () => [
-  { name: '@graphora/core', version },
+  { name: '@graphspotlight/core', version },
   {
-    name: '@graphora/engine',
+    name: '@graphspotlight/engine',
     version,
-    dependencies: { '@graphora/core': version, graphology: '^0.26.0' }
+    dependencies: { '@graphspotlight/core': version, graphology: '^0.26.0' }
   }
 ]
 
@@ -67,18 +70,18 @@ describe('release candidate rehearsal', () => {
       checkPackedCandidate(packed(), { version, names })
     ).not.toThrow()
     const loose = packed()
-    loose[1].dependencies!['@graphora/core'] = `^${version}`
+    loose[1].dependencies!['@graphspotlight/core'] = `^${version}`
     expect(() => checkPackedCandidate(loose, { version, names })).toThrow(
       'pin the family version'
     )
     const unresolved = packed()
-    unresolved[1].dependencies!['@graphora/core'] = 'workspace:*'
+    unresolved[1].dependencies!['@graphspotlight/core'] = 'workspace:*'
     expect(() => checkPackedCandidate(unresolved, { version, names })).toThrow(
       'unresolved'
     )
     expect(() =>
       checkPackedCandidate(packed().slice(1), { version, names })
-    ).toThrow('Missing tarballs: @graphora/core')
+    ).toThrow('Missing tarballs: @graphspotlight/core')
     expect(() =>
       checkPackedCandidate([...packed(), packed()[0]], { version, names })
     ).toThrow('Duplicate')
@@ -92,16 +95,19 @@ describe('release candidate rehearsal', () => {
   it('publishes dependencies before dependents and rejects cycles', () => {
     const family = [
       {
-        name: '@graphora/react',
-        dependencies: { '@graphora/engine': version }
+        name: '@graphspotlight/react',
+        dependencies: { '@graphspotlight/engine': version }
       },
-      { name: '@graphora/engine', dependencies: { '@graphora/core': version } },
-      { name: '@graphora/core' }
+      {
+        name: '@graphspotlight/engine',
+        dependencies: { '@graphspotlight/core': version }
+      },
+      { name: '@graphspotlight/core' }
     ]
     expect(publishOrder(family)).toEqual([
-      '@graphora/core',
-      '@graphora/engine',
-      '@graphora/react'
+      '@graphspotlight/core',
+      '@graphspotlight/engine',
+      '@graphspotlight/react'
     ])
     expect(() =>
       publishOrder([
@@ -139,7 +145,7 @@ describe('release candidate rehearsal', () => {
   it('keeps the repository in alpha prerelease mode for the fixed family', () => {
     const config = JSON.parse(readFileSync('.changeset/config.json', 'utf8'))
     const mode = JSON.parse(readFileSync('.changeset/pre.json', 'utf8'))
-    expect(config.fixed).toEqual([['@graphora/*']])
+    expect(config.fixed).toEqual([['@graphspotlight/*']])
     expect(config.access).toBe('public')
     expect(mode.mode).toBe('pre')
     expect(mode.tag).toBe('alpha')

@@ -1,4 +1,4 @@
-import type { Point } from '@graphora/core'
+import type { Point } from '@graphspotlight/core'
 
 import type {
   GraphLayout,

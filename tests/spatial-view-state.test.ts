@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   attributeCoordinates,
   createSpatialScene,
@@ -12,7 +12,7 @@ import {
   projectScene,
   serializeSpatialViewState,
   type SpatialViewState
-} from '@graphora/spatial'
+} from '@graphspotlight/spatial'
 
 const state: SpatialViewState = {
   format: 'graphora-spatial-view',

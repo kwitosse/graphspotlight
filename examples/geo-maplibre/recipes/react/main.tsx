@@ -5,13 +5,13 @@ import { createRoot } from 'react-dom/client'
 import { Map, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { parseCsvGraph } from '@graphora/adapter-csv'
-import { parseRawGraphJson } from '@graphora/core'
-import { Graph, type GraphRef } from '@graphora/react'
+import { parseCsvGraph } from '@graphspotlight/adapter-csv'
+import { parseRawGraphJson } from '@graphspotlight/core'
+import { Graph, type GraphRef } from '@graphspotlight/react'
 import {
   createMapLibreAdapter,
   type MapLibreAdapter
-} from '@graphora/adapter-maplibre/maplibre'
+} from '@graphspotlight/adapter-maplibre/maplibre'
 
 interface Data {
   location?: { longitude?: number; latitude?: number }

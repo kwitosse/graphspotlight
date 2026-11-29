@@ -1,6 +1,6 @@
-import { corePackageName, type PackageInfo } from '@graphora/core'
+import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 
-export const rendererPackageName = '@graphora/renderer'
+export const rendererPackageName = '@graphspotlight/renderer'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export type {
   GraphRegionLimits,

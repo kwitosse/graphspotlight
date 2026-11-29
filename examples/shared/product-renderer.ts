@@ -3,7 +3,7 @@ import {
   CanvasGraphRenderer,
   type RenderSnapshot,
   type GraphRenderFrame
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 // Public paint adapter: super.render retains this snapshot for repaint/export.
 // The engine/source snapshot remains untouched and the engine is never replaced.

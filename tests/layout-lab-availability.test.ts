@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GraphLayoutPreviewStatus } from '@graphora/engine'
+import type { GraphLayoutPreviewStatus } from '@graphspotlight/engine'
 import { labAvailability } from '../examples/vanilla/layout-lab/src/availability.js'
 import {
   labProfileIds,

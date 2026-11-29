@@ -4,7 +4,7 @@ import {
   type GraphResultListState,
   type GraphResultListOptions,
   type GraphResultListHandle
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 export interface GraphResultListProps extends GraphResultListOptions {
   readonly state: GraphResultListState

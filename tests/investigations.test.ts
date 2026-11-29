@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   investigateGraph,
   projectGraphInvestigation
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 import { investigationGraph } from '../examples/shared/investigation-data.js'
 
 const fixture = () => createGraphStore(investigationGraph)

@@ -1,5 +1,5 @@
-import type { GraphEngine } from '@graphora/engine'
-import type { GraphId } from '@graphora/core'
+import type { GraphEngine } from '@graphspotlight/engine'
+import type { GraphId } from '@graphspotlight/core'
 import type { GroupScopeController, GroupScopeState } from './group-scope.js'
 
 /**

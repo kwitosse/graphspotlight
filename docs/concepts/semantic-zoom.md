@@ -12,7 +12,7 @@ the visible containing group receives render-only feedback. API highlights remai
 application-owned. The policy is off by default in this shared example.
 
 ```ts
-import { createSemanticZoomController } from '@graphora/engine'
+import { createSemanticZoomController } from '@graphspotlight/engine'
 
 const semantic = createSemanticZoomController(engine, {
   groups: [
@@ -85,7 +85,7 @@ silently select all its original nodes or edges.
 ## Optional Community-Derived Groups
 
 ```ts
-import { detectCommunities } from '@graphora/analytics'
+import { detectCommunities } from '@graphspotlight/analytics'
 
 const partition = detectCommunities(engine.snapshot(), {
   projection: 'undirected',

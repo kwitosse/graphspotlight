@@ -61,7 +61,7 @@ also verifies the activated public revision. Feature-specific proofs and exact
 measured revisions are retained in the documentation/evidence archives.
 
 The bounded native READY-disposal correction passed the unchanged strict native
-DOM gate on its [recorded revision](docs/full-lifecycle-ready-2026-11-18.md)
+DOM gate on its recorded revision
 and was integrated via PR #142, closing PERF-02 #123. Historical failed runs
 remain in that evidence; this is not a new current-main resource measurement.
 Decoder-memory plateau, sustained mixed workloads, physical device/screen-reader

@@ -1,12 +1,12 @@
-# @graphora/layout-webgl
+# @graphspotlight/layout-webgl
 
 Optional GPU force layout (GAP-L13,
-[ADR 0075](../../../product/decisions/0075-optional-gpu-force-layout.md)).
-Same options and forces as `createForceLayout` from `@graphora/layouts`,
+ADR 0075).
+Same options and forces as `createForceLayout` from `@graphspotlight/layouts`,
 solved with WebGL2 float render targets.
 
 ```ts
-import { createWebGLForceLayout } from '@graphora/layout-webgl'
+import { createWebGLForceLayout } from '@graphspotlight/layout-webgl'
 
 const layout = createWebGLForceLayout({ iterations: 120, seed: 82 })
 engine.applyLayoutResult(await layout.run(engine.snapshot()))
@@ -26,5 +26,5 @@ choosing it: on software GL the exact O(n²) pass is slower than the CPU solver.
 
 Depends on:
 
-- @graphora/core
-- @graphora/layouts
+- @graphspotlight/core
+- @graphspotlight/layouts

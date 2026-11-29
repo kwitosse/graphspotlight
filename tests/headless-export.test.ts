@@ -14,7 +14,7 @@ import {
   GRAPH_EXPORT_LIMITS as L,
   type GraphExportRequest,
   type GraphExportResult
-} from '@graphora/export-browser'
+} from '@graphspotlight/export-browser'
 import { validateExportRequest } from '../packages/export-browser/src/validate.js'
 import {
   runExportWithDriver,

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { GraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { Graph, useGraphSelector } from '@graphora/react'
+import type { GraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { Graph, useGraphSelector } from '@graphspotlight/react'
 import { graph, markReadyOnLayout } from '../shared/graph'
 
 const layout = createCircularLayout()

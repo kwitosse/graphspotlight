@@ -1,11 +1,11 @@
-import type { RawGraph } from '@graphora/core'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import type { RawGraph } from '@graphspotlight/core'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 import type {
   GraphViewFilter,
   GraphViewGroup,
   SavedViewFilterCodec,
   SavedViewOptions
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 /** Fictional service map: three group levels, one empty group. */
 export interface ScopeService {

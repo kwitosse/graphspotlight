@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { createGraphStore, type GraphSnapshot } from '@graphora/core'
-import type { GraphEngine } from '@graphora/engine'
+import { createGraphStore, type GraphSnapshot } from '@graphspotlight/core'
+import type { GraphEngine } from '@graphspotlight/engine'
 import {
   attachInvestigationTable,
   sourceId
@@ -10,16 +10,16 @@ import '../../../shared/graph-table.css'
 import {
   projectGraphInvestigation,
   type GraphInvestigationResult
-} from '@graphora/analytics'
-import { createHighlightState } from '@graphora/interactions'
+} from '@graphspotlight/analytics'
+import { createHighlightState } from '@graphspotlight/interactions'
 import { ExplorerInvestigations } from './investigations.js'
 import {
   createCircularLayout,
   createForceLayout,
   createGridLayout,
   createHierarchicalLayout
-} from '@graphora/layouts'
-import { Graph, useGraphSelector, type GraphRef } from '@graphora/react'
+} from '@graphspotlight/layouts'
+import { Graph, useGraphSelector, type GraphRef } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
   panBy,
@@ -28,7 +28,7 @@ import {
   type EdgePathGeometry,
   type RenderSnapshot,
   type GraphRenderFrame
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   sourceGraph as commerceGraph,
   kinds as commerceKinds,
@@ -69,7 +69,7 @@ const realWorkspace =
   new URLSearchParams(window.location.search).get('dataset') === 'workspace'
 const sourceGraph = realWorkspace ? workspaceGraph : commerceGraph
 const kinds: readonly Kind[] = realWorkspace ? ['Package'] : commerceKinds
-const entryNode = realWorkspace ? '@graphora/react' : 'orders'
+const entryNode = realWorkspace ? '@graphspotlight/react' : 'orders'
 const initialPaint = productPaint()
 const graphTheme = {
   backgroundColor: initialPaint.page,
@@ -341,7 +341,7 @@ function drawChip(
 }
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
 const initialPath = realWorkspace
-  ? { source: '@graphora/react', target: '@graphora/core' }
+  ? { source: '@graphspotlight/react', target: '@graphspotlight/core' }
   : { source: 'storefront', target: 'postgres' }
 const initialSource = createGraphStore(sourceGraph).snapshot()
 const snapshotSelector = (
@@ -832,20 +832,20 @@ function App(): React.ReactElement {
           </p>
           <p>{workspaceDataset.provenance.scope}</p>
           <p>
-            Try: search @graphora/react → inspect its engine dependency →
+            Try: search @graphspotlight/react → inspect its engine dependency →
             inspect engine details → choose Hierarchical → Reset view.
           </p>
           <p>
             Feature sources:{' '}
-            <a href="../../docs/api/reference/modules/_graphora_react.html">
+            <a href="../../docs/api/reference/modules/_graphspotlight_react.html">
               React Graph API
             </a>
             {' · '}
-            <a href="../../docs/api/reference/functions/_graphora_analytics.investigateGraph.html">
+            <a href="../../docs/api/reference/functions/_graphspotlight_analytics.investigateGraph.html">
               Public analysis APIs
             </a>
             {' · '}
-            <a href="../../docs/api/reference/functions/_graphora_layouts.createHierarchicalLayout.html">
+            <a href="../../docs/api/reference/functions/_graphspotlight_layouts.createHierarchicalLayout.html">
               Layout APIs
             </a>
             {' · '}
@@ -943,7 +943,7 @@ function App(): React.ReactElement {
               id="search"
               type="search"
               placeholder={
-                realWorkspace ? 'Try @graphora/react…' : 'Try Orders…'
+                realWorkspace ? 'Try @graphspotlight/react…' : 'Try Orders…'
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -1232,7 +1232,9 @@ function App(): React.ReactElement {
                 disabled={!graph.nodes.some((node) => node.id === entryNode)}
                 onClick={() => inspectNode(entryNode, true)}
               >
-                {realWorkspace ? 'Explore @graphora/react' : 'Explore Orders'}
+                {realWorkspace
+                  ? 'Explore @graphspotlight/react'
+                  : 'Explore Orders'}
               </button>
               <p className="muted">
                 {realWorkspace

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type {
   LayoutGeometrySnapshot,
   LocalInsertionReport
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 type SourceNode = {
   id: string
   key: string

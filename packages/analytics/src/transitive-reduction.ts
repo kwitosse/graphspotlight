@@ -4,7 +4,7 @@ import {
   type GraphId,
   type GraphNode,
   type GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 /** Options for {@link reduceTransitiveEdges}. Callbacks must be pure. */
 export interface TransitiveReductionOptions<

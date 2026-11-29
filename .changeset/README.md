@@ -1,6 +1,6 @@
 # Changesets
 
-Graphora versions all `@graphora/*` packages as one fixed family
+Graphora versions all `@graphspotlight/*` packages as one fixed family
 (see `docs/versioning.md`). Every user-visible change adds a changeset:
 
 ```sh

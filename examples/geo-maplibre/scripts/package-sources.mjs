@@ -10,8 +10,8 @@ const repository = execFileSync('git', ['rev-parse', '--show-toplevel'], {
   encoding: 'utf8',
   maxBuffer: 4096
 }).trim()
-const sourcePath = 'graph-library/examples/geo-maplibre'
-const licensePath = 'graph-library/LICENSE'
+const sourcePath = 'examples/geo-maplibre'
+const licensePath = 'LICENSE'
 const git = (args, options = {}) =>
   execFileSync('git', args, {
     cwd: repository,

@@ -4,12 +4,12 @@ import {
   type Point,
   type RawEdge,
   type RawNode
-} from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+} from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createStableIncrementalLayout,
   type LayoutNodePosition
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const initial: RawNode[] = [
   { id: 'anchor', position: { x: -0, y: 0 } },

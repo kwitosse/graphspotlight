@@ -1,8 +1,11 @@
 /* global document, window, performance, TextEncoder */
-import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
-import { createForceLayout, createIncrementalLayout } from '@graphora/layouts'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import {
+  createForceLayout,
+  createIncrementalLayout
+} from '@graphspotlight/layouts'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 
 const clock = () => performance.timeOrigin + performance.now()
 const button = document.querySelector('#input')

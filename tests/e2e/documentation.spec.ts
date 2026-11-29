@@ -185,7 +185,7 @@ test.describe('documentation adoption journey', () => {
     expect(await response.text()).toMatch(/data-raw-source/)
     await page.locator('a[href*="/docs/api/reference/"]').first().click()
     await expect(page).toHaveURL(/\/docs\/api\/reference\/(?:index.html)?$/)
-    await expect(page.locator('body')).toContainText('@graphora/engine')
+    await expect(page.locator('body')).toContainText('@graphspotlight/engine')
   })
 
   test('Graphology example connects the live workflow to its deployed source and API', async ({
@@ -236,7 +236,7 @@ test.describe('documentation adoption journey', () => {
 
     await page.getByRole('link', { name: 'Graphology adapter API' }).click()
     await expect(page).toHaveURL(
-      /\/docs\/api\/reference\/modules\/_graphora_adapter-graphology\.html$/
+      /\/docs\/api\/reference\/modules\/_graphspotlight_adapter-graphology\.html$/
     )
     await page
       .getByRole('link', { name: 'createGraphologyPullBridge', exact: true })

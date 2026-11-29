@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode } from '@graphora/core'
+import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 import {
   freezeWorkerLayoutResult,
   type BrowserWorkerLike

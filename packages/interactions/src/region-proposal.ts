@@ -1,7 +1,7 @@
 import type {
   GraphRegionContext,
   GraphRegionProposal
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 /** The public handle keeps no controller/host closure after its scope ends. */
 export function guardRegionPolicy(

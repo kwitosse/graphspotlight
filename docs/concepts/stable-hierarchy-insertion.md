@@ -10,7 +10,7 @@ selection, incoming/undirected traversal or spanning-tree cycle handling.
 import {
   createStableHierarchyLayout,
   captureHierarchyBaseline
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const first = createStableHierarchyLayout()
 const snapshot = store.snapshot()

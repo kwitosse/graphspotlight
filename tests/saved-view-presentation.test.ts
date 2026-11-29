@@ -8,7 +8,7 @@ import {
   SavedViewRestoreError,
   type SavedViewPresentationCodec,
   type SavedViewPresentationTransaction
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 const create = () =>
   createGraphEngine({

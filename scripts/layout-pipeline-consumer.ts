@@ -1,11 +1,11 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createLayoutPipeline,
   createObstacleRouter,
   type GraphLayout,
   type LayoutPipelineContext,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message)

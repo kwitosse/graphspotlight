@@ -1,9 +1,9 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphEdgeAnchorResolver,
   GraphEngine,
   GraphExtension
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   resolveEdgeGeometries,
   type GraphLayer,
@@ -11,7 +11,7 @@ import {
   type GraphLayerHandle,
   type RenderSnapshot,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   commitEdgeEdit,
   planCreateEdge,
@@ -27,7 +27,7 @@ import {
   type EdgeEditPlanResult,
   type EdgeEnd
 } from './connections.js'
-import type { GraphBatchMutationResult } from '@graphora/core'
+import type { GraphBatchMutationResult } from '@graphspotlight/core'
 import type { EditHistory } from './history.js'
 import {
   createPortAnchorResolver,

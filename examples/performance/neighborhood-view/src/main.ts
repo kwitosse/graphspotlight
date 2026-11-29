@@ -1,16 +1,16 @@
-import type { GraphId } from '@graphora/core'
-import { createGraphEngine, type GraphEngine } from '@graphora/engine'
-import { createForceLayout } from '@graphora/layouts'
+import type { GraphId } from '@graphspotlight/core'
+import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+import { createForceLayout } from '@graphspotlight/layouts'
 import {
   attachGraphInput,
   attachGraphResultList,
   type ExplorationTarget
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
   fitBounds
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import {
   createPerformanceGraph,

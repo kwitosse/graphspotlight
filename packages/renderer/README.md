@@ -1,6 +1,6 @@
 # Renderer Package
 
-Package name: `@graphora/renderer`
+Package name: `@graphspotlight/renderer`
 
 Planned responsibility: renderer interfaces, viewport and camera coordination, drawing, labels, style resolution, hit testing, and picking.
 
@@ -34,8 +34,8 @@ omitted from bitmap capture with a canonical Canvas rectangle fallback. Try the
 Minimal usage:
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
@@ -129,7 +129,7 @@ Current limits:
 
 ## Styling And Themes
 
-`@graphora/renderer` owns the V0.1 style and theme model. The public helpers are
+`@graphspotlight/renderer` owns the V0.1 style and theme model. The public helpers are
 pure and framework-agnostic:
 
 - `resolveRenderTheme(theme?)`
@@ -156,7 +156,7 @@ Graph data can opt into item-level style overrides through the project-owned
 attribute key:
 
 ```ts
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 const graph = {
   nodes: [
@@ -196,13 +196,13 @@ size, font weight, and visibility.
 ## Reusable Light And Dark Presets
 
 Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
-`@graphora/renderer` and pass it directly as `createGraphEngine({ theme })`.
+`@graphspotlight/renderer` and pass it directly as `createGraphEngine({ theme })`.
 Light is the canonical `DEFAULT_RENDER_THEME`; both presets and all nested
 objects are frozen. Resolution copies caller overrides into immutable tokens.
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { GRAPHORA_DARK_THEME } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { GRAPHORA_DARK_THEME } from '@graphspotlight/renderer'
 
 const engine = createGraphEngine({
   graph,
@@ -241,13 +241,13 @@ this slice adds no runtime theme setter.
 
 The custom-styles vanilla example compares both presets and toggles path
 highlighting. Themes remain renderer configuration, with no new package or
-React provider. A future `@graphora/themes` package needs multiple renderer
+React provider. A future `@graphspotlight/themes` package needs multiple renderer
 consumers, larger collections, palette dependencies or external reuse demand;
 see ADR `0020` in the product workspace.
 
 ## Renderer Contract
 
-`@graphora/renderer` now exposes the public `GraphRenderer` contract. The
+`@graphspotlight/renderer` now exposes the public `GraphRenderer` contract. The
 contract is framework-agnostic and does not import React.
 
 Renderer lifecycle:

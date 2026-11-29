@@ -2,16 +2,16 @@ import {
   createGraphStore,
   validateRawGraph,
   type RawGraph
-} from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import { type LayoutResult } from '@graphora/layouts'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
+} from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { type LayoutResult } from '@graphspotlight/layouts'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import {
   CanvasGraphRenderer,
   createViewport,
   fitBounds,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import {
   afterTwoAnimationFrames,

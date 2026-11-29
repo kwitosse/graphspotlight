@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createViewport,
   type GraphRenderer,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   computeDensityGrid,
   createDensityOverview,
   densityCellAt,
   layerDensityPackageName,
   paintDensityGrid
-} from '@graphora/layer-density'
+} from '@graphspotlight/layer-density'
 
 function snapshotOf(
   nodes: { id: string; position: { x: number; y: number }; hidden?: boolean }[],
@@ -53,9 +53,9 @@ const cluster = [
   { id: 'e', position: { x: 101, y: 102 }, hidden: true }
 ]
 
-describe('@graphora/layer-density', () => {
+describe('@graphspotlight/layer-density', () => {
   it('exports its package name', () => {
-    expect(layerDensityPackageName).toBe('@graphora/layer-density')
+    expect(layerDensityPackageName).toBe('@graphspotlight/layer-density')
   })
 
   it('bins visible nodes into deterministic world cells with member ids', () => {

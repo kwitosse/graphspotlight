@@ -8,10 +8,6 @@ import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
 import { fileURLToPath, URL } from 'node:url'
-import {
-  copyEvidenceArchives,
-  verifyEvidenceArchives
-} from './evidence-archives.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const output = path.join(root, 'dist/site')
@@ -56,7 +52,6 @@ await writeFile(
   )
 )
 await copyDocumentationSources(docsSource)
-await copyEvidenceArchives(docsSource, path.join(output, 'docs'))
 const manifest = JSON.parse(
   await readFile(path.join(root, 'examples/manifest.json'), 'utf8')
 )
@@ -220,19 +215,14 @@ await writeFile(
 
 await applySiteMetadata(output, root)
 
-const verifiedEvidenceFiles = await verifyEvidenceArchives(
-  path.join(output, 'docs'),
-  docsSource
-)
-process.stdout.write(
-  `Assembled complete site in ${output}; verified ${verifiedEvidenceFiles} evidence files\n`
-)
+process.stdout.write(`Assembled standalone site in ${output}\n`)
 
 async function copyDocumentationSources(directory, relative = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const entryRelative = path.join(relative, entry.name)
     if (
       entryRelative === '.vitepress' ||
+      entryRelative === 'evidence' ||
       entryRelative === path.join('api', 'reference')
     ) {
       continue

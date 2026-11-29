@@ -3,13 +3,13 @@ import {
   createGraphStore,
   GraphError,
   type GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   investigateGraph,
   kShortestPaths,
   maximumFlow,
   type TraversalDirection
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 import { investigationGraph } from '../examples/shared/investigation-data.js'
 
 type Snapshot = GraphSnapshot<unknown, number>

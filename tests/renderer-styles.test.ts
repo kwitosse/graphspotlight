@@ -10,7 +10,7 @@ import {
   resolveNodeStyle,
   resolveRenderTheme,
   type InteractionRenderState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 describe('renderer style resolution', () => {
   it('creates immutable theme tokens from defaults and partial overrides', () => {

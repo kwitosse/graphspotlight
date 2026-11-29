@@ -3,14 +3,14 @@ import {
   createGraphInputController,
   type GraphInputPolicy,
   type GraphPointerInput
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   createViewport,
   screenToWorld,
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   type PickResult
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const touch = (id: number, x: number, y = 150): GraphPointerInput => ({
   pointerId: id,

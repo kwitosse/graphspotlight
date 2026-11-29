@@ -3,9 +3,9 @@ import {
   createGraphEngine,
   installGraphExtension,
   type GraphEngineRenderer
-} from '@graphora/engine'
-import { createMinimapPlugin } from '@graphora/layer-minimap'
-import { createViewport } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
+import { createViewport } from '@graphspotlight/renderer'
 import { CanvasLayerRuntime } from '../packages/renderer/src/layers.js'
 
 class Element extends EventTarget {

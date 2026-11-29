@@ -5,7 +5,7 @@ import {
   createGraphStore,
   type GraphBatchOperation,
   type GraphEvent
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 describe('atomic graph batches', () => {
   it('applies all operation variants against ordered draft state', () => {

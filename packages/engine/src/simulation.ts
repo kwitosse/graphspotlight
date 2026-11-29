@@ -1,4 +1,4 @@
-import type { GraphId, InternalGraphId, Point } from '@graphora/core'
+import type { GraphId, InternalGraphId, Point } from '@graphspotlight/core'
 import {
   validateSimulationFrame,
   type LayoutInput,
@@ -7,7 +7,7 @@ import {
   type SimulationFrame,
   type SimulationSession,
   type SimulationSource
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import type { GraphAnimationScheduler } from './animation.js'
 
 export type GraphSimulationStatus =

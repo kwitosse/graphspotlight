@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createNeighborLoader, type RawGraph } from '@graphora/core'
+import { createNeighborLoader, type RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createLayoutUpdateController,
   type LayoutUpdatePolicy
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   IncrementalLayout,
   LocalInsertionLayout,
   DEFAULT_LOCAL_INSERTION_LIMITS
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const cleanups: Array<() => void> = []
 beforeEach(() => vi.useFakeTimers())

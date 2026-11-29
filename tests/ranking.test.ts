@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, GraphError } from '@graphora/core'
-import { detectCommunities, pageRank } from '@graphora/analytics'
+import { createGraphStore, GraphError } from '@graphspotlight/core'
+import { detectCommunities, pageRank } from '@graphspotlight/analytics'
 
 const pair = () =>
   createGraphStore({

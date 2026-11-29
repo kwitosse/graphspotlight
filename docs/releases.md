@@ -1,6 +1,6 @@
 # Releases
 
-Graphora remains a development preview at `0.0.0`. The source repository is
+GraphSpotlight remains a development preview at `0.0.0`. The source repository is
 private. Hosted documentation/examples and locally verified tarballs do not
 constitute an npm release or an API stability commitment.
 
@@ -24,7 +24,7 @@ A local release check validates a checkout. Hosted CI acceptance validates its
 named candidate. Deployment acceptance additionally requires activation and
 public revision/browser verification. A queued, skipped or billing-blocked job
 provides no deployment acceptance. Use the repository's
-[Actions history](https://github.com/kwitosse/graph-tool-research/actions)
+[Actions history](https://github.com/kwitosse/graphspotlight/actions)
 (existing collaborators only) together with the public revision; test counts
 and old evidence reports describe their particular revisions.
 
@@ -39,8 +39,8 @@ a public support contact and response-time promise are not established.
 ## Validate a candidate
 
 Use the repository's Node 22/pnpm toolchain in an authorized checkout with
-Git history. For a shallow checkout, fetch the history with
-`git fetch --unshallow origin` before validating the candidate:
+Git history. A shallow standalone clone is sufficient for
+the ordinary SDK and documentation checks:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -48,14 +48,11 @@ pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm release:check
 ```
 
-The release gate builds packages, runs units/types/lint/format, verifies
-generated API drift, builds the complete site and checks its browser workflows
-and deployable archive. Pull requests and main are configured to run the hosted
-gate. Eligible successful main builds pass their verified archive to the
-separate deployment job, which checks eligibility, activates it and verifies
-public HTTPS/Chromium. Workflow configuration alone does not establish that
-a particular run started or completed.
-This does not publish packages or change repository visibility.
+The local gate builds packages, runs units/types/lint/format, verifies
+generated API drift, builds the site, and checks local browser workflows.
+The new repository has a manual verification workflow. No push deploys the
+site or publishes a package. Deployments and public visibility are separate
+release decisions.
 
 The explicit package checks serve different purposes:
 
@@ -95,11 +92,11 @@ environment; until then, no workflow in this repository can publish.
 
 - Library-owned implementation: MIT; preserved third-party licenses and notices
   apply to their own code/assets. Research/reference exports are not relicensed.
-- Existing package namespace: `@graphora/*`; authenticated ownership is still
+- Existing package namespace: `@graphspotlight/*`; authenticated ownership is still
   unverified, and unauthenticated 404 responses do not prove availability.
 - Development versions stay `0.0.0`. The planned first registry candidate is a
   fixed package-family `0.1.0-alpha.0`, after actual release prerequisites.
-- Package metadata uses Graphora contributors, the existing repository and issue
+- Package metadata uses GraphSpotlight contributors, the existing repository and issue
   URLs; funding and unverified side-effect assertions are intentionally omitted.
 - Fixed-family Changesets in `alpha` prerelease mode and the
   `release:candidate` rehearsal are in place. No registry publication, token

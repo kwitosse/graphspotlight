@@ -3,8 +3,8 @@ import type {
   GraphAttributeValue,
   GraphId,
   RawNode
-} from '@graphora/core'
-import type { GraphEngine, GraphExtension } from '@graphora/engine'
+} from '@graphspotlight/core'
+import type { GraphEngine, GraphExtension } from '@graphspotlight/engine'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
   resolveEdgeGeometries,
@@ -14,7 +14,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint,
   type WorldPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type { EdgeEditingLayerRegistrar } from './controller.js'
 import {
   createEditHistory,

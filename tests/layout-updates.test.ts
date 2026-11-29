@@ -5,8 +5,8 @@ import {
   createLayoutUpdateController,
   type LayoutUpdateOptions,
   type LayoutUpdateController
-} from '@graphora/engine'
-import { createNeighborLoader, type RawGraph } from '@graphora/core'
+} from '@graphspotlight/engine'
+import { createNeighborLoader, type RawGraph } from '@graphspotlight/core'
 
 const cleanups: Array<() => void> = []
 beforeEach(() => vi.useFakeTimers())

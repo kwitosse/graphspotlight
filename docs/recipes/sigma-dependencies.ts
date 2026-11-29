@@ -1,5 +1,5 @@
-import { graphSnapshotToGraphology } from '@graphora/adapter-graphology'
-import { createGraphStore } from '@graphora/core'
+import { graphSnapshotToGraphology } from '@graphspotlight/adapter-graphology'
+import { createGraphStore } from '@graphspotlight/core'
 import Graphology from 'graphology'
 import Sigma, { DEFAULT_STYLES } from 'sigma'
 import { extremityArrow, pathLine } from 'sigma/rendering'

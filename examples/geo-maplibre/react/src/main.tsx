@@ -1,11 +1,11 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
-import { Graph, GraphResultList, type GraphRef } from '@graphora/react'
+import { Graph, GraphResultList, type GraphRef } from '@graphspotlight/react'
 import {
   createSelectionState,
   type GraphResultListState
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import { createVisitorApp } from '../../shared/app'
 import type { ServiceData } from '../../shared/data'
 

@@ -1,9 +1,22 @@
 import { readFileSync } from 'node:fs'
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import process from 'node:process'
 import { URL } from 'node:url'
 
-export const SITE_ORIGIN = 'https://graphora.194.164.194.141.sslip.io'
+const configuredOrigin = new URL(
+  process.env.GRAPHSPOTLIGHT_SITE_ORIGIN ?? 'https://graphspotlight.invalid'
+)
+if (
+  configuredOrigin.protocol !== 'https:' ||
+  configuredOrigin.username ||
+  configuredOrigin.password ||
+  configuredOrigin.pathname !== '/' ||
+  configuredOrigin.search ||
+  configuredOrigin.hash
+)
+  throw new Error('GRAPHSPOTLIGHT_SITE_ORIGIN must be a bare HTTPS origin')
+export const SITE_ORIGIN = configuredOrigin.origin
 const imagePath = '/social/dependency-explorer.png'
 // Dimensions come from the committed PNG header, so a regenerated image never
 // publishes stale og:image sizes.
@@ -98,7 +111,8 @@ export function withMetadata(html, file) {
     ''
   )
   const title = decode(
-    html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() || 'Graphora'
+    html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() ||
+      'GraphSpotlight'
   )
   const metas = html.match(/<meta\b[^>]*>/gi) ?? []
   const descriptionTag = metas.find(
@@ -120,7 +134,7 @@ export function withMetadata(html, file) {
       'og:description': description,
       'og:url': canonical,
       'og:image': `${SITE_ORIGIN}${imagePath}`,
-      'og:image:alt': 'Graphora workspace package dependency graph',
+      'og:image:alt': 'GraphSpotlight workspace package dependency graph',
       'og:image:width': socialSize.width,
       'og:image:height': socialSize.height
     }).map(
@@ -132,7 +146,7 @@ export function withMetadata(html, file) {
       'twitter:title': title,
       'twitter:description': description,
       'twitter:image': `${SITE_ORIGIN}${imagePath}`,
-      'twitter:image:alt': 'Graphora workspace package dependency graph'
+      'twitter:image:alt': 'GraphSpotlight workspace package dependency graph'
     }).map(
       ([name, content]) => `<meta name="${name}" content="${escape(content)}">`
     )

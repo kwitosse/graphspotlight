@@ -8,8 +8,8 @@ decides the column.
 
 The recipe is application-owned code in
 [`examples/shared/team-lanes.ts`](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/examples/shared/team-lanes.ts),
-not a Graphora package export. Copy it into your application and adapt it. It
-imports only public `@graphora/layouts` APIs and one renderer type, so it works
+not a GraphSpotlight package export. Copy it into your application and adapt it. It
+imports only public `@graphspotlight/layouts` APIs and one renderer type, so it works
 with Vanilla and with the thin React wrapper alike, without a backend store.
 
 Try [the team lanes example](../../vanilla/team-lanes/index.html).
@@ -28,8 +28,8 @@ Try [the team lanes example](../../vanilla/team-lanes/index.html).
 ## Use it
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { createLaneBandLayer, createTeamLaneLayout } from './team-lanes'
 
 const lanes = createTeamLaneLayout<Service>({

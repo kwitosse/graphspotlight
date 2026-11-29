@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type RawGraph } from '@graphora/core'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
 import {
   applyComponentPacking,
   applyMeasuredNoOverlap,
   type LayoutGeometrySnapshot,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function fixture(
   graph: RawGraph = {

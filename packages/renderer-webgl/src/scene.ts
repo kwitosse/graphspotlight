@@ -8,7 +8,7 @@ import {
   type RenderNode,
   type RenderSnapshot,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import type { ColorResolver, RgbaColor } from './color.js'
 

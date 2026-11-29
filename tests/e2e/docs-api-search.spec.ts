@@ -40,11 +40,11 @@ test('local search connects a public symbol to its task and exact API signature'
   })
   await expect(api).toHaveAttribute(
     'href',
-    '/docs/api/reference/functions/_graphora_engine.createSavedViewHistory.html#createsavedviewhistory'
+    '/docs/api/reference/functions/_graphspotlight_engine.createSavedViewHistory.html#createsavedviewhistory'
   )
   await api.click()
   await expect(page).toHaveURL(
-    /_graphora_engine\.createSavedViewHistory\.html#createsavedviewhistory$/
+    /_graphspotlight_engine\.createSavedViewHistory\.html#createsavedviewhistory$/
   )
   await expect(page.locator('#createsavedviewhistory')).toBeInViewport()
   // Direct URL and browser return retain a real destination, including fragment.

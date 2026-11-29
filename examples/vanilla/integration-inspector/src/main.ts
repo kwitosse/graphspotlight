@@ -1,4 +1,4 @@
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import { runSupportReproduction } from '../../../../scripts/support-reproduction/fixture.js'
 import { explainAvailability } from '../../../shared/action-availability.js'
 import { createInspectorFixture } from './fixture.js'

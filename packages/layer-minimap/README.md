@@ -1,12 +1,12 @@
-# @graphora/layer-minimap
+# @graphspotlight/layer-minimap
 
 Optional framework-independent graph overview over public engine extensions and
 renderer HTML layers. It creates no second engine, never changes source data
 and requests no layouts.
 
 ```ts
-import { installGraphExtension } from '@graphora/engine'
-import { createMinimapPlugin } from '@graphora/layer-minimap'
+import { installGraphExtension } from '@graphspotlight/engine'
+import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
 
 const overview = installGraphExtension(
   engine,

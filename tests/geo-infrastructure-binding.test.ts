@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { GraphStore } from '@graphora/core'
-import { resolveGeoAnchors } from '@graphora/adapter-maplibre'
+import { GraphStore } from '@graphspotlight/core'
+import { resolveGeoAnchors } from '@graphspotlight/adapter-maplibre'
 import {
   admitCsv,
   admitJson,

@@ -10,12 +10,16 @@
     "types": ["vite/client"],
     "baseUrl": ".",
     "paths": {
-      "@graphora/core": ["../../packages/core/dist/index.d.ts"],
-      "@graphora/engine": ["../../packages/engine/dist/index.d.ts"],
-      "@graphora/interactions": ["../../packages/interactions/dist/index.d.ts"],
-      "@graphora/layouts": ["../../packages/layouts/dist/index.d.ts"],
-      "@graphora/layouts/browser": ["../../packages/layouts/dist/browser.d.ts"],
-      "@graphora/renderer": ["../../packages/renderer/dist/index.d.ts"]
+      "@graphspotlight/core": ["../../packages/core/dist/index.d.ts"],
+      "@graphspotlight/engine": ["../../packages/engine/dist/index.d.ts"],
+      "@graphspotlight/interactions": [
+        "../../packages/interactions/dist/index.d.ts"
+      ],
+      "@graphspotlight/layouts": ["../../packages/layouts/dist/index.d.ts"],
+      "@graphspotlight/layouts/browser": [
+        "../../packages/layouts/dist/browser.d.ts"
+      ],
+      "@graphspotlight/renderer": ["../../packages/renderer/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts", "vite.config.ts"]

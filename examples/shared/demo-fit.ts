@@ -1,5 +1,5 @@
-import type { GraphEngine } from '@graphora/engine'
-import type { FitBoundsOptions, WorldRectangle } from '@graphora/renderer'
+import type { GraphEngine } from '@graphspotlight/engine'
+import type { FitBoundsOptions, WorldRectangle } from '@graphspotlight/renderer'
 
 /** Reframe an opt-in demo when its drawing surface changes size. */
 export function observeDemoFit<N, E>(

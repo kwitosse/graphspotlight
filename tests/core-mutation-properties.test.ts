@@ -24,7 +24,7 @@ import {
   type RawEdge,
   type RawGraph,
   type RawNode
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 type Data = { readonly tag: string } | undefined
 

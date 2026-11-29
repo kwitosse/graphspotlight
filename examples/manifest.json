@@ -31,7 +31,7 @@
       "apiLinks": [
         {
           "label": "Canvas edge stroke visual",
-          "path": "/docs/api/reference/functions/_graphora_renderer.createCanvasEdgeStrokeVisual.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_renderer.createCanvasEdgeStrokeVisual.html"
         }
       ]
     },
@@ -65,11 +65,11 @@
       "apiLinks": [
         {
           "label": "Managed image cache",
-          "path": "/docs/api/reference/functions/_graphora_renderer.createCanvasImageCache.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_renderer.createCanvasImageCache.html"
         },
         {
           "label": "Image node visual",
-          "path": "/docs/api/reference/functions/_graphora_renderer.createCanvasImageVisual.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_renderer.createCanvasImageVisual.html"
         }
       ]
     },
@@ -102,7 +102,7 @@
       "apiLinks": [
         {
           "label": "MapLibre adapter",
-          "path": "/docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_adapter-maplibre.maplibre.html"
         }
       ]
     },
@@ -129,7 +129,7 @@
       "apiLinks": [
         {
           "label": "MapLibre adapter",
-          "path": "/docs/api/reference/modules/_graphora_adapter-maplibre.maplibre.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_adapter-maplibre.maplibre.html"
         }
       ]
     },
@@ -163,7 +163,7 @@
       "apiLinks": [
         {
           "label": "Local group layouts",
-          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
         }
       ]
     },
@@ -196,7 +196,7 @@
       "apiLinks": [
         {
           "label": "Local group layouts",
-          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
         }
       ]
     },
@@ -230,7 +230,7 @@
       "apiLinks": [
         {
           "label": "Saved views",
-          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_engine.captureSavedView.html"
         }
       ]
     },
@@ -263,7 +263,7 @@
       "apiLinks": [
         {
           "label": "Saved views",
-          "path": "/docs/api/reference/functions/_graphora_engine.captureSavedView.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_engine.captureSavedView.html"
         }
       ]
     },
@@ -300,7 +300,7 @@
       "apiLinks": [
         {
           "label": "Layout updates",
-          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
         }
       ]
     },
@@ -327,7 +327,7 @@
       "apiLinks": [
         {
           "label": "Stable incremental layout",
-          "path": "/docs/api/reference/functions/_graphora_layouts.createStableIncrementalLayout.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_layouts.createStableIncrementalLayout.html"
         }
       ]
     },
@@ -365,7 +365,7 @@
       "apiLinks": [
         {
           "label": "Layout updates",
-          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
         }
       ]
     },
@@ -399,7 +399,7 @@
       "apiLinks": [
         {
           "label": "Canvas renderer",
-          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+          "path": "/docs/api/reference/classes/_graphspotlight_renderer.CanvasGraphRenderer.html"
         }
       ]
     },
@@ -431,7 +431,7 @@
       "apiLinks": [
         {
           "label": "Snapshot comparison",
-          "path": "/docs/api/reference/functions/_graphora_core.compareGraphSnapshots.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_core.compareGraphSnapshots.html"
         }
       ]
     },
@@ -467,7 +467,7 @@
       "apiLinks": [
         {
           "label": "Structural layouts",
-          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
         }
       ]
     },
@@ -501,7 +501,7 @@
       "apiLinks": [
         {
           "label": "Structural layouts",
-          "path": "/docs/api/reference/modules/_graphora_layouts.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
         }
       ]
     },
@@ -536,7 +536,7 @@
       "apiLinks": [
         {
           "label": "Dependency analysis",
-          "path": "/docs/api/reference/modules/_graphora_analytics.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_analytics.html"
         }
       ]
     },
@@ -572,7 +572,7 @@
       "apiLinks": [
         {
           "label": "Dependency analysis",
-          "path": "/docs/api/reference/modules/_graphora_analytics.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_analytics.html"
         }
       ]
     },
@@ -605,7 +605,7 @@
       "apiLinks": [
         {
           "label": "Graph investigation",
-          "path": "/docs/api/reference/functions/_graphora_analytics.investigateGraph.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.investigateGraph.html"
         }
       ]
     },
@@ -639,7 +639,7 @@
       "apiLinks": [
         {
           "label": "What-if analysis",
-          "path": "/docs/api/reference/functions/_graphora_analytics.analyzeWhatIf.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.analyzeWhatIf.html"
         }
       ]
     },
@@ -672,7 +672,7 @@
       "apiLinks": [
         {
           "label": "Edge bundling renderer",
-          "path": "/docs/api/reference/functions/_graphora_renderer.createEdgeBundlingRenderer.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_renderer.createEdgeBundlingRenderer.html"
         }
       ]
     },
@@ -707,7 +707,7 @@
       "apiLinks": [
         {
           "label": "Graph exploration",
-          "path": "/docs/api/reference/functions/_graphora_interactions.createGraphExploration.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_interactions.createGraphExploration.html"
         }
       ]
     },
@@ -741,7 +741,7 @@
       "apiLinks": [
         {
           "label": "React HTML node layer",
-          "path": "/docs/api/reference/functions/_graphora_react.createReactHtmlNodeLayer.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_react.createReactHtmlNodeLayer.html"
         }
       ]
     },
@@ -775,7 +775,7 @@
       "apiLinks": [
         {
           "label": "Engine creation",
-          "path": "/docs/api/reference/functions/_graphora_engine.createGraphEngine.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_engine.createGraphEngine.html"
         }
       ]
     },
@@ -809,7 +809,7 @@
       "apiLinks": [
         {
           "label": "Graph data and serialization",
-          "path": "/docs/api/reference/modules/_graphora_core.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_core.html"
         }
       ]
     },
@@ -844,7 +844,7 @@
       "apiLinks": [
         {
           "label": "Force layout",
-          "path": "/docs/api/reference/functions/_graphora_layouts.createForceLayout.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_layouts.createForceLayout.html"
         }
       ]
     },
@@ -871,7 +871,7 @@
       "apiLinks": [
         {
           "label": "Grid layout",
-          "path": "/docs/api/reference/functions/_graphora_layouts.createGridLayout.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_layouts.createGridLayout.html"
         }
       ]
     },
@@ -905,7 +905,7 @@
       "apiLinks": [
         {
           "label": "Measured no-overlap",
-          "path": "/docs/api/reference/functions/_graphora_layouts.applyMeasuredNoOverlap.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_layouts.applyMeasuredNoOverlap.html"
         }
       ]
     },
@@ -939,7 +939,7 @@
       "apiLinks": [
         {
           "label": "Graph input",
-          "path": "/docs/api/reference/functions/_graphora_interactions.attachGraphInput.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_interactions.attachGraphInput.html"
         }
       ]
     },
@@ -966,7 +966,7 @@
       "apiLinks": [
         {
           "label": "Renderer styling",
-          "path": "/docs/api/reference/modules/_graphora_renderer.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_renderer.html"
         }
       ]
     },
@@ -993,7 +993,7 @@
       "apiLinks": [
         {
           "label": "Style scales",
-          "path": "/docs/api/reference/functions/_graphora_renderer.createCategoricalStyleScale.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_renderer.createCategoricalStyleScale.html"
         }
       ]
     },
@@ -1026,7 +1026,7 @@
       "apiLinks": [
         {
           "label": "Graph view filters",
-          "path": "/docs/api/reference/modules/_graphora_engine.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_engine.html"
         }
       ]
     },
@@ -1060,11 +1060,11 @@
       "apiLinks": [
         {
           "label": "View filter",
-          "path": "/docs/api/reference/types/_graphora_engine.GraphViewFilter.html"
+          "path": "/docs/api/reference/types/_graphspotlight_engine.GraphViewFilter.html"
         },
         {
           "label": "Saved-view filter codec",
-          "path": "/docs/api/reference/interfaces/_graphora_engine.SavedViewFilterCodec.html"
+          "path": "/docs/api/reference/interfaces/_graphspotlight_engine.SavedViewFilterCodec.html"
         }
       ]
     },
@@ -1097,7 +1097,7 @@
       "apiLinks": [
         {
           "label": "Clustered graph",
-          "path": "/docs/api/reference/functions/_graphora_engine.createClusteredGraph.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_engine.createClusteredGraph.html"
         }
       ]
     },
@@ -1130,7 +1130,7 @@
       "apiLinks": [
         {
           "label": "Collapsed graph",
-          "path": "/docs/api/reference/functions/_graphora_engine.createCollapsedGraph.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_engine.createCollapsedGraph.html"
         }
       ]
     },
@@ -1162,7 +1162,7 @@
       "apiLinks": [
         {
           "label": "Image export options",
-          "path": "/docs/api/reference/interfaces/_graphora_renderer.GraphImageExportOptions.html"
+          "path": "/docs/api/reference/interfaces/_graphspotlight_renderer.GraphImageExportOptions.html"
         }
       ]
     },
@@ -1189,7 +1189,7 @@
       "apiLinks": [
         {
           "label": "Canvas renderer",
-          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+          "path": "/docs/api/reference/classes/_graphspotlight_renderer.CanvasGraphRenderer.html"
         }
       ]
     },
@@ -1221,7 +1221,7 @@
       "apiLinks": [
         {
           "label": "Engine batch operations",
-          "path": "/docs/api/reference/modules/_graphora_engine.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_engine.html"
         }
       ]
     },
@@ -1255,7 +1255,7 @@
       "apiLinks": [
         {
           "label": "React Graph",
-          "path": "/docs/api/reference/modules/_graphora_react.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
         }
       ]
     },
@@ -1290,7 +1290,7 @@
       "apiLinks": [
         {
           "label": "React API",
-          "path": "/docs/api/reference/modules/_graphora_react.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
         }
       ]
     },
@@ -1327,7 +1327,7 @@
       "apiLinks": [
         {
           "label": "Vue Graph",
-          "path": "/docs/api/reference/modules/_graphora_vue.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_vue.html"
         }
       ]
     },
@@ -1361,7 +1361,7 @@
       "apiLinks": [
         {
           "label": "Force layout",
-          "path": "/docs/api/reference/functions/_graphora_layouts.createForceLayout.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_layouts.createForceLayout.html"
         }
       ]
     },
@@ -1400,7 +1400,7 @@
       "apiLinks": [
         {
           "label": "React API",
-          "path": "/docs/api/reference/modules/_graphora_react.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
         }
       ]
     },
@@ -1433,7 +1433,7 @@
       "apiLinks": [
         {
           "label": "Business record mapping",
-          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_core.createRawGraphFromRecords.html"
         }
       ]
     },
@@ -1466,7 +1466,7 @@
       "apiLinks": [
         {
           "label": "Business record mapping",
-          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_core.createRawGraphFromRecords.html"
         }
       ]
     },
@@ -1499,7 +1499,7 @@
       "apiLinks": [
         {
           "label": "Business record mapping",
-          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_core.createRawGraphFromRecords.html"
         }
       ]
     },
@@ -1532,7 +1532,7 @@
       "apiLinks": [
         {
           "label": "Business record mapping",
-          "path": "/docs/api/reference/functions/_graphora_core.createRawGraphFromRecords.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_core.createRawGraphFromRecords.html"
         }
       ]
     },
@@ -1566,7 +1566,7 @@
       "apiLinks": [
         {
           "label": "Obstacle router",
-          "path": "/docs/api/reference/functions/_graphora_layouts.createObstacleRouter.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_layouts.createObstacleRouter.html"
         }
       ]
     },
@@ -1599,7 +1599,7 @@
       "apiLinks": [
         {
           "label": "ELK layout adapter",
-          "path": "/docs/api/reference/functions/_graphora_layout-elk.createElkLayout.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_layout-elk.createElkLayout.html"
         }
       ]
     },
@@ -1631,7 +1631,7 @@
       "apiLinks": [
         {
           "label": "Neighborhood traversal",
-          "path": "/docs/api/reference/functions/_graphora_analytics.traverseNeighborhood.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.traverseNeighborhood.html"
         }
       ]
     },
@@ -1664,7 +1664,7 @@
       "apiLinks": [
         {
           "label": "Canvas renderer layers",
-          "path": "/docs/api/reference/classes/_graphora_renderer.CanvasGraphRenderer.html"
+          "path": "/docs/api/reference/classes/_graphspotlight_renderer.CanvasGraphRenderer.html"
         }
       ]
     },
@@ -1691,7 +1691,7 @@
       "apiLinks": [
         {
           "label": "CSV adapter",
-          "path": "/docs/api/reference/modules/_graphora_adapter-csv.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_adapter-csv.html"
         }
       ]
     },
@@ -1724,7 +1724,7 @@
       "apiLinks": [
         {
           "label": "GraphML parser",
-          "path": "/docs/api/reference/functions/_graphora_adapter-graphml.parseGraphMl.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_adapter-graphml.parseGraphMl.html"
         }
       ]
     },
@@ -1757,7 +1757,7 @@
       "apiLinks": [
         {
           "label": "GEXF parser",
-          "path": "/docs/api/reference/functions/_graphora_adapter-gexf.parseGexf.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_adapter-gexf.parseGexf.html"
         }
       ]
     },
@@ -1792,7 +1792,7 @@
       "apiLinks": [
         {
           "label": "Graph query execution",
-          "path": "/docs/api/reference/functions/_graphora_analytics.queryGraph.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.queryGraph.html"
         }
       ]
     },
@@ -1828,7 +1828,7 @@
       "apiLinks": [
         {
           "label": "Graph query execution",
-          "path": "/docs/api/reference/functions/_graphora_analytics.queryGraph.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.queryGraph.html"
         }
       ]
     },
@@ -1863,7 +1863,7 @@
       "apiLinks": [
         {
           "label": "Graph exploration",
-          "path": "/docs/api/reference/functions/_graphora_interactions.createGraphExploration.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_interactions.createGraphExploration.html"
         }
       ]
     },
@@ -1895,7 +1895,7 @@
       "apiLinks": [
         {
           "label": "Runtime diagnostics",
-          "path": "/docs/api/reference/modules/_graphora_engine.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_engine.html"
         }
       ]
     },
@@ -1930,7 +1930,7 @@
       "apiLinks": [
         {
           "label": "Saved view history",
-          "path": "/docs/api/reference/functions/_graphora_engine.createSavedViewHistory.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_engine.createSavedViewHistory.html"
         }
       ]
     },
@@ -1962,15 +1962,15 @@
       "apiLinks": [
         {
           "label": "Spatial package",
-          "path": "/docs/api/reference/modules/_graphora_spatial.html"
+          "path": "/docs/api/reference/modules/_graphspotlight_spatial.html"
         },
         {
           "label": "createSpatialRenderer",
-          "path": "/docs/api/reference/functions/_graphora_spatial.index.createSpatialRenderer.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_spatial.index.createSpatialRenderer.html"
         },
         {
           "label": "SpatialGraphView (React)",
-          "path": "/docs/api/reference/functions/_graphora_spatial.react.SpatialGraphView.html"
+          "path": "/docs/api/reference/functions/_graphspotlight_spatial.react.SpatialGraphView.html"
         }
       ]
     }

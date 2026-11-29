@@ -1,0 +1,439 @@
+# Styling
+
+GraphSpotlight styling is renderer-owned and framework-agnostic. The engine combines
+graph data, theme inputs, explicit item overrides, and interaction state into
+resolved render snapshots.
+
+## Crossing jumps
+
+Crossing jumps are opt-in renderer presentation. They leave source topology,
+positions, route artifacts and owner selection unchanged:
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  crossings: { enabled: true, radius: 6, haloWidth: 2, maxChecks: 50000 }
+})
+// After painting, inspect accepted bridges and any bounded-work omissions.
+const report = renderer.getEdgeCrossings()
+```
+
+Only built-in edge paths participate; custom draw hooks keep their own geometry.
+Higher draw order owns the raised arc. Junctions, tangencies, overlapping paths,
+node bodies and endpoint-marker neighborhoods do not receive jumps. A provably
+opaque halo is required; supply `haloColor` on a transparent background. Unsupported
+halo paints suppress decoration with a partial report. Half-transparent edge
+paint stays half-transparent over the opaque local backing.
+
+Defaults cap 5000 nodes/edges, 50000 input points, 20000 flattened segments,
+50000 work checks and 2000 jumps. Curves approximate within 0.5 CSS pixels;
+insufficient input, geometry or work budgets produce `partial`, never a claim of
+complete graph crossing analysis. `minZoom` defaults to 0.75. Radius and halo,
+like dashes, use CSS pixels regardless of zoom or DPR. Dash phase continues along
+the connected display path; a solid arc keeps the jump visible through dash gaps.
+
+Picking retains the original continuous relationship and also reaches the raised
+arc. Canvas, PNG and SVG share display parts and conservative halo bounds; export
+results carry their own optional `edgeCrossings` report without replacing live
+picking or diagnostics. Replacing policy with `setEdgeCrossings` invalidates the
+display cache. The [PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+includes an explicit crossing fixture and full relationship inspection.
+
+## Theme And Style Helpers
+
+`@graphspotlight/renderer` exposes pure helpers:
+
+- `resolveRenderTheme`
+- `resolveNodeStyle`
+- `resolveEdgeStyle`
+- `resolveLabelStyle`
+- `resolveInteractionStyles`
+- `mergeInteractionRenderState`
+
+The style priority order is:
+
+1. built-in default theme tokens
+2. user-provided theme overrides
+3. explicit item style overrides
+4. interaction overlays
+
+Interaction overlays apply in this order: dimmed context, programmatic
+highlight, hover, focus, selection, active drag.
+Later overlays win for the same property only.
+
+## Theme Input
+
+Pass theme and interaction style inputs through `createGraphEngine`:
+
+```ts
+const engine = createGraphEngine({
+  graph,
+  renderer,
+  theme: {
+    backgroundColor: '#f8fafc',
+    node: { fill: '#94a3b8', radius: 18 },
+    edge: { stroke: '#475569' },
+    label: { visible: true }
+  },
+  interactionStyles: {
+    hover: { node: { fill: '#38bdf8' } },
+    selection: { node: { stroke: '#7c3aed', strokeWidth: 3 } }
+  }
+})
+```
+
+## Reusable Light And Dark Presets
+
+Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
+`@graphspotlight/renderer` and pass it directly as `createGraphEngine({ theme })`.
+Light is the canonical `DEFAULT_RENDER_THEME`; both presets and all nested
+objects are frozen. Resolution copies caller overrides into immutable tokens.
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { GRAPHORA_DARK_THEME } from '@graphspotlight/renderer'
+
+const engine = createGraphEngine({
+  graph,
+  renderer,
+  theme: {
+    ...GRAPHORA_DARK_THEME,
+    node: { ...GRAPHORA_DARK_THEME.node, radius: 22 },
+    edge: {
+      ...GRAPHORA_DARK_THEME.edge,
+      arrow: { ...GRAPHORA_DARK_THEME.edge.arrow, size: 10 }
+    }
+  },
+  interactionStyles: {
+    highlight: {
+      node: { stroke: '#5eead4' },
+      edge: { stroke: '#5eead4' },
+      label: { fill: '#99f6e4' }
+    },
+    dimmed: { label: { fill: '#94a3b8' } }
+  }
+})
+```
+
+Spread each nested object you override to retain the remaining preset tokens.
+Passing only `node: { radius: 22 }` replaces that input object; omitted fields
+then fall back to built-in light defaults. Nested arrow overrides work the same
+way. No merge helper is needed for the existing small token surface.
+
+A node's explicit `GRAPHORA_STYLE_ATTRIBUTE` fill still wins over the preset
+fill. Interaction overlays remain higher priority and independent of presets:
+the example above supplies bright highlight labels for a dark background.
+Review application-specific hover, focus, selection and drag colors alongside
+any item colors you introduce. Presets do not automatically choose overlays or
+follow OS color preferences. The engine accepts theme configuration at creation;
+this slice adds no runtime theme setter.
+
+The custom-styles vanilla example compares both presets and toggles path
+highlighting. Themes remain renderer configuration, with no new package or
+React provider. A future `@graphspotlight/themes` package needs multiple renderer
+consumers, larger collections, palette dependencies or external reuse demand;
+see ADR `0020` in the product workspace.
+
+## Item Overrides
+
+Graph data can opt into item-level style overrides with
+`GRAPHORA_STYLE_ATTRIBUTE`:
+
+```ts
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+
+const graph = {
+  nodes: [
+    {
+      id: 'api',
+      attributes: {
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          fill: '#16a34a',
+          radius: 24,
+          label: { visible: true, fontSize: 14 }
+        }
+      }
+    }
+  ]
+}
+```
+
+## V0.1 Style Surface
+
+Nodes support fill, stroke, stroke width, radius, opacity, visibility, and label
+style overrides.
+
+Edges support stroke, stroke width, opacity, visibility, curved flag, arrow end
+settings, and label style overrides.
+
+Labels support fill, font family, font size, font weight, visibility and bounded
+plain-text formatting. Explicit line breaks are honored. `maxWidth` sets text
+advance width in CSS pixels; `maxLines` defaults to 64 (maximum 256). `lineHeight`
+is in CSS pixels and defaults to 1.2 × font size. `ellipsis` defaults to “…”.
+`backgroundFill` and `backgroundPadding` add a rectangular backing; `direction`
+selects `ltr` (default) or `rtl` native per-line shaping. Wrapping prefers spaces
+and otherwise preserves grapheme boundaries, including CJK and emoji. It does
+not implement full Unicode paragraph/line-breaking rules or rich HTML.
+
+```ts
+const theme = {
+  label: {
+    maxWidth: 160,
+    maxLines: 3,
+    lineHeight: 20,
+    backgroundFill: '#ffffff',
+    backgroundPadding: 4,
+    direction: 'ltr' as const
+  }
+}
+```
+
+`layoutLabelText(text, style, measure)` returns immutable display lines, centered
+alphabetic baselines, bounds and a truncation flag. `resolveRenderLabelLayouts`
+uses those blocks for the shared Canvas/export and automatic placement policy.
+Bounds include glyph overhang, halo and backing padding; `maxWidth` constrains
+advance width rather than unusual glyph overhang. The metrics provider must use
+the same font, direction, center alignment and alphabetic baseline as drawing.
+The pure label-ID inspector uses a conservative estimator rather than Canvas
+font metrics. Explicit layout centers anchor the full block.
+
+Wait for `document.fonts.ready` before the initial render. Call
+`renderer.invalidateLabels()` after fonts change; it requests a fresh engine
+render when attached, or schedules a standalone renderer redraw. It clears reused
+font metrics before scheduling, including when scheduling fails. Layout resolves
+on every render; exact metrics for identical font/text state may be reused without
+changing the cached world scene. No font listeners are installed automatically.
+Unformatted one-line labels keep existing Canvas top/middle anchors.
+
+The live Canvas metric LRU holds at most 2,048 entries and 262,144 serialized-key
+UTF-16 units; individual keys above 4,096 units are measured without caching.
+These are entry/text-unit limits, not a process-memory guarantee. Keys include the
+actual normalized font, direction, spacing and inherited language. Unmount and
+destroy clear the live cache. Bitmap/SVG exports measure in separate detached
+contexts with temporary caches; export measurements cannot alter live label
+reports or picking. Plain-text wrapping, glyph overhang and CSS-pixel bounds are
+unchanged.
+
+Layout work examines at most 65,536 UTF-16 code units per label and displays at
+most 256 lines. Overflow receives a bounded ellipsis (up to 1,024 code units).
+Source full text remains unchanged; expose it through accessible graph
+navigation or a companion text list, as in the
+[custom styles example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+These are per-label work/output limits, not a graph-wide byte/time guarantee.
+
+## Current Boundary
+
+Data-driven rules, palettes, collision/placement and display detail are available
+through their corresponding APIs. Arbitrary rich HTML, rotation and label
+editing remain separate work.
+
+## Dashed relationships and endpoint markers
+
+Edge themes, item attributes and style rules accept bounded CSS-pixel dashes and
+independent start/end markers:
+
+```ts
+const edge = {
+  strokeDash: [18, 14],
+  strokeDashOffset: 3,
+  startMarker: { shape: 'circle' as const, size: 12 },
+  endMarker: { shape: 'diamond' as const, size: 18 }
+}
+```
+
+Marker shapes are `none`, `triangle`, `circle`, `diamond` and `bar`. Configured
+markers default to triangle/8px and accept sizes 0..4096; zero suppresses the
+marker. They use the edge stroke paint. Explicit markers work on directed and
+undirected edges without changing graph direction. An absent end marker keeps
+the existing directed `arrow.end`/`arrow.size` fallback; explicit `none` overrides
+it. The display-detail `arrows` flag suppresses all endpoint decorations. Legacy
+finite arrow sizes retain their previous range, including sizes above 4096;
+unrepresentable geometry errors and export allocation limits still apply.
+
+Dash arrays contain at most 32 finite nonnegative entries. Empty means solid;
+nonempty repetition cycles must be at least 0.5px and finite. Zero entries support
+round-cap dots; odd arrays repeat twice as in Canvas/SVG. Finite offsets normalize
+modulo the same repetition cycle. Dash length, phase and marker size remain in
+screen CSS pixels across zoom and DPR changes. Node boundary clipping includes
+measured HTML rectangles; marker tangents follow straight/curved/routed/loop edges.
+
+Picking follows the continuous logical connection through dash gaps, with marker
+footprints adding hits on the same edge owner. Labels/nodes keep their existing
+priority. Width-zero edges suppress path strokes and legacy arrows; explicitly
+configured markers can still draw and hit. Dash/offset changes retain stable
+layout geometry; marker shape/size changes invalidate it. Prepared scene caches
+reuse immutable marker geometry for drawing, bounds and picking. SVG and PNG use
+those same styles/geometries, including selection export.
+
+New nested style values are defensively copied/frozen and invalid configuration
+rejects. Custom edge visual hooks own their drawing/picking/export, with the style
+tokens available in their context. Hollow/custom marker paths and crossing jumps
+are separate features. Try the opt-in marker/dash control in the
+[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+
+## Independent labels on one owner
+
+Keep business data's ordinary `label` as the primary label. Add presentation
+labels through `additionalLabels` in engine options or `engine.setAdditionalLabels`:
+
+```ts
+engine.setAdditionalLabels([
+  {
+    id: 'weight',
+    ownerType: 'edge',
+    ownerId: 'trade',
+    text: 'Weight: 42',
+    screenOffset: { x: 0, y: -30 }
+  },
+  {
+    id: 'role',
+    ownerType: 'edge',
+    ownerId: 'trade',
+    text: 'Role: supplier',
+    screenOffset: { x: 0, y: 30 },
+    style: { backgroundFill: '#ffffff' }
+  }
+])
+```
+
+Each label needs a unique nonblank string ID. `node:` and `edge:` prefixes are
+reserved for primary labels. Owners retain their exact node/edge IDs. A registry
+holds at most 10,000 labels; replacement validates everything before publication
+and returns frozen defensive copies through `getAdditionalLabels`. Source data,
+primary labels and source version remain unchanged. Applications own registry
+persistence; Graph JSON v1 and saved source data do not acquire these fields.
+
+Screen offsets are CSS pixels relative to the ordinary owner anchor, including
+measured HTML node boundaries. An explicit layout-artifact center overrides the
+offset. In placement mode the offset requests a fixed center: conflicting labels
+are suppressed with the existing placement report. Caller-installed measurements
+can name registered label IDs with exact owner identity and current source/view
+provenance. Replacing the registry clears preceding geometry/artifacts and
+invalidates pending geometry-dependent layouts.
+
+### Labels at the source or target end
+
+When two values on one edge belong to its ends, such as provider/consumer or
+outgoing/incoming interface, anchor each label to the rendered path instead of
+using a fixed offset:
+
+```ts
+engine.setAdditionalLabels([
+  {
+    id: 'uplink:out',
+    ownerType: 'edge',
+    ownerId: 'uplink',
+    text: 'eth0',
+    pathAnchor: { position: 'source' }
+  },
+  {
+    id: 'uplink:in',
+    ownerType: 'edge',
+    ownerId: 'uplink',
+    text: 'ge-0/0/1',
+    pathAnchor: { position: 'target', distance: 12, side: 'right' }
+  }
+])
+```
+
+`position` is `source`, `center` or `target`. `distance` (CSS pixels, default
+`8`) is measured along the current rendered path, after node clipping, from the
+visible end to the near edge of the measured label block. `side` is `left`,
+`right` or `auto` (default) relative to the source-to-target direction; `auto`
+tries left first and on self-loops the outer side first. The anchor is computed
+on each frame from the drawn line, curve, obstacle route or loop, so reversed,
+reciprocal and parallel edges, rerouting, zoom and resize keep each value on its
+own end.
+
+Rules and fallbacks:
+
+- Opt-in only and edge labels only; `pathAnchor` cannot be combined with
+  `screenOffset`. An explicit layout-artifact center still wins.
+- An end-anchored center never passes 40% of the path from its own end, so on
+  short paths source and target labels stay on their own halves.
+- In placement mode, collisions first try the other side (for `auto`), then
+  slide toward the middle in 12px steps up to 45% of the path, then back toward
+  the own end. As a last resort the label sits directly on its own line at the
+  same positions; it may then cross edge strokes (for example inside a tight
+  parallel bundle) but never nodes, arrowheads or other labels. If nothing fits
+  the label reports `conflict`; it is never moved to the opposite end. Local
+  repair hints are not used for anchored labels.
+- Picking, PNG and SVG export use the same layout. The MapLibre adapter rejects
+  anchored labels as unsupported, like layout-artifact label centers.
+- React uses the same engine and renderer: call `setAdditionalLabels` on
+  `ref.getEngine()` or in `onReady`.
+
+`getAdditionalLabelReport` reports ownership availability: `visible`,
+`owner-missing` or `owner-filtered`. Renderer style, zoom/LOD, collision and
+viewport rules can subsequently hide an available label. Missing/filtered owners
+retain configuration but render no label and produce no hit. A source label does
+not implicitly attach to a synthetic group or aggregate edge.
+
+Enable owner picking through label rectangles with
+`new CanvasGraphRenderer({ labels: { pickable: true } })`. Existing `engine.pick`
+results keep `type: 'node' | 'edge'` and gain optional `label` metadata with the
+independent ID, full text, ownership, measured bounds and screen center. Selection,
+hover and dragging still operate on the owner. Click, context-menu and tooltip
+events forward the same metadata. `renderer.pickLabel(point)` explicitly inspects
+labels regardless of that opt-in, returning an owner pick with required metadata
+or null. Reverse actual draw order determines overlapping label hits; hidden or
+suppressed labels never hit. No separate label selection state is introduced.
+Shared native/React hover callbacks also refresh when the label identity, full
+text or measured metadata changes on the same owner. This does not republish
+canonical owner hover/selection state. React owner click/hover payloads expose
+the optional metadata too.
+
+PNG, SVG and selection exports use the same label layouts and owner filtering.
+Expose full additional text outside Canvas, for example the keyboard-operable
+companion buttons in the
+[custom styles example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+Registry storage scales with full input text; multiline layout retains its own
+per-label work/output bounds.
+
+## Optional native color transitions
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  styleTransitions: {
+    enabled: true,
+    durationMs: 180,
+    easing: 'ease-in-out',
+    channels: ['node.fill', 'node.stroke', 'edge.stroke']
+  }
+})
+renderer.finishCurrentStyleTransitions()
+```
+
+The feature defaults off. Existing resolved styles remain authoritative, including
+interaction priority; only the three native colors interpolate. A new target
+retargets from the currently displayed value, without queuing obsolete states.
+The first paint establishes a baseline. Geometry, opacity, picking, source data,
+layout and accessible selection/focus update immediately. Custom visuals and HTML
+content remain application-owned and do not interpolate.
+
+Opaque hex, black/white and strict numeric rgb/rgba with full alpha interpolate
+in encoded sRGB. Other paint strings, including CSS variables, currentColor and
+nonopaque colors, snap to their canonical value with a diagnostic; no DOM color
+resolver is used. Exact canonical strings return on completion. Input inspection
+is capped at 128 code units.
+
+`setStyleTransitions` replaces options atomically. Duration is 0..2000ms; motion
+is `auto` or `static`. Defaults/hard ceilings are 500/2000 active owners,
+1000/4000 channels and 20000/100000 inspected snapshot items. Beyond-budget
+owners snap; they never wait for a later transition. Removed, hidden, offscreen,
+rewired or newly visible owners snap. A changed render-view identity/version
+resets continuity conservatively, including filtered views.
+
+Color transitions use the same host frame capability as relationship flow,
+with one mounted visibility/media listener scope. Hidden/Reduced Motion, static
+mode, disable or explicit finish completes finite colors on the next paint;
+resume never replays old transitions. Identical phase snapshots reuse scene,
+metrics, crossing and flow geometry. Native painting still scales with the graph.
+
+PNG/SVG capture one successful published paint sample without advancing live
+time or changing the live report. SVG contains ordinary sampled colors, without
+animated markup. If a failed live paint invalidates that sample, enabled exports
+require a successful matching paint first. `getStyleTransitionReport()` returns
+immutable sampled paints, active counts and aggregate diagnostics. Applications
+can await `render:after` when a pending configuration must be represented.
+Try the explicit color controls in the
+[PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).

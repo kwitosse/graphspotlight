@@ -7,13 +7,13 @@ import {
   colorMode,
   watchColorMode
 } from '../../../shared/product-appearance.js'
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
   fitBounds
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { scenes, visualFixture, type Scene } from './fixtures.js'
 import {
   createVisualRecipe,

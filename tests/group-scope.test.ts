@@ -4,8 +4,8 @@ import {
   type GraphViewFilter,
   type GraphViewGroup,
   type SavedViewFilterCodec
-} from '@graphora/engine'
-import { createViewport } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import { createViewport } from '@graphspotlight/renderer'
 import {
   GROUP_SCOPE_FILTER_ID,
   createGroupScopeController

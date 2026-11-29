@@ -42,7 +42,7 @@ shows four nodes and three connections, including Orders → Payments.
 Keep application field names in your data and map them at the boundary:
 
 ```ts
-import { createRawGraphFromRecords } from '@graphora/core'
+import { createRawGraphFromRecords } from '@graphspotlight/core'
 
 const graph = createRawGraphFromRecords({
   nodes: [
@@ -69,12 +69,12 @@ Use [data-driven styles](./styling.html) to show categories with color.
 ## Load and validate saved JSON
 
 ```ts
-import { parseRawGraphJson } from '@graphora/core'
+import { parseRawGraphJson } from '@graphspotlight/core'
 
 const graph = parseRawGraphJson(jsonText)
 ```
 
-`jsonText` must contain Graphora's raw graph shape. Parse before replacing the
+`jsonText` must contain GraphSpotlight's raw graph shape. Parse before replacing the
 current view, catch validation errors in your application, and show them near
 the input. The data roundtrip demo keeps the last valid graph when JSON is
 invalid. Fetching remote data, authentication and loading UI belong to your
@@ -87,5 +87,5 @@ For React, keep graph identity stable until data changes and use
 when filters should retain positions. For direct engine updates, see
 [graph mutations and batches](../concepts/graph-data.html).
 
-The [core API reference](../api/reference/modules/_graphora_core.html) documents
+The [core API reference](../api/reference/modules/_graphspotlight_core.html) documents
 `RawGraph`, `createRawGraphFromRecords` and `parseRawGraphJson`.

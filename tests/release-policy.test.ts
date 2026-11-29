@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { checkFixedFamily } from '../scripts/release-policy.mjs'
 
 const family = () => [
-  { name: '@graphora/core', version: '0.0.0' },
+  { name: '@graphspotlight/core', version: '0.0.0' },
   {
-    name: '@graphora/engine',
+    name: '@graphspotlight/engine',
     version: '0.0.0',
-    dependencies: { '@graphora/core': 'workspace:*' }
+    dependencies: { '@graphspotlight/core': 'workspace:*' }
   }
 ]
 describe('fixed package release family', () => {
@@ -28,7 +28,7 @@ describe('fixed package release family', () => {
       'missing family member'
     )
     const items = family()
-    items[1].dependencies!['@graphora/core'] = '^0.0.0'
+    items[1].dependencies!['@graphspotlight/core'] = '^0.0.0'
     expect(() => checkFixedFamily(items)).toThrow('fixed family')
   })
   it('rejects empty, duplicate and invalid-version inventories', () => {
@@ -37,7 +37,7 @@ describe('fixed package release family', () => {
       'Duplicate'
     )
     expect(() =>
-      checkFixedFamily([{ name: '@graphora/core', version: 'dev' }])
+      checkFixedFamily([{ name: '@graphspotlight/core', version: 'dev' }])
     ).toThrow('SemVer')
   })
 })

@@ -3,7 +3,7 @@ import type {
   GraphId,
   InternalGraphId,
   Point
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   forceCollide,
   forceLink,

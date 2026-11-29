@@ -5,7 +5,7 @@ export default mergeConfig(base, {
   build: { assetsInlineLimit: 0 },
   resolve: {
     alias: {
-      '@graphora/layer-minimap': fileURLToPath(
+      '@graphspotlight/layer-minimap': fileURLToPath(
         new URL('../../packages/layer-minimap/dist/index.js', import.meta.url)
       )
     }

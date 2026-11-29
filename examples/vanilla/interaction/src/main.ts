@@ -1,4 +1,4 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
   contextMenuEventFromPick,
@@ -7,8 +7,8 @@ import {
   type RegionSelectionPolicy,
   type GraphContextMenuEvent,
   type GraphTooltipEvent
-} from '@graphora/interactions'
-import { createCircularLayout } from '@graphora/layouts'
+} from '@graphspotlight/interactions'
+import { createCircularLayout } from '@graphspotlight/layouts'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
@@ -16,7 +16,7 @@ import {
   type PickResult,
   type RenderSnapshot,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import { attachRegionDemo } from '../../../shared/region-demo'

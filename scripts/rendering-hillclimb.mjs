@@ -37,7 +37,7 @@ const server = createServer(async (request, response) => {
         .end(`<!doctype html>
 <meta charset="utf-8">
 <style>body{margin:0} #graph{width:1000px;height:700px}</style>
-<script type="importmap">{"imports":{"@graphora/core":"/${variant}/core/index.js"}}</script>
+<script type="importmap">{"imports":{"@graphspotlight/core":"/${variant}/core/index.js"}}</script>
 <div id="graph"></div>`)
     }
   } catch {

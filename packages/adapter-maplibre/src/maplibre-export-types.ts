@@ -1,7 +1,7 @@
 import type {
   GraphImageAssetFallback,
   GraphImageExportType
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type { GeoPresentationRevision } from './maplibre-types.js'
 
 /**

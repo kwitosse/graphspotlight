@@ -2,7 +2,7 @@ import type {
   CanvasGraphLayer,
   RenderSnapshot,
   ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import {
   computeDensityGrid,

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type Point } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphStore, type Point } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createIncrementalLayout,
   createStableIncrementalLayout,
   StableIncrementalFailure,
   type LayoutInput,
   type StableIncrementalLayoutOptions
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const fixture = () =>
   createGraphStore({

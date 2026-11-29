@@ -1,5 +1,5 @@
-import { createGraphEngine } from '@graphora/engine'
-import type { Point } from '@graphora/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import type { Point } from '@graphspotlight/core'
 import {
   createRadialLayout,
   createConcentricLayout,
@@ -7,12 +7,12 @@ import {
   createConstrainedDagLayout,
   DagConstraintError,
   type GraphLayout
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {

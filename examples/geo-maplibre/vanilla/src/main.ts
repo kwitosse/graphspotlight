@@ -1,5 +1,5 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphResultList } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphResultList } from '@graphspotlight/interactions'
 import { createVisitorApp } from '../../shared/app'
 
 const app = createVisitorApp(

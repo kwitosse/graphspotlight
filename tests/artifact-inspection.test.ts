@@ -7,7 +7,7 @@ import {
 
 const packed = {
   ...packageMetadata('example'),
-  name: '@graphora/example',
+  name: '@graphspotlight/example',
   main: './dist/index.js',
   types: './dist/index.d.ts',
   exports: { '.': { import: './dist/index.js', types: './dist/index.d.ts' } }
@@ -70,7 +70,7 @@ describe('packed public entrypoint inspection', () => {
   it('rejects workspace-only dependency references and source-alias exports', () => {
     expect(() =>
       inspectGraphoraArtifact(
-        { ...packed, dependencies: { '@graphora/core': 'workspace:*' } },
+        { ...packed, dependencies: { '@graphspotlight/core': 'workspace:*' } },
         files
       )
     ).toThrow('unresolved workspace')

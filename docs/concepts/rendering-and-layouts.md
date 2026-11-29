@@ -11,7 +11,7 @@ inside the container passed to `mount` and implements the public
 `GraphRenderer` contract.
 
 ```ts
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 
 const renderer = new CanvasGraphRenderer()
 const viewport = createViewport({ width: 640, height: 360 })
@@ -47,11 +47,11 @@ parse raw graph data directly.
 
 ## Optional WebGL Renderer
 
-`@graphora/renderer-webgl` implements the same contract with WebGL2 for nodes,
+`@graphspotlight/renderer-webgl` implements the same contract with WebGL2 for nodes,
 edges and markers. Canvas stays the default; opt in explicitly:
 
 ```ts
-import { createGraphRenderer } from '@graphora/renderer-webgl'
+import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 const renderer = createGraphRenderer({ renderer: 'webgl' })
 ```
@@ -65,7 +65,7 @@ capability matrix and the `renderer:benchmark` comparison.
 
 ## Density Overview
 
-For dense graphs without usable groups, `@graphora/layer-density` adds a
+For dense graphs without usable groups, `@graphspotlight/layer-density` adds a
 derived density underlay to the Canvas renderer. Every visible node is counted
 in a deterministic world-aligned grid (no sampling); nodes stay drawn and
 pickable above it, and each cell exposes its member ids for an explicit
@@ -73,7 +73,7 @@ drill-down. Use semantic zoom, grouped views and edge corridors first when the
 data has groups.
 
 ```ts
-import { createDensityOverview } from '@graphora/layer-density'
+import { createDensityOverview } from '@graphspotlight/layer-density'
 
 const overview = createDensityOverview({ maxZoom: 0.75, minNodes: 500 })
 canvasRenderer.addLayer(overview.layer)
@@ -124,7 +124,7 @@ import {
   createCircularLayout,
   createForceLayout,
   createHierarchicalLayout
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const circular = createCircularLayout({ radius: 160 })
 const force = createForceLayout({ iterations: 120, seed: 1 })

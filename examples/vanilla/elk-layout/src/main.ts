@@ -1,17 +1,17 @@
-import { createGraphEngine } from '@graphora/engine'
-import { createHierarchicalLayout } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import {
   createElkLayout,
   createElkWorkerEngine,
   preflightElkLayout,
   type ElkLayoutEdgeRouting,
   type ElkLayoutEngine
-} from '@graphora/layout-elk'
+} from '@graphspotlight/layout-elk'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
@@ -94,7 +94,7 @@ const engine = createGraphEngine({
 engine.mount(container)
 
 // ELK runs in a module Worker. The app owns the Worker and the elkjs licence
-// choice; @graphora/layout-elk only speaks plain ELK JSON to it.
+// choice; @graphspotlight/layout-elk only speaks plain ELK JSON to it.
 let startedAt = performance.now()
 const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
   type: 'module'

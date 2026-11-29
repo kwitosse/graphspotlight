@@ -4,13 +4,13 @@ import {
   graphologyAdapterPackageDependencies,
   graphologyAdapterPackageName,
   graphologyToRawGraph
-} from '@graphora/adapter-graphology'
+} from '@graphspotlight/adapter-graphology'
 import {
   analyticsPackageDependencies,
   analyticsPackageName,
   shortestPath
-} from '@graphora/analytics'
-import { corePackageInfo, corePackageName } from '@graphora/core'
+} from '@graphspotlight/analytics'
+import { corePackageInfo, corePackageName } from '@graphspotlight/core'
 import {
   GRAPHORA_CLUSTER_ATTRIBUTE,
   GRAPHORA_COLLAPSE_ATTRIBUTE,
@@ -20,7 +20,7 @@ import {
   enginePackageDependencies,
   enginePackageInfo,
   enginePackageName
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createSelectionState,
   createHoverState,
@@ -30,35 +30,35 @@ import {
   interactionsPackageDependencies,
   interactionsPackageName,
   tooltipEventFromPick
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   createCircularLayout,
   createForceLayout,
   createWorkerLayout,
   layoutsPackageDependencies,
   layoutsPackageName
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   Graph,
   reactPackageDependencies,
   reactPackageName
-} from '@graphora/react'
+} from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   rendererPackageDependencies,
   rendererPackageName,
   resolveRenderTheme
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 describe('workspace package smoke test', () => {
   it('imports all planned package entrypoints', () => {
     expect(corePackageInfo).toEqual({
-      name: '@graphora/core',
+      name: '@graphspotlight/core',
       area: 'core'
     })
     expect(enginePackageInfo).toEqual({
-      name: '@graphora/engine',
+      name: '@graphspotlight/engine',
       area: 'engine'
     })
     expect(GRAPHORA_CLUSTER_ATTRIBUTE).toBe('graphora:cluster')
@@ -89,11 +89,11 @@ describe('workspace package smoke test', () => {
       )
     ).toEqual({ nodes: [], edges: [] })
     expect(CanvasGraphRenderer).toBeTypeOf('function')
-    expect(rendererPackageName).toBe('@graphora/renderer')
+    expect(rendererPackageName).toBe('@graphspotlight/renderer')
     expect(GRAPHORA_STYLE_ATTRIBUTE).toBe('graphora:style')
     expect(resolveRenderTheme().node.visible).toBe(true)
-    expect(layoutsPackageName).toBe('@graphora/layouts')
-    expect(interactionsPackageName).toBe('@graphora/interactions')
+    expect(layoutsPackageName).toBe('@graphspotlight/layouts')
+    expect(interactionsPackageName).toBe('@graphspotlight/interactions')
     expect(createHoverState()).toEqual({
       hoveredNodeId: null,
       hoveredEdgeId: null
@@ -106,9 +106,11 @@ describe('workspace package smoke test', () => {
     expect(DEFAULT_PAN_STATE.currentViewport).toBeNull()
     expect(clickEventFromPick(null, { width: 1 } as never)).toBeNull()
     expect(tooltipEventFromPick(null, { width: 1 } as never)).toBeNull()
-    expect(reactPackageName).toBe('@graphora/react')
-    expect(graphologyAdapterPackageName).toBe('@graphora/adapter-graphology')
-    expect(analyticsPackageName).toBe('@graphora/analytics')
+    expect(reactPackageName).toBe('@graphspotlight/react')
+    expect(graphologyAdapterPackageName).toBe(
+      '@graphspotlight/adapter-graphology'
+    )
+    expect(analyticsPackageName).toBe('@graphspotlight/analytics')
     expect(Graph).toBeDefined()
     expect(
       graphologyToRawGraph({

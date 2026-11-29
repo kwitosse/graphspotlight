@@ -7,14 +7,14 @@ import {
   type GraphEngineLayout,
   type GraphEngineRenderer,
   type GraphViewFilter
-} from '@graphora/engine'
-import type { LayoutResult, LayoutRunContext } from '@graphora/layouts'
+} from '@graphspotlight/engine'
+import type { LayoutResult, LayoutRunContext } from '@graphspotlight/layouts'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   type PickResult,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function deferred<T>(): {
   readonly promise: Promise<T>

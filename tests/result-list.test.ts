@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   attachGraphResultList,
   type GraphResultListState
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 class Children extends Array<Element> {
   item(index: number) {

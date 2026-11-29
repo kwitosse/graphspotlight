@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { createGraphExploration } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createGraphExploration } from '@graphspotlight/interactions'
 import {
   createTableSearchFilters,
   sourceId,

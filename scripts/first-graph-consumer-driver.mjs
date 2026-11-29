@@ -219,12 +219,12 @@ async function startupPayload({
 
 const resolutions = {}
 for (const name of [
-  '@graphora/core',
-  '@graphora/engine',
-  '@graphora/interactions',
-  '@graphora/layouts',
-  '@graphora/renderer',
-  '@graphora/react',
+  '@graphspotlight/core',
+  '@graphspotlight/engine',
+  '@graphspotlight/interactions',
+  '@graphspotlight/layouts',
+  '@graphspotlight/renderer',
+  '@graphspotlight/react',
   'react',
   'react-dom/client',
   'vite',

@@ -6,7 +6,7 @@ import type {
   Point,
   RawEdge,
   RawNode
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 /** Versioned, app-owned clipboard content for a copied subgraph. */
 export interface SubgraphClipboard<NodeData = unknown, EdgeData = unknown> {

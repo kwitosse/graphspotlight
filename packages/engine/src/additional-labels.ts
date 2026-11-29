@@ -1,9 +1,9 @@
-import type { GraphId, GraphSnapshot } from '@graphora/core'
+import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
 import type {
   EdgeLabelPathAnchor,
   LabelStyleInput,
   ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { normalizeLabelStyle } from './style-rules.js'
 
 export interface AdditionalLabel {

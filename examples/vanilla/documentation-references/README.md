@@ -27,7 +27,7 @@ node --test examples/vanilla/documentation-references/tests/dataset.test.mjs
 Run from graph-library. Omit --check only to regenerate the exact pinned snapshot.
 The deliberate syntax subset, physical source identity, relative .md/.html
 resolution, preserved fragments and exclusions are in the snapshot's policy and
-the [spec](../../../../product/specs/documentation-reference-workflow.md).
+the spec.
 Exclusion counts cover recognized literal links only, not every skipped Markdown
 construct. Fragment existence is not validated. All edges preserve original
 destination/label/line; repeated occurrences remain separate edges.

@@ -1,4 +1,4 @@
-import type { Point } from '@graphora/core'
+import type { Point } from '@graphspotlight/core'
 import {
   ObstacleRouter,
   freezeLayoutGeometrySnapshot,
@@ -10,13 +10,13 @@ import {
   type LayoutPipelineContext,
   type ObstacleRouterOptions,
   type ObstacleRoutingDiagnostics
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   placeRenderLabels,
   type LabelPlacementOptions,
   type LabelPlacementReport,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export interface LocalArtifactRepairOptions {
   readonly routing?: ObstacleRouterOptions

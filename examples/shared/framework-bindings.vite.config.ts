@@ -31,7 +31,7 @@ export default mergeConfig(base, {
   root,
   publicDir: false,
   resolve: {
-    alias: { '@graphora/vue': packageEntry('vue') }
+    alias: { '@graphspotlight/vue': packageEntry('vue') }
   },
   plugins: [
     {

@@ -2,10 +2,13 @@ import {
   attachGraphCompanion,
   attachGraphInput,
   createGraphExploration
-} from '@graphora/interactions'
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport
+} from '@graphspotlight/renderer'
 
 import {
   paintProductStrokes,

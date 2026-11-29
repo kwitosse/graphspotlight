@@ -1,6 +1,6 @@
 # Project status
 
-Graphora is an unreleased development preview, updated November 29, 2026.
+GraphSpotlight is an unreleased development preview, updated November 29, 2026.
 The source repository is private and all 21 SDK packages remain `0.0.0`,
 unpublished on npm. Six core packages carry the main API; the others are
 optional or experimental opt-ins.
@@ -54,7 +54,7 @@ Node API/CLI job, with matching Playwright/Chromium installed. It produces real
 PNG/SVG and an aspect-fit single-page PDF from the same SVG scene. Supported
 built-in styles, file/pixel/time bounds, system-font variability and excluded
 HTML/custom-asset paths are explicit. Physical printing and multipage layout
-have not been verified. [Export evidence](./server-export-evidence.html)
+have not been verified. Export evidence
 records actual pixel, geometry, PDF-parser and cleanup checks.
 
 Geographic anchor validation is available as a pure optional data entrypoint.
@@ -68,7 +68,7 @@ composition, saved map/topology mode, bounded dateline policies and an
 [Vanilla/React infrastructure examples](./guides/geographic-infrastructure.html)
 use synthetic data and local assets; they do not establish production-provider,
 physical-device or general geographic quality acceptance.
-The [combined evidence](./geo-layout-evidence.html) records the actual package,
+The combined evidence records the actual package,
 custom-layout and geographic checks with their limits and original failures.
 
 ## Evidence boundaries
@@ -78,10 +78,10 @@ cross-browser certification. The Canvas has no per-item semantic DOM; use the
 existing companion/list paths and verify them with the actual target users and
 devices. Application-owned forms and accessible controls remain important.
 
-[Performance evidence](./performance-evidence.html) retains its exact fixtures,
+Performance evidence retains its exact fixtures,
 hosts, phases, raw failures and measured revisions. The native SVG
 READY-disposal correction passed its unchanged strict DOM gate on the
-[recorded revision](./full-lifecycle-ready-2026-11-18.html), was integrated
+recorded revision, was integrated
 via PR #142 and closed PERF-02 #123. Decoder-memory plateau, sustained mixed
 workloads, scenario variance and the device/GPU matrix remain separate open
 gates. Functional checks, owned-handle cleanup and isolated optimizations do not

@@ -32,4 +32,4 @@ docs and browser QA can find the same examples.
 | Expand Collapse    | app-owned group visibility state with collapsed synthetic nodes           | `examples/vanilla/expand-collapse`    |
 | Image Export       | Canvas viewport export with output dimensions and background metadata     | `examples/vanilla/image-export`       |
 
-Each example imports only public `@graphora/*` package entrypoints.
+Each example imports only public `@graphspotlight/*` package entrypoints.

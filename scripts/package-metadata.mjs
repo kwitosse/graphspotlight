@@ -54,14 +54,14 @@ export function packageMetadata(folder) {
   return {
     license: 'MIT',
     author: 'Graphora contributors',
-    description: `Graphora: ${descriptions[folder] ?? `optional ${folder} package`}`,
+    description: `GraphSpotlight: ${descriptions[folder] ?? `optional ${folder} package`}`,
     repository: {
       type: 'git',
-      url: 'git+https://github.com/kwitosse/graph-tool-research.git',
-      directory: `graph-library/packages/${folder}`
+      url: 'git+https://github.com/kwitosse/graphspotlight.git',
+      directory: `packages/${folder}`
     },
-    homepage: 'https://github.com/kwitosse/graph-tool-research#readme',
-    bugs: { url: 'https://github.com/kwitosse/graph-tool-research/issues' },
-    keywords: ['graphora', 'graph', 'visualization', folder]
+    homepage: 'https://github.com/kwitosse/graphspotlight#readme',
+    bugs: { url: 'https://github.com/kwitosse/graphspotlight/issues' },
+    keywords: ['graphspotlight', 'graph', 'visualization', folder]
   }
 }

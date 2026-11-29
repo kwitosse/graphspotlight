@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { createStableIncrementalLayout } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createStableIncrementalLayout } from '@graphspotlight/layouts'
 import {
   orientationAlternatives,
   stableSequence

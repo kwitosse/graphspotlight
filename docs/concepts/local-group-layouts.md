@@ -5,8 +5,8 @@ stable while opening groups or repairing measured card growth. Engine and React
 continue to use manual layout by default.
 
 ```ts
-import { createLocalGroupLayoutController } from '@graphora/engine'
-import { createHtmlNodeLayer } from '@graphora/renderer'
+import { createLocalGroupLayoutController } from '@graphspotlight/engine'
+import { createHtmlNodeLayer } from '@graphspotlight/renderer'
 
 const groups = createLocalGroupLayoutController(engine, {
   groups: [

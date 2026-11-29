@@ -6,7 +6,7 @@ import {
   createViewport,
   resolveRenderLabelLayouts,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 // VIS-04 (#109): halo, node gap, decoration layers and node-relative sizes.
 function snapshot(radius = 10, strokeWidth = 1, zoom = 1): RenderSnapshot {

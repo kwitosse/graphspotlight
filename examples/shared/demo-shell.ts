@@ -3,7 +3,7 @@ import {
   type CanvasGraphRendererOptions,
   type GraphRenderFrame,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import { darkSnapshot } from './demo-paint.js'
 import { colorMode, watchColorMode } from './product-appearance.js'
@@ -60,7 +60,7 @@ export class DemoShellRenderer<
   }
 }
 
-/** `rendererFactory` for `@graphora/react` pages in the demo shell. */
+/** `rendererFactory` for `@graphspotlight/react` pages in the demo shell. */
 export function createDemoShellRenderer<
   NodeData = unknown,
   EdgeData = unknown

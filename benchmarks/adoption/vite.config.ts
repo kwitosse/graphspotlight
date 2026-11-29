@@ -12,13 +12,13 @@ export default defineConfig({
   base: './',
   resolve: {
     alias: {
-      '@graphora/layouts/browser': packageEntry('layouts').replace(
+      '@graphspotlight/layouts/browser': packageEntry('layouts').replace(
         /index\.js$/,
         'browser.js'
       ),
       ...Object.fromEntries(
         ['core', 'engine', 'interactions', 'layouts', 'renderer'].map(
-          (name) => [`@graphora/${name}`, packageEntry(name)]
+          (name) => [`@graphspotlight/${name}`, packageEntry(name)]
         )
       )
     }

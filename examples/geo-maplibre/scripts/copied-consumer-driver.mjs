@@ -16,11 +16,11 @@ const output = path.resolve(process.argv[2]),
   files = {},
   cases = []
 for (const name of [
-  '@graphora/core',
-  '@graphora/engine',
-  '@graphora/adapter-csv',
-  '@graphora/adapter-maplibre/maplibre',
-  '@graphora/react',
+  '@graphspotlight/core',
+  '@graphspotlight/engine',
+  '@graphspotlight/adapter-csv',
+  '@graphspotlight/adapter-maplibre/maplibre',
+  '@graphspotlight/react',
   'maplibre-gl',
   'react',
   'react-dom/client'

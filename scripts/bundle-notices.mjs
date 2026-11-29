@@ -29,7 +29,7 @@ export async function noticesForModules(moduleIds) {
     }
     if (!manifest?.name || !manifest.version)
       throw new Error(`No package identity for bundled module: ${id}`)
-    if (manifest.name.startsWith('@graphora/')) continue
+    if (manifest.name.startsWith('@graphspotlight/')) continue
     const key = `${manifest.name}@${manifest.version}`
     const existing = packages.get(key)
     const names = existing

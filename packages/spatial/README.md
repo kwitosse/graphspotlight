@@ -1,4 +1,4 @@
-# @graphora/spatial
+# @graphspotlight/spatial
 
 Optional spatial (3D) view for graphs whose depth means something: intrinsic
 XYZ coordinates with units, or named layers stacked over the existing 2D
@@ -10,7 +10,7 @@ import {
   attributeCoordinates,
   createSpatialRenderer,
   createSpatialSceneSource
-} from '@graphora/spatial'
+} from '@graphspotlight/spatial'
 
 const scene = createSpatialSceneSource(store, {
   kind: 'xyz',

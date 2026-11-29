@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphId, GraphNode, Point } from '@graphora/core'
+import type { GraphEdge, GraphId, GraphNode, Point } from '@graphspotlight/core'
 import type { LayoutInput, LayoutViewIdentity } from './types.js'
 import type { ResolvedForceLayoutOptions } from './force.js'
 

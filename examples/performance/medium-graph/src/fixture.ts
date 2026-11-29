@@ -1,5 +1,5 @@
-import type { GraphAttributes, RawGraph } from '@graphora/core'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import type { GraphAttributes, RawGraph } from '@graphspotlight/core'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 export interface PerformanceNodeData {
   readonly cluster: number

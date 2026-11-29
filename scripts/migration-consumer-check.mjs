@@ -43,5 +43,5 @@ await withPackedConsumer(
       ) + '\n'
     )
   },
-  { consumerDependencies: ['@graphora/core', 'typescript'] }
+  { consumerDependencies: ['@graphspotlight/core', 'typescript'] }
 )

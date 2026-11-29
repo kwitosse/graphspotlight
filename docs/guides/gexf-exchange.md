@@ -1,11 +1,11 @@
 # Exchange a static GEXF service graph
 
-The optional `@graphora/adapter-gexf` package reads/writes a bounded static 1.3
+The optional `@graphspotlight/adapter-gexf` package reads/writes a bounded static 1.3
 subset. Publish only a successful parse result; failed validation returns issues
 and no partial graph. [Try service exchange](../../vanilla/gexf/index.html).
 
 ```ts
-import { parseGexf, serializeGexf } from '@graphora/adapter-gexf'
+import { parseGexf, serializeGexf } from '@graphspotlight/adapter-gexf'
 const result = parseGexf(xml)
 if (result.ok) {
   engine.loadGraph(result.document.graph)

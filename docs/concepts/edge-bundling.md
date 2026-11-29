@@ -61,7 +61,7 @@ Bucket formation is linear plus bounded member sorting, without edge all-pairs.
 
 ## Measured cost and quality tradeoff
 
-The [raw Node samples](../evidence/edge-bundling-node.json) use deterministic
+The raw Node samples use deterministic
 four-cloud fixtures and seven sequential samples on Node 22/Linux. At 1,000
 nodes/3,000 edges, default cold derivation took 23–46 ms. At 5,000/15,000, the
 default 5,000-edge budget returned individual routes in 0.25–0.44 ms. An explicit

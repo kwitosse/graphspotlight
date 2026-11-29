@@ -1,13 +1,13 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { createObstacleRouter } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { createObstacleRouter } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
   worldToScreen,
   type DisplayDetailMode,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
@@ -188,7 +188,7 @@ declare global {
       blocker: ScreenPoint
       sourceVersion: number
       zoom: number
-      labels: readonly import('@graphora/renderer').RenderLabelPlacement[]
+      labels: readonly import('@graphspotlight/renderer').RenderLabelPlacement[]
       statuses: readonly { key: string; status: string }[]
     }
   }

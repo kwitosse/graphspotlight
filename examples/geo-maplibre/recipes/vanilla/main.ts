@@ -3,9 +3,9 @@
 import { Map, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { parseRawGraphJson } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import { createMapLibreAdapter } from '@graphora/adapter-maplibre/maplibre'
+import { parseRawGraphJson } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
 
 interface Data {
   location?: { longitude?: number; latitude?: number }

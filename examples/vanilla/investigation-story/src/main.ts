@@ -2,15 +2,15 @@ import {
   createGraphEngine,
   createSavedViewHistory,
   type GraphViewFilter
-} from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+} from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   createGraphAnnotationLayer,
   createGraphAnnotations,
   createViewport,
   type CanvasGraphRenderer,
   type GraphAnnotation
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import sampleStory from '../../../shared/investigation-story.sample.json' with { type: 'json' }
 import {
   investigationGraph,

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   captureHierarchyBaseline,
   createConstrainedDagLayout,
   createStableHierarchyLayout,
   DagConstraintError,
   type LayoutGeometrySnapshot
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 const input = (ids: string[], links: [string, string][] = []) =>
   createGraphStore({
     nodes: ids.map((id) => ({ id })),

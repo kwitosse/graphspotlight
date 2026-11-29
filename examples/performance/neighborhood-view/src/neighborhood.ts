@@ -1,8 +1,8 @@
-import type { GraphId, GraphSnapshot, RawGraph } from '@graphora/core'
+import type { GraphId, GraphSnapshot, RawGraph } from '@graphspotlight/core'
 import {
   traverseNeighborhood,
   type TraversalLimitReason
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 
 export type NeighborhoodDirection = 'predecessors' | 'successors' | 'both'
 

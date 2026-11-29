@@ -1,9 +1,12 @@
 import * as React from 'react'
 import { describe, expect, it } from 'vitest'
 import { act, create } from 'react-test-renderer'
-import { createGraphStore } from '@graphora/core'
-import { attributeCoordinates, type SpatialRenderer } from '@graphora/spatial'
-import { SpatialGraphView } from '@graphora/spatial/react'
+import { createGraphStore } from '@graphspotlight/core'
+import {
+  attributeCoordinates,
+  type SpatialRenderer
+} from '@graphspotlight/spatial'
+import { SpatialGraphView } from '@graphspotlight/spatial/react'
 import { fakeDom } from './helpers/spatial-dom.js'
 
 const binding = {

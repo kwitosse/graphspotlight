@@ -8,10 +8,10 @@ import {
   serializeRawGraph,
   snapshotToRawGraph,
   reconcileGraph
-} from '@graphora/core'
-import { createGraphEngine, type GraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/core'
+import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 
 import './style.css'
 import { attachGraphologyDemo } from './graphology-demo.js'

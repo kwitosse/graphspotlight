@@ -17,7 +17,7 @@ import {
   type BuiltInNodeShape,
   type RenderNode,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   nodeContains,
   nodeBoundary,

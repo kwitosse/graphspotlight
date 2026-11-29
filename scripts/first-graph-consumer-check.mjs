@@ -8,8 +8,11 @@ import { createHash } from 'node:crypto'
 import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
 import { withPackedConsumer } from './packed-consumer.mjs'
 
-if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch))
-  throw new Error('This fixture supports Linux x64 and ARM64 only.')
+if (
+  !['linux', 'darwin'].includes(process.platform) ||
+  !['x64', 'arm64'].includes(process.arch)
+)
+  throw new Error('This fixture supports Linux and macOS x64/ARM64 only.')
 const root = fileURLToPath(new URL('..', import.meta.url))
 const args = process.argv.slice(2)
 const measureStartup = args.includes('--measure-startup')
@@ -34,8 +37,11 @@ const rollupSource = path.dirname(
 const libc = process.report.getReport().header.glibcVersionRuntime
   ? 'gnu'
   : 'musl'
-const esbuildBinary = `@esbuild/linux-${process.arch}`
-const rollupBinary = `@rollup/rollup-linux-${process.arch}-${libc}`
+const esbuildBinary = `@esbuild/${process.platform}-${process.arch}`
+const rollupBinary =
+  process.platform === 'linux'
+    ? `@rollup/rollup-linux-${process.arch}-${libc}`
+    : `@rollup/rollup-darwin-${process.arch}`
 await mkdir(output, { recursive: true })
 await withPackedConsumer(
   root,
@@ -91,8 +97,8 @@ await withPackedConsumer(
       path.join(reactRoot, 'index.development.html'),
       html.replace('/src/main.tsx', '/src/main.development.tsx')
     )
-    const probe = `import { installGraphExtension } from '@graphora/engine'
-import type { GraphRef } from '@graphora/react'
+    const probe = `import { installGraphExtension } from '@graphspotlight/engine'
+import type { GraphRef } from '@graphspotlight/react'
 declare global { interface Window { canonicalLifecycle: string[] } }
 window.canonicalLifecycle = []
 export function observeLifecycle<NodeData, EdgeData>(api: GraphRef<NodeData, EdgeData>): void {
@@ -182,12 +188,12 @@ export function observeLifecycle<NodeData, EdgeData>(api: GraphRef<NodeData, Edg
     packageManager: 'npm',
     npmPackedDependencies: [esbuildBinary],
     consumerDependencies: [
-      '@graphora/core',
-      '@graphora/engine',
-      '@graphora/interactions',
-      '@graphora/layouts',
-      '@graphora/renderer',
-      '@graphora/react',
+      '@graphspotlight/core',
+      '@graphspotlight/engine',
+      '@graphspotlight/interactions',
+      '@graphspotlight/layouts',
+      '@graphspotlight/renderer',
+      '@graphspotlight/react',
       'react',
       'react-dom',
       '@types/react',

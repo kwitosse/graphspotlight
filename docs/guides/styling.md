@@ -40,7 +40,7 @@ const engine = createGraphEngine({ graph, renderer, layout, viewport, theme })
 ```
 
 `GRAPHORA_LIGHT_THEME` and `GRAPHORA_DARK_THEME` are immutable presets exported
-by `@graphora/renderer`. There is no runtime theme setter; replace the owning
+by `@graphspotlight/renderer`. There is no runtime theme setter; replace the owning
 engine or React configuration when the theme changes.
 
 ## Apply ordered rules without changing graph data
@@ -109,7 +109,7 @@ Caller-supplied measurements and padding remain your responsibility.
 ## Override individual nodes and edges
 
 ```ts
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 const graph = {
   nodes: [
@@ -193,4 +193,4 @@ geometry remain stable while overlays are active.
 
 The current model is a compact set of properties, not a selector or stylesheet
 engine. See `RenderThemeInput`, `InteractionStyleInput`, and the resolved style
-types in the [renderer API](../api/reference/modules/_graphora_renderer.html).
+types in the [renderer API](../api/reference/modules/_graphspotlight_renderer.html).

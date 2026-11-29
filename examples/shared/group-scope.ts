@@ -9,8 +9,8 @@ import {
   type SavedView,
   type SavedViewFilterCodec,
   type SavedViewOptions
-} from '@graphora/engine'
-import type { GraphEdge, GraphId, GraphNode } from '@graphora/core'
+} from '@graphspotlight/engine'
+import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 
 /**
  * Group scope recipe (GAP-I15): enter one nested group as its own view and

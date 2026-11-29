@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { GraphSnapshot } from '@graphora/core'
+import type { GraphSnapshot } from '@graphspotlight/core'
 import {
   createGraphEngine,
   type GraphEngineLayout,
   type GraphEngineLifecycleEvent,
   type GraphEngineRenderScheduler,
   type GraphEngineRenderer
-} from '@graphora/engine'
-import type { LayoutResult } from '@graphora/layouts'
-import type { PickResult } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import type { LayoutResult } from '@graphspotlight/layouts'
+import type { PickResult } from '@graphspotlight/renderer'
 
 function testContainer(): HTMLElement {
   return {

@@ -1,0 +1,71 @@
+# Obstacle-aware routing
+
+`createObstacleRouter` is a layout stage that preserves positions and routes edges
+around measured node rectangles. Use it after placing nodes, with complete world
+geometry. It emits the same center-anchored polylines used by Canvas drawing,
+picking, arrowheads and image export.
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createObstacleRouter } from '@graphspotlight/layouts'
+
+const router = createObstacleRouter({ clearance: 8, laneSpacing: 12 })
+const engine = createGraphEngine({
+  graph: positionedGraph,
+  renderer,
+  layout: router
+})
+engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 8 }))
+await engine.runLayout({ output: { edgeRoutes: 'required' } })
+console.log(router.getDiagnostics())
+```
+
+The graph and renderer above are application-owned. An engine uses its configured
+layout; direct callers can also await `router.run(snapshot, { geometry, signal })`
+and apply the result with `engine.applyLayoutResult`. The engine validates current
+source/view/geometry provenance before accepting artifacts. Automatic measurements
+cover base node bodies; use padding for persistent strokes and decorations.
+
+After dragging, install fresh geometry, then run the router again. It validates
+cached paths against current obstacles and reuses valid unrelated routes. Moving
+an endpoint or changing its size/padding, sibling membership, or a blocking
+rectangle reroutes affected paths. The engine clears old artifacts immediately on
+source changes; its fallback is visible until the new routes are accepted. Camera
+changes use the existing world routes without rerouting.
+
+Try the [interactive routing example](../../vanilla/obstacle-routing/index.html): parallel edges,
+a loop, a movable blocker and an unrelated connection. Dragging or the move button
+shows how many paths were rerouted, reused or fell back. Picking reports the exact
+edge ID of the displayed route.
+
+## Work limits and cancellation
+
+Defaults are 40,000 grid points per search, 100,000 visited search entries and
+2,000,000 rectangle/segment checks across a run. These are work bounds, not latency
+or supported-node-count guarantees. The coordinate grid is suited to small and
+medium measured diagrams; dense/large graphs can reach its explicit limits.
+
+Diagnostics contain `routed`, `reused`, `no-path` or `work-limit` for each edge,
+plus actual intersection checks and visited entries. `getDiagnostics()` describes
+the latest completed run; cancellation leaves that record unchanged. An edge
+without a successful route is omitted from the replacement artifact: Canvas uses
+its normal straight/curved/loop fallback, which is **not obstacle-safe**. Inspect
+and surface the diagnostics when route quality matters.
+
+`router.cancel()` cancels the active run. A new run supersedes an earlier one.
+Direct calls additionally accept an `AbortSignal` in their context. Search yields
+regularly; cancellation rejects with an `AbortError` and publishes no partial
+routing state. Call `router.dispose()` when finished to cancel work and release
+cached paths. Also destroy the engine through its usual lifecycle.
+
+Routes avoid the open interiors of rectangles expanded by measured padding and
+`clearance`. Endpoint legs can cross their own rectangle. Cardinal anchors need
+no ports. Parallel/reciprocal edges prefer stable outer lanes; constrained cases
+use cardinal detours. `laneSpacing: 0` permits shared lanes. Layout constraints,
+ports, optimized crossing counts, edge-edge collision avoidance and globally
+optimal diagram aesthetics are outside this bounded stage. Self-loops use distinct
+anchors around their own rectangle. Overlapping bodies can leave no valid exit.
+
+The router requires finite positioned nodes and complete, current measurements.
+It rejects invalid options, stale geometry and unrepresentable bounds. Source data
+and positions remain unchanged; successful results and diagnostics are immutable.

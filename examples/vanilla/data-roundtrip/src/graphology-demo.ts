@@ -1,10 +1,10 @@
 import { MultiGraph as Graph } from 'graphology'
-import type { GraphEngine } from '@graphora/engine'
+import type { GraphEngine } from '@graphspotlight/engine'
 import {
   createGraphologyPullBridge,
   graphSnapshotToGraphology,
   type GraphologySnapshotMapping
-} from '@graphora/adapter-graphology'
+} from '@graphspotlight/adapter-graphology'
 
 /** An explicit local Graphology owner, not a live/bidirectional synchronizer. */
 export function attachGraphologyDemo<N, E>(

@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/renderer-webgl",
+  "name": "@graphspotlight/renderer-webgl",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -19,23 +19,23 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*",
-    "@graphora/renderer": "workspace:*"
+    "@graphspotlight/core": "workspace:*",
+    "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: Optional WebGL2 graph renderer with Canvas fallback",
+  "description": "GraphSpotlight: Optional WebGL2 graph renderer with Canvas fallback",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/renderer-webgl"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/renderer-webgl"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "renderer-webgl"

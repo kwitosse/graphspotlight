@@ -1,11 +1,11 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createEdgeBundlingRenderer,
   worldToScreen,
   type EdgeBundle
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { createBundlingFixture } from '../../../shared/edge-bundling-fixture'
 import './style.css'
 

@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/adapter-graphml",
+  "name": "@graphspotlight/adapter-graphml",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -23,23 +23,23 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*",
+    "@graphspotlight/core": "workspace:*",
     "@federicocarboni/saxe": "0.8.0"
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: GraphML graph data import and export",
+  "description": "GraphSpotlight: GraphML graph data import and export",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/adapter-graphml"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/adapter-graphml"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "adapter-graphml"

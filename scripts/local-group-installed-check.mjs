@@ -4,7 +4,7 @@ import {
   createGraphEngine,
   createLocalGroupLayoutController,
   groupViewNodeId
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 const engine = createGraphEngine({
   graph: {
@@ -50,7 +50,7 @@ assert.ok(
 console.log(
   JSON.stringify({
     status: 'passed',
-    entry: import.meta.resolve('@graphora/engine'),
+    entry: import.meta.resolve('@graphspotlight/engine'),
     opened: opened.status,
     sourceNodes: positioned.nodes.length,
     edges: positioned.edges.length

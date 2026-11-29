@@ -7,7 +7,7 @@ import {
   type RenderLabelLayoutOptions,
   type RenderLabelLayouts,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const MAX_METRIC_ENTRIES = 4096
 

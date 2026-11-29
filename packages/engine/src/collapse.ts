@@ -10,7 +10,7 @@ import type {
   RawEdge,
   RawGraph,
   RawNode
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 export const GRAPHORA_COLLAPSE_ATTRIBUTE = 'graphora:collapse'
 

@@ -9,8 +9,8 @@ import {
   nodeIdsInLasso,
   startLasso,
   updateLasso
-} from '@graphora/interactions'
-import { createViewport } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { createViewport } from '@graphspotlight/renderer'
 
 const viewport = createViewport({
   width: 200,

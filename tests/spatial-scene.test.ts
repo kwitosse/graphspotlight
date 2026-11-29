@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type GraphNode } from '@graphora/core'
+import { createGraphStore, type GraphNode } from '@graphspotlight/core'
 import {
   attributeCoordinates,
   cameraFrame,
@@ -18,7 +18,7 @@ import {
   zoomCamera,
   type SpatialCamera,
   type XyzSpatialBinding
-} from '@graphora/spatial'
+} from '@graphspotlight/spatial'
 
 const xyz: XyzSpatialBinding = {
   kind: 'xyz',

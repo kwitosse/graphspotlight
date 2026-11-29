@@ -10,7 +10,7 @@ test('real question → original directed reference → source line → coupled 
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   await expect(page.locator('#provenance')).toContainText(
-    '14 actual documents · 11 authored references'
+    '14 actual documents · 8 authored references'
   )
   await expect(page.locator('#provenance')).toContainText('Private repository')
   const canvas = await page.locator('#graph canvas').elementHandle()
@@ -57,7 +57,7 @@ test('real question → original directed reference → source line → coupled 
   )
   await expect(page.locator('#details a')).toHaveAttribute(
     'href',
-    `https://github.com/kwitosse/graph-tool-research/blob/fb0c3ec2a9322359e64ec258e88156275223ff41/graph-library/docs/concepts/machine-readable-docs.md#L40`
+    `https://github.com/kwitosse/graphspotlight/blob/main/docs/concepts/machine-readable-docs.md#L40`
   )
   const table = page.getByRole('region', {
     name: 'Graph and table',
@@ -102,7 +102,7 @@ test('real question → original directed reference → source line → coupled 
   await expect(
     page.getByRole('button', { name: 'Clear table filter', exact: true })
   ).toBeDisabled()
-  await expect(page.locator('[data-summary]')).toContainText('1–25 of 25 rows.')
+  await expect(page.locator('[data-summary]')).toContainText('1–22 of 22 rows.')
   await expect(page.locator('[data-summary]')).toContainText('0 selected')
   await expect(incoming.getByRole('button')).toHaveCount(2)
   await expect(page.locator('#details')).toContainText(
@@ -147,10 +147,10 @@ test('narrow source-first workflow keeps actual legend categories and visible de
       name: 'Direct incoming authored references',
       exact: true
     })
-    .getByRole('button', { name: /README.md:25 → Saved views and navigation/ })
+    .getByRole('button', { name: /README.md:26 → Saved views and navigation/ })
     .click()
   await expect(page.locator('#details')).toContainText(
-    'Line 25, occurrence 1: [Saved views and navigation](saved-views.md)'
+    'Line 26, occurrence 1: [Saved views and navigation](saved-views.md)'
   )
   await page.locator('#details').scrollIntoViewIfNeeded()
   expect(
@@ -171,7 +171,7 @@ test('short display labels retain every document and literal reference in couple
     with: { type: 'json' }
   })
   await page.goto('/')
-  await expect(page.locator('[data-summary]')).toContainText('1–25 of 25 rows.')
+  await expect(page.locator('[data-summary]')).toContainText('1–22 of 22 rows.')
   for (const document of dataset.documents) {
     await page
       .getByRole('button', {

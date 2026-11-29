@@ -1,4 +1,4 @@
-import type { GraphBounds, Point } from '@graphora/core'
+import type { GraphBounds, Point } from '@graphspotlight/core'
 
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import type {

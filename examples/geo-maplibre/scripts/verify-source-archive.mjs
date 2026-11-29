@@ -29,13 +29,7 @@ const archivedRevision = git(['get-tar-commit-id'], {
 }).trim()
 assert.equal(archivedRevision, revision)
 const expected = git(
-  [
-    'ls-files',
-    '-z',
-    '--',
-    'graph-library/examples/geo-maplibre',
-    'graph-library/LICENSE'
-  ],
+  ['ls-files', '-z', '--', 'examples/geo-maplibre', 'LICENSE'],
   { encoding: 'utf8' }
 )
   .split('\0')
@@ -52,10 +46,7 @@ const members = execFileSync('tar', ['-tf', archive], {
 assert.deepEqual(members, expected)
 const files = {}
 for (const member of members) {
-  assert.ok(
-    member === 'graph-library/LICENSE' ||
-      member.startsWith('graph-library/examples/geo-maplibre/')
-  )
+  assert.ok(member === 'LICENSE' || member.startsWith('examples/geo-maplibre/'))
   assert.ok(
     !member
       .split('/')

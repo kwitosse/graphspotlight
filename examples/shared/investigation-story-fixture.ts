@@ -1,12 +1,12 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 import {
   createSavedViewHistory,
   type GraphEngine,
   type GraphViewFilter,
   type SavedViewFilterCodec,
   type SavedViewOptions
-} from '@graphora/engine'
-import type { GraphAnnotations } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import type { GraphAnnotations } from '@graphspotlight/renderer'
 import {
   investigationGraph,
   type InvestigationEdge,

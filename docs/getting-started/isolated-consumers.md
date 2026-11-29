@@ -1,6 +1,6 @@
 # Installed consumers, Workers and client boundaries
 
-Graphora's package names are development identities, not evidence of an available
+GraphSpotlight's package names are development identities, not evidence of an available
 registry release. The checks below build real local tarballs and install them in
 fresh projects outside the monorepo. They require no npm account or publishing.
 
@@ -15,7 +15,7 @@ before replacing them with another set.
 
 For the Vanilla tutorial, place these five tarballs in `graphora-preview/`
 relative to your app's `package.json`. With npm, install the whole set in one
-command so the unpacked Graphora dependencies can resolve to the same family:
+command so the unpacked GraphSpotlight dependencies can resolve to the same family:
 
 ```sh
 npm install ./graphora-preview/graphora-core-0.0.0.tgz \
@@ -28,7 +28,7 @@ npm install ./graphora-preview/graphora-core-0.0.0.tgz \
 For React, include `./graphora-preview/graphora-react-0.0.0.tgz` in the same
 command. The examples use React and React DOM 18. Keep these dependencies in
 your application when using the React binding. Import from the regular
-`@graphora/…` package names. An `E404` for an unpublished Graphora dependency
+`@graphspotlight/…` package names. An `E404` for an unpublished GraphSpotlight dependency
 usually means a required tarball is missing from the install or belongs to a
 different package family. Inspect its packed `package/package.json` and retry
 with the matching set.
@@ -135,7 +135,7 @@ real finite Engine positions, painted Canvas, CSS, a separate SVG asset and
 explicit teardown. Two additional React development builds exercise StrictMode
 effect replay at both base paths, giving six browser cases per installer.
 Source code has no workspace aliases. Only the required five
-Graphora roots, React and test/build tools are direct dependencies; the declared
+GraphSpotlight roots, React and test/build tools are direct dependencies; the declared
 interactions package installs transitively. An unrelated CSV adapter must remain
 unresolvable. File overrides provide exact local transitive tarballs instead of
 masking missing package declarations with every library at the project root.
@@ -145,9 +145,9 @@ strict recipe SSR result, matrix, PNGs and artifact hashes. Reports distinguish
 available tarballs from actually installed/direct packages. The installer/version,
 source revision and dirty flag are recorded. Both npm and pnpm consumer installs
 are offline, with install scripts disabled. The fixture's named native esbuild
-tool is npm-packed to preserve its executable mode; Graphora and normal upstream
+tool is npm-packed to preserve its executable mode; GraphSpotlight and normal upstream
 JS/type tarballs keep the existing pnpm packaging path. No installed file is
-chmodded, and the Graphora tarballs are unchanged by this tooling correction.
+chmodded, and the GraphSpotlight tarballs are unchanged by this tooling correction.
 
 ## Next.js client recipe
 
@@ -188,7 +188,7 @@ explain the boundary and serializable props.
 
 ## Assets, base paths and CSP
 
-The fixture's CSS is application-owned. Give the host a real height; Graphora
+The fixture's CSS is application-owned. Give the host a real height; GraphSpotlight
 fills that host. Preserve all emitted module Worker/chunk, CSS and image files
 when moving a built app. The explicit Vite base must agree with its deployed
 prefix. The `/consumer/` case verifies this using an actual separately built
@@ -209,7 +209,7 @@ this test does not establish arbitrary provider/CSP compatibility.
 
 ## Evidence and failures
 
-[The dated consumer evidence manifest](../evidence/consumer-adoption-2026-11-18/manifest.json)
+The dated consumer evidence manifest
 records accepted runs and earlier failures with their exact scope. A failed
 preparation/build does not count as a passed browser case. The native executable
 mode comparison preserves original bytes/SHA256; the broad npm-pack experiment

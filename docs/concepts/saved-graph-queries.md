@@ -11,7 +11,7 @@ import {
   projectGraphQuery,
   stringifyGraphQuery,
   parseGraphQuery
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 const recipe = parseGraphQuery(
   JSON.stringify({
     version: 1,

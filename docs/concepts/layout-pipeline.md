@@ -13,7 +13,7 @@ import {
   createLayoutPipeline,
   createObstacleRouter,
   type GraphLayout
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 // Your label layout consumes measured labels and candidate routes (see below).
 declare const labelLayout: GraphLayout
@@ -62,7 +62,7 @@ import type {
   LayoutInput,
   LayoutPipelineContext,
   LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function runLabels(
   snapshot: LayoutInput,

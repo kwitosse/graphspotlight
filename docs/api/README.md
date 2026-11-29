@@ -27,44 +27,44 @@ After regenerating TypeDoc, refresh the bridge with `pnpm docs:search`.
 
 ## Package Entrypoints
 
-- `@graphora/core`: graph data types, `GraphStore`, `createGraphStore`, errors,
+- `@graphspotlight/core`: graph data types, `GraphStore`, `createGraphStore`, errors,
   selectors, mutations, snapshots, and graph events. Generated reference:
-  [API reference](./reference/modules/_graphora_core.html).
-- `@graphora/engine`: `createGraphEngine`, engine lifecycle, renderer/layout
+  [API reference](./reference/modules/_graphspotlight_core.html).
+- `@graphspotlight/engine`: `createGraphEngine`, engine lifecycle, renderer/layout
   orchestration, viewport access, render invalidation, and interaction render
   state updates. Generated reference:
-  [API reference](./reference/modules/_graphora_engine.html).
-- `@graphora/renderer`: `GraphRenderer` contract, `CanvasGraphRenderer`,
+  [API reference](./reference/modules/_graphspotlight_engine.html).
+- `@graphspotlight/renderer`: `GraphRenderer` contract, `CanvasGraphRenderer`,
   viewport helpers, render snapshot types, style/theme helpers, image export,
   and `GRAPHORA_STYLE_ATTRIBUTE`. Generated reference:
-  [API reference](./reference/modules/_graphora_renderer.html).
-- `@graphora/layouts`: layout contracts, `createCircularLayout`,
+  [API reference](./reference/modules/_graphspotlight_renderer.html).
+- `@graphspotlight/layouts`: layout contracts, `createCircularLayout`,
   `createForceLayout`, `createGridLayout`, no-overlap helpers, and worker
   layout adapter. Generated reference:
-  [API reference](./reference/modules/_graphora_layouts.html).
-- `@graphora/interactions`: hover, selection, drag, pan/zoom, click, focus,
+  [API reference](./reference/modules/_graphspotlight_layouts.html).
+- `@graphspotlight/interactions`: hover, selection, drag, pan/zoom, click, focus,
   lasso, context-menu, and tooltip helpers. Generated reference:
-  [API reference](./reference/modules/_graphora_interactions.html).
-- `@graphora/react`: thin `<Graph />` React adapter and imperative ref helpers.
-  Generated reference: [API reference](./reference/modules/_graphora_react.html).
-- `@graphora/vue`: thin Vue 3 `Graph` component with `v-model:selection`, an
+  [API reference](./reference/modules/_graphspotlight_interactions.html).
+- `@graphspotlight/react`: thin `<Graph />` React adapter and imperative ref helpers.
+  Generated reference: [API reference](./reference/modules/_graphspotlight_react.html).
+- `@graphspotlight/vue`: thin Vue 3 `Graph` component with `v-model:selection`, an
   exposed handle and `useGraphSelector`/`useGraphExtension` composables.
-  Generated reference: [API reference](./reference/modules/_graphora_vue.html).
-- `@graphora/adapter-graphology`: optional structural Graphology adapter that
-  converts Graphology-like graph instances into Graphora `RawGraph` input
+  Generated reference: [API reference](./reference/modules/_graphspotlight_vue.html).
+- `@graphspotlight/adapter-graphology`: optional structural Graphology adapter that
+  converts Graphology-like graph instances into GraphSpotlight `RawGraph` input
   without adding Graphology to core dependencies. Generated reference:
-  [API reference](./reference/modules/_graphora_adapter-graphology.html).
-- `@graphora/analytics`: optional pure graph analysis helpers over public core
+  [API reference](./reference/modules/_graphspotlight_adapter-graphology.html).
+- `@graphspotlight/analytics`: optional pure graph analysis helpers over public core
   snapshots, including degree metrics, weakly connected components,
   breadth-first traversal, and unweighted shortest path. Generated reference:
-  [API reference](./reference/modules/_graphora_analytics.html).
+  [API reference](./reference/modules/_graphspotlight_analytics.html).
 
-- `@graphora/adapter-csv`: optional strict CSV/TSV tables and atomic graph mapping.
-  [API reference](./reference/modules/_graphora_adapter-csv.html).
-- `@graphora/adapter-graphml`: optional bounded scalar GraphML multigraph exchange.
-  [API reference](./reference/modules/_graphora_adapter-graphml.html).
-- `@graphora/adapter-gexf`: optional bounded static GEXF service multigraph exchange.
-  [API reference](./reference/modules/_graphora_adapter-gexf.html).
+- `@graphspotlight/adapter-csv`: optional strict CSV/TSV tables and atomic graph mapping.
+  [API reference](./reference/modules/_graphspotlight_adapter-csv.html).
+- `@graphspotlight/adapter-graphml`: optional bounded scalar GraphML multigraph exchange.
+  [API reference](./reference/modules/_graphspotlight_adapter-graphml.html).
+- `@graphspotlight/adapter-gexf`: optional bounded static GEXF service multigraph exchange.
+  [API reference](./reference/modules/_graphspotlight_adapter-gexf.html).
 
 ## Core API Groups
 
@@ -129,14 +129,14 @@ After regenerating TypeDoc, refresh the bridge with `pnpm docs:search`.
 
 ## React API Groups
 
-`@graphora/react` is a thin adapter over the engine-first API. Use `<Graph />`
+`@graphspotlight/react` is a thin adapter over the engine-first API. Use `<Graph />`
 for React-managed mounting, prop updates, callbacks, selection, and ref access.
 Use the engine, renderer, layouts, and interactions docs to understand the
 underlying behavior.
 
 ## Vue API Groups
 
-`@graphora/vue` mirrors the React adapter for Vue 3: `Graph` with props,
+`@graphspotlight/vue` mirrors the React adapter for Vue 3: `Graph` with props,
 events and an exposed handle, plus `useGraphSelector` and `useGraphExtension`.
 See [the Vue binding guide](../concepts/vue.md).
 

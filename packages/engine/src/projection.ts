@@ -3,7 +3,7 @@ import type {
   GraphId,
   GraphNode,
   GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 export interface GraphViewProjection {
   readonly id: string

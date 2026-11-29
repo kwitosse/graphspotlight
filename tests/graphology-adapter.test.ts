@@ -4,8 +4,8 @@ import {
   fromGraphology,
   graphologyToRawGraph,
   type GraphologyLike
-} from '@graphora/adapter-graphology'
-import { createGraphStore } from '@graphora/core'
+} from '@graphspotlight/adapter-graphology'
+import { createGraphStore } from '@graphspotlight/core'
 
 type FakeAttributes = Record<string, unknown>
 

@@ -1,4 +1,4 @@
-import type { GraphId, GraphNode, GraphSnapshot } from '@graphora/core'
+import type { GraphId, GraphNode, GraphSnapshot } from '@graphspotlight/core'
 import { traverseNeighborhood, getTraversalPath } from './neighborhood.js'
 
 export type GraphQueryScalar = string | number | boolean | null

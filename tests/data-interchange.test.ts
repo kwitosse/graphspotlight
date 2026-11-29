@@ -8,7 +8,7 @@ import {
   serializeRawGraph,
   snapshotToRawGraph,
   validateRawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 describe('raw graph JSON', () => {
   it('parses JSON and validates the canonical raw graph shape', () => {

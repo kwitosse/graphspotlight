@@ -1,5 +1,5 @@
 import { explainAvailability } from '../../shared/action-availability.js'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -7,7 +7,7 @@ import {
   createCanvasRingVisual,
   createViewport,
   type GraphImageExportOptions
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const form = document.querySelector('form')!
 const graph = document.querySelector<HTMLDivElement>('#graph')!

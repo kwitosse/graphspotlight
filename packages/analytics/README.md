@@ -1,4 +1,4 @@
-# @graphora/analytics
+# @graphspotlight/analytics
 
 Purpose:
 
@@ -6,11 +6,11 @@ Purpose:
 
 Depends on:
 
-- `@graphora/core`
+- `@graphspotlight/core`
 
 Public entrypoint:
 
-- `@graphora/analytics`
+- `@graphspotlight/analytics`
 
 Included helpers:
 
@@ -35,7 +35,7 @@ Included helpers:
   alternative paths, work budget, topology-based stale check) without
   touching the source graph
 
-Use these helpers with public `GraphSnapshot` values from `@graphora/core`.
+Use these helpers with public `GraphSnapshot` values from `@graphspotlight/core`.
 Results are plain node IDs or metrics that applications can feed into styling,
 sizing, highlighting, path tracing, labels, or examples.
 
@@ -54,7 +54,7 @@ Examples:
 ## Route alternatives and bottlenecks
 
 ```ts
-import { kShortestPaths, maximumFlow } from '@graphora/analytics'
+import { kShortestPaths, maximumFlow } from '@graphspotlight/analytics'
 
 const alternatives = kShortestPaths(snapshot, 'web', 'archive', {
   k: 3,
@@ -69,12 +69,12 @@ throughput?.minimumCut?.edgeIds // exact bottleneck edges
 Both return `null` for missing endpoints, validate every weight/capacity and
 stop at `maxEdgeVisits`. A budget stop keeps only proven routes
 (`status: 'edges'`) or a valid partial flow without a minimum cut. See the
-[specification](../../../product/specs/path-alternatives-and-flows.md).
+specification.
 
 ## Minimum-cost connection backbone
 
 ```ts
-import { minimumSpanningForest } from '@graphora/analytics'
+import { minimumSpanningForest } from '@graphspotlight/analytics'
 
 const backbone = minimumSpanningForest(snapshot, {
   projection: 'undirected',
@@ -108,7 +108,10 @@ Non-goals:
 ## Bounded Neighborhoods
 
 ```ts
-import { traverseNeighborhood, getTraversalPath } from '@graphora/analytics'
+import {
+  traverseNeighborhood,
+  getTraversalPath
+} from '@graphspotlight/analytics'
 
 const result = traverseNeighborhood(snapshot, 'api', {
   direction: 'out',

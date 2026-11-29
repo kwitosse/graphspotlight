@@ -6,7 +6,7 @@ import {
   type Point,
   type RawGraph,
   type RawNode
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 import { GRAPHORA_COLLAPSE_ATTRIBUTE } from './collapse.js'
 

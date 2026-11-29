@@ -1,15 +1,19 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { createCircularLayout } from '@graphora/layouts'
-import { Graph, type GraphRef, type GraphSelectionState } from '@graphora/react'
-import type { GraphEngine } from '@graphora/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import {
+  Graph,
+  type GraphRef,
+  type GraphSelectionState
+} from '@graphspotlight/react'
+import type { GraphEngine } from '@graphspotlight/engine'
 import { SourcePanel } from './source-panel'
-import { worldToScreen } from '@graphora/renderer'
+import { worldToScreen } from '@graphspotlight/renderer'
 
 import { attachKeyboardDemo } from '../../../shared/keyboard-demo'
 import { attachRegionDemo } from '../../../shared/region-demo'
-import type { RegionSelectionPolicy } from '@graphora/interactions'
+import type { RegionSelectionPolicy } from '@graphspotlight/interactions'
 import { createDemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 

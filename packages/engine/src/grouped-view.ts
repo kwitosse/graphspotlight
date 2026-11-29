@@ -5,7 +5,7 @@ import type {
   GraphEdge,
   GraphSnapshot,
   Point
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import type {
   GraphViewProvenance,
   ViewNodeProvenance,

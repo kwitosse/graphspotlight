@@ -1,15 +1,15 @@
-import type { GraphId, RawGraph } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
   type SelectionStateInput
-} from '@graphora/interactions'
-import { createCircularLayout } from '@graphora/layouts'
+} from '@graphspotlight/interactions'
+import { createCircularLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
   type RenderThemeInput
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { colors } from '../../../shared/quick-start'
 
 export function mountGraph(

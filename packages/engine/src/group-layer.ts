@@ -2,7 +2,7 @@ import type {
   CanvasGraphLayer,
   GraphLayerContext,
   GraphSvgPrimitive
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type { GraphViewSnapshot } from './view.js'
 
 /** Non-interactive group backgrounds; reads current positions on every draw. */

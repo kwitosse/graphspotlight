@@ -88,11 +88,11 @@ await withPackedConsumer(
   },
   {
     consumerDependencies: [
-      '@graphora/core',
-      '@graphora/engine',
-      '@graphora/adapter-maplibre',
-      '@graphora/adapter-csv',
-      '@graphora/react',
+      '@graphspotlight/core',
+      '@graphspotlight/engine',
+      '@graphspotlight/adapter-maplibre',
+      '@graphspotlight/adapter-csv',
+      '@graphspotlight/react',
       'maplibre-gl',
       'react',
       'react-dom',

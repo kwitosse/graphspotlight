@@ -4,7 +4,7 @@ import {
   createColorStyleScale,
   createNumericStyleScale,
   createRadiusStyleScale
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 describe('base style scales and their legend models', () => {
   it('rejects logarithmic domains that lose their ordering in floating point', () => {

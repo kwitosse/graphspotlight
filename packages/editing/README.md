@@ -1,16 +1,16 @@
-# @graphora/editing
+# @graphspotlight/editing
 
 Optional ports and validated edge editing for Graphora. The viewer stays the
 default: nothing changes until you install the extension.
 
-Depends on `@graphora/core`, `@graphora/renderer` and `@graphora/engine`.
+Depends on `@graphspotlight/core`, `@graphspotlight/renderer` and `@graphspotlight/engine`.
 
 ```ts
 import {
   createEdgeEditing,
   createPortAnchorResolver,
   createPortModel
-} from '@graphora/editing'
+} from '@graphspotlight/editing'
 
 const ports = createPortModel() // node.attributes.ports, edge.attributes.sourcePort/targetPort
 const engine = createGraphEngine({
@@ -35,8 +35,8 @@ editing.enable() // edit mode on
 Headless APIs: `validateConnection`, `planReconnect`, `planCreateEdge`,
 `planDeleteEdges` and `commitEdgeEdit` (one atomic, version-checked batch).
 
-Contract and non-goals: [spec](../../../product/specs/ports-and-edge-editing.md),
-[ADR 0067](../../../product/decisions/0067-optional-editing-package-ports.md).
+Contract and non-goals: spec,
+ADR 0067.
 Example: `examples/vanilla/edge-editing`.
 
 ## Undo/redo
@@ -53,14 +53,14 @@ bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
 
 Each step restores the exact before/after records of the items it touched.
 Changes by others to those items make undo refuse the step rather than
-overwrite them. See the [undo/redo spec](../../../product/specs/editing-undo-redo.md).
+overwrite them. See the undo/redo spec.
 
 ## Clipboard and snapping
 
 `copySubgraph`, `planPasteSubgraph` and the JSON helpers copy selected nodes
 with the connections between them and paste them with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example on node drop. See the
-[clipboard and snapping spec](../../../product/specs/editing-clipboard-and-snapping.md).
+clipboard and snapping spec.
 
 ## Resize, bend points, labels and palette
 
@@ -77,4 +77,4 @@ attachNodePalette(paletteElement, {
 Pass `edgeAnchors: createPortAnchorResolver(engine.store, ports)` to the
 engine so bend points route edges. Each gesture is one undo step; Escape
 cancels it. Details in the
-[clipboard, snapping and tools spec](../../../product/specs/editing-clipboard-and-snapping.md).
+clipboard, snapping and tools spec.

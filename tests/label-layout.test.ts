@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   DEFAULT_RENDER_THEME,
   createViewport,
@@ -7,7 +7,7 @@ import {
   resolveRenderLabelLayouts,
   resolveRenderTheme,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const style = { ...DEFAULT_RENDER_THEME.label, fontSize: 10 }
 const measure = (text: string) => ({ width: Array.from(text).length * 10 })

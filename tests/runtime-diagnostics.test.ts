@@ -7,8 +7,8 @@ import {
   type GraphEngineLifecycleEvent,
   type GraphEngineLifecycleListener,
   type GraphEngineRenderer
-} from '@graphora/engine'
-import { createForceSimulation } from '@graphora/layouts'
+} from '@graphspotlight/engine'
+import { createForceSimulation } from '@graphspotlight/layouts'
 
 function renderer(): GraphEngineRenderer {
   return {

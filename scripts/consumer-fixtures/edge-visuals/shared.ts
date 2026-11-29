@@ -1,10 +1,10 @@
-import type { RawGraph } from '@graphora/core'
-import type { GraphEngine } from '@graphora/engine'
+import type { RawGraph } from '@graphspotlight/core'
+import type { GraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createWaterpipeEdgeVisual,
   type ViewportPartial
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export type LinkData = { utilization: number; width: number }
 export type Engine = GraphEngine<unknown, LinkData>

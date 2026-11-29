@@ -16,7 +16,7 @@ predicates mutate source data or install graph-view filters.
 import {
   createGraphExploration,
   attachGraphCompanion
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 const exploration = createGraphExploration(engine, {
   subscribe(refresh) {

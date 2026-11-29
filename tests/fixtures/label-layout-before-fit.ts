@@ -1,7 +1,7 @@
 // Frozen behavior oracle from 8501de6a:graph-library/packages/renderer/src/label-layout.ts.
 // Original Git-blob SHA256: 890751790bc7f69b5498cf7eebf21ba0204242a6644b83d3934189986f33ef03
 // Only the type-import path differs. Do not update this oracle to accommodate fast-path changes.
-import type { ResolvedLabelStyle } from '@graphora/renderer'
+import type { ResolvedLabelStyle } from '@graphspotlight/renderer'
 
 export interface LabelTextMetrics {
   readonly width: number

@@ -1,4 +1,4 @@
-import type { GraphId, RawGraph, RawNode } from '@graphora/core'
+import type { GraphId, RawGraph, RawNode } from '@graphspotlight/core'
 
 // Fictional data-centre network. x/y/z_m are surveyed device positions in
 // metres (z = height above the ground floor). `position` is the ordinary 2D

@@ -1,6 +1,6 @@
 # Styling
 
-Graphora styling is renderer-owned and framework-agnostic. The engine combines
+GraphSpotlight styling is renderer-owned and framework-agnostic. The engine combines
 graph data, theme inputs, explicit item overrides, and interaction state into
 resolved render snapshots.
 
@@ -40,7 +40,7 @@ includes an explicit crossing fixture and full relationship inspection.
 
 ## Theme And Style Helpers
 
-`@graphora/renderer` exposes pure helpers:
+`@graphspotlight/renderer` exposes pure helpers:
 
 - `resolveRenderTheme`
 - `resolveNodeStyle`
@@ -84,13 +84,13 @@ const engine = createGraphEngine({
 ## Reusable Light And Dark Presets
 
 Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
-`@graphora/renderer` and pass it directly as `createGraphEngine({ theme })`.
+`@graphspotlight/renderer` and pass it directly as `createGraphEngine({ theme })`.
 Light is the canonical `DEFAULT_RENDER_THEME`; both presets and all nested
 objects are frozen. Resolution copies caller overrides into immutable tokens.
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { GRAPHORA_DARK_THEME } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { GRAPHORA_DARK_THEME } from '@graphspotlight/renderer'
 
 const engine = createGraphEngine({
   graph,
@@ -129,7 +129,7 @@ this slice adds no runtime theme setter.
 
 The custom-styles vanilla example compares both presets and toggles path
 highlighting. Themes remain renderer configuration, with no new package or
-React provider. A future `@graphora/themes` package needs multiple renderer
+React provider. A future `@graphspotlight/themes` package needs multiple renderer
 consumers, larger collections, palette dependencies or external reuse demand;
 see ADR `0020` in the product workspace.
 
@@ -139,7 +139,7 @@ Graph data can opt into item-level style overrides with
 `GRAPHORA_STYLE_ATTRIBUTE`:
 
 ```ts
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 const graph = {
   nodes: [

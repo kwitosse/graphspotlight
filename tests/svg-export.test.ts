@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGroupBackgroundLayer } from '@graphora/engine'
+import { createGroupBackgroundLayer } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -8,7 +8,7 @@ import {
   createCanvasRingVisual,
   exportGraphSvg,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const png =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='

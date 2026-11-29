@@ -1,9 +1,14 @@
 # Agent discovery index
 
+**Only have installed packages?** Start with the
+[installed-agent quickstart](getting-started/agent-start.md). It explains how to
+match a preview to its docs, find public exports locally, adapt the checked
+React starter, and prove one app view in the browser.
+
 For a first dependency view, use the exact sources in the
 [Vanilla](getting-started/vanilla.md) or [React](getting-started/react.md) starter.
 Install [matching preview tarballs](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
-in a fresh project before copying the files. The Graphora packages use `0.0.0`
+in a fresh project before copying the files. The GraphSpotlight packages use `0.0.0`
 across revisions. Check the [docs revision](./releases.md#identify-the-preview-you-are-using)
 against the tarball set.
 
@@ -22,4 +27,4 @@ lists the strict TypeScript and production build commands.
 | First graph with rendering                                   | [Vanilla](getting-started/vanilla.md), [React](getting-started/react.md)                  |
 | Package installation, Worker and SSR                         | [Isolated consumers](getting-started/isolated-consumers.md)                               |
 
-Run `pnpm docs:contracts:check` for the classified schema/runtime matrix, `pnpm docs:consumer:check OUTPUT.json` for exact recipe typing and execution from installed public packages, and `pnpm docs:api:check` for declaration/reference drift. A failing current recipe is a release gate: update its source and docs against the public API and rerun; do not bypass it with private source imports or loosened types. Agent discovery is documentation only; Graphora adds no chat/MCP engine subsystem.
+Run `pnpm docs:contracts:check` for the classified schema/runtime matrix, `pnpm docs:consumer:check OUTPUT.json` for exact recipe typing and execution from installed public packages, and `pnpm docs:api:check` for declaration/reference drift. A failing current recipe is a release gate: update its source and docs against the public API and rerun; do not bypass it with private source imports or loosened types. Agent discovery is documentation only; GraphSpotlight adds no chat/MCP engine subsystem.

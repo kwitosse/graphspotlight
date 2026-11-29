@@ -1,6 +1,6 @@
-import type { RawGraph } from '@graphora/core'
-import type { ForceAccessors } from '@graphora/layouts'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import type { RawGraph } from '@graphspotlight/core'
+import type { ForceAccessors } from '@graphspotlight/layouts'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 export interface ServiceForceNode {
   readonly community: string

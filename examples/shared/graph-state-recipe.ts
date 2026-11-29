@@ -1,7 +1,7 @@
 import type {
   CanvasGraphLayer,
   InteractionStyleInput
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export const exampleInteractionStyles: InteractionStyleInput = {
   dimmed: {

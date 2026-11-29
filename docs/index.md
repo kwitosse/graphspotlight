@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: Graphora
+  name: GraphSpotlight
   text: Build your first graph.
   tagline: Start with JavaScript or React, bring your own data, and learn to add layouts, styling, and interactive exploration.
   actions:

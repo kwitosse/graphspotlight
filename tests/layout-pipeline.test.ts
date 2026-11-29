@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createLayoutPipeline,
   createObstacleRouter,
@@ -8,7 +8,7 @@ import {
   type LayoutPipelineContext,
   type LayoutPipelineOptions,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function host() {
   const engine = createGraphEngine({

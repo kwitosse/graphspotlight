@@ -2,7 +2,7 @@
 sidebar: false
 ---
 
-# Graphora or Sigma.js
+# GraphSpotlight or Sigma.js
 
 **Evaluate Sigma.js** when your application already uses Graphology or when you
 want a WebGL renderer and can supply positions and manage view updates in your
@@ -14,11 +14,11 @@ directed links.
 [Sigma edge extremities](https://www.sigmajs.org/how-to/edges/extremities/) ·
 [Graphology mutation API](https://graphology.github.io/mutation.html)
 
-**Evaluate Graphora** when you want layout, rendering, picking, selection and
+**Evaluate GraphSpotlight** when you want layout, rendering, picking, selection and
 controlled updates coordinated by the same engine. Run the
 [Vanilla or React starter](../getting-started/) from revision-matched preview
 tarballs. Click **Gateway → Orders**, then add Payments and check the
-selection. Graphora's MIT license covers its own library code. With either
+selection. GraphSpotlight's MIT license covers its own library code. With either
 tool, budget for fetching data, rendering the inspector, business rules and
 maintaining the integration.
 
@@ -32,8 +32,8 @@ order, and sets Graphology's `undirected` flag from the source edge direction.
 Meaningful domain data is copied into Graphology attributes by the mappers.
 
 In a Vite TypeScript app, install `sigma@4.0.6`, `graphology@0.26.0`, and the
-matching local `@graphora/core`, `@graphora/renderer` and
-`@graphora/adapter-graphology` tarballs. Install `@types/events@3.0.3` as a
+matching local `@graphspotlight/core`, `@graphspotlight/renderer` and
+`@graphspotlight/adapter-graphology` tarballs. Install `@types/events@3.0.3` as a
 development dependency for Sigma's TypeScript declarations. Keep the starter's
 shared module next to this entry. Add a `#graph` element with at least 360 pixels of height and a
 `#details` output with `aria-live="polite"`. The example supplies positions and displays the clicked
@@ -42,7 +42,7 @@ new node, add the next directed edge and keep the selected edge key in app state
 
 <<< ../recipes/sigma-dependencies.ts
 
-The Graphora starter was compiled and exercised in Chromium from installed
+The GraphSpotlight starter was compiled and exercised in Chromium from installed
 preview packages. The Sigma handoff was compiled with strict TypeScript and clicked in Chromium
 with Sigma 4.0.6 and Graphology 0.26.0: the Gateway → Orders edge shows its
 arrow and a click writes it into `#details`. Sigma 4 replaced the v3 program
@@ -53,7 +53,7 @@ recipe keeps v3's pixel sizes with `itemSizesReference: 'screen'`; see the
 For a representative workload, run both with your graph's shape and target
 devices.
 
-To move the other way, from Graphology into Graphora, follow the
+To move the other way, from Graphology into GraphSpotlight, follow the
 [Graphology migration guide](../migrations/graphology.md).
 
 ## Checked versions

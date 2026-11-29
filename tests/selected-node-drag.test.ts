@@ -3,16 +3,16 @@ import {
   createGraphEngine,
   groupViewNodeId,
   type GraphEngineRenderer
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createGraphInputController,
   type GraphInputControllerOptions
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   createViewport,
   screenToWorld,
   type GraphNodeDragGroupSession
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const pointer = (x: number, y = 150) => ({
   pointerId: 1,

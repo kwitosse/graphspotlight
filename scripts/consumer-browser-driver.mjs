@@ -15,14 +15,14 @@ const resolutions = {}
 const directDependencies = Object.keys(
   JSON.parse(await readFile('package.json', 'utf8')).dependencies
 )
-assert.ok(!directDependencies.includes('@graphora/adapter-csv'))
-assert.throws(() => import.meta.resolve('@graphora/adapter-csv'))
+assert.ok(!directDependencies.includes('@graphspotlight/adapter-csv'))
+assert.throws(() => import.meta.resolve('@graphspotlight/adapter-csv'))
 for (const name of [
-  '@graphora/core',
-  '@graphora/engine',
-  '@graphora/renderer',
-  '@graphora/layouts',
-  '@graphora/react',
+  '@graphspotlight/core',
+  '@graphspotlight/engine',
+  '@graphspotlight/renderer',
+  '@graphspotlight/layouts',
+  '@graphspotlight/react',
   'react',
   'react-dom/client',
   'vite',

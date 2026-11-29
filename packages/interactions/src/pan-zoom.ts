@@ -1,4 +1,4 @@
-import { type GraphBounds, type Point } from '@graphora/core'
+import { type GraphBounds, type Point } from '@graphspotlight/core'
 import {
   fitBounds,
   type FitBoundsOptions,
@@ -6,7 +6,7 @@ import {
   type ScreenPoint,
   type ViewportState,
   zoomAt
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   areNullablePointsEqual,
   arePointsEqual,

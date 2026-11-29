@@ -1,5 +1,8 @@
-import { createGraphEngine, createGroupBackgroundLayer } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import {
+  createGraphEngine,
+  createGroupBackgroundLayer
+} from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
   createGroupScopeController,
   type GroupScopeState

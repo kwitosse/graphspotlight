@@ -1,4 +1,4 @@
-import type { GraphId, GraphSnapshot } from '@graphora/core'
+import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
 import type {
   RenderSnapshot,
   GraphRendererFrameCapability,

@@ -3,7 +3,7 @@
 [Open the bounded traversal example](../../vanilla/bounded-traversal/index.html)
 to compare dependencies, dependents and partial results on a cyclic service graph.
 
-`@graphora/analytics` operates on a supplied core snapshot. It does not change
+`@graphspotlight/analytics` operates on a supplied core snapshot. It does not change
 selection, styles, graph data or the camera. You decide how to present its results.
 
 For typed AND/OR conditions, bounded paths and validated query/view JSON recipes,
@@ -13,7 +13,10 @@ Vanilla/React builder.
 ## Discover A Neighborhood
 
 ```ts
-import { traverseNeighborhood, getTraversalPath } from '@graphora/analytics'
+import {
+  traverseNeighborhood,
+  getTraversalPath
+} from '@graphspotlight/analytics'
 
 const result = traverseNeighborhood(engine.store.snapshot(), 'api', {
   direction: 'out',
@@ -104,7 +107,7 @@ import {
   weightedShortestPath,
   analyzeDependencies,
   analyzeUndirectedConnectivity
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 
 const route = weightedShortestPath(snapshot, 'api', 'archive', {
   weight: (edge) => edge.attributes.cost as number
@@ -147,7 +150,7 @@ weights must be pure; arbitrary application callback exceptions propagate.
 ## Detect Communities And Rank Important Nodes
 
 ```ts
-import { detectCommunities, pageRank } from '@graphora/analytics'
+import { detectCommunities, pageRank } from '@graphspotlight/analytics'
 
 const groups = detectCommunities(snapshot, {
   projection: 'undirected',
@@ -209,7 +212,7 @@ when `c` remains reachable through another kept path, for example
 through the kept edges.
 
 ```ts
-import { reduceTransitiveEdges } from '@graphora/analytics'
+import { reduceTransitiveEdges } from '@graphspotlight/analytics'
 
 const reduction = reduceTransitiveEdges(engine.snapshot(), {
   edgeFilter: (edge) => edge.data?.kind === 'depends-on',

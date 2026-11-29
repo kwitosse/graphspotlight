@@ -1,13 +1,16 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   investigateGraph,
   projectGraphInvestigation,
   type GraphInvestigationRequest,
   type GraphInvestigationResult,
   type InvestigationScope
-} from '@graphora/analytics'
-import { attachGraphInput, attachGraphResultList } from '@graphora/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/analytics'
+import {
+  attachGraphInput,
+  attachGraphResultList
+} from '@graphspotlight/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
   investigationGraph,
   type InvestigationNode,

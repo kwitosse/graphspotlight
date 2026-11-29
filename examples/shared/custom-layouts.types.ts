@@ -1,12 +1,12 @@
 /** Compiler-only public-contract fixture; this function is never invoked. */
-import type { GraphSnapshot } from '@graphora/core'
+import type { GraphSnapshot } from '@graphspotlight/core'
 import type {
   GraphLayout,
   LayoutInput,
   LayoutOutputRequest,
   LayoutResult,
   LayoutRunContext
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   createAccessorLaneLayout,
   createMeasuredLaneLayout,

@@ -136,14 +136,17 @@ describe('quality evidence contract', () => {
     }
   )
 
-  it('reads the actual persisted primitive benchmark record schema', () => {
+  it('reads a persisted synthetic primitive benchmark record schema', () => {
     const records = readFileSync(
-      new URL('../docs/performance-evidence-2026-09-11.jsonl', import.meta.url),
+      new URL(
+        './fixtures/standalone/primitive-contract.jsonl',
+        import.meta.url
+      ),
       'utf8'
     )
       .trim()
       .split('\n')
-      .map((line) => JSON.parse(line))
+      .map((line) => JSON.parse(line).record)
     const record = records.find(
       (value) =>
         value.environment?.sourceDirty === false &&

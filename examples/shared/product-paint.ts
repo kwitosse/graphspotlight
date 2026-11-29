@@ -1,4 +1,4 @@
-import type { RenderSnapshot } from '@graphora/renderer'
+import type { RenderSnapshot } from '@graphspotlight/renderer'
 import type { ColorMode } from './product-appearance.js'
 
 /** Resolve CSS roles before handing them to Canvas. The product modes are fixed. */

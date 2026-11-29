@@ -4,7 +4,7 @@ import {
   type HtmlNodeLayerOptions,
   type HtmlNodeCardContext,
   type HtmlGraphLayer
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 /** Compatible with react-dom/client Root, injected to keep DOM bindings optional. */
 export interface GraphHtmlReactRoot {

@@ -1,31 +1,20 @@
-/** Deterministic, revision-pinned projection of Graphora's own MIT manifests. */
-import { execFileSync } from 'node:child_process'
+/** Deterministic, content-hashed projection of GraphSpotlight's own MIT manifests. */
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath, URL } from 'node:url'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { URL } from 'node:url'
 import process from 'node:process'
 import console from 'node:console'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
-const revision = '6ffcd3bc64a404146ceac11e3bd5813ac03b89c6'
+const root = new URL('../', import.meta.url)
 const output = new URL(
   '../examples/react/explorer/src/workspace-dependencies.json',
   import.meta.url
 )
-const git = (...args) =>
-  execFileSync('git', args, { cwd: root, encoding: 'utf8' })
 const sha256 = (value) => createHash('sha256').update(value).digest('hex')
-const read = (path) => git('show', `${revision}:${path}`)
-const paths = git(
-  'ls-tree',
-  '-r',
-  '--name-only',
-  revision,
-  'graph-library/packages'
-)
-  .trim()
-  .split('\n')
-  .filter((path) => /^graph-library\/packages\/[^/]+\/package.json$/.test(path))
+const read = (path) => readFileSync(new URL(path, root), 'utf8')
+const paths = readdirSync(new URL('packages/', root), { withFileTypes: true })
+  .filter((item) => item.isDirectory())
+  .map((item) => `packages/${item.name}/package.json`)
   .sort()
 const packages = paths.map((path) => {
   const source = read(path)
@@ -34,11 +23,12 @@ const packages = paths.map((path) => {
 })
 const names = new Set(packages.map(({ manifest }) => manifest.name))
 const sections = ['dependencies', 'peerDependencies', 'optionalDependencies']
-const licensePath = 'graph-library/LICENSE'
+const licensePath = 'LICENSE'
 const license = read(licensePath)
+const revision = `sha256:${sha256(JSON.stringify([sha256(license), ...packages.map((item) => [item.path, item.sha256])]))}`
 const dataset = {
   provenance: {
-    repository: 'https://github.com/kwitosse/graph-tool-research',
+    repository: 'https://github.com/kwitosse/graphspotlight',
     revision,
     license: 'MIT',
     licensePath,
@@ -79,7 +69,7 @@ const dataset = {
     )
 }
 if (
-  dataset.packages.length !== 14 ||
+  dataset.packages.length === 0 ||
   dataset.packages.some((item) => item.license !== 'MIT')
 ) {
   throw new Error(
@@ -90,7 +80,7 @@ const serialized = JSON.stringify(dataset, null, 2) + '\n'
 if (process.argv.includes('--check')) {
   if (readFileSync(output, 'utf8') !== serialized)
     throw new Error(
-      'Dataset differs from pinned Git manifests; regenerate and review'
+      'Dataset differs from checked-in manifests; regenerate and review'
     )
   console.log(
     `Verified ${dataset.packages.length} packages and ${dataset.dependencies.length} manifest dependencies at ${revision}`

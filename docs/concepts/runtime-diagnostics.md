@@ -3,7 +3,7 @@
 Read scalar engine state without rendering, picking or evaluating filters:
 
 ```ts
-import { createGraphDiagnostics } from '@graphora/engine'
+import { createGraphDiagnostics } from '@graphspotlight/engine'
 
 const state = engine.getDiagnostics()
 const withReports = engine.getDiagnostics({ rendererReports: true })

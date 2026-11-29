@@ -1,7 +1,7 @@
 # Contributing
 
 A useful contribution can be a clearer guide, a small reproducible bug fix, or
-an example that explains a common graph task. Graphora is currently a development
+an example that explains a common graph task. GraphSpotlight is currently a development
 preview; working on the source requires repository access. See
 [project status](./project-status.html) for the public-release plans.
 

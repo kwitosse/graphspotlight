@@ -1,6 +1,9 @@
-import { GraphError } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
+import { GraphError } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport
+} from '@graphspotlight/renderer'
 
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 

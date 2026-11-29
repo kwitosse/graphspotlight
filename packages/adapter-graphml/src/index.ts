@@ -1,6 +1,6 @@
-export const graphmlAdapterPackageName = '@graphora/adapter-graphml'
+export const graphmlAdapterPackageName = '@graphspotlight/adapter-graphml'
 export const graphmlAdapterPackageDependencies = [
-  '@graphora/core',
+  '@graphspotlight/core',
   '@federicocarboni/saxe'
 ] as const
 export { parseGraphMl } from './parse.js'

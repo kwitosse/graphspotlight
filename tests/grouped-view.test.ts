@@ -3,7 +3,7 @@ import {
   createGraphEngine,
   groupViewNodeId,
   type GraphViewGrouping
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 const groups: GraphViewGrouping = {
   groups: [

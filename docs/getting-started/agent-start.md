@@ -1,0 +1,62 @@
+# Use GraphSpotlight in an existing React app
+
+Start here if you are adding GraphSpotlight to an app and have only the installed
+packages, not the GraphSpotlight source checkout. No MCP server is needed.
+
+## Match the packages to the instructions
+
+- Ask for the preview tarballs and the full source commit (`revision.txt`).
+  The preview's `0.0.0` version does not distinguish different builds.
+- Use [the preview install instructions](isolated-consumers.md#install-a-supplied-preview-in-your-app).
+  Install the React package and its five matching GraphSpotlight tarballs together.
+  Keep your existing React dependencies. Do not substitute a registry package
+  or mix previews from different commits.
+- Use the docs and source example built from that commit. If only the packages
+  are accessible, open the installed `@graphspotlight/react` README, then resolve
+  public entry points through each package's `package.json` and `exports`.
+  Follow those entry points to the type declarations. Do not deep-import
+  `dist/` files or use GraphSpotlight's internal workspace aliases.
+
+## Prove one view before migrating more
+
+1. Start from the [runnable React starter](react.md). Keep the existing
+   renderer available on a separate route or behind a local flag.
+2. Map one representative result to nodes and edges with stable IDs. Keep
+   querying, permissions, and the detail panel in the host app. Give the
+   GraphSpotlight container a nonzero width and height. Use the app's ID mapping
+   when connecting selection to the panel; do not identify records by labels.
+3. Open the view, select a real node or edge, and check that the correct
+   detail opens. Add or filter data, and check that selection and camera
+   behave as intended. For retained positions and camera, see
+   [data updates in React](react-payments.md#data-that-changes-during-rendering).
+4. Run the host app's typecheck, production build, and a browser smoke test.
+   Confirm no console or Worker loading errors if using a Worker layout.
+   Report the commands and what was not verified.
+
+The standalone starter's acceptance is **select Gateway → Orders, add
+Payments, and verify that the selected relationship stays the same**.
+For styling, use the [Waterpipe recipe](../concepts/custom-canvas-visuals.md#waterpipe-edges).
+For migration boundaries, see [GraphSpotlight and React Flow](../compare/react-flow.md).
+
+## Hand off an offline preview
+
+Alongside the tarballs and `revision.txt`, provide this guide, the
+[install guide](isolated-consumers.md), and the React starter source archive
+from the matching build. The [React starter](react.md) links the source archive;
+if the hosted version differs, use the matching checkout's example files and
+preserve their paths, including `examples/shared/quick-start.ts`. Use approved
+test data only. The two guides and starter suffice offline; other links are
+optional and need a matching docs copy. No GraphSpotlight checkout is required in
+the receiving app.
+
+In the host app's `AGENTS.md`, point to the local guide and the smoke test,
+not to a moving hosted URL. For example, if you copied the guide to
+`docs/graphspotlight/START-HERE.md`:
+
+```md
+For GraphSpotlight work, read docs/graphspotlight/START-HERE.md. Match the SDK against
+the supplied revision.txt, use public package imports, and verify a real
+node or edge selection in the browser before replacing the existing view.
+```
+
+For TypeScript without React, use [the Vanilla guide](./vanilla.md).

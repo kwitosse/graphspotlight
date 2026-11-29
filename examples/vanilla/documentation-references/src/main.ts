@@ -1,17 +1,17 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
   attachGraphResultList,
   createGraphExploration,
   type ExplorationTarget,
   type GraphResultListRow
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createCategoricalStyleScale,
   createViewport,
   fitBounds
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { attachInvestigationTable } from '../../../shared/graph-table.js'
 import '../../../shared/graph-table.css'
 import {

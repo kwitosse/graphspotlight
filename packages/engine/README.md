@@ -1,6 +1,6 @@
 # Engine Package
 
-Package name: `@graphora/engine`
+Package name: `@graphspotlight/engine`
 
 Responsibility: framework-agnostic runtime orchestration for Graphora.
 
@@ -65,7 +65,7 @@ interactions, viewport math, or React behavior.
 ## Minimal Usage
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 
 const engine = createGraphEngine({
   graph: {
@@ -84,7 +84,7 @@ engine.destroy()
 ```
 
 Renderer integrations use the public `GraphRenderer` contract from
-`@graphora/renderer`. `GraphEngineRenderer` remains as a compatibility type
+`@graphspotlight/renderer`. `GraphEngineRenderer` remains as a compatibility type
 alias, not a separate renderer API. The engine adapts core graph snapshots into
 renderer-ready `RenderSnapshot` values before calling `renderer.render`.
 
@@ -108,18 +108,18 @@ const engine = createGraphEngine({
 })
 ```
 
-The engine keeps style resolution in `@graphora/renderer`; it only supplies the
+The engine keeps style resolution in `@graphspotlight/renderer`; it only supplies the
 graph snapshot items, theme input, explicit item attributes, and current
 interaction state. `setInteractionState(input)` updates hover, selection,
 focus, or drag render state and schedules a redraw when the engine is mounted.
 
 Layout integrations use the public `GraphLayout` contract from
-`@graphora/layouts`. `GraphEngineLayout` remains as a compatibility type alias,
+`@graphspotlight/layouts`. `GraphEngineLayout` remains as a compatibility type alias,
 not a separate engine-owned layout API. Layout execution is explicit:
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
 
 const engine = createGraphEngine({
   graph: {
@@ -324,8 +324,8 @@ persisted globally.
 an existing source snapshot without mutating the source `GraphStore`.
 
 ```ts
-import { createGraphStore } from '@graphora/core'
-import { createClusteredGraph } from '@graphora/engine'
+import { createGraphStore } from '@graphspotlight/core'
+import { createClusteredGraph } from '@graphspotlight/engine'
 
 const store = createGraphStore({
   nodes: [
@@ -357,7 +357,7 @@ import {
   createCollapsedGraph,
   createCollapseState,
   toggleCollapsedGroup
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 let collapseState = createCollapseState({
   collapsedGroupIds: ['backend']

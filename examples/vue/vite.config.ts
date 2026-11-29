@@ -15,17 +15,17 @@ export default defineConfig({
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
-      '@graphora/analytics': packageEntry('analytics'),
-      '@graphora/core': packageEntry('core'),
-      '@graphora/engine': packageEntry('engine'),
-      '@graphora/interactions': packageEntry('interactions'),
-      '@graphora/layouts/browser': packageEntry('layouts').replace(
+      '@graphspotlight/analytics': packageEntry('analytics'),
+      '@graphspotlight/core': packageEntry('core'),
+      '@graphspotlight/engine': packageEntry('engine'),
+      '@graphspotlight/interactions': packageEntry('interactions'),
+      '@graphspotlight/layouts/browser': packageEntry('layouts').replace(
         /index\.js$/,
         'browser.js'
       ),
-      '@graphora/layouts': packageEntry('layouts'),
-      '@graphora/vue': packageEntry('vue'),
-      '@graphora/renderer': packageEntry('renderer')
+      '@graphspotlight/layouts': packageEntry('layouts'),
+      '@graphspotlight/vue': packageEntry('vue'),
+      '@graphspotlight/renderer': packageEntry('renderer')
     }
   }
 })

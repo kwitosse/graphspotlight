@@ -44,7 +44,7 @@ await withPackedConsumer(
       run(process.execPath, ['build/local-groups.js'], consumer)
     )
     const probe =
-      "import {realpathSync} from 'node:fs'; import {fileURLToPath} from 'node:url';const names=['@graphora/engine','@graphora/core','@graphora/layouts','@graphora/renderer'];const paths=names.map(name=>({name,path:realpathSync(fileURLToPath(import.meta.resolve(name)))}));console.log(JSON.stringify(paths))"
+      "import {realpathSync} from 'node:fs'; import {fileURLToPath} from 'node:url';const names=['@graphspotlight/engine','@graphspotlight/core','@graphspotlight/layouts','@graphspotlight/renderer'];const paths=names.map(name=>({name,path:realpathSync(fileURLToPath(import.meta.resolve(name)))}));console.log(JSON.stringify(paths))"
     const resolutions = JSON.parse(
       run(process.execPath, ['--input-type=module', '-e', probe], consumer)
     )

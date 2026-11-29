@@ -3,7 +3,7 @@ import {
   type GraphEdge,
   type GraphId,
   type GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
 
 export type AnalysisStatus = 'converged' | 'iterations' | 'edges'

@@ -1,11 +1,11 @@
 # Graph Data
 
-Graphora starts with plain graph data and normalizes it into a `GraphStore`.
+GraphSpotlight starts with plain graph data and normalizes it into a `GraphStore`.
 The core package is framework-agnostic; it does not know about Canvas, React,
 DOM events, or layout algorithms.
 
 ```ts
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 
 const store = createGraphStore({
   nodes: [
@@ -53,7 +53,7 @@ import {
   parseRawGraphJson,
   serializeRawGraph,
   snapshotToRawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 const saved = serializeRawGraph(snapshotToRawGraph(store.snapshot()), {
   space: 2

@@ -1,5 +1,5 @@
-import type { RawGraph } from '@graphora/core'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import type { RawGraph } from '@graphspotlight/core'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 import {
   createPerformanceGraph,

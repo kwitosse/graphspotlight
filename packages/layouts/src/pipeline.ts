@@ -1,4 +1,4 @@
-import type { GraphBounds, LayoutAdjacency } from '@graphora/core'
+import type { GraphBounds, LayoutAdjacency } from '@graphspotlight/core'
 import {
   applyComponentPacking,
   type ComponentPackingOptions

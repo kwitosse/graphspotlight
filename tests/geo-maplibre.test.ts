@@ -6,15 +6,15 @@ import {
   createSavedViewHistory,
   SavedViewRestoreError,
   type GraphEngineRenderScheduler
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import type {
   GraphRenderer,
   RenderSnapshot,
   ScreenPoint,
   GraphLayer,
   GraphLayerHandle
-} from '@graphora/renderer'
-import { createViewport } from '@graphora/renderer'
+} from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import {
   compositeOptions,
   resolveAttribution
@@ -25,7 +25,7 @@ import {
   type GeoInputOptions,
   type MapLibreHost,
   type GeoMapEvent
-} from '@graphora/adapter-maplibre/maplibre'
+} from '@graphspotlight/adapter-maplibre/maplibre'
 type Data = { longitude?: number; latitude?: number }
 class Observer {
   static active = new Set<Observer>()

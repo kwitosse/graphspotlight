@@ -3,8 +3,8 @@ import {
   createGraphStore,
   GraphError,
   type GraphSnapshot
-} from '@graphora/core'
-import { minimumSpanningForest } from '@graphora/analytics'
+} from '@graphspotlight/core'
+import { minimumSpanningForest } from '@graphspotlight/analytics'
 
 const options = {
   projection: 'undirected' as const,

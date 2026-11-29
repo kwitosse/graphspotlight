@@ -1,5 +1,5 @@
-import { parseRawGraphJson, type RawGraph } from '@graphora/core'
-import { parseCsvGraph, parseCsvTable } from '@graphora/adapter-csv'
+import { parseRawGraphJson, type RawGraph } from '@graphspotlight/core'
+import { parseCsvGraph, parseCsvTable } from '@graphspotlight/adapter-csv'
 
 export interface ServiceData {
   service?: string

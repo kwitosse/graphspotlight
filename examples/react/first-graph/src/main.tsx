@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { createCircularLayout } from '@graphora/layouts'
-import { Graph } from '@graphora/react'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
 import {
   graphFromText,
   graphMessage,

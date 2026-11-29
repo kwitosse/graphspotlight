@@ -1,4 +1,4 @@
-import { createCircularLayout, createGridLayout } from '@graphora/layouts'
+import { createCircularLayout, createGridLayout } from '@graphspotlight/layouts'
 
 export const layouts = {
   circle: { factory: 'createCircularLayout', options: { radius: 120 } },

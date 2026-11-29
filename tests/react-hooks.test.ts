@@ -2,8 +2,8 @@ import * as React from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine, type GraphExtension } from '@graphora/engine'
-import { useGraphSelector, useGraphExtension } from '@graphora/react'
+import { createGraphEngine, type GraphExtension } from '@graphspotlight/engine'
+import { useGraphSelector, useGraphExtension } from '@graphspotlight/react'
 
 const makeEngine = (id = 'a') =>
   createGraphEngine<unknown, unknown>({

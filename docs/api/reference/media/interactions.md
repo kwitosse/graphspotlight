@@ -1,0 +1,172 @@
+# Interactions
+
+Vanilla `attachGraphInput` and the React wrapper share a pointer controller.
+Graph-owned touch supports one-finger drag/pan, anchored two-finger pinch,
+safe pointer-count transitions and optional long press. Page-owned touch leaves
+scroll/browser pinch to the page. Nested forms and HTML-layer UI retain pointer
+and wheel ownership. Physical-device touch validation remains a separate gate.
+
+## Moving a selected group
+
+```ts
+attachGraphInput(surface, engine, renderer, {
+  policy: { dragSelectedNodes: true },
+  onDragEnd(event) {
+    console.log(event.group?.members, event.group?.reason)
+  },
+  onDragGroupReject(reason) {
+    console.log(reason)
+  }
+})
+// React uses the same controller:
+// <Graph interactive={{ dragSelectedNodes: true }} ... />
+```
+
+This option defaults off. Grabbing a selected source node moves the accepted
+visible source selection together; grabbing an unselected node preserves the
+existing single-node gesture. Selection, edge selection, focus and highlights
+stay independent. Existing lasso/selection helpers can construct membership.
+Hidden, filtered, synthetic and fixed/controlled simulation nodes are excluded;
+the terminal group report explains exclusions. Nodes outside the viewport can
+still belong to the visible view. Core numeric/string ID aliases share one owner.
+
+All members use one cumulative world delta from the initial pointer grab and
+the current camera, preserving relative positions during pan/zoom. Each changed
+movement publishes one atomic position batch, including a final distinct pointer
+up location. The active simulation instead uses one group preview and pins all
+members together; its established final commit policy remains unchanged.
+Nonpreview simulations reject group capture explicitly.
+
+Defaults/hard ceilings are `maxDragNodes` 256/2048,
+`maxDragSelectionIds` 4096/16384 and `maxDragViewNodes` 20000/100000. Oversized
+captures reject entirely, without a partial moving selection or silent fallback.
+An opt-in custom input host needs the structural `startNodeDragGroup` capability;
+the engine supplies it. A session exposes immutable state, `move`, `end` and a
+terminal subscription (32 listeners maximum), with explicit publication status.
+Existing engine snapshot preparation/painting can still scale with graph size.
+
+Escape, cancellation, pinch, unmount or external selection/source/view/style
+changes retire membership and release capture. Accepted positions remain; this
+is not undo. Escape only consumes an active graph gesture and leaves editable
+descendants alone. React controlled selection remains parent-owned; proposed
+selection is never used before acceptance. Parent graph replacement ends drag.
+Observer failures can happen after an atomic batch commits; session reports
+distinguish rejection from published-then-retired/errors and never promise
+rollback. Late cleanup cannot retire a newer session.
+
+Try the explicit group-selection buttons in the
+[Vanilla interaction example](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/)
+and [React callbacks example](https://graphora.194.164.194.141.sslip.io/react/callbacks/).
+
+The interactions package provides pure helpers for interpreting renderer pick
+results, viewport math, and app-owned pointer workflows. The optional
+`attachGraphInput` binding wires DOM input for vanilla applications. Neither
+the helpers nor the binding require React or render UI overlays.
+
+## State Helpers
+
+Current helpers include:
+
+- hover state from renderer pick results
+- node and edge selection state
+- node drag sessions
+- pan sessions
+- wheel zoom helpers
+- click payload helpers
+- focus viewport helpers
+- lasso state and node hit testing
+- context-menu intent payload helpers
+- tooltip intent payload helpers
+
+These helpers return immutable state or payload objects. Most update helpers
+return `{ state, previousState, changed }`, allowing integrations to skip redraw
+work when nothing changed.
+
+## Vanilla DOM Binding
+
+```ts
+import { attachGraphInput } from '@graphspotlight/interactions'
+
+const disposeInput = attachGraphInput(container, engine, renderer)
+// Before removing the graph:
+disposeInput()
+engine.destroy()
+```
+
+The binding owns primary-pointer hover, single selection, node dragging,
+background panning, and wheel zoom. Nodes and edges can be selected. Cancellation
+releases the gesture without a click; disposal removes listeners and restores
+`touch-action`. Mount the renderer on the same container. Add menus, tooltips,
+and keyboard controls in the application. The React wrapper provides equivalent
+pointer behavior through its own callback integration.
+
+See the dependency explorer for searchable DOM alternatives to canvas selection,
+neighbor details, filters, layout switching, and keyboard viewport controls.
+
+## App-Owned Listener Flow
+
+Vanilla integrations usually follow this pattern:
+
+1. Convert a DOM event into a screen point relative to the graph container.
+2. Ask the renderer for `pick(point)`.
+3. Pass the pick result into an interaction helper.
+4. Update app state or engine interaction render state.
+5. Let the engine schedule renderer redraws.
+
+The vanilla interaction example covers hover, click selection, dragging,
+context menus, tooltips, and app-owned status/menu UI.
+
+## Selection And Drag
+
+Selection state stores selected node IDs and selected edge IDs separately.
+Node dragging tracks one active node, pointer ID, start/current screen points,
+current node position, and zoom-aware world delta. Applying a drag uses
+`GraphStore.updateNodePosition`.
+
+## Lasso Selection
+
+Lasso state tracks rectangle or polygon geometry in screen and world space.
+`nodeIdsInLasso` identifies nodes in the lasso and `applyLassoSelection`
+composes the result with selection state. Edge lasso behavior is deferred.
+
+## Context Menus
+
+`contextMenuEventFromPick` creates node, edge, or canvas menu intent payloads
+with screen point, world point, viewport, and trigger source. Apps own the menu
+DOM, commands, focus management, and whether to call `preventDefault()` on the
+browser event.
+
+Keyboard-triggered menus should provide the screen point where the menu should
+open, such as the focused item center or viewport center, and pass
+`{ trigger: 'keyboard' }`.
+
+## Tooltips
+
+`tooltipEventFromPick` creates node, edge, or canvas tooltip intent payloads
+with screen point, world point, viewport, trigger, and delay metadata. Apps own
+the tooltip DOM, async content, focus behavior, and dismissal.
+
+Tooltip content should not be the only way to access critical graph
+information. See `accessibility-and-input.md` for the current accessibility and
+input-mode quality bar.
+
+## Current Boundary
+
+The package intentionally stops before global shortcuts, action registries,
+plugin lifecycles, undo/redo, command palettes, and framework-specific event
+props. React can adapt these helpers later without changing the core model.
+
+## Keyboard focus
+
+`@graphspotlight/interactions` provides pure `FocusTarget` helpers and configurable
+shortcut matching. Focus is one immutable node/edge/null value, separate from
+selection and highlights. `moveFocus` wraps over application-supplied visible
+items; `reconcileFocus` clears an item removed by data updates or filtering.
+`focusToInteractionRenderState` preserves all other interaction fields.
+
+Applications own DOM listeners, editable-target classification, command execution,
+and default prevention. See the interactions package README and the shared
+keyboard adapter used by vanilla interaction and React callbacks. Optional
+bindings never capture Tab or install global listeners. A navigation filter is
+shown for keyboard candidates; general screen-reader companion UI remains future
+work.

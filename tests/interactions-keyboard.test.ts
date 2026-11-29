@@ -8,8 +8,8 @@ import {
   matchKeyboardShortcut,
   DEFAULT_GRAPH_SHORTCUTS,
   type FocusTarget
-} from '@graphora/interactions'
-import { mergeInteractionRenderState } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { mergeInteractionRenderState } from '@graphspotlight/renderer'
 
 const items: Exclude<FocusTarget, null>[] = [
   { type: 'node', nodeId: 1 },

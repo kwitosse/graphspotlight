@@ -1,10 +1,10 @@
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 import {
   createPerformanceGraph,
   DEFAULT_PERFORMANCE_FIXTURE_SEED,
   type PerformanceFixtureShape
 } from '../../medium-graph/src/fixture.js'
-import type { GraphViewGroup } from '@graphora/engine'
+import type { GraphViewGroup } from '@graphspotlight/engine'
 
 export interface CombinedQualityOptions {
   readonly nodeCount?: number

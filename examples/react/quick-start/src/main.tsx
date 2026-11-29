@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { createCircularLayout } from '@graphora/layouts'
-import { Graph, type GraphRef } from '@graphora/react'
-import type { GraphId, RawGraph } from '@graphora/core'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { Graph, type GraphRef } from '@graphspotlight/react'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
   colors,
   darkColors,

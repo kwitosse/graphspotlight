@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, type RawGraph } from '@graphora/core'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
 import {
   GRAPHORA_COLLAPSE_ATTRIBUTE,
   collapseGroup,
@@ -9,7 +9,7 @@ import {
   expandGroup,
   isGroupCollapsed,
   toggleCollapsedGroup
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 interface AreaNodeData {
   readonly area?: string

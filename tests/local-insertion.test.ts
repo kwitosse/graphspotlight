@@ -4,8 +4,8 @@ import {
   createGraphStore,
   type GraphSnapshot,
   type RawGraph
-} from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+} from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   applyMeasuredNoOverlap,
   createLocalInsertionLayout,
@@ -15,7 +15,7 @@ import {
   type LocalInsertionOptions,
   type LayoutGeometrySnapshot,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import * as measuredHelpers from '../packages/layouts/src/no-overlap.js'
 
 const cleanups: Array<() => void> = []

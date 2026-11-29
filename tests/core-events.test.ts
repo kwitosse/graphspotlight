@@ -7,7 +7,7 @@ import {
   type GraphEvent,
   type GraphEventType,
   type RawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 function expectGraphError(
   callback: () => unknown,

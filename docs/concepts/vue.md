@@ -1,10 +1,10 @@
 # Vue Binding
 
-`@graphora/vue` is a thin Vue 3 adapter over `GraphEngine`, built on the same
+`@graphspotlight/vue` is a thin Vue 3 adapter over `GraphEngine`, built on the same
 public engine, renderer and interaction contracts as the
 [React adapter](./react.md). It adds no graph behavior of its own.
 
-Use `Graph` when a Vue application wants Graphora to own the mounted graph view
+Use `Graph` when a Vue application wants GraphSpotlight to own the mounted graph view
 while the app owns data, selection state and the surrounding UI.
 
 ## Minimal usage
@@ -15,13 +15,13 @@ single-file components and needs no Vue compiler at runtime.
 ```vue
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import { createCircularLayout } from '@graphora/layouts'
+import { createCircularLayout } from '@graphspotlight/layouts'
 import {
   Graph,
   useGraphSelector,
   type GraphExpose,
   type GraphSelectionState
-} from '@graphora/vue'
+} from '@graphspotlight/vue'
 
 const graph = shallowRef({
   nodes: [
@@ -105,7 +105,7 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 
 There are no Vue counterparts yet for `GraphResultList` or the measured HTML
 node layer. Use the framework-independent presenters from
-`@graphora/interactions` directly. Svelte and Angular remain integration
+`@graphspotlight/interactions` directly. Svelte and Angular remain integration
 recipes on the vanilla engine; see
 ADR 0070 (`product/decisions/0070-vue-binding-first-framework-wrapper.md` in the repository).
 

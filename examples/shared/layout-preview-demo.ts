@@ -1,6 +1,9 @@
-import type { GraphEngine, GraphLayoutPreviewHandle } from '@graphora/engine'
-import type { GraphLayout } from '@graphora/layouts'
-import { fitBounds, type CanvasGraphRenderer } from '@graphora/renderer'
+import type {
+  GraphEngine,
+  GraphLayoutPreviewHandle
+} from '@graphspotlight/engine'
+import type { GraphLayout } from '@graphspotlight/layouts'
+import { fitBounds, type CanvasGraphRenderer } from '@graphspotlight/renderer'
 import type { LayoutDemoNode } from './layout-update-demo.js'
 
 /** Public Engine workflow shared by the Vanilla and thin React examples. */

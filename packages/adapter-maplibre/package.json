@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/adapter-maplibre",
+  "name": "@graphspotlight/adapter-maplibre",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -25,25 +25,25 @@
     "check:consumer": "node scripts/check-consumer.mjs"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*",
-    "@graphora/engine": "workspace:*",
-    "@graphora/interactions": "workspace:*",
-    "@graphora/renderer": "workspace:*"
+    "@graphspotlight/core": "workspace:*",
+    "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: Geographic graph anchors and scoped MapLibre presentation",
+  "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/adapter-maplibre"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/adapter-maplibre"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "adapter-maplibre"

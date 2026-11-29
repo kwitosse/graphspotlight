@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine, groupViewNodeId } from '@graphora/engine'
-import { createGraphExploration, searchGraph } from '@graphora/interactions'
+import { createGraphEngine, groupViewNodeId } from '@graphspotlight/engine'
+import {
+  createGraphExploration,
+  searchGraph
+} from '@graphspotlight/interactions'
 
 function fixture() {
   return createGraphEngine({

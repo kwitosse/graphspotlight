@@ -1,4 +1,4 @@
-import type { Point } from '@graphora/core'
+import type { Point } from '@graphspotlight/core'
 
 export interface RoutingBox {
   readonly key: string

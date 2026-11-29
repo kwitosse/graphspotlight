@@ -1,15 +1,15 @@
 # Vue Package
 
-Package name: `@graphora/vue`
+Package name: `@graphspotlight/vue`
 
 A thin Vue 3 binding over the Graphora engine: one `Graph` component plus the
 `useGraphSelector` and `useGraphExtension` composables. It follows the same
-lifecycle contract as `@graphora/react` and uses only public engine, renderer
+lifecycle contract as `@graphspotlight/react` and uses only public engine, renderer
 and interaction APIs.
 
 ```ts
-import { Graph } from '@graphora/vue'
-import { createCircularLayout } from '@graphora/layouts'
+import { Graph } from '@graphspotlight/vue'
+import { createCircularLayout } from '@graphspotlight/layouts'
 
 const layout = createCircularLayout()
 // <Graph :graph="graph" :layout="layout" fit-to-view-on-layout

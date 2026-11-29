@@ -3,7 +3,7 @@ import {
   type GraphId,
   type RawGraph,
   type NeighborLoadState
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   createGroupBackgroundLayer,
   createSemanticZoomController,
@@ -13,24 +13,24 @@ import {
   type GraphAnimationHandle,
   type SavedView,
   type GraphViewGroup
-} from '@graphora/engine'
-import { createIncrementalLayout } from '@graphora/layouts'
-import { createMinimapPlugin } from '@graphora/layer-minimap'
+} from '@graphspotlight/engine'
+import { createIncrementalLayout } from '@graphspotlight/layouts'
+import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
 import {
   createGraphExploration,
   attachGraphCompanion,
   attachGraphResultList
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   createHtmlNodeLayer,
   fitBounds,
   type CanvasGraphRenderer
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   investigateGraph,
   projectGraphInvestigation,
   type GraphInvestigationResult
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 import type { FlowNode, FlowEdge } from './dependency-flow-data.js'
 import { waitForAnimationFrame } from './abortable-frame.js'
 

@@ -3,7 +3,7 @@ import {
   type GraphEdge,
   type GraphId,
   type GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 export interface MinimumSpanningForestOptions<EdgeData = unknown> {
   /** Explicitly ignore source directions; this is not a directed arborescence. */

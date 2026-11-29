@@ -12,7 +12,7 @@ icons, a ring and a badged metric visual.
 import {
   createCanvasImageCache,
   createCanvasImageVisual
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const cache = createCanvasImageCache({
   maxEntries: 32,

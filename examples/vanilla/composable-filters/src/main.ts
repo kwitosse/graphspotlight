@@ -6,19 +6,19 @@ import {
   installGraphExtension,
   type SemanticZoomController,
   type GraphViewFilter
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createCircularLayout,
   createIncrementalLayout
-} from '@graphora/layouts'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
-import { createMinimapPlugin } from '@graphora/layer-minimap'
+} from '@graphspotlight/layouts'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
+import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'

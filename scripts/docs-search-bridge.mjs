@@ -11,7 +11,7 @@ const workflows = [
   [
     'Save and revisit an exploration',
     'concepts/saved-views.md',
-    '@graphora/engine',
+    '@graphspotlight/engine',
     [
       'createSavedViewHistory',
       'captureSavedView',
@@ -22,31 +22,31 @@ const workflows = [
   [
     'Create your first JavaScript graph',
     'getting-started/vanilla.md',
-    '@graphora/engine',
+    '@graphspotlight/engine',
     ['createGraphEngine']
   ],
   [
     'Load and validate graph JSON',
     'guides/data.md',
-    '@graphora/core',
+    '@graphspotlight/core',
     ['parseRawGraphJson', 'validateRawGraph']
   ],
   [
     'Import CSV tables',
     'guides/csv-import.md',
-    '@graphora/adapter-csv',
+    '@graphspotlight/adapter-csv',
     ['parseCsvTable', 'parseCsvGraph']
   ],
   [
     'Choose a layout',
     'guides/layouts.md',
-    '@graphora/layouts',
+    '@graphspotlight/layouts',
     ['createCircularLayout', 'createForceLayout', 'createGridLayout']
   ],
   [
     'Explore dependencies',
     'guides/analytics.md',
-    '@graphora/analytics',
+    '@graphspotlight/analytics',
     ['breadthFirstTraversal', 'shortestPath']
   ]
 ]

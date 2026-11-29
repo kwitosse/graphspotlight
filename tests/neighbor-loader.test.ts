@@ -5,7 +5,7 @@ import {
   GraphError,
   type RawGraph,
   type NeighborPlacementContext
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (error: unknown) => void

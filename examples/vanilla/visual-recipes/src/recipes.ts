@@ -1,11 +1,11 @@
-import type { GraphStyleRules } from '@graphora/engine'
+import type { GraphStyleRules } from '@graphspotlight/engine'
 import {
   createCategoricalStyleScale,
   createRadiusStyleScale,
   type EdgeStyleInput,
   type NodeStyleInput,
   type LabelStyleInput
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export const kinds = ['Client', 'Service', 'Storage', 'Messaging'] as const
 export type ServiceKind = (typeof kinds)[number]

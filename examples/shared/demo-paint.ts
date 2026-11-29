@@ -1,4 +1,4 @@
-import type { RenderSnapshot } from '@graphora/renderer'
+import type { RenderSnapshot } from '@graphspotlight/renderer'
 
 /**
  * Dark counterpart of a light demo color, for examples that keep their light

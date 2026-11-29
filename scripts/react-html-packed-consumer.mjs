@@ -43,8 +43,8 @@ await withPackedConsumer(
     const verifyImports = `
     import { realpathSync, writeFileSync } from 'node:fs';
     import { fileURLToPath } from 'node:url';
-    const imports = ['@graphora/engine', '@graphora/renderer',
-      '@graphora/interactions', '@graphora/react', 'react', 'react-dom/client'];
+    const imports = ['@graphspotlight/engine', '@graphspotlight/renderer',
+      '@graphspotlight/interactions', '@graphspotlight/react', 'react', 'react-dom/client'];
     writeFileSync('resolutions.json', JSON.stringify(imports.map(name =>
       realpathSync(fileURLToPath(import.meta.resolve(name))))));
   `

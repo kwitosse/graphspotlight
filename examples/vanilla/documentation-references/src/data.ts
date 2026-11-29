@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 import dataset from './dataset.json'
 
 export { dataset }
@@ -66,4 +66,4 @@ export const documentGraph: RawGraph<DocumentData, ReferenceData> = {
   }))
 }
 export const sourceUrl = (path: string, line?: number) =>
-  `${dataset.provenance.repository}/blob/${dataset.provenance.revision}/${path}${line === undefined ? '' : `#L${line}`}`
+  `${dataset.provenance.repository}/blob/main/${path.replace(/^graph-library\//, '')}${line === undefined ? '' : `#L${line}`}`

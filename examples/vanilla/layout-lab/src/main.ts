@@ -2,17 +2,17 @@ import {
   createExampleStateLayer,
   exampleInteractionStyles
 } from '../../../shared/graph-state-recipe.js'
-import { createNeighborLoader, snapshotToRawGraph } from '@graphora/core'
+import { createNeighborLoader, snapshotToRawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   type GraphLayoutPreviewHandle
-} from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+} from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
   fitBounds
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   createLabComparison,
   initialLabGraph,

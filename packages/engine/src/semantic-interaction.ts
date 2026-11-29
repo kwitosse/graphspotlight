@@ -1,5 +1,5 @@
-import type { GraphId } from '@graphora/core'
-import type { InteractionRenderState } from '@graphora/renderer'
+import type { GraphId } from '@graphspotlight/core'
+import type { InteractionRenderState } from '@graphspotlight/renderer'
 import type { GraphViewSnapshot } from './view.js'
 
 /** Draw source intent on its current representative without changing app interaction state. */

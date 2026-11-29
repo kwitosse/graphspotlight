@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   DEFAULT_RENDER_THEME,
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -17,7 +17,7 @@ import {
   type EdgePathGeometry,
   type RenderEdge,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { createSpatialScene } from '../packages/renderer/src/spatial-scene.js'
 
 const line: EdgePathGeometry = {

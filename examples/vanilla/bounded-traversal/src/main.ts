@@ -10,15 +10,15 @@ import {
   traverseNeighborhood,
   type NeighborhoodTraversalOptions,
   type TraversalLimitReason
-} from '@graphora/analytics'
-import { type GraphBatchOperation } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+} from '@graphspotlight/analytics'
+import { type GraphBatchOperation } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   fitBounds
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import './style.css'
 
 function required<T extends Element>(selector: string): T {

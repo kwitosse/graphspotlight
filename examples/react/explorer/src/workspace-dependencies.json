@@ -1,9 +1,9 @@
 {
   "provenance": {
-    "repository": "https://github.com/kwitosse/graph-tool-research",
-    "revision": "6ffcd3bc64a404146ceac11e3bd5813ac03b89c6",
+    "repository": "https://github.com/kwitosse/graphspotlight",
+    "revision": "sha256:4d7b15cfa101697f8e801b011afcfd9e762b712b6a31f8ec0754197aa7c9a9f4",
     "license": "MIT",
-    "licensePath": "graph-library/LICENSE",
+    "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
     "licenseNotice": "MIT License\n\nCopyright (c) 2026 Graphora contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
     "scope": "Internal workspace dependencies, peerDependencies and optionalDependencies only; excludes external and development dependencies. Declared ranges, not installed resolutions.",
@@ -11,314 +11,489 @@
   },
   "packages": [
     {
-      "name": "@graphora/adapter-csv",
+      "name": "@graphspotlight/adapter-csv",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: CSV and TSV graph data import",
-      "manifestPath": "graph-library/packages/adapter-csv/package.json",
-      "manifestSha256": "3c0f9b81786edd1301d0c4c10d40fa55a6832884e88e4cb91ef91a3601d5fdc0"
+      "description": "GraphSpotlight: CSV and TSV graph data import",
+      "manifestPath": "packages/adapter-csv/package.json",
+      "manifestSha256": "4b6bc844043671e6b6064c81ca2a5332b6e1fdf2ad66534c68174a92044923cd"
     },
     {
-      "name": "@graphora/adapter-gexf",
+      "name": "@graphspotlight/adapter-gexf",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: GEXF graph data import and export",
-      "manifestPath": "graph-library/packages/adapter-gexf/package.json",
-      "manifestSha256": "8c3384ff8c76ee7d0b16e98a474cb155a52ad88f23606841d7136b8ff2640a0e"
+      "description": "GraphSpotlight: GEXF graph data import and export",
+      "manifestPath": "packages/adapter-gexf/package.json",
+      "manifestSha256": "fb5396d049bca015e1aded8c81363af3a4a80d599944aa407e42b3a218a1ac1e"
     },
     {
-      "name": "@graphora/adapter-graphml",
+      "name": "@graphspotlight/adapter-graphml",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: GraphML graph data import and export",
-      "manifestPath": "graph-library/packages/adapter-graphml/package.json",
-      "manifestSha256": "974c40bc98bcf3b05e547010e258d6dee747800da5d7f1ad2058547d44d2d8d6"
+      "description": "GraphSpotlight: GraphML graph data import and export",
+      "manifestPath": "packages/adapter-graphml/package.json",
+      "manifestSha256": "7cc166d84c8f7a8341a71aa2275859cf45383857dfd309284d40430c86c669cb"
     },
     {
-      "name": "@graphora/adapter-graphology",
+      "name": "@graphspotlight/adapter-graphology",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Structural Graphology graph adapter",
-      "manifestPath": "graph-library/packages/adapter-graphology/package.json",
-      "manifestSha256": "37349b8e2f097d3b162aa4df63f72641bba23adb55e73743bc293c03a249a9f3"
+      "description": "GraphSpotlight: Structural Graphology graph adapter",
+      "manifestPath": "packages/adapter-graphology/package.json",
+      "manifestSha256": "a8d3de4080eeeb14e083ae54d8e13ec51984e3a73f5cdd6080caac050cce8c7d"
     },
     {
-      "name": "@graphora/adapter-maplibre",
+      "name": "@graphspotlight/adapter-maplibre",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Geographic graph anchors and scoped MapLibre presentation",
-      "manifestPath": "graph-library/packages/adapter-maplibre/package.json",
-      "manifestSha256": "5075420fbb3bebe0092718e92e90e8443f4ac35988dfc7d2ce4ca98e2ebe9ce5"
+      "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
+      "manifestPath": "packages/adapter-maplibre/package.json",
+      "manifestSha256": "86dff22f82590b1c1f8af4fb4bd3bdae5331a7c8fc3343a879d7706836bbfba2"
     },
     {
-      "name": "@graphora/analytics",
+      "name": "@graphspotlight/analytics",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Pure graph analysis over public graph snapshots",
-      "manifestPath": "graph-library/packages/analytics/package.json",
-      "manifestSha256": "e65af4e9ab0c92bf575da7034e31d68fba1e3cdf31c80e0c15432c4764ff7110"
+      "description": "GraphSpotlight: Pure graph analysis over public graph snapshots",
+      "manifestPath": "packages/analytics/package.json",
+      "manifestSha256": "9b51c32bed969eb7209fecb9b0ef16e258197b2685e7389aedbe2fe3f1f8388e"
     },
     {
-      "name": "@graphora/core",
+      "name": "@graphspotlight/core",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Graph model, snapshots, mutations and serialization",
-      "manifestPath": "graph-library/packages/core/package.json",
-      "manifestSha256": "e905866d7aca9d08f489116735de3b1321e44ff86a9782337811e83ffa70bd23"
+      "description": "GraphSpotlight: Graph model, snapshots, mutations and serialization",
+      "manifestPath": "packages/core/package.json",
+      "manifestSha256": "d881255bc8687c009623e5620b7de5d0767ac764c355736ac21b01b0613a698e"
     },
     {
-      "name": "@graphora/engine",
+      "name": "@graphspotlight/editing",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Framework-independent graph orchestration and lifecycle",
-      "manifestPath": "graph-library/packages/engine/package.json",
-      "manifestSha256": "4b762535d051c5e39ae1a06acad492df0b6bee06c392477ab55f635cca532442"
+      "description": "GraphSpotlight: Optional ports and validated edge editing gestures",
+      "manifestPath": "packages/editing/package.json",
+      "manifestSha256": "ca0a7124c2e9bb77d1809e5b6db6e4c03f41a125c759d1d67670de7787448bbd"
     },
     {
-      "name": "@graphora/export-browser",
+      "name": "@graphspotlight/engine",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Explicit bounded Chromium PNG, SVG and PDF graph export jobs",
-      "manifestPath": "graph-library/packages/export-browser/package.json",
-      "manifestSha256": "dc1a3e1a7e2f7ca764aac74507870f95c43db26c7a9f6d349ac9f7759451bbf1"
+      "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
+      "manifestPath": "packages/engine/package.json",
+      "manifestSha256": "8e0ff30ca3c88da9a5acbf240660fea279fcad93d8d91e470bcc997be5974257"
     },
     {
-      "name": "@graphora/interactions",
+      "name": "@graphspotlight/export-browser",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Graph pointer, keyboard and exploration interactions",
-      "manifestPath": "graph-library/packages/interactions/package.json",
-      "manifestSha256": "9f903842351928834f36dc6183ead00212982e4c16751f7b7495f925a631509b"
+      "description": "GraphSpotlight: Explicit bounded Chromium PNG, SVG and PDF graph export jobs",
+      "manifestPath": "packages/export-browser/package.json",
+      "manifestSha256": "fb9b7e4fa576a8c760d5b8f6e3804a8c3e6e8183a3c11334b08361d08339051c"
     },
     {
-      "name": "@graphora/layer-minimap",
+      "name": "@graphspotlight/interactions",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Interactive graph overview minimap layer",
-      "manifestPath": "graph-library/packages/layer-minimap/package.json",
-      "manifestSha256": "bc3b04339972e11eefd98eb7e97b278dfcc30e705c28b08622ae58958bff2a81"
+      "description": "GraphSpotlight: Graph pointer, keyboard and exploration interactions",
+      "manifestPath": "packages/interactions/package.json",
+      "manifestSha256": "c97db0d5c6eacf53a0e66e6ead4d5f772bb01590b7a1a1323e1d738357c54a66"
     },
     {
-      "name": "@graphora/layouts",
+      "name": "@graphspotlight/layer-density",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: CPU graph layouts and browser worker adapters",
-      "manifestPath": "graph-library/packages/layouts/package.json",
-      "manifestSha256": "4ebd26a7fdc0ee0db1898a201d8d6a8e035ae9e92758eb32d472e5c54ad9b07a"
+      "description": "GraphSpotlight: Derived density overview layer for dense graphs",
+      "manifestPath": "packages/layer-density/package.json",
+      "manifestSha256": "fbc59385281a8063ba993e10f8293087390b10c25343171a9ba50439c5697b4e"
     },
     {
-      "name": "@graphora/react",
+      "name": "@graphspotlight/layer-minimap",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Thin React bindings for the Graphora engine",
-      "manifestPath": "graph-library/packages/react/package.json",
-      "manifestSha256": "111cf6d13d5ee4d5c5e89d02505302a7d4e1d1dcf9208c76ae17e0c06b7cf2a9"
+      "description": "GraphSpotlight: Interactive graph overview minimap layer",
+      "manifestPath": "packages/layer-minimap/package.json",
+      "manifestSha256": "661e167a274db9d26c21595740c4946aa6e4c2d37b113c06882e37f2de234c46"
     },
     {
-      "name": "@graphora/renderer",
+      "name": "@graphspotlight/layout-elk",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "Graphora: Canvas graph rendering, picking and SVG/image export",
-      "manifestPath": "graph-library/packages/renderer/package.json",
-      "manifestSha256": "dfbf51508ffb801d2904b93c4c3700d4699646d08ff00e856615e8524d073bc3"
+      "description": "GraphSpotlight: Optional ELK Layered adapter for measured directed graphs",
+      "manifestPath": "packages/layout-elk/package.json",
+      "manifestSha256": "c13a2eff89ed7d47baa1d04844ed680974ba167c06c61c48a46a33a46b8bd417"
+    },
+    {
+      "name": "@graphspotlight/layout-webgl",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Optional WebGL2 force layout with CPU fallback",
+      "manifestPath": "packages/layout-webgl/package.json",
+      "manifestSha256": "c8e431b09322b7dbe349f738e85edf5374fb784a494ff5a31dff42f545373fef"
+    },
+    {
+      "name": "@graphspotlight/layouts",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
+      "manifestPath": "packages/layouts/package.json",
+      "manifestSha256": "036197b25b2e775bdb14a018258c432ec5dd93f2c1e929a2793d9be475ed50bd"
+    },
+    {
+      "name": "@graphspotlight/react",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Thin React bindings for the Graphora engine",
+      "manifestPath": "packages/react/package.json",
+      "manifestSha256": "e6db366f2c36077588adbf036cae5af312ad09557c93efd7870a4eeecae392eb"
+    },
+    {
+      "name": "@graphspotlight/renderer-webgl",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Optional WebGL2 graph renderer with Canvas fallback",
+      "manifestPath": "packages/renderer-webgl/package.json",
+      "manifestSha256": "444271d046e1ff896b755323a1b2ac0e68f722c8a080b82363b2f110868b9bde"
+    },
+    {
+      "name": "@graphspotlight/renderer",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Canvas graph rendering, picking and SVG/image export",
+      "manifestPath": "packages/renderer/package.json",
+      "manifestSha256": "9cc4dc31e84241761e566b09615903434c561ef2bcfa51b5022d8820199c9119"
+    },
+    {
+      "name": "@graphspotlight/spatial",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs",
+      "manifestPath": "packages/spatial/package.json",
+      "manifestSha256": "cd1cffe44c915cba9627559ce50221f7b8952a90a66ce3af3a93167b7628fc48"
+    },
+    {
+      "name": "@graphspotlight/vue",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Thin Vue 3 bindings for the Graphora engine",
+      "manifestPath": "packages/vue/package.json",
+      "manifestSha256": "1a3fd28bc0288b867d6e23cb6bf4bfaeeaf226fac349a0ecb1f77199c8c9b748"
     }
   ],
   "dependencies": [
     {
-      "source": "@graphora/adapter-csv",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/adapter-csv",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-csv/package.json"
+      "manifestPath": "packages/adapter-csv/package.json"
     },
     {
-      "source": "@graphora/adapter-gexf",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/adapter-gexf",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-gexf/package.json"
+      "manifestPath": "packages/adapter-gexf/package.json"
     },
     {
-      "source": "@graphora/adapter-graphml",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/adapter-graphml",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-graphml/package.json"
+      "manifestPath": "packages/adapter-graphml/package.json"
     },
     {
-      "source": "@graphora/adapter-graphology",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/adapter-graphology",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-graphology/package.json"
+      "manifestPath": "packages/adapter-graphology/package.json"
     },
     {
-      "source": "@graphora/adapter-maplibre",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/adapter-maplibre",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+      "manifestPath": "packages/adapter-maplibre/package.json"
     },
     {
-      "source": "@graphora/adapter-maplibre",
-      "target": "@graphora/engine",
+      "source": "@graphspotlight/adapter-maplibre",
+      "target": "@graphspotlight/engine",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+      "manifestPath": "packages/adapter-maplibre/package.json"
     },
     {
-      "source": "@graphora/adapter-maplibre",
-      "target": "@graphora/interactions",
+      "source": "@graphspotlight/adapter-maplibre",
+      "target": "@graphspotlight/interactions",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+      "manifestPath": "packages/adapter-maplibre/package.json"
     },
     {
-      "source": "@graphora/adapter-maplibre",
-      "target": "@graphora/renderer",
+      "source": "@graphspotlight/adapter-maplibre",
+      "target": "@graphspotlight/renderer",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/adapter-maplibre/package.json"
+      "manifestPath": "packages/adapter-maplibre/package.json"
     },
     {
-      "source": "@graphora/analytics",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/analytics",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/analytics/package.json"
+      "manifestPath": "packages/analytics/package.json"
     },
     {
-      "source": "@graphora/engine",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/editing",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/engine/package.json"
+      "manifestPath": "packages/editing/package.json"
     },
     {
-      "source": "@graphora/engine",
-      "target": "@graphora/layouts",
+      "source": "@graphspotlight/editing",
+      "target": "@graphspotlight/engine",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/engine/package.json"
+      "manifestPath": "packages/editing/package.json"
     },
     {
-      "source": "@graphora/engine",
-      "target": "@graphora/renderer",
+      "source": "@graphspotlight/editing",
+      "target": "@graphspotlight/renderer",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/engine/package.json"
+      "manifestPath": "packages/editing/package.json"
     },
     {
-      "source": "@graphora/export-browser",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/engine",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/export-browser/package.json"
+      "manifestPath": "packages/engine/package.json"
     },
     {
-      "source": "@graphora/export-browser",
-      "target": "@graphora/engine",
+      "source": "@graphspotlight/engine",
+      "target": "@graphspotlight/layouts",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/export-browser/package.json"
+      "manifestPath": "packages/engine/package.json"
     },
     {
-      "source": "@graphora/export-browser",
-      "target": "@graphora/layouts",
+      "source": "@graphspotlight/engine",
+      "target": "@graphspotlight/renderer",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/export-browser/package.json"
+      "manifestPath": "packages/engine/package.json"
     },
     {
-      "source": "@graphora/export-browser",
-      "target": "@graphora/renderer",
+      "source": "@graphspotlight/export-browser",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/export-browser/package.json"
+      "manifestPath": "packages/export-browser/package.json"
     },
     {
-      "source": "@graphora/interactions",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/export-browser",
+      "target": "@graphspotlight/engine",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/interactions/package.json"
+      "manifestPath": "packages/export-browser/package.json"
     },
     {
-      "source": "@graphora/interactions",
-      "target": "@graphora/renderer",
+      "source": "@graphspotlight/export-browser",
+      "target": "@graphspotlight/layouts",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/interactions/package.json"
+      "manifestPath": "packages/export-browser/package.json"
     },
     {
-      "source": "@graphora/layer-minimap",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/export-browser",
+      "target": "@graphspotlight/renderer",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/layer-minimap/package.json"
+      "manifestPath": "packages/export-browser/package.json"
     },
     {
-      "source": "@graphora/layer-minimap",
-      "target": "@graphora/engine",
+      "source": "@graphspotlight/interactions",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/layer-minimap/package.json"
+      "manifestPath": "packages/interactions/package.json"
     },
     {
-      "source": "@graphora/layer-minimap",
-      "target": "@graphora/renderer",
+      "source": "@graphspotlight/interactions",
+      "target": "@graphspotlight/renderer",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/layer-minimap/package.json"
+      "manifestPath": "packages/interactions/package.json"
     },
     {
-      "source": "@graphora/layouts",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/layer-density",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/layouts/package.json"
+      "manifestPath": "packages/layer-density/package.json"
     },
     {
-      "source": "@graphora/react",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/layer-density",
+      "target": "@graphspotlight/renderer",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/react/package.json"
+      "manifestPath": "packages/layer-density/package.json"
     },
     {
-      "source": "@graphora/react",
-      "target": "@graphora/engine",
+      "source": "@graphspotlight/layer-minimap",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/react/package.json"
+      "manifestPath": "packages/layer-minimap/package.json"
     },
     {
-      "source": "@graphora/react",
-      "target": "@graphora/interactions",
+      "source": "@graphspotlight/layer-minimap",
+      "target": "@graphspotlight/engine",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/react/package.json"
+      "manifestPath": "packages/layer-minimap/package.json"
     },
     {
-      "source": "@graphora/react",
-      "target": "@graphora/layouts",
+      "source": "@graphspotlight/layer-minimap",
+      "target": "@graphspotlight/renderer",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/react/package.json"
+      "manifestPath": "packages/layer-minimap/package.json"
     },
     {
-      "source": "@graphora/react",
-      "target": "@graphora/renderer",
+      "source": "@graphspotlight/layout-elk",
+      "target": "@graphspotlight/core",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/react/package.json"
+      "manifestPath": "packages/layout-elk/package.json"
     },
     {
-      "source": "@graphora/renderer",
-      "target": "@graphora/core",
+      "source": "@graphspotlight/layout-elk",
+      "target": "@graphspotlight/layouts",
       "section": "dependencies",
       "range": "workspace:*",
-      "manifestPath": "graph-library/packages/renderer/package.json"
+      "manifestPath": "packages/layout-elk/package.json"
+    },
+    {
+      "source": "@graphspotlight/layout-webgl",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/layout-webgl/package.json"
+    },
+    {
+      "source": "@graphspotlight/layout-webgl",
+      "target": "@graphspotlight/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/layout-webgl/package.json"
+    },
+    {
+      "source": "@graphspotlight/layouts",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/layouts/package.json"
+    },
+    {
+      "source": "@graphspotlight/react",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/react/package.json"
+    },
+    {
+      "source": "@graphspotlight/react",
+      "target": "@graphspotlight/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/react/package.json"
+    },
+    {
+      "source": "@graphspotlight/react",
+      "target": "@graphspotlight/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/react/package.json"
+    },
+    {
+      "source": "@graphspotlight/react",
+      "target": "@graphspotlight/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/react/package.json"
+    },
+    {
+      "source": "@graphspotlight/react",
+      "target": "@graphspotlight/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/react/package.json"
+    },
+    {
+      "source": "@graphspotlight/renderer-webgl",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/renderer-webgl/package.json"
+    },
+    {
+      "source": "@graphspotlight/renderer-webgl",
+      "target": "@graphspotlight/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/renderer-webgl/package.json"
+    },
+    {
+      "source": "@graphspotlight/renderer",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/renderer/package.json"
+    },
+    {
+      "source": "@graphspotlight/spatial",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/spatial/package.json"
+    },
+    {
+      "source": "@graphspotlight/vue",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/vue/package.json"
+    },
+    {
+      "source": "@graphspotlight/vue",
+      "target": "@graphspotlight/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/vue/package.json"
+    },
+    {
+      "source": "@graphspotlight/vue",
+      "target": "@graphspotlight/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/vue/package.json"
+    },
+    {
+      "source": "@graphspotlight/vue",
+      "target": "@graphspotlight/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/vue/package.json"
+    },
+    {
+      "source": "@graphspotlight/vue",
+      "target": "@graphspotlight/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/vue/package.json"
     }
   ]
 }

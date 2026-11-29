@@ -1,5 +1,5 @@
-import { createGraphEngine, type GraphEngine } from '@graphora/engine'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
+import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import {
   CanvasGraphRenderer,
   createViewport,
@@ -7,8 +7,8 @@ import {
   worldToScreen,
   type LabelBoundsMeasurer,
   type ScreenPoint
-} from '@graphora/renderer'
-import type { Point, RawGraph } from '@graphora/core'
+} from '@graphspotlight/renderer'
+import type { Point, RawGraph } from '@graphspotlight/core'
 import {
   BLOCKED_ROUTE,
   SERVICE_MAP_PINS,

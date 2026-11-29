@@ -5,7 +5,7 @@ import {
   type GraphStore,
   type RawEdge,
   type RawNode
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 // addNode/addEdge append to the store's indices instead of rebuilding them.
 // Every selector must match a store loaded from the same records at once.

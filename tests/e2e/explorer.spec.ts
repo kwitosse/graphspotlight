@@ -338,49 +338,49 @@ test('real workspace showcase follows declared manifests through layout and rese
   await openExplorer(page)
   await page.getByRole('link', { name: 'Real workspace showcase' }).click()
   await expect(page.getByLabel('Dataset provenance')).toContainText(
-    '14 actual packages · 28 declared dependencies · MIT'
+    '21 actual packages · 45 declared dependencies · MIT'
   )
   await expect(page.getByLabel('Dataset provenance')).toContainText(
-    '6ffcd3bc64a404146ceac11e3bd5813ac03b89c6'
+    /sha256:[a-f0-9]{64}/
   )
   await page
     .getByLabel('Find a component', { exact: true })
-    .fill('@graphora/react')
+    .fill('@graphspotlight/react')
   await page
     .locator('.component-list')
-    .getByRole('button', { name: '@graphora/react Package', exact: true })
+    .getByRole('button', { name: '@graphspotlight/react Package', exact: true })
     .click()
   await page
     .getByRole('button', {
-      name: 'Inspect connection to @graphora/engine',
+      name: 'Inspect connection to @graphspotlight/engine',
       exact: true
     })
     .click()
   await expect(page.getByLabel('Selection details')).toContainText(
-    '@graphora/react declares @graphora/engine in dependencies.'
+    '@graphspotlight/react declares @graphspotlight/engine in dependencies.'
   )
   await expect(page.getByLabel('Selection details')).toContainText(
     'workspace:*'
   )
   await page
-    .getByRole('button', { name: 'Inspect @graphora/engine', exact: true })
+    .getByRole('button', {
+      name: 'Inspect @graphspotlight/engine',
+      exact: true
+    })
     .click()
   await expect(page.getByLabel('Selection details')).toContainText('0.0.0')
   await expect(page.getByLabel('Selection details')).toContainText('MIT')
   await expect(
     page.getByLabel('Selection details').getByRole('link', {
-      name: 'graph-library/packages/engine/package.json',
+      name: 'packages/engine/package.json',
       exact: true
     })
-  ).toHaveAttribute(
-    'href',
-    /6ffcd3bc.*graph-library\/packages\/engine\/package.json$/
-  )
+  ).toHaveAttribute('href', /blob\/main\/packages\/engine\/package.json$/)
   await page.getByText('Trace a path', { exact: true }).click()
   await page.getByRole('button', { name: 'Show directed path' }).click()
   await expect(page.locator('.highlight-result li')).toHaveText([
-    '@graphora/react',
-    '@graphora/core'
+    '@graphspotlight/react',
+    '@graphspotlight/core'
   ])
   await page.getByLabel('Layout', { exact: true }).selectOption('hierarchical')
   await page.getByRole('button', { name: 'Fit graph', exact: true }).click()
@@ -390,7 +390,7 @@ test('real workspace showcase follows declared manifests through layout and rese
   ).toHaveValue('')
   await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('force')
   await expect(page.locator('.canvas-footer')).toContainText(
-    '14 components · 28 connections'
+    '21 components · 45 connections'
   )
   await expect(
     page.getByRole('heading', { name: 'Follow a dependency' })

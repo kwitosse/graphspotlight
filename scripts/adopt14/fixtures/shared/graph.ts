@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 
 /** 16 services on a ring plus a hub: large enough for distinct hover targets. */
 const ids = Array.from({ length: 16 }, (_, index) => `s${index}`)

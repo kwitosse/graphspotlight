@@ -1,4 +1,4 @@
-# @graphora/export-browser
+# @graphspotlight/export-browser
 
 Optional Node API/CLI for explicit JSON-graph jobs: PNG, safe SVG and a real
 single-page PDF printed from the same SVG by Chromium. Reuses public
@@ -6,7 +6,7 @@ Core/Engine/Renderer/Layout APIs and ships its built browser bundle in dist.
 Consumers need no checkout, source aliases or bundler.
 
 ```ts
-import { runGraphExportJob } from '@graphora/export-browser'
+import { runGraphExportJob } from '@graphspotlight/export-browser'
 const result = await runGraphExportJob({
   graphJson: JSON.stringify({
     nodes: [{ id: 'a', label: 'Alpha', position: { x: 0, y: 0 } }]

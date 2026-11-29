@@ -1,4 +1,4 @@
-import type { GraphErrorCode, GraphId, RawGraph } from '@graphora/core'
+import type { GraphErrorCode, GraphId, RawGraph } from '@graphspotlight/core'
 
 export type CsvValues = Readonly<Record<string, string>>
 

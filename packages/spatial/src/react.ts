@@ -5,7 +5,7 @@ import {
   type CSSProperties,
   type ReactElement
 } from 'react'
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type { SpatialCamera } from './camera.js'
 import {
   createSpatialRenderer,

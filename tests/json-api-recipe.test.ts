@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore, GraphError } from '@graphora/core'
+import { createGraphStore, GraphError } from '@graphspotlight/core'
 import {
   ApiGraphError,
   loadApiGraph,

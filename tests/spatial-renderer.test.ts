@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   attributeCoordinates,
   createSpatialRenderer,
   createSpatialSceneSource
-} from '@graphora/spatial'
+} from '@graphspotlight/spatial'
 
 import { fakeDom } from './helpers/spatial-dom.js'
 
@@ -81,7 +81,7 @@ describe('spatial renderer lifecycle', () => {
 
   it('accepts a static scene and exports PNG', async () => {
     const dom = fakeDom()
-    const { createSpatialScene } = await import('@graphora/spatial')
+    const { createSpatialScene } = await import('@graphspotlight/spatial')
     const renderer = createSpatialRenderer({
       container: dom.container as unknown as HTMLElement,
       scene: createSpatialScene(store().snapshot(), {

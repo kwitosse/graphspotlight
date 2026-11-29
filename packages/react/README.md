@@ -1,11 +1,27 @@
 # React Package
 
+## Start from the installed package
+
+Import `Graph` and `GraphRef` from `@graphspotlight/react`. Its `package.json`
+points to the public `dist/index.d.ts`; follow that declaration and its
+re-exports for the exact props and callbacks in your installed version. Do
+not import `dist/` paths directly. With a private preview, install the React,
+core, engine, interactions, layouts, and renderer tarballs from the same
+revision together. Match the documentation to the supplied `revision.txt`,
+not just the shared `0.0.0` version.
+
+Give the graph host a nonzero height and width. Use stable node and edge IDs.
+In a host app, keep the detail panel in app state and connect it with
+`onSelectionChange`. Read `selectedNodeIds` or `selectedEdgeIds` there and map
+back to the app's records. Check a real selection in the browser, not only a
+successful typecheck.
+
 `GraphResultList` binds the same framework-independent native presenter from
 interactions. It accepts structural result state and an activation callback;
 computation and selection stay outside. See [graph investigations](../../docs/concepts/graph-investigations.md)
 and the [React Explorer](https://graphora.194.164.194.141.sslip.io/react/explorer/).
 
-Package name: `@graphora/react`
+Package name: `@graphspotlight/react`
 
 Planned responsibility: a thin React binding over the graph engine, focused on lifecycle, props, refs, and ergonomic event callbacks.
 
@@ -40,8 +56,8 @@ The detailed contract lives in `product/specs/react-api-design.md`.
 Minimal usage:
 
 ```tsx
-import { Graph } from '@graphora/react'
-import { createCircularLayout } from '@graphora/layouts'
+import { Graph } from '@graphspotlight/react'
+import { createCircularLayout } from '@graphspotlight/layouts'
 
 export function BasicGraph() {
   return (
@@ -120,7 +136,7 @@ demonstrates both hooks under StrictMode.
 ## Supported versions and render cost
 
 Checked consumers (installed tarballs, 2026-11-27,
-[ADOPT-14 evidence](../../../product/development/adopt14-react-consumer-baseline.md)):
+ADOPT-14 evidence):
 React and React DOM 18.3.1, 19.0.0 and 19.3.1; Node.js 20, 22 and 24 for
 server rendering and headless engine use; TypeScript 5.0 through 7.0 with
 `moduleResolution` `Bundler` or `NodeNext`. TypeScript 4.9 works only with
@@ -137,7 +153,7 @@ so details that do not depend on the camera stay untouched.
 
 ## Boundary Guardrails
 
-Pointer gestures delegate to the same `@graphora/interactions` controller as
+Pointer gestures delegate to the same `@graphspotlight/interactions` controller as
 vanilla DOM: single-touch node drag/pan, anchored two-touch pinch, cancellation
 and optional long press. Use `interactive={{ touchOwnership: 'page' }}` to leave
 browser scrolling/pinch untouched; graph ownership is the default. `onLongPress`

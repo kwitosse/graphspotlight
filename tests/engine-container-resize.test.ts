@@ -4,7 +4,7 @@ import {
   createGraphEngine,
   type GraphEngineRenderer,
   type ViewportSize
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 /**
  * A container whose height follows CSS flow: `max(minHeight, canvas + other)`

@@ -4,14 +4,14 @@ import {
   captureSavedView,
   restoreSavedView,
   type GraphAnimationScheduler
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createViewport,
   createViewportConstraints,
   fitWorldRectangle,
   constrainViewportToBounds,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const extent = { minX: -100, minY: -100, maxX: 100, maxY: 100 }
 function clock(onCancel = () => {}) {

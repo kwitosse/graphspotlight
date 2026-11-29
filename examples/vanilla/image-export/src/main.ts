@@ -1,13 +1,13 @@
-import { createGraphEngine } from '@graphora/engine'
-import { createGridLayout } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createGridLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   createCanvasImageCache,
   createCanvasImageVisual
-} from '@graphora/renderer'
-import type { GraphImageExportOptions } from '@graphora/renderer'
+} from '@graphspotlight/renderer'
+import type { GraphImageExportOptions } from '@graphspotlight/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit.js'
 import './style.css'

@@ -22,9 +22,9 @@ await withPackedConsumer(
       `
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { Graph } from '@graphora/react'
-import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphora/renderer'
+import { Graph } from '@graphspotlight/react'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport, exportGraphImage, exportGraphSvg } from '@graphspotlight/renderer'
 const graph = {
   nodes: [{ id: 'a', label: '名前  Cafe\\u0301', position: { x: -60, y: -20 } }, {id: 'b', label: 'مراجعة', position: { x: 60, y: 20 } }],
   edges: [{ id: 'edge', source: 'a', target: 'b', directed: true }]

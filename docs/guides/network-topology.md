@@ -8,7 +8,7 @@ The device buttons also let you select nodes using the keyboard.
 ## Render actual SVG files
 
 The example uses `createCanvasImageCache` and `createCanvasImageVisual` from
-`@graphora/renderer`. SVGs are decoded as images and drawn onto the graph Canvas.
+`@graphspotlight/renderer`. SVGs are decoded as images and drawn onto the graph Canvas.
 All switch nodes share one loaded asset; routers share the other.
 
 ```ts

@@ -80,7 +80,7 @@ test('curated sitemap excludes source/evidence/private and API details, without 
 
 test('preserves TypeDoc filenames ending in dot-index.html in public canonicals', () => {
   const file =
-    'docs/api/reference/modules/_graphora_adapter-maplibre.index.html'
+    'docs/api/reference/modules/_graphspotlight_adapter-maplibre.index.html'
   const expected = `${SITE_ORIGIN}/${file}`
   assert.equal(canonicalFor(file), expected)
   const result = withMetadata(page, file)

@@ -13,7 +13,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint,
   type ViewportSize
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import { createColorResolver, type ColorResolver } from './color.js'
 import { WebGLSceneProgram } from './gl.js'

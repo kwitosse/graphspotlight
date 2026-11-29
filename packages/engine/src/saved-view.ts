@@ -3,8 +3,11 @@ import {
   type GraphId,
   type GraphSnapshot,
   type NodePositionUpdate
-} from '@graphora/core'
-import { createViewport, constrainViewportToBounds } from '@graphora/renderer'
+} from '@graphspotlight/core'
+import {
+  createViewport,
+  constrainViewportToBounds
+} from '@graphspotlight/renderer'
 import type { GraphEngine } from './index.js'
 import {
   GraphViewRuntime,

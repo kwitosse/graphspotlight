@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createViewport } from '@graphspotlight/renderer'
 import {
   BLOCKED_ROUTE,
   GATEWAY_LABEL,

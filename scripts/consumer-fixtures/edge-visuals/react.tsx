@@ -1,10 +1,10 @@
 import { createRoot } from 'react-dom/client'
 import * as React from 'react'
-import { Graph, createReactEdgeOverlayLayer } from '@graphora/react'
+import { Graph, createReactEdgeOverlayLayer } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
   type EdgeOverlayContext
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   expose,
   graph,

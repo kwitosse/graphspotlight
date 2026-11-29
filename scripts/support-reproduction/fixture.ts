@@ -3,9 +3,9 @@ import {
   createGraphEngine,
   GraphStyleEvaluationError,
   type GraphEngineLifecycleEvent
-} from '@graphora/engine'
-import type { LayoutResult } from '@graphora/layouts'
-import { createCanvasImageCache } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import type { LayoutResult } from '@graphspotlight/layouts'
+import { createCanvasImageCache } from '@graphspotlight/renderer'
 
 const PRIVATE = 'PRIVATE-SENTINEL-token-user:password@invalid'
 const unavailable = 'unavailable' as const

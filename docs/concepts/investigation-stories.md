@@ -72,8 +72,8 @@ a URL, because IDs and notes can be private.
 ## Check before restoring
 
 ```ts
-import { createSavedViewHistory } from '@graphora/engine'
-import { createGraphAnnotations } from '@graphora/renderer'
+import { createSavedViewHistory } from '@graphspotlight/engine'
+import { createGraphAnnotations } from '@graphspotlight/renderer'
 import {
   createInvestigationStoryPlayer,
   diagnoseInvestigationStory,

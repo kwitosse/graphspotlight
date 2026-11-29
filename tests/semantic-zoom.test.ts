@@ -5,8 +5,8 @@ import {
   groupViewNodeId,
   projectGroupedInteraction,
   type GraphEngineRenderer
-} from '@graphora/engine'
-import type { RenderSnapshot } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import type { RenderSnapshot } from '@graphspotlight/renderer'
 
 const graph = {
   nodes: [

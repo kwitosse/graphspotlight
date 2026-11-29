@@ -1,4 +1,4 @@
-import type { GraphEngine } from '@graphora/engine'
+import type { GraphEngine } from '@graphspotlight/engine'
 import {
   createFocusState,
   moveFocus,
@@ -11,7 +11,7 @@ import {
   toggleSelection,
   type FocusTarget,
   type SelectionState
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 /** Example policy shared by vanilla and React, deliberately outside the library. */
 export function attachKeyboardDemo(

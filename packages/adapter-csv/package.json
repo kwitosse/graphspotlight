@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/adapter-csv",
+  "name": "@graphspotlight/adapter-csv",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,22 +20,22 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*"
+    "@graphspotlight/core": "workspace:*"
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: CSV and TSV graph data import",
+  "description": "GraphSpotlight: CSV and TSV graph data import",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/adapter-csv"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/adapter-csv"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "adapter-csv"

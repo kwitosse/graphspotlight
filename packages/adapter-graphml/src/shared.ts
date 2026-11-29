@@ -4,7 +4,7 @@ import type {
   GraphMlScalar,
   GraphMlType
 } from './types.js'
-import { GraphError } from '@graphora/core'
+import { GraphError } from '@graphspotlight/core'
 import { SaxError } from '@federicocarboni/saxe'
 export const GRAPHML_NS = 'http://graphml.graphdrawing.org/xmlns'
 export const XMLNS_NS = 'http://www.w3.org/2000/xmlns/'

@@ -1,5 +1,5 @@
-import { freezeLayoutGeometrySnapshot } from '@graphora/layouts'
-import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphora/renderer'
+import { freezeLayoutGeometrySnapshot } from '@graphspotlight/layouts'
+import { DEFAULT_INTERACTION_RENDER_STATE } from '@graphspotlight/renderer'
 import {
   LocalArtifactRepair,
   type LocalArtifactRepairOptions
@@ -62,12 +62,12 @@ import {
   type GraphRegionLimits,
   type GraphRegionNode,
   type GraphRegionEdge
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
   GraphNodeDragGroupStart
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 export type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
@@ -75,7 +75,7 @@ export type {
   GraphNodeDragGroupState,
   GraphNodeDragGroupMove,
   GraphNodeDragGroupMember
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 export { createLayoutUpdateController } from './layout-updates.js'
 export type {
   LayoutUpdateMode,
@@ -176,7 +176,7 @@ import {
   type Point,
   type RawGraph,
   type Unsubscribe
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   layoutsPackageName,
   type LayoutCapabilities,
@@ -187,7 +187,7 @@ import {
   type LayoutResult,
   type LayoutNodePosition,
   type SimulationSource
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   createViewport,
   normalizeDisplayDetailOptions,
@@ -231,7 +231,7 @@ import {
   type ViewportConstraints,
   type WorldRectangle,
   type WorldPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type {
   GraphEngineLifecycleEvent,
   GraphEngineLifecycleEventType,
@@ -359,7 +359,7 @@ export type {
   ViewEdgeProvenance
 } from './view.js'
 
-export const enginePackageName = '@graphora/engine'
+export const enginePackageName = '@graphspotlight/engine'
 
 export const enginePackageInfo: PackageInfo = {
   name: enginePackageName,

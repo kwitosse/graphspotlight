@@ -3,17 +3,17 @@ import {
   PanRenderDiagnostics,
   type PanRenderDiagnosticEvidence
 } from './pan-diagnostics'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createForceLayout,
   type GraphLayout,
   type LayoutResult
-} from '@graphora/layouts'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
+} from '@graphspotlight/layouts'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import {
   highlightNeighborhood,
   highlightToInteractionRenderState
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
@@ -22,7 +22,7 @@ import {
   resolveVisibleLabelIds,
   type DisplayDetailMode,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import {
   createPerformanceGraph,

@@ -6,14 +6,17 @@ import {
   snapshotToRawGraph,
   type GraphEvent,
   type RawGraph
-} from '@graphora/core'
-import { createGraphEngine, installGraphExtension } from '@graphora/engine'
+} from '@graphspotlight/core'
+import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
   resolveEdgeGeometries,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   commitEdgeEdit,
   countPortConnections,
@@ -25,7 +28,7 @@ import {
   planReconnect,
   portPosition,
   validateConnection
-} from '@graphora/editing'
+} from '@graphspotlight/editing'
 
 const ports = [
   { id: 'in-a', side: 'left', offset: 0.25, direction: 'in' },

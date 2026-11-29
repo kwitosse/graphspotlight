@@ -1,10 +1,10 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import {
   createIncrementalLayout,
   createLocalInsertionLayout,
   LocalInsertionFailure
-} from '@graphora/layouts'
-import { worldToScreen } from '@graphora/renderer'
+} from '@graphspotlight/layouts'
+import { worldToScreen } from '@graphspotlight/renderer'
 import {
   installGraphExtension,
   type GraphExtensionHandle

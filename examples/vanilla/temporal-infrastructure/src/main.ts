@@ -3,9 +3,9 @@ import {
   createGraphEngine,
   parseSavedView,
   restoreSavedView
-} from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
   createTemporalFilterCodec,
   createTemporalFilters,

@@ -4,7 +4,7 @@ Use `installGraphExtension` for resource-owning behaviors and plugins. Pure
 filters, layouts and themes retain their existing contracts.
 
 ```ts
-import { installGraphExtension } from '@graphora/engine'
+import { installGraphExtension } from '@graphspotlight/engine'
 
 const counter = installGraphExtension(engine, {
   id: 'render-counter',

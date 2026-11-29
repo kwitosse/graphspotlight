@@ -1,6 +1,6 @@
 # Choose and run a layout
 
-A Graphora layout reads a graph snapshot and returns node positions. It does not
+A GraphSpotlight layout reads a graph snapshot and returns node positions. It does not
 draw or mutate the graph itself. `GraphEngine.runLayout()` runs the layout given
 at engine creation, applies the result atomically, and can fit the viewport.
 
@@ -27,7 +27,7 @@ from deliberately retained sequence baselines.
 Create a layout with explicit options, then give it to the engine:
 
 ```ts
-import { createForceLayout } from '@graphora/layouts'
+import { createForceLayout } from '@graphspotlight/layouts'
 
 const layout = createForceLayout({
   iterations: 160,
@@ -71,7 +71,7 @@ An engine's configured layout does not have a setter. Run another layout against
 the current snapshot and apply its result:
 
 ```ts
-import { createHierarchicalLayout } from '@graphora/layouts'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
 
 const layout = createHierarchicalLayout({
   direction: 'LR',
@@ -95,7 +95,7 @@ does not account for variable node shapes, labels, component packing, or edge
 crossings.
 
 ```ts
-import { applyNoOverlap, createGridLayout } from '@graphora/layouts'
+import { applyNoOverlap, createGridLayout } from '@graphspotlight/layouts'
 
 const grid = createGridLayout({
   columns: 4,
@@ -118,7 +118,7 @@ uses measured padded rectangles instead. It returns a `result` for
 `engine.applyLayoutResult()` and `diagnostics` that distinguish separation,
 remaining overlap and a work limit. It does not place labels or update routes.
 [Try crowding and separating measured nodes](../../vanilla/layout-geometry/index.html)
-and inspect the [measured no-overlap API](../api/reference/functions/_graphora_layouts.applyMeasuredNoOverlap.html).
+and inspect the [measured no-overlap API](../api/reference/functions/_graphspotlight_layouts.applyMeasuredNoOverlap.html).
 
 ## Keep React layout identity stable
 
@@ -139,7 +139,7 @@ return <Graph graph={graph} layout={layout} fitToViewOnLayout />
 
 For CPU-heavy browser force runs, `createBrowserWorkerForceLayout()` uses the
 bundled module Worker. All Worker adapters come from the
-`@graphora/layouts/browser` subpath, so apps that only use CPU layouts ship no
+`@graphspotlight/layouts/browser` subpath, so apps that only use CPU layouts ship no
 Worker files. The application owns that layout and must call its
 `dispose()` method when finished; destroying an engine does not dispose a layout
 that may be shared.
@@ -156,7 +156,7 @@ call in application source so your bundler emits the Worker chunk:
 
 ```ts
 // main.ts
-import { createBrowserWorkerLayout } from '@graphora/layouts/browser'
+import { createBrowserWorkerLayout } from '@graphspotlight/layouts/browser'
 
 const layout = createBrowserWorkerLayout<Service>({
   name: 'lanes',
@@ -169,7 +169,7 @@ const layout = createBrowserWorkerLayout<Service>({
 })
 
 // lane-worker.ts
-import { serveLayoutWorker } from '@graphora/layouts'
+import { serveLayoutWorker } from '@graphspotlight/layouts'
 
 serveLayoutWorker(self, (input) => ({
   positions: input.snapshot.nodes.map((node, row) => ({
@@ -206,7 +206,7 @@ through this promise contract; use the continuous simulation API for progress.
 Source, view and newer-run guards in the engine still decide whether a result
 is applied. The application owns every Worker layout and must call `dispose()`.
 
-See the [layouts API](../api/reference/modules/_graphora_layouts.html),
+See the [layouts API](../api/reference/modules/_graphspotlight_layouts.html),
 especially `GraphLayout`, the built-in option types, and `applyNoOverlap`.
 
 ## Route around measured obstacles
@@ -222,18 +222,21 @@ For explicit local route and label repair after an edit, see
 
 ## Use the optional ELK Layered adapter
 
-`@graphora/layout-elk` maps measured Graphora boxes to
+`@graphspotlight/layout-elk` maps measured GraphSpotlight boxes to
 [ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
 and returns positions plus center-anchored orthogonal or polyline edge routes.
-Graphora never imports elkjs: install `elkjs` yourself (EPL-2.0 or
+GraphSpotlight never imports elkjs: install `elkjs` yourself (EPL-2.0 or
 GPL-3.0-or-later) and pass an instance, ideally running in a Worker.
 
 ```ts
-import { createElkLayout, createElkWorkerEngine } from '@graphora/layout-elk'
+import {
+  createElkLayout,
+  createElkWorkerEngine
+} from '@graphspotlight/layout-elk'
 
 // elk.worker.ts:
 //   import ELK from 'elkjs/lib/elk.bundled.js'
-//   import { serveElkLayoutRequests } from '@graphora/layout-elk'
+//   import { serveElkLayoutRequests } from '@graphspotlight/layout-elk'
 //   serveElkLayoutRequests(self, new ELK())
 const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
   type: 'module'

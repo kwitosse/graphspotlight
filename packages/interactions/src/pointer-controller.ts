@@ -1,4 +1,4 @@
-import type { GraphId, Point } from '@graphora/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 import {
   screenToWorld,
   setViewport,
@@ -6,13 +6,13 @@ import {
   type LabelHit,
   type InteractionRenderState,
   type ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
   GraphNodeDragGroupStart,
   GraphNodeDragGroupState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   DEFAULT_NODE_DRAG_STATE,
   startNodeDrag,
@@ -43,7 +43,7 @@ import type {
   GraphRegionCaptureData,
   GraphRegionProposal,
   GraphRegionSelection
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { startLasso, updateLasso, type LassoState } from './lasso.js'
 
 export interface GraphInputPolicy {

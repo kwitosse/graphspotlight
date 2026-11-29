@@ -6,9 +6,9 @@ import {
   focusViewportOnNode,
   focusViewportOnNodes,
   isClickWithinDragThreshold
-} from '@graphora/interactions'
-import type { EdgePickResult, NodePickResult } from '@graphora/renderer'
-import { createViewport } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import type { EdgePickResult, NodePickResult } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 
 describe('click events and focus helpers', () => {
   it('creates node and canvas click payloads from pick results', () => {

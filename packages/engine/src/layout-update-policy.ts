@@ -2,7 +2,7 @@ import type {
   GraphId,
   NeighborPlacementContext,
   Unsubscribe
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   createIncrementalLayout,
   createLocalInsertionLayout,
@@ -10,7 +10,7 @@ import {
   type LocalInsertionOptions,
   type LocalInsertionReport,
   type IncrementalLayoutOptions
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   normalizePadding,
   type CreateLayoutGeometryOptions

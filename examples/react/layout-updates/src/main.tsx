@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { Graph, type GraphRef } from '@graphora/react'
+import { Graph, type GraphRef } from '@graphspotlight/react'
 import {
   createLayoutUpdateDemo,
   initialLayoutDemoGraph,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 
 import { buildNeighborhoodView } from '../examples/performance/neighborhood-view/src/neighborhood'
 

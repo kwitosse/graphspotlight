@@ -1,9 +1,9 @@
 # Edit edges and ports
 
-`@graphora/editing` is an experimental opt-in package. The viewer stays the
+`@graphspotlight/editing` is an experimental opt-in package. The viewer stays the
 default: nothing becomes editable until you install the extension and enable
-it. It depends on `@graphora/core`, `@graphora/renderer` and
-`@graphora/engine`.
+it. It depends on `@graphspotlight/core`, `@graphspotlight/renderer` and
+`@graphspotlight/engine`.
 
 [Try the edge editing example](../../vanilla/edge-editing/index.html).
 
@@ -14,7 +14,7 @@ import {
   createEdgeEditing,
   createPortAnchorResolver,
   createPortModel
-} from '@graphora/editing'
+} from '@graphspotlight/editing'
 
 // Ports live in node.attributes.ports; edges name edge.attributes.sourcePort
 // and edge.attributes.targetPort.
@@ -47,7 +47,7 @@ applies it as one atomic, version-checked batch.
 ## Undo and redo
 
 ```ts
-import { bindHistoryKeys, createEditHistory } from '@graphora/editing'
+import { bindHistoryKeys, createEditHistory } from '@graphspotlight/editing'
 
 const history = createEditHistory(engine.store)
 createEdgeEditing({ renderer, container: host, ports, history })
@@ -69,7 +69,7 @@ step. `snapToGrid` rounds world positions, for example when a node is dropped.
 ## Resize, bend points, labels and palette
 
 ```ts
-import { attachNodePalette, createDiagramTools } from '@graphora/editing'
+import { attachNodePalette, createDiagramTools } from '@graphspotlight/editing'
 
 const tools = createDiagramTools({ renderer, container: host, ports, history })
 attachNodePalette(paletteElement, {
@@ -84,5 +84,5 @@ The diagram tools resize nodes, edit edge labels and add or move bend points.
 The palette drops new nodes onto the canvas. Each gesture is one undo step, and
 Escape cancels it.
 
-See the [API reference](../api/reference/modules/_graphora_editing.html) for
+See the [API reference](../api/reference/modules/_graphspotlight_editing.html) for
 every option.

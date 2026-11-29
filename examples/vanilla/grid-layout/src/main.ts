@@ -1,6 +1,9 @@
-import { createGraphEngine } from '@graphora/engine'
-import { applyNoOverlap, createGridLayout } from '@graphora/layouts'
-import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { applyNoOverlap, createGridLayout } from '@graphspotlight/layouts'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport
+} from '@graphspotlight/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'

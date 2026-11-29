@@ -1,10 +1,10 @@
-import { LocalInsertionLayout } from '@graphora/layouts'
+import { LocalInsertionLayout } from '@graphspotlight/layouts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createGraphEngine,
   createLocalGroupLayoutController,
   groupViewNodeId
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 const cleanups: Array<() => void> = []
 afterEach(() => {

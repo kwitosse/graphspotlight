@@ -1,6 +1,12 @@
-import { createGraphEngine, installGraphExtension } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
+import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport
+} from '@graphspotlight/renderer'
 
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 

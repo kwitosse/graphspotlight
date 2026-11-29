@@ -275,11 +275,11 @@ try {
     {
       captureArtifactFiles: true,
       consumerDependencies: [
-        '@graphora/core',
-        '@graphora/engine',
-        '@graphora/renderer',
-        '@graphora/layouts',
-        '@graphora/react',
+        '@graphspotlight/core',
+        '@graphspotlight/engine',
+        '@graphspotlight/renderer',
+        '@graphspotlight/layouts',
+        '@graphspotlight/react',
         'react',
         'react-dom',
         '@types/react',

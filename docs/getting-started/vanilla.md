@@ -44,7 +44,7 @@ Select **Add Payments**. The new directed edge from Orders is visible while
 the original Gateway → Orders selection and camera stay in place. The sample
 supplies coordinates and keeps the existing IDs. For your own data, replace
 the shared records and give nodes and edges stable IDs. The app owns data
-fetching, domain rules, and the HTML inspector. Graphora paints the graph and
+fetching, domain rules, and the HTML inspector. GraphSpotlight paints the graph and
 reports and displays selection.
 
 <<< ../../examples/shared/quick-start.ts

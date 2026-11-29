@@ -3,13 +3,13 @@ import {
   createGraphStore,
   snapshotToRawGraph,
   type RawGraph
-} from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+} from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
   createGraphExploration
-} from '@graphora/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import './style.css'
 
 const oldGraph: RawGraph = {

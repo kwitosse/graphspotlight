@@ -1,10 +1,10 @@
-import type { GraphId, GraphSnapshot } from '@graphora/core'
-import { shortestPath } from '@graphora/analytics'
+import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
+import { shortestPath } from '@graphspotlight/analytics'
 import {
   createHighlightState,
   highlightNeighborhood,
   type HighlightState
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 export type ExplorerHighlightResult =
   | {

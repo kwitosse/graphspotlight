@@ -1,6 +1,6 @@
 # Spatial graphs (3D)
 
-The optional `@graphora/spatial` package shows a graph in three dimensions when
+The optional `@graphspotlight/spatial` package shows a graph in three dimensions when
 depth has a real meaning. It supports two kinds of depth:
 
 - **Intrinsic XYZ**: the application supplies domain coordinates with units,
@@ -8,17 +8,17 @@ depth has a real meaning. It supports two kinds of depth:
 - **Named layers**: nodes keep their ordinary 2D graph position and are stacked
   on named, ordered layers, for example network tiers.
 
-There is no generic 3D force layout. Normal 2D use of `@graphora/core`,
-`@graphora/engine`, `@graphora/renderer` and `@graphora/react` does not import
+There is no generic 3D force layout. Normal 2D use of `@graphspotlight/core`,
+`@graphspotlight/engine`, `@graphspotlight/renderer` and `@graphspotlight/react` does not import
 this package, and the 2D `Point` type has no `z`.
 
 ```ts
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   attributeCoordinates,
   createSpatialRenderer,
   createSpatialSceneSource
-} from '@graphora/spatial'
+} from '@graphspotlight/spatial'
 
 const store = createGraphStore(graph)
 const scene = createSpatialSceneSource(store, {
@@ -115,7 +115,7 @@ import {
   captureSpatialViewState,
   parseSpatialViewState,
   serializeSpatialViewState
-} from '@graphora/spatial'
+} from '@graphspotlight/spatial'
 
 const text = serializeSpatialViewState(captureSpatialViewState(view))
 const parsed = parseSpatialViewState(text)
@@ -137,7 +137,7 @@ camera when you switch. The example does exactly this.
 ## React
 
 ```tsx
-import { SpatialGraphView } from '@graphora/spatial/react'
+import { SpatialGraphView } from '@graphspotlight/spatial/react'
 
 ;<SpatialGraphView
   graph={store}
@@ -169,7 +169,7 @@ Rendering, orbiting and picking never write to the graph store.
 `node scripts/spatial-measure.mjs` measures load, frame and pick latency,
 lifecycle leaks, heap and bundle size with the demo. On a slow cloud profile
 (software raster, no GPU) 3000 nodes draw in about 7 ms (median, DPR 2) and
-picking takes under 1 ms; `@graphora/spatial` is about 11 KB gzip. See ADR 0061
+picking takes under 1 ms; `@graphspotlight/spatial` is about 11 KB gzip. See ADR 0061
 for the full table and budgets. These numbers are not a general promise.
 
 ## Not supported

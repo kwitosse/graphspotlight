@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import ELK from 'elkjs/lib/elk.bundled.js'
 
-import { createGraphStore } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   ElkLayoutUnsupportedError,
   createElkLayout,
@@ -13,9 +13,12 @@ import {
   type ElkJsonNode,
   type ElkLayoutDirection,
   type ElkLayoutEngine
-} from '@graphora/layout-elk'
-import type { LayoutGeometrySnapshot, LayoutResult } from '@graphora/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/layout-elk'
+import type {
+  LayoutGeometrySnapshot,
+  LayoutResult
+} from '@graphspotlight/layouts'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 
 const elk = new ELK() as unknown as ElkLayoutEngine
 

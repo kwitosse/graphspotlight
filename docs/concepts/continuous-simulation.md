@@ -6,7 +6,7 @@ or resize never starts a solver. Existing `createForceLayout().run()` keeps its
 previous behavior and defaults.
 
 ```ts
-import { createForceSimulation } from '@graphora/layouts'
+import { createForceSimulation } from '@graphspotlight/layouts'
 
 const simulation = engine.startSimulation(
   createForceSimulation({ seed: 4, measuredCollision: true }),
@@ -36,7 +36,7 @@ positions. Dragging stays inside the transaction: `cancel()` also restores that
 drag. A host requiring each drag to persist immediately should cancel the
 simulation before starting that editing interaction. `fixedNodeIds` and
 `controlledNodeIds` need existing finite positions and refuse drag at pointer
-start when using the shared Graphora input controller. React already uses it.
+start when using the shared GraphSpotlight input controller. React already uses it.
 Terminal cleanup ends ownership of any held drag; its remaining move/up events
 cannot silently turn into canonical editing after the transaction ends.
 

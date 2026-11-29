@@ -6,7 +6,7 @@ import type {
   GraphSnapshot,
   InternalGraphId,
   Point
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import type {
   LayoutGeometrySnapshot,

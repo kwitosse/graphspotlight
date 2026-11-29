@@ -1,7 +1,7 @@
 /* global self, setTimeout */
 // App-owned custom layout Worker. Only compiled scalars arrive here; the
 // business objects (with functions) stay on the main thread.
-import { serveLayoutWorker } from '@graphora/layouts'
+import { serveLayoutWorker } from '@graphspotlight/layouts'
 
 serveLayoutWorker(self, async (input, control) => {
   const { gap, chunkDelayMs = 0, chunks = 1 } = input.options

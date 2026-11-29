@@ -1,11 +1,11 @@
 # Attach an app-owned flat MapLibre map
 
 GEO-03/04 adds an optional facade/controller on top of the existing engine and
-Canvas renderer. Use the provider-free `@graphora/adapter-maplibre` root for
+Canvas renderer. Use the provider-free `@graphspotlight/adapter-maplibre` root for
 WGS84 data diagnostics. Import `/maplibre` only for the browser presentation.
 
 ```ts
-import { createMapLibreAdapter } from '@graphora/adapter-maplibre/maplibre'
+import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
 interface LocationData {
   longitude?: number
   latitude?: number
@@ -121,7 +121,7 @@ GEO-05/07/08/09/10; this slice does not close them.
 GEO-05 adds an explicit input extension on a completed geographic attachment:
 
 ```ts
-import { attachGraphResultList } from '@graphora/interactions'
+import { attachGraphResultList } from '@graphspotlight/interactions'
 
 // App-owned CSS. Keep the overlay pass-through even when input is disabled.
 overlayHost.style.pointerEvents = 'none'
@@ -145,7 +145,7 @@ input.dispose()
 
 There is one input owner per attachment. The extension uses native MapLibre click
 and hover events with `geo.pickGeo`; native pan, wheel, pinch and inertia remain
-MapLibre's work. Graphora installs no second tap/pinch recognizer, graph drag,
+MapLibre's work. GraphSpotlight installs no second tap/pinch recognizer, graph drag,
 pointer capture or touch-action/map-handler settings. Configure north-up native
 rotation policy in the application. The topology source/camera stay unchanged.
 An invalidated geographic frame is unavailable, not a background click that
@@ -243,7 +243,7 @@ history.record()
 history.back()
 ```
 
-Import `createSavedViewHistory` from `@graphora/engine`. Capture Geo only after
+Import `createSavedViewHistory` from `@graphspotlight/engine`. Capture Geo only after
 its current frame is ready. The map must provide public `stop` and `jumpTo`.
 Use opaque application identifiers; saved records contain validated geographic
 numbers and identifiers, never provider instances, style documents or tokens.
@@ -271,7 +271,7 @@ history navigation, legacy restore and guarded reload controls. This is not a
 deployed gallery or physical-device acceptance. Synthetic group anchors remain
 omitted, unsupported world layers remain rejected, and active-Geo image export
 still rejects rather than silently exporting an incomplete map composition.
-See the [execution evidence](../evidence/maplibre-saved-mode-2026-11-18/README.md)
+See the execution evidence
 for source checks, original failures and the final four-case browser run.
 
 For app-owned styles/tiles/glyphs/sprites, local deterministic assets, visible

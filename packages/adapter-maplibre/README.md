@@ -1,4 +1,4 @@
-# @graphora/adapter-maplibre
+# @graphspotlight/adapter-maplibre
 
 Optional geographic data and flat presentation boundary for Graphora. The root
 entrypoint resolves explicit WGS84 anchors without importing MapLibre or DOM
@@ -6,8 +6,8 @@ types. The separate `/maplibre` subpath provides a scoped renderer facade and
 explicit geographic controller. Core/Engine/React gain no map dependency.
 
 ```ts
-import { createGraphStore } from '@graphora/core'
-import { resolveGeoAnchors } from '@graphora/adapter-maplibre'
+import { createGraphStore } from '@graphspotlight/core'
+import { resolveGeoAnchors } from '@graphspotlight/adapter-maplibre'
 
 const store = createGraphStore<{
   longitude?: number
@@ -64,7 +64,7 @@ provider account, network or GPU.
 ## Scoped flat presentation
 
 ```ts
-import { createMapLibreAdapter } from '@graphora/adapter-maplibre/maplibre'
+import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
 const geo = createMapLibreAdapter({ binding })
 const engine = createGraphEngine({ graph, renderer: geo.renderer })
 const attachment = geo.attach(engine, appOwnedMap)
@@ -146,7 +146,7 @@ See the [integration guide](../../docs/guides/maplibre-overlay.md),
 and isolated [actual companion](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre)
 at `/controller.html`. Build the library, then use that workspace's
 `pnpm typecheck` and `pnpm test:controller`. After building the package,
-`pnpm --filter @graphora/adapter-maplibre check:consumer` verifies the isolated
+`pnpm --filter @graphspotlight/adapter-maplibre check:consumer` verifies the isolated
 root/provider ownership claims. The saved-mode slice below is implemented;
 providers/CSP, complete product-level Vanilla/React integration,
 performance/native retention/devices remain separate Geo cards.
@@ -267,7 +267,7 @@ history.record()
 history.back()
 ```
 
-Import `createSavedViewHistory` from `@graphora/engine`. Capture Geo only after
+Import `createSavedViewHistory` from `@graphspotlight/engine`. Capture Geo only after
 its current published frame is ready. The attached app-owned map must actually
 provide public stop/jumpTo capabilities; omitted optional capabilities are
 unsupported. Scope/provider/style/binding IDs must match the current bridge;

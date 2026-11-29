@@ -1,4 +1,7 @@
-import { DEFAULT_RENDER_THEME, type RenderLabel } from '@graphora/renderer'
+import {
+  DEFAULT_RENDER_THEME,
+  type RenderLabel
+} from '@graphspotlight/renderer'
 import {
   installCacheAccounting,
   readAccountingCache,

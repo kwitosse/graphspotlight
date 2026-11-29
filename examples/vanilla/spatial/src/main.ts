@@ -1,11 +1,15 @@
-import { createGraphStore, type GraphId, type GraphNode } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import {
+  createGraphStore,
+  type GraphId,
+  type GraphNode
+} from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   applySpatialViewState,
   attributeCoordinates,
@@ -21,7 +25,7 @@ import {
   type SpatialProjection,
   type SpatialSceneNode,
   type SpatialViewPreset
-} from '@graphora/spatial'
+} from '@graphspotlight/spatial'
 import { sampleGraph, syntheticGraph, tiers } from './data.js'
 import './style.css'
 

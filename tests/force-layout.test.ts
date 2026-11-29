@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, type Point } from '@graphora/core'
+import { createGraphStore, type Point } from '@graphspotlight/core'
 import {
   createForceLayout,
   type LayoutResult,
   type LayoutNodePosition
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function expectAllPositionsFinite(result: LayoutResult): void {
   for (const nodePosition of result.positions) {

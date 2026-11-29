@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
-import { createForceLayout } from '@graphora/layouts'
+import { createGraphStore } from '@graphspotlight/core'
+import { createForceLayout } from '@graphspotlight/layouts'
 import {
   createWebGLForceLayout,
   packForceInput,
   type WebGLForceReport
-} from '@graphora/layout-webgl'
+} from '@graphspotlight/layout-webgl'
 
 function snapshot() {
   const store = createGraphStore({
@@ -24,7 +24,7 @@ function snapshot() {
   return store.snapshot()
 }
 
-describe('@graphora/layout-webgl', () => {
+describe('@graphspotlight/layout-webgl', () => {
   it('packs seeded start positions and degree-weighted CSR adjacency', () => {
     const layout = createWebGLForceLayout({ seed: 3, linkDistance: 50 })
     const input = snapshot()

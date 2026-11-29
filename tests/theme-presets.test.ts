@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   DEFAULT_RENDER_THEME,
   GRAPHORA_DARK_THEME,
@@ -12,7 +12,7 @@ import {
   resolveNodeStyle,
   resolveRenderTheme,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 describe('renderer theme presets', () => {
   it('keeps light identical to canonical defaults and dark complete', () => {

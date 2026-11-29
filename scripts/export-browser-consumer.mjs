@@ -10,9 +10,9 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { PDFDocument } from 'pdf-lib'
 import { chromium } from 'playwright'
-import { runGraphExportJob } from '@graphora/export-browser'
+import { runGraphExportJob } from '@graphspotlight/export-browser'
 
-const entry = import.meta.resolve('@graphora/export-browser')
+const entry = import.meta.resolve('@graphspotlight/export-browser')
 assert.ok(
   realpathSync(fileURLToPath(entry)).startsWith(
     `${process.cwd()}/node_modules/`
@@ -30,7 +30,7 @@ const graphJson = JSON.stringify({
   ]
 })
 await writeFile('graph.json', graphJson)
-const importCode = `import { registerHooks } from 'node:module'; registerHooks({ resolve(name, context, next) { if (name === 'playwright') throw new Error('Browser peer resolved during import'); return next(name, context); } }); for (const name of ['document', 'Image', 'Worker']) Object.defineProperty(globalThis, name, { get() { throw new Error('DOM read during import'); } }); globalThis.setTimeout = () => { throw new Error('Timer created during import'); }; const before = process.listenerCount('SIGINT'); const api = await import('@graphora/export-browser'); if (typeof api.runGraphExportJob !== 'function' || process.listenerCount('SIGINT') !== before) throw new Error('Import side effect');`
+const importCode = `import { registerHooks } from 'node:module'; registerHooks({ resolve(name, context, next) { if (name === 'playwright') throw new Error('Browser peer resolved during import'); return next(name, context); } }); for (const name of ['document', 'Image', 'Worker']) Object.defineProperty(globalThis, name, { get() { throw new Error('DOM read during import'); } }); globalThis.setTimeout = () => { throw new Error('Timer created during import'); }; const before = process.listenerCount('SIGINT'); const api = await import('@graphspotlight/export-browser'); if (typeof api.runGraphExportJob !== 'function' || process.listenerCount('SIGINT') !== before) throw new Error('Import side effect');`
 execFileSync(process.execPath, ['--input-type=module', '-e', importCode], {
   cwd: process.cwd(),
   env: { ...process.env, NODE_OPTIONS: '', NODE_PATH: '' },

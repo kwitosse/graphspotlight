@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type { GraphImageExportOptions, RenderSnapshot } from './contract.js'
 import { screenToWorld, createViewport } from './viewport.js'
 import type { ScreenBounds } from './spatial-scene.js'

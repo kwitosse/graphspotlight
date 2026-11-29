@@ -1,4 +1,4 @@
-import type { GraphImageExport, GraphRenderer } from '@graphora/renderer'
+import type { GraphImageExport, GraphRenderer } from '@graphspotlight/renderer'
 import {
   GeoAdapterError,
   type GeoPresentationRevision,

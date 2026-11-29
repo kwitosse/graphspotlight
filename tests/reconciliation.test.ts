@@ -5,8 +5,8 @@ import {
   reconcileGraph,
   snapshotToRawGraph,
   type GraphBatchOperation
-} from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+} from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 
 const fixture = () =>
   createGraphStore({

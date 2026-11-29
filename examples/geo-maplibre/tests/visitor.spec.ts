@@ -519,12 +519,9 @@ test('both visitor entries download the complete committed example workspace', a
     )
   ) as { files: Record<string, unknown> }
   expect(
-    Object.hasOwn(
-      verification.files,
-      'graph-library/examples/geo-maplibre/shared/app.ts'
-    )
+    Object.hasOwn(verification.files, 'examples/geo-maplibre/shared/app.ts')
   ).toBe(true)
-  expect(Object.hasOwn(verification.files, 'graph-library/LICENSE')).toBe(true)
+  expect(Object.hasOwn(verification.files, 'LICENSE')).toBe(true)
   for (const framework of ['vanilla', 'react']) {
     await page.goto(`/${framework}/`)
     const link = page.getByRole('link', {

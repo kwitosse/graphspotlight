@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, type GraphEvent } from '@graphora/core'
+import { createGraphStore, type GraphEvent } from '@graphspotlight/core'
 import {
   DEFAULT_NODE_DRAG_STATE,
   applyNodeDragPosition,
@@ -9,8 +9,8 @@ import {
   endNodeDrag,
   startNodeDrag,
   updateNodeDrag
-} from '@graphora/interactions'
-import { createViewport } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { createViewport } from '@graphspotlight/renderer'
 
 describe('node drag interactions', () => {
   it('starts immutable drag state for one node and pointer', () => {

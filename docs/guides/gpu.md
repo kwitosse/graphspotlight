@@ -13,12 +13,12 @@ a gain.
 
 ## WebGL renderer
 
-`@graphora/renderer-webgl` implements the same `GraphRenderer` contract as the
+`@graphspotlight/renderer-webgl` implements the same `GraphRenderer` contract as the
 default `CanvasGraphRenderer`.
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { createGraphRenderer } from '@graphora/renderer-webgl'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 // 'canvas' (default), 'webgl' (opt in) or 'auto' (WebGL2 when available)
 const renderer = createGraphRenderer({ renderer: 'webgl' })
@@ -41,11 +41,11 @@ layout and DOM work stay the same.
 
 ## GPU force layout
 
-`@graphora/layout-webgl` takes the same options and forces as
-`createForceLayout` from `@graphora/layouts`.
+`@graphspotlight/layout-webgl` takes the same options and forces as
+`createForceLayout` from `@graphspotlight/layouts`.
 
 ```ts
-import { createWebGLForceLayout } from '@graphora/layout-webgl'
+import { createWebGLForceLayout } from '@graphspotlight/layout-webgl'
 
 const layout = createWebGLForceLayout({ iterations: 120, seed: 82 })
 engine.applyLayoutResult(await layout.run(engine.snapshot()))
@@ -60,13 +60,13 @@ GL the exact many-body pass is slower than the CPU solver.
 
 ## Density overview
 
-`@graphora/layer-density` paints a density grid below the nodes when you zoom
+`@graphspotlight/layer-density` paints a density grid below the nodes when you zoom
 out on a very dense graph. Nodes stay drawn and pickable, and each cell exposes
 its member ids for drill-down.
 
 ```ts
-import { CanvasGraphRenderer } from '@graphora/renderer'
-import { createDensityOverview } from '@graphora/layer-density'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { createDensityOverview } from '@graphspotlight/layer-density'
 
 const renderer = new CanvasGraphRenderer()
 const overview = createDensityOverview({
@@ -92,6 +92,6 @@ pnpm test:e2e:renderer-webgl     # browser checks for all three packages
 ```
 
 API reference:
-[renderer-webgl](../api/reference/modules/_graphora_renderer-webgl.html),
-[layout-webgl](../api/reference/modules/_graphora_layout-webgl.html),
-[layer-density](../api/reference/modules/_graphora_layer-density.html).
+[renderer-webgl](../api/reference/modules/_graphspotlight_renderer-webgl.html),
+[layout-webgl](../api/reference/modules/_graphspotlight_layout-webgl.html),
+[layer-density](../api/reference/modules/_graphspotlight_layer-density.html).

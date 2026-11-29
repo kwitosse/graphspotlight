@@ -4,16 +4,16 @@ import {
   createLayoutUpdateController,
   groupViewNodeId,
   type GraphEngineRenderer
-} from '@graphora/engine'
-import { createGraphInputController } from '@graphora/interactions'
+} from '@graphspotlight/engine'
+import { createGraphInputController } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
   screenToWorld,
   worldToScreen,
   type RenderSnapshot
-} from '@graphora/renderer'
-import type { GraphLayout, LayoutResult } from '@graphora/layouts'
+} from '@graphspotlight/renderer'
+import type { GraphLayout, LayoutResult } from '@graphspotlight/layouts'
 
 const graph = {
   nodes: [

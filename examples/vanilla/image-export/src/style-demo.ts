@@ -1,5 +1,5 @@
-import type { GraphEngine } from '@graphora/engine'
-import type { CanvasGraphRenderer } from '@graphora/renderer'
+import type { GraphEngine } from '@graphspotlight/engine'
+import type { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
 /** Colors are presentation rules; source attributes remain unchanged. */
 export function attachStyleDemo(

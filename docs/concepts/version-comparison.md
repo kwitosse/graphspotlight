@@ -3,7 +3,7 @@
 Retain two source snapshots and compare them without mutating either graph:
 
 ```ts
-import { compareGraphSnapshots, createGraphStore } from '@graphora/core'
+import { compareGraphSnapshots, createGraphStore } from '@graphspotlight/core'
 
 const before = createGraphStore({
   nodes: [{ id: 'service', label: 'API', position: { x: 0, y: 0 } }]

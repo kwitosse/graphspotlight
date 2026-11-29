@@ -1,11 +1,16 @@
-import type { GraphBounds, GraphId, Point, Unsubscribe } from '@graphora/core'
+import type {
+  GraphBounds,
+  GraphId,
+  Point,
+  Unsubscribe
+} from '@graphspotlight/core'
 import {
   createLocalInsertionLayout,
   LocalInsertionFailure,
   type LocalInsertionOptions,
   type LocalInsertionReport
-} from '@graphora/layouts'
-import type { HtmlNodeMeasurementHost } from '@graphora/renderer'
+} from '@graphspotlight/layouts'
+import type { HtmlNodeMeasurementHost } from '@graphspotlight/renderer'
 import type { GraphEngine, GraphEngineLayoutHandle } from './index.js'
 import { groupViewNodeId } from './grouped-view.js'
 

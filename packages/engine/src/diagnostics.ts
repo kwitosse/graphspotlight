@@ -1,4 +1,4 @@
-import type { Unsubscribe } from '@graphora/core'
+import type { Unsubscribe } from '@graphspotlight/core'
 import type { GraphSimulationStatus } from './simulation.js'
 import type {
   GraphEngineLifecycleEvent,

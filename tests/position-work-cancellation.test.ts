@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine, GraphLayoutOwnershipError } from '@graphora/engine'
+import {
+  createGraphEngine,
+  GraphLayoutOwnershipError
+} from '@graphspotlight/engine'
 import type {
   LayoutInput,
   LayoutResult,
   LayoutRunContext
-} from '@graphora/layouts'
-import { createForceSimulation } from '@graphora/layouts'
+} from '@graphspotlight/layouts'
+import { createForceSimulation } from '@graphspotlight/layouts'
 
 function result(input: LayoutInput, x = 20): LayoutResult {
   return {

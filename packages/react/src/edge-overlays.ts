@@ -6,7 +6,7 @@ import {
   type EdgeOverlayLayerOptions,
   type EdgeOverlayVisual,
   type HtmlGraphLayer
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type { GraphHtmlReactRoot } from './html-nodes.js'
 
 export type ReactEdgeOverlayVisual<N = unknown, E = unknown> = {

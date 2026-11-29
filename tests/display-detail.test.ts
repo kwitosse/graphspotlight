@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   normalizeDisplayDetailOptions,
   resolveDisplayDetail
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const context = { zoom: 1, visibleNodeCount: 100, visibleEdgeCount: 100 }
 describe('display detail policy', () => {

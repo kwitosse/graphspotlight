@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { RenderSnapshot } from '@graphora/renderer'
+import type { RenderSnapshot } from '@graphspotlight/renderer'
 
 import {
   darkCanvas,

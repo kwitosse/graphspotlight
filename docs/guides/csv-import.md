@@ -39,9 +39,9 @@ graph background and contrast colors. Your app can set its own theme. The
 recipe reads its graph from the local file chooser.
 
 In a local browser project with a bundler such as Vite, make the built
-`@graphora/core` and `@graphora/layouts` packages available as dependencies.
-For Vanilla also use `@graphora/engine` and `@graphora/renderer`. For React add
-`@graphora/react`, `react` and `react-dom`. Use packages from the same build.
+`@graphspotlight/core` and `@graphspotlight/layouts` packages available as dependencies.
+For Vanilla also use `@graphspotlight/engine` and `@graphspotlight/renderer`. For React add
+`@graphspotlight/react`, `react` and `react-dom`. Use packages from the same build.
 Put the copied module in `recipe.js` alongside this `index.html`.
 
 ```html
@@ -49,7 +49,7 @@ Put the copied module in `recipe.js` alongside this `index.html`.
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Graphora recipe</title>
+  <title>GraphSpotlight recipe</title>
   <label for="recipe-input">Graph file</label>
   <input type="file" id="recipe-input" accept=".json" />
   <output id="recipe-status" role="status"></output>
@@ -71,12 +71,12 @@ module with public dependencies.
 
 ## Use the adapters directly
 
-The optional `@graphora/adapter-csv` package turns delimited text into validated
-Graphora input. Use explicit mappings to connect business columns to node IDs,
+The optional `@graphspotlight/adapter-csv` package turns delimited text into validated
+GraphSpotlight input. Use explicit mappings to connect business columns to node IDs,
 labels and edge endpoints.
 
 ```ts
-import { parseCsvGraph } from '@graphora/adapter-csv'
+import { parseCsvGraph } from '@graphspotlight/adapter-csv'
 
 const result = parseCsvGraph({
   nodes: {
@@ -124,7 +124,7 @@ playground offers the same choice as **Edge direction**; for JSON it also accept
 booleans, and an unmapped direction keeps a JSON `directed` flag.
 The adapter runs synchronously and exposes `maxCharacters`, `maxRows`,
 `maxColumns` and `maxIssues` options. Workbook, coercion and fetching concerns
-belong to the consumer. [Generated adapter API](../api/reference/modules/_graphora_adapter-csv.html).
+belong to the consumer. [Generated adapter API](../api/reference/modules/_graphspotlight_adapter-csv.html).
 
 ## Map a JSON API response
 
@@ -134,7 +134,7 @@ the complete graph once. A bad page or a link to a missing node yields an error
 and no partial graph, just like the CSV adapter.
 
 ```ts
-import { createRawGraphFromRecords } from '@graphora/core'
+import { createRawGraphFromRecords } from '@graphspotlight/core'
 
 // Example response: { services: [{ id, name }], links: [{ id, from, to, kind }], next }
 const response = await fetch('/api/catalog', {

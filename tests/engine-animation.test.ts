@@ -4,14 +4,14 @@ import {
   groupViewNodeId,
   type GraphAnimationScheduler,
   type GraphEngineRenderer
-} from '@graphora/engine'
-import { startNodeDrag, updateNodeDrag } from '@graphora/interactions'
+} from '@graphspotlight/engine'
+import { startNodeDrag, updateNodeDrag } from '@graphspotlight/interactions'
 import {
   createViewport,
   screenToWorld,
   worldToScreen,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function clock() {
   let now = 0,

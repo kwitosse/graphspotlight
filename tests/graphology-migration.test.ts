@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import Graphology, { DirectedGraph } from 'graphology'
-import { createGraphEngine } from '@graphora/engine'
-import type { GraphRenderer, RenderSnapshot } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import type { GraphRenderer, RenderSnapshot } from '@graphspotlight/renderer'
 
 import {
   adoptGraphology,

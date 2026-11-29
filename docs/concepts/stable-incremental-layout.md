@@ -9,7 +9,7 @@ Different batch partitions/histories are different inputs. Legacy Incremental an
 Force defaults remain unchanged.
 
 ```ts
-import { createStableIncrementalLayout } from '@graphora/layouts'
+import { createStableIncrementalLayout } from '@graphspotlight/layouts'
 
 const layout = createStableIncrementalLayout({
   movableNodeKeys: ['released-neighbor', 'new-node'],
@@ -93,5 +93,5 @@ not finish; `budgetEnded:true` means all requested ticks ran, even if final
 validation subsequently conflicts. `verificationChecks` counts final nodes,
 never exceeds admitted nodes, and says nothing about convergence.
 
-[Sequence and ownership evidence](../stable-incremental-evidence.md) records the
+Sequence and ownership evidence records the
 actual bounded tests and numerical limits of these claims.

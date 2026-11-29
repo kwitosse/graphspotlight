@@ -24,7 +24,7 @@ Packages are not published to npm. [Project status](../project-status.html).
 
 ## 1. Prepare the workspace
 
-Graphora's packages are unpublished. From an authorized checkout, build and run
+GraphSpotlight's packages are unpublished. From an authorized checkout, build and run
 the checked-in React example against the local workspace packages:
 
 ```bash
@@ -63,7 +63,7 @@ The container size comes from `examples/react/first-graph/src/style.css`:
 ## Map your own domain records
 
 Both tutorials use this same small application module. It maps `services` and
-`dependencies` through the public `createRawGraphFromRecords` helper; Graphora
+`dependencies` through the public `createRawGraphFromRecords` helper; GraphSpotlight
 does not require you to rename your domain fields.
 
 <<< ../../examples/shared/first-own-graph.ts
@@ -112,8 +112,8 @@ prevents an unrelated render from reloading data or rebuilding the runtime.
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { createCircularLayout } from '@graphora/layouts'
-import { Graph } from '@graphora/react'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
 
 import './style.css'
 
@@ -197,4 +197,4 @@ the component, ref and layout the same record types. For typed nodes, use
 argument when you also have typed edge records.
 
 See `GraphProps` and `GraphRef` in the
-[React API reference](../api/reference/modules/_graphora_react.html).
+[React API reference](../api/reference/modules/_graphspotlight_react.html).

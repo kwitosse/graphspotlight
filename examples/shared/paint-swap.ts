@@ -1,4 +1,4 @@
-import type { RenderSnapshot } from '@graphora/renderer'
+import type { RenderSnapshot } from '@graphspotlight/renderer'
 
 /**
  * Swaps resolved paint colors in a copied render snapshot, for example from a

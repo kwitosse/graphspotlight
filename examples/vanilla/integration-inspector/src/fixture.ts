@@ -1,5 +1,5 @@
-import { createGraphEngine } from '@graphora/engine'
-import type { LayoutResult } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import type { LayoutResult } from '@graphspotlight/layouts'
 import { createIntegrationInspector } from './inspector.js'
 
 export function createInspectorFixture(

@@ -85,7 +85,7 @@ work when nothing changed.
 ## Vanilla DOM Binding
 
 ```ts
-import { attachGraphInput } from '@graphora/interactions'
+import { attachGraphInput } from '@graphspotlight/interactions'
 
 const disposeInput = attachGraphInput(container, engine, renderer)
 // Before removing the graph:
@@ -158,7 +158,7 @@ props. React can adapt these helpers later without changing the core model.
 
 ## Keyboard focus
 
-`@graphora/interactions` provides pure `FocusTarget` helpers and configurable
+`@graphspotlight/interactions` provides pure `FocusTarget` helpers and configurable
 shortcut matching. Focus is one immutable node/edge/null value, separate from
 selection and highlights. `moveFocus` wraps over application-supplied visible
 items; `reconcileFocus` clears an item removed by data updates or filtering.

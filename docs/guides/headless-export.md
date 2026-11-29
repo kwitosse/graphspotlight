@@ -1,6 +1,6 @@
 # Export PNG, SVG and PDF from Node
 
-Optional `@graphora/export-browser` runs a fresh owned Chromium job from Graphora
+Optional `@graphspotlight/export-browser` runs a fresh owned Chromium job from GraphSpotlight
 JSON. Packed dist contains the browser code: consumers need no repository,
 TypeScript aliases, Vite or development server. Existing public renderer APIs
 supply scene geometry/metadata. Chromium prints that exact SVG into a real PDF.
@@ -21,11 +21,11 @@ so internal 0.0.0 package dependencies never fall through to a registry:
   "private": true,
   "type": "module",
   "dependencies": {
-    "@graphora/core": "file:./graphora-core-0.0.0.tgz",
-    "@graphora/renderer": "file:./graphora-renderer-0.0.0.tgz",
-    "@graphora/layouts": "file:./graphora-layouts-0.0.0.tgz",
-    "@graphora/engine": "file:./graphora-engine-0.0.0.tgz",
-    "@graphora/export-browser": "file:./graphora-export-browser-0.0.0.tgz",
+    "@graphspotlight/core": "file:./graphora-core-0.0.0.tgz",
+    "@graphspotlight/renderer": "file:./graphora-renderer-0.0.0.tgz",
+    "@graphspotlight/layouts": "file:./graphora-layouts-0.0.0.tgz",
+    "@graphspotlight/engine": "file:./graphora-engine-0.0.0.tgz",
+    "@graphspotlight/export-browser": "file:./graphora-export-browser-0.0.0.tgz",
     "playwright": "1.61.1"
   }
 }
@@ -35,11 +35,11 @@ so internal 0.0.0 package dependencies never fall through to a registry:
 # consumer pnpm-workspace.yaml
 packages: ['.']
 overrides:
-  '@graphora/core': file:./graphora-core-0.0.0.tgz
-  '@graphora/renderer': file:./graphora-renderer-0.0.0.tgz
-  '@graphora/layouts': file:./graphora-layouts-0.0.0.tgz
-  '@graphora/engine': file:./graphora-engine-0.0.0.tgz
-  '@graphora/export-browser': file:./graphora-export-browser-0.0.0.tgz
+  '@graphspotlight/core': file:./graphora-core-0.0.0.tgz
+  '@graphspotlight/renderer': file:./graphora-renderer-0.0.0.tgz
+  '@graphspotlight/layouts': file:./graphora-layouts-0.0.0.tgz
+  '@graphspotlight/engine': file:./graphora-engine-0.0.0.tgz
+  '@graphspotlight/export-browser': file:./graphora-export-browser-0.0.0.tgz
 ```
 
 Install dependencies after reviewing provenance, then explicitly install matching
@@ -50,7 +50,7 @@ validation before overrides. This is actual local adoption, not registry access.
 ## API and CLI
 
 ```ts
-import { runGraphExportJob } from '@graphora/export-browser'
+import { runGraphExportJob } from '@graphspotlight/export-browser'
 const result = await runGraphExportJob(
   {
     graphJson: JSON.stringify({
@@ -115,5 +115,5 @@ page count/MediaBox, denied-network controls, abort/missing executable and owned
 browser exits. Run `pnpm export:check /absolute/new-directory` to retain the
 input JSON, PNG/SVG/PDF bytes, their hashes and the exact consumer revision. It is not a performance benchmark or physical-print test.
 
-The [dated execution record and raw outputs](../server-export-evidence.md)
+The dated execution record and raw outputs
 identify the exact consumer revision, browser, checks and remaining limits.

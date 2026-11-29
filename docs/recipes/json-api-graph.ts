@@ -1,4 +1,4 @@
-import { createRawGraphFromRecords, type RawGraph } from '@graphora/core'
+import { createRawGraphFromRecords, type RawGraph } from '@graphspotlight/core'
 
 /**
  * Recipe: map a paginated JSON API response onto one validated RawGraph.

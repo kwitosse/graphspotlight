@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-import { attachGraphInput } from '@graphora/interactions'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   createViewport,
   DEFAULT_INTERACTION_RENDER_STATE,
   type PickResult
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 class Surface extends EventTarget {
   style = { touchAction: 'pan-y' }

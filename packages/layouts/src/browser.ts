@@ -1,5 +1,5 @@
 /**
- * Browser worker adapters for `@graphora/layouts`.
+ * Browser worker adapters for `@graphspotlight/layouts`.
  *
  * These live on their own subpath because each one spawns a module worker
  * with `new Worker(new URL(...))`. Bundlers emit that worker file for every

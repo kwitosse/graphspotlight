@@ -1,17 +1,17 @@
-# Move a Graphology graph into Graphora
+# Move a Graphology graph into GraphSpotlight
 
 Use this when an app already keeps its network in
 [Graphology](https://graphology.github.io/), for example behind a Sigma.js view,
-and you want to render, lay out or explore it with Graphora. The optional
-`@graphora/adapter-graphology` package does the transfer. Graphology stays
-your application's dependency; Graphora's core packages do not depend on it.
+and you want to render, lay out or explore it with GraphSpotlight. The optional
+`@graphspotlight/adapter-graphology` package does the transfer. Graphology stays
+your application's dependency; GraphSpotlight's core packages do not depend on it.
 
 ## Adopt, restyle and hand back
 
 <<< ../recipes/graphology-migration.ts
 
-`adoptGraphology` captures a detached JSON copy and builds a Graphora store.
-Later edits to the Graphology graph do not reach Graphora. When the source keeps
+`adoptGraphology` captures a detached JSON copy and builds a GraphSpotlight store.
+Later edits to the Graphology graph do not reach GraphSpotlight. When the source keeps
 changing, use `createGraphologyPullBridge` to adopt each new state explicitly;
 see [data reconciliation](../concepts/data-reconciliation.md#explicit-graphology-adoption).
 
@@ -26,7 +26,7 @@ without a position yet and graph-level metadata.
 
 ## What carries over
 
-| Graphology                                    | Graphora                                                              |
+| Graphology                                    | GraphSpotlight                                                        |
 | --------------------------------------------- | --------------------------------------------------------------------- |
 | Node key                                      | Node `id`, same string                                                |
 | Edge key, source, target                      | Edge `id`, `source`, `target`, including parallel edges and loops     |
@@ -41,7 +41,7 @@ direction flags and attributes, in the same order.
 
 ## What your app maps itself
 
-- **Display attributes.** Graphora does not read Sigma display keys such as
+- **Display attributes.** GraphSpotlight does not read Sigma display keys such as
   `size`, `color` and `zIndex`, Sigma 4's `head`/`tail`, or Sigma 3's `type`,
   `hidden` and `forceLabel`. They stay available as
   attributes. Map the ones you use into style rules, as `sigmaDisplayRules`
@@ -49,9 +49,9 @@ direction flags and attributes, in the same order.
   available node and edge properties. Sizes are not a pixel-for-pixel match.
 - **Layout.** Only current `x`/`y` values move. Settings of a Graphology layout
   such as ForceAtlas2, and any running layout supervisor, stay behind. Nodes
-  without coordinates get `position: null`; choose a Graphora
+  without coordinates get `position: null`; choose a GraphSpotlight
   [layout](../guides/layouts.md) to place them.
-- **Graph-level attributes.** Graphora snapshots have no graph-level
+- **Graph-level attributes.** GraphSpotlight snapshots have no graph-level
   attributes. `adoptGraphology` reports how many keys it excluded; keep that
   metadata in your app.
 - **Graph type.** A handed-back graph is always a mixed multigraph that allows
@@ -60,13 +60,13 @@ direction flags and attributes, in the same order.
 - **Non-JSON values.** Dates, class instances, functions and non-finite numbers
   are rejected during capture. Convert them to JSON first, or use the legacy
   `graphologyToRawGraph` helper with your own mapping.
-- **Graphora `data` on the way back.** The export writes attributes, label and
+- **GraphSpotlight `data` on the way back.** The export writes attributes, label and
   position, and counts records whose `data` it omitted. In this recipe `data` is
   a copy of the original attributes, so nothing is lost. If your app puts other
   values into `data`, map them back with `mapNodeAttributes` and
   `mapEdgeAttributes`.
 - **Algorithms.** Graphology standard library algorithms do not run on a
-  Graphora store. Graphora's own [analytics](../guides/analytics.md) cover
+  GraphSpotlight store. GraphSpotlight's own [analytics](../guides/analytics.md) cover
   traversal, paths, components, PageRank and communities.
 
 ## Checks

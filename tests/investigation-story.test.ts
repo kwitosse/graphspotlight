@@ -1,8 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine, createSavedViewHistory } from '@graphora/engine'
-import { createGraphAnnotations, createViewport } from '@graphora/renderer'
+import {
+  createGraphEngine,
+  createSavedViewHistory
+} from '@graphspotlight/engine'
+import {
+  createGraphAnnotations,
+  createViewport
+} from '@graphspotlight/renderer'
 import { investigationGraph } from '../examples/shared/investigation-data.js'
 import {
   authorSampleStory,

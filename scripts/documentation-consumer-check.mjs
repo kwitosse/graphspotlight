@@ -53,7 +53,7 @@ try {
         `import assert from 'node:assert/strict';
 import {realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-for(const name of ['@graphora/core','@graphora/engine']) assert.ok(realpathSync(fileURLToPath(import.meta.resolve(name))).startsWith(process.cwd()+'/node_modules/'));
+for(const name of ['@graphspotlight/core','@graphspotlight/engine']) assert.ok(realpathSync(fileURLToPath(import.meta.resolve(name))).startsWith(process.cwd()+'/node_modules/'));
 const {roundTripJsonView}=await import('./typed/json-view.js');
 assert.throws(()=>roundTripJsonView('{"nodes":[{"id":1},{"id":"1"}]}'));
 const result=roundTripJsonView('{"nodes":[{"id":"public"},{"id":"private"}]}');
@@ -104,11 +104,11 @@ console.log(JSON.stringify({status:'passed',visibleIds:result.visibleIds,phases:
     {
       extraDependencies: [{ name: 'graphology' }, { name: 'graphology-types' }],
       consumerDependencies: [
-        '@graphora/adapter-graphology',
-        '@graphora/core',
-        '@graphora/engine',
-        '@graphora/layouts',
-        '@graphora/renderer',
+        '@graphspotlight/adapter-graphology',
+        '@graphspotlight/core',
+        '@graphspotlight/engine',
+        '@graphspotlight/layouts',
+        '@graphspotlight/renderer',
         'graphology',
         'graphology-types',
         'typescript'

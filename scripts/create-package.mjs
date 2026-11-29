@@ -48,7 +48,7 @@ export async function createPackage(
   }
   const localDependencies = [...new Set(dependencies)]
   const root = path.resolve(workspace)
-  const packageName = `@graphora/${name}`
+  const packageName = `@graphspotlight/${name}`
   const destination = path.join(root, 'packages', name)
   if (await exists(destination))
     throw new Error(`Refusing existing package: ${name}`)
@@ -83,7 +83,7 @@ export async function createPackage(
       await readFile(path.join(folder, 'package.json'), 'utf8')
     )
     if (
-      manifest.name !== `@graphora/${dependency}` ||
+      manifest.name !== `@graphspotlight/${dependency}` ||
       !(await exists(path.join(folder, 'tsconfig.json')))
     ) {
       throw new Error(`Invalid local dependency: ${dependency}`)
@@ -112,7 +112,7 @@ export async function createPackage(
           ? {
               dependencies: Object.fromEntries(
                 localDependencies.map((dependency) => [
-                  `@graphora/${dependency}`,
+                  `@graphspotlight/${dependency}`,
                   'workspace:*'
                 ])
               )
@@ -142,7 +142,7 @@ export async function createPackage(
     ],
     [
       `packages/${name}/README.md`,
-      `# ${packageName}\n\nPurpose:\n\n- Describe the accepted ${area} responsibility before implementation.\n\nDepends on:\n\n${localDependencies.map((dependency) => `- @graphora/${dependency}`).join('\n') || '- No runtime dependencies.'}\n\nPublic entrypoint:\n\n- \`${packageName}\`\n\nExamples and non-goals:\n\n- Add focused usage, boundaries and verification evidence with the feature.\n`
+      `# ${packageName}\n\nPurpose:\n\n- Describe the accepted ${area} responsibility before implementation.\n\nDepends on:\n\n${localDependencies.map((dependency) => `- @graphspotlight/${dependency}`).join('\n') || '- No runtime dependencies.'}\n\nPublic entrypoint:\n\n- \`${packageName}\`\n\nExamples and non-goals:\n\n- Add focused usage, boundaries and verification evidence with the feature.\n`
     ],
     [
       `packages/${name}/src/index.ts`,

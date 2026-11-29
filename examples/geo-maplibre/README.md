@@ -29,7 +29,7 @@ saved-view provider and style IDs. The standalone copy recipes use a local style
 so they can run without a tile service.
 
 See [the task guide](../../docs/guides/geographic-infrastructure.md) and
-[bounded spec](../../../product/specs/geo-infrastructure-demo.md). Source links in
+bounded spec. Source links in
 the public preview download `source.tar`, generated after Vite from the same
 committed revision. It contains all tracked files in this example workspace and
 the Graphora license, including shared helpers and styles. The gallery's

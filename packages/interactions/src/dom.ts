@@ -1,4 +1,4 @@
-import type { GraphRenderer } from '@graphora/renderer'
+import type { GraphRenderer } from '@graphspotlight/renderer'
 import {
   createGraphInputController,
   type GraphInputHost,

@@ -1,5 +1,5 @@
-import type { GraphEngine } from '@graphora/engine'
-import type { CanvasGraphRenderer } from '@graphora/renderer'
+import type { GraphEngine } from '@graphspotlight/engine'
+import type { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
 /** Application-signalled activity; never writes source records or selection. */
 export function attachFlowDemo(

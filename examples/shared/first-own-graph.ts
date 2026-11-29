@@ -1,5 +1,5 @@
-import { createRawGraphFromRecords } from '@graphora/core'
-import type { GraphId } from '@graphora/core'
+import { createRawGraphFromRecords } from '@graphspotlight/core'
+import type { GraphId } from '@graphspotlight/core'
 
 export const initialRecords = {
   services: [

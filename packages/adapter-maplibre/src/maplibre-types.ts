@@ -1,11 +1,11 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphEngine,
   GraphExtensionHandle,
   GraphViewPickResult
-} from '@graphora/engine'
-import type { GraphRenderer, ScreenPoint } from '@graphora/renderer'
-import type { CanvasGraphRenderer } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import type { GraphRenderer, ScreenPoint } from '@graphspotlight/renderer'
+import type { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import type { GeoInputOptions, GeoInputHandle } from './maplibre-input-types.js'
 import type { GeoCluster, GeoClusteringOptions } from './maplibre-cluster.js'
 import type {

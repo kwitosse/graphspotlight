@@ -1,19 +1,19 @@
 # Node, server rendering and local package adoption
 
 The clean `e5e471f5` check includes GEXF and the provider-free geographic anchor
-entrypoint: thirteen Graphora packages, seventeen external tarballs, 39 validated
+entrypoint: thirteen GraphSpotlight packages, seventeen external tarballs, 39 validated
 dependency/peer ranges and thirteen fresh Node imports. CPU, SSR-container and
 installed NodeNext checks pass. Its
-[raw manifest](./evidence/headless-artifacts-xml-geo-2026-11-18/manifest.json)
+raw manifest
 preserves the report and stdout unchanged. A subsequent inline public-type
 documentation cleanup passes package TypeScript and emits byte-identical
 JavaScript. The geographic entrypoint here resolves anchor diagnostics; map
 attachment and rendering have their own contracts.
 
 The integrated check at `1b01c3dc` also includes the GraphML adapter: eleven
-Graphora packages, seventeen external packages, 36 validated dependency/peer
+GraphSpotlight packages, seventeen external packages, 36 validated dependency/peer
 ranges and eleven fresh Node imports. Its
-[raw manifest](./evidence/headless-artifacts-integrated-2026-11-17/manifest.json)
+raw manifest
 retains the original consumer report and command stdout. Source was clean;
 earlier archives remain unchanged. This proves package/runtime/SSR adoption,
 without granting server-export, hydration or performance acceptance.
@@ -60,7 +60,7 @@ Canvas rendering, measured HTML cards, browser workers, image decoding, font
 measurement and current renderer export operations still require their documented
 browser resources. This artifact check covers import/CPU/SSR-container safety;
 it does not execute server graphics export. The separate optional
-[`@graphora/export-browser` job](./guides/headless-export.md) and explicit
+[`@graphspotlight/export-browser` job](./guides/headless-export.md) and explicit
 `pnpm export:check` cover bounded PNG/SVG/PDF generation with operator-supplied
 Chromium. Neither check supplies Node worker_threads transport or guarantees
 identical fonts/assets across hosts.
@@ -72,16 +72,16 @@ authorize registry publication.
 ## Recorded local evidence
 
 The clean `ef9dc67e3a225206bc0288aa3eaca784462ad508` run passed on Node
-22.23.5 and pnpm 11.7.0: ten Graphora packages plus sixteen installed external
+22.23.5 and pnpm 11.7.0: ten GraphSpotlight packages plus sixteen installed external
 packages were packed, 34 original dependency/peer ranges validated, and all ten
 public roots imported in separate fresh processes. The functional CPU workflow,
 React host-container render and installed NodeNext declaration check passed.
 The undefined-returning window getter observed one feature-probe access; the
 throwing window getter failed as explicitly expected and reported separately.
 
-The [raw consumer report](./evidence/headless-artifacts-2026-11-17/consumer-report.json)
+The raw consumer report
 records versions, tarball hashes, installed resolutions, declaration compiler
-arguments and bounded results. Its [manifest](./evidence/headless-artifacts-2026-11-17/manifest.json)
+arguments and bounded results. Its manifest
 also verifies the byte-preserved runner output. Temporary consumer paths in the
 report describe the completed installation and were removed after checking.
 The check installs the whole package family; it does not prove every possible
@@ -89,4 +89,4 @@ single-package dependency subset, framework hydration or registry release.
 
 Four focused inspection tests additionally exercise missing declarations,
 unconverted workspace references, source exports and missing/incompatible
-dependency or peer versions. No Graphora runtime code changed in this slice.
+dependency or peer versions. No GraphSpotlight runtime code changed in this slice.

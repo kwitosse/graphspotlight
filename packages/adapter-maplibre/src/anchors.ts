@@ -1,4 +1,4 @@
-import type { GraphId, GraphNode, GraphSnapshot } from '@graphora/core'
+import type { GraphId, GraphNode, GraphSnapshot } from '@graphspotlight/core'
 
 export const MERCATOR_LATITUDE_LIMIT =
   (Math.atan(Math.sinh(Math.PI)) * 180) / Math.PI

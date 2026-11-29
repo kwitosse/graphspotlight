@@ -1,19 +1,22 @@
-import { createGraphEngine, type GraphSimulationHandle } from '@graphora/engine'
+import {
+  createGraphEngine,
+  type GraphSimulationHandle
+} from '@graphspotlight/engine'
 import {
   createForceLayout,
   createForceSimulation,
   type GraphLayout
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   createBrowserWorkerForceSimulation,
   createBrowserWorkerForceLayout
-} from '@graphora/layouts/browser'
-import { attachGraphInput } from '@graphora/interactions'
+} from '@graphspotlight/layouts/browser'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   createViewport,
   worldToScreen,
   exportGraphImage
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   createServiceForceGraph,
   createServiceForceAccessors,

@@ -1,4 +1,4 @@
-# @graphora/adapter-gexf
+# @graphspotlight/adapter-gexf
 
 Optional static GEXF 1.3 import/export through `parseGexf` and `serializeGexf`.
 Public Core validation plus exactly `@federicocarboni/saxe` 0.8.0; no engine,

@@ -6,9 +6,9 @@ import { createRequire } from 'node:module'
 import { runSupportReproduction } from './compiled/fixture.js'
 
 for (const name of [
-  '@graphora/engine',
-  '@graphora/renderer',
-  '@graphora/layouts'
+  '@graphspotlight/engine',
+  '@graphspotlight/renderer',
+  '@graphspotlight/layouts'
 ]) {
   const resolved = realpathSync(fileURLToPath(import.meta.resolve(name)))
   assert.ok(resolved.startsWith(`${process.cwd()}/node_modules/`))

@@ -1,6 +1,6 @@
 # Versions and API changes
 
-Graphora is an unreleased development preview. All SDK packages use
+GraphSpotlight is an unreleased development preview. All SDK packages use
 `0.0.0`; a Git revision identifies a tested checkout. This policy prepares a
 repeatable release, without promising that a registry release exists.
 
@@ -81,7 +81,7 @@ The existing [unreleased notes](./changelog.html) cover the development preview.
 Fixed-family [Changesets](https://github.com/changesets/changesets) now record
 every user-visible change: run `pnpm changeset`, select the affected packages and
 describe the change from the consumer's perspective. The configuration fixes all
-`@graphora/*` packages to one version, and the repository stays in prerelease
+`@graphspotlight/*` packages to one version, and the repository stays in prerelease
 mode with the `alpha` tag, so a version run produces `0.1.0-alpha.N` and never a
 stable version. Changeset summaries become the per-package changelogs and the
 release-notes draft.

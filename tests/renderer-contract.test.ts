@@ -11,7 +11,7 @@ import {
   type PickResult,
   type RenderSnapshot,
   type ViewportSize
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function testContainer(): HTMLElement {
   return { nodeType: 1 } as HTMLElement

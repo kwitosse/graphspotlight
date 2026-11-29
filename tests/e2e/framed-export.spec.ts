@@ -61,7 +61,7 @@ for (const scheme of ['light', 'dark'] as const)
       `Exported 2400×1260 PNG in the ${scheme} theme with title, legend and source.`
     )
     expect((await download).suggestedFilename()).toBe(
-      'graphora-workspace-dependencies-social.png'
+      'graphspotlight-workspace-dependencies-social.png'
     )
     const png = await readFile(file)
     const result = await inspect(

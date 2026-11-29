@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore, type GraphSnapshot } from '@graphora/core'
+import { createGraphStore, type GraphSnapshot } from '@graphspotlight/core'
 import {
   resolveGeoAnchors,
   MERCATOR_LATITUDE_LIMIT,
   GeoAnchorError,
   type GeoAnchorLimits
-} from '@graphora/adapter-maplibre'
+} from '@graphspotlight/adapter-maplibre'
 
 const binding = {
   id: 'explicit-wgs84',

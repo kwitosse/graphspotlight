@@ -14,7 +14,7 @@ import { createGraphEngine } from '../packages/engine/dist/index.js'
 const hooks = registerHooks({
   resolve(specifier, context, nextResolve) {
     if (
-      specifier === '@graphora/renderer' &&
+      specifier === '@graphspotlight/renderer' &&
       context.parentURL?.endsWith('/medium-graph/src/fixture.ts')
     ) {
       return nextResolve(

@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 
 export const graph: RawGraph = {
   nodes: [

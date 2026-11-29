@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { RawGraph } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import type { RawGraph } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createViewport,
   placeRenderLabels,
@@ -8,7 +8,7 @@ import {
   worldToScreen,
   type RenderSnapshot,
   type LabelRectangle
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function snapshot(
   graph: RawGraph = {

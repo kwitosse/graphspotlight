@@ -7,12 +7,12 @@ import {
   type SavedViewHistory,
   type SavedViewOptions,
   type SavedViewRestoreResult
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   parseGraphAnnotations,
   type GraphAnnotations,
   type GraphAnnotationsDocument
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 /**
  * App-owned recipe for shareable investigation stories (EXP-05).

@@ -1,4 +1,8 @@
-import { GraphError, type GraphId, type GraphSnapshot } from '@graphora/core'
+import {
+  GraphError,
+  type GraphId,
+  type GraphSnapshot
+} from '@graphspotlight/core'
 
 export interface NeighborhoodTraversalOptions {
   /** Directed-edge orientation. Undirected edges can always be crossed both ways. */

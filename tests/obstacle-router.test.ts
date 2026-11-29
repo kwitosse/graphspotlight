@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { createObstacleRouter, type LayoutResult } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  createObstacleRouter,
+  type LayoutResult
+} from '@graphspotlight/layouts'
 
 function fixture(extraEdges = false) {
   const router = createObstacleRouter()

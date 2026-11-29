@@ -3,15 +3,15 @@ import {
   parseSavedView,
   restoreSavedView,
   type GraphEngine
-} from '@graphora/engine'
-import { attachGraphAnnotationEditor } from '@graphora/interactions'
+} from '@graphspotlight/engine'
+import { attachGraphAnnotationEditor } from '@graphspotlight/interactions'
 import {
   createGraphAnnotations,
   createGraphAnnotationLayer,
   parseGraphAnnotations,
   type CanvasGraphRenderer,
   type GraphAnnotationAnchor
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 /** Optional demo; annotations remain an app-owned document alongside saved views. */
 export function attachAnnotationsDemo(

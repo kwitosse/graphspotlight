@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createGraphEngine,
   captureSavedView,
@@ -10,7 +10,7 @@ import {
   SavedViewRestoreError,
   type SavedView,
   type SavedViewFilterCodec
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 const fixture = () =>
   createGraphEngine({

@@ -1,10 +1,10 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type {
   RenderNode,
   RenderSnapshot,
   ScreenPoint,
   ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export interface DensityGridOptions<NodeData = unknown> {
   /** Target cell edge in CSS pixels; snapped to a power-of-two world size. Default 24. */

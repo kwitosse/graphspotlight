@@ -40,24 +40,24 @@ export default defineConfig({
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
-      '@graphora/adapter-gexf': packageEntry('adapter-gexf'),
-      '@graphora/adapter-graphml': packageEntry('adapter-graphml'),
-      '@graphora/layer-minimap': packageEntry('layer-minimap'),
-      '@graphora/layout-elk': packageEntry('layout-elk'),
-      '@graphora/editing': packageEntry('editing'),
-      '@graphora/adapter-csv': packageEntry('adapter-csv'),
-      '@graphora/adapter-graphology': packageEntry('adapter-graphology'),
-      '@graphora/analytics': packageEntry('analytics'),
-      '@graphora/core': packageEntry('core'),
-      '@graphora/engine': packageEntry('engine'),
-      '@graphora/interactions': packageEntry('interactions'),
-      '@graphora/layouts/browser': packageEntry('layouts').replace(
+      '@graphspotlight/adapter-gexf': packageEntry('adapter-gexf'),
+      '@graphspotlight/adapter-graphml': packageEntry('adapter-graphml'),
+      '@graphspotlight/layer-minimap': packageEntry('layer-minimap'),
+      '@graphspotlight/layout-elk': packageEntry('layout-elk'),
+      '@graphspotlight/editing': packageEntry('editing'),
+      '@graphspotlight/adapter-csv': packageEntry('adapter-csv'),
+      '@graphspotlight/adapter-graphology': packageEntry('adapter-graphology'),
+      '@graphspotlight/analytics': packageEntry('analytics'),
+      '@graphspotlight/core': packageEntry('core'),
+      '@graphspotlight/engine': packageEntry('engine'),
+      '@graphspotlight/interactions': packageEntry('interactions'),
+      '@graphspotlight/layouts/browser': packageEntry('layouts').replace(
         /index\.js$/,
         'browser.js'
       ),
-      '@graphora/layouts': packageEntry('layouts'),
-      '@graphora/renderer': packageEntry('renderer'),
-      '@graphora/spatial': packageEntry('spatial')
+      '@graphspotlight/layouts': packageEntry('layouts'),
+      '@graphspotlight/renderer': packageEntry('renderer'),
+      '@graphspotlight/spatial': packageEntry('spatial')
     }
   }
 })

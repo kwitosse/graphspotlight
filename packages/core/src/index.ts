@@ -1,4 +1,4 @@
-export const corePackageName = '@graphora/core'
+export const corePackageName = '@graphspotlight/core'
 
 export interface PackageInfo {
   readonly name: string

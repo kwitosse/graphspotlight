@@ -6,7 +6,7 @@ pending/error states. Structural rows and callbacks keep it independent from
 analytics; it never computes or selects. See [graph investigations](../../docs/concepts/graph-investigations.md)
 and the [example](https://graphora.194.164.194.141.sslip.io/vanilla/investigations/).
 
-Package name: `@graphora/interactions`
+Package name: `@graphspotlight/interactions`
 
 ## Shared pointer and touch controller
 
@@ -75,7 +75,10 @@ renderer pick results into immutable hover state without owning selection,
 focus, drag, DOM listeners, or React behavior.
 
 ```ts
-import { createHoverState, updateHoverFromPick } from '@graphora/interactions'
+import {
+  createHoverState,
+  updateHoverFromPick
+} from '@graphspotlight/interactions'
 
 let hover = createHoverState()
 const update = updateHoverFromPick(hover, renderer.pick(point, snapshot))
@@ -106,7 +109,7 @@ import {
   createSelectionState,
   selectItem,
   toggleSelection
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 let selection = createSelectionState()
 selection = selectItem(selection, { type: 'node', nodeId: 'a' }).state
@@ -141,7 +144,7 @@ import {
   applyNodeDragPosition,
   startNodeDrag,
   updateNodeDrag
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 let drag = startNodeDrag({
   nodeId: 'a',
@@ -179,7 +182,7 @@ import {
   startPan,
   updatePan,
   zoomViewportByWheel
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 let pan = startPan({
   pointerId: 1,
@@ -218,7 +221,7 @@ import {
   nodeIdsInLasso,
   startLasso,
   updateLasso
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 let lasso = startLasso({
   pointerId: 1,
@@ -256,7 +259,7 @@ import {
   clickEventFromPick,
   focusViewportOnNode,
   isClickWithinDragThreshold
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 if (isClickWithinDragThreshold(pointerDownPoint, pointerUpPoint)) {
   const event = clickEventFromPick(renderer.pick(pointerUpPoint), viewport)
@@ -282,7 +285,7 @@ commands, focus management, and whether to suppress the browser's default
 context menu.
 
 ```ts
-import { contextMenuEventFromPick } from '@graphora/interactions'
+import { contextMenuEventFromPick } from '@graphspotlight/interactions'
 
 container.addEventListener('contextmenu', (event) => {
   event.preventDefault()
@@ -318,7 +321,7 @@ content, or own hover/focus/click listener timing; integrations decide those
 details.
 
 ```ts
-import { tooltipEventFromPick } from '@graphora/interactions'
+import { tooltipEventFromPick } from '@graphspotlight/interactions'
 
 container.addEventListener('pointermove', (event) => {
   const point = screenPointFromEvent(event)
@@ -341,7 +344,7 @@ trigger, and optional show/hide delay metadata. Miss or null picks return
 
 Supported triggers are `hover`, `focus`, `click`, and `programmatic`. Async
 content remains application-owned: keep pending requests, loading states, and
-DOM or framework rendering outside `@graphora/interactions`.
+DOM or framework rendering outside `@graphspotlight/interactions`.
 
 ## Optional keyboard and item focus
 
@@ -365,7 +368,7 @@ const shortcut = matchKeyboardShortcut(
 // Application executes shortcut?.command and decides whether to preventDefault.
 ```
 
-Import these helpers from `@graphora/interactions`. The matcher accepts normalized
+Import these helpers from `@graphspotlight/interactions`. The matcher accepts normalized
 input, never a required DOM event. It rejects editable, composing and already
 handled events, and requires exact key/modifier matches. Apps inspect composed
 paths/ancestors for form controls, contenteditable regions and custom editors;

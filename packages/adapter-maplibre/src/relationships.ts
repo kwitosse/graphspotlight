@@ -1,4 +1,4 @@
-import type { ScreenPoint } from '@graphora/renderer'
+import type { ScreenPoint } from '@graphspotlight/renderer'
 
 /** Presentation alias only; geographic source anchors remain untouched. */
 export function canonicalLongitude(longitude: number, center = 0): number {

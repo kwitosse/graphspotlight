@@ -1,7 +1,7 @@
 /**
  * A point or direction in spatial world coordinates. World space is
  * right-handed with Z pointing up. This type is deliberately separate from the
- * 2D `Point` of `@graphora/core`; ordinary 2D positions never gain a `z`.
+ * 2D `Point` of `@graphspotlight/core`; ordinary 2D positions never gain a `z`.
  */
 export interface Vec3 {
   readonly x: number

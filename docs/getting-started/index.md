@@ -11,7 +11,7 @@ while the graph updates.
   <a href="./react.html"><strong>React →</strong><span>Render the same graph with a component and automatic cleanup.</span></a>
 </div>
 
-Graphora handles rendering, layout, picking, selection and view updates. Your
+GraphSpotlight handles rendering, layout, picking, selection and view updates. Your
 app fetches data, maps business records to graph IDs, owns dependency rules
 and renders the inspector. Both examples use the same service records.
 
@@ -26,11 +26,11 @@ for a new project or an existing app.
 
 ## Build from a source checkout
 
-The `@graphora/*` packages are not published to npm. Building from source
+The `@graphspotlight/*` packages are not published to npm. Building from source
 requires access to the private repository. Package versions remain `0.0.0`.
 The library workspace uses the MIT license; registry publication
 and public source access remain separate release gates. Do not copy an
-`npm install @graphora/...` command from an old preview page; it cannot install
+`npm install @graphspotlight/...` command from an old preview page; it cannot install
 the current workspace packages from the public registry.
 
 With an authorized checkout, use Node.js 22.13 or newer and pnpm 11.7.0:
@@ -77,3 +77,5 @@ Use the [isolated consumer guide](./isolated-consumers.md) for real local tarbal
 installation, npm/pnpm, strict package types, SSR/client boundaries and separately
 built root/subpath Worker apps. The reports identify their tested revision;
 package names do not imply a published registry release.
+
+- [Integrate with a coding agent](./agent-start.md)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { setImmediate } from 'node:timers/promises'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createAccessorLaneLayout,
   createMeasuredLaneLayout,
@@ -162,8 +162,8 @@ export async function runCustomLayoutConsumer() {
       'explicit-app-pin-abort'
     ],
     authorDependencies: [
-      'public @graphora/layouts runtime',
-      'public @graphora/core types'
+      'public @graphspotlight/layouts runtime',
+      'public @graphspotlight/core types'
     ],
     applicationHost:
       'one explicit engine per sequential workflow; no author-owned engine/store'

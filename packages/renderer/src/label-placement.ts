@@ -1,5 +1,5 @@
 import { displayDetailAllowsLabel } from './display-detail.js'
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type {
   EdgeLabelPathAnchor,
   RenderLabel,

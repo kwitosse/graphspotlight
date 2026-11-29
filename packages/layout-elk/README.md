@@ -1,8 +1,8 @@
-# @graphora/layout-elk
+# @graphspotlight/layout-elk
 
 Optional [ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
 adapter for measured directed graphs. It implements the public `GraphLayout`
-contract from `@graphora/layouts`, so the engine owns run identity, provenance
+contract from `@graphspotlight/layouts`, so the engine owns run identity, provenance
 checks, cancellation and commit. Core, Engine, Layouts and React gain no ELK
 dependency.
 
@@ -12,14 +12,17 @@ Graphora never imports or redistributes elkjs. Install it yourself
 ```ts
 // elk.worker.ts
 import ELK from 'elkjs/lib/elk.bundled.js'
-import { serveElkLayoutRequests } from '@graphora/layout-elk'
+import { serveElkLayoutRequests } from '@graphspotlight/layout-elk'
 
 serveElkLayoutRequests(self, new ELK())
 ```
 
 ```ts
 // main.ts
-import { createElkLayout, createElkWorkerEngine } from '@graphora/layout-elk'
+import {
+  createElkLayout,
+  createElkWorkerEngine
+} from '@graphspotlight/layout-elk'
 
 const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
   type: 'module'

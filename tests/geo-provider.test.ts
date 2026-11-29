@@ -3,7 +3,7 @@ import {
   providerStyle,
   publicRecipe,
   resourceMessage
-} from '../spikes/geo-maplibre/provider/src/provider'
+} from './fixtures/standalone/provider'
 
 describe('app-owned provider recipe', () => {
   it('keeps resource ownership explicit and returns detached fresh styles', () => {

@@ -2,7 +2,7 @@ import {
   parseCsvGraph,
   parseCsvTable,
   type CsvFailure
-} from '@graphora/adapter-csv'
+} from '@graphspotlight/adapter-csv'
 import {
   createGraphStore,
   createRawGraphFromRecords,
@@ -11,7 +11,7 @@ import {
   serializeRawGraph,
   type GraphId,
   type RawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import { createLayout, type Presentation } from './presentation'
 
 export const maxSource = 256 * 1024

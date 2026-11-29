@@ -33,7 +33,7 @@ inline/indented code, images, HTML lines, reference syntax, title/nested/escaped
 forms, external/root-relative/query-bearing/encoded and uncurated links are
 excluded. Same-document fragments are preserved; anchor existence is unchecked.
 The displayed answer means “these recognized occurrences in this curated
-snapshot”, not “all references in Graphora”. Real repository links still require
+snapshot”, not “all references in GraphSpotlight”. Real repository links still require
 access to the private source. Each document/license hash and original link line
 is checked against immutable Git objects by the focused Node tests.
 

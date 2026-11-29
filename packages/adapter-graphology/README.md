@@ -1,11 +1,11 @@
-# @graphora/adapter-graphology
+# @graphspotlight/adapter-graphology
 
 Optional structural adapter for translating Graphology-like graph instances
 into Graphora `RawGraph` input, explicit snapshot pulls and consumer-owned export.
 
 ## Purpose
 
-- keep Graphology support outside `@graphora/core`
+- keep Graphology support outside `@graphspotlight/core`
 - preserve Graphora's project-owned normalized graph store
 - let users bridge existing Graphology data into the engine-first API
 

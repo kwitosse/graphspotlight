@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   parseGraphMl,
   serializeGraphMl,
   type GraphMlDocument,
   type GraphMlOptions
-} from '@graphora/adapter-graphml'
+} from '@graphspotlight/adapter-graphml'
 const ns = 'http://graphml.graphdrawing.org/xmlns'
 const wrap = (body: string, keys = '') =>
   `<graphml xmlns="${ns}">${keys}<graph id="G" edgedefault="directed">${body}</graph></graphml>`
@@ -41,7 +41,7 @@ describe('GraphML scalar multigraph exchange', () => {
         )
       )
       expect(Object.keys(manifest.dependencies ?? {})).not.toContain(
-        '@graphora/adapter-graphml'
+        '@graphspotlight/adapter-graphml'
       )
       expect(Object.keys(manifest.dependencies ?? {})).not.toContain(
         '@federicocarboni/saxe'
@@ -54,7 +54,7 @@ describe('GraphML scalar multigraph exchange', () => {
       )
     )
     expect(manifest.dependencies).toEqual({
-      '@graphora/core': 'workspace:*',
+      '@graphspotlight/core': 'workspace:*',
       '@federicocarboni/saxe': '0.8.0'
     })
     expect(parseGraphMl(wrap('')).ok).toBe(true)

@@ -1,5 +1,5 @@
-import type { GraphBounds, GraphId, Point } from '@graphora/core'
-import type { RenderSnapshot } from '@graphora/renderer'
+import type { GraphBounds, GraphId, Point } from '@graphspotlight/core'
+import type { RenderSnapshot } from '@graphspotlight/renderer'
 
 export interface MinimapModelOptions {
   readonly width?: number

@@ -1,10 +1,10 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createEdgeOverlayLayer,
   createViewport
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   expose,
   graph,

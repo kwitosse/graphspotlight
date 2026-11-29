@@ -21,7 +21,7 @@ application-controlled nodes remain authoritative; the controller preserves the
 2D camera and selection rather than fitting the view implicitly.
 
 ```ts
-import { createLocalGroupLayoutController } from '@graphora/engine'
+import { createLocalGroupLayoutController } from '@graphspotlight/engine'
 
 // The existing engine already has the application's public grouping configured.
 const groups = createLocalGroupLayoutController(engine, {
@@ -49,7 +49,7 @@ groups.close('services')
 groups.dispose()
 ```
 
-The [public Engine API](/api/reference/modules/_graphora_engine.html) exposes the
+The [public Engine API](/api/reference/modules/_graphspotlight_engine.html) exposes the
 controller, options, job and result types. The complete runnable examples use
 `createHtmlNodeLayer` and `createReactHtmlNodeLayer` with the controller's public
 measurement host; they do not call private layout or snapshot internals.
@@ -72,6 +72,6 @@ Late jobs cannot write into a newer investigation state.
 
 Repeated close/open preserves known context. This is not a general undo system,
 per-group camera or unrestricted compound layout. See the
-[execution evidence](../local-group-layout-evidence.md) for exact tested sources,
+execution evidence for exact tested sources,
 original regression failures and isolated installed-consumer proof. Browser,
 hardware and screenreader coverage remains limited to the named evidence.

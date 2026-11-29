@@ -1,4 +1,4 @@
-import type { GraphLayoutPreviewStatus } from '@graphora/engine'
+import type { GraphLayoutPreviewStatus } from '@graphspotlight/engine'
 
 export type LabAction = 'load' | 'reset' | 'preview' | 'apply' | 'discard'
 

@@ -1,4 +1,4 @@
-import type { GraphBounds } from '@graphora/core'
+import type { GraphBounds } from '@graphspotlight/core'
 
 export interface ScreenPoint {
   readonly x: number

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { tooltipEventFromPick } from '@graphora/interactions'
-import type { EdgePickResult, NodePickResult } from '@graphora/renderer'
-import { createViewport } from '@graphora/renderer'
+import { tooltipEventFromPick } from '@graphspotlight/interactions'
+import type { EdgePickResult, NodePickResult } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 
 describe('tooltip interactions', () => {
   it('creates node, edge, and canvas tooltip payloads from pick results', () => {

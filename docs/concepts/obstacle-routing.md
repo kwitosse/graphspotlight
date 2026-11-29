@@ -6,8 +6,8 @@ geometry. It emits the same center-anchored polylines used by Canvas drawing,
 picking, arrowheads and image export.
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { createObstacleRouter } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createObstacleRouter } from '@graphspotlight/layouts'
 
 const router = createObstacleRouter({ clearance: 8, laneSpacing: 12 })
 const engine = createGraphEngine({

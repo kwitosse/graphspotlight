@@ -1,5 +1,5 @@
-import type { RawGraph } from '@graphora/core'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import type { RawGraph } from '@graphspotlight/core'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 import type { ComponentData, ConnectionData } from './data.js'
 import dataset from './workspace-dependencies.json'
 
@@ -35,4 +35,4 @@ export const workspaceGraph: RawGraph<ComponentData, ConnectionData> = {
   }))
 }
 export const manifestUrl = (path: string): string =>
-  `${dataset.provenance.repository}/blob/${dataset.provenance.revision}/${path}`
+  `${dataset.provenance.repository}/blob/main/${path}`

@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/layouts",
+  "name": "@graphspotlight/layouts",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.1",
-    "@graphora/core": "workspace:*",
+    "@graphspotlight/core": "workspace:*",
     "d3-force": "^3.0.0"
   },
   "devDependencies": {
@@ -37,18 +37,18 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: CPU graph layouts and browser worker adapters",
+  "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/layouts"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/layouts"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "layouts"

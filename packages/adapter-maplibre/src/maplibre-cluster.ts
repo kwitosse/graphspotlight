@@ -1,5 +1,5 @@
-import type { GraphId } from '@graphora/core'
-import type { ScreenPoint } from '@graphora/renderer'
+import type { GraphId } from '@graphspotlight/core'
+import type { ScreenPoint } from '@graphspotlight/renderer'
 import { canonicalLongitude } from './relationships.js'
 import {
   GeoAdapterError,

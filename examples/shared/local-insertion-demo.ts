@@ -1,15 +1,15 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 import type {
   GraphEngine,
   LayoutUpdateController,
   LayoutUpdatePolicy
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createHtmlNodeLayer,
   fitBounds,
   type CanvasGraphRenderer,
   type GraphLayerHandle
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type { LayoutDemoNode } from './layout-update-demo.js'
 
 /** Application fixtures only; all sizing is owned by the existing HTML layer. */

@@ -6,20 +6,23 @@ import {
   type GraphEventType,
   type GraphSnapshot,
   type RawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   GraphEngine,
   createGraphEngine,
   type GraphEngineLayout,
   type GraphEngineRenderScheduler,
   type GraphEngineRenderer
-} from '@graphora/engine'
-import { createCircularLayout, type LayoutResult } from '@graphora/layouts'
+} from '@graphspotlight/engine'
+import {
+  createCircularLayout,
+  type LayoutResult
+} from '@graphspotlight/layouts'
 import type {
   PickResult,
   RenderSnapshot,
   ViewportSize
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function testContainer(size?: ViewportSize): HTMLElement {
   return {

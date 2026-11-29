@@ -10,7 +10,7 @@ import {
   assertCurrentCanvasMiss,
   type EvidenceWindow,
   type TaggedSpan
-} from '../spikes/geo-maplibre/src/native-fixtures'
+} from './fixtures/standalone/native-fixtures'
 describe('predeclared native evidence contract', () => {
   it('keeps deterministic representative workloads and original coordinates', () => {
     for (const name of ['sparse', 'dense', 'coincident', 'dateline'] as const) {

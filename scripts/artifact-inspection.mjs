@@ -54,7 +54,7 @@ export function inspectGraphoraArtifact(packed, files, readPackedFile) {
     ![...files].some((name) => name.startsWith('package/src/')),
     `${packed.name}: source shipped unexpectedly`
   )
-  const folder = packed.name.replace(/^@graphora\//, '')
+  const folder = packed.name.replace(/^@graphspotlight\//, '')
   for (const [key, value] of Object.entries(packageMetadata(folder)))
     assert.deepEqual(packed[key], value, `${packed.name}: invalid ${key}`)
   assert.ok(files.has('package/LICENSE'), `${packed.name}: missing LICENSE`)

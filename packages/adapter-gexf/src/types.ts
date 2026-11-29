@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 export type GexfScalar = string | number | boolean
 export type GexfValues = Readonly<Record<string, GexfScalar>>
 export type GexfType =

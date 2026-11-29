@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 import {
   investigationGraph,
   type InvestigationNode,

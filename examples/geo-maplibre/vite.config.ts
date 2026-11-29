@@ -8,13 +8,13 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
-      '@graphora/adapter-maplibre/maplibre': fileURLToPath(
+      '@graphspotlight/adapter-maplibre/maplibre': fileURLToPath(
         new URL(
           '../../packages/adapter-maplibre/dist/maplibre.js',
           import.meta.url
         )
       ),
-      '@graphora/adapter-maplibre': fileURLToPath(
+      '@graphspotlight/adapter-maplibre': fileURLToPath(
         new URL(
           '../../packages/adapter-maplibre/dist/index.js',
           import.meta.url
@@ -30,7 +30,7 @@ export default defineConfig({
           'react',
           'adapter-csv'
         ].map((name) => [
-          `@graphora/${name}`,
+          `@graphspotlight/${name}`,
           fileURLToPath(
             new URL(`../../packages/${name}/dist/index.js`, import.meta.url)
           )

@@ -1,6 +1,6 @@
 # Composable Visible Views
 
-Graphora can derive an ordered, synchronous filtered view while keeping the
+GraphSpotlight can derive an ordered, synchronous filtered view while keeping the
 engine's source graph intact. This is useful for exploration controls that hide
 inactive nodes, restrict the graph to one domain, or suppress selected edge
 types without rebuilding the canonical `GraphStore`.

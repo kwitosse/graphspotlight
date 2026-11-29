@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { GraphEngine } from '@graphora/engine'
+import type { GraphEngine } from '@graphspotlight/engine'
 import { PanRenderDiagnostics } from '../examples/performance/medium-graph/src/pan-diagnostics'
 import { assertComparablePanPair } from '../scripts/performance-pan-profile.mjs'
 
@@ -100,10 +100,7 @@ it('releases lifecycle observers and measurement on a failed original boundary',
 
 function archivedPanComparison() {
   const [run, ...records] = readFileSync(
-    new URL(
-      '../docs/evidence/performance-pan-2026-11-18/comparison.jsonl',
-      import.meta.url
-    ),
+    new URL('./fixtures/standalone/pan-contract.jsonl', import.meta.url),
     'utf8'
   )
     .trim()

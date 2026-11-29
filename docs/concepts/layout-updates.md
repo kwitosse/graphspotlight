@@ -17,8 +17,8 @@ Use the public imports from a built workspace or installed local tarballs; this
 guide does not imply registry publication.
 
 ```ts
-import { createNeighborLoader } from '@graphora/core'
-import { createLayoutUpdateController } from '@graphora/engine'
+import { createNeighborLoader } from '@graphspotlight/core'
+import { createLayoutUpdateController } from '@graphspotlight/engine'
 
 const updates = createLayoutUpdateController(engine, {
   mode: 'new-nodes',
@@ -150,7 +150,7 @@ are deliberately constant under focus/selection so interaction colors do not
 resize these measured HTML fixtures. Bitmap rendering keeps the existing
 canonical Canvas rectangle fallback; HTML rasterization parity is not implied.
 
-The [focused insertion evidence](../local-insertion-evidence.md) preserves the
+The focused insertion evidence preserves the
 original greedy failure and its bounded correction, public-state JSON and actual
 Canvas/HTML PNGs. Integrated CI is separate; no release or performance acceptance
 follows from these examples.
@@ -236,6 +236,6 @@ separate focus action. Automated native-DOM/Chromium checks do not establish
 physical touch-device, screen-reader, cross-browser, domain-user or overall
 SOTA24 acceptance.
 
-The [focused workflow evidence](../layout-update-evidence.md) preserves both the
+The focused workflow evidence preserves both the
 initial failures and the corrected subset, including public-state JSON and
 actual Canvas PNGs. Combined integration CI remains a separate check.

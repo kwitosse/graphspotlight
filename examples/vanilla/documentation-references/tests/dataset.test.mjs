@@ -92,7 +92,7 @@ test('external, root-relative, query, encoded and out-of-curation links are excl
   })
 })
 
-test('checked-in snapshot reproduces immutable sources, complete MIT notice and all file hashes', () => {
+test('checked-in snapshot reproduces hashed local sources, complete MIT notice and all file hashes', () => {
   const generated = generateDataset()
   assert.equal(
     readFileSync(datasetPath, 'utf8'),
@@ -118,13 +118,13 @@ test('checked-in snapshot reproduces immutable sources, complete MIT notice and 
 test('actual Saved views backlinks have exact authored lines and never reverse or infer references', () => {
   const dataset = generateDataset()
   assert.equal(dataset.documents.length, 14)
-  assert.equal(dataset.references.length, 11)
+  assert.equal(dataset.references.length, 8)
   const saved = 'graph-library/docs/concepts/saved-views.md'
   const incoming = dataset.references.filter((link) => link.target === saved)
   assert.deepEqual(
     incoming.map((link) => [link.source, link.line]),
     [
-      ['graph-library/docs/concepts/README.md', 25],
+      ['graph-library/docs/concepts/README.md', 26],
       ['graph-library/docs/concepts/machine-readable-docs.md', 40]
     ]
   )

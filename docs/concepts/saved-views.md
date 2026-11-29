@@ -12,7 +12,7 @@ Repeated **Zoom gesture step** actions form one history entry until **End zoom
 gesture**. Bookmarks let you return to an investigation independently of history.
 
 ```ts
-import { createSavedViewHistory } from '@graphora/engine'
+import { createSavedViewHistory } from '@graphspotlight/engine'
 
 const history = createSavedViewHistory(engine, {
   maxEntries: 50,

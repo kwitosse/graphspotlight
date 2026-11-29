@@ -36,12 +36,12 @@ async function bundle(code: string) {
       resolve: {
         alias: [
           {
-            find: '@graphora/layouts/browser',
+            find: '@graphspotlight/layouts/browser',
             replacement: path.join(root, 'packages/layouts/dist/browser.js')
           },
           ...['core', 'engine', 'renderer', 'layouts', 'interactions'].map(
             (folder) => ({
-              find: `@graphora/${folder}`,
+              find: `@graphspotlight/${folder}`,
               replacement: entry(folder)
             })
           )
@@ -100,7 +100,7 @@ describe('package import-side-effect contract', () => {
 
   it('drops unused hierarchical layout code and keeps used worker entries', async () => {
     const circular = await bundle(
-      "import { createCircularLayout } from '@graphora/layouts'; globalThis.layout = createCircularLayout()"
+      "import { createCircularLayout } from '@graphspotlight/layouts'; globalThis.layout = createCircularLayout()"
     )
     const chunks = circular.filter(
       (item): item is Rollup.OutputChunk => item.type === 'chunk'
@@ -120,7 +120,7 @@ describe('package import-side-effect contract', () => {
     ).toEqual([])
 
     const worker = await bundle(
-      "import { createBrowserWorkerForceSimulation } from '@graphora/layouts/browser'; globalThis.create = createBrowserWorkerForceSimulation"
+      "import { createBrowserWorkerForceSimulation } from '@graphspotlight/layouts/browser'; globalThis.create = createBrowserWorkerForceSimulation"
     )
     const workerAssets = worker.filter(
       (item) =>

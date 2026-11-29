@@ -6,7 +6,7 @@ promise. It does not create a store, engine, renderer, registry or React compone
 The consuming application owns execution and publication.
 
 ```ts
-import type { GraphLayout } from '@graphora/layouts'
+import type { GraphLayout } from '@graphspotlight/layouts'
 
 const legacy: GraphLayout = {
   name: 'keep-current',
@@ -25,7 +25,7 @@ engine supplies a transformed visible view.
 ## Start with domain accessors
 
 The compiled reference module at `examples/shared/custom-layouts.ts` is
-application-owned teaching code, **not an additional Graphora package API**.
+application-owned teaching code, **not an additional GraphSpotlight package API**.
 Copy it into your application to compare a small preset with a measured layout:
 
 ```ts
@@ -80,7 +80,7 @@ Configure the measured object on the application's existing engine, then install
 current geometry and run it:
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 
 const engine = createGraphEngine({ graph, layout: measured })
 engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 8 }))
@@ -187,7 +187,7 @@ See [layout stage ownership](../concepts/layout-artifacts.md),
 and runs the same sync/async author module outside the monorepo using installed
 package roots, rather than source aliases or private validator imports.
 
-The [archived installed-consumer report](../evidence/custom-layout-authoring-2026-11-18/consumer-report.json)
+The archived installed-consumer report
 records clean revision `669fdc68`, Node 22.23.5 and pnpm 11.7.0, with 14 fresh
 guarded imports and 31 actual tarballs. The unchanged example module and compiler
 fixture pass strict NodeNext against installed declarations without skipLibCheck.

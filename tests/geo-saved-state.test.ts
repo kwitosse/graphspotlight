@@ -4,7 +4,7 @@ import {
   parseGeoSavedCamera,
   GeoSavedStateError,
   MERCATOR_LATITUDE_LIMIT
-} from '@graphora/adapter-maplibre'
+} from '@graphspotlight/adapter-maplibre'
 
 const camera = () => ({
   center: { longitude: 7, latitude: 50 },

@@ -1,5 +1,5 @@
-import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import { createPerformanceGraph } from './fixture'
 
 /** Real Canvas mount/remount/cache/dispose workload, without force-layout noise. */

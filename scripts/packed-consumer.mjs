@@ -80,7 +80,7 @@ export async function withPackedConsumer(
     const externalSources = []
     const seen = new Set()
     async function collect(name, from) {
-      if (name.startsWith('@graphora/')) return
+      if (name.startsWith('@graphspotlight/')) return
       let current = from
       let source
       while (true) {
@@ -151,7 +151,7 @@ export async function withPackedConsumer(
       )
       packedManifests.push(packed)
       const files = new Set(run('tar', ['-tf', absolute]).trim().split('\n'))
-      if (packed.name.startsWith('@graphora/')) {
+      if (packed.name.startsWith('@graphspotlight/')) {
         inspectGraphoraArtifact(packed, files, (file) =>
           run('tar', ['-xOf', absolute, file])
         )
@@ -164,7 +164,7 @@ export async function withPackedConsumer(
       overrides[packed.name] = `file:${absolute}`
       const bytes = await readFile(absolute)
       const assetHashes = []
-      if (captureArtifactFiles && packed.name.startsWith('@graphora/')) {
+      if (captureArtifactFiles && packed.name.startsWith('@graphspotlight/')) {
         for (const file of [...files].sort()) {
           if (file.endsWith('/')) continue
           const content = execFileSync('tar', ['-xOf', absolute, file], {
@@ -182,7 +182,7 @@ export async function withPackedConsumer(
         version: packed.version,
         bytes: bytes.length,
         sha256: createHash('sha256').update(bytes).digest('hex'),
-        ...(captureArtifactFiles && packed.name.startsWith('@graphora/')
+        ...(captureArtifactFiles && packed.name.startsWith('@graphspotlight/')
           ? { files: assetHashes }
           : {})
       })

@@ -1,0 +1,171 @@
+# Measured radial, concentric, forest and constrained DAG layouts
+
+`createConstrainedDagLayout` places a directed acyclic workflow into exact
+business stages. It uses measured row packing and performs no crossing
+optimization. The existing Dagre-backed `createHierarchicalLayout` remains
+available for unconstrained hierarchical placement.
+
+```ts
+const layout = createConstrainedDagLayout({
+  direction: 'LR',
+  constraints: {
+    roots: ['ingest'],
+    sinks: ['deploy'],
+    layers: [
+      { nodeId: 'build', layer: 2 },
+      { nodeId: 'test', layer: 2 }
+    ],
+    order: [{ before: 'build', after: 'test' }],
+    edgeSpans: [{ edgeId: 'ingest-build', minLayers: 2 }]
+  }
+})
+```
+
+Layers are exact nonnegative integer ranks. Unassigned nodes use the smallest
+feasible rank; every edge advances at least one rank, or its specified positive
+minimum span. Explicit roots must have no incoming edges and occupy rank zero.
+Explicit sinks must have no outgoing edges and occupy the final global rank.
+Parallel edges are supported; cycles, self-loops, impossible anchors and
+contradictory assignments reject atomically. An isolated node explicitly named
+both root and sink is feasible only if the final global rank is zero.
+
+`order` requires both owners to have the **same explicit rank through `layers`
+or `roots`**. Inferred equal ranks and sink constraints do not satisfy this
+precondition. Other order requests raise `DagConstraintError` with
+`kind: 'unsupported'`; a cycle among supported order constraints is a
+`'conflict'`. Errors include original `nodeKeys`/`edgeKeys` where applicable.
+`getDiagnostics()` returns frozen rank membership after success and resets to
+null before each run. All ID lookups follow Core numeric/string aliases,
+including `0` and the empty string, while result IDs remain canonical.
+
+Install geometry using the normal engine geometry API shown below. Without
+measurements, nodes are points and are listed in `pointNodeKeys`. Padding is
+asymmetric and preserves body-center coordinate meaning. `rankSpacing` is a
+positive padded-body gap per rank interval (default 80); `nodeSpacing` is a
+nonnegative within-rank gap (default 50). Cross-axis precedence is top-to-bottom
+for LR/RL and left-to-right for TB/BT. Each rank is independently centered and
+the final padded bounds are centered on `center` (default origin).
+
+The configuration is copied/frozen at construction. Work is capped by
+`maxNodes` (default 10,000, hard 20,000), `maxEdges` (50,000 / 100,000),
+`maxConstraints` (50,000 / 200,000), and `maxLayers` (1,024 / 10,000 available
+ranks, including zero). Accumulated coordinates and padded bounds must remain
+within ±1 billion. No recursion or all-pairs crossing optimization is used.
+
+This first slice returns positions only, without routing, label placement,
+ports, compound-group interiors or coordinate pins. Nonempty `fixedNodeKeys`
+and `controlledNodeKeys`, unknown constraint families, undirected edges and
+required route/label output requests fail explicitly. A visible synthetic group
+is an ordinary layout node; hidden members are not laid out through it. A
+separate obstacle-router stage can route the accepted positions through the
+existing public layout pipeline. No ELK dependency or raw backend options are
+introduced. The runnable example provides a staged DAG, conflict inspection,
+node picking and full-graph PNG export.
+
+`createRadialLayout` arranges BFS distance rings around `rootId`;
+`createConcentricLayout` groups equal metric values. Both implement `GraphLayout`
+with optional measured node geometry and positions-only output. They create no
+Workers and do not implement route or label placement. Existing layouts retain
+their behavior.
+
+```ts
+const layout = createRadialLayout({ rootId: 'service', traversal: 'outgoing' })
+const engine = createGraphEngine({ graph, renderer, layout })
+engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 8 }))
+await engine.runLayout({ fitToView: true })
+```
+
+Install current geometry for actual padded-body separation: absent optional
+measurements are points and cannot describe a renderer's actual shapes. Geometry
+must match graph/view identity. Labels do not affect spacing; producers may put
+required persistent clearance in node padding. Required route/placement output
+requests reject rather than implying routing/label support.
+
+Radial traversal defaults to undirected. Outgoing/incoming respect directed
+edges; undirected edges work both ways. Cycles/parallel edges are valid for BFS.
+Unknown focus IDs reject. Each weak component gets its own root; the explicit
+focus component is first. Other components choose a stable zero-parent root when
+available, otherwise the first canonical key. Directed unreachable nodes occupy
+an outer ring with `distance: null` and `unreachable: true`; its ring index is
+not a finite graph distance. Isolates/components are packed separately.
+
+Concentric layout defaults to the number of different weak neighbors, excluding
+self-loops; parallel multiplicity does not inflate it. Optional
+`metric(node, snapshot)` supplies any finite number, with exact equal values
+sharing a ring. `order` is descending by default. Metric callbacks are pure,
+application-owned, called once per node and not sandboxed or automatically sent
+to Workers. Key ordering makes geometry stable across input permutation; output
+patches retain input-node order. `startAngle` is normalized modulo a turn and
+`direction` follows CircularLayout's mathematical angle convention. Change focus
+by creating another layout, optionally through an application-owned wrapper.
+
+Uniform angular slots use conservative padded-body circumscribed circles and
+numeric clearance. Radii expand for chord and ring separation. This is spacious,
+does not optimize crossings/labels, and is not a general all-pairs solver.
+`getDiagnostics()` reports centers, radii, distances/metric values, point geometry,
+roots and unreachable nodes.
+
+`fixedNodeKeys`/`controlledNodeKeys` preserve active finite positions exactly;
+missing persistent keys are ignored. A pinned weak component may only translate
+as a whole. Translation comparison allows a tight, scaled floating-point
+tolerance (four Number.EPSILON units); accepted pin coordinates themselves stay
+exactly at their original values and are omitted from patches. Genuine
+incompatible multiple pins reject. Conflicting fixed components or
+exhausted bounded verification reject. Without pins the first/focus component
+stays at `origin`; pins take precedence. Bounds include fixed nodes. Use
+incremental layout for arbitrary local movement under other constraints.
+
+Defaults cap 10,000 nodes, 50,000 edges and 100,000 fixed-component checks. Hard
+ceilings are 20,000/100,000/1,000,000; geometry labels cap at 250,000 records.
+Coordinates/radii stay finite within one billion world units; overflow rejects.
+Validation, adjacency/BFS and ring passes are linear apart from bounded sorting
+and existing component packing. Source data is unchanged; results are frozen.
+
+## Tree and forest layouts
+
+`createTreeLayout` positions a tree or disconnected forest using measured
+subtree intervals and rank maxima. It shares the optional geometry, exact pins,
+budgets and positions-only contract above. `direction` is TB, BT, LR or RL;
+`levelGap` defaults to 64. Siblings use `nodeGap`, and weak components use
+`componentGap`. All traversal, width and placement passes are iterative, including
+deep chains. It does not produce orthogonal routes, avoid edge crossings or
+move label centers.
+
+```ts
+const layout = createTreeLayout({
+  mode: 'strict',
+  traversal: 'outgoing',
+  rootIds: ['owner'],
+  direction: 'LR'
+})
+```
+
+Strict outgoing/incoming traversal requires directed edges. Undirected/mixed
+edges reject unless `traversal: 'undirected'` explicitly ignores their direction.
+Strict directed inputs reject self-loops, parallel structural edges, multiple
+parents and cycles. An explicit root with an existing parent in the chosen
+direction also rejects; it is never silently reinterpreted. Zero-parent roots
+for remaining components are added automatically. Incoming traversal reverses
+the hierarchy, not source edges or their rendered arrow direction.
+
+Strict undirected mode requires a forest: loops, parallel edges and cycles reject.
+It allows at most one explicit root per weak component and supports rerooting at
+any member. Without an explicit choice, the first canonical key is the root.
+Root preferences are copied; child order uses canonical node/edge keys. Geometry
+and results are deterministic for the same topology, metric values and options.
+
+`mode: 'spanning'` accepts cycles and multiple parents, with stable BFS parents.
+Explicit roots seed the forest; directed zero-parent roots follow, then remaining
+unvisited nodes in canonical order. Multiple explicit roots may split one weak
+component into several trees. All original edges remain present.
+`getDiagnostics().treeEdgeKeys` lists the chosen parent edges;
+`referenceEdgeKeys` lists every exact remaining visible edge key, including
+loops, parallel leftovers and back/cross links. These are reference identities,
+not specially routed or hidden edges. Original aggregate provenance remains
+available through the engine view API.
+
+The example's forest buttons explicitly load an acyclic fixture; the spanning
+button loads the cyclic fixture and exposes its reference edge. Changing presets
+is an application data action, separate from the layouts, which never drop edges.
+
+[Try real measured bodies, rerooting and an exact pin](https://graphora.194.164.194.141.sslip.io/vanilla/structural-layouts/).

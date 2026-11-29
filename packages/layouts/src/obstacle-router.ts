@@ -1,4 +1,4 @@
-import type { GraphId, Point } from '@graphora/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import { resolveMeasuredNodes } from './no-overlap.js'
 import {

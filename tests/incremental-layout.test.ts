@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore } from '@graphora/core'
-import { createGraphEngine, groupViewNodeId } from '@graphora/engine'
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine, groupViewNodeId } from '@graphspotlight/engine'
 import {
   createIncrementalLayout,
   createWorkerLayout,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const graph = {
   nodes: [

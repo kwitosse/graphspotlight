@@ -21,7 +21,7 @@ React is the real `Graph` owner under StrictMode, with a controlled selection an
 contains this deployment's committed Vanilla/React owners, shared application,
 data helpers, styles, tests and license. The gallery's short source file is the
 framework entrypoint. The archive still requires the matching SDK workspace or
-installed public Graphora packages and appropriate build aliases; it does not
+installed public GraphSpotlight packages and appropriate build aliases; it does not
 bundle the SDK or local dependencies. The separate copy panel supplies the
 minimal standalone consumer files. Try the standalone
 <a href="../../geo-maplibre/recipes/vanilla/index.html">nested JSON recipe</a>
@@ -74,8 +74,8 @@ the previous history. Record new views for the new source.
 The rendered application binds **business data**, separately from topology:
 
 ```ts
-import { parseRawGraphJson } from '@graphora/core'
-import { createMapLibreAdapter } from '@graphora/adapter-maplibre/maplibre'
+import { parseRawGraphJson } from '@graphspotlight/core'
+import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
 
 const graph = parseRawGraphJson<ServiceData>(jsonText)
 const geo = createMapLibreAdapter<ServiceData>({
@@ -121,8 +121,8 @@ partial publication or second graph store.
 
 ## Optional MapLibre consumer setup
 
-Pin `maplibre-gl` to **6.19.0** and install `@graphora/adapter-maplibre` plus the
-Graphora packages used by your framework owner. React consumers use a single
+Pin `maplibre-gl` to **6.19.0** and install `@graphspotlight/adapter-maplibre` plus the
+GraphSpotlight packages used by your framework owner. React consumers use a single
 compatible React and React DOM instance (this example uses 18.3.1). Import
 `maplibre-gl/dist/maplibre-gl.css`, emit
 `maplibre-gl/dist/maplibre-gl-worker.mjs?url`, and call `setWorkerUrl(workerUrl)`
@@ -135,7 +135,7 @@ on its MapLibre instance and sets an explicit Mercator projection with
 sprites and fonts. The standalone copy recipes use a local style and run
 without a tile service. In your own app, set the MapLibre `style` to your
 provider URL or a local style object, declare Mercator in the style, and pass
-the map instance to Graphora.
+the map instance to GraphSpotlight.
 
 Source/provider/style/binding IDs in saved modes are opaque configuration IDs,
 not credentials or payload containers. Do not put credentials or customer data
@@ -143,7 +143,7 @@ in page URLs, checkpoint DTOs, copied recipes or logs. Use application-owned
 runtime asset URLs for your own worker and style; do not copy private provider
 configuration into a public recipe.
 
-See the [public MapLibre adapter API](/api/reference/modules/_graphora_adapter-maplibre.maplibre.html),
+See the [public MapLibre adapter API](/api/reference/modules/_graphspotlight_adapter-maplibre.maplibre.html),
 [overlay integration guide](./maplibre-overlay.md), and
 [provider/CSP/resource recipe](./maplibre-providers.md) for the established
 projection, input ownership, lifecycle and provider failure contracts. The
@@ -152,7 +152,7 @@ visitor app adds no layout engine, geocoder, offline cache or GIS API.
 The example's copy disclosure includes every required file: the framework
 entrypoint, HTML map/status shell, Vite configuration, package template and
 license notices. Copy each named file (or the complete JSON file bundle), supply
-your own static data under public/, then install and build. Graphora version
+your own static data under public/, then install and build. GraphSpotlight version
 placeholders identify this repository version; use matching released versions
 or locally packed public packages. Verification installs actual packed public
 exports into a fresh temporary consumer, typechecks and builds the exact shown

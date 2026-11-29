@@ -11,7 +11,7 @@ import {
   type CanvasImageAsset,
   type CanvasImageState,
   type CanvasNodeVisualContext
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function fixture(): CanvasNodeVisualContext {
   const node = {

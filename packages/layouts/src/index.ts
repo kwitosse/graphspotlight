@@ -1,11 +1,11 @@
 /**
  * CPU graph layouts, layout contracts and Worker protocol helpers. Browser
- * Worker adapters live on `@graphora/layouts/browser`.
+ * Worker adapters live on `@graphspotlight/layouts/browser`.
  *
  * @packageDocumentation
  * @mergeModuleWith <project>
  */
-import { corePackageName, type PackageInfo } from '@graphora/core'
+import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 
 export {
   ConstrainedDagLayout,
@@ -18,7 +18,7 @@ export type {
   ConstrainedDagDiagnostics
 } from './constrained-dag.js'
 
-export const layoutsPackageName = '@graphora/layouts'
+export const layoutsPackageName = '@graphspotlight/layouts'
 export { ForceAccessorError } from './force-accessors.js'
 export type {
   ForceAccessors,

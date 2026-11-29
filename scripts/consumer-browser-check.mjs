@@ -13,9 +13,12 @@ if (!process.argv[2] || process.argv.length > 4)
 const selected = process.argv[3] ?? 'both'
 if (!['npm', 'pnpm', 'both'].includes(selected))
   throw new Error('Unknown installer')
-if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch))
+if (
+  !['linux', 'darwin'].includes(process.platform) ||
+  !['x64', 'arm64'].includes(process.arch)
+)
   throw new Error(
-    'This fixture supports installed Linux x64 and ARM64 native bundlers only.'
+    'This fixture supports installed Linux and macOS x64/ARM64 native bundlers only.'
   )
 const root = fileURLToPath(new URL('..', import.meta.url))
 const require = createRequire(path.join(root, 'package.json'))
@@ -29,8 +32,11 @@ const rollupSource = path.dirname(
 const libc = process.report.getReport().header.glibcVersionRuntime
   ? 'gnu'
   : 'musl'
-const esbuildBinary = `@esbuild/linux-${process.arch}`
-const rollupBinary = `@rollup/rollup-linux-${process.arch}-${libc}`
+const esbuildBinary = `@esbuild/${process.platform}-${process.arch}`
+const rollupBinary =
+  process.platform === 'linux'
+    ? `@rollup/rollup-linux-${process.arch}-${libc}`
+    : `@rollup/rollup-darwin-${process.arch}`
 const output = path.resolve(process.argv[2])
 await mkdir(output)
 for (const packageManager of selected === 'both'
@@ -146,11 +152,11 @@ for (const packageManager of selected === 'both'
       packageManager,
       npmPackedDependencies: [esbuildBinary],
       consumerDependencies: [
-        '@graphora/core',
-        '@graphora/engine',
-        '@graphora/renderer',
-        '@graphora/layouts',
-        '@graphora/react',
+        '@graphspotlight/core',
+        '@graphspotlight/engine',
+        '@graphspotlight/renderer',
+        '@graphspotlight/layouts',
+        '@graphspotlight/react',
         'react',
         'react-dom',
         '@types/react',

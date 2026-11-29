@@ -1,6 +1,6 @@
 # App-owned MapLibre resources and constrained hosting
 
-Graphora's optional adapter uses your MapLibre **6.19.0** instance. Your app
+GraphSpotlight's optional adapter uses your MapLibre **6.19.0** instance. Your app
 chooses and operates the style, tiles, glyphs, sprites and worker. There is no
 bundled production map service, API key or offline tile cache. The executable
 [provider companion](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre/provider)
@@ -10,7 +10,7 @@ interception, not by fake map events.
 
 ## ESM, CSS, Worker and a deployment subpath
 
-Use exact MapLibre 6.19.0 and a Vite consumer. The Graphora packages must be built
+Use exact MapLibre 6.19.0 and a Vite consumer. The GraphSpotlight packages must be built
 or otherwise installed from your approved distribution. Workspace aliases in the
 companion are development wiring, not required consumer imports.
 
@@ -18,8 +18,8 @@ companion are development wiring, not required consumer imports.
 import { Map, AttributionControl, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { createGraphEngine } from '@graphora/engine'
-import { createMapLibreAdapter } from '@graphora/adapter-maplibre/maplibre'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
 
 // Set this before constructing any Map. Vite emits an actual local module asset.
 setWorkerUrl(workerUrl)
@@ -98,7 +98,7 @@ The app-owned `provider/src/provider.ts` helper returns a fresh typed
 `StyleSpecification` from explicit raster tile, glyph, sprite and attribution
 configuration. Adapt that small recipe for your chosen vector/raster sources.
 A style URL is also accepted directly by native MapLibre, as in the example.
-Neither configuration belongs in Graphora source data or saved views.
+Neither configuration belongs in GraphSpotlight source data or saved views.
 
 Maintain a private runtime registry: opaque provider ID `company-map`, style ID
 `day-v1`, binding ID `locations`. Resolve those IDs to your current authorized
@@ -158,7 +158,7 @@ instance registers a unique protocol name and removes only that registration
 when disposing. An attempt generation prevents an older failed request from
 changing the status after retry. It leaves the registration alive during a
 back-forward-cache page suspension. This resource loader is application code;
-it does not change Graphora or access MapLibre internals. A live application
+it does not change GraphSpotlight or access MapLibre internals. A live application
 must adapt and validate its resource registry and allowed origins before using
 this pattern with external providers. A `ready` status here means requests have
 completed without observed failures, not a provider uptime guarantee.

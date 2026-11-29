@@ -1,12 +1,10 @@
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, posix, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-export const revision = 'fb0c3ec2a9322359e64ec258e88156275223ff41'
-export const repository = 'https://github.com/kwitosse/graph-tool-research'
+export const repository = 'https://github.com/kwitosse/graphspotlight'
 export const curatedPaths = [
   'concepts/README.md',
   'concepts/accessibility-and-input.md',
@@ -116,24 +114,23 @@ export function extractReferences(sourcePath, markdown, admittedPaths) {
   return { links, exclusions }
 }
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 export function readSource(path) {
-  return execFileSync('git', ['show', `${revision}:${path}`], { cwd: root })
+  if (path !== 'graph-library/LICENSE' && !curatedPaths.includes(path))
+    throw new Error(`Not an admitted dataset source: ${path}`)
+  return readFileSync(resolve(root, path.slice('graph-library/'.length)))
 }
 
+export const revision = `sha256:${sha256(
+  JSON.stringify(
+    [...curatedPaths, 'graph-library/LICENSE'].map((path) => [
+      path,
+      sha256(readSource(path))
+    ])
+  )
+)}`
+
 export function generateDataset() {
-  try {
-    execFileSync('git', ['cat-file', '-e', `${revision}^{commit}`], {
-      cwd: root,
-      stdio: 'ignore'
-    })
-  } catch (cause) {
-    throw new Error(
-      `The documentation reference dataset needs Git commit ${revision}. ` +
-        `For a shallow clone, run: git fetch --depth=1 origin ${revision}`,
-      { cause }
-    )
-  }
   const admitted = new Set(curatedPaths)
   const documents = curatedPaths.map((path) => {
     const bytes = readSource(path)
@@ -187,10 +184,10 @@ if (
   if (process.argv.includes('--check')) {
     if (readFileSync(datasetPath, 'utf8') !== output)
       throw Error(
-        'Documentation reference dataset differs from immutable Git sources.'
+        'Documentation reference dataset differs from content-hashed local sources.'
       )
     process.stdout.write(
-      'Documentation reference dataset matches immutable Git sources.\n'
+      'Documentation reference dataset matches content-hashed local sources.\n'
     )
   } else writeFileSync(datasetPath, output)
 }

@@ -1,7 +1,7 @@
 # Examples Docs
 
 Runnable examples live under `graph-library/examples/` and use public
-`@graphora/*` package entrypoints.
+`@graphspotlight/*` package entrypoints.
 
 ## Vanilla Examples
 
@@ -47,6 +47,6 @@ should render example sections, source links, preview links, build scripts, API
 reference links, browser QA flags, and screenshot links from schema-backed
 manifest metadata.
 
-Storybook or another component showcase is deferred until Graphora has enough
+Storybook or another component showcase is deferred until GraphSpotlight has enough
 React visual variants or reusable UI components to benefit from isolated
 component review. Runnable vanilla and React examples remain first-class.

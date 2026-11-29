@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/react",
+  "name": "@graphspotlight/react",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,11 +20,11 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*",
-    "@graphora/engine": "workspace:*",
-    "@graphora/interactions": "workspace:*",
-    "@graphora/layouts": "workspace:*",
-    "@graphora/renderer": "workspace:*"
+    "@graphspotlight/core": "workspace:*",
+    "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/layouts": "workspace:*",
+    "@graphspotlight/renderer": "workspace:*"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.0.0"
@@ -40,18 +40,18 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: Thin React bindings for the Graphora engine",
+  "description": "GraphSpotlight: Thin React bindings for the Graphora engine",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/react"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/react"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "react"

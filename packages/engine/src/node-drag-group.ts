@@ -1,4 +1,4 @@
-import type { Point } from '@graphora/core'
+import type { Point } from '@graphspotlight/core'
 import type {
   GraphNodeDragGroupMember,
   GraphNodeDragGroupOptions,
@@ -6,7 +6,7 @@ import type {
   GraphNodeDragGroupStart,
   GraphNodeDragGroupState,
   RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 interface Host {
   snapshot(): RenderSnapshot

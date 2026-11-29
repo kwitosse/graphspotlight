@@ -1,4 +1,4 @@
-import type { GraphBounds, Point } from '@graphora/core'
+import type { GraphBounds, Point } from '@graphspotlight/core'
 import {
   createForceLayout,
   type ForceLayoutBaseOptions,
@@ -9,7 +9,7 @@ import {
   type LayoutResult,
   type LayoutRunContext,
   type ResolvedForceLayoutOptions
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 import { QUAD_VERTEX, TICK_FRAGMENT } from './shaders.js'
 

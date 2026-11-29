@@ -5,7 +5,7 @@ import {
   createGraphStore,
   type GraphErrorCode,
   type RawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 function expectGraphError(
   callback: () => unknown,

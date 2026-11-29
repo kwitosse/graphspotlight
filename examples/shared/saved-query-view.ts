@@ -6,8 +6,11 @@ import {
   type SavedView,
   type SavedViewOptions,
   type SavedViewPresentationCodec
-} from '@graphora/engine'
-import { validateGraphQuery, type GraphQueryRecipe } from '@graphora/analytics'
+} from '@graphspotlight/engine'
+import {
+  validateGraphQuery,
+  type GraphQueryRecipe
+} from '@graphspotlight/analytics'
 
 export interface SavedQueryView {
   readonly version: 1

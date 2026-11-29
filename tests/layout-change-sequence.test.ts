@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createNeighborLoader } from '@graphora/core'
+import { createNeighborLoader } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createLayoutUpdateController,
   createLocalGroupLayoutController
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createStableIncrementalLayout,
   type LayoutResult
-} from '@graphora/layouts'
-import { createViewport } from '@graphora/renderer'
+} from '@graphspotlight/layouts'
+import { createViewport } from '@graphspotlight/renderer'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())

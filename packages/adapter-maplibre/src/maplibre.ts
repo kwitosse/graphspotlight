@@ -3,7 +3,7 @@ import {
   type GraphEngine,
   type GraphExtensionHandle,
   type GraphViewSnapshot
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   type GraphRenderer,
@@ -13,7 +13,7 @@ import {
   type GraphLayer,
   type GraphLayerHandle,
   type GraphRendererFrameCapability
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   resolveGeoAnchors,
   GeoAnchorError,

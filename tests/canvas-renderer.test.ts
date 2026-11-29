@@ -17,7 +17,7 @@ import {
   resolveDisplayDetail,
   type GraphRenderer,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 type CanvasCommand =
   | { type: 'arc'; x: number; y: number; radius: number }

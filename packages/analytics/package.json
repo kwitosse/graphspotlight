@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/analytics",
+  "name": "@graphspotlight/analytics",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,22 +20,22 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*"
+    "@graphspotlight/core": "workspace:*"
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: Pure graph analysis over public graph snapshots",
+  "description": "GraphSpotlight: Pure graph analysis over public graph snapshots",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/analytics"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/analytics"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "analytics"

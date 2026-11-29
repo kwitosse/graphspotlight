@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   applyNoOverlap,
   createGridLayout,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function expectAllPositionsFinite(result: LayoutResult): void {
   for (const nodePosition of result.positions) {

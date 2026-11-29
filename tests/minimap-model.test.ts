@@ -3,13 +3,13 @@ import {
   createMinimapModel,
   minimapToWorld,
   worldToMinimap
-} from '@graphora/layer-minimap'
+} from '@graphspotlight/layer-minimap'
 import {
   createViewport,
   DEFAULT_RENDER_THEME,
   DEFAULT_INTERACTION_RENDER_STATE,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const snapshot: RenderSnapshot = {
   viewport: createViewport({

@@ -3,14 +3,14 @@ import {
   createGraphEngine,
   createGroupBackgroundLayer,
   type GraphEngineLayout
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
   resolveEdgeGeometries,
   type RenderSnapshot,
   type GraphRenderer
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function fixture(layout?: GraphEngineLayout) {
   let frame: RenderSnapshot | undefined

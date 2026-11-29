@@ -1,16 +1,19 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { createGraphEngine, createGroupBackgroundLayer } from '@graphora/engine'
-import { createHierarchicalLayout } from '@graphora/layouts'
-import { attachGraphInput } from '@graphora/interactions'
-import { createReactHtmlNodeLayer } from '@graphora/react'
+import {
+  createGraphEngine,
+  createGroupBackgroundLayer
+} from '@graphspotlight/engine'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { createReactHtmlNodeLayer } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
   createHtmlNodeLayer,
   createViewport,
   type HtmlNodeCardContext,
   type GraphLayerHandle
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
 import '../../../shared/node-card.css'
 import './style.css'

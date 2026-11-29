@@ -1,7 +1,7 @@
-import { corePackageName, type PackageInfo } from '@graphora/core'
-import { rendererPackageName } from '@graphora/renderer'
+import { corePackageName, type PackageInfo } from '@graphspotlight/core'
+import { rendererPackageName } from '@graphspotlight/renderer'
 
-export const rendererWebGLPackageName = '@graphora/renderer-webgl'
+export const rendererWebGLPackageName = '@graphspotlight/renderer-webgl'
 
 export const rendererWebGLPackageInfo: PackageInfo = {
   name: rendererWebGLPackageName,

@@ -1,6 +1,6 @@
 # Accessibility And Input
 
-Graphora's first renderer is Canvas 2D. Canvas is useful for graph drawing, but
+GraphSpotlight's first renderer is Canvas 2D. Canvas is useful for graph drawing, but
 it does not expose every node and edge as semantic DOM by itself. Applications
 should treat accessibility as part of the surrounding product UI, not something
 the Canvas can solve alone.
@@ -12,7 +12,7 @@ search and an optional semantic companion list with independent focus/selection,
 hidden-result explanations and status announcements. Applications still own
 screen-reader validation and their surrounding product UI.
 
-Graphora currently provides:
+GraphSpotlight currently provides:
 
 - renderer picking for graph targets
 - pure hover, selection, drag, pan/zoom, click, lasso, context-menu, and tooltip
@@ -60,7 +60,7 @@ highlight, and drag remain separate states:
 Default shortcuts should be disableable and should ignore text inputs and other
 editable DOM by default.
 
-Shared focus and keyboard helpers now live in `@graphora/interactions`. The
+Shared focus and keyboard helpers now live in `@graphspotlight/interactions`. The
 vanilla interaction and React callbacks examples demonstrate opt-in shortcuts,
 node/edge focus and editable-target protection using the same example adapter.
 Graph-container DOM focus and the current graph item remain separate. Arrows
@@ -75,7 +75,7 @@ companion views and appropriate keyboard ordering.
 
 ## Context Menus And Tooltips
 
-`@graphora/interactions` creates context-menu and tooltip intent payloads from
+`@graphspotlight/interactions` creates context-menu and tooltip intent payloads from
 renderer pick results. Applications render the actual UI.
 
 Use semantic DOM where helpful:

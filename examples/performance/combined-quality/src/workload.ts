@@ -1,27 +1,27 @@
-import { createNeighborLoader } from '@graphora/core'
+import { createNeighborLoader } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGroupBackgroundLayer,
   createSemanticZoomController,
   installGraphExtension
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createIncrementalLayout,
   createObstacleRouter,
   type BrowserWorkerLike,
   type LayoutGeometrySnapshot
-} from '@graphora/layouts'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
-import { createMinimapPlugin } from '@graphora/layer-minimap'
+} from '@graphspotlight/layouts'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
+import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
 import {
   attachGraphResultList,
   createGraphExploration,
   attachGraphCompanion
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   investigateGraph,
   projectGraphInvestigation
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 import {
   CanvasGraphRenderer,
   createEdgeBundlingRenderer,
@@ -34,7 +34,7 @@ import {
   type GraphRenderer,
   type GraphLayer,
   type CanvasImageAsset
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   createCombinedQualityFixture,
   type CombinedQualityOptions

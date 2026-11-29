@@ -9,7 +9,7 @@ legend model share one mapping; your application owns the legend UI.
 import {
   createCategoricalStyleScale,
   createRadiusStyleScale
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const colors = createCategoricalStyleScale({
   categories: ['api', 'database'],

@@ -1,10 +1,10 @@
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
   fitBounds
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   GRAPH_EXPORT_LIMITS as L,
   type NormalizedExportRequest,

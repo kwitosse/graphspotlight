@@ -184,24 +184,27 @@ async function prepare(page, surface, r) {
       .click()
     await page
       .getByLabel('Find a component', { exact: true })
-      .fill('@graphora/react')
+      .fill('@graphspotlight/react')
     await page
       .locator('.component-list')
-      .getByRole('button', { name: '@graphora/react Package', exact: true })
+      .getByRole('button', {
+        name: '@graphspotlight/react Package',
+        exact: true
+      })
       .click()
     await page
       .getByRole('button', {
-        name: 'Inspect connection to @graphora/engine',
+        name: 'Inspect connection to @graphspotlight/engine',
         exact: true
       })
       .click()
     await expect(page.getByLabel('Selection details')).toContainText(
-      '@graphora/react declares @graphora/engine'
+      '@graphspotlight/react declares @graphspotlight/engine'
     )
     r.actions = {
       inspect: await reach(
         page.getByRole('button', {
-          name: 'Inspect @graphora/engine',
+          name: 'Inspect @graphspotlight/engine',
           exact: true
         })
       ),
@@ -217,7 +220,7 @@ async function prepare(page, surface, r) {
     r.fixture = {
       synthetic: false,
       dataset: 'shipped real workspace',
-      connection: '@graphora/react -> @graphora/engine'
+      connection: '@graphspotlight/react -> @graphspotlight/engine'
     }
   } else {
     await expect(page.locator('.VPContent')).toBeVisible()

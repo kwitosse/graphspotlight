@@ -3,7 +3,7 @@ import {
   traceEdgePath,
   type EdgePathGeometry,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export interface LinkData {
   readonly utilization: number

@@ -80,7 +80,7 @@ for (const name of graphora) {
 }
 const external = new Map()
 async function collect(name, from) {
-  if (name.startsWith('@graphora/')) return
+  if (name.startsWith('@graphspotlight/')) return
   let current = from,
     folder
   for (;;) {
@@ -131,7 +131,7 @@ for (const filename of await readdir(packs)) {
     await run('tar', ['-xOf', tarball, 'package/package.json'])
   )
   const files = new Set((await run('tar', ['-tf', tarball])).trim().split('\n'))
-  if (packed.name.startsWith('@graphora/'))
+  if (packed.name.startsWith('@graphspotlight/'))
     inspectGraphoraArtifact(packed, files, (file) =>
       execFileSync('tar', ['-xOf', tarball, file], { encoding: 'utf8' })
     )
@@ -194,7 +194,7 @@ const resolutions = JSON.parse(
     [
       '--input-type=module',
       '-e',
-      "import{realpathSync}from'node:fs';import{fileURLToPath}from'node:url';console.log(JSON.stringify(['@graphora/core','@graphora/renderer','@graphora/layouts','@graphora/engine'].map(name=>({name,path:realpathSync(fileURLToPath(import.meta.resolve(name)))}))))"
+      "import{realpathSync}from'node:fs';import{fileURLToPath}from'node:url';console.log(JSON.stringify(['@graphspotlight/core','@graphspotlight/renderer','@graphspotlight/layouts','@graphspotlight/engine'].map(name=>({name,path:realpathSync(fileURLToPath(import.meta.resolve(name)))}))))"
     ],
     consumer
   )
@@ -217,11 +217,11 @@ const bundle = await build({
   logLevel: 'warning'
 })
 const graphoraInputs = Object.keys(bundle.metafile.inputs).filter((name) =>
-  name.includes('@graphora/')
+  name.includes('@graphspotlight/')
 )
 assert.ok(graphoraInputs.length > 0)
 for (const input of graphoraInputs)
-  assert.ok(input.startsWith('node_modules/@graphora/'), input)
+  assert.ok(input.startsWith('node_modules/@graphspotlight/'), input)
 await writeFile(
   path.join(output, 'browser-metafile.json'),
   JSON.stringify(bundle.metafile, null, 2)

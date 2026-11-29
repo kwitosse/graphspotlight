@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type { ScreenPoint, WorldPoint } from './viewport.js'
 
 export type GraphAnnotationAnchor =

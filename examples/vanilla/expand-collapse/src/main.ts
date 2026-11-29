@@ -1,12 +1,15 @@
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createCollapseState,
   createCollapsedGraph,
   createGraphEngine,
   isGroupCollapsed,
   toggleCollapsedGroup
-} from '@graphora/engine'
-import { GRAPHORA_STYLE_ATTRIBUTE, worldToScreen } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  worldToScreen
+} from '@graphspotlight/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'

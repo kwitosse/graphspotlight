@@ -447,7 +447,7 @@ try {
               installation,
               resolutions,
               artifacts: artifacts.filter((a) =>
-                a.name.startsWith('@graphora/')
+                a.name.startsWith('@graphspotlight/')
               ),
               results
             },

@@ -1,15 +1,18 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { createReactHtmlNodeLayer, useGraphSelector } from '@graphora/react'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import {
+  createReactHtmlNodeLayer,
+  useGraphSelector
+} from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
   createHtmlNodeLayer,
   createViewport,
   worldToScreen,
   type HtmlNodeCardContext
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const surface = document.querySelector<HTMLElement>('#surface')!
 const inspector = document.querySelector<HTMLElement>('#inspector')!

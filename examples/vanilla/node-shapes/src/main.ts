@@ -1,5 +1,5 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   BUILT_IN_NODE_SHAPES,
   CanvasGraphRenderer,
@@ -15,7 +15,7 @@ import {
   type CanvasImageAsset,
   type CanvasNodeVisual,
   type CanvasVisualsOptions
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
 import './style.css'
 

@@ -2,9 +2,9 @@ import {
   captureGraphologySnapshot,
   graphSnapshotToGraphology,
   type ObservableGraphologyLike
-} from '@graphora/adapter-graphology'
-import { createGraphStore, type GraphStore } from '@graphora/core'
-import type { GraphStyleRules } from '@graphora/engine'
+} from '@graphspotlight/adapter-graphology'
+import { createGraphStore, type GraphStore } from '@graphspotlight/core'
+import type { GraphStyleRules } from '@graphspotlight/engine'
 import Graphology from 'graphology'
 
 type Attributes = Readonly<Record<string, unknown>>

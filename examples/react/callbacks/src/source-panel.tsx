@@ -1,6 +1,6 @@
 import * as React from 'react'
-import type { GraphEngine, GraphExtension } from '@graphora/engine'
-import { useGraphSelector, useGraphExtension } from '@graphora/react'
+import type { GraphEngine, GraphExtension } from '@graphspotlight/engine'
+import { useGraphSelector, useGraphExtension } from '@graphspotlight/react'
 
 const metrics = {
   factories: 0,

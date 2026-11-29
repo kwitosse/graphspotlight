@@ -6,7 +6,7 @@ import type {
   RawEdge,
   RawGraph,
   RawNode
-} from '@graphora/core'
+} from '@graphspotlight/core'
 export { captureGraphologySnapshot } from './snapshot-capture.js'
 export type {
   ObservableGraphologyLike,
@@ -32,11 +32,13 @@ export type {
 export { GraphologySnapshotError } from './snapshot-json.js'
 export type { GraphologySnapshotLimits } from './snapshot-json.js'
 
-export const graphologyAdapterPackageName = '@graphora/adapter-graphology'
+export const graphologyAdapterPackageName = '@graphspotlight/adapter-graphology'
 
 export const graphologyAdapterPackageArea = 'adapter'
 
-export const graphologyAdapterPackageDependencies = ['@graphora/core'] as const
+export const graphologyAdapterPackageDependencies = [
+  '@graphspotlight/core'
+] as const
 
 export type GraphologyAttributes = Readonly<Record<string, unknown>>
 

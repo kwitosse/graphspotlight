@@ -1,6 +1,6 @@
 import { explainAvailability } from '../../../shared/action-availability.js'
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createCanvasImageCache,
@@ -9,7 +9,7 @@ import {
   type CanvasNodeVisual,
   type GraphRenderFrame,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { paletteSwaps, swapPaint } from '../../../shared/paint-swap.js'
 import {
   colorMode,

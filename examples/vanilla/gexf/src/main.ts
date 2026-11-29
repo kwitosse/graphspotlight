@@ -3,9 +3,9 @@ import {
   serializeGexf,
   type GexfDocument,
   type GexfValues
-} from '@graphora/adapter-gexf'
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
+} from '@graphspotlight/adapter-gexf'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 function required<T extends Element>(selector: string): T {

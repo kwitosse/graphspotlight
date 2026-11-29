@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
-import { analyzeWhatIf, getWhatIfStaleness } from '@graphora/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+import { analyzeWhatIf, getWhatIfStaleness } from '@graphspotlight/analytics'
 
 /**
  * web -> gateway =(fast|slow)=> orders -> payments -> ledger -> orders (cycle)

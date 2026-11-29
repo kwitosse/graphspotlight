@@ -1,4 +1,4 @@
-import type { GraphEngine } from '@graphora/engine'
+import type { GraphEngine } from '@graphspotlight/engine'
 
 export function inspect(engine: GraphEngine | null) {
   if (!engine) return { mounted: false, positions: [], nodeCount: 0 }

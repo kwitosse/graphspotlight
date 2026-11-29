@@ -3,7 +3,7 @@ import {
   createGraphEngine,
   captureSavedView,
   restoreSavedView
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createGraphAnnotations,
   parseGraphAnnotations,
@@ -15,7 +15,7 @@ import {
   type GraphAnnotation,
   type RenderSnapshot,
   type GraphLayerContext
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   SvgWriter,
   type GraphSvgPrimitive

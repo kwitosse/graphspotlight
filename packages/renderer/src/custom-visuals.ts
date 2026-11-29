@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type { GraphSvgPrimitive, SvgWriter } from './svg-primitives.js'
 import type {
   RenderEdge,

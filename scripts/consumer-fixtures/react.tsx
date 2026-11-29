@@ -1,7 +1,7 @@
 /* global document, window */
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import type { GraphRef } from '@graphora/react'
+import type { GraphRef } from '@graphspotlight/react'
 import { GraphClient } from './GraphClient.js'
 import { graph } from './graph.js'
 import { inspect } from './probe.js'

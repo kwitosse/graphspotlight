@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { GraphId, RawGraph } from '@graphora/core'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
   colors,
   darkColors,

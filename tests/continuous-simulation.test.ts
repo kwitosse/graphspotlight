@@ -1,26 +1,26 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createGraphEngine,
   groupViewNodeId,
   type GraphAnimationScheduler,
   type GraphEngineRenderer,
   type GraphEngineLifecycleEvent
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createForceLayout,
   createForceSimulation,
   type SimulationSource,
   type SimulationFrame,
   type SimulationSession
-} from '@graphora/layouts'
-import { createGraphInputController } from '@graphora/interactions'
+} from '@graphspotlight/layouts'
+import { createGraphInputController } from '@graphspotlight/interactions'
 import {
   createViewport,
   screenToWorld,
   worldToScreen,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const graph = {
   nodes: [

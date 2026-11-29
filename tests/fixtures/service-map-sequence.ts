@@ -3,18 +3,18 @@ import {
   type GraphId,
   type Point,
   type RawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   createLayoutUpdateController,
   type GraphEngine,
   type LayoutUpdateState
-} from '@graphora/engine'
-import { IncrementalLayout } from '@graphora/layouts'
+} from '@graphspotlight/engine'
+import { IncrementalLayout } from '@graphspotlight/layouts'
 import {
   estimateLabelTextMetrics,
   layoutLabelText,
   type LabelBoundsMeasurer
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 /**
  * LAY-15 service-map sequence (yFiles partial-layout comparison, 2026-11-23).

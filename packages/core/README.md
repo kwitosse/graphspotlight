@@ -1,6 +1,6 @@
 # Core Package
 
-Package name: `@graphora/core`
+Package name: `@graphspotlight/core`
 
 Responsibility: graph data model types, raw graph validation, normalization,
 JSON interchange, business-record mapping, read selectors, snapshots,
@@ -17,7 +17,7 @@ See [source revision comparison](https://graphora.194.164.194.141.sslip.io/docs/
 ## Creating A Store
 
 ```ts
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 
 const store = createGraphStore({
   nodes: [{ id: 'a' }, { id: 'b' }],
@@ -52,7 +52,7 @@ import {
   parseRawGraphJson,
   serializeRawGraph,
   snapshotToRawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 const saved = serializeRawGraph(snapshotToRawGraph(store.snapshot()), {
   space: 2
@@ -80,7 +80,7 @@ omitted. Pretty-print `space` accepts an integer from 0 through 10 or at most
 stateless accessors:
 
 ```ts
-import { createRawGraphFromRecords } from '@graphora/core'
+import { createRawGraphFromRecords } from '@graphspotlight/core'
 
 const graph = createRawGraphFromRecords({
   nodes: services,

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createForceSimulation,
   type BrowserWorkerLike,
   type ForceSimulationWorkerRequest,
   type ForceSimulationWorkerResponse,
   type SimulationSession
-} from '@graphora/layouts'
-import { createBrowserWorkerForceSimulation } from '@graphora/layouts/browser'
+} from '@graphspotlight/layouts'
+import { createBrowserWorkerForceSimulation } from '@graphspotlight/layouts/browser'
 
 class WorkerMock implements BrowserWorkerLike {
   readonly postMessage = vi.fn((message: ForceSimulationWorkerRequest) => {

@@ -1,9 +1,9 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import {
   installGraphExtension,
   type GraphEngine,
   type GraphExtensionHandle
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   clickEventFromPick,
   createSelectionState,
@@ -18,13 +18,13 @@ import {
   type FocusTarget,
   type HoverTarget,
   type SelectionState
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   createViewport,
   mergeInteractionRenderState,
   type InteractionRenderState,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { GeoScope } from './maplibre-scope.js'
 import { createGeoInputResults } from './maplibre-input-results.js'
 import { ownRecord } from './maplibre-validation.js'

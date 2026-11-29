@@ -109,7 +109,7 @@ describe('own-data playground contract', () => {
     for (const kind of ['vanilla', 'react'] as const) {
       const recipe = createRecipe(kind, config)
       expect(recipe).toContain(
-        "import { createGridLayout } from '@graphora/layouts'"
+        "import { createGridLayout } from '@graphspotlight/layouts'"
       )
       expect(recipe).toContain('parseRawGraphJson(await file.text())')
       expect(recipe).not.toMatch(/eval\(|fetch\(|secret/)

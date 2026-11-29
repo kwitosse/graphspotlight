@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createCanvasImageCache,
   type LoadedCanvasImage
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 async function settle() {
   for (let i = 0; i < 8; i++) await Promise.resolve()

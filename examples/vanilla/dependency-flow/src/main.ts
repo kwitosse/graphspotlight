@@ -1,6 +1,6 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
   initialDependencyGraph,
   dependencyFlowTheme,

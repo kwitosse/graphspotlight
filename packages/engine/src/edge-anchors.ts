@@ -1,5 +1,5 @@
-import type { GraphEdge } from '@graphora/core'
-import type { RenderNode, WorldPoint } from '@graphora/renderer'
+import type { GraphEdge } from '@graphspotlight/core'
+import type { RenderNode, WorldPoint } from '@graphspotlight/renderer'
 
 /** One visible source edge and its resolved render endpoints. */
 export interface GraphEdgeAnchorInput<NodeData = unknown, EdgeData = unknown> {

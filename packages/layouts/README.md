@@ -1,6 +1,6 @@
 # Layouts Package
 
-Package name: `@graphora/layouts`
+Package name: `@graphspotlight/layouts`
 
 `createLayoutPipeline` optionally composes positioning, measured repair/packing,
 routing and application label layouts on one temporary candidate. It returns one
@@ -26,7 +26,7 @@ new/released keys at 256, candidate attempts at 1,024 and relevant pair work at
 100,000, including final verification. Legacy Incremental/NoOverlap defaults are
 unchanged. The LAY-01 controller exposes this path through optional `insertion`
 settings and forwards optional `measureNodes.padding` through Engine's existing
-producer. See [focused insertion evidence](../../docs/local-insertion-evidence.md)
+producer. See focused insertion evidence
 for actual shared Vanilla/React workflow checks and their exact source limits;
 Root integration/full CI remains separate.
 
@@ -63,12 +63,12 @@ implementations, and future async or worker-backed layout execution.
 
 ## Public Contract
 
-Layouts consume immutable graph snapshots from `@graphora/core` and return plain
+Layouts consume immutable graph snapshots from `@graphspotlight/core` and return plain
 layout result objects. They do not mutate `GraphStore`, mount DOM nodes, or
 depend on renderer, interaction, or React packages.
 
 ```ts
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   applyMeasuredNoOverlap,
   applyNoOverlap,
@@ -77,7 +77,7 @@ import {
   createGridLayout,
   createHierarchicalLayout,
   createWorkerLayout
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const store = createGraphStore({
   nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
@@ -257,7 +257,7 @@ the transport boundary.
 The browser Worker adapters (`createBrowserWorkerForceLayout`,
 `createBrowserWorkerForceSimulation`, `createBrowserWorkerLayout`,
 `createBrowserWorkerIncrementalLayout` and their transports) are exported from
-`@graphora/layouts/browser`. Bundlers emit a Worker file for every module that
+`@graphspotlight/layouts/browser`. Bundlers emit a Worker file for every module that
 contains `new Worker(new URL(...))`, so keeping them off the root entry means a
 CPU-only app ships no Worker files.
 

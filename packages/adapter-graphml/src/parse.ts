@@ -2,7 +2,11 @@ import {
   SaxNamespaceParser,
   type SaxNamespaceHandler
 } from '@federicocarboni/saxe'
-import { validateRawGraph, type RawNode, type RawEdge } from '@graphora/core'
+import {
+  validateRawGraph,
+  type RawNode,
+  type RawEdge
+} from '@graphspotlight/core'
 import type {
   GraphMlDocument,
   GraphMlKey,

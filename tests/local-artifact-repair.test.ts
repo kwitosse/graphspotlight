@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { createLayoutPipeline } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createLayoutPipeline } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
   resolveRenderLabelLayouts,
   worldToScreen,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function fixture(renderer?: CanvasGraphRenderer) {
   let rendered!: RenderSnapshot

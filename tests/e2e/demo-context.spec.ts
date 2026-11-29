@@ -80,8 +80,8 @@ for (const dataset of ['commerce', 'workspace']) {
     const canvas = page.locator('canvas')
     await expect(canvas).toBeVisible()
     await page.getByLabel('Layout', { exact: true }).selectOption('grid')
-    const query = dataset === 'commerce' ? 'orders' : '@graphora/react'
-    const title = dataset === 'commerce' ? 'Orders' : '@graphora/react'
+    const query = dataset === 'commerce' ? 'orders' : '@graphspotlight/react'
+    const title = dataset === 'commerce' ? 'Orders' : '@graphspotlight/react'
     await page.getByLabel('Find a component', { exact: true }).fill(query)
     await page
       .locator('.component-list')

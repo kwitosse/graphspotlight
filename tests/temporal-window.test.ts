@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   captureSavedView,
   createGraphEngine,
   parseSavedView,
   restoreSavedView
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   buildTemporalIndex,
   createTemporalFilterCodec,

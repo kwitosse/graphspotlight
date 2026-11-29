@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine, GraphLayoutOwnershipError } from '@graphora/engine'
+import {
+  createGraphEngine,
+  GraphLayoutOwnershipError
+} from '@graphspotlight/engine'
 import type {
   GraphLayout,
   LayoutInput,
   LayoutResult,
   LayoutRunContext
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function result(
   snapshot: LayoutInput,

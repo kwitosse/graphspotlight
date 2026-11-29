@@ -1,4 +1,7 @@
-import type { GraphAnnotation, GraphAnnotations } from '@graphora/renderer'
+import type {
+  GraphAnnotation,
+  GraphAnnotations
+} from '@graphspotlight/renderer'
 
 export interface GraphAnnotationEditorOptions {
   readonly label?: string

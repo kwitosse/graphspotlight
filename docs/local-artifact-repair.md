@@ -70,5 +70,5 @@ The same repair instance can serve as the `routing` and `labels` stages of the
 existing LayoutPipeline. Candidate positions are projected before placement and
 the Engine applies only the final accepted result.
 
-[Validation evidence and original attempts](./evidence/local-artifact-repair-2026-11-18/README.md)
+Validation evidence and original attempts
 are kept separately from this API guide.

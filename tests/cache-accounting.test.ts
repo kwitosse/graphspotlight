@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CanvasLabelMetricsCache } from '../packages/renderer/src/canvas-label-metrics.js'
-import { DEFAULT_RENDER_THEME, type RenderLabel } from '@graphora/renderer'
+import {
+  DEFAULT_RENDER_THEME,
+  type RenderLabel
+} from '@graphspotlight/renderer'
 import {
   installCacheAccounting,
   readAccountingCache

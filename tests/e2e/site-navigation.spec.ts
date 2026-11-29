@@ -13,7 +13,7 @@ test.describe('complete site navigation', () => {
     await expect(page).toHaveURL(/\/gallery\/$/)
     await page.getByRole('link', { name: 'API', exact: true }).click()
     await expect(page).toHaveURL(/\/docs\/api\/reference\/index.html$/)
-    await expect(page.locator('body')).toContainText('@graphora/engine')
+    await expect(page.locator('body')).toContainText('@graphspotlight/engine')
   })
 
   test('keeps the hero heading intact beside the rendered graph', async ({

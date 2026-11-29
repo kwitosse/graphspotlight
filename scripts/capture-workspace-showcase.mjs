@@ -71,26 +71,29 @@ try {
   await dwell()
   await page
     .getByLabel('Find a component', { exact: true })
-    .fill('@graphora/react')
+    .fill('@graphspotlight/react')
   await page
     .locator('.component-list')
-    .getByRole('button', { name: '@graphora/react Package', exact: true })
+    .getByRole('button', { name: '@graphspotlight/react Package', exact: true })
     .click()
   await showWorkspace()
   await dwell()
   await page
     .getByRole('button', {
-      name: 'Inspect connection to @graphora/engine',
+      name: 'Inspect connection to @graphspotlight/engine',
       exact: true
     })
     .click()
   await expect(page.getByLabel('Selection details')).toContainText(
-    '@graphora/react declares @graphora/engine in dependencies.'
+    '@graphspotlight/react declares @graphspotlight/engine in dependencies.'
   )
   await showWorkspace()
   await dwell()
   await page
-    .getByRole('button', { name: 'Inspect @graphora/engine', exact: true })
+    .getByRole('button', {
+      name: 'Inspect @graphspotlight/engine',
+      exact: true
+    })
     .click()
   await expect(page.getByLabel('Selection details')).toContainText('MIT')
   await expect(page.getByLabel('Selection details')).toContainText('0.0.0')
@@ -99,8 +102,8 @@ try {
   await page.getByText('Trace a path', { exact: true }).click()
   await page.getByRole('button', { name: 'Show directed path' }).click()
   await expect(page.locator('.highlight-result li')).toHaveText([
-    '@graphora/react',
-    '@graphora/core'
+    '@graphspotlight/react',
+    '@graphspotlight/core'
   ])
   await page.getByText('Trace a path', { exact: true }).click()
   await showWorkspace()
@@ -120,12 +123,12 @@ try {
   await showWorkspace()
   await dwell()
   await page
-    .getByRole('button', { name: 'Explore @graphora/react', exact: true })
+    .getByRole('button', { name: 'Explore @graphspotlight/react', exact: true })
     .click()
   await showWorkspace()
   await dwell()
   await expect(
-    page.getByRole('heading', { name: '@graphora/react', exact: true })
+    page.getByRole('heading', { name: '@graphspotlight/react', exact: true })
   ).toBeVisible()
   if (errors.length)
     throw new Error(`Browser errors during capture: ${errors.join('; ')}`)

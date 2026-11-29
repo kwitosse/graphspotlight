@@ -16,9 +16,9 @@ same container, engine, and renderer as the graph view.
 ## Attach and dispose the binding
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { CanvasGraphRenderer } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
@@ -67,7 +67,7 @@ binding removes its listeners and restores the container's previous
 
 ## Add app-owned UI
 
-Graphora exposes picking and pure payload helpers for UI that belongs in the
+GraphSpotlight exposes picking and pure payload helpers for UI that belongs in the
 application. For example, a context-menu listener can call
 `renderer.pick(screenPoint)`, then pass the result and current viewport to
 `contextMenuEventFromPick()`. `tooltipEventFromPick()` follows the same pattern.
@@ -142,7 +142,7 @@ behavior, physical touch devices, every browser, or an accessible semantic
 node/edge tree.
 
 See [accessibility and input](../concepts/accessibility-and-input.html) and the
-[interactions API](../api/reference/modules/_graphora_interactions.html).
+[interactions API](../api/reference/modules/_graphspotlight_interactions.html).
 
 ## Rectangle focus and camera bounds
 

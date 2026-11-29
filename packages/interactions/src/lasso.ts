@@ -1,9 +1,13 @@
-import { type GraphBounds, type GraphId, type Point } from '@graphora/core'
+import {
+  type GraphBounds,
+  type GraphId,
+  type Point
+} from '@graphspotlight/core'
 import {
   type ScreenPoint,
   screenToWorld,
   type ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   replaceSelection,
   type SelectionState,

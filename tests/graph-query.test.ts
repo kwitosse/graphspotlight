@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   queryGraph,
   projectGraphQuery,
@@ -7,7 +7,7 @@ import {
   parseGraphQuery,
   stringifyGraphQuery,
   type GraphQueryRecipe
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 const fixture = () =>
   createGraphStore({
     nodes: [

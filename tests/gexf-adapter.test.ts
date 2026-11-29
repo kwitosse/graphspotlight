@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   parseGexf,
   serializeGexf,
   type GexfDocument,
   type GexfOptions
-} from '@graphora/adapter-gexf'
+} from '@graphspotlight/adapter-gexf'
 import { checkXmlParserAdmission } from './helpers/xml-parser-admission.js'
 const ns = 'http://gexf.net/1.3'
 const wrap = (nodes = '', edges = '', schema = '', attrs = '') =>
@@ -71,7 +71,7 @@ describe('bounded static GEXF exchange', () => {
         )
       )
       expect(Object.keys(json.dependencies ?? {})).not.toContain(
-        '@graphora/adapter-gexf'
+        '@graphspotlight/adapter-gexf'
       )
       expect(Object.keys(json.dependencies ?? {})).not.toContain(
         '@federicocarboni/saxe'

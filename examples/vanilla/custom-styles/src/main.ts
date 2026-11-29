@@ -2,9 +2,9 @@ import {
   createGraphEngine,
   type GraphStyleRules,
   type AdditionalLabel
-} from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { createCircularLayout } from '@graphora/layouts'
+} from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { createCircularLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -15,7 +15,7 @@ import {
   fitBounds,
   createCategoricalStyleScale,
   createRadiusStyleScale
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 import './style.css'
 

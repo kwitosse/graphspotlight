@@ -1,18 +1,18 @@
 import { attachLayoutPreviewDemo } from './layout-preview-demo.js'
-import { createNeighborLoader, type RawGraph } from '@graphora/core'
+import { createNeighborLoader, type RawGraph } from '@graphspotlight/core'
 import {
   createLayoutUpdateController,
   type GraphEngine,
   type LayoutUpdateMode
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   attachGraphCompanion,
   attachGraphInput,
   createGraphExploration,
   type GraphInputHost
-} from '@graphora/interactions'
-import { createIncrementalLayout } from '@graphora/layouts'
-import { fitBounds, type CanvasGraphRenderer } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { createIncrementalLayout } from '@graphspotlight/layouts'
+import { fitBounds, type CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { attachLocalInsertionDemo } from './local-insertion-demo.js'
 
 export interface LayoutDemoNode {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { parseRawGraphJson, type GraphId } from '@graphora/core'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import { parseRawGraphJson, type GraphId } from '@graphspotlight/core'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 import {
   GRAPH_EXPORT_LIMITS as L,
   GraphExportJobError,

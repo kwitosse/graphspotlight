@@ -3,7 +3,11 @@ import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { EdgeCrossingReport } from './edge-crossings.js'
 import type { EdgeFlowReport } from './edge-flow.js'
 import type { StyleTransitionReport } from './style-transitions.js'
-import type { GraphAttributes, GraphId, InternalGraphId } from '@graphora/core'
+import type {
+  GraphAttributes,
+  GraphId,
+  InternalGraphId
+} from '@graphspotlight/core'
 
 import type {
   ScreenPoint,

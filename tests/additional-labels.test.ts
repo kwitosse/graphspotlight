@@ -3,19 +3,19 @@ import {
   createGraphEngine,
   type AdditionalLabel,
   type GraphEngineOptions
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   clickEventFromPick,
   contextMenuEventFromPick,
   tooltipEventFromPick,
   hoverTargetFromPick
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   createViewport,
   pickRenderLabel,
   resolveRenderLabelLayouts,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const labels: readonly AdditionalLabel[] = [
   {

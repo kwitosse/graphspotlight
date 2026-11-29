@@ -20,7 +20,7 @@ export default defineConfig({
   },
   appearance: false,
   lang: 'en-US',
-  title: 'Graphora',
+  title: 'GraphSpotlight',
   description:
     'Build interactive network graphs with JavaScript and React. Explore practical guides, examples, and API documentation.',
   base: '/docs/',
@@ -71,7 +71,7 @@ export default defineConfig({
     }
   },
   themeConfig: {
-    siteTitle: 'Graphora',
+    siteTitle: 'GraphSpotlight',
     nav: [
       { text: 'Docs', link: '/' },
       { text: 'Getting started', link: '/getting-started/' },

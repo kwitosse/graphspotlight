@@ -1,12 +1,12 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createForceLayout,
   type GraphLayout,
   type LayoutResult
-} from '@graphora/layouts'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
-import { createWebGLForceLayout } from '@graphora/layout-webgl'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/layouts'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
+import { createWebGLForceLayout } from '@graphspotlight/layout-webgl'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 
 import {
   createPerformanceGraph,

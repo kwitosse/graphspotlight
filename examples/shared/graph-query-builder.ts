@@ -1,8 +1,8 @@
 import {
   attachGraphResultList,
   createGraphExploration
-} from '@graphora/interactions'
-import type { GraphEngine, SavedViewOptions } from '@graphora/engine'
+} from '@graphspotlight/interactions'
+import type { GraphEngine, SavedViewOptions } from '@graphspotlight/engine'
 import {
   captureSavedQueryView,
   restoreSavedQueryView
@@ -15,7 +15,7 @@ import {
   validateGraphQuery,
   type GraphQueryRecipe,
   type GraphQueryResult
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 
 export const initialGraphQuery: GraphQueryRecipe = {
   version: 1,

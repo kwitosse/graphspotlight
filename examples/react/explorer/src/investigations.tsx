@@ -1,14 +1,14 @@
 import * as React from 'react'
-import type { GraphSnapshot } from '@graphora/core'
+import type { GraphSnapshot } from '@graphspotlight/core'
 import {
   investigateGraph,
   type GraphInvestigationResult,
   type GraphInvestigationProjection,
   type GraphInvestigationRequest,
   type InvestigationScope
-} from '@graphora/analytics'
-import { GraphResultList } from '@graphora/react'
-import type { ExplorationTarget } from '@graphora/interactions'
+} from '@graphspotlight/analytics'
+import { GraphResultList } from '@graphspotlight/react'
+import type { ExplorationTarget } from '@graphspotlight/interactions'
 import type { ComponentData, ConnectionData } from './data.js'
 
 export function ExplorerInvestigations(props: {

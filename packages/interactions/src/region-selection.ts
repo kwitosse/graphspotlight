@@ -1,4 +1,4 @@
-import type { GraphId, Point } from '@graphora/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 import {
   resolveGraphRegionLimits,
   type GraphRegionLimits,
@@ -7,7 +7,7 @@ import {
   type GraphRegionSelection,
   type GraphRegionProposal,
   type ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type { LassoState, LassoMode } from './lasso.js'
 import type { SelectionState, SelectionStateUpdate } from './selection.js'
 

@@ -1,5 +1,5 @@
-import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
   attachLocalGroupDemo,
   localGroupGraph,

@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createGraphStore } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   type BrowserForceLayoutResponse,
   type BrowserWorkerLike
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   BrowserWorkerForceLayoutTransport,
   createBrowserWorkerForceLayout
-} from '@graphora/layouts/browser'
+} from '@graphspotlight/layouts/browser'
 
 class MockWorker implements BrowserWorkerLike {
   readonly postMessage = vi.fn()

@@ -1,4 +1,4 @@
-import type { GraphId, GraphSnapshot } from '@graphora/core'
+import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
 import type { TraversalPath } from './neighborhood.js'
 

@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import type { GraphViewIdentity } from './view.js'
 
 export interface GraphNodeMeasurement {

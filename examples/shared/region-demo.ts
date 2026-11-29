@@ -3,7 +3,7 @@ import {
   type GraphRegionEvent,
   type RegionSelectionPolicy,
   type RegionSelectionOperation
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 /** Both bindings demonstrate the same controller and pointer-transparent feedback. */
 export function attachRegionDemo(

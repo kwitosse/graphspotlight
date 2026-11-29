@@ -3,8 +3,8 @@ import type {
   GraphNode,
   GraphEdge,
   GraphSnapshot
-} from '@graphora/core'
-import type { InteractionRenderState } from '@graphora/renderer'
+} from '@graphspotlight/core'
+import type { InteractionRenderState } from '@graphspotlight/renderer'
 import type { FocusTarget } from './keyboard.js'
 
 export type ExplorationTarget = Exclude<FocusTarget, null>

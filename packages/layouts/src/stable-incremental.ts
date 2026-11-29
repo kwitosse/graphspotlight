@@ -1,4 +1,4 @@
-import type { GraphId, Point } from '@graphora/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 import {
   diagnoseLayout,
   type LayoutDisplacementDiagnostic

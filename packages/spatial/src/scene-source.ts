@@ -1,4 +1,8 @@
-import type { GraphEvent, GraphSnapshot, Unsubscribe } from '@graphora/core'
+import type {
+  GraphEvent,
+  GraphSnapshot,
+  Unsubscribe
+} from '@graphspotlight/core'
 import {
   createSpatialScene,
   validateSpatialBinding,

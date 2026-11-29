@@ -5,9 +5,9 @@ adapts graph snapshots into renderer snapshots, coordinates layout execution,
 tracks viewport state, and handles mount/render/resize/teardown lifecycle.
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 
 const engine = createGraphEngine({
   graph,
@@ -76,7 +76,7 @@ unknown layout results fail clearly instead of partially applying.
 Each `layout:started` has one terminal event: `layout:completed`,
 `layout:stale`, `layout:cancelled`, or `layout:error`. Newer runs cancel older
 runs, graph mutations make pending results stale, and destroy cancels them.
-These transitions settle the public `runLayout()` promise promptly. Graphora
+These transitions settle the public `runLayout()` promise promptly. GraphSpotlight
 cannot stop arbitrary work hidden behind an adapter promise, so that computation
 may continue, but a late result cannot apply and a late rejection is consumed.
 
@@ -123,5 +123,5 @@ supersession, destroy and error abort before terminal observers. Reentrant abort
 listeners cannot duplicate a terminal or deliver it after `engine:destroyed`.
 Successful completion releases controller ownership without cancellation. Legacy
 layouts allocate no controller and keep their existing context shape. Worker
-transports must remove the signal from their wire DTO; Graphora's concrete force
+transports must remove the signal from their wire DTO; GraphSpotlight's concrete force
 adapter does so and releases the listener on every terminal path.

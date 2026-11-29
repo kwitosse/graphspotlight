@@ -4,7 +4,7 @@ import {
   type GraphExtensionHandle,
   type SavedViewJson,
   type SavedViewPresentationCodec
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import { canonicalLongitude } from './relationships.js'
 import { GeoScope } from './maplibre-scope.js'
 import { hostCapability, surface } from './maplibre-presentation.js'

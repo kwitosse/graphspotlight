@@ -4,7 +4,7 @@ import {
   DEFAULT_RENDER_THEME,
   createViewport,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 // Test-only page: a node label whose artifact layoutCenter was accepted at
 // zoom 1 with a tight gap and is blocked by its node at a smaller zoom.

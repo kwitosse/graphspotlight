@@ -1,11 +1,11 @@
-# @graphora/adapter-csv
+# @graphspotlight/adapter-csv
 
 Optional, dependency-free CSV/TSV parsing and explicit table-to-graph mapping.
-Only the public `@graphora/core` package is required; no browser, engine or
+Only the public `@graphspotlight/core` package is required; no browser, engine or
 spreadsheet runtime is imported.
 
 ```ts
-import { parseCsvGraph } from '@graphora/adapter-csv'
+import { parseCsvGraph } from '@graphspotlight/adapter-csv'
 
 const result = parseCsvGraph({
   nodes: {
@@ -55,4 +55,4 @@ reconciliation are separate concerns.
 
 See [the guide](../../docs/guides/csv-import.md),
 [example](../../examples/vanilla/csv-import/src/main.ts), and
-[contract](../../../product/specs/csv-table-graph-import.md).
+contract.

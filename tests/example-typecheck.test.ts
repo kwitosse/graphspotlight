@@ -125,15 +125,13 @@ it('preserves every original project and the admitted layout examples', async ()
   const baseline = JSON.parse(
     await readFile(
       new URL(
-        '../docs/evidence/example-typecheck-2026-11-18/coverage.json',
+        './fixtures/standalone/original-example-projects.json',
         import.meta.url
       ),
       'utf8'
     )
-  ) as { projects: { config: string }[] }
-  expect(projects.slice(0, 26)).toEqual(
-    baseline.projects.map(({ config }) => config.replace('<workspace>/', ''))
-  )
+  ) as string[]
+  expect(projects.slice(0, 26)).toEqual(baseline)
   expect(projects.slice(26)).toEqual([
     'examples/vanilla/layout-updates/tsconfig.json',
     'examples/react/layout-updates/tsconfig.json',

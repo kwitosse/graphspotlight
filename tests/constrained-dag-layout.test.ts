@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type GraphId } from '@graphora/core'
+import { createGraphStore, type GraphId } from '@graphspotlight/core'
 import {
   createConstrainedDagLayout,
   DagConstraintError,
   type ConstrainedDagLayoutOptions,
   type LayoutGeometrySnapshot
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function input(
   ids: GraphId[] = ['a', 'b', 'c'],

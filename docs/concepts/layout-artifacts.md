@@ -1,6 +1,6 @@
 # Apply layout routes and label positions
 
-Graphora accepts explicit world-space edge polylines and measured label centers
+GraphSpotlight accepts explicit world-space edge polylines and measured label centers
 from a custom layout or a manually computed stage. Built-in Dagre still returns
 node positions only; accepting a route does not promise obstacle avoidance.
 

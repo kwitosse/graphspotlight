@@ -3,12 +3,12 @@ import {
   createGraphEngine,
   type GraphEngine,
   type GraphEngineRenderScheduler
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import type {
   GraphRenderer,
   GraphRendererFrameCapability,
   RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const host = { clientWidth: 400, clientHeight: 300 } as HTMLElement
 function clock() {

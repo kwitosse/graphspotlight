@@ -2,13 +2,13 @@ import {
   createGraphEngine,
   createGraphDiagnostics,
   type GraphViewEdgeAggregation
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   attachGraphInput,
   createGraphExploration,
   attachGraphCompanion
-} from '@graphora/interactions'
-import { createViewport, worldToScreen } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { createViewport, worldToScreen } from '@graphspotlight/renderer'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 

@@ -1,4 +1,4 @@
-import { createRawGraphFromRecords, GraphError } from '@graphora/core'
+import { createRawGraphFromRecords, GraphError } from '@graphspotlight/core'
 import { CsvIssues } from './issues.js'
 import { normalizeCsvOptions } from './options.js'
 import { parseCsvTable } from './parser.js'

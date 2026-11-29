@@ -33,7 +33,7 @@ export async function checkGraphologyMigration({ root, consumer, run }) {
     `import assert from 'node:assert/strict';
 import {realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-for(const name of ['@graphora/core','@graphora/adapter-graphology','graphology']) assert.ok(realpathSync(fileURLToPath(import.meta.resolve(name))).startsWith(process.cwd()+'/node_modules/'));
+for(const name of ['@graphspotlight/core','@graphspotlight/adapter-graphology','graphology']) assert.ok(realpathSync(fileURLToPath(import.meta.resolve(name))).startsWith(process.cwd()+'/node_modules/'));
 const {adoptGraphology,handBackToGraphology}=await import('./typed-graphology/graphology-migration.js');
 const {createServiceGraph}=await import('./typed-graphology/graphology-service-graph.js');
 const source=createServiceGraph();

@@ -1,4 +1,7 @@
-import type { GraphEngine, GraphEngineRenderScheduler } from '@graphora/engine'
+import type {
+  GraphEngine,
+  GraphEngineRenderScheduler
+} from '@graphspotlight/engine'
 
 export interface PanRenderDiagnosticEvidence {
   viewportUpdateCpuMs: number

@@ -13,7 +13,7 @@ import {
   type CanvasNodeVisual,
   type CanvasEdgeVisual,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 it('measures the painted arc at large loop radii and excludes the gap', () => {
   const geometry = {

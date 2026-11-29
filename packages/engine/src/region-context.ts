@@ -2,7 +2,7 @@ import type {
   GraphRegionCaptureData,
   GraphRegionContext,
   GraphRegionProposal
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 interface Host {
   valid(): boolean

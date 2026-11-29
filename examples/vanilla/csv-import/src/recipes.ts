@@ -11,17 +11,17 @@ export type RecipeKind = 'vanilla' | 'react'
 export function createRecipe(kind: RecipeKind, value: Presentation): string {
   const config = validatePresentation(value)
   const { factory, options } = layouts[config.layout]
-  const common = `import { parseRawGraphJson } from '@graphora/core'
-import { ${factory} } from '@graphora/layouts'
+  const common = `import { parseRawGraphJson } from '@graphspotlight/core'
+import { ${factory} } from '@graphspotlight/layouts'
 `
   const imports =
     kind === 'react'
       ? `import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Graph } from '@graphora/react'
+import { Graph } from '@graphspotlight/react'
 `
-      : `import { createGraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport, fitBounds } from '@graphora/renderer'
+      : `import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport, fitBounds } from '@graphspotlight/renderer'
 `
   const setup =
     kind === 'react'

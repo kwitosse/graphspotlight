@@ -10,13 +10,13 @@ import {
   type ShallowRef
 } from 'vue'
 
-import { createGraphEngine, type GraphExtension } from '@graphora/engine'
-import type { GraphLayout } from '@graphora/layouts'
+import { createGraphEngine, type GraphExtension } from '@graphspotlight/engine'
+import type { GraphLayout } from '@graphspotlight/layouts'
 import type {
   GraphRenderer,
   PickResult,
   RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   Graph,
   useGraphExtension,
@@ -25,7 +25,7 @@ import {
   type GraphExpose,
   type GraphNodeClickEvent,
   type GraphSelectionState
-} from '@graphora/vue'
+} from '@graphspotlight/vue'
 
 interface TestNodeData {
   readonly label: string
@@ -56,7 +56,7 @@ describe('Graph Vue binding', () => {
     expect(mounted.host().getAttribute('aria-label')).toBe('Vue test graph')
     expect(mounted.host().style.touchAction).toBe('none')
     expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a'])
-    expect(vuePackageInfo).toEqual({ name: '@graphora/vue', area: 'vue' })
+    expect(vuePackageInfo).toEqual({ name: '@graphspotlight/vue', area: 'vue' })
   })
 
   it('loads a new graph prop into the same engine and reruns the layout', async () => {

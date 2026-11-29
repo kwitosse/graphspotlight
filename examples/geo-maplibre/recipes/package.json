@@ -7,11 +7,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@graphora/core": "0.0.0",
-    "@graphora/engine": "0.0.0",
-    "@graphora/adapter-maplibre": "0.0.0",
-    "@graphora/adapter-csv": "0.0.0",
-    "@graphora/react": "0.0.0",
+    "@graphspotlight/core": "0.0.0",
+    "@graphspotlight/engine": "0.0.0",
+    "@graphspotlight/adapter-maplibre": "0.0.0",
+    "@graphspotlight/adapter-csv": "0.0.0",
+    "@graphspotlight/react": "0.0.0",
     "maplibre-gl": "6.19.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"

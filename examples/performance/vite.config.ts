@@ -14,19 +14,19 @@ export default defineConfig({
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
-      '@graphora/analytics': packageEntry('analytics'),
-      '@graphora/core': packageEntry('core'),
-      '@graphora/engine': packageEntry('engine'),
-      '@graphora/interactions': packageEntry('interactions'),
-      '@graphora/layouts/browser': packageEntry('layouts').replace(
+      '@graphspotlight/analytics': packageEntry('analytics'),
+      '@graphspotlight/core': packageEntry('core'),
+      '@graphspotlight/engine': packageEntry('engine'),
+      '@graphspotlight/interactions': packageEntry('interactions'),
+      '@graphspotlight/layouts/browser': packageEntry('layouts').replace(
         /index\.js$/,
         'browser.js'
       ),
-      '@graphora/layouts': packageEntry('layouts'),
-      '@graphora/renderer': packageEntry('renderer'),
-      '@graphora/renderer-webgl': packageEntry('renderer-webgl'),
-      '@graphora/layout-webgl': packageEntry('layout-webgl'),
-      '@graphora/layer-density': packageEntry('layer-density')
+      '@graphspotlight/layouts': packageEntry('layouts'),
+      '@graphspotlight/renderer': packageEntry('renderer'),
+      '@graphspotlight/renderer-webgl': packageEntry('renderer-webgl'),
+      '@graphspotlight/layout-webgl': packageEntry('layout-webgl'),
+      '@graphspotlight/layer-density': packageEntry('layer-density')
     }
   }
 })

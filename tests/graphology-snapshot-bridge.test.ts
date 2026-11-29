@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MultiGraph as Graph } from 'graphology'
-import { createGraphStore, reconcileGraph } from '@graphora/core'
+import { createGraphStore, reconcileGraph } from '@graphspotlight/core'
 import {
   captureGraphologySnapshot,
   createGraphologyPullBridge,
   graphSnapshotToGraphology
-} from '@graphora/adapter-graphology'
+} from '@graphspotlight/adapter-graphology'
 
 function sourceGraph() {
   const graph = new Graph({ type: 'mixed', multi: true, allowSelfLoops: true })

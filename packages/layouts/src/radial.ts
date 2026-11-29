@@ -1,4 +1,4 @@
-import type { GraphId, GraphNode } from '@graphora/core'
+import type { GraphId, GraphNode } from '@graphspotlight/core'
 import type {
   GraphLayout,
   LayoutInput,

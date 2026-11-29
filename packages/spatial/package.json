@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/spatial",
+  "name": "@graphspotlight/spatial",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -23,22 +23,22 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*"
+    "@graphspotlight/core": "workspace:*"
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs",
+  "description": "GraphSpotlight: Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/spatial"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/spatial"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "spatial"

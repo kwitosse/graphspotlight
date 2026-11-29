@@ -13,7 +13,7 @@ await withPackedConsumer(
   async ({ consumer, run, artifacts, installation, versionChecks }) => {
     const revision = run('git', ['rev-parse', 'HEAD']).trim()
     const engine = artifacts.find(
-      (artifact) => artifact.name === '@graphora/engine'
+      (artifact) => artifact.name === '@graphspotlight/engine'
     )
     assert.ok(engine)
     await writeFile(

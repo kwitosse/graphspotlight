@@ -25,7 +25,7 @@ import {
   type PackageInfo,
   type Point,
   type RawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGraphPositionMemory,
@@ -35,7 +35,7 @@ import {
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphPositionMemory
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createGraphInputController,
   isGraphInputTarget,
@@ -60,8 +60,8 @@ import {
   type HighlightStateInput,
   type SelectionState,
   type SelectionStateInput
-} from '@graphora/interactions'
-import { layoutsPackageName, type GraphLayout } from '@graphora/layouts'
+} from '@graphspotlight/interactions'
+import { layoutsPackageName, type GraphLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
@@ -78,9 +78,9 @@ import {
   type ViewportPartial,
   type ViewportState,
   type WorldPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
-export const reactPackageName = '@graphora/react'
+export const reactPackageName = '@graphspotlight/react'
 
 export const reactPackageInfo: PackageInfo = {
   name: reactPackageName,
@@ -102,7 +102,7 @@ export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
 
 export type GraphInteractionOptions = GraphInputPolicy
 
-import type { GraphRegionProposal } from '@graphora/renderer'
+import type { GraphRegionProposal } from '@graphspotlight/renderer'
 export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
 export type GraphHoverTarget = HoverTarget

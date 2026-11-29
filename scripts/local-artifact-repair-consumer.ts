@@ -1,12 +1,12 @@
-import { createGraphEngine } from '@graphora/engine'
-import { createLayoutPipeline } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createLayoutPipeline } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
   layoutLabelText,
   worldToScreen,
   type RenderLabel
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, type RawGraph } from '@graphora/core'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
 import {
   GRAPHORA_CLUSTER_ATTRIBUTE,
   createClusteredGraph
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 interface TeamNodeData {
   readonly team?: string

@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphStore, type GraphSnapshot } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import type { GraphLayout, LayoutInput, LayoutResult } from '@graphora/layouts'
+import { createGraphStore, type GraphSnapshot } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import type {
+  GraphLayout,
+  LayoutInput,
+  LayoutResult
+} from '@graphspotlight/layouts'
 import {
   createAccessorLaneLayout,
   createMeasuredLaneLayout,

@@ -1,5 +1,5 @@
 import type { GexfIssue, GexfOptions, GexfScalar, GexfType } from './types.js'
-import { GraphError } from '@graphora/core'
+import { GraphError } from '@graphspotlight/core'
 import { SaxError } from '@federicocarboni/saxe'
 export const GEXF_NS = 'http://gexf.net/1.3'
 export const XMLNS_NS = 'http://www.w3.org/2000/xmlns/'

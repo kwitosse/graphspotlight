@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { EdgePickResult, NodePickResult } from '@graphora/renderer'
+import type { EdgePickResult, NodePickResult } from '@graphspotlight/renderer'
 import {
   DEFAULT_HOVER_STATE,
   clearHover,
@@ -8,7 +8,7 @@ import {
   hoverTargetFromPick,
   updateHover,
   updateHoverFromPick
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 describe('hover interactions', () => {
   it('creates immutable empty, node, and edge hover states', () => {

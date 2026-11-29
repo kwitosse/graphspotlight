@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import type { EdgePathGeometry } from '@graphora/renderer'
+import type { EdgePathGeometry } from '@graphspotlight/renderer'
 import { traceFilledPath } from '../examples/vanilla/waterpipe/src/waterpipe.js'
 
 it('fills 72% of an asymmetric Bézier by arc length starting at the source', () => {

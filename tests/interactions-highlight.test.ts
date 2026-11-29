@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, type GraphSnapshot } from '@graphora/core'
+import { createGraphStore, type GraphSnapshot } from '@graphspotlight/core'
 import {
   clearHighlight,
   createHighlightState,
   highlightNeighborhood,
   highlightToInteractionRenderState,
   replaceHighlight
-} from '@graphora/interactions'
-import { mergeInteractionRenderState } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { mergeInteractionRenderState } from '@graphspotlight/renderer'
 
 const graph = createGraphStore({
   nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],

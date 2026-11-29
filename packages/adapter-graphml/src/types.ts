@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 export type GraphMlScalar = string | number | boolean
 export type GraphMlValues = Readonly<Record<string, GraphMlScalar>>
 export type GraphMlType =

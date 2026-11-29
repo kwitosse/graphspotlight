@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import type { RawGraph } from '@graphora/core'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
-import { Graph, type GraphRef } from '@graphora/react'
+import type { RawGraph } from '@graphspotlight/core'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
+import { Graph, type GraphRef } from '@graphspotlight/react'
 import { theme } from './graph.js'
 
 /** Graph is serializable. A ref is optional and belongs to a client parent. */

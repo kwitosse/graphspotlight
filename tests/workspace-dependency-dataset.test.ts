@@ -1,32 +1,22 @@
-import { execFileSync } from 'node:child_process'
+import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { expect, test } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   workspaceGraph,
   workspaceDataset
 } from '../examples/react/explorer/src/workspace-data.js'
 import { createDirectedPathHighlight } from '../examples/react/explorer/src/highlighting.js'
 
-test('checked-in facts match the immutable source manifests and license', () => {
-  const { revision } = workspaceDataset.provenance
-  try {
-    execFileSync('git', ['cat-file', '-e', `${revision}^{commit}`], {
-      stdio: 'ignore'
-    })
-  } catch (cause) {
-    throw new Error(
-      `The workspace dependency dataset needs Git commit ${revision}. ` +
-        `For a shallow clone, run: git fetch --depth=1 origin ${revision}`,
-      { cause }
-    )
-  }
+test('checked-in facts match the checked-in source manifests and license', () => {
   const read = (path: string) =>
-    execFileSync('git', ['show', `${revision}:${path}`], { encoding: 'utf8' })
+    readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
   const sha256 = (value: string) =>
     createHash('sha256').update(value).digest('hex')
-  expect(workspaceDataset.packages).toHaveLength(14)
-  expect(workspaceDataset.dependencies).toHaveLength(28)
+  const packageDirs = readdirSync(new URL('../packages/', import.meta.url), {
+    withFileTypes: true
+  }).filter((item) => item.isDirectory())
+  expect(workspaceDataset.packages).toHaveLength(packageDirs.length)
   expect(sha256(read(workspaceDataset.provenance.licensePath))).toBe(
     workspaceDataset.provenance.licenseSha256
   )
@@ -70,35 +60,37 @@ test('real package edges retain direction and the explorer uses public path anal
   expect(
     snapshot.edges.some(
       (edge) =>
-        edge.source === '@graphora/react' && edge.target === '@graphora/engine'
+        edge.source === '@graphspotlight/react' &&
+        edge.target === '@graphspotlight/engine'
     )
   ).toBe(true)
   expect(
     snapshot.edges.some(
       (edge) =>
-        edge.source === '@graphora/engine' && edge.target === '@graphora/core'
+        edge.source === '@graphspotlight/engine' &&
+        edge.target === '@graphspotlight/core'
     )
   ).toBe(true)
   expect(
-    snapshot.edges.filter((edge) => edge.source === '@graphora/core')
+    snapshot.edges.filter((edge) => edge.source === '@graphspotlight/core')
   ).toHaveLength(0)
   expect(
     createDirectedPathHighlight(
       snapshot,
       snapshot,
-      '@graphora/react',
-      '@graphora/core'
+      '@graphspotlight/react',
+      '@graphspotlight/core'
     )
   ).toMatchObject({
     status: 'path',
-    nodeIds: ['@graphora/react', '@graphora/core']
+    nodeIds: ['@graphspotlight/react', '@graphspotlight/core']
   })
   expect(
     createDirectedPathHighlight(
       snapshot,
       snapshot,
-      '@graphora/core',
-      '@graphora/react'
+      '@graphspotlight/core',
+      '@graphspotlight/react'
     )
   ).toMatchObject({ status: 'no-path' })
 })

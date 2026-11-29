@@ -5,7 +5,7 @@ import {
   type LocalGroupLayoutController,
   type LocalGroupLayoutOptions,
   type LocalGroupLayoutState
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 function check(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message)

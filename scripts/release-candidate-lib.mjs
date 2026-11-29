@@ -71,7 +71,7 @@ export function checkPackedCandidate(packedManifests, { version, names }) {
           !String(range).startsWith('workspace:'),
           `${manifest.name}: unresolved ${kind} ${name}@${range}`
         )
-        if (name.startsWith('@graphora/'))
+        if (name.startsWith('@graphspotlight/'))
           assert.equal(
             range,
             version,

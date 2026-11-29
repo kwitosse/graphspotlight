@@ -1,4 +1,4 @@
-export const packageName = '@graphora/adapter-maplibre'
+export const packageName = '@graphspotlight/adapter-maplibre'
 export const packageArea = 'adapter'
 export {
   parseGeoSavedState,

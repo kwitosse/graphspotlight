@@ -16,4 +16,4 @@ pnpm examples:build:react-callbacks
 | Basic     | `<Graph />`, circular layout, fit-to-view, labels, theme overrides         | `examples/react/basic`     |
 | Callbacks | node click callbacks, controlled selection, `GraphRef.fitToView`, UI state | `examples/react/callbacks` |
 
-React examples import only public `@graphora/*` package entrypoints.
+React examples import only public `@graphspotlight/*` package entrypoints.

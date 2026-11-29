@@ -1,8 +1,8 @@
-import type { GraphId } from '@graphora/core'
+import type { GraphId } from '@graphspotlight/core'
 import {
   DEFAULT_INTERACTION_RENDER_STATE,
   type InteractionRenderState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 /** Logical graph focus, independent of DOM focus and selection. */
 export type FocusTarget =

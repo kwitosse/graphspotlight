@@ -2,7 +2,7 @@ import type {
   GraphAttributes,
   GraphAttributeValue,
   GraphId
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 import {
   DEFAULT_INTERACTION_RENDER_STATE,

@@ -75,7 +75,7 @@ pnpm exec vite examples/vanilla/first-graph \
 ## Map your own domain records
 
 Both tutorials use this same small application module. It maps `services` and
-`dependencies` through the public `createRawGraphFromRecords` helper; Graphora
+`dependencies` through the public `createRawGraphFromRecords` helper; GraphSpotlight
 does not require you to rename your domain fields.
 
 <<< ../../examples/shared/first-own-graph.ts

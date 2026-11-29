@@ -3,7 +3,7 @@ import type {
   GraphId,
   GraphNode,
   GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   isBuiltInEdgeShape,
   isBuiltInNodeShape,
@@ -17,7 +17,7 @@ import {
   type LabelStyleInput,
   type NodeStyleInput,
   type ResolvedTheme
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export interface NodeAppearance {
   readonly node?: NodeStyleInput

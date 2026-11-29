@@ -1,5 +1,5 @@
-import type { InternalGraphId } from '@graphora/core'
-import type { LayoutInput } from '@graphora/layouts'
+import type { InternalGraphId } from '@graphspotlight/core'
+import type { LayoutInput } from '@graphspotlight/layouts'
 
 /**
  * Requirements an application may ask of the ELK adapter. They exist so that

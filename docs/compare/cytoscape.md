@@ -2,7 +2,7 @@
 sidebar: false
 ---
 
-# Graphora or Cytoscape.js
+# GraphSpotlight or Cytoscape.js
 
 **Evaluate Cytoscape.js** when graph analysis and a long-lived, broad ecosystem
 matter as much as the picture. Cytoscape.js is MIT-licensed for the core and all
@@ -21,12 +21,12 @@ monthly feature release cadence.
 [Algorithms](https://js.cytoscape.org/#collection/algorithms) ·
 [Extensions](https://js.cytoscape.org/#extensions)
 
-**Evaluate Graphora** when the product is a dependency view in a TypeScript or
+**Evaluate GraphSpotlight** when the product is a dependency view in a TypeScript or
 React app and you want layout, rendering, picking, selection and controlled
 updates coordinated by one engine. Its own packages include force,
 hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
 local insertion for new data, and a smaller analytics set (traversal, shortest
-and weighted paths, components, degree, PageRank, communities). Graphora's
+and weighted paths, components, degree, PageRank, communities). GraphSpotlight's
 library code is MIT. Packages are a `0.0.0` preview that installs from
 revision-matched tarballs, so your team tests each upgrade and maintains the
 integration.
@@ -40,7 +40,7 @@ integration.
 - Styling by selector over data fits the application better than per-item
   rules.
 
-## Choose Graphora when
+## Choose GraphSpotlight when
 
 - The core task is reading dependencies: find a service, follow its direction,
   inspect a link and keep orientation when new nodes arrive.
@@ -52,11 +52,11 @@ integration.
 
 Load ten services with directed calls. In Cytoscape.js, create a
 `cytoscape({ container, elements, style, layout: { name: 'breadthfirst' } })`
-instance from the elements JSON and select an edge. In Graphora, run the
+instance from the elements JSON and select an edge. In GraphSpotlight, run the
 [Vanilla or React starter](../getting-started/) and click **Gateway → Orders**.
 Then add a node with an edge in both and check whether known nodes stay put.
 Cytoscape.js elements use `data.id`, `data.source` and `data.target`, which map
-onto Graphora's `id`, `source` and `target`. Graphora has no Cytoscape.js
+onto GraphSpotlight's `id`, `source` and `target`. GraphSpotlight has no Cytoscape.js
 adapter; convert the JSON in your app.
 
 ## Checked versions

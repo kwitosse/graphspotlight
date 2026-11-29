@@ -3,9 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   reduceTransitiveEdges,
   type TransitiveReductionResult
-} from '@graphora/analytics'
-import { createGraphStore, type GraphSnapshot } from '@graphora/core'
-import { createGraphEngine, type GraphEngineRenderer } from '@graphora/engine'
+} from '@graphspotlight/analytics'
+import { createGraphStore, type GraphSnapshot } from '@graphspotlight/core'
+import {
+  createGraphEngine,
+  type GraphEngineRenderer
+} from '@graphspotlight/engine'
 
 type EdgeInput = {
   id: string

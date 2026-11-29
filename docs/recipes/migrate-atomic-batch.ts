@@ -1,4 +1,4 @@
-import type { GraphStore, RawEdge, RawNode } from '@graphora/core'
+import type { GraphStore, RawEdge, RawNode } from '@graphspotlight/core'
 
 export interface ImportChunk {
   readonly nodes: readonly RawNode[]

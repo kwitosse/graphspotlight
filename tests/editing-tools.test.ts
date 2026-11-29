@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine, installGraphExtension } from '@graphora/engine'
+import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
   resolveEdgeGeometries,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   createDiagramTools,
   createPortAnchorResolver,
   createPortModel
-} from '@graphora/editing'
+} from '@graphspotlight/editing'
 
 describe('bend points', () => {
   it('reads only complete, finite bend lists', () => {

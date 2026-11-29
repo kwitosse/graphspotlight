@@ -1,4 +1,8 @@
-import { validateRawGraph, type RawGraph, type GraphId } from '@graphora/core'
+import {
+  validateRawGraph,
+  type RawGraph,
+  type GraphId
+} from '@graphspotlight/core'
 import {
   graphologyToRawGraph,
   type GraphologyLike,

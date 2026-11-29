@@ -1,5 +1,5 @@
 {
-  "name": "@graphora/vue",
+  "name": "@graphspotlight/vue",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -19,11 +19,11 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
-    "@graphora/core": "workspace:*",
-    "@graphora/engine": "workspace:*",
-    "@graphora/interactions": "workspace:*",
-    "@graphora/layouts": "workspace:*",
-    "@graphora/renderer": "workspace:*"
+    "@graphspotlight/core": "workspace:*",
+    "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/layouts": "workspace:*",
+    "@graphspotlight/renderer": "workspace:*"
   },
   "peerDependencies": {
     "vue": ">=3.3"
@@ -38,18 +38,18 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "Graphora: Thin Vue 3 bindings for the Graphora engine",
+  "description": "GraphSpotlight: Thin Vue 3 bindings for the Graphora engine",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kwitosse/graph-tool-research.git",
-    "directory": "graph-library/packages/vue"
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/vue"
   },
-  "homepage": "https://github.com/kwitosse/graph-tool-research#readme",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
   "bugs": {
-    "url": "https://github.com/kwitosse/graph-tool-research/issues"
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
   },
   "keywords": [
-    "graphora",
+    "graphspotlight",
     "graph",
     "visualization",
     "vue"

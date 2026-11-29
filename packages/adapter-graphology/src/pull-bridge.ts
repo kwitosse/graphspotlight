@@ -4,7 +4,7 @@ import {
   type GraphReconciliationOptions,
   type GraphReconciliationResult,
   type GraphReconciliationTarget
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   captureOptions,
   openGraphologyScope,

@@ -8,12 +8,12 @@ import { writeHeapSnapshot } from 'node:v8'
 const root = process.env.GRAPHORA_SOAK_PACKAGES
 const core = await import(
   root
-    ? import.meta.resolve('@graphora/core')
+    ? import.meta.resolve('@graphspotlight/core')
     : '../packages/core/dist/index.js'
 )
 const sdk = await import(
   root
-    ? import.meta.resolve('@graphora/engine')
+    ? import.meta.resolve('@graphspotlight/engine')
     : '../packages/engine/dist/index.js'
 )
 const { reconcileGraph } = core

@@ -18,7 +18,7 @@ async function workspace() {
   await mkdir(path.join(root, 'packages/core'), { recursive: true })
   await writeFile(
     path.join(root, 'packages/core/package.json'),
-    JSON.stringify({ name: '@graphora/core' })
+    JSON.stringify({ name: '@graphspotlight/core' })
   )
   await writeFile(path.join(root, 'packages/core/tsconfig.json'), '{}')
   await writeFile(
@@ -34,7 +34,7 @@ async function workspace() {
     JSON.stringify({
       compilerOptions: {
         strict: true,
-        paths: { '@graphora/core': ['packages/core/src/index.ts'] }
+        paths: { '@graphspotlight/core': ['packages/core/src/index.ts'] }
       }
     })
   )
@@ -68,7 +68,9 @@ describe('optional package scaffold', () => {
         'utf8'
       )
     )
-    expect(manifest.dependencies).toEqual({ '@graphora/core': 'workspace:*' })
+    expect(manifest.dependencies).toEqual({
+      '@graphspotlight/core': 'workspace:*'
+    })
     expect(Object.keys(manifest.exports)).toEqual(['.'])
     expect(manifest.license).toBe('MIT')
     expect(manifest.author).toBe('Graphora contributors')
@@ -88,10 +90,10 @@ describe('optional package scaffold', () => {
       await readFile(path.join(root, 'tsconfig.base.json'), 'utf8')
     )
     expect(base.compilerOptions.strict).toBe(true)
-    expect(base.compilerOptions.paths['@graphora/core']).toEqual([
+    expect(base.compilerOptions.paths['@graphspotlight/core']).toEqual([
       'packages/core/src/index.ts'
     ])
-    expect(base.compilerOptions.paths['@graphora/adapter-test']).toEqual([
+    expect(base.compilerOptions.paths['@graphspotlight/adapter-test']).toEqual([
       'packages/adapter-test/src/index.ts'
     ])
     const packageConfig = JSON.parse(
@@ -125,7 +127,7 @@ describe('optional package scaffold', () => {
       '../outside',
       'core',
       'plugins',
-      '@graphora/adapter-test'
+      '@graphspotlight/adapter-test'
     ])
       await expect(createPackage(root, name)).rejects.toThrow()
     await expect(
@@ -137,7 +139,9 @@ describe('optional package scaffold', () => {
     await writeFile(
       path.join(root, 'tsconfig.base.json'),
       JSON.stringify({
-        compilerOptions: { paths: { '@graphora/adapter-test': ['legacy.ts'] } }
+        compilerOptions: {
+          paths: { '@graphspotlight/adapter-test': ['legacy.ts'] }
+        }
       })
     )
     await expect(createPackage(root, 'adapter-test')).rejects.toThrow(

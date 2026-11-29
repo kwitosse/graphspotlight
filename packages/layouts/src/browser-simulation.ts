@@ -1,4 +1,4 @@
-import type { GraphSnapshot } from '@graphora/core'
+import type { GraphSnapshot } from '@graphspotlight/core'
 import type { BrowserWorkerLike } from './browser-worker.js'
 import {
   createForceSimulation,

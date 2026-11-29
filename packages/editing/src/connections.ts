@@ -6,7 +6,7 @@ import type {
   GraphId,
   GraphNode,
   GraphStore
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import { createPortModel, type PortModel, type ResolvedPort } from './ports.js'
 
 /** Which end of an edge a gesture moves or a request names. */

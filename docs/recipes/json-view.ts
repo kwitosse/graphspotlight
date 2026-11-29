@@ -1,11 +1,11 @@
-import { parseRawGraphJson } from '@graphora/core'
+import { parseRawGraphJson } from '@graphspotlight/core'
 import {
   captureSavedView,
   createGraphEngine,
   parseSavedView,
   restoreSavedView,
   type SavedViewFilterCodec
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 // Application-owned allowlist: JSON never supplies executable predicates.
 const codec: SavedViewFilterCodec = {

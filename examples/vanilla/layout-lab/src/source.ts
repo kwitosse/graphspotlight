@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 import type { LabMode, LabSettings } from './recipe.js'
 import recipeSource from './recipe.ts?raw'
 
@@ -20,10 +20,10 @@ export function createLabSource(
     framework === 'react'
       ? `import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Graph, type GraphRef } from '@graphora/react'
-import type { GraphEngine } from '@graphora/engine'`
-      : `import { createGraphEngine, type GraphEngine } from '@graphora/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'`
+import { Graph, type GraphRef } from '@graphspotlight/react'
+import type { GraphEngine } from '@graphspotlight/engine'`
+      : `import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'`
   const setup =
     framework === 'react'
       ? `const root = createRoot(container)

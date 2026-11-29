@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createGraphStore, type GraphSnapshot } from '@graphora/core'
-import { createGraphEngine, type GraphEngineLayout } from '@graphora/engine'
-import { createHierarchicalLayout, type LayoutResult } from '@graphora/layouts'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphora/renderer'
+import { createGraphStore, type GraphSnapshot } from '@graphspotlight/core'
+import {
+  createGraphEngine,
+  type GraphEngineLayout
+} from '@graphspotlight/engine'
+import {
+  createHierarchicalLayout,
+  type LayoutResult
+} from '@graphspotlight/layouts'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 function deferred<T>(): {
   readonly promise: Promise<T>

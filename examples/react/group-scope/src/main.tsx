@@ -1,8 +1,11 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { Graph, type GraphRef } from '@graphora/react'
-import { CanvasGraphRenderer } from '@graphora/renderer'
-import { createGroupBackgroundLayer, type GraphEngine } from '@graphora/engine'
+import { Graph, type GraphRef } from '@graphspotlight/react'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import {
+  createGroupBackgroundLayer,
+  type GraphEngine
+} from '@graphspotlight/engine'
 import {
   createGroupScopeController,
   type GroupScopeController,

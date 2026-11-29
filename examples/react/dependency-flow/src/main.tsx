@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { Graph, type GraphRef } from '@graphora/react'
-import { CanvasGraphRenderer } from '@graphora/renderer'
+import { Graph, type GraphRef } from '@graphspotlight/react'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   initialDependencyGraph,
   dependencyFlowTheme,

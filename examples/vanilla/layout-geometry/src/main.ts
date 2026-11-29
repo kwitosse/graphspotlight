@@ -1,18 +1,18 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   applyMeasuredNoOverlap,
   applyComponentPacking,
   createHierarchicalLayout,
   type LayoutGeometrySnapshot,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   fitBounds,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { explainAvailability } from '../../../shared/action-availability.js'
 import './style.css'
 

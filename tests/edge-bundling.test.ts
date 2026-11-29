@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createEdgeBundles,
   createEdgeBundlingRenderer,
@@ -8,7 +8,7 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function fixture(): RenderSnapshot {
   const nodes = Array.from({ length: 6 }, (_, i) => ({

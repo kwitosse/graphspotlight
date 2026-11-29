@@ -1,4 +1,4 @@
-import type { SavedViewPresentationCodec } from '@graphora/engine'
+import type { SavedViewPresentationCodec } from '@graphspotlight/engine'
 import type { GeoSavedCamera } from './saved-state.js'
 
 export interface GeoSavedModeOptions {

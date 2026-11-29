@@ -7,16 +7,16 @@ import {
   createGraphStore,
   snapshotToRawGraph,
   GraphError
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   importIndividually,
   importAtomically
 } from './typed/migrate-atomic-batch.js'
 
 assert.ok(
-  realpathSync(fileURLToPath(import.meta.resolve('@graphora/core'))).startsWith(
-    `${process.cwd()}/node_modules/`
-  )
+  realpathSync(
+    fileURLToPath(import.meta.resolve('@graphspotlight/core'))
+  ).startsWith(`${process.cwd()}/node_modules/`)
 )
 const seed = { nodes: [{ id: 'gateway' }] }
 const chunk = {

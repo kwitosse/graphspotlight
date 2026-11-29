@@ -4,7 +4,7 @@ import {
   layoutLabelText,
   type LabelTextMetrics,
   type ResolvedLabelStyle
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { layoutLabelText as beforeFit } from './fixtures/label-layout-before-fit.js'
 
 afterEach(() => vi.restoreAllMocks())

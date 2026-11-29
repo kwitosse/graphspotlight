@@ -1,4 +1,4 @@
-import type { GraphSnapshot, Point } from '@graphora/core'
+import type { GraphSnapshot, Point } from '@graphspotlight/core'
 import type {
   LayoutArtifactUpdate,
   LayoutEdgeRoute,
@@ -6,7 +6,7 @@ import type {
   LayoutGeometrySnapshot,
   LayoutLabelPlacement,
   LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import { layoutProvenanceEquals } from './layout-geometry.js'
 
 export interface GraphLayoutArtifacts {

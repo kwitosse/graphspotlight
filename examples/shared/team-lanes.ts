@@ -1,4 +1,4 @@
-import type { GraphBounds, GraphNode, Point } from '@graphora/core'
+import type { GraphBounds, GraphNode, Point } from '@graphspotlight/core'
 import {
   ConstrainedDagLayout,
   captureHierarchyBaseline,
@@ -12,8 +12,8 @@ import {
   type LayoutResult,
   type LayoutRunContext,
   type LayoutViewIdentity
-} from '@graphora/layouts'
-import type { CanvasGraphLayer } from '@graphora/renderer'
+} from '@graphspotlight/layouts'
+import type { CanvasGraphLayer } from '@graphspotlight/renderer'
 
 /**
  * Team/zone lane recipe (LAY-11).

@@ -1,4 +1,4 @@
-import type { GraphBounds, InternalGraphId, Point } from '@graphora/core'
+import type { GraphBounds, InternalGraphId, Point } from '@graphspotlight/core'
 import {
   freezeLayoutGeometrySnapshot,
   type GraphLayout,
@@ -9,7 +9,7 @@ import {
   type LayoutNodePosition,
   type LayoutResult,
   type LayoutRunContext
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 import {
   ElkLayoutUnsupportedError,

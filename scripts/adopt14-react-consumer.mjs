@@ -258,7 +258,7 @@ async function measureBundle(outDir, { chunks, workerChunks }) {
       renderedBytes: group.renderedLength
     })
   const graphoraModules = (entryChunk?.modules ?? [])
-    .filter((module) => packageOf(module.id).startsWith('@graphora/'))
+    .filter((module) => packageOf(module.id).startsWith('@graphspotlight/'))
     .filter((module) => module.renderedLength > 0)
     .map((module) => {
       const name = packageOf(module.id)
@@ -583,8 +583,8 @@ async function writeTypecheckProject(consumer) {
     path.join(consumer, 'ssr.mts'),
     `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Graph, reactPackageName } from '@graphora/react'
-import { createGraphStore } from '@graphora/core'
+import { Graph, reactPackageName } from '@graphspotlight/react'
+import { createGraphStore } from '@graphspotlight/core'
 const html: string = renderToString(createElement(Graph, { graph: { nodes: [{ id: 'a' }], edges: [] } }))
 const store = createGraphStore({ nodes: [{ id: 'a' }], edges: [] })
 console.log(reactPackageName, html.length, store.snapshot().nodes.length)
@@ -643,10 +643,10 @@ async function nodeMatrix(consumer) {
     path.join(consumer, 'ssr.mjs'),
     `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Graph, reactPackageName } from '@graphora/react'
-import { createGraphStore } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
+import { Graph, reactPackageName } from '@graphspotlight/react'
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
 const html = renderToString(createElement(Graph, { graph: { nodes: [{ id: 'a' }], edges: [] }, ariaLabel: 'SSR' }))
 if (!html.includes('aria-label="SSR"')) throw new Error('SSR markup missing: ' + html)
 const store = createGraphStore({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'e', source: 'a', target: 'b' }] })

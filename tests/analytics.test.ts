@@ -5,8 +5,8 @@ import {
   createDegreeMetrics,
   createWeaklyConnectedComponents,
   shortestPath
-} from '@graphora/analytics'
-import { createGraphStore } from '@graphora/core'
+} from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
 
 const graph = createGraphStore({
   nodes: [

@@ -32,7 +32,7 @@ export type {
   ElkLayoutRequirements
 } from './support.js'
 
-export const layoutElkPackageName = '@graphora/layout-elk'
+export const layoutElkPackageName = '@graphspotlight/layout-elk'
 export { createElkWorkerEngine, serveElkLayoutRequests } from './worker.js'
 export type {
   ElkWorkerEngine,

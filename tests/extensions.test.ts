@@ -4,7 +4,7 @@ import {
   installGraphExtension,
   type GraphExtensionContext,
   type GraphExtensionHandle
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 describe('scoped engine extensions', () => {
   it('owns reverse-order cleanup and a fresh signal across enabled periods', () => {

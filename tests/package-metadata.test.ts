@@ -50,7 +50,7 @@ describe('approved scoped package metadata', () => {
       await writeFile(
         path.join(folder, 'package.json'),
         JSON.stringify({
-          name: '@graphora/export-browser',
+          name: '@graphspotlight/export-browser',
           version: '0.0.0',
           files: ['dist', 'dist/BUNDLED-NOTICES.txt']
         })

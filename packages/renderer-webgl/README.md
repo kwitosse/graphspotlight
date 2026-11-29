@@ -1,12 +1,12 @@
-# @graphora/renderer-webgl
+# @graphspotlight/renderer-webgl
 
 Optional WebGL2 backend for the existing `GraphRenderer` contract (GAP-R13,
-[ADR 0074](../../../product/decisions/0074-optional-webgl-renderer.md)).
+ADR 0074).
 `CanvasGraphRenderer` stays the default; this package is an explicit opt-in.
 
 ```ts
-import { createGraphEngine } from '@graphora/engine'
-import { createGraphRenderer } from '@graphora/renderer-webgl'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 // 'canvas' (default), 'webgl' (opt in) or 'auto' (WebGL2 when available)
 const renderer = createGraphRenderer({ renderer: 'webgl' })
@@ -19,7 +19,7 @@ What runs where:
 - **GPU:** nodes (circle, square, diamond, rounded-rect, measured rectangles)
   as SDF instances with fill, stroke and opacity; edges (lines, curves,
   parallel edges, self-loops, routed polylines) and all endpoint markers,
-  tessellated from the shared `@graphora/renderer` geometry. Pure pans reuse
+  tessellated from the shared `@graphspotlight/renderer` geometry. Pure pans reuse
   the uploaded buffers.
 - **Canvas pass:** labels use the shared label layout and collision policy and
   are painted on a Canvas 2D overlay. Picking, image export and SVG export are
@@ -44,5 +44,5 @@ to run the same workload on your own GPU. Browser checks:
 
 Depends on:
 
-- @graphora/core
-- @graphora/renderer
+- @graphspotlight/core
+- @graphspotlight/renderer

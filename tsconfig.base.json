@@ -6,34 +6,42 @@
     "moduleResolution": "NodeNext",
     "baseUrl": ".",
     "paths": {
-      "@graphora/core": ["packages/core/src/index.ts"],
-      "@graphora/engine": ["packages/engine/src/index.ts"],
-      "@graphora/renderer": ["packages/renderer/src/index.ts"],
-      "@graphora/layouts": ["packages/layouts/src/index.ts"],
-      "@graphora/layouts/browser": ["packages/layouts/src/browser.ts"],
-      "@graphora/interactions": ["packages/interactions/src/index.ts"],
-      "@graphora/react": ["packages/react/src/index.ts"],
-      "@graphora/vue": ["packages/vue/src/index.ts"],
-      "@graphora/adapter-graphology": [
+      "@graphspotlight/core": ["packages/core/src/index.ts"],
+      "@graphspotlight/engine": ["packages/engine/src/index.ts"],
+      "@graphspotlight/renderer": ["packages/renderer/src/index.ts"],
+      "@graphspotlight/layouts": ["packages/layouts/src/index.ts"],
+      "@graphspotlight/layouts/browser": ["packages/layouts/src/browser.ts"],
+      "@graphspotlight/interactions": ["packages/interactions/src/index.ts"],
+      "@graphspotlight/react": ["packages/react/src/index.ts"],
+      "@graphspotlight/vue": ["packages/vue/src/index.ts"],
+      "@graphspotlight/adapter-graphology": [
         "packages/adapter-graphology/src/index.ts"
       ],
-      "@graphora/analytics": ["packages/analytics/src/index.ts"],
-      "@graphora/adapter-csv": ["packages/adapter-csv/src/index.ts"],
-      "@graphora/layer-minimap": ["packages/layer-minimap/src/index.ts"],
-      "@graphora/layout-elk": ["packages/layout-elk/src/index.ts"],
-      "@graphora/adapter-graphml": ["packages/adapter-graphml/src/index.ts"],
-      "@graphora/adapter-gexf": ["packages/adapter-gexf/src/index.ts"],
-      "@graphora/adapter-maplibre": ["packages/adapter-maplibre/src/index.ts"],
-      "@graphora/export-browser": ["packages/export-browser/src/index.ts"],
-      "@graphora/spatial": ["packages/spatial/src/index.ts"],
-      "@graphora/spatial/react": ["packages/spatial/src/react.ts"],
-      "@graphora/renderer-webgl": ["packages/renderer-webgl/src/index.ts"],
-      "@graphora/layout-webgl": ["packages/layout-webgl/src/index.ts"],
-      "@graphora/layer-density": ["packages/layer-density/src/index.ts"],
-      "@graphora/adapter-maplibre/maplibre": [
+      "@graphspotlight/analytics": ["packages/analytics/src/index.ts"],
+      "@graphspotlight/adapter-csv": ["packages/adapter-csv/src/index.ts"],
+      "@graphspotlight/layer-minimap": ["packages/layer-minimap/src/index.ts"],
+      "@graphspotlight/layout-elk": ["packages/layout-elk/src/index.ts"],
+      "@graphspotlight/adapter-graphml": [
+        "packages/adapter-graphml/src/index.ts"
+      ],
+      "@graphspotlight/adapter-gexf": ["packages/adapter-gexf/src/index.ts"],
+      "@graphspotlight/adapter-maplibre": [
+        "packages/adapter-maplibre/src/index.ts"
+      ],
+      "@graphspotlight/export-browser": [
+        "packages/export-browser/src/index.ts"
+      ],
+      "@graphspotlight/spatial": ["packages/spatial/src/index.ts"],
+      "@graphspotlight/spatial/react": ["packages/spatial/src/react.ts"],
+      "@graphspotlight/renderer-webgl": [
+        "packages/renderer-webgl/src/index.ts"
+      ],
+      "@graphspotlight/layout-webgl": ["packages/layout-webgl/src/index.ts"],
+      "@graphspotlight/layer-density": ["packages/layer-density/src/index.ts"],
+      "@graphspotlight/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
       ],
-      "@graphora/editing": ["packages/editing/src/index.ts"]
+      "@graphspotlight/editing": ["packages/editing/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

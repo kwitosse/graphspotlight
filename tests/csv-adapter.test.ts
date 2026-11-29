@@ -4,8 +4,8 @@ import {
   parseCsvTable,
   type CsvGraphInput,
   type CsvParseOptions
-} from '@graphora/adapter-csv'
-import { createGraphStore, serializeRawGraph } from '@graphora/core'
+} from '@graphspotlight/adapter-csv'
+import { createGraphStore, serializeRawGraph } from '@graphspotlight/core'
 
 function table(text: string, options?: CsvParseOptions) {
   const result = parseCsvTable(text, options)

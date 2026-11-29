@@ -21,7 +21,7 @@ export async function applyPackageMetadata(root) {
       throw error
     }
     const manifest = JSON.parse(source)
-    if (manifest.name !== `@graphora/${entry.name}`)
+    if (manifest.name !== `@graphspotlight/${entry.name}`)
       throw new Error(`Unexpected package identity: ${entry.name}`)
     let existing
     try {

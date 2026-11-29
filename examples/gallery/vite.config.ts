@@ -102,15 +102,15 @@ export default defineConfig({
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
-      '@graphora/core': packageEntry('core'),
-      '@graphora/engine': packageEntry('engine'),
-      '@graphora/interactions': packageEntry('interactions'),
-      '@graphora/layouts/browser': packageEntry('layouts').replace(
+      '@graphspotlight/core': packageEntry('core'),
+      '@graphspotlight/engine': packageEntry('engine'),
+      '@graphspotlight/interactions': packageEntry('interactions'),
+      '@graphspotlight/layouts/browser': packageEntry('layouts').replace(
         /index\.js$/,
         'browser.js'
       ),
-      '@graphora/layouts': packageEntry('layouts'),
-      '@graphora/renderer': packageEntry('renderer')
+      '@graphspotlight/layouts': packageEntry('layouts'),
+      '@graphspotlight/renderer': packageEntry('renderer')
     }
   }
 })

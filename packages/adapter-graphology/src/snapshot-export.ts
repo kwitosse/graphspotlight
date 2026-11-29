@@ -3,7 +3,7 @@ import {
   type GraphNode,
   type GraphEdge,
   type GraphAttributes
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   JsonWork,
   GraphologySnapshotError,

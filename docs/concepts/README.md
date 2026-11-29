@@ -1,6 +1,6 @@
 # Concepts Docs
 
-Start here when learning how the current Graphora packages fit together.
+Start here when learning how the current GraphSpotlight packages fit together.
 
 - [Edge corridors](edge-bundling.md): bounded routing bundles, original source
   identity, focus, inspection, export and measured dense-fixture tradeoffs.
@@ -14,7 +14,7 @@ Start here when learning how the current Graphora packages fit together.
 
 - `incremental-layout.md`: local refinement, hard and controlled pins, soft positional stability and group bounds.
 - `minimap.md`: optional overview plugin, keyboard/pointer navigation and scoped cleanup.
-- `spatial-graphs.md`: optional `@graphora/spatial` package for intrinsic XYZ and named-layer 3D views.
+- `spatial-graphs.md`: optional `@graphspotlight/spatial` package for intrinsic XYZ and named-layer 3D views.
 
 - `graph-data.md`: raw graph shape, JSON interchange, business-record mapping,
   normalization rules, selectors, mutations, and events.

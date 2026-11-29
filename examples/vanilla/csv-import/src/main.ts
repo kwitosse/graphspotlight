@@ -1,6 +1,6 @@
-import { serializeRawGraph, snapshotToRawGraph } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import { createViewport, fitBounds } from '@graphora/renderer'
+import { serializeRawGraph, snapshotToRawGraph } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createViewport, fitBounds } from '@graphspotlight/renderer'
 import {
   defaultMapping,
   fieldNames,

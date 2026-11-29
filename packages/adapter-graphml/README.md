@@ -1,11 +1,11 @@
-# @graphora/adapter-graphml
+# @graphspotlight/adapter-graphml
 
 Optional bounded exchange of one flat GraphML multigraph with original textual
 IDs, mixed directions and explicitly typed scalar data. Depends only on Core
 and pinned `@federicocarboni/saxe` 0.8.0; foundation packages gain no dependency.
 
 ```ts
-import { parseGraphMl, serializeGraphMl } from '@graphora/adapter-graphml'
+import { parseGraphMl, serializeGraphMl } from '@graphspotlight/adapter-graphml'
 const result = parseGraphMl(xml)
 if (result.ok) {
   engine.loadGraph(result.document.graph)
@@ -38,5 +38,5 @@ Apache-2.0 dependency license; Graphora's publishing decisions remain separate.
 [Runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/graphml/).
 
 Before changing the parser version, rerun the independent XML admission corpus:
-`pnpm --filter @graphora/adapter-graphml test:parser`, then the GraphML unit and
+`pnpm --filter @graphspotlight/adapter-graphml test:parser`, then the GraphML unit and
 browser tests. Upstream conformance claims alone are not acceptance evidence.

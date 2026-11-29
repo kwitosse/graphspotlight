@@ -9,8 +9,8 @@ import {
   startPan,
   updatePan,
   zoomViewportByWheel
-} from '@graphora/interactions'
-import { createViewport, screenToWorld } from '@graphora/renderer'
+} from '@graphspotlight/interactions'
+import { createViewport, screenToWorld } from '@graphspotlight/renderer'
 
 describe('pan and zoom interactions', () => {
   it('starts and updates pan state through pointer-matched screen deltas', () => {

@@ -3,11 +3,11 @@ import {
   createGraphEngine,
   type GraphEngine,
   type GraphEngineRenderScheduler
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createEdgeBundlingRenderer
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function harness(bundled = false, configured = true, transitions = false) {
   let id = 0

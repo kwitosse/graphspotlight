@@ -1,4 +1,4 @@
-import type { GraphId, RawGraph } from '@graphora/core'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
 
 export const GRAPH_EXPORT_LIMITS = Object.freeze({
   inputBytes: 1048576,

@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { createCircularLayout } from '@graphora/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
   graphFromText,
   graphMessage,

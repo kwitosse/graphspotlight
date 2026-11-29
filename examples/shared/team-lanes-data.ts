@@ -1,4 +1,4 @@
-import type { GraphAttributes, GraphBatchOperation } from '@graphora/core'
+import type { GraphAttributes, GraphBatchOperation } from '@graphspotlight/core'
 
 /** Fictional service catalog for the team-lane recipe; not a real inventory. */
 export interface ServiceRecord {

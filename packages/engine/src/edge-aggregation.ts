@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode, GraphSnapshot } from '@graphora/core'
+import type { GraphEdge, GraphNode, GraphSnapshot } from '@graphspotlight/core'
 
 export type EdgeAggregationKeyPart = string | number | boolean | null
 export interface EdgeAggregationContext<N = unknown, E = unknown> {

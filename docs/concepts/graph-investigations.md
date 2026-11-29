@@ -13,7 +13,7 @@ edges from its returned node sequence.
 import {
   investigateGraph,
   projectGraphInvestigation
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 
 const result = investigateGraph(engine.snapshot(), engine.viewSnapshot(), {
   kind: 'weighted-path',
@@ -66,7 +66,7 @@ carry `origin: 'visible'` and a visible-only description; projected highlights
 retain those exact computed IDs. They never claim to be original source edges.
 
 ```ts
-import { attachGraphResultList } from '@graphora/interactions'
+import { attachGraphResultList } from '@graphspotlight/interactions'
 const list = attachGraphResultList(container, {
   onActivate(target) {
     exploration.focus(target)
@@ -129,7 +129,7 @@ reads the snapshot and never writes it, so starting and discarding a scenario
 leaves data, positions and selection unchanged.
 
 ```ts
-import { analyzeWhatIf, getWhatIfStaleness } from '@graphora/analytics'
+import { analyzeWhatIf, getWhatIfStaleness } from '@graphspotlight/analytics'
 
 const result = analyzeWhatIf(
   engine.snapshot(),

@@ -4,11 +4,11 @@ import {
   type TraversalDirection,
   type WhatIfAnalysis,
   type WhatIfEvidence
-} from '@graphora/analytics'
-import type { GraphId } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/analytics'
+import type { GraphId } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit.js'
 import { servicePlatform, type ServiceEdge, type ServiceNode } from './data.js'
 import './style.css'

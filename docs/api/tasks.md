@@ -13,84 +13,84 @@ If there are no results, try a shorter task such as “saved views”, “CSV”
 
 ## createSavedViewHistory: Save and revisit an exploration
 
-Package: `@graphora/engine`.
+Package: `@graphspotlight/engine`.
 
-[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: createSavedViewHistory](/api/reference/functions/_graphora_engine.createSavedViewHistory.html#createsavedviewhistory)
+[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: createSavedViewHistory](/api/reference/functions/_graphspotlight_engine.createSavedViewHistory.html#createsavedviewhistory)
 
 ## captureSavedView: Save and revisit an exploration
 
-Package: `@graphora/engine`.
+Package: `@graphspotlight/engine`.
 
-[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: captureSavedView](/api/reference/functions/_graphora_engine.captureSavedView.html#capturesavedview)
+[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: captureSavedView](/api/reference/functions/_graphspotlight_engine.captureSavedView.html#capturesavedview)
 
 ## parseSavedView: Save and revisit an exploration
 
-Package: `@graphora/engine`.
+Package: `@graphspotlight/engine`.
 
-[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: parseSavedView](/api/reference/functions/_graphora_engine.parseSavedView.html#parsesavedview)
+[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: parseSavedView](/api/reference/functions/_graphspotlight_engine.parseSavedView.html#parsesavedview)
 
 ## restoreSavedView: Save and revisit an exploration
 
-Package: `@graphora/engine`.
+Package: `@graphspotlight/engine`.
 
-[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: restoreSavedView](/api/reference/functions/_graphora_engine.restoreSavedView.html#restoresavedview)
+[Task: Save and revisit an exploration](/concepts/saved-views.html) · [API: restoreSavedView](/api/reference/functions/_graphspotlight_engine.restoreSavedView.html#restoresavedview)
 
 ## createGraphEngine: Create your first JavaScript graph
 
-Package: `@graphora/engine`.
+Package: `@graphspotlight/engine`.
 
-[Task: Create your first JavaScript graph](/getting-started/vanilla.html) · [API: createGraphEngine](/api/reference/functions/_graphora_engine.createGraphEngine.html#creategraphengine)
+[Task: Create your first JavaScript graph](/getting-started/vanilla.html) · [API: createGraphEngine](/api/reference/functions/_graphspotlight_engine.createGraphEngine.html#creategraphengine)
 
 ## parseRawGraphJson: Load and validate graph JSON
 
-Package: `@graphora/core`.
+Package: `@graphspotlight/core`.
 
-[Task: Load and validate graph JSON](/guides/data.html) · [API: parseRawGraphJson](/api/reference/functions/_graphora_core.parseRawGraphJson.html#parserawgraphjson)
+[Task: Load and validate graph JSON](/guides/data.html) · [API: parseRawGraphJson](/api/reference/functions/_graphspotlight_core.parseRawGraphJson.html#parserawgraphjson)
 
 ## validateRawGraph: Load and validate graph JSON
 
-Package: `@graphora/core`.
+Package: `@graphspotlight/core`.
 
-[Task: Load and validate graph JSON](/guides/data.html) · [API: validateRawGraph](/api/reference/functions/_graphora_core.validateRawGraph.html#validaterawgraph)
+[Task: Load and validate graph JSON](/guides/data.html) · [API: validateRawGraph](/api/reference/functions/_graphspotlight_core.validateRawGraph.html#validaterawgraph)
 
 ## parseCsvTable: Import CSV tables
 
-Package: `@graphora/adapter-csv`.
+Package: `@graphspotlight/adapter-csv`.
 
-[Task: Import CSV tables](/guides/csv-import.html) · [API: parseCsvTable](/api/reference/functions/_graphora_adapter-csv.parseCsvTable.html#parsecsvtable)
+[Task: Import CSV tables](/guides/csv-import.html) · [API: parseCsvTable](/api/reference/functions/_graphspotlight_adapter-csv.parseCsvTable.html#parsecsvtable)
 
 ## parseCsvGraph: Import CSV tables
 
-Package: `@graphora/adapter-csv`.
+Package: `@graphspotlight/adapter-csv`.
 
-[Task: Import CSV tables](/guides/csv-import.html) · [API: parseCsvGraph](/api/reference/functions/_graphora_adapter-csv.parseCsvGraph.html#parsecsvgraph)
+[Task: Import CSV tables](/guides/csv-import.html) · [API: parseCsvGraph](/api/reference/functions/_graphspotlight_adapter-csv.parseCsvGraph.html#parsecsvgraph)
 
 ## createCircularLayout: Choose a layout
 
-Package: `@graphora/layouts`.
+Package: `@graphspotlight/layouts`.
 
-[Task: Choose a layout](/guides/layouts.html) · [API: createCircularLayout](/api/reference/functions/_graphora_layouts.createCircularLayout.html#createcircularlayout)
+[Task: Choose a layout](/guides/layouts.html) · [API: createCircularLayout](/api/reference/functions/_graphspotlight_layouts.createCircularLayout.html#createcircularlayout)
 
 ## createForceLayout: Choose a layout
 
-Package: `@graphora/layouts`.
+Package: `@graphspotlight/layouts`.
 
-[Task: Choose a layout](/guides/layouts.html) · [API: createForceLayout](/api/reference/functions/_graphora_layouts.createForceLayout.html#createforcelayout)
+[Task: Choose a layout](/guides/layouts.html) · [API: createForceLayout](/api/reference/functions/_graphspotlight_layouts.createForceLayout.html#createforcelayout)
 
 ## createGridLayout: Choose a layout
 
-Package: `@graphora/layouts`.
+Package: `@graphspotlight/layouts`.
 
-[Task: Choose a layout](/guides/layouts.html) · [API: createGridLayout](/api/reference/functions/_graphora_layouts.createGridLayout.html#creategridlayout)
+[Task: Choose a layout](/guides/layouts.html) · [API: createGridLayout](/api/reference/functions/_graphspotlight_layouts.createGridLayout.html#creategridlayout)
 
 ## breadthFirstTraversal: Explore dependencies
 
-Package: `@graphora/analytics`.
+Package: `@graphspotlight/analytics`.
 
-[Task: Explore dependencies](/guides/analytics.html) · [API: breadthFirstTraversal](/api/reference/functions/_graphora_analytics.breadthFirstTraversal.html#breadthfirsttraversal)
+[Task: Explore dependencies](/guides/analytics.html) · [API: breadthFirstTraversal](/api/reference/functions/_graphspotlight_analytics.breadthFirstTraversal.html#breadthfirsttraversal)
 
 ## shortestPath: Explore dependencies
 
-Package: `@graphora/analytics`.
+Package: `@graphspotlight/analytics`.
 
-[Task: Explore dependencies](/guides/analytics.html) · [API: shortestPath](/api/reference/functions/_graphora_analytics.shortestPath.html#shortestpath)
+[Task: Explore dependencies](/guides/analytics.html) · [API: shortestPath](/api/reference/functions/_graphspotlight_analytics.shortestPath.html#shortestpath)

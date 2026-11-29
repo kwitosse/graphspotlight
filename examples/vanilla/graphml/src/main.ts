@@ -3,9 +3,9 @@ import {
   serializeGraphMl,
   type GraphMlDocument,
   type GraphMlValues
-} from '@graphora/adapter-graphml'
-import { createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
+} from '@graphspotlight/adapter-graphml'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 function required<T extends Element>(selector: string): T {

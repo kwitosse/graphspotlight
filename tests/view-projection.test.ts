@@ -8,7 +8,7 @@ import {
   GraphViewProjectionError,
   type GraphViewProjection,
   type SavedViewFilterCodec
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import { projectGroupedInteraction } from '../packages/engine/src/semantic-interaction.js'
 
 const graph = () => ({

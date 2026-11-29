@@ -1,4 +1,4 @@
-export const layoutWebGLPackageName = '@graphora/layout-webgl'
+export const layoutWebGLPackageName = '@graphspotlight/layout-webgl'
 
 export {
   DEFAULT_WEBGL_FORCE_MAX_NODES,

@@ -85,7 +85,7 @@ an empty pipe.
 import {
   CanvasGraphRenderer,
   createWaterpipeEdgeVisual
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 type LinkData = { utilization: number; width?: number }
 
@@ -121,7 +121,7 @@ path and reposition overlays. An HTML overlay keeps its size in CSS pixels.
 ### Vanilla overlay
 
 ```ts
-import { createEdgeOverlayLayer } from '@graphora/renderer'
+import { createEdgeOverlayLayer } from '@graphspotlight/renderer'
 
 renderer.addLayer(
   createEdgeOverlayLayer({
@@ -152,11 +152,11 @@ layer IDs to add both SVG and HTML overlays to the same edge.
 
 ```tsx
 import { createRoot } from 'react-dom/client'
-import { Graph, createReactEdgeOverlayLayer } from '@graphora/react'
+import { Graph, createReactEdgeOverlayLayer } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
   type EdgeOverlayContext
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function EdgeStroke({ path }: EdgeOverlayContext) {
   return (
@@ -271,7 +271,7 @@ import {
   CanvasGraphRenderer,
   createCanvasEdgeStrokeVisual,
   traceEdgePath
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 type LinkData = { monitored: boolean }
 
@@ -303,7 +303,7 @@ Keep the factory from the Vanilla snippet at module scope and pass it to
 `Graph`. The same typed edge data selects the visual when the graph updates.
 
 ```tsx
-import { Graph } from '@graphora/react'
+import { Graph } from '@graphspotlight/react'
 
 export function MonitoredNetwork() {
   return (

@@ -1,5 +1,8 @@
-import type { GraphEngine } from '@graphora/engine'
-import { searchGraph, type GraphResultListState } from '@graphora/interactions'
+import type { GraphEngine } from '@graphspotlight/engine'
+import {
+  searchGraph,
+  type GraphResultListState
+} from '@graphspotlight/interactions'
 import type { GeoInputResultOptions } from './maplibre-input-types.js'
 import { GeoAdapterError, type MapLibreAdapter } from './maplibre-types.js'
 import { ownRecord } from './maplibre-validation.js'

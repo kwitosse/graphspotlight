@@ -8,13 +8,13 @@ import {
   type MaybeRefOrGetter,
   type ShallowRef
 } from 'vue'
-import type { GraphSnapshot } from '@graphora/core'
+import type { GraphSnapshot } from '@graphspotlight/core'
 import {
   installGraphExtension,
   type GraphEngine,
   type GraphExtension,
   type GraphExtensionHandle
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 export interface GraphSelectorOptions<Value> {
   readonly isEqual?: (previous: Value, next: Value) => boolean

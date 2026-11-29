@@ -1,4 +1,4 @@
-import type { LabelHit } from '@graphora/renderer'
+import type { LabelHit } from '@graphspotlight/renderer'
 
 /** Target metadata changes matter even while the owner remains hovered. */
 export function sameLabelHit(

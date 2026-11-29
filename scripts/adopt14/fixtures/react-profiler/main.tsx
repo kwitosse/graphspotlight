@@ -7,15 +7,15 @@ import {
   type ProfilerOnRenderCallback
 } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createCircularLayout } from '@graphora/layouts'
-import { worldToScreen } from '@graphora/renderer'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { worldToScreen } from '@graphspotlight/renderer'
 import {
   Graph,
   type GraphHoverTarget,
   type GraphRef,
   type GraphSelectionState
-} from '@graphora/react'
-import type { ViewportState } from '@graphora/renderer'
+} from '@graphspotlight/react'
+import type { ViewportState } from '@graphspotlight/renderer'
 import { graph, markReadyOnLayout } from '../shared/graph'
 
 /**

@@ -31,7 +31,7 @@ hide a later card resize.
 ## Vanilla cards
 
 ```ts
-import { createHtmlNodeLayer } from '@graphora/renderer'
+import { createHtmlNodeLayer } from '@graphspotlight/renderer'
 
 const cards = renderer.addLayer(
   createHtmlNodeLayer({
@@ -94,7 +94,7 @@ filtered/deleted/reused IDs cannot publish new measurements.
 
 ```tsx
 import { createRoot } from 'react-dom/client'
-import { createReactHtmlNodeLayer } from '@graphora/react'
+import { createReactHtmlNodeLayer } from '@graphspotlight/react'
 
 const cards = renderer.addLayer(
   createReactHtmlNodeLayer({

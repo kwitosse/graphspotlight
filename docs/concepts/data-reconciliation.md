@@ -4,7 +4,7 @@
 IDs should retain positions, camera and selection while business data changes.
 
 ```ts
-import { reconcileGraph } from '@graphora/core'
+import { reconcileGraph } from '@graphspotlight/core'
 
 const diff = reconcileGraph(engine.store, incomingGraph)
 // Complete replacement by ID: missing nodes/edges are removed.
@@ -27,7 +27,7 @@ does not relayout, move the camera or create an interaction controller.
 
 ## Explicit Graphology adoption
 
-The optional `@graphora/adapter-graphology` adds `captureGraphologySnapshot`,
+The optional `@graphspotlight/adapter-graphology` adds `captureGraphologySnapshot`,
 `createGraphologyPullBridge` and `graphSnapshotToGraphology`. The pull bridge
 captures isolated JSON values, detects supported source mutations during mapping
 and applies one ordinary D02 diff. It adopts removals and rewiring while retaining
@@ -41,7 +41,7 @@ the adapter does not claim rollback. Default omitted opaque data is counted,
 and reserved label/x/y attribute collisions reject rather than overwrite data.
 Try the [live Graphology workflow](../../vanilla/data-roundtrip/index.html#graphology-panel),
 read its [Graphology example source](../../source/examples/vanilla/data-roundtrip/src/graphology-demo.ts.html),
-or open the [Graphology adapter API](../api/reference/modules/_graphora_adapter-graphology.html).
+or open the [Graphology adapter API](../api/reference/modules/_graphspotlight_adapter-graphology.html).
 
 Comparison uses label/direction/endpoint values, structural attribute equality and
 Object.is for opaque data. Optional `equalNodeData`/`equalEdgeData` callbacks can
@@ -71,7 +71,7 @@ edited JSON to the mounted engine; “Reload saved JSON” demonstrates full rel
 ## Load Neighbors With Explicit Limits
 
 ```ts
-import { createNeighborLoader } from '@graphora/core'
+import { createNeighborLoader } from '@graphspotlight/core'
 
 const loader = createNeighborLoader({
   store: engine.store,

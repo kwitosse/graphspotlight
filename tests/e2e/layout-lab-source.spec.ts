@@ -21,10 +21,10 @@ test('changes framework and scrolls long source without losing the active previe
   await disclosure.focus()
   await page.keyboard.press('Enter')
   const source = page.getByLabel('Recipe source')
-  await expect(source).toContainText("from '@graphora/engine'")
+  await expect(source).toContainText("from '@graphspotlight/engine'")
   await expect(source).toContainText('"spacing": 185')
   await page.getByLabel('Framework').selectOption('react')
-  await expect(source).toContainText("from '@graphora/react'")
+  await expect(source).toContainText("from '@graphspotlight/react'")
   await source.focus()
   await page.keyboard.press('PageDown')
   await expect

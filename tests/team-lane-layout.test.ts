@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { DagConstraintError } from '@graphora/layouts'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { DagConstraintError } from '@graphspotlight/layouts'
 import {
   createTeamLaneLayout,
   LaneLayoutError,

@@ -1,12 +1,12 @@
 import { canonicalLongitude, relationshipSegments } from './relationships.js'
-import type { GraphViewSnapshot } from '@graphora/engine'
-import type { GraphId } from '@graphora/core'
+import type { GraphViewSnapshot } from '@graphspotlight/engine'
+import type { GraphId } from '@graphspotlight/core'
 import {
   createViewport,
   freezeRenderSnapshot,
   type RenderSnapshot,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import type { GeoAnchorSnapshot } from './anchors.js'
 import {
   planClusters,

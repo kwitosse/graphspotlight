@@ -1,9 +1,9 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createGraphEngine,
   type GraphEngineLifecycleEvent
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   createForceLayout,
   createForceSimulation,
@@ -14,12 +14,12 @@ import {
   type SimulationWorkerLike,
   type GraphLayout,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   createBrowserWorkerForceLayout,
   createBrowserWorkerForceSimulation,
   BrowserWorkerForceLayoutTransport
-} from '@graphora/layouts/browser'
+} from '@graphspotlight/layouts/browser'
 import {
   compileForceProfile,
   normalizeForceAccessors,
@@ -36,6 +36,17 @@ import {
 
 // Replayed from the original pre-accessor solver at 118927ac on Linux ARM64
 // with Node 22 and d3-force 3.0.0. Keep exact comparisons on both platforms.
+// Verified on the unmodified legacy SDK with Node 22 on macOS ARM64.
+const SERVICE_FORCE_MAC_ARM64_GOLDEN = [
+  { id: 'gateway', x: -25.192714048799704, y: -2.1972856240752754 },
+  { id: 'auth', x: 12.432892891853324, y: -74.72316326101652 },
+  { id: 'billing', x: 22.186714107570534, y: -21.84527230858505 },
+  { id: 'search', x: 46.25470471373564, y: 24.63001476153676 },
+  { id: 'orders', x: 33.68724687980496, y: 62.2271811047044 },
+  { id: 'inventory', x: -39.35353524141771, y: 53.96306199181031 },
+  { id: 'email', x: -64.88237594376338, y: -24.330945094856236 }
+]
+
 const SERVICE_FORCE_LINUX_ARM64_GOLDEN = [
   { id: 'gateway', x: -25.192714048799704, y: -2.1972856240752754 },
   { id: 'auth', x: 12.432892891853324, y: -74.72316326101652 },
@@ -168,7 +179,9 @@ describe('structural force accessor compilation', () => {
     ).toEqual(
       process.platform === 'linux' && process.arch === 'arm64'
         ? SERVICE_FORCE_LINUX_ARM64_GOLDEN
-        : SERVICE_FORCE_DEFAULT_GOLDEN
+        : process.platform === 'darwin' && process.arch === 'arm64'
+          ? SERVICE_FORCE_MAC_ARM64_GOLDEN
+          : SERVICE_FORCE_DEFAULT_GOLDEN
     )
   })
   it('visits each entry once in fixed order with precise directed/multigraph contexts and Core aliases', () => {

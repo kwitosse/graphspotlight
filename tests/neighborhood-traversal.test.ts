@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, GraphError } from '@graphora/core'
+import { createGraphStore, GraphError } from '@graphspotlight/core'
 import {
   breadthFirstTraversal,
   getTraversalPath,
@@ -7,7 +7,7 @@ import {
   traverseNeighborhood,
   type NeighborhoodTraversalOptions,
   type NeighborhoodTraversalResult
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 
 function fixture() {
   return createGraphStore({

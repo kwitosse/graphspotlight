@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createHtmlNodeLayer,
   createViewport,
   type RenderSnapshot,
   type GraphLayerMountContext,
   type HtmlNodeCardContext
-} from '@graphora/renderer'
-import { createReactHtmlNodeLayer } from '@graphora/react'
+} from '@graphspotlight/renderer'
+import { createReactHtmlNodeLayer } from '@graphspotlight/react'
 
 class Element {
   style: Record<string, string> = {}

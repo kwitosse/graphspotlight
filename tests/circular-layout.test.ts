@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   DEFAULT_CIRCULAR_LAYOUT_RADIUS,
   createCircularLayout,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function expectPointCloseTo(
   actual: { readonly x: number; readonly y: number },

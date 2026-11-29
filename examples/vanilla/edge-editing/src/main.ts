@@ -3,7 +3,7 @@ import {
   snapshotToRawGraph,
   type GraphAttributeValue,
   type RawGraph
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   createEdgeEditing,
   createPortAnchorResolver,
@@ -22,10 +22,13 @@ import {
   type EditTransaction,
   type EndpointHandle,
   type PortHandle
-} from '@graphora/editing'
-import { createGraphEngine, installGraphExtension } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
+} from '@graphspotlight/editing'
+import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import './style.css'
 
 // Ports are ordinary node attributes, so they survive JSON round trips.

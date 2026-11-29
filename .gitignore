@@ -1,21 +1,17 @@
-# Agent/session local files
-.codex
-**/.codex
-
-# Python/build/runtime noise
+# Local credentials and agents
+.env
+.env.*
+.codex/
+**/.codex/
 **/__pycache__/
-*.py[cod]
 .venv/
-**/.venv*/
+
+# Dependencies and generated output
 node_modules/
 .pnpm-store/
-graph-library/dist/
-graph-library/packages/*/dist/
-graph-library/docs/.vitepress/cache/
-graph-library/playwright-report/
-graph-library/test-results/
-
-# Scraper HTTP caches (generated research exports remain tracked)
-/research/library-exports/reagraph/.cache/
-/research/library-exports/react-flow/.cache/
-/research/library-exports/ogma-js/scraped-examples/.cache/
+dist/
+docs/.vitepress/cache/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.DS_Store

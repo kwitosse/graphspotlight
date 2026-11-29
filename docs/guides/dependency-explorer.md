@@ -1,6 +1,6 @@
 # Explore a dependency graph
 
-The dependency explorer is Graphora's most complete product example. It uses a
+The dependency explorer is GraphSpotlight's most complete product example. It uses a
 fictional commerce system to show how graph navigation and ordinary DOM controls
 work together.
 
@@ -52,9 +52,9 @@ For an application-owned explorer:
 6. Put search results, connection lists, statuses, and commands in semantic DOM
    alongside the Canvas.
 
-The explorer uses `@graphora/analytics` to compute a directed unweighted path
-and `@graphora/core` snapshots for neighbor queries. These helpers operate on
-in-memory snapshots. Graphora does not query a graph database, fetch remote
+The explorer uses `@graphspotlight/analytics` to compute a directed unweighted path
+and `@graphspotlight/core` snapshots for neighbor queries. These helpers operate on
+in-memory snapshots. GraphSpotlight does not query a graph database, fetch remote
 data, or persist explorer state.
 
 The checked-in source can be run from an authorized checkout:
@@ -68,9 +68,9 @@ pnpm exec vite examples/react/explorer \
 ```
 
 Relevant references are `GraphProps` and `GraphRef` in the
-[React API](../api/reference/modules/_graphora_react.html), `shortestPath` in the
-[analytics API](../api/reference/functions/_graphora_analytics.shortestPath.html),
-and the [layouts API](../api/reference/modules/_graphora_layouts.html).
+[React API](../api/reference/modules/_graphspotlight_react.html), `shortestPath` in the
+[analytics API](../api/reference/functions/_graphspotlight_analytics.shortestPath.html),
+and the [layouts API](../api/reference/modules/_graphspotlight_layouts.html).
 
 ## Real workspace showcase
 
@@ -78,19 +78,19 @@ and the [layouts API](../api/reference/modules/_graphora_layouts.html).
 The header also links both datasets. The original commerce fixture remains
 explicitly fictional and available at its existing entry.
 
-1. Search for `@graphora/react` and select the package.
-2. Select **Inspect connection to @graphora/engine**. The details identify
+1. Search for `@graphspotlight/react` and select the package.
+2. Select **Inspect connection to @graphspotlight/engine**. The details identify
    `dependencies`, the exact declared range `workspace:*`, and its source manifest.
-3. Select **Inspect @graphora/engine**. Inspect version `0.0.0`, license MIT and
+3. Select **Inspect @graphspotlight/engine**. Inspect version `0.0.0`, license MIT and
    the immutable source manifest link.
 4. Open **Trace a path** and **Show directed path**. React declares core directly;
-   the result is `@graphora/react → @graphora/core`. Reverse direction has no path.
+   the result is `@graphspotlight/react → @graphspotlight/core`. Reverse direction has no path.
 5. Choose **Hierarchical**, **Fit graph**, then **Reset view**. Search, analysis,
    selection, filters, camera and layout reset within the real 14-package dataset.
 
 ### Real workspace provenance
 
-The checked-in dataset projects all 14 Graphora package manifests at
+The checked-in dataset projects all 14 GraphSpotlight package manifests at
 `6ffcd3bc64a404146ceac11e3bd5813ac03b89c6` in
 `kwitosse/graph-tool-research`, producing 28 directed internal dependencies.
 The source repository is private and the SDK is an unpublished preview. Source
@@ -105,7 +105,7 @@ lockfile resolutions and inferred transitive edges are excluded. Graph positions
 and colors are application presentation; there are no health, traffic, usage or
 causality measurements.
 
-Graphora contributors own this project; its manifests and library license are
+GraphSpotlight contributors own this project; its manifests and library license are
 MIT. The JSON retains the full MIT notice, license hash and each source manifest
 SHA-256. Regenerate and check against immutable Git objects from an authorized
 checkout:
@@ -116,9 +116,9 @@ node scripts/workspace-dependency-dataset.mjs --check
 ```
 
 The mapping is application-owned domain glue. It uses the existing explorer,
-[React public API](../api/reference/modules/_graphora_react.html),
-[public analysis API](../api/reference/functions/_graphora_analytics.investigateGraph.html),
-[layout API](../api/reference/functions/_graphora_layouts.createHierarchicalLayout.html),
+[React public API](../api/reference/modules/_graphspotlight_react.html),
+[public analysis API](../api/reference/functions/_graphspotlight_analytics.investigateGraph.html),
+[layout API](../api/reference/functions/_graphspotlight_layouts.createHierarchicalLayout.html),
 and public engine selection/filter/view lifecycle. It adds no engine API or
 second runtime. See the [app-owned mapping](../../source/examples/react/explorer/src/workspace-data.ts.html),
 [original manifest facts and MIT notice](../../source/examples/react/explorer/src/workspace-dependencies.json.html)

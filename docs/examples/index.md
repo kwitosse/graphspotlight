@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: Runnable Graphora examples for building, arranging and exploring graphs.
+description: Runnable GraphSpotlight examples for building, arranging and exploring graphs.
 aside: false
 ---
 

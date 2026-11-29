@@ -5,8 +5,8 @@ import {
   parseRawGraphJson,
   serializeRawGraph,
   validateRawGraph
-} from '@graphora/core'
-import { parseSavedView, groupViewNodeId } from '@graphora/engine'
+} from '@graphspotlight/core'
+import { parseSavedView, groupViewNodeId } from '@graphspotlight/engine'
 import {
   contractFixtures,
   emptyView

@@ -1,4 +1,4 @@
-import type { GraphSnapshot, InternalGraphId } from '@graphora/core'
+import type { GraphSnapshot, InternalGraphId } from '@graphspotlight/core'
 import {
   freezeLayoutGeometrySnapshot,
   type LayoutGeometryProvenance,
@@ -6,13 +6,13 @@ import {
   type LayoutPadding,
   type LayoutRevision,
   type LayoutViewIdentity
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   resolveNodeStyle,
   type LabelBoundsMeasurer,
   type NodeStyleInput,
   type ResolvedTheme
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const ZERO_PADDING: LayoutPadding = Object.freeze({
   top: 0,
@@ -83,7 +83,7 @@ export function validateGeometryForSnapshot<NodeData, EdgeData>(
   additionalLabels: readonly {
     readonly id: string
     readonly ownerType: 'node' | 'edge'
-    readonly ownerId: import('@graphora/core').GraphId
+    readonly ownerId: import('@graphspotlight/core').GraphId
   }[] = []
 ): LayoutGeometrySnapshot {
   const frozen = freezeLayoutGeometrySnapshot(geometry)

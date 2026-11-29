@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { createGraphInputController } from '@graphora/interactions'
-import { createViewport, type RenderSnapshot } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createGraphInputController } from '@graphspotlight/interactions'
+import { createViewport, type RenderSnapshot } from '@graphspotlight/renderer'
 
 function fixture(schedule: () => unknown = () => 1) {
   let frame!: RenderSnapshot

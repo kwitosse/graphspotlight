@@ -1,4 +1,4 @@
-import type { GraphBounds, GraphId, Point } from '@graphora/core'
+import type { GraphBounds, GraphId, Point } from '@graphspotlight/core'
 import {
   forceCollide,
   forceLink,

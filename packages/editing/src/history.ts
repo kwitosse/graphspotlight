@@ -8,7 +8,7 @@ import type {
   GraphNode,
   GraphStore,
   InternalGraphId
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import type { EdgeEditPlan, EdgeEditCommitResult } from './connections.js'
 
 /** Recorded state of one touched item before and after an entry. */

@@ -50,19 +50,19 @@ test('real workspace Trace a path stays inside its graph panel at 768px', async 
     .click()
   await page
     .getByLabel('Find a component', { exact: true })
-    .fill('@graphora/react')
+    .fill('@graphspotlight/react')
   await page
     .locator('.component-list')
-    .getByRole('button', { name: '@graphora/react Package', exact: true })
+    .getByRole('button', { name: '@graphspotlight/react Package', exact: true })
     .click()
   await page
     .getByRole('button', {
-      name: 'Inspect connection to @graphora/engine',
+      name: 'Inspect connection to @graphspotlight/engine',
       exact: true
     })
     .click()
   await expect(page.getByLabel('Selection details')).toContainText(
-    '@graphora/react declares @graphora/engine'
+    '@graphspotlight/react declares @graphspotlight/engine'
   )
   await page.getByText('Trace a path', { exact: true }).click()
   await page

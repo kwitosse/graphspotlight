@@ -1,4 +1,4 @@
-import type { GraphId, Unsubscribe } from '@graphora/core'
+import type { GraphId, Unsubscribe } from '@graphspotlight/core'
 import {
   defaultSpatialCamera,
   fitCamera,

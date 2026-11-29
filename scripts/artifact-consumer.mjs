@@ -41,7 +41,7 @@ for (const name of [
   })
   assert.throws(() => globalThis[name], /Unexpected browser access/)
 }
-if (names.includes('@graphora/vue')) {
+if (names.includes('@graphspotlight/vue')) {
   // The app-provided Vue host probes typeof document on import. Give it
   // ordinary DOM-free Node semantics before turning the strict guard back
   // on for every Graphora import, including the Vue adapter itself.
@@ -74,15 +74,15 @@ if (process.argv[2]) {
   )
   process.exit(0)
 }
-const { createGraphStore } = await import('@graphora/core')
-const { shortestPath } = await import('@graphora/analytics')
+const { createGraphStore } = await import('@graphspotlight/core')
+const { shortestPath } = await import('@graphspotlight/analytics')
 const {
   createForceLayout,
   IncrementalLayout,
   createLocalInsertionLayout,
   createStableIncrementalLayout,
   diagnoseLayout
-} = await import('@graphora/layouts')
+} = await import('@graphspotlight/layouts')
 const store = createGraphStore({
   nodes: [{ id: 'a', position: { x: 10, y: 20 } }, { id: 'b' }, { id: 'c' }],
   edges: [
@@ -257,7 +257,7 @@ const { runCustomLayoutConsumer } = await import('./layout-author-consumer.mjs')
 const customLayoutAuthoring = await runCustomLayoutConsumer()
 const React = await import('react')
 const { renderToString } = await import('react-dom/server')
-const { Graph } = await import('@graphora/react')
+const { Graph } = await import('@graphspotlight/react')
 const forbidden = () => {
   throw new Error('SSR must not mount the graph runtime')
 }

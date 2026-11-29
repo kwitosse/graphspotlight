@@ -3,12 +3,12 @@ import type {
   GraphAttributeValue,
   GraphEdge,
   GraphId
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import type {
   GraphEdgeAnchorResolver,
   GraphEdgeAnchors
-} from '@graphora/engine'
-import type { RenderNode, WorldPoint } from '@graphora/renderer'
+} from '@graphspotlight/engine'
+import type { RenderNode, WorldPoint } from '@graphspotlight/renderer'
 
 /** Node side on which a port sits. */
 export type PortSide = 'top' | 'right' | 'bottom' | 'left'

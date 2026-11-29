@@ -5,7 +5,7 @@ import type {
   InternalGraphId,
   LayoutGraphSnapshot,
   Point
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 export type LayoutInput<NodeData = unknown, EdgeData = unknown> = (
   GraphSnapshot<NodeData, EdgeData> | LayoutGraphSnapshot<NodeData, EdgeData>

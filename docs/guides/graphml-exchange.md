@@ -1,13 +1,13 @@
 # Exchange a GraphML service graph
 
-The optional `@graphora/adapter-graphml` package reads and writes one flat
+The optional `@graphspotlight/adapter-graphml` package reads and writes one flat
 GraphML graph with typed scalar data. Your application publishes only a
 successful result; invalid input leaves the current graph and Canvas intact.
 
 [Try service graph exchange](../../vanilla/graphml/index.html).
 
 ```ts
-import { parseGraphMl, serializeGraphMl } from '@graphora/adapter-graphml'
+import { parseGraphMl, serializeGraphMl } from '@graphspotlight/adapter-graphml'
 const result = parseGraphMl(xml)
 if (result.ok) {
   engine.loadGraph(result.document.graph)

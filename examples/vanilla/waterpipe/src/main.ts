@@ -1,5 +1,5 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createEdgeOverlayLayer,
@@ -7,7 +7,7 @@ import {
   resolveEdgeGeometries,
   type EdgePathGeometry,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { createLinkDetails } from './details.js'
 import { utilizationFraction, waterpipe, type LinkData } from './waterpipe.js'
 import './style.css'

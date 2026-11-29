@@ -9,10 +9,7 @@ import { expect, it } from 'vitest'
 
 const libraryRoot = fileURLToPath(new URL('..', import.meta.url))
 const originalRows = readFileSync(
-  new URL(
-    '../docs/evidence/integrated-quality-2026-11-17/graphora-quality-primitive-9a40fe8d-1000-r3.jsonl',
-    import.meta.url
-  ),
+  new URL('./fixtures/standalone/primitive-contract.jsonl', import.meta.url),
   'utf8'
 )
   .trim()

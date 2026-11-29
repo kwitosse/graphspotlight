@@ -7,7 +7,7 @@ import {
   GraphViewAggregationError,
   type GraphViewEdgeAggregation,
   type SavedViewEdgeAggregationCodec
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import { projectGroupedInteraction } from '../packages/engine/src/semantic-interaction.js'
 type Rel = { type: string; weight: number }
 const graph = () => ({

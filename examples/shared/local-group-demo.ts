@@ -1,19 +1,19 @@
-import type { GraphId, RawGraph } from '@graphora/core'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
 import { observeDemoFit } from './demo-fit.js'
 import {
   createGroupBackgroundLayer,
   createLocalGroupLayoutController,
   groupViewNodeId,
   type GraphEngine
-} from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+} from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   createHtmlNodeLayer,
   type CanvasGraphRenderer,
   type HtmlGraphLayer,
   type HtmlNodeMeasurementHost,
   type HtmlNodeCardContext
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export const localGroupGraph = (): RawGraph => ({
   nodes: [

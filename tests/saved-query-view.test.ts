@@ -3,13 +3,13 @@ import {
   createGraphEngine,
   captureSavedView,
   restoreSavedView
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   validateGraphQuery,
   queryGraph,
   projectGraphQuery,
   type GraphQueryRecipe
-} from '@graphora/analytics'
+} from '@graphspotlight/analytics'
 import {
   captureSavedQueryView,
   parseSavedQueryView,

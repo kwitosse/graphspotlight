@@ -3,7 +3,7 @@ import {
   createGraphEngine,
   GraphStyleEvaluationError,
   type GraphStyleRules
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
   resolveNodeStyle,
@@ -12,7 +12,7 @@ import {
   type GraphRenderer,
   type RenderSnapshot,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 interface Data {
   weight: number
@@ -527,8 +527,10 @@ describe('data-driven style rules', () => {
   })
 
   it('stales pending geometry-dependent layout work after a size-rule change', async () => {
-    let resolve!: (value: import('@graphora/layouts').LayoutResult) => void
-    const pending = new Promise<import('@graphora/layouts').LayoutResult>(
+    let resolve!: (
+      value: import('@graphspotlight/layouts').LayoutResult
+    ) => void
+    const pending = new Promise<import('@graphspotlight/layouts').LayoutResult>(
       (done) => {
         resolve = done
       }

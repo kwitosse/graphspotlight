@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   fitBounds,
   fitSceneExtents,
   worldToScreen,
   type SceneExtentItem,
   type ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 const viewport: ViewportState = {
   width: 400,

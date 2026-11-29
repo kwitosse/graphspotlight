@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   createDegreeMetrics,
   createWeaklyConnectedComponents
-} from '@graphora/analytics'
-import { parseCsvGraph, type CsvGraphInput } from '@graphora/adapter-csv'
-import { createGraphStore, type RawGraph } from '@graphora/core'
+} from '@graphspotlight/analytics'
+import { parseCsvGraph, type CsvGraphInput } from '@graphspotlight/adapter-csv'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
 
 // Pins the current behavior of the starter-task fixtures described in
 // tests/fixtures/starter-tasks/README.md. If a starter task changes the

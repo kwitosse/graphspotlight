@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore } from '@graphora/core'
+import { createGraphStore } from '@graphspotlight/core'
 import {
   createConnectionHighlight,
   createDirectedPathHighlight,

@@ -1,5 +1,5 @@
-import { type GraphId } from '@graphora/core'
-import { type LabelHit, type PickResult } from '@graphora/renderer'
+import { type GraphId } from '@graphspotlight/core'
+import { type LabelHit, type PickResult } from '@graphspotlight/renderer'
 
 export interface HoverState {
   readonly hoveredNodeId: GraphId | null

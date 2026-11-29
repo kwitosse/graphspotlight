@@ -1,6 +1,6 @@
 # Synthetic runtime reproduction report
 
-- Installed Graphora package/version:
+- Installed GraphSpotlight package/version:
 - Source revision used to build the installed artifact (or unavailable):
 - Runtime/browser/OS/framework, reviewed manually (or unavailable):
 - Minimal public API fixture and exact command:

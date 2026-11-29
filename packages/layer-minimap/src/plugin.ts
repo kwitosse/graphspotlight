@@ -1,11 +1,11 @@
-import type { Point } from '@graphora/core'
-import type { GraphExtension, GraphEngine } from '@graphora/engine'
+import type { Point } from '@graphspotlight/core'
+import type { GraphExtension, GraphEngine } from '@graphspotlight/engine'
 import type {
   GraphLayer,
   GraphLayerHandle,
   HtmlGraphLayer,
   GraphLayerContext
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   createMinimapModel,
   minimapToWorld,

@@ -2,7 +2,7 @@ import {
   createGraphDiagnostics,
   type GraphEngine,
   type GraphEngineLifecycleEvent
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 type Kind = 'filter' | 'fill'
 type Stamp = {

@@ -1,4 +1,4 @@
-import type { InternalGraphId } from '@graphora/core'
+import type { InternalGraphId } from '@graphspotlight/core'
 import type {
   LayoutInput,
   LayoutNodePosition,

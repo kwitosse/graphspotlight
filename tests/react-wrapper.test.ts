@@ -7,17 +7,17 @@ import {
   type GraphProps,
   type GraphRef,
   type GraphNodeClickEvent
-} from '@graphora/react'
+} from '@graphspotlight/react'
 import type {
   GraphRenderer,
   PickResult,
   RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   DEFAULT_RENDER_THEME,
   type GraphRegionProposal
-} from '@graphora/renderer'
-import type { GraphLayout } from '@graphora/layouts'
+} from '@graphspotlight/renderer'
+import type { GraphLayout } from '@graphspotlight/layouts'
 
 interface TestNodeData {
   readonly label: string

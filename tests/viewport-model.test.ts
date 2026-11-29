@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { GraphBounds } from '@graphora/core'
+import type { GraphBounds } from '@graphspotlight/core'
 import {
   DEFAULT_VIEWPORT_STATE,
   clampZoom,
@@ -13,7 +13,7 @@ import {
   worldToScreen,
   zoomAt,
   type ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function expectPointCloseTo(
   actual: { readonly x: number; readonly y: number },

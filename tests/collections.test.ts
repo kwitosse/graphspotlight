@@ -4,7 +4,7 @@ import {
   GraphError,
   type GraphEvent,
   type NeighborDirection
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 function graph() {
   return createGraphStore<number, number>({

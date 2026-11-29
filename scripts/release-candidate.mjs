@@ -51,7 +51,7 @@ const revision = run('git', ['rev-parse', `${options.ref}^{commit}`]).trim()
 const dirty = run('git', ['status', '--porcelain', '--', '.']).trim()
 if (dirty && !options.allowDirty)
   throw new Error(
-    'Uncommitted changes in graph-library/ would not be part of the candidate. ' +
+    'Uncommitted workspace changes would not be part of the candidate. ' +
       'Commit them or pass --allow-dirty to rehearse the committed revision anyway.'
   )
 
@@ -237,7 +237,7 @@ try {
   )
   await writeFile(
     path.join(outDir, 'CHANGELOG.core.md'),
-    changelogs['@graphora/core'] ?? ''
+    changelogs['@graphspotlight/core'] ?? ''
   )
   step(`wrote ${packages.length} tarballs and candidate.json to ${outDir}`)
   log(JSON.stringify({ version, revision, packages: packages.length }))

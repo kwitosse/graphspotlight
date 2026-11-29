@@ -75,7 +75,11 @@ await withPackedConsumer(
       result = JSON.parse(run(process.execPath, ['consumer.mjs'], consumer))
       process.env.GRAPHORA_WINDOW_PROBE = 'undefined'
       windowProbe = JSON.parse(
-        run(process.execPath, ['consumer.mjs', '@graphora/layouts'], consumer)
+        run(
+          process.execPath,
+          ['consumer.mjs', '@graphspotlight/layouts'],
+          consumer
+        )
       )
       assert.ok(
         windowProbe.windowReads > 0,
@@ -83,7 +87,11 @@ await withPackedConsumer(
       )
       process.env.GRAPHORA_WINDOW_PROBE = 'throw'
       try {
-        run(process.execPath, ['consumer.mjs', '@graphora/layouts'], consumer)
+        run(
+          process.execPath,
+          ['consumer.mjs', '@graphspotlight/layouts'],
+          consumer
+        )
         throw new Error('Expected adversarial getter incompatibility')
       } catch (error) {
         assert.match(String(error.stderr), /Adversarial window getter/)
@@ -96,7 +104,7 @@ await withPackedConsumer(
     }
     await writeFile(
       path.join(consumer, 'consumer.ts'),
-      `import { createGraphStore } from '@graphora/core';\nimport { shortestPath } from '@graphora/analytics';\nimport { createForceLayout } from '@graphora/layouts';\nimport { Graph } from '@graphora/react';\nimport { createElement } from 'react';\nimport { renderToString } from 'react-dom/server';\nconst snapshot = createGraphStore({ nodes: [{ id: 'a' }] }).snapshot();\nconst positions = createForceLayout().run(snapshot).positions;\nconst path: readonly (string | number)[] | null = shortestPath(snapshot, 'a', 'a');\nrenderToString(createElement(Graph, { graph: { nodes: [] } }));\nconsole.log(positions, path);\n`
+      `import { createGraphStore } from '@graphspotlight/core';\nimport { shortestPath } from '@graphspotlight/analytics';\nimport { createForceLayout } from '@graphspotlight/layouts';\nimport { Graph } from '@graphspotlight/react';\nimport { createElement } from 'react';\nimport { renderToString } from 'react-dom/server';\nconst snapshot = createGraphStore({ nodes: [{ id: 'a' }] }).snapshot();\nconst positions = createForceLayout().run(snapshot).positions;\nconst path: readonly (string | number)[] | null = shortestPath(snapshot, 'a', 'a');\nrenderToString(createElement(Graph, { graph: { nodes: [] } }));\nconsole.log(positions, path);\n`
     )
     const typingFile = path.join(consumer, 'consumer.ts')
     const publicImports = packages

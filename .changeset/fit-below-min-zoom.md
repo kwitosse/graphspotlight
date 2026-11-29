@@ -1,6 +1,6 @@
 ---
-'@graphora/renderer': patch
-'@graphora/engine': patch
+'@graphspotlight/renderer': patch
+'@graphspotlight/engine': patch
 ---
 
 Fit to view no longer leaves the view empty when the scene needs a zoom below

@@ -1,7 +1,7 @@
-import { corePackageName, type PackageInfo } from '@graphora/core'
-import { rendererPackageName } from '@graphora/renderer'
+import { corePackageName, type PackageInfo } from '@graphspotlight/core'
+import { rendererPackageName } from '@graphspotlight/renderer'
 
-export const interactionsPackageName = '@graphora/interactions'
+export const interactionsPackageName = '@graphspotlight/interactions'
 
 export const interactionsPackageInfo: PackageInfo = {
   name: interactionsPackageName,

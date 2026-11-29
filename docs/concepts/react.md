@@ -2,7 +2,7 @@
 
 The React package is a thin adapter over `GraphEngine`.
 
-Use `<Graph />` when a React application wants Graphora to own the mounted graph
+Use `<Graph />` when a React application wants GraphSpotlight to own the mounted graph
 view while the app owns data, callbacks, and surrounding UI state.
 
 ## Responsibilities
@@ -40,7 +40,7 @@ uncontrolled selection. `ref` exposes engine-backed helpers such as
 
 - React examples are Vite apps, not a docs site.
 - Custom React node renderers are deferred.
-- Context-menu and lasso helpers exist in `@graphora/interactions`, but React
+- Context-menu and lasso helpers exist in `@graphspotlight/interactions`, but React
   callback/overlay adapters for them are deferred.
 - Browser QA currently covers vanilla examples; React browser QA can be added
   after the examples stabilize.

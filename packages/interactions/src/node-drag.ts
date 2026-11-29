@@ -3,13 +3,13 @@ import {
   type GraphMutationResult,
   type GraphStore,
   type Point
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import {
   DEFAULT_INTERACTION_RENDER_STATE,
   type InteractionRenderState,
   type ScreenPoint,
   type ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   areNullablePointsEqual,
   arePointsEqual,

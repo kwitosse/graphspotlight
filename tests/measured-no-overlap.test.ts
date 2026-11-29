@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, type GraphBounds } from '@graphora/core'
+import { createGraphStore, type GraphBounds } from '@graphspotlight/core'
 import {
   applyMeasuredNoOverlap,
   applyNoOverlap,
   type LayoutGeometrySnapshot,
   type LayoutNodePosition,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 type NodeBox = LayoutGeometrySnapshot['nodes'][number]
 

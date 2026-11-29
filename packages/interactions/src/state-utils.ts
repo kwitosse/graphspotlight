@@ -1,8 +1,8 @@
 // Internal point, bounds and validation helpers shared by the interaction state
-// machines. Not part of the public @graphora/interactions API.
+// machines. Not part of the public @graphspotlight/interactions API.
 
-import { type GraphBounds, type Point } from '@graphora/core'
-import { type ScreenPoint, type ViewportState } from '@graphora/renderer'
+import { type GraphBounds, type Point } from '@graphspotlight/core'
+import { type ScreenPoint, type ViewportState } from '@graphspotlight/renderer'
 
 export function areNullablePointsEqual(
   previousPoint: Point | null,

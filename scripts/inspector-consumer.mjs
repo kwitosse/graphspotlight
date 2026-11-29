@@ -7,10 +7,10 @@ import { createInspectorFixture } from './inspector-build/fixture.js'
 import { exportInspector } from './inspector-build/inspector.js'
 
 for (const name of [
-  '@graphora/core',
-  '@graphora/engine',
-  '@graphora/layouts',
-  '@graphora/renderer'
+  '@graphspotlight/core',
+  '@graphspotlight/engine',
+  '@graphspotlight/layouts',
+  '@graphspotlight/renderer'
 ])
   assert.ok(
     realpathSync(fileURLToPath(import.meta.resolve(name))).startsWith(

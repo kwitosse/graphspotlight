@@ -1,7 +1,10 @@
-import { createGraphStore } from '@graphora/core'
-import { createClusteredGraph, createGraphEngine } from '@graphora/engine'
-import { createCircularLayout } from '@graphora/layouts'
-import { GRAPHORA_STYLE_ATTRIBUTE, createViewport } from '@graphora/renderer'
+import { createGraphStore } from '@graphspotlight/core'
+import { createClusteredGraph, createGraphEngine } from '@graphspotlight/engine'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import {
+  GRAPHORA_STYLE_ATTRIBUTE,
+  createViewport
+} from '@graphspotlight/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'

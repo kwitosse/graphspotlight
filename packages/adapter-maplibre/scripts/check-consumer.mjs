@@ -47,7 +47,7 @@ try {
   })
   await writeFile(
     path.join(root, 'consumer.mts'),
-    `import { resolveGeoAnchors, parseGeoSavedState, type GeoSavedState, type GeoAnchorSnapshot } from '@graphora/adapter-maplibre';
+    `import { resolveGeoAnchors, parseGeoSavedState, type GeoSavedState, type GeoAnchorSnapshot } from '@graphspotlight/adapter-maplibre';
 declare const source: Parameters<typeof resolveGeoAnchors>[0];
 const result: GeoAnchorSnapshot = resolveGeoAnchors(source, {id:'node-types', read:()=>({longitude:0,latitude:0})});
 console.log(result.sourceVersion);
@@ -78,7 +78,7 @@ console.log(checkpoint.camera.zoom);
   )
   await writeFile(
     path.join(root, 'consumer.mjs'),
-    `import assert from 'node:assert/strict';import {resolveGeoAnchors,parseGeoSavedState} from '@graphora/adapter-maplibre';
+    `import assert from 'node:assert/strict';import {resolveGeoAnchors,parseGeoSavedState} from '@graphspotlight/adapter-maplibre';
 assert.equal(typeof globalThis.window,'undefined');assert.equal(typeof globalThis.document,'undefined');
 const value=resolveGeoAnchors({version:0,nodes:[],edges:[]},{id:'node-root',read:()=>undefined});assert.equal(value.sourceVersion,0);
 const saved=parseGeoSavedState({version:1,sourceScopeId:'services',providerId:'local',styleId:'day',bindingId:'locations',mode:'geo',camera:{center:{longitude:0,latitude:0},zoom:0,padding:{top:0,right:0,bottom:0,left:0}}});assert.equal(saved.camera.zoom,0);assert.equal(Object.isFrozen(saved.camera),true);
@@ -99,7 +99,7 @@ console.log('root data import without DOM or MapLibre');`
   )
   await writeFile(
     path.join(provider, 'consumer.mjs'),
-    `import assert from 'node:assert/strict';import {createMapLibreAdapter} from '@graphora/adapter-maplibre/maplibre';
+    `import assert from 'node:assert/strict';import {createMapLibreAdapter} from '@graphspotlight/adapter-maplibre/maplibre';
 assert.equal(typeof globalThis.window,'undefined');assert.equal(typeof globalThis.document,'undefined');
 const adapter=createMapLibreAdapter({binding:{id:'headless',read:()=>undefined}});assert.equal(adapter.getState().status,'detached');assert.equal(adapter.getState().initialRepaints,0);adapter.dispose();adapter.renderer.destroy();
 console.log('provider subpath/factory without browser globals or MapLibre imports');`

@@ -4,13 +4,13 @@ import type {
   GraphNode,
   GraphSnapshot,
   InternalGraphId
-} from '@graphora/core'
+} from '@graphspotlight/core'
 import type {
   CanvasPickResult,
   EdgePickResult,
   MissPickResult,
   NodePickResult
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   evaluateGrouping,
   groupViewNodeId,
@@ -18,7 +18,7 @@ import {
   type GraphViewGrouping,
   type GraphViewGroupSnapshot
 } from './grouped-view.js'
-import type { Point, NodePositionUpdate } from '@graphora/core'
+import type { Point, NodePositionUpdate } from '@graphspotlight/core'
 import {
   evaluateEdgeAggregation,
   normalizeEdgeAggregation,

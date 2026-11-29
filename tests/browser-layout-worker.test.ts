@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createGraphStore } from '@graphora/core'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   IncrementalLayout,
   LAYOUT_WORKER_PROTOCOL,
@@ -11,11 +11,11 @@ import {
   type IncrementalLayoutOptions,
   type LayoutResult,
   type LayoutWorkerHandler
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 import {
   createBrowserWorkerIncrementalLayout,
   createBrowserWorkerLayout
-} from '@graphora/layouts/browser'
+} from '@graphspotlight/layouts/browser'
 
 type Listener = (event: MessageEvent<unknown>) => void
 

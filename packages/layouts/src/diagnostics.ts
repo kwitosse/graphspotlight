@@ -1,4 +1,4 @@
-import type { GraphBounds, GraphId } from '@graphora/core'
+import type { GraphBounds, GraphId } from '@graphspotlight/core'
 import {
   freezeLayoutGeometryProvenance,
   freezeLayoutGeometrySnapshot

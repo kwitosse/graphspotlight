@@ -104,7 +104,7 @@ importers:
 
   packages/adapter-csv:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
 
@@ -113,7 +113,7 @@ importers:
       '@federicocarboni/saxe':
         specifier: 0.8.0
         version: 0.8.0
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
 
@@ -122,28 +122,28 @@ importers:
       '@federicocarboni/saxe':
         specifier: 0.8.0
         version: 0.8.0
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
 
   packages/adapter-graphology:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
 
   packages/adapter-maplibre:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/engine':
+      '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
-      '@graphora/interactions':
+      '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
       maplibre-gl:
@@ -152,7 +152,7 @@ importers:
 
   packages/analytics:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
 
@@ -160,40 +160,40 @@ importers:
 
   packages/editing:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/engine':
+      '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
 
   packages/engine:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/layouts':
+      '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
 
   packages/export-browser:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/engine':
+      '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
-      '@graphora/layouts':
+      '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
     devDependencies:
@@ -203,40 +203,40 @@ importers:
 
   packages/interactions:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
 
   packages/layer-density:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
 
   packages/layer-minimap:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/engine':
+      '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
 
   packages/layout-elk:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/layouts':
+      '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
       elkjs:
@@ -245,10 +245,10 @@ importers:
 
   packages/layout-webgl:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/layouts':
+      '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
 
@@ -257,7 +257,7 @@ importers:
       '@dagrejs/dagre':
         specifier: ^3.1.1
         version: 3.1.1
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
       d3-force:
@@ -270,19 +270,19 @@ importers:
 
   packages/react:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/engine':
+      '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
-      '@graphora/interactions':
+      '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
-      '@graphora/layouts':
+      '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
     devDependencies:
@@ -295,22 +295,22 @@ importers:
 
   packages/renderer:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
 
   packages/renderer-webgl:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
 
   packages/spatial:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -323,19 +323,19 @@ importers:
 
   packages/vue:
     dependencies:
-      '@graphora/core':
+      '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core
-      '@graphora/engine':
+      '@graphspotlight/engine':
         specifier: workspace:*
         version: link:../engine
-      '@graphora/interactions':
+      '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
-      '@graphora/layouts':
+      '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
-      '@graphora/renderer':
+      '@graphspotlight/renderer':
         specifier: workspace:*
         version: link:../renderer
     devDependencies:

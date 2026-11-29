@@ -1,10 +1,10 @@
-import { createGraphEngine } from '@graphora/engine'
-import { attachGraphInput } from '@graphora/interactions'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import './style.css'
 
 const host = document.querySelector<HTMLDivElement>('#graph')!

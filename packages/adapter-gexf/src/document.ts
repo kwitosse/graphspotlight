@@ -1,4 +1,8 @@
-import { validateRawGraph, type RawNode, type RawEdge } from '@graphora/core'
+import {
+  validateRawGraph,
+  type RawNode,
+  type RawEdge
+} from '@graphspotlight/core'
 import type {
   GexfDocument,
   GexfScalar,

@@ -1,6 +1,6 @@
 # Minimap overview
 
-The optional `@graphora/layer-minimap` package adds an overview using public
+The optional `@graphspotlight/layer-minimap` package adds an overview using public
 engine extensions and renderer HTML layers. The filtered/grouped render snapshot
 remains its only graph source. No layouts or extra engine run.
 

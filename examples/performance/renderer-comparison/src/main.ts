@@ -1,26 +1,26 @@
-import { createGraphEngine } from '@graphora/engine'
-import { createForceLayout, type GraphLayout } from '@graphora/layouts'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createForceLayout, type GraphLayout } from '@graphspotlight/layouts'
+import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import {
   highlightNeighborhood,
   highlightToInteractionRenderState
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 import {
   createDensityOverview,
   type DensityCell
-} from '@graphora/layer-density'
+} from '@graphspotlight/layer-density'
 import {
   CanvasGraphRenderer,
   createViewport,
   fitBounds,
   type GraphRenderer,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   WebGLGraphRenderer,
   createGraphRenderer,
   type WebGLFrameReport
-} from '@graphora/renderer-webgl'
+} from '@graphspotlight/renderer-webgl'
 
 import {
   createPerformanceGraph,

@@ -4,7 +4,7 @@ import {
   createGraphStore,
   GraphError,
   type GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
 function revisions() {
   const before = createGraphStore({

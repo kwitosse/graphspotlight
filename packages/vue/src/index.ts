@@ -1,8 +1,8 @@
-import { corePackageName, type PackageInfo } from '@graphora/core'
-import { enginePackageName } from '@graphora/engine'
-import { interactionsPackageName } from '@graphora/interactions'
-import { layoutsPackageName } from '@graphora/layouts'
-import { rendererPackageName } from '@graphora/renderer'
+import { corePackageName, type PackageInfo } from '@graphspotlight/core'
+import { enginePackageName } from '@graphspotlight/engine'
+import { interactionsPackageName } from '@graphspotlight/interactions'
+import { layoutsPackageName } from '@graphspotlight/layouts'
+import { rendererPackageName } from '@graphspotlight/renderer'
 
 export {
   Graph,
@@ -29,7 +29,7 @@ export {
   type GraphSelectorOptions
 } from './composables.js'
 
-export const vuePackageName = '@graphora/vue'
+export const vuePackageName = '@graphspotlight/vue'
 
 export const vuePackageInfo: PackageInfo = {
   name: vuePackageName,

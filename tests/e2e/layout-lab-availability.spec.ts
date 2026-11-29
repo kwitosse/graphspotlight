@@ -199,7 +199,7 @@ for (const scenario of ['missing', 'rejecting', 'available'] as const) {
       await expect(status).toContainText('The source text is selected')
       expect(
         await page.evaluate(() => window.getSelection()?.toString() ?? '')
-      ).toContain("from '@graphora/engine'")
+      ).toContain("from '@graphspotlight/engine'")
     }
     expect(errors).toEqual([])
   })

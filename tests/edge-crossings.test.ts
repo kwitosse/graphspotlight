@@ -11,7 +11,7 @@ import {
   type RenderEdge,
   type RenderSnapshot,
   type EdgeCrossingOptions
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { placeLabelsWithGeometry } from '../packages/renderer/src/label-placement.js'
 
 function line(

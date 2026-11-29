@@ -1,5 +1,5 @@
-import type { GraphStyleRules } from '@graphora/engine'
-import type { GraphBounds, RawGraph } from '@graphora/core'
+import type { GraphStyleRules } from '@graphspotlight/engine'
+import type { GraphBounds, RawGraph } from '@graphspotlight/core'
 import {
   createStableIncrementalLayout,
   diagnoseLayout,
@@ -7,7 +7,7 @@ import {
   type GraphLayout,
   type LayoutNodePosition,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 export const labModes = ['all', 'new', 'local'] as const
 export type LabMode = (typeof labModes)[number]

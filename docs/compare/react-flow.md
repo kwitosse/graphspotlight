@@ -2,7 +2,7 @@
 sidebar: false
 ---
 
-# Graphora or React Flow
+# GraphSpotlight or React Flow
 
 **Evaluate React Flow** when users build or edit a flow: workflow builders,
 pipelines, node-based editors. React Flow is an MIT-licensed React library
@@ -21,13 +21,13 @@ request.
 [Accessibility](https://reactflow.dev/learn/advanced-use/accessibility) ·
 [React Flow Pro](https://reactflow.dev/pro)
 
-**Evaluate Graphora** when the product is a read-oriented network or dependency
-view that needs automatic layout. Graphora's engine draws nodes and edges on
+**Evaluate GraphSpotlight** when the product is a read-oriented network or dependency
+view that needs automatic layout. GraphSpotlight's engine draws nodes and edges on
 Canvas and ships force, hierarchical, tree, radial, grid and constrained DAG
 layouts, plus incremental placement when new data arrives. Selection, picking
 and controlled updates work the same in Vanilla TypeScript and React.
 [Measured HTML nodes](../concepts/measured-html-nodes.md) exist for card-like
-content, but node content is not a general React component tree. Graphora's
+content, but node content is not a general React component tree. GraphSpotlight's
 library code is MIT. Packages are a `0.0.0` preview from revision-matched
 tarballs, so your team tests each upgrade and maintains the integration.
 
@@ -37,7 +37,7 @@ tarballs, so your team tests each upgrade and maintains the integration.
 - Each node is a small React UI with inputs, and the app is React only.
 - You want a large set of editor examples and an optional paid support channel.
 
-## Choose Graphora when
+## Choose GraphSpotlight when
 
 - The graph comes from data, not from users drawing it, and must be laid out
   automatically, including when new nodes arrive.
@@ -49,11 +49,11 @@ tarballs, so your team tests each upgrade and maintains the integration.
 Load ten services with directed calls. In React Flow, start from the
 [Quick Start](https://reactflow.dev/learn) and add the
 [Dagre example](https://reactflow.dev/examples/layout/dagre) to position nodes.
-In Graphora, run the [Vanilla or React starter](../getting-started/) and click
+In GraphSpotlight, run the [Vanilla or React starter](../getting-started/) and click
 **Gateway → Orders**. Then add a node and check where it lands and whether the
 existing layout stays readable. React Flow nodes and edges use `id`, `source`
-and `target` with node `position` and `data`, which map onto Graphora's raw
-graph fields. Graphora has no React Flow adapter; convert in your app.
+and `target` with node `position` and `data`, which map onto GraphSpotlight's raw
+graph fields. GraphSpotlight has no React Flow adapter; convert in your app.
 
 ## Checked versions
 

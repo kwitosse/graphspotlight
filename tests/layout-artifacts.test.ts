@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine, type GraphEngineLayout } from '@graphora/engine'
-import type { LayoutResult } from '@graphora/layouts'
+import {
+  createGraphEngine,
+  type GraphEngineLayout
+} from '@graphspotlight/engine'
+import type { LayoutResult } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 function makeEngine(layout?: GraphEngineLayout) {
   const engine = createGraphEngine({

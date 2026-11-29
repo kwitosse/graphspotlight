@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
   resolveEdgeGeometries,
   type GraphRenderer,
   type RenderSnapshot
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   EDGE_VERTEX_FLOATS,
   NODE_INSTANCE_FLOATS,
@@ -18,7 +18,7 @@ import {
   isWebGL2Available,
   parseSerializedColor,
   rendererWebGLPackageInfo
-} from '@graphora/renderer-webgl'
+} from '@graphspotlight/renderer-webgl'
 
 const colors = createColorResolver(undefined)
 
@@ -77,10 +77,10 @@ const triangle = {
   ]
 }
 
-describe('@graphora/renderer-webgl', () => {
+describe('@graphspotlight/renderer-webgl', () => {
   it('declares a renderer-area package', () => {
     expect(rendererWebGLPackageInfo).toEqual({
-      name: '@graphora/renderer-webgl',
+      name: '@graphspotlight/renderer-webgl',
       area: 'renderer'
     })
   })

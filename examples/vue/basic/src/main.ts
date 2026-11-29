@@ -1,15 +1,15 @@
 import { computed, createApp, defineComponent, h, ref, shallowRef } from 'vue'
 
-import type { GraphId, RawGraph } from '@graphora/core'
-import { createCircularLayout } from '@graphora/layouts'
-import { worldToScreen } from '@graphora/renderer'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { worldToScreen } from '@graphspotlight/renderer'
 import {
   Graph,
   useGraphSelector,
   type GraphExpose,
   type GraphNodeClickEvent,
   type GraphSelectionState
-} from '@graphora/vue'
+} from '@graphspotlight/vue'
 
 import './style.css'
 

@@ -10,7 +10,7 @@ import {
   type StyleValue
 } from 'vue'
 
-import type { GraphEvent, GraphId, Point, RawGraph } from '@graphora/core'
+import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGraphPositionMemory,
@@ -18,7 +18,7 @@ import {
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphPositionMemory
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   clearSelection,
   clickEventFromPick,
@@ -42,8 +42,8 @@ import {
   type HoverTarget,
   type SelectionState,
   type SelectionStateInput
-} from '@graphora/interactions'
-import type { GraphLayout } from '@graphora/layouts'
+} from '@graphspotlight/interactions'
+import type { GraphLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
@@ -60,7 +60,7 @@ import {
   type ViewportPartial,
   type ViewportState,
   type WorldPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 export type GraphRendererFactory<
   N = unknown,
@@ -247,7 +247,7 @@ const graphEmits = {
  * Thin Vue 3 binding over the Graphora engine. It owns one engine per mounted
  * host element, forwards props through public engine/interaction contracts and
  * destroys the engine on unmount. Theme, layout, interaction styles and
- * renderer factory changes recreate the engine, matching `@graphora/react`.
+ * renderer factory changes recreate the engine, matching `@graphspotlight/react`.
  */
 export const Graph = defineComponent({
   name: 'GraphoraGraph',

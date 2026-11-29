@@ -11,7 +11,7 @@ export function checkFixedFamily(manifests) {
   assert.ok(valid(version), 'Package family requires a valid SemVer version')
   const dependencies = []
   for (const manifest of manifests) {
-    assert.match(manifest.name, /^@graphora\//)
+    assert.match(manifest.name, /^@graphspotlight\//)
     assert.equal(
       manifest.version,
       version,
@@ -24,7 +24,7 @@ export function checkFixedFamily(manifests) {
       'devDependencies'
     ]) {
       for (const [name, range] of Object.entries(manifest[kind] ?? {})) {
-        if (!name.startsWith('@graphora/')) continue
+        if (!name.startsWith('@graphspotlight/')) continue
         assert.ok(
           names.has(name),
           `${manifest.name}: missing family member ${name}`

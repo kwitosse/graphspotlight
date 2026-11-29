@@ -1,6 +1,6 @@
-export const gexfAdapterPackageName = '@graphora/adapter-gexf'
+export const gexfAdapterPackageName = '@graphspotlight/adapter-gexf'
 export const gexfAdapterPackageDependencies = [
-  '@graphora/core',
+  '@graphspotlight/core',
   '@federicocarboni/saxe'
 ] as const
 export { parseGexf } from './parse.js'

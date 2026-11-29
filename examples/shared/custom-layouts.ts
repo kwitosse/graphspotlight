@@ -1,4 +1,4 @@
-import type { GraphBounds, GraphNode, Point } from '@graphora/core'
+import type { GraphBounds, GraphNode, Point } from '@graphspotlight/core'
 import {
   freezeLayoutGeometrySnapshot,
   type GraphLayout,
@@ -8,7 +8,7 @@ import {
   type LayoutNodePosition,
   type LayoutResult,
   type LayoutRunContext
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 /** Application-owned teaching code; these factories are not Graphora package exports. */
 export interface LaneLayoutOptions<N> {

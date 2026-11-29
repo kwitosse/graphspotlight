@@ -11,7 +11,7 @@ import {
   selectItem,
   selectionToInteractionRenderState,
   toggleSelection
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 describe('selection interactions', () => {
   it('creates immutable empty and seeded selection state', () => {

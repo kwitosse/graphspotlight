@@ -1,4 +1,4 @@
-import type { LayoutNodePosition } from '@graphora/layouts'
+import type { LayoutNodePosition } from '@graphspotlight/layouts'
 import type { GraphViewIdentity } from './view.js'
 import type { GraphEngineLayoutRun } from './index.js'
 

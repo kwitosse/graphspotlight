@@ -1,0 +1,252 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>@graphspotlight/adapter-maplibre | GraphSpotlight API</title><meta name="description" content="Documentation for GraphSpotlight API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">GraphSpotlight API</a>
+<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="" aria-current="page">@graphspotlight/adapter-maplibre</a></li></ul>
+<h1>Module @graphspotlight/adapter-maplibre</h1></div>
+<section class="tsd-panel tsd-typography"><h1 id="graphspotlightadapter-maplibre" class="tsd-anchor-link">@graphspotlight/adapter-maplibre<a href="#graphspotlightadapter-maplibre" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<p>Optional geographic data and flat presentation boundary for Graphora. The root
+entrypoint resolves explicit WGS84 anchors without importing MapLibre or DOM
+types. The separate <code>/maplibre</code> subpath provides a scoped renderer facade and
+explicit geographic controller. Core/Engine/React gain no map dependency.</p>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">createGraphStore</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/core&#39;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">resolveGeoAnchors</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/adapter-maplibre&#39;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">store</span><span class="hl-1"> = </span><span class="hl-6">createGraphStore</span><span class="hl-1">&lt;{</span><br/><span class="hl-1">  </span><span class="hl-2">longitude</span><span class="hl-1">?: </span><span class="hl-14">number</span><br/><span class="hl-1">  </span><span class="hl-2">latitude</span><span class="hl-1">?: </span><span class="hl-14">number</span><br/><span class="hl-1">}&gt;({</span><br/><span class="hl-1">  </span><span class="hl-2">nodes:</span><span class="hl-1"> [</span><br/><span class="hl-1">    { </span><span class="hl-2">id:</span><span class="hl-1"> </span><span class="hl-3">&#39;origin&#39;</span><span class="hl-1">, </span><span class="hl-2">data:</span><span class="hl-1"> { </span><span class="hl-2">longitude:</span><span class="hl-1"> </span><span class="hl-9">0</span><span class="hl-1">, </span><span class="hl-2">latitude:</span><span class="hl-1"> </span><span class="hl-9">0</span><span class="hl-1"> } },</span><br/><span class="hl-1">    { </span><span class="hl-2">id:</span><span class="hl-1"> </span><span class="hl-3">&#39;logical-neighbor&#39;</span><span class="hl-1"> },</span><br/><span class="hl-1">    { </span><span class="hl-2">id:</span><span class="hl-1"> </span><span class="hl-3">&#39;north-pole&#39;</span><span class="hl-1">, </span><span class="hl-2">data:</span><span class="hl-1"> { </span><span class="hl-2">longitude:</span><span class="hl-1"> </span><span class="hl-9">0</span><span class="hl-1">, </span><span class="hl-2">latitude:</span><span class="hl-1"> </span><span class="hl-9">90</span><span class="hl-1"> } }</span><br/><span class="hl-1">  ]</span><br/><span class="hl-1">})</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">source</span><span class="hl-1"> = </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">snapshot</span><span class="hl-1">()</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">anchors</span><span class="hl-1"> = </span><span class="hl-6">resolveGeoAnchors</span><span class="hl-1">(</span><br/><span class="hl-1">  </span><span class="hl-2">source</span><span class="hl-1">,</span><br/><span class="hl-1">  {</span><br/><span class="hl-1">    </span><span class="hl-2">id:</span><span class="hl-1"> </span><span class="hl-3">&#39;business-location-v1&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-6">read</span><span class="hl-2">:</span><span class="hl-1"> (</span><span class="hl-2">node</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-2">node</span><span class="hl-1">.</span><span class="hl-2">data</span><br/><span class="hl-1">  },</span><br/><span class="hl-1">  {</span><br/><span class="hl-1">    </span><span class="hl-6">isCurrent</span><span class="hl-2">:</span><span class="hl-1"> () </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-2">store</span><span class="hl-1">.</span><span class="hl-6">getVersion</span><span class="hl-1">() === </span><span class="hl-2">source</span><span class="hl-1">.</span><span class="hl-2">version</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">)</span><br/><span class="hl-8">// valid, missing, unsupported-projection — never three nodes at 0/0.</span><br/><span class="hl-2">console</span><span class="hl-1">.</span><span class="hl-6">log</span><span class="hl-1">(</span><span class="hl-2">anchors</span><span class="hl-1">.</span><span class="hl-2">nodes</span><span class="hl-1">.</span><span class="hl-6">map</span><span class="hl-1">((</span><span class="hl-2">node</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><span class="hl-1"> </span><span class="hl-2">node</span><span class="hl-1">.</span><span class="hl-2">status</span><span class="hl-1">))</span>
+</code><button type="button">Copy</button></pre>
+
+<p>Bindings explicitly return named own data properties <code>longitude</code> and <code>latitude</code>
+in WGS84 decimal degrees. MapLibre receives longitude first. There is no field
+inference, axis-swap heuristic, coercion, wrap, rounding or polar clamping.
+Missing/null anchors or coordinates are missing; malformed, nonfinite and WGS84
+out-of-range values are invalid. WGS84-valid locations outside Web-Mercator's
+latitude domain are unsupported-projection, preserving their actual geographic
+values. Coordinate getters are rejected without evaluation. Thrown mapper
+errors become fixed diagnostic reasons without retaining private error objects.</p>
+<p><code>nodes</code> contains every source ID/key with its outcome for an accessible companion
+list. <code>eligibleEdgeKeys</code> contains original edges with two valid anchors, including
+self-loops and parallel IDs. Nothing is removed from the source, topology
+positions or selection. The result contains frozen detached scalars and retains
+no source snapshot, opaque data or binding function. Geographic routes and synthetic group anchors require separate contracts;
+the scoped presentation below defines dateline and world policies.</p>
+<p>Diagnostic samples alone may truncate explicitly; totals and node outcomes remain
+complete. Work limits reject the whole result. Defaults/hard ceilings: 20k/100k
+nodes, 100k/250k edges, 100/1000 diagnostic samples, 1Mi/8Mi identity code units,
+4096 per identity. GeoAnchorError.kind distinguishes options/input/limit/stale.</p>
+<p>Source changes need a fresh resolve. Later controllers must include source/view/
+binding generations in isCurrent; a failing guard aborts before publication.
+Opaque in-place data changes need explicit refresh. This helper owns no
+subscription, timer, cache, DOM, worker or map. Node import needs no MapLibre,
+provider account, network or GPU.</p>
+<h2 id="scoped-flat-presentation" class="tsd-anchor-link">Scoped flat presentation<a href="#scoped-flat-presentation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">createMapLibreAdapter</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/adapter-maplibre/maplibre&#39;</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">geo</span><span class="hl-1"> = </span><span class="hl-6">createMapLibreAdapter</span><span class="hl-1">({ </span><span class="hl-2">binding</span><span class="hl-1"> })</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">engine</span><span class="hl-1"> = </span><span class="hl-6">createGraphEngine</span><span class="hl-1">({ </span><span class="hl-2">graph</span><span class="hl-1">, </span><span class="hl-2">renderer:</span><span class="hl-1"> </span><span class="hl-2">geo</span><span class="hl-1">.</span><span class="hl-2">renderer</span><span class="hl-1"> })</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">attachment</span><span class="hl-1"> = </span><span class="hl-2">geo</span><span class="hl-1">.</span><span class="hl-6">attach</span><span class="hl-1">(</span><span class="hl-2">engine</span><span class="hl-1">, </span><span class="hl-2">appOwnedMap</span><span class="hl-1">)</span><br/><span class="hl-2">engine</span><span class="hl-1">.</span><span class="hl-6">mount</span><span class="hl-1">(</span><span class="hl-2">appOwnedOverlayHost</span><span class="hl-1">)</span><br/><span class="hl-8">// Idempotent scoped controls; the application keeps owning its map.</span><br/><span class="hl-2">attachment</span><span class="hl-1">.</span><span class="hl-6">disable</span><span class="hl-1">()</span><br/><span class="hl-2">attachment</span><span class="hl-1">.</span><span class="hl-6">enable</span><span class="hl-1">()</span><br/><span class="hl-2">attachment</span><span class="hl-1">.</span><span class="hl-6">dispose</span><span class="hl-1">()</span><br/><span class="hl-2">engine</span><span class="hl-1">.</span><span class="hl-6">destroy</span><span class="hl-1">()</span><br/><span class="hl-2">geo</span><span class="hl-1">.</span><span class="hl-6">dispose</span><span class="hl-1">()</span>
+</code><button type="button">Copy</button></pre>
+
+<p>The map must be exactly 6.19.0, north-up Mercator, pitch/bearing/roll 0, without
+terrain. Default <code>worldPolicy:'single'</code> requires world copies disabled. Unsupported capabilities hide the owned overlay and
+invalidate picks without rewriting the host state. The source and its topology
+camera stay canonical; only real host resizing updates ordinary engine viewport
+dimensions. Projected body/marker/label sizes are CSS pixels, with shared DPR.</p>
+<p>GEO-07 relationships use straight projected Mercator geometry, with an eastward
+180° direction tie and deterministic seam cuts. These are schematic business
+relationships, not roads or geodesics. Both rendered cut pieces recover the
+original edge ID/key when picked; self-loops and coincident relationships use
+schematic loops. Parallel paths can overlap: expose each original ID in an
+app-owned source list, as the relationships fixture does for three coincident
+nodes. No presentation offset changes anchors or source positions.</p>
+<p>For compact dateline fit, explicitly create the adapter with
+<code>worldPolicy:'nearest'</code> and the app-owned MapLibre map with
+<code>renderWorldCopies:true</code>. The adapter never changes the host setting. It
+projects anchors into the world nearest the camera, so bounds
+<code>{west:179,east:-179,south:-1,north:2}</code> fit around180 with a short179→181 line.
+Default single-world mode rejects those crossing bounds without moving the
+camera. Presentation edge limits count emitted segments; identity limits also
+count additional segment/cut keys. First segments reuse original keys without
+a second identity charge. A crossing edge consumes two segment slots. Both modes reject spans&gt;=180; a whole-world fit is not inferred.
+Nearest mode permits normal panning across180, bounded to absolute camera
+longitude1e6. <code>unprojectGeo</code> returns canonical longitude, while picked source
+anchors/endpoints preserve original coordinates. Saved-mode v1 captures a
+canonical equivalent camera; native event/work guards still detect actual
+whole-world movements. Restoring may choose the canonical equivalent world.</p>
+<p>The root declaration/runtime graph stays provider-free. Public root consumers
+are checked with NodeNext, ES2022 plus Node types, skipLibCheck false and no
+resolvable MapLibre package. Node types satisfy existing Core AbortSignal types;
+this is not a promise of ECMAScript-only declarations. The provider subpath uses
+DOM types and a minimal structural public Map interface, with actual native 6.19
+assignability checks. It imports no MapLibre class and creates no map at import
+or factory construction. Its Node import/default factory is checked with a
+MapLibre import blocker and no browser globals.</p>
+<p>An exact optional MapLibre peer records the tested host. Optional does not mean
+every package manager omits resolution/install: pnpm workspace validation resolves
+the peer and its external closure. Anchor-only users do not require provider
+types at compilation; ordinary foundation-package consumers remain independent.</p>
+<p><code>projectGeo</code>, <code>unprojectGeo</code>, <code>pickGeo</code>, <code>fitGeoBounds</code> and <code>focusGeo</code> explicitly
+separate named longitude/latitude from presentation screen coordinates.
+<code>getState</code>/<code>subscribe</code> expose detached anchor outcomes and bounded omission/revision
+diagnostics. A projection change invalidates old hits even if source version
+stays the same. Generic worldPoint is presentation CSS here, never geographic.</p>
+<p>One triggerRepaint request per mounted activation/remount obtains the initial
+actual host frame. No request comes from render/idle callbacks or ordinary graph
+updates. Current valid style plus an actual render after context restoration is
+required; recovery does not assume a new style.load for an intact style.
+Cleanup removes owned listeners/DOM/observers and never calls map.remove.</p>
+<p>Disabled mode paints current topology; no historical source rollback. Existing
+topology routes/curves/layout label centers suspend Geo. Synthetic items are
+explicitly omitted with reasons;
+no arbitrary group anchor is inferred. Layers must be explicitly authorized for
+presentation CSS coordinates through geoLayerIds. Missing optional renderer
+capabilities remain missing, and dynamic functions preserve their real receivers.
+Active Geo graph-only image/SVG export rejects (a graph-only image is not a map
+export). Use <code>exportComposite()</code> for map+graph images (see below).</p>
+<p>See the <a href="../media/maplibre-overlay.md">integration guide</a>,
+<a href="https://github.com/kwitosse/graph-tool-research/blob/main/product/specs/maplibre-lifecycle-projection.md">accepted contract</a>
+and isolated <a href="https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre">actual companion</a>
+at <code>/controller.html</code>. Build the library, then use that workspace's
+<code>pnpm typecheck</code> and <code>pnpm test:controller</code>. After building the package,
+<code>pnpm --filter @graphspotlight/adapter-maplibre check:consumer</code> verifies the isolated
+root/provider ownership claims. The saved-mode slice below is implemented;
+providers/CSP, complete product-level Vanilla/React integration,
+performance/native retention/devices remain separate Geo cards.</p>
+<h2 id="optional-geographic-clustering" class="tsd-anchor-link">Optional geographic clustering<a href="#optional-geographic-clustering" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>createMapLibreAdapter({ clustering: { radiusPx?, minPoints?, spiderfyMax? } })</code>
+or <code>geo.setClustering(options | null)</code> groups anchors that are closer than
+<code>radiusPx</code> CSS pixels (default 40) into presentation-only markers labelled
+&quot;N locations&quot;. It is off by default and never changes source nodes, anchors,
+topology positions, selection or the camera.</p>
+<ul>
+<li>Deterministic: greedy by internal key in Mercator world pixels at a cluster
+zoom quantized to 0.5 steps with a hysteresis band (±0.35), so panning never
+changes membership and small zoom jitter never reclusters. Clustering itself
+never moves the camera; there is no cluster/camera feedback loop.</li>
+<li><code>getState().clusters</code> lists each cluster's stable id (derived from its first
+member key), <code>count</code>, original <code>members</code>/<code>memberKeys</code>, <code>bounds</code> and a
+synthetic <code>anchor</code> (Mercator mean, unwrapped around the first member so a
+dateline cluster is not averaged through Greenwich).</li>
+<li>Edges inside one cluster are omitted (<code>cluster-internal</code>); several edges
+between the same pair of endpoints after clustering are drawn once and the
+rest omitted (<code>cluster-aggregate</code>). Edge picks still report the original edge.</li>
+<li>Member selection/highlight is lifted onto the marker. <code>pickGeo</code> on a marker
+returns <code>cluster</code> with a canvas hit; native input fits the members by default
+(<code>fitGeoCluster</code>), or calls <code>onClusterClick</code> instead. Apps should also offer a
+list of clusters as the keyboard path (see the visitor example).</li>
+<li>Clusters that cannot split by zooming (identical locations, or the host's
+maximum zoom) with at most <code>spiderfyMax</code> members (default 12) are fanned out
+around a small marker at their true location. The offset is presentation
+only; picks report the original node and its unchanged anchor.</li>
+<li>This is geographic proximity clustering, not attribute grouping; use grouped
+views for that.</li>
+</ul>
+<h2 id="composite-map-export" class="tsd-anchor-link">Composite map export<a href="#composite-map-export" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>geo.exportComposite(options?)</code> resolves one PNG containing the app-owned map
+frame, the Graphora overlay of the same presentation revision and an
+attribution strip. <code>geo.getCompositeExportCapability()</code> says whether it can run
+now (<code>available</code>) or why not (<code>disabled</code>, <code>not-ready</code>, <code>context-lost</code>,
+<code>missing-tiles</code>, <code>disposed</code>).</p>
+<ul>
+<li>The map is never recreated and its camera is never changed. The WebGL buffer
+is copied inside the host <code>render</code> event, so <code>preserveDrawingBuffer</code> is not
+required. A capture that reads an empty buffer fails (<code>geo-export-map-blank</code>).</li>
+<li>It waits until the style and tiles are loaded, the map is not moving and the
+overlay is current, bounded by <code>timeoutMs</code> (default 10s, <code>geo-export-timeout</code>).</li>
+<li>Native tile errors since the last style load block export
+(<code>geo-export-missing-tiles</code>) until the tile reloads or the style reloads;
+other map errors during the capture fail with <code>geo-export-map-error</code>.
+Cross-origin tiles without CORS fail in MapLibre and therefore appear as
+missing tiles; the WebGL canvas itself cannot be tainted. Unsafe overlay
+images fail through the renderer's bitmap rules (<code>geo-export-overlay-failed</code>).</li>
+<li><code>attribution</code> lines are drawn bottom-right. Omitted, they come from the
+style's source <code>attribution</code> strings; if the style declares none the export
+fails (<code>geo-export-attribution-missing</code>). Pass <code>[]</code> to declare none needed.
+<code>additionalAttribution</code> appends application lines (data or library credits)
+after the style's lines instead of replacing them; it still requires style
+attribution and cannot be combined with <code>attribution</code>.</li>
+<li>Output size equals the map canvas backing store (CSS size × map pixel ratio),
+limited by <code>maxDimension</code> (8192) and <code>maxPixels</code> (32,000,000).</li>
+<li>HTML overlay layers cannot be rasterized; they are listed in
+<code>omittedLayerIds</code>. Context loss, disable, disposal and <code>signal</code> aborts reject
+pending captures. No SVG map raster fallback exists.</li>
+</ul>
+<h2 id="native-map-input" class="tsd-anchor-link">Native map input<a href="#native-map-input" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>After attaching, <code>geo.attachInput({ surface, callbacks?, selection? })</code> composes
+native MapLibre events with the same projected picking geometry. The app-owned
+overlay surface declares <code>pointer-events:none</code>; MapLibre alone owns pan, wheel,
+pinch and native handler configuration. No geographic source dragging is enabled.
+One input handle per attachment exposes enable/disable/dispose, explicit
+source-target activation, separate logical focus and bounded <code>getResults</code> for the
+existing native/React result presenters. Controlled selection emits proposals.
+Original numeric/empty IDs and node/edge namespaces are preserved.
+Own unchanged hover/focus/selection invalidation can cross one guarded public
+render barrier before a native pick; foreign geometry/map/source changes retire
+that permission. Normal implicit touch capture release after pointerup is not
+treated as cancellation. No RAF, repaint loop or gesture recognizer is added.</p>
+<p>Use the <a href="https://kwitosse.github.io/graph-tool-research/guides/maplibre-overlay.html#compose-native-map-input-and-source-exploration">input integration recipe</a>
+and actual <code>/input.html</code> Vanilla/React companion. Keep keyboard/form ownership
+separate from the map's native canvas. Browser emulation does not certify physical
+touch devices or screen readers. The bounded saved-mode bridge below is optional.</p>
+<h2 id="portable-geographic-checkpoints" class="tsd-anchor-link">Portable geographic checkpoints<a href="#portable-geographic-checkpoints" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The root exports <code>parseGeoSavedState</code>, <code>parseGeoSavedCamera</code>, <code>GeoSavedState</code>
+and <code>GeoSavedCamera</code> without Engine/DOM/MapLibre declaration dependencies.
+Records contain only validated geographic camera numbers and opaque application
+scope/provider/style/binding IDs. They do not contain graph data, maps, styles,
+provider resources or credentials. Native zoom0/negative zoom is distinct from
+Graphora's topology scale. Unknown versions/fields and invalid or oversized new
+JSON payloads fail admission; no new global limit applies to legacy SavedView.</p>
+<p>After a completed attachment, the optional live <code>geo.attachSavedMode(options)</code>
+creates one Engine-scoped bridge. Pass its <code>codec</code> to the existing SavedView
+history; there is no second history or automatic per-frame recording:</p>
+<pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">mode</span><span class="hl-1"> = </span><span class="hl-2">geo</span><span class="hl-1">.</span><span class="hl-6">attachSavedMode</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-2">sourceScopeId:</span><span class="hl-1"> </span><span class="hl-3">&#39;services&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">providerId:</span><span class="hl-1"> </span><span class="hl-3">&#39;company-map&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">styleId:</span><span class="hl-1"> </span><span class="hl-3">&#39;day&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">bindingId:</span><span class="hl-1"> </span><span class="hl-3">&#39;service-locations&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">initialCamera:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-2">center:</span><span class="hl-1"> { </span><span class="hl-2">longitude:</span><span class="hl-1"> </span><span class="hl-9">7</span><span class="hl-1">, </span><span class="hl-2">latitude:</span><span class="hl-1"> </span><span class="hl-9">50</span><span class="hl-1"> },</span><br/><span class="hl-1">    </span><span class="hl-2">zoom:</span><span class="hl-1"> </span><span class="hl-9">4</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">padding:</span><span class="hl-1"> { </span><span class="hl-2">top:</span><span class="hl-1"> </span><span class="hl-9">0</span><span class="hl-1">, </span><span class="hl-2">right:</span><span class="hl-1"> </span><span class="hl-9">0</span><span class="hl-1">, </span><span class="hl-2">bottom:</span><span class="hl-1"> </span><span class="hl-9">0</span><span class="hl-1">, </span><span class="hl-2">left:</span><span class="hl-1"> </span><span class="hl-9">0</span><span class="hl-1"> }</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">})</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">history</span><span class="hl-1"> = </span><span class="hl-6">createSavedViewHistory</span><span class="hl-1">(</span><span class="hl-2">engine</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-2">presentationCodec:</span><span class="hl-1"> </span><span class="hl-2">mode</span><span class="hl-1">.</span><span class="hl-2">codec</span><br/><span class="hl-1">})</span><br/><span class="hl-2">history</span><span class="hl-1">.</span><span class="hl-6">record</span><span class="hl-1">()</span><br/><span class="hl-2">mode</span><span class="hl-1">.</span><span class="hl-6">setMode</span><span class="hl-1">(</span><span class="hl-3">&#39;topology&#39;</span><span class="hl-1">)</span><br/><span class="hl-2">history</span><span class="hl-1">.</span><span class="hl-6">record</span><span class="hl-1">()</span><br/><span class="hl-2">history</span><span class="hl-1">.</span><span class="hl-6">back</span><span class="hl-1">()</span>
+</code><button type="button">Copy</button></pre>
+
+<p>Import <code>createSavedViewHistory</code> from <code>@graphspotlight/engine</code>. Capture Geo only after
+its current published frame is ready. The attached app-owned map must actually
+provide public stop/jumpTo capabilities; omitted optional capabilities are
+unsupported. Scope/provider/style/binding IDs must match the current bridge;
+switch providers explicitly outside this synchronous restore, then retry.
+Topology toggles display current canonical positions/camera, including newer app
+edits. Legacy records disable Geo without a native camera call. Explicit restore
+retains the normal position/configuration/interaction/camera phases and applies
+the separate native camera last. Partial publications and reentrant supersession
+are reported honestly; an already published source/camera update is not undone.</p>
+<p><code>mode.resetGeo()</code> explicitly uses the supplied initial camera. Fit/focus keep
+their existing Geo methods. <code>captureWorkGuard()</code> returns only a shared-epoch
+AbortSignal and an <code>isCurrent()</code> check: application loaders/external layouts must
+check immediately before publishing, including after await. Unchecked direct
+Store writes remain authoritative. Guards retain scalar/weak identity tokens,
+not graph/view snapshots, and remain safely false after bridge disposal.
+Optional <code>motion:true</code> uses existing Engine motion ownership during native map
+movement. Dispose releases only owned resources and never removes the Map.
+Synthetic/group omissions, world-layer admission and active-Geo export
+restrictions remain unchanged; no group centroid is added.</p>
+</section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Modules"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="modules">Modules<a href="#modules" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="index"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Module"><use href="../assets/icons.svg#icon-2"></use></svg><a href="_graphspotlight_adapter-maplibre.index.html">index</a><a href="#index" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd><dt class="tsd-member-summary" id="maplibre"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Module"><use href="../assets/icons.svg#icon-2"></use></svg><a href="_graphspotlight_adapter-maplibre.maplibre.html">maplibre</a><a href="#maplibre" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details"><a href="#graphspotlightadapter-maplibre"><span>@graphspotlight/adapter-<wbr/>maplibre</span></a>
+<ul>
+<li><a href="#scoped-flat-presentation"><span>Scoped flat presentation</span></a></li>
+<li><a href="#optional-geographic-clustering"><span>Optional geographic clustering</span></a></li>
+<li><a href="#composite-map-export"><span>Composite map export</span></a></li>
+<li><a href="#native-map-input"><span>Native map input</span></a></li>
+<li><a href="#portable-geographic-checkpoints"><span>Portable geographic checkpoints</span></a></li></ul>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Modules"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Modules</summary>
+<div><a href="#index"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Module"><use href="../assets/icons.svg#icon-2"></use></svg><span>index</span></a><a href="#maplibre"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Module"><use href="../assets/icons.svg#icon-2"></use></svg><span>maplibre</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav class="tsd-navigation"><a href="../index.html">GraphSpotlight API</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer></footer>
+<div class="overlay"></div></body></html>

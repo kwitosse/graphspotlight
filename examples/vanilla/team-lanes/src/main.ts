@@ -1,10 +1,10 @@
-import { createGraphEngine, type GraphViewFilter } from '@graphora/engine'
-import { DagConstraintError, type GraphLayout } from '@graphora/layouts'
+import { createGraphEngine, type GraphViewFilter } from '@graphspotlight/engine'
+import { DagConstraintError, type GraphLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   worldToScreen
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   createLaneBandLayer,
   createTeamLaneLayout,

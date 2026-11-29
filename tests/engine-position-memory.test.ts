@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, GraphError, type RawGraph } from '@graphora/core'
+import {
+  createGraphStore,
+  GraphError,
+  type RawGraph
+} from '@graphspotlight/core'
 import {
   createCollapsedGraph,
   createCollapseState,
   createGraphPositionMemory
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 
 describe('graph position memory', () => {
   it('restores hidden nodes and leaves surrounding nodes fixed', () => {

@@ -3,7 +3,7 @@ import {
   diagnoseLayout,
   type LayoutDiagnosticsInput,
   type LayoutNodePosition
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 const provenance = {
   graphVersion: 7,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type RawGraph } from '@graphora/core'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
 import {
   copySubgraph,
   createEditHistory,
@@ -7,7 +7,7 @@ import {
   planPasteSubgraph,
   serializeSubgraphClipboard,
   snapToGrid
-} from '@graphora/editing'
+} from '@graphspotlight/editing'
 
 const ports = [
   { id: 'in', side: 'left', direction: 'in' },

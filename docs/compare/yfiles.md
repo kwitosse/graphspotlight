@@ -2,7 +2,7 @@
 sidebar: false
 ---
 
-# Graphora or yFiles for HTML
+# GraphSpotlight or yFiles for HTML
 
 **Evaluate yFiles for HTML** when automatic diagram layout and editing drive
 the product. For example, a team building a dependency editor may need users
@@ -12,10 +12,10 @@ input modes. Its paid license includes maintenance, updates and engineering
 support. [yFiles developer guide](https://docs.yworks.com/yfiles-html/dguide/) ·
 [yFiles pricing](https://www.yfiles.com/pricing)
 
-**Evaluate Graphora** for a dependency viewer with app-owned data, filters and
+**Evaluate GraphSpotlight** for a dependency viewer with app-owned data, filters and
 inspection. Its Canvas runtime provides layouts and picking. Your team writes
 domain-specific interactions, UI and accessibility support, and maintains the
-integration. Graphora's own library code uses MIT. A team that needs the editing
+integration. GraphSpotlight's own library code uses MIT. A team that needs the editing
 workflow above should try the yFiles editor and a layout on the same dataset
 before deciding how much behavior to build itself.
 
@@ -30,7 +30,7 @@ license and VSDX export. Verify the current quote for your deployment and team.
 [yWorks licensing and pricing](https://www.yfiles.com/pricing)
 
 Try the vendor's trial with one edit-and-layout task. To compare it with an
-embedded read-oriented view, start with the [Graphora starter](../getting-started/)
+embedded read-oriented view, start with the [GraphSpotlight starter](../getting-started/)
 and add an application-owned details panel. yFiles capabilities and terms here
 come from yWorks.
 

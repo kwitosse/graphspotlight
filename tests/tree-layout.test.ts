@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type GraphSnapshot } from '@graphora/core'
+import { createGraphStore, type GraphSnapshot } from '@graphspotlight/core'
 import {
   createTreeLayout,
   createRadialLayout,
   createConcentricLayout,
   type LayoutGeometrySnapshot,
   type LayoutResult
-} from '@graphora/layouts'
+} from '@graphspotlight/layouts'
 
 function fixture(): GraphSnapshot {
   return createGraphStore({

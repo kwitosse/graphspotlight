@@ -1,4 +1,4 @@
-# @graphora/layer-density
+# @graphspotlight/layer-density
 
 Optional, derived density overview for very dense graphs (GAP-R14, ADR 0076).
 It bins every visible node into a deterministic world-aligned grid and paints
@@ -6,8 +6,8 @@ the cells as a Canvas underlay below the nodes when zoomed out. Nodes stay
 drawn and pickable; cells expose their member ids for explicit drill-down.
 
 ```ts
-import { CanvasGraphRenderer, fitBounds } from '@graphora/renderer'
-import { createDensityOverview } from '@graphora/layer-density'
+import { CanvasGraphRenderer, fitBounds } from '@graphspotlight/renderer'
+import { createDensityOverview } from '@graphspotlight/layer-density'
 
 const renderer = new CanvasGraphRenderer()
 const overview = createDensityOverview({

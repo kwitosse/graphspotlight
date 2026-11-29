@@ -1,4 +1,4 @@
-import type { GraphId, InternalGraphId } from '@graphora/core'
+import type { GraphId, InternalGraphId } from '@graphspotlight/core'
 import {
   cameraFrame,
   projectPoint,

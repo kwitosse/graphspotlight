@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGraphEngine } from '@graphora/engine'
-import { createViewport, type RenderSnapshot } from '@graphora/renderer'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createViewport, type RenderSnapshot } from '@graphspotlight/renderer'
 import {
   EdgeFlowRuntime,
   type EdgeFlowOptions

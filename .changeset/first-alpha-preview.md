@@ -1,25 +1,25 @@
 ---
-'@graphora/core': minor
-'@graphora/engine': minor
-'@graphora/renderer': minor
-'@graphora/layouts': minor
-'@graphora/interactions': minor
-'@graphora/react': minor
-'@graphora/analytics': minor
-'@graphora/adapter-csv': minor
-'@graphora/adapter-gexf': minor
-'@graphora/adapter-graphml': minor
-'@graphora/adapter-graphology': minor
-'@graphora/adapter-maplibre': minor
-'@graphora/export-browser': minor
-'@graphora/layer-minimap': minor
-'@graphora/editing': minor
-'@graphora/layer-density': minor
-'@graphora/layout-elk': minor
-'@graphora/layout-webgl': minor
-'@graphora/renderer-webgl': minor
-'@graphora/spatial': minor
-'@graphora/vue': minor
+'@graphspotlight/core': minor
+'@graphspotlight/engine': minor
+'@graphspotlight/renderer': minor
+'@graphspotlight/layouts': minor
+'@graphspotlight/interactions': minor
+'@graphspotlight/react': minor
+'@graphspotlight/analytics': minor
+'@graphspotlight/adapter-csv': minor
+'@graphspotlight/adapter-gexf': minor
+'@graphspotlight/adapter-graphml': minor
+'@graphspotlight/adapter-graphology': minor
+'@graphspotlight/adapter-maplibre': minor
+'@graphspotlight/export-browser': minor
+'@graphspotlight/layer-minimap': minor
+'@graphspotlight/editing': minor
+'@graphspotlight/layer-density': minor
+'@graphspotlight/layout-elk': minor
+'@graphspotlight/layout-webgl': minor
+'@graphspotlight/renderer-webgl': minor
+'@graphspotlight/spatial': minor
+'@graphspotlight/vue': minor
 ---
 
 First public preview of the Graphora package family (alpha, no API stability

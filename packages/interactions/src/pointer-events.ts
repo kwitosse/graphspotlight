@@ -1,10 +1,10 @@
-import { type GraphId, type Point } from '@graphora/core'
+import { type GraphId, type Point } from '@graphspotlight/core'
 import {
   type LabelHit,
   type PickResult,
   type ScreenPoint,
   type ViewportState
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import { validateFiniteNumber, validatePoint } from './state-utils.js'
 
 export type GraphClickEvent<NodeData = unknown, EdgeData = unknown> =

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { RawGraph } from '@graphora/core'
+import type { RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   type AdditionalLabel,
   type GraphEngineOptions
-} from '@graphora/engine'
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
@@ -16,7 +16,7 @@ import {
   type EdgeLabelPathAnchor,
   type RenderSnapshot,
   type ScreenPoint
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 
 /**
  * Directed service topology (GAP-R18): each link carries the provider-side and

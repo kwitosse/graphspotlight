@@ -3,9 +3,9 @@ import type {
   GraphId,
   GraphNode,
   GraphSnapshot
-} from '@graphora/core'
+} from '@graphspotlight/core'
 
-export const analyticsPackageName = '@graphora/analytics'
+export const analyticsPackageName = '@graphspotlight/analytics'
 
 export { minimumSpanningForest } from './spanning-forest.js'
 export type {
@@ -28,7 +28,7 @@ export type {
 
 export const analyticsPackageArea = 'analytics'
 
-export const analyticsPackageDependencies = ['@graphora/core'] as const
+export const analyticsPackageDependencies = ['@graphspotlight/core'] as const
 
 export type TraversalDirection = 'out' | 'in' | 'both'
 

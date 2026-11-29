@@ -1,4 +1,4 @@
-import { type RawGraph } from '@graphora/core'
+import { type RawGraph } from '@graphspotlight/core'
 import { kinds, type Service } from './recipes.js'
 
 export const scenes = {

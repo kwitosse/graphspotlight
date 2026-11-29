@@ -1,12 +1,12 @@
-import type { GraphId } from '@graphora/core'
-import type { GraphEngine, GraphViewFilter } from '@graphora/engine'
+import type { GraphId } from '@graphspotlight/core'
+import type { GraphEngine, GraphViewFilter } from '@graphspotlight/engine'
 import {
   createGraphExploration,
   searchGraph,
   type ExplorationState,
   type ExplorationTarget,
   type GraphResultListRow
-} from '@graphora/interactions'
+} from '@graphspotlight/interactions'
 
 export const rowsPerPage = 25
 const nodeFilter = 'investigation-table-nodes'

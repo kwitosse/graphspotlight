@@ -1,9 +1,9 @@
-import { createGraphEngine } from '@graphora/engine'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
   fitBounds
-} from '@graphora/renderer'
+} from '@graphspotlight/renderer'
 import {
   createCombinedQualityFixture,
   type CombinedQualityOptions
