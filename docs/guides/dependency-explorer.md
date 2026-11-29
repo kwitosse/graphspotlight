@@ -82,20 +82,19 @@ explicitly fictional and available at its existing entry.
 2. Select **Inspect connection to @graphspotlight/engine**. The details identify
    `dependencies`, the exact declared range `workspace:*`, and its source manifest.
 3. Select **Inspect @graphspotlight/engine**. Inspect version `0.0.0`, license MIT and
-   the immutable source manifest link.
+   the source manifest link.
 4. Open **Trace a path** and **Show directed path**. React declares core directly;
    the result is `@graphspotlight/react → @graphspotlight/core`. Reverse direction has no path.
 5. Choose **Hierarchical**, **Fit graph**, then **Reset view**. Search, analysis,
-   selection, filters, camera and layout reset within the real 14-package dataset.
+   selection, filters, camera and layout reset within the real workspace dataset.
 
 ### Real workspace provenance
 
-The checked-in dataset projects all 14 GraphSpotlight package manifests at
-`6ffcd3bc64a404146ceac11e3bd5813ac03b89c6` in
-`kwitosse/graph-tool-research`, producing 28 directed internal dependencies.
-The source repository is private and the SDK is an unpublished preview. Source
-links require authorized repository access; this example does not establish
-production usage, public npm availability or a customer case study.
+The checked-in dataset projects GraphSpotlight's own workspace manifests.
+The current snapshot contains 21 packages and 45 directed internal dependencies.
+The dataset identifies its inputs by content hash; links point to the current
+manifest in the private repository. This does not establish production usage,
+public npm availability or a customer case study.
 
 The graph contains package names, declared versions, descriptions and licenses.
 Edges point **declaring package → dependency** and preserve manifest section and
@@ -105,10 +104,8 @@ lockfile resolutions and inferred transitive edges are excluded. Graph positions
 and colors are application presentation; there are no health, traffic, usage or
 causality measurements.
 
-GraphSpotlight contributors own this project; its manifests and library license are
-MIT. The JSON retains the full MIT notice, license hash and each source manifest
-SHA-256. Regenerate and check against immutable Git objects from an authorized
-checkout:
+The project’s own manifests and library code are MIT licensed. The JSON retains the full MIT notice, license hash and each source manifest
+SHA-256. Regenerate and check against the local files without fetching historical commits:
 
 ```bash
 node scripts/workspace-dependency-dataset.mjs

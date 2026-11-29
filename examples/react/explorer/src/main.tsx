@@ -822,8 +822,8 @@ function App(): React.ReactElement {
         >
           <p>
             <strong>
-              14 actual packages · {workspaceDataset.dependencies.length}{' '}
-              declared dependencies · MIT
+              {workspaceDataset.packages.length} actual packages ·{' '}
+              {workspaceDataset.dependencies.length} declared dependencies · MIT
             </strong>
           </p>
           <p>
