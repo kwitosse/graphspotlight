@@ -73,6 +73,27 @@ but there is no general semantic node/edge tree or screen-reader certification.
 Applications remain responsible for custom editors, shadow-DOM event policy,
 companion views and appropriate keyboard ordering.
 
+## Motion and accessibility
+
+Use movement to explain a change the visitor can identify, such as a new layout
+or active traffic on a directed relationship. Keep selection, focus, hover and
+activity available as static states. A source activity list and directional
+arrows give visitors the same relationships when flow is paused. Canvas color
+transitions can finish immediately while preserving the selection and its final
+appearance. [Directed activity flow](./edge-flow.md) and [native color transitions](./styling.md#optional-native-color-transitions)
+
+Browser Reduced Motion settles the supported transitions and stops flow. Use the
+same controls and final graph state in both modes. Visibility changes stop flow
+frame demand. An app that retains a graph behind an inactive route or an
+app-owned panel can pause it there, and can cancel its own layout animation
+when replacing that view. Layout updates, new user input and unmount use the
+existing cancellation and cleanup paths. PNG and SVG capture one static state.
+[Layout and camera animation](./layout-animation.md)
+
+WCAG 2.2 criterion 2.3.3, Animation from Interactions, is Level AAA. Test the
+host's controls with browser Reduced Motion and with any app-specific motion
+setting. [W3C guidance for Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)
+
 ## Context Menus And Tooltips
 
 `@graphspotlight/interactions` creates context-menu and tooltip intent payloads from

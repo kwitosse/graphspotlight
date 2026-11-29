@@ -31,7 +31,7 @@ export default defineConfig({
   // after VitePress builds. scripts/check-site.mjs verifies all of these links.
   ignoreDeadLinks: [
     /api\/reference\//,
-    /(?:vanilla|react|vue|performance)\/[^/]+\/index$/,
+    /(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
     /source\//
   ],
   srcExclude: ['api/reference/**'],
@@ -56,7 +56,7 @@ export default defineConfig({
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
         if (
-          /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|vue|performance)\/[^/]+)\//.test(
+          /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
             href
           ) ||
           /\.jsonl(?:[?#].*)?$/.test(href)
@@ -91,6 +91,7 @@ export default defineConfig({
           },
           { text: 'React', link: '/getting-started/react.html' },
           { text: 'Vue', link: '/concepts/vue.html' },
+          { text: 'Svelte and Angular', link: '/concepts/svelte-angular.html' },
           {
             text: 'Installed consumers',
             link: '/getting-started/isolated-consumers.html'
@@ -197,6 +198,7 @@ export default defineConfig({
           },
           { text: 'React adapter', link: '/concepts/react.html' },
           { text: 'Vue binding', link: '/concepts/vue.html' },
+          { text: 'Svelte and Angular', link: '/concepts/svelte-angular.html' },
           {
             text: 'Spatial graphs (3D)',
             link: '/concepts/spatial-graphs.html'

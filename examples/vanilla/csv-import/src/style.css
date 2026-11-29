@@ -69,13 +69,19 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  /* Keep WebKit's native select text overflow inside the mapping controls. */
+  overflow: clip;
+  overflow-clip-margin: 4px;
 }
 .mapping > label {
+  flex: 1 1 12rem;
   min-width: 0;
   max-width: 100%;
 }
 .mapping select {
   display: block;
+  width: 100%;
+  min-width: 0;
   margin-top: 6px;
 }
 .mapping .hint {

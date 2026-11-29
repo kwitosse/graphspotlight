@@ -1,7 +1,63 @@
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 test.use({ deviceScaleFactor: 2 })
+
+function sampleDashedCanvas(canvas: Locator) {
+  return canvas.evaluate((element) => {
+    const surface = element as HTMLCanvasElement
+    const paths = JSON.parse(surface.dataset.edgeProbe!) as {
+      source: { x: number; y: number }
+      target: { x: number; y: number }
+      dash: number[]
+      offset: number
+    }[]
+    const first = paths[0]
+    const { width, height } = surface.getBoundingClientRect()
+    const ratio = surface.width / width
+    const deviceScaleFactor = window.devicePixelRatio
+    const context = surface.getContext('2d')!
+    const pixel = (x: number) =>
+      [
+        ...context.getImageData(
+          Math.round(x * ratio),
+          Math.round(first.source.y * ratio),
+          1,
+          1
+        ).data
+      ].slice(0, 3)
+    // Sample a short column through the stroke so the DPR-dependent
+    // antialiasing of one boundary pixel cannot decide the result.
+    const darkestNearCenter = (x: number) => {
+      const pixels = context.getImageData(
+        Math.floor(x * deviceScaleFactor),
+        Math.floor(first.source.y * deviceScaleFactor) - 1,
+        1,
+        3
+      ).data
+      return Math.min(
+        pixels[0] + pixels[1] + pixels[2],
+        pixels[4] + pixels[5] + pixels[6],
+        pixels[8] + pixels[9] + pixels[10]
+      )
+    }
+    return {
+      count: paths.length,
+      dash: first.dash,
+      offset: first.offset,
+      radius: JSON.parse(surface.dataset.markerProbe!),
+      ratio,
+      gap: pixel(first.source.x + 22),
+      painted: pixel(first.source.x + 36),
+      deviceScaleFactor,
+      backingSize: [surface.width, surface.height],
+      cssSize: [width, height],
+      gapTone: darkestNearCenter(first.source.x + 22),
+      paintedTone: darkestNearCenter(first.source.x + 36),
+      point: { x: first.source.x + 22, y: first.source.y }
+    }
+  })
+}
 
 async function inspectDashedRelationships(page: Page) {
   const errors: string[] = []
@@ -81,59 +137,7 @@ async function inspectDashedRelationships(page: Page) {
     .toBe(4)
   await graph.scrollIntoViewIfNeeded()
   const canvas = graph.locator('canvas')
-  const result = await canvas.evaluate((element) => {
-    const surface = element as HTMLCanvasElement
-    const paths = JSON.parse(surface.dataset.edgeProbe!) as {
-      source: { x: number; y: number }
-      target: { x: number; y: number }
-      dash: number[]
-      offset: number
-    }[]
-    const first = paths[0]
-    const { width, height } = surface.getBoundingClientRect()
-    const ratio = surface.width / width
-    const deviceScaleFactor = window.devicePixelRatio
-    const context = surface.getContext('2d')!
-    const pixel = (x: number) =>
-      [
-        ...context.getImageData(
-          Math.round(x * ratio),
-          Math.round(first.source.y * ratio),
-          1,
-          1
-        ).data
-      ].slice(0, 3)
-    // Sample a short column through the stroke so the DPR-dependent
-    // antialiasing of one boundary pixel cannot decide the result.
-    const darkestNearCenter = (x: number) => {
-      const pixels = context.getImageData(
-        Math.floor(x * deviceScaleFactor),
-        Math.floor(first.source.y * deviceScaleFactor) - 1,
-        1,
-        3
-      ).data
-      return Math.min(
-        pixels[0] + pixels[1] + pixels[2],
-        pixels[4] + pixels[5] + pixels[6],
-        pixels[8] + pixels[9] + pixels[10]
-      )
-    }
-    return {
-      count: paths.length,
-      dash: first.dash,
-      offset: first.offset,
-      radius: JSON.parse(surface.dataset.markerProbe!),
-      ratio,
-      gap: pixel(first.source.x + 22),
-      painted: pixel(first.source.x + 36),
-      deviceScaleFactor,
-      backingSize: [surface.width, surface.height],
-      cssSize: [width, height],
-      gapTone: darkestNearCenter(first.source.x + 22),
-      paintedTone: darkestNearCenter(first.source.x + 36),
-      point: { x: first.source.x + 22, y: first.source.y }
-    }
-  })
+  const result = await sampleDashedCanvas(canvas)
   expect(result.count).toBe(4)
   expect(result.dash).toEqual([18, 14])
   expect(result.offset).toBe(3)
@@ -142,7 +146,7 @@ async function inspectDashedRelationships(page: Page) {
   await page.mouse.click(box.x + result.point.x, box.y + result.point.y)
   await expect(styleStatus).toHaveAttribute('data-edge-id', 'ingest-normalize')
   await expect(styleStatus).toHaveAttribute('data-source-version', version!)
-  return { result, errors }
+  return { result, errors, version }
 }
 
 for (const deviceScaleFactor of [1, 1.25, 1.5]) {
@@ -217,4 +221,58 @@ test('DPR2 Canvas dash gaps pick the relationship and SVG/PNG preserve endpoint 
   expect(png.width).toBe(png.expected)
   expect(png.ratio).toBe(3)
   expect(errors).toEqual([])
+})
+
+test.describe('DPR 1.25 after camera and size changes', () => {
+  test.use({ deviceScaleFactor: 1.25, viewport: { width: 1281, height: 720 } })
+
+  test('repaints dash and marker geometry and keeps relationship picking', async ({
+    page
+  }) => {
+    const {
+      result: before,
+      errors,
+      version
+    } = await inspectDashedRelationships(page)
+    const graph = page.locator('#graph')
+    const canvas = graph.locator('canvas')
+    await page.getByRole('button', { name: 'Crop live viewport' }).click()
+    await page.setViewportSize({ width: 1103, height: 721 })
+    await expect
+      .poll(() =>
+        canvas.evaluate((surface: HTMLCanvasElement) => surface.width)
+      )
+      .not.toBe(before.backingSize[0])
+    await expect
+      .poll(
+        async () =>
+          JSON.parse((await canvas.getAttribute('data-edge-probe')) ?? '[]')
+            .length
+      )
+      .toBeGreaterThan(0)
+    await graph.scrollIntoViewIfNeeded()
+    const after = await sampleDashedCanvas(canvas)
+    expect(after.cssSize).not.toEqual(before.cssSize)
+    expect(after.point).not.toEqual(before.point)
+    expect(after.backingSize).toEqual(
+      after.cssSize.map((size) => Math.round(size * 1.25))
+    )
+    expect(after.dash).toEqual(before.dash)
+    expect(after.offset).toBe(before.offset)
+    expect(after.radius.length).toBeGreaterThan(0)
+    expect(after.radius.every((size: number) => size === 6)).toBe(true)
+    expect(after.paintedTone).toBeLessThan(after.gapTone)
+    const box = await canvas.boundingBox()
+    if (!box) throw new Error('Resized graph canvas is unavailable')
+    await page.mouse.click(box.x + after.point.x, box.y + after.point.y)
+    await expect(page.locator('#edge-style-status')).toHaveAttribute(
+      'data-edge-id',
+      'ingest-normalize'
+    )
+    await expect(page.locator('#edge-style-status')).toHaveAttribute(
+      'data-source-version',
+      version!
+    )
+    expect(errors).toEqual([])
+  })
 })
