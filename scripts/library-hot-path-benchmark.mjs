@@ -399,7 +399,7 @@ const cases = [
         const { snapshot, geometry } = workerGeometryFixture()
         return createLayoutWorkerInput(snapshot, { geometry })
       })
-      return structuredClone(input)
+      return globalThis.structuredClone(input)
     }
   },
   {

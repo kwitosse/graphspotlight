@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openFreeMapStyle } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -50,6 +51,10 @@ test.describe('complete site navigation', () => {
     test(`gallery opens ${example.id}`, async ({ page }) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
+      const usesBasemap = example.id.endsWith('-geographic-infrastructure')
+      // Verify the existing offline fallback without depending on a third-party service.
+      if (usesBasemap)
+        await page.route(openFreeMapStyle, (route) => route.abort())
       await page.goto('/gallery/')
       await page
         .locator(`[data-example-id="${example.id}"]`)
@@ -58,6 +63,14 @@ test.describe('complete site navigation', () => {
       await expect(page).toHaveURL(
         new RegExp(example.previewPath.slice(2).replaceAll('.', '\\.'))
       )
+      if (usesBasemap) {
+        await expect(page.locator('#basemap-status')).toContainText(
+          'Showing the local reference grid'
+        )
+        await expect(
+          page.getByRole('button', { name: 'Fit locations' })
+        ).toBeEnabled()
+      }
       const canvases = page.locator(
         'canvas[data-graphora-renderer="canvas-2d"]'
       )
