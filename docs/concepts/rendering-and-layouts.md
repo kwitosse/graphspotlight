@@ -86,7 +86,12 @@ The viewport is pure state:
 - `center`: world coordinate shown at the center of the viewport
 - `zoom`: pixels per world unit
 - `width` and `height`: screen size in pixels
-- `minZoom` and `maxZoom`: clamping range
+- `minZoom` and `maxZoom`: clamping range for zoom gestures
+
+`fitBounds`, `engine.fitToView()` and the `fitToView` layout option always show the whole
+scene. When the bounds need a zoom below `minZoom`, the fit lowers `minZoom` to
+the fitting zoom. Pass `belowMinZoom: 'clamp'` to keep the floor instead; the
+frame then stays centered on the bounds at `minZoom`.
 
 Use `worldToScreen`, `screenToWorld`, `panBy`, `zoomAt`, and `fitBounds` for
 coordinate and camera math.

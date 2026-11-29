@@ -179,3 +179,39 @@ describe('Engine rendered fit extent', () => {
     engine.destroy()
   })
 })
+
+describe('Engine fit below minZoom (#383)', () => {
+  // A clustered ring like the 50k harness cell: the bounds center is empty.
+  const nodes = Array.from({ length: 24 }, (_, index) => {
+    const angle = (index / 24) * Math.PI * 2
+    return {
+      id: `n${String(index)}`,
+      position: { x: Math.cos(angle) * 12_000, y: Math.sin(angle) * 12_000 }
+    }
+  })
+  const graph = { nodes, edges: [] }
+
+  for (const extent of ['positions', 'rendered'] as const) {
+    it(`shows every node with the ${extent} extent`, () => {
+      const engine = createGraphEngine({ graph, viewport })
+      const fitted = engine.fitToView({ padding: 8, extent })
+      expect(fitted.zoom).toBeLessThan(viewport.minZoom)
+      expect(fitted.minZoom).toBeLessThanOrEqual(fitted.zoom)
+      for (const node of nodes) {
+        const point = worldToScreen(fitted, node.position)
+        expect(point.x).toBeGreaterThanOrEqual(-1e-6)
+        expect(point.x).toBeLessThanOrEqual(viewport.width + 1e-6)
+        expect(point.y).toBeGreaterThanOrEqual(-1e-6)
+        expect(point.y).toBeLessThanOrEqual(viewport.height + 1e-6)
+      }
+      engine.destroy()
+    })
+  }
+
+  it('keeps the floor with belowMinZoom: clamp', () => {
+    const engine = createGraphEngine({ graph, viewport })
+    const fitted = engine.fitToView({ belowMinZoom: 'clamp' })
+    expect(fitted.zoom).toBe(viewport.minZoom)
+    engine.destroy()
+  })
+})
