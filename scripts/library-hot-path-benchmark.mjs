@@ -14,6 +14,7 @@ import process from 'node:process'
 
 import { createGraphStore } from '../packages/core/dist/index.js'
 import * as layouts from '../packages/layouts/dist/index.js'
+import { createLayoutWorkerInput } from '../packages/layouts/dist/worker-protocol.js'
 import * as analytics from '../packages/analytics/dist/index.js'
 import { createGraphEngine } from '../packages/engine/dist/index.js'
 import { createSpatialScene } from '../packages/renderer/dist/spatial-scene.js'
@@ -162,6 +163,36 @@ function renderingEngine(records) {
   return { engine, flush, snapshots }
 }
 
+function workerGeometryFixture() {
+  return fixture('worker-geometry', () => {
+    const snapshot = graphSnapshot(n(5000), 2, 12)
+    const padding = { top: 3, right: 3, bottom: 3, left: 3 }
+    const geometry = layouts.freezeLayoutGeometrySnapshot({
+      units: 'world',
+      provenance: {
+        graphVersion: snapshot.version,
+        styleRevision: 1,
+        metricsRevision: 1
+      },
+      nodes: snapshot.nodes.map(({ id, key }) => ({
+        id,
+        key,
+        size: { width: 48, height: 32 },
+        padding
+      })),
+      labels: snapshot.nodes.map(({ id, key }) => ({
+        id: `label:${key}`,
+        ownerType: 'node',
+        ownerId: id,
+        ownerKey: key,
+        size: { width: 40, height: 15 },
+        padding
+      }))
+    })
+    return { snapshot, geometry }
+  })
+}
+
 const cases = [
   {
     name: 'core/createGraphStore 5k',
@@ -263,6 +294,23 @@ const cases = [
       })
       const scene = createSpatialScene(snapshot)
       return scene.nodes && scene.edges
+    }
+  },
+  {
+    name: 'layouts/worker geometry DTO compile 5k',
+    run: () => {
+      const { snapshot, geometry } = workerGeometryFixture()
+      return createLayoutWorkerInput(snapshot, { geometry })
+    }
+  },
+  {
+    name: 'layouts/worker geometry DTO structured clone 5k',
+    run: () => {
+      const input = fixture('prepared-worker-dto', () => {
+        const { snapshot, geometry } = workerGeometryFixture()
+        return createLayoutWorkerInput(snapshot, { geometry })
+      })
+      return structuredClone(input)
     }
   },
   {
