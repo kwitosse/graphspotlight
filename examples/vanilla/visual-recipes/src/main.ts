@@ -48,6 +48,33 @@ const readService = element<HTMLSelectElement>('read-service')
 const selection = element('selection')
 const serviceData = element('service-data')
 const encoding = element('encoding')
+const recipeUrl = element<HTMLInputElement>('recipe-url')
+const recipeStatus = element<HTMLOutputElement>('recipe-url-status')
+const recipeSelects = [recipe, scene, theme, categoryFilter]
+const recipeSwitches = [override, reverse]
+const initialOptions = new URLSearchParams(location.search)
+for (const select of recipeSelects) {
+  const value = initialOptions.get(select.id)
+  if (
+    value !== null &&
+    Array.from(select.options).some((option) => option.value === value)
+  )
+    select.value = value
+}
+for (const input of recipeSwitches)
+  input.checked = initialOptions.get(input.id) === '1'
+applyColorMode(root, dark() ? 'dark' : 'light')
+
+function updateRecipeUrl() {
+  const url = new URL(location.pathname, location.href)
+  for (const select of recipeSelects)
+    if (select.value) url.searchParams.set(select.id, select.value)
+  for (const input of recipeSwitches)
+    if (input.checked) url.searchParams.set(input.id, '1')
+  if (url.href !== recipeUrl.value) recipeStatus.value = ''
+  recipeUrl.value = url.href
+}
+
 const lifetime = new AbortController()
 const listener = { signal: lifetime.signal }
 const renderer = new CanvasGraphRenderer<Service>()
@@ -146,6 +173,7 @@ function updateRecipe() {
     if (profile === 'cards')
       encoding.textContent += ' Cards use a smaller body in the dense scene.'
   }
+  updateRecipeUrl()
 }
 
 function fit() {
@@ -207,6 +235,7 @@ function filterServices() {
   connections.textContent = ''
   selection.textContent = describe(String(interaction.selectedNodeIds[0] ?? ''))
   updateVisibleServices()
+  updateRecipeUrl()
 }
 
 function updateScene() {
@@ -320,6 +349,20 @@ readService.addEventListener(
   listener
 )
 element('fit').addEventListener('click', fit, listener)
+element('copy-recipe-url').addEventListener(
+  'click',
+  async () => {
+    try {
+      await navigator.clipboard.writeText(recipeUrl.value)
+      recipeStatus.value = 'Recipe link copied.'
+    } catch {
+      recipeUrl.focus()
+      recipeUrl.select()
+      recipeStatus.value = 'Copy the selected recipe URL.'
+    }
+  },
+  listener
+)
 element('reset').addEventListener(
   'click',
   () => {
