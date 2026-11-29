@@ -11,7 +11,7 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 import {
-  labelPriority,
+  createLabelPriority,
   loopCenter,
   pathAnchorCandidates,
   placeLabelsWithGeometry,
@@ -183,10 +183,23 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     (!Number.isFinite(options.nodeGap) || options.nodeGap < 0)
   )
     throw new RangeError('Node label gap must be finite and nonnegative.')
-  const nodes = new Map<string, RenderNode<NodeData>>()
-  const edges = new Map<string, RenderEdge<EdgeData>>()
-  for (const node of snapshot.nodes) nodes.set(node.key, node)
-  for (const edge of snapshot.edges) edges.set(edge.key, edge)
+  let nodes: Map<string, RenderNode<NodeData>> | undefined
+  let edges: Map<string, RenderEdge<EdgeData>> | undefined
+  const nodeOwner = (key: string) => {
+    if (!nodes) {
+      nodes = new Map()
+      for (const node of snapshot.nodes) nodes.set(node.key, node)
+    }
+    return nodes.get(key)
+  }
+  const edgeOwner = (key: string) => {
+    if (!edges) {
+      edges = new Map()
+      for (const edge of snapshot.edges) edges.set(edge.key, edge)
+    }
+    return edges.get(key)
+  }
+  const priorityOf = createLabelPriority(snapshot.interaction)
   const layouts = new Map<RenderLabel, LabelTextLayout>()
   const layout = (label: RenderLabel) => {
     let result = layouts.get(label)
@@ -262,8 +275,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   function eligible(label: RenderLabel, zoom: boolean): boolean {
     const owner =
       label.ownerType === 'node'
-        ? nodes.get(label.ownerKey)
-        : edges.get(label.ownerKey)
+        ? nodeOwner(label.ownerKey)
+        : edgeOwner(label.ownerKey)
     if (
       !displayDetailAllowsLabel(snapshot, label) ||
       !label.style.visible ||
@@ -275,7 +288,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       return false
     return (
       !zoom ||
-      labelPriority(label, snapshot.interaction) > 0 ||
+      priorityOf(label) > 0 ||
       snapshot.viewport.zoom >=
         (label.ownerType === 'edge'
           ? (options.edgeMinZoom ?? 1)
@@ -295,7 +308,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       label.pathAnchor !== undefined
     ) {
       const geometry = geometries.get(label.ownerKey)
-      const edge = edges.get(label.ownerKey)
+      const edge = edgeOwner(label.ownerKey)
       if (geometry !== undefined && edge !== undefined) {
         const preferred = pathAnchorCandidates(
           samplePath(geometry),
@@ -318,7 +331,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
             worldToScreen(snapshot.viewport, label.position))
           : worldToScreen(snapshot.viewport, label.position)
     if (label.ownerType === 'node' && label.layoutCenter === undefined) {
-      const node = nodes.get(label.ownerKey)
+      const node = nodeOwner(label.ownerKey)
       point = {
         x: point.x,
         y:
@@ -356,11 +369,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       placementReport: null
     })
 
-  candidates.sort(
-    (a, b) =>
-      labelPriority(b, snapshot.interaction) -
-      labelPriority(a, snapshot.interaction)
-  )
+  candidates.sort((a, b) => priorityOf(b) - priorityOf(a))
   const occupied: Array<{
     left: number
     right: number
@@ -376,7 +385,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       bottom: label.screenPoint.y + label.textLayout.height / 2 + padding
     }
     if (
-      labelPriority(label, snapshot.interaction) === 0 &&
+      priorityOf(label) === 0 &&
       occupied.some(
         (other) =>
           bounds.left < other.right &&

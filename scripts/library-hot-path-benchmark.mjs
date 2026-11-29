@@ -22,6 +22,10 @@ import * as layouts from '../packages/layouts/dist/index.js'
 import * as analytics from '../packages/analytics/dist/index.js'
 import { createGraphEngine } from '../packages/engine/dist/index.js'
 import { createSpatialScene } from '../packages/renderer/dist/spatial-scene.js'
+import {
+  resolveRenderLabelLayouts,
+  estimateLabelTextMetrics
+} from '../packages/renderer/dist/label-rendering.js'
 
 const args = parseArguments(process.argv.slice(2))
 const warmupRuns = 2
@@ -314,6 +318,40 @@ const cases = [
       })
       const scene = createSpatialScene(snapshot)
       return scene.nodes && scene.edges
+    }
+  },
+  {
+    name: 'render/automatic label layout with highlighted nodes 5k',
+    run: () => {
+      const { snapshot, geometries } = fixture('automatic-labels', () => {
+        const input = graphRecords(n(5000), 2, 12)
+        const { engine, flush, snapshots } = renderingEngine({
+          nodes: input.nodes.map((node, index) => ({
+            ...node,
+            label: `Service ${index}`
+          })),
+          edges: input.edges
+        })
+        engine.setInteractionState({
+          selectedNodeIds: input.nodes
+            .filter((_, index) => index % 25 === 0)
+            .map((node) => node.id),
+          highlightedNodeIds: input.nodes
+            .filter((_, index) => index % 11 === 0)
+            .map((node) => node.id)
+        })
+        flush()
+        const snapshot = snapshots.at(-1)
+        const { geometries } = createSpatialScene(snapshot)
+        engine.destroy()
+        return { snapshot, geometries }
+      })
+      return resolveRenderLabelLayouts(
+        snapshot,
+        estimateLabelTextMetrics,
+        { mode: 'automatic' },
+        geometries
+      ).labels
     }
   },
   {
