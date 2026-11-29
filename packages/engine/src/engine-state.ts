@@ -40,6 +40,7 @@ import type {
   LayoutResult,
   LayoutGeometrySnapshot
 } from '@graphspotlight/layouts'
+import { RenderRecordCache } from './render-record-cache.js'
 import type { RenderSnapshotCache } from './engine-render-snapshot.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { QueuedLifecycleEvent } from './engine-lifecycle.js'
@@ -127,6 +128,8 @@ export class EngineState<NodeData, EdgeData> {
   regionOwner = 0
 
   regionBlocked = false
+
+  renderRecords = new RenderRecordCache<NodeData, EdgeData>()
 
   renderSnapshotCache: RenderSnapshotCache<NodeData, EdgeData> | null = null
 
