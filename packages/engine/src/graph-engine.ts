@@ -71,11 +71,9 @@ import {
   trackCleanup,
   mount,
   unmount,
-  destroy,
-  assertActive,
-  onLifecycle,
-  onAnyLifecycle
+  destroy
 } from './engine-lifecycle.js'
+import { assertActive } from './engine-lifecycle-events.js'
 import {
   GraphViewRuntime,
   type GraphViewSnapshot,
@@ -713,11 +711,11 @@ export class GraphEngine<
       event: Extract<GraphEngineLifecycleEvent, { type: TType }>
     ) => void
   ): Unsubscribe {
-    return onLifecycle(this.state, type, handler)
+    return this.state.lifecycleEvents.on(type, handler)
   }
 
   onAnyLifecycle(handler: GraphEngineLifecycleListener): Unsubscribe {
-    return onAnyLifecycle(this.state, handler)
+    return this.state.lifecycleEvents.onAny(handler)
   }
 
   on<TType extends GraphEvent<NodeData, EdgeData>['type']>(

@@ -11,7 +11,7 @@ import {
   freezeLayoutGeometrySnapshot,
   type LayoutResult
 } from '@graphspotlight/layouts'
-import { assertActive } from './engine-lifecycle.js'
+import { assertActive } from './engine-lifecycle-events.js'
 import {
   getEvaluatedStyles,
   scheduleRenderIfMounted,

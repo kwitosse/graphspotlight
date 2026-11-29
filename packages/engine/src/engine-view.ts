@@ -20,7 +20,7 @@ import {
   invalidateActiveLayoutsForViewChange,
   cancelActiveLayoutRuns
 } from './engine-layout.js'
-import { assertActive, emitLifecycle } from './engine-lifecycle.js'
+import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   invalidateGeometryForViewChange,
   invalidateLayoutGeometry,
