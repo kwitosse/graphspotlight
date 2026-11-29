@@ -2,10 +2,12 @@ import { createGraphEngine, type GraphSimulationHandle } from '@graphora/engine'
 import {
   createForceLayout,
   createForceSimulation,
-  createBrowserWorkerForceSimulation,
-  createBrowserWorkerForceLayout,
   type GraphLayout
 } from '@graphora/layouts'
+import {
+  createBrowserWorkerForceSimulation,
+  createBrowserWorkerForceLayout
+} from '@graphora/layouts/browser'
 import { attachGraphInput } from '@graphora/interactions'
 import {
   createViewport,

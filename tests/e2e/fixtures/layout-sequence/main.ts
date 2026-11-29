@@ -1,5 +1,5 @@
 import { createGraphEngine, type GraphEngine } from '@graphora/engine'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import {
   CanvasGraphRenderer,
   createViewport,

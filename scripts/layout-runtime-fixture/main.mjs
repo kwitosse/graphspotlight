@@ -1,11 +1,8 @@
 /* global document, window, performance, TextEncoder */
 import { createGraphEngine } from '@graphora/engine'
 import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
-import {
-  createBrowserWorkerForceLayout,
-  createForceLayout,
-  createIncrementalLayout
-} from '@graphora/layouts'
+import { createForceLayout, createIncrementalLayout } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 
 const clock = () => performance.timeOrigin + performance.now()
 const button = document.querySelector('#input')

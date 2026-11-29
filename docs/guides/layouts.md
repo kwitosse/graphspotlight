@@ -138,7 +138,9 @@ return <Graph graph={graph} layout={layout} fitToViewOnLayout />
 ```
 
 For CPU-heavy browser force runs, `createBrowserWorkerForceLayout()` uses the
-bundled module Worker. The application owns that layout and must call its
+bundled module Worker. All Worker adapters come from the
+`@graphora/layouts/browser` subpath, so apps that only use CPU layouts ship no
+Worker files. The application owns that layout and must call its
 `dispose()` method when finished; destroying an engine does not dispose a layout
 that may be shared.
 
@@ -154,7 +156,7 @@ call in application source so your bundler emits the Worker chunk:
 
 ```ts
 // main.ts
-import { createBrowserWorkerLayout } from '@graphora/layouts'
+import { createBrowserWorkerLayout } from '@graphora/layouts/browser'
 
 const layout = createBrowserWorkerLayout<Service>({
   name: 'lanes',

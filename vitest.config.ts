@@ -73,6 +73,10 @@ export default defineConfig({
         './packages/renderer/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphora/layouts/browser': new URL(
+        './packages/layouts/src/browser.ts',
+        import.meta.url
+      ).pathname,
       '@graphora/layouts': new URL(
         './packages/layouts/src/index.ts',
         import.meta.url

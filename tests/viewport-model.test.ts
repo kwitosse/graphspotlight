@@ -6,6 +6,7 @@ import {
   clampZoom,
   createViewport,
   fitBounds,
+  fitSceneExtents,
   panBy,
   screenToWorld,
   setViewport,
@@ -193,7 +194,9 @@ describe('viewport model', () => {
     }
 
     expect(fitBounds(viewport, tinyBounds).zoom).toBe(3)
-    expect(fitBounds(viewport, hugeBounds).zoom).toBe(0.75)
+    expect(
+      fitBounds(viewport, hugeBounds, { belowMinZoom: 'clamp' }).zoom
+    ).toBe(0.75)
   })
 
   it('throws clear errors for invalid viewport dimensions', () => {
@@ -239,5 +242,47 @@ describe('viewport model', () => {
     expect(() => fitBounds(viewport, null, { padding: 400 })).toThrow(
       'Viewport padding must leave positive width and height.'
     )
+  })
+})
+
+describe('fit below minZoom (#383)', () => {
+  const bounds = {
+    minX: -12500,
+    minY: -12500,
+    maxX: 12500,
+    maxY: 12500,
+    width: 25000,
+    height: 25000
+  }
+  const base = createViewport({ width: 800, height: 600 })
+
+  it('lowers minZoom so the whole bounds are visible by default', () => {
+    const fitted = fitBounds(base, bounds)
+    expect(fitted.zoom).toBeCloseTo(600 / 25000, 6)
+    expect(fitted.minZoom).toBe(fitted.zoom)
+    expect(fitted.center).toEqual({ x: 0, y: 0 })
+  })
+
+  it('keeps the floor when asked to clamp', () => {
+    const fitted = fitBounds(base, bounds, { belowMinZoom: 'clamp' })
+    expect(fitted.zoom).toBe(base.minZoom)
+    expect(fitted.minZoom).toBe(base.minZoom)
+  })
+
+  it('extends the floor for rendered scene extents too', () => {
+    const items = [
+      { center: { x: -12000, y: 0 }, halfWidth: 10, halfHeight: 10 },
+      { center: { x: 12000, y: 0 }, halfWidth: 10, halfHeight: 10 }
+    ]
+    const fitted = fitSceneExtents(base, items)
+    expect(fitted.zoom).toBeLessThan(base.minZoom)
+    expect(fitted.minZoom).toBe(fitted.zoom)
+    expect(24020 * fitted.zoom).toBeLessThanOrEqual(800 + 1e-6)
+  })
+
+  it('rejects an unknown mode', () => {
+    expect(() =>
+      fitBounds(base, bounds, { belowMinZoom: 'nope' as 'clamp' })
+    ).toThrow(/belowMinZoom/)
   })
 })

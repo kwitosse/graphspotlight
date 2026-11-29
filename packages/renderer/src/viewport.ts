@@ -34,6 +34,12 @@ export type ViewportPaddingInput =
 
 export interface FitBoundsOptions {
   readonly padding?: ViewportPaddingInput
+  /**
+   * What to do when the bounds need a zoom below `minZoom`. `'extend'`
+   * (default) lowers `minZoom` to the fitting zoom so the whole scene is
+   * visible; `'clamp'` keeps `minZoom` and centers the clamped frame.
+   */
+  readonly belowMinZoom?: 'extend' | 'clamp'
 }
 
 export interface WorldRectangle {
@@ -372,7 +378,8 @@ export function fitBounds(
 
   return setViewport(validViewport, {
     center,
-    zoom: nextZoom
+    zoom: nextZoom,
+    ...fitZoomFloor(validViewport, nextZoom, options)
   })
 }
 
@@ -462,6 +469,25 @@ export function fitSceneExtents(
       else high = middle
     }
     zoom = low
+  } else if ((options.belowMinZoom ?? 'extend') === 'extend') {
+    // The scene needs less than minZoom: find a fitting zoom below the floor
+    // (labels keep their screen size, so a fit may not exist at all).
+    let high = validViewport.minZoom
+    let low = high / 2
+    let steps = 0
+    while (!fits(low) && steps < 40) {
+      high = low
+      low /= 2
+      steps += 1
+    }
+    if (fits(low)) {
+      for (let step = 0; step < 48; step += 1) {
+        const middle = (low + high) / 2
+        if (fits(middle)) low = middle
+        else high = middle
+      }
+      zoom = low
+    }
   }
   const extent = span(zoom)
   // Shift the frame so uneven padding keeps the drawing inside the padded area.
@@ -472,8 +498,22 @@ export function fitSceneExtents(
       x: ((extent.left + extent.right) / 2 - offsetX) / zoom,
       y: ((extent.top + extent.bottom) / 2 - offsetY) / zoom
     },
-    zoom
+    zoom,
+    ...fitZoomFloor(validViewport, zoom, options)
   })
+}
+
+function fitZoomFloor(
+  viewport: ViewportState,
+  zoom: number,
+  options: FitBoundsOptions
+): { readonly minZoom?: number } {
+  const mode = options.belowMinZoom ?? 'extend'
+  if (mode !== 'extend' && mode !== 'clamp')
+    throw new Error("Fit belowMinZoom must be 'extend' or 'clamp'.")
+  return mode === 'extend' && zoom > 0 && zoom < viewport.minZoom
+    ? { minZoom: zoom }
+    : {}
 }
 
 export function clampViewportZoom(viewport: ViewportState): ViewportState {

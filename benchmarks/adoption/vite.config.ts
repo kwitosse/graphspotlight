@@ -11,12 +11,17 @@ function packageEntry(name: string): string {
 export default defineConfig({
   base: './',
   resolve: {
-    alias: Object.fromEntries(
-      ['core', 'engine', 'interactions', 'layouts', 'renderer'].map((name) => [
-        `@graphora/${name}`,
-        packageEntry(name)
-      ])
-    )
+    alias: {
+      '@graphora/layouts/browser': packageEntry('layouts').replace(
+        /index\.js$/,
+        'browser.js'
+      ),
+      ...Object.fromEntries(
+        ['core', 'engine', 'interactions', 'layouts', 'renderer'].map(
+          (name) => [`@graphora/${name}`, packageEntry(name)]
+        )
+      )
+    }
   },
   worker: { format: 'es' },
   build: {

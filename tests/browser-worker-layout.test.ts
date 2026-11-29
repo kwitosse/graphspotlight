@@ -3,11 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { createGraphStore } from '@graphora/core'
 import { createGraphEngine } from '@graphora/engine'
 import {
-  BrowserWorkerForceLayoutTransport,
-  createBrowserWorkerForceLayout,
   type BrowserForceLayoutResponse,
   type BrowserWorkerLike
 } from '@graphora/layouts'
+import {
+  BrowserWorkerForceLayoutTransport,
+  createBrowserWorkerForceLayout
+} from '@graphora/layouts/browser'
 
 class MockWorker implements BrowserWorkerLike {
   readonly postMessage = vi.fn()

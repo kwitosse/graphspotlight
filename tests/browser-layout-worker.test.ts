@@ -4,8 +4,6 @@ import { createGraphEngine } from '@graphora/engine'
 import {
   IncrementalLayout,
   LAYOUT_WORKER_PROTOCOL,
-  createBrowserWorkerIncrementalLayout,
-  createBrowserWorkerLayout,
   createLayoutInputFromWorkerDto,
   createLayoutWorkerInput,
   serveLayoutWorker,
@@ -14,6 +12,10 @@ import {
   type LayoutResult,
   type LayoutWorkerHandler
 } from '@graphora/layouts'
+import {
+  createBrowserWorkerIncrementalLayout,
+  createBrowserWorkerLayout
+} from '@graphora/layouts/browser'
 
 type Listener = (event: MessageEvent<unknown>) => void
 

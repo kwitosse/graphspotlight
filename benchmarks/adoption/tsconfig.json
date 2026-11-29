@@ -14,6 +14,7 @@
       "@graphora/engine": ["../../packages/engine/dist/index.d.ts"],
       "@graphora/interactions": ["../../packages/interactions/dist/index.d.ts"],
       "@graphora/layouts": ["../../packages/layouts/dist/index.d.ts"],
+      "@graphora/layouts/browser": ["../../packages/layouts/dist/browser.d.ts"],
       "@graphora/renderer": ["../../packages/renderer/dist/index.d.ts"]
     }
   },

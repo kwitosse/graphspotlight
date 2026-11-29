@@ -10,6 +10,7 @@
       "@graphora/engine": ["packages/engine/src/index.ts"],
       "@graphora/renderer": ["packages/renderer/src/index.ts"],
       "@graphora/layouts": ["packages/layouts/src/index.ts"],
+      "@graphora/layouts/browser": ["packages/layouts/src/browser.ts"],
       "@graphora/interactions": ["packages/interactions/src/index.ts"],
       "@graphora/react": ["packages/react/src/index.ts"],
       "@graphora/vue": ["packages/vue/src/index.ts"],

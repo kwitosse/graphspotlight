@@ -73,24 +73,35 @@ release check does not publish npm packages.
 The engine works independently of React. Optional packages can be used when an
 application needs their specific functionality.
 
-| Package                        | Responsibility                                                |
-| ------------------------------ | ------------------------------------------------------------- |
-| `@graphora/core`               | Graph data, selectors, mutations, events and JSON interchange |
-| `@graphora/engine`             | Runtime ownership, lifecycle and coordination                 |
-| `@graphora/renderer`           | Canvas rendering, camera, themes and hit testing              |
-| `@graphora/layouts`            | Layout interfaces, built-in layouts and Worker execution      |
-| `@graphora/interactions`       | Input, selection, focus, dragging and exploration helpers     |
-| `@graphora/react`              | React component, callbacks and engine ref                     |
-| `@graphora/adapter-graphology` | Optional Graphology data bridge                               |
-| `@graphora/analytics`          | Optional graph traversal and analysis helpers                 |
-| `@graphora/adapter-csv`        | Optional CSV/TSV import                                       |
-| `@graphora/adapter-graphml`    | Bounded GraphML interchange                                   |
-| `@graphora/adapter-gexf`       | Static GEXF interchange                                       |
-| `@graphora/adapter-maplibre`   | Geographic data and optional MapLibre presentation            |
-| `@graphora/layer-minimap`      | Optional minimap layer                                        |
-| `@graphora/layout-elk`         | Optional ELK Layered adapter (bring your own elkjs)           |
-| `@graphora/spatial`            | Optional spatial (3D) view for XYZ and named-layer data       |
-| `@graphora/export-browser`     | Explicit Node/Chromium export jobs                            |
+| Package                        | Level        | Responsibility                                                        |
+| ------------------------------ | ------------ | --------------------------------------------------------------------- |
+| `@graphora/core`               | Core         | Graph data, selectors, mutations, events and JSON interchange         |
+| `@graphora/engine`             | Core         | Runtime ownership, lifecycle and coordination                         |
+| `@graphora/renderer`           | Core         | Canvas rendering, camera, themes and hit testing                      |
+| `@graphora/layouts`            | Core         | Layout interfaces and built-in layouts; Worker adapters on `/browser` |
+| `@graphora/interactions`       | Core         | Input, selection, focus, dragging and exploration helpers             |
+| `@graphora/react`              | Core         | React component, callbacks and engine ref                             |
+| `@graphora/vue`                | Experimental | Vue 3 `Graph` component and composables                               |
+| `@graphora/adapter-graphology` | Optional     | Graphology data bridge                                                |
+| `@graphora/analytics`          | Optional     | Graph traversal, paths, flows and analysis helpers                    |
+| `@graphora/adapter-csv`        | Optional     | CSV/TSV import                                                        |
+| `@graphora/adapter-graphml`    | Optional     | Bounded GraphML interchange                                           |
+| `@graphora/adapter-gexf`       | Optional     | Static GEXF interchange                                               |
+| `@graphora/adapter-maplibre`   | Optional     | Geographic data and MapLibre presentation                             |
+| `@graphora/layer-minimap`      | Optional     | Minimap layer                                                         |
+| `@graphora/layout-elk`         | Optional     | ELK Layered adapter (bring your own elkjs)                            |
+| `@graphora/export-browser`     | Optional     | Explicit Node/Chromium export jobs                                    |
+| `@graphora/editing`            | Experimental | Ports, edge reconnect/create/delete, undo/redo, clipboard             |
+| `@graphora/spatial`            | Experimental | Spatial (3D) view for XYZ and named-layer data                        |
+| `@graphora/renderer-webgl`     | Experimental | WebGL2 renderer backend with Canvas fallback                          |
+| `@graphora/layout-webgl`       | Experimental | GPU force layout with CPU fallback                                    |
+| `@graphora/layer-density`      | Experimental | Density overview underlay for very dense graphs                       |
+
+**Core** packages carry the main API and follow the
+[versioning policy](docs/versioning.md). **Optional** packages are stable
+opt-ins that no core package imports. **Experimental** packages are opt-in and
+may change between alpha releases; the GPU packages still need a measurement on
+real hardware (#384) before `auto` or GPU layout is recommended.
 
 ## Find your way
 
