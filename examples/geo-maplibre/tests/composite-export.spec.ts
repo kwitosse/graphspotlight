@@ -58,8 +58,8 @@ async function compare(
             crop.height !== height ||
             crop.x + width > image.naturalWidth ||
             crop.y + height > image.naturalHeight ||
-            image.naturalWidth - width > 1 ||
-            image.naturalHeight - height > 1
+            image.naturalWidth - width > Math.ceil(exclude.ratio) ||
+            image.naturalHeight - height > Math.ceil(exclude.ratio)
           )
             throw new Error(
               'The screenshot does not cover the map framebuffer.'
@@ -121,13 +121,14 @@ async function screenshot(page: Page): Promise<VisibleFrame> {
   await canvas.scrollIntoViewIfNeeded()
   const crop = await canvas.evaluate((element: HTMLCanvasElement) => {
     const box = element.getBoundingClientRect()
-    const left = (box.left + window.scrollX) * window.devicePixelRatio
-    const top = (box.top + window.scrollY) * window.devicePixelRatio
-    // Playwright encloses the fractional page bounds. Chrome rasterizes the
+    const left = box.left + window.scrollX
+    const top = box.top + window.scrollY
+    const ratio = window.devicePixelRatio
+    // Playwright encloses the bounds in CSS pixels. Chrome rasterizes the
     // canvas at the nearest device pixel within that screenshot.
     return {
-      x: Math.round(left) - Math.floor(left),
-      y: Math.round(top) - Math.floor(top),
+      x: Math.round(left * ratio) - Math.round(Math.floor(left) * ratio),
+      y: Math.round(top * ratio) - Math.round(Math.floor(top) * ratio),
       width: element.width,
       height: element.height
     }
