@@ -50,7 +50,12 @@ export default mergeConfig(base, {
           await rename(
             path.join(output, name),
             path.join(output, assetsDir, name)
-          )
+          ).catch((error: NodeJS.ErrnoException) => {
+            // `third-party/` holds Worker notices and exists only when a
+            // Worker is emitted; the React/Vue basics emit none (#389).
+            if (!(error.code === 'ENOENT' && name === 'third-party'))
+              throw error
+          })
       }
     }
   ],
