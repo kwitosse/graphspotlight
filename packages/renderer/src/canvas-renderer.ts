@@ -67,6 +67,10 @@ import {
 } from './label-placement.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import {
+  CanvasViewportRaster,
+  MIN_VIEWPORT_RASTER_ITEMS
+} from './viewport-raster.js'
+import {
   createSpatialScene,
   inViewport,
   type SpatialScene
@@ -127,10 +131,12 @@ export class CanvasGraphRenderer<
     styles?: GraphRendererFrameCapability
     value: GraphRendererFrameCapability
   } | null = null
+  private readonly viewportRaster = new CanvasViewportRaster()
   private lastNativePaint: {
     snapshot: RenderSnapshot<NodeData, EdgeData>
     scene: SpatialScene | null
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+    rasterEligible: boolean
   } | null = null
   get frame(): GraphRendererFrameCapability | undefined {
     const flow = this.edgeFlow?.frame,
@@ -423,6 +429,7 @@ export class CanvasGraphRenderer<
   }
 
   unmount(): void {
+    this.viewportRaster.clear()
     this.invalidationVersion++
     this.invalidationPending = false
     const errors: unknown[] = []
@@ -492,6 +499,8 @@ export class CanvasGraphRenderer<
   resize(size: ViewportSize): void {
     this.assertActive()
     validateSize(size)
+    if (this.size.width !== size.width || this.size.height !== size.height)
+      this.invalidateViewportRaster()
 
     this.labelPlacements = null
     this.size = { width: size.width, height: size.height }
@@ -514,6 +523,28 @@ export class CanvasGraphRenderer<
     if (this.context === null || this.canvas === null) return
     const context = this.context,
       surface = this.canvas
+    const rasterEligible =
+      snapshot.nodes.length + snapshot.edges.length >=
+        MIN_VIEWPORT_RASTER_ITEMS &&
+      !capability &&
+      !this.crossingOptions.enabled &&
+      !this.layers.hasEnabledLayers() &&
+      !this.visuals.hasResolvers() &&
+      isPreparedRenderSnapshot(snapshot)
+    if (
+      rasterEligible &&
+      this.lastNativePaint?.rasterEligible &&
+      this.viewportRaster.preview(
+        surface,
+        context,
+        this.lastNativePaint.snapshot,
+        snapshot,
+        () => this.invalidateLayers()
+      )
+    )
+      return
+
+    this.viewportRaster.clear()
     const metrics = (this.labelMetrics ??= new CanvasLabelMetricsCache(
       this.context,
       this.canvas
@@ -552,7 +583,8 @@ export class CanvasGraphRenderer<
     this.lastNativePaint = {
       snapshot,
       scene: painted.scene,
-      visuals: painted.visuals
+      visuals: painted.visuals,
+      rasterEligible
     }
     let styleSample = painted.styles
     if (!styleSample && this.styleTransitions && painted.scene)
@@ -1583,11 +1615,24 @@ export class CanvasGraphRenderer<
     const width = Math.max(1, Math.round(this.size.width * ratio))
     const height = Math.max(1, Math.round(this.size.height * ratio))
 
-    this.canvas.width = width
-    this.canvas.height = height
+    if (
+      !this.lastNativePaint?.rasterEligible ||
+      this.canvas.width !== width ||
+      this.canvas.height !== height
+    ) {
+      // Reassigning an unchanged canvas dimension clears its backing store.
+      this.invalidateViewportRaster()
+      this.canvas.width = width
+      this.canvas.height = height
+    }
     this.canvas.style.width = `${this.size.width}px`
     this.canvas.style.height = `${this.size.height}px`
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
+  }
+
+  private invalidateViewportRaster(): void {
+    this.viewportRaster.clear()
+    if (this.lastNativePaint) this.lastNativePaint.rasterEligible = false
   }
 
   private effectivePixelRatio(): number {
