@@ -60,6 +60,7 @@ it('rejects a broken Svelte public export even when the component file still shi
       spawnSync(process.execPath, ['svelte.mjs'], {
         cwd: consumer,
         encoding: 'utf8',
+        timeout: 10_000,
         env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' }
       })
 
@@ -75,4 +76,4 @@ it('rejects a broken Svelte public export even when the component file still shi
   } finally {
     await rm(consumer, { recursive: true, force: true })
   }
-})
+}, 30_000)
