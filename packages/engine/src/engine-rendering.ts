@@ -15,7 +15,7 @@ import type {
   GraphNodeMeasurementOptions,
   GraphNodeMeasurementClearOptions
 } from './node-measurements.js'
-import { sameViewIdentity, sameRegionViewport } from './graph-engine.js'
+import { sameViewIdentity } from './graph-engine.js'
 import type { GraphId } from '@graphspotlight/core'
 import {
   type AdditionalLabelReportEntry,
@@ -52,6 +52,7 @@ import type {
   GraphEngineRenderHandle,
   GraphEngineRenderScheduler
 } from './engine-options.js'
+import { sameRegionViewport, constrainCamera } from './engine-camera.js'
 import type { GraphViewSnapshot } from './view.js'
 import { resolveEdgeAnchors } from './edge-anchors.js'
 import { projectGroupedInteraction } from './semantic-interaction.js'
@@ -524,7 +525,8 @@ export function resizeRenderer<NodeData, EdgeData>(
 ): void {
   const previousViewport = runtime.viewport
   runtime.viewportGeneration++
-  runtime.viewport = runtime.constrainCamera(
+  runtime.viewport = constrainCamera(
+    runtime,
     updateViewport(runtime.viewport, size)
   )
   if (!sameRegionViewport(previousViewport, runtime.viewport))

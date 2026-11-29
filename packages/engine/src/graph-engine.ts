@@ -1,8 +1,8 @@
 import {
   type GraphEngineOptions,
   type GraphEngineFitOptions,
-  type GraphEngineLayoutOptions,
   type GraphEngineLayoutAnimationOptions,
+  type GraphEngineLayoutOptions,
   type GraphEngineLayoutApplication,
   type GraphEngineLayoutRun,
   GraphLayoutOwnershipError,
@@ -36,17 +36,12 @@ import {
   type InteractionRenderState,
   type DisplayDetailOptions,
   type ViewportPartial,
-  setViewport as updateViewport,
   type ViewportConstraints,
-  constrainViewportToBounds,
   type WorldRectangle,
   type FitBoundsOptions,
-  fitWorldRectangle,
-  fitBounds,
-  type SceneExtentItem,
-  fitSceneExtents,
   type InteractionRenderStateInput,
   type ViewportSize,
+  setViewport as updateViewport,
   type GraphRegionLimits,
   type GraphRegionCaptureStart,
   resolveGraphRegionLimits,
@@ -55,8 +50,8 @@ import {
   worldToScreen,
   type GraphNodeDragGroupOptions,
   type GraphNodeDragGroupStart,
-  type RenderSnapshot,
-  type RenderLabel
+  fitBounds,
+  type RenderSnapshot
 } from '@graphspotlight/renderer'
 import {
   normalizeAdditionalLabels,
@@ -66,8 +61,7 @@ import {
 import {
   normalizeStyleRules,
   type ResolvedGraphStyleRules,
-  type GraphStyleRules,
-  GraphStyleEvaluationError
+  type GraphStyleRules
 } from './style-rules.js'
 import {
   defaultRenderScheduler,
@@ -80,11 +74,9 @@ import {
   getEvaluatedStyles,
   createArtifactRepairSnapshot,
   scheduleRenderIfMounted,
-  invalidateMotionDetail,
-  createRenderSnapshot,
-  resizeRenderer,
   invalidateRender,
   render,
+  createRenderSnapshot,
   flushDeferredRenderReasons
 } from './engine-rendering.js'
 import {
@@ -94,7 +86,6 @@ import {
   unmount,
   destroy,
   assertActive,
-  hasViewportSizeChanged,
   emitLifecycle,
   finishPendingDestroyLifecycle,
   onLifecycle,
@@ -126,6 +117,19 @@ import {
   pick,
   setInteractionState
 } from './engine-view.js'
+import {
+  constrainCamera,
+  acquireMotion,
+  setDisplayDetail,
+  setViewport,
+  setViewportConstraints,
+  zoomToRectangle,
+  fitToView,
+  resize,
+  fitViewportAfterLayout,
+  sameRegionViewport,
+  validateFitOptions
+} from './engine-camera.js'
 import type {
   GraphDiagnosticsReadOptions,
   GraphEngineDiagnostics
@@ -222,17 +226,6 @@ export interface ActiveLayoutRun {
   abortController?: AbortController
 }
 
-export /** Region coordinates belong to one exact CSS viewport. */
-function sameRegionViewport(a: ViewportState, b: ViewportState): boolean {
-  return (
-    a.width === b.width &&
-    a.height === b.height &&
-    a.zoom === b.zoom &&
-    a.center.x === b.center.x &&
-    a.center.y === b.center.y
-  )
-}
-
 export function simulationGeometryToken(snapshot: RenderSnapshot): string {
   return JSON.stringify([
     snapshot.nodes.map((node) => [
@@ -288,50 +281,6 @@ function isCurrentViewIdentity<NodeData, EdgeData>(
     state.status === 'current' &&
     sameViewIdentity(state.snapshot.view, expected)
   )
-}
-
-function validateFitOptions(options: GraphEngineFitOptions): void {
-  if (
-    options.extent !== undefined &&
-    options.extent !== 'positions' &&
-    options.extent !== 'rendered'
-  )
-    throw new TypeError('Fit extent must be "positions" or "rendered".')
-}
-
-/** Conservative screen-pixel block of a node label hung below its node. */
-function estimateNodeLabelBlock(
-  label: RenderLabel,
-  nodeStrokeWidth: number
-): {
-  width: number
-  height: number
-} {
-  const style = label.style
-  const lineHeight = style.lineHeight ?? style.fontSize * 1.25
-  // Engine has no text metrics; 0.6em per character covers common UI fonts.
-  const natural = Array.from(label.text).length * style.fontSize * 0.6
-  const lines =
-    style.maxWidth !== undefined && natural > style.maxWidth
-      ? Math.min(
-          Math.ceil(natural / style.maxWidth),
-          style.maxLines ?? Infinity
-        )
-      : 1
-  const width = Math.min(natural, style.maxWidth ?? natural)
-  const background = (style.backgroundPadding ?? 0) * 2
-  const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
-  // Gap below the body covers the Canvas label anchor before and after VIS-04
-  // (#354): half the node outline plus max(5, 0.4em), which is never smaller
-  // than the earlier max(4, 0.25em). The halo uses VIS-04's default width,
-  // max(3, fontSize / 3). A larger renderer `nodeGap` is not visible here.
-  const gap =
-    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
-  const halo = Math.max(3, style.fontSize / 3)
-  return {
-    width: width + background + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
-    height: gap + lines * lineHeight + background + halo + offsetY
-  }
 }
 
 function normalizeLayoutOutputRequest(
@@ -522,7 +471,6 @@ export class GraphEngine<
       this.publishWithRegionInvalidation.bind(this)
     this.state.invalidateNodeMeasurementGeometry =
       this.invalidateNodeMeasurementGeometry.bind(this)
-    this.state.constrainCamera = this.constrainCamera.bind(this)
     this.state.displayDetail = normalizeDisplayDetailOptions(
       options.displayDetail
     )
@@ -533,7 +481,8 @@ export class GraphEngine<
       options.viewportConstraints === undefined
         ? undefined
         : createViewportConstraints(options.viewportConstraints)
-    this.state.viewport = this.constrainCamera(
+    this.state.viewport = constrainCamera(
+      this.state,
       options.viewport ?? createViewport()
     )
     this.state.theme = resolveRenderTheme(options.theme)
@@ -960,64 +909,15 @@ export class GraphEngine<
 
   /** Acquire independent display-motion ownership. Release is idempotent, including after destroy. */
   acquireMotion(reason: string): () => void {
-    assertActive(this.state)
-    if (this.state.evaluatingStyles)
-      throw new GraphStyleEvaluationError(
-        'Style callbacks cannot acquire motion.'
-      )
-    if (typeof reason !== 'string' || reason.trim().length === 0)
-      throw new TypeError('Motion reason must be a nonempty string.')
-    const owner = {}
-    const wasMoving = this.state.motionOwners.size > 0
-    this.state.motionOwners.add(owner)
-    try {
-      if (!wasMoving) invalidateMotionDetail(this.state)
-    } catch (error) {
-      // The scheduler can throw before the caller receives its release handle.
-      // Roll back only this acquisition: scheduler callbacks can acquire others.
-      this.state.motionOwners.delete(owner)
-      this.state.renderSnapshotCache = null
-      throw error
-    }
-    return () => {
-      if (!this.state.motionOwners.delete(owner) || this.state.destroyed) return
-      if (this.state.motionOwners.size === 0) invalidateMotionDetail(this.state)
-    }
+    return acquireMotion(this.state, reason)
   }
 
   setDisplayDetail(options: DisplayDetailOptions): void {
-    assertActive(this.state)
-    const config = normalizeDisplayDetailOptions(options)
-    this.state.displayDetail = config
-    this.state.displayDecision = undefined
-    this.state.renderSnapshotCache = null
-    scheduleRenderIfMounted(this.state, 'manual')
+    return setDisplayDetail(this.state, options)
   }
 
   setViewport(viewport: ViewportPartial): ViewportState {
-    assertActive(this.state)
-    this.state.viewportGeneration++
-    this.state.animation?.cancel()
-
-    const previousViewport = this.state.viewport
-    this.state.viewport = this.constrainCamera(
-      updateViewport(this.state.viewport, viewport)
-    )
-    // Return this publication, not a successor installed by external callbacks.
-    const publishedViewport = this.state.viewport
-    if (!sameRegionViewport(previousViewport, this.state.viewport))
-      this.invalidateRegion('camera-changed')
-
-    if (hasViewportSizeChanged(previousViewport, this.state.viewport)) {
-      this.state.renderer?.resize({
-        width: this.state.viewport.width,
-        height: this.state.viewport.height
-      })
-    }
-
-    scheduleRenderIfMounted(this.state, 'viewport')
-
-    return publishedViewport
+    return setViewport(this.state, viewport)
   }
 
   getViewportConstraints(): Readonly<ViewportConstraints> | undefined {
@@ -1028,108 +928,19 @@ export class GraphEngine<
   setViewportConstraints(
     value: ViewportConstraints | undefined
   ): ViewportState {
-    assertActive(this.state)
-    const next =
-      value === undefined ? undefined : createViewportConstraints(value)
-    const viewport = next
-      ? constrainViewportToBounds(this.state.viewport, next.panExtent)
-      : this.state.viewport
-    const owner = ++this.state.viewportGeneration
-    this.state.animation?.cancel()
-    assertActive(this.state)
-    if (owner !== this.state.viewportGeneration)
-      throw new Error('Viewport policy replacement was superseded reentrantly.')
-    const previousViewport = this.state.viewport
-    this.state.viewportConstraints = next
-    this.state.viewport = viewport
-    if (!sameRegionViewport(previousViewport, this.state.viewport))
-      this.invalidateRegion('camera-changed')
-    scheduleRenderIfMounted(this.state, 'viewport')
-    return this.state.viewport
+    return setViewportConstraints(this.state, value)
   }
 
   zoomToRectangle(
     rectangle: WorldRectangle,
     options: FitBoundsOptions = {}
   ): ViewportState {
-    assertActive(this.state)
-    return this.setViewport(
-      fitWorldRectangle(this.state.viewport, rectangle, options)
-    )
+    return zoomToRectangle(this.state, rectangle, options)
   }
 
   /** Frame the current scene; see {@link GraphEngineFitOptions}. */
   fitToView(options: GraphEngineFitOptions = {}): ViewportState {
-    assertActive(this.state)
-    validateFitOptions(options)
-    return this.setViewport(
-      this.fitViewport(this.state.viewport, null, options)
-    )
-  }
-
-  private fitViewport(
-    viewport: ViewportState,
-    result: LayoutResult | null,
-    options: GraphEngineFitOptions
-  ): ViewportState {
-    if (options.extent !== 'rendered')
-      return fitBounds(
-        viewport,
-        result ? result.bounds : this.viewSnapshot().bounds,
-        options
-      )
-    const positions = new Map(
-      result?.positions.map((item) => [item.key, item.position])
-    )
-    const render = createRenderSnapshot(this.state)
-    const labels = new Map(
-      render.labels
-        .filter(
-          (label) =>
-            label.ownerType === 'node' && label.layoutCenter === undefined
-        )
-        .map((label) => [label.ownerKey, label])
-    )
-    const items: SceneExtentItem[] = []
-    for (const node of render.nodes) {
-      if (!node.style.visible) continue
-      const label = labels.get(node.key)
-      items.push({
-        center: positions.get(node.key) ?? node.position,
-        halfWidth: node.size.width / 2,
-        halfHeight: node.size.height / 2,
-        ...(label
-          ? {
-              labelBelow: estimateNodeLabelBlock(label, node.style.strokeWidth)
-            }
-          : {})
-      })
-    }
-    if (items.length === 0 && result !== null)
-      return fitBounds(viewport, result.bounds, options)
-    return fitSceneExtents(viewport, items, options)
-  }
-
-  private fitViewportAfterLayout(
-    viewport: ViewportState,
-    result: LayoutResult,
-    options: GraphEngineLayoutOptions
-  ): ViewportState {
-    if (result.positions.length === 0) return viewport
-    if (options.fitToView === undefined || options.fitToView === false)
-      return viewport
-    const fit = options.fitToView === true ? {} : options.fitToView
-    validateFitOptions(fit)
-    return this.fitViewport(viewport, result, fit)
-  }
-
-  private constrainCamera(viewport: ViewportState): ViewportState {
-    return this.state.viewportConstraints
-      ? constrainViewportToBounds(
-          viewport,
-          this.state.viewportConstraints.panExtent
-        )
-      : viewport
+    return fitToView(this.state, options)
   }
 
   setInteractionState(
@@ -1139,14 +950,7 @@ export class GraphEngine<
   }
 
   resize(size: ViewportSize): ViewportState {
-    assertActive(this.state)
-    this.state.viewportGeneration++
-    this.state.animation?.cancel()
-
-    resizeRenderer(this.state, size)
-    scheduleRenderIfMounted(this.state, 'resize')
-
-    return this.state.viewport
+    return resize(this.state, size)
   }
 
   /** Current explicit edge attachment resolver, or null for boundary clipping. */
@@ -1199,7 +1003,8 @@ export class GraphEngine<
         { positions: options.fromPositions, bounds: null },
         this.viewSnapshot()
       )
-    const viewport = this.fitViewportAfterLayout(
+    const viewport = fitViewportAfterLayout(
+      this.state,
       this.state.viewport,
       target,
       options
@@ -1226,7 +1031,7 @@ export class GraphEngine<
     options: GraphEngineLayoutAnimationOptions
   ): GraphAnimationHandle {
     const cameraIntent = ++this.state.viewportGeneration
-    viewport = this.constrainCamera(viewport)
+    viewport = constrainCamera(this.state, viewport)
     const owner =
       target === null
         ? this.state.positionOwnerSequence
@@ -1315,7 +1120,8 @@ export class GraphEngine<
             })
           )
         }
-        this.state.viewport = this.constrainCamera(
+        this.state.viewport = constrainCamera(
+          this.state,
           updateViewport(this.state.viewport, {
             center: {
               x: interpolate(
@@ -1882,7 +1688,8 @@ export class GraphEngine<
     )
     validateResultProvenance(result, geometryBefore)
     validateGeometryAwareBounds(result, snapshotBefore)
-    const nextViewport = this.fitViewportAfterLayout(
+    const nextViewport = fitViewportAfterLayout(
+      this.state,
       this.state.viewport,
       result,
       options
@@ -1894,7 +1701,7 @@ export class GraphEngine<
     this.publishWithRegionInvalidation('layout-published', () => {
       this.state.renderSuppressionDepth += 1
       this.state.viewportGeneration++
-      this.state.viewport = this.constrainCamera(nextViewport)
+      this.state.viewport = constrainCamera(this.state, nextViewport)
       if (result.positions.length > 0) this.clearLayoutArtifacts()
       try {
         const syntheticKeys = new Set(

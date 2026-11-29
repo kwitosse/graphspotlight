@@ -235,7 +235,5 @@ export class EngineState<NodeData, EdgeData> {
 
   invalidateNodeMeasurementGeometry!: () => void
 
-  constrainCamera!: (viewport: ViewportState) => ViewportState
-
   constructor(readonly engine: GraphEngine<NodeData, EdgeData>) {}
 }
