@@ -140,7 +140,9 @@ test('retains link and camera state across dark mode, with touch and keyboard Fi
     await page.keyboard.press('Enter')
     await expect.poll(center).toBeCloseTo(overview, 1)
     await link.selectOption('wan')
-    await page.getByRole('slider', { name: /Utilization/ }).fill('55')
+    await page
+      .getByRole('slider', { name: 'Utilization', exact: true })
+      .fill('55')
 
     const colors = () =>
       canvas.evaluate((element: HTMLCanvasElement) => {

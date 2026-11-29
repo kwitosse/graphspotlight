@@ -42,7 +42,8 @@ main {
 
 header,
 .controls,
-label {
+label,
+.range {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -102,7 +103,7 @@ input {
   accent-color: var(--accent);
 }
 
-.controls label {
+.controls :is(label, .range) {
   min-width: 0;
   min-height: 44px;
   gap: 0.45rem;
