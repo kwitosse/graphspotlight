@@ -132,12 +132,16 @@ export function parseGexf(
       if (!Object.hasOwn(vocabulary, name))
         fail('GEXF_UNSUPPORTED', 'Unsupported GEXF element.')
       for (const [qualified, value] of xmlAttributes) {
-        if (value.length > opt.maxIdCharacters)
+        const uri = qualified.namespace ?? '',
+          local = qualified.localName
+        const limit =
+          name === 'attvalue' && !uri && local === 'value'
+            ? opt.maxValueCharacters
+            : opt.maxIdCharacters
+        if (value.length > limit)
           fail('GEXF_LIMIT', 'Attribute value budget exceeded.')
         bytes(value)
         countText(value)
-        const uri = qualified.namespace ?? '',
-          local = qualified.localName
         if (uri === XMLNS_NS) {
           if (![GEXF_NS, XSI_NS, XML_NS].includes(value))
             fail(

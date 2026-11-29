@@ -121,6 +121,41 @@ describe('bounded static GEXF exchange', () => {
       expect(read(result.xml).graph.nodes[0].id).toBe('0')
     }
   })
+  it('applies scalar and identifier limits independently on import and export', () => {
+    const scalar = 'a'.repeat(65)
+    const options = { maxIdCharacters: 64, maxValueCharacters: 65 }
+    const schema = definition('note', 'string', 'edge')
+    const edge =
+      '<edge id="link" source="a" target="b"><attvalues><attvalue for="note" value="' +
+      scalar +
+      '"/></attvalues></edge>'
+    const xml = wrap(nodes, edge, schema)
+    const doc = read(xml, options)
+    expect(doc.graph.edges?.[0].data?.note).toBe(scalar)
+    expect(read(encoded(doc, options), options)).toEqual(doc)
+
+    const valueLimit = { maxIdCharacters: 128, maxValueCharacters: 64 }
+    for (const result of [
+      parseGexf(xml, valueLimit),
+      serializeGexf(doc, valueLimit)
+    ])
+      expect(result).toMatchObject({
+        ok: false,
+        issues: [expect.objectContaining({ code: 'GEXF_LIMIT' })]
+      })
+
+    const largeId = 'i'.repeat(65)
+    const graph = { nodes: [{ id: largeId }], edges: [] }
+    const longId = wrap('<node id="' + largeId + '"/>')
+    for (const result of [
+      parseGexf(longId, options),
+      serializeGexf({ ...doc, graph, edgeMetadata: {} }, options)
+    ])
+      expect(result).toMatchObject({
+        ok: false,
+        issues: [expect.objectContaining({ code: 'GEXF_LIMIT' })]
+      })
+  })
   it('allocates missing edge IDs globally after explicit IDs and exports stable canonical IDs', () => {
     const result = parseGexf(
       wrap(
