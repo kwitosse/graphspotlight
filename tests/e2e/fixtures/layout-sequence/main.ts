@@ -132,14 +132,42 @@ const midpoint = (a: Point, b: Point) => ({
   y: (a.y + b.y) / 2
 })
 
+async function paintStep(
+  engine: GraphEngine,
+  renderer: CanvasGraphRenderer,
+  step: StepEvidence
+) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    // An observer can invalidate the report while the browser advances a
+    // frame. Read it synchronously after painting the current viewport.
+    await frame()
+    engine.render()
+    if (step.labelCenter === null) return null
+    const report = renderer.getLabelPlacements()
+    if (report === null || report.exhausted === 'time') continue
+    if (report.exhausted === 'checks')
+      throw new Error(`${step.step}: label placement exhausted its checks`)
+    const placement = report.placements.find(
+      ({ id }) => id === 'node:gateway:label'
+    )
+    if (!placement)
+      throw new Error(
+        `${step.step}: the completed paint omitted the gateway label`
+      )
+    return placement
+  }
+  throw new Error(
+    `${step.step}: no complete label placement after three paints`
+  )
+}
+
 /** Draw, pick and export checks against the accepted artifacts of one step. */
 async function inspect(
   engine: GraphEngine,
   renderer: CanvasGraphRenderer,
   step: StepEvidence
 ) {
-  engine.render()
-  await frame()
+  const placement = await paintStep(engine, renderer, step)
   const viewport = engine.getViewport()
   const route = step.routes.find((item) => item.key === BLOCKED_ROUTE)
   const straight = worldToScreen(
@@ -147,15 +175,12 @@ async function inspect(
     midpoint({ x: 0, y: 0 }, { x: 420, y: 0 })
   )
   const result: Record<string, unknown> = { step: step.step }
-  if (step.labelCenter) {
+  if (step.labelCenter && placement) {
     const point = worldToScreen(viewport, step.labelCenter)
     result.labelPick = renderer.pickLabel(point)?.label.id ?? null
-    const placement = renderer
-      .getLabelPlacements()
-      ?.placements.find(({ id }) => id === 'node:gateway:label')
-    result.labelPlacementStatus = placement?.status ?? null
-    result.labelPlacementFallback = placement?.fallback ?? null
-    result.renderedLabelPick = placement?.screenCenter
+    result.labelPlacementStatus = placement.status
+    result.labelPlacementFallback = placement.fallback ?? null
+    result.renderedLabelPick = placement.screenCenter
       ? (renderer.pickLabel(placement.screenCenter)?.label.id ?? null)
       : null
   }
