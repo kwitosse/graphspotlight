@@ -403,6 +403,24 @@
   }
 }
 
+@media (max-width: 383px) {
+  .VPNav .VPNavBar .wrapper {
+    padding-inline: 8px;
+  }
+
+  .VPNav .VPNavBar .content-body {
+    column-gap: 2px;
+  }
+
+  .VPNav .product-appearance-select {
+    margin-inline-start: 0;
+  }
+
+  .VPNav .VPNavBarTitle .title::before {
+    margin-inline-end: 7px;
+  }
+}
+
 .quick-start iframe {
   height: 395px;
 }

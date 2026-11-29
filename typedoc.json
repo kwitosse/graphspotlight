@@ -10,6 +10,8 @@
     "packages/interactions",
     "packages/react",
     "packages/vue",
+    "packages/svelte",
+    "packages/angular",
     "packages/adapter-graphology",
     "packages/analytics",
     "packages/adapter-csv",

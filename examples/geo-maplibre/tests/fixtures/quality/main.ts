@@ -1,0 +1,363 @@
+import {
+  Map as NativeMap,
+  setWorkerUrl,
+  type StyleSpecification
+} from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import {
+  createMapLibreAdapter,
+  type GeoAdapterState,
+  type GeoCoordinate
+} from '@graphspotlight/adapter-maplibre/maplibre'
+import type { RawGraph } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { cameraLongitudes, lifecycleCycles } from './contract'
+
+const east = { longitude: 179, latitude: 0 }
+const west = { longitude: -179, latitude: 0 }
+const control = { longitude: 179.0002, latitude: 0.0003 }
+const graph: RawGraph<GeoCoordinate> = {
+  nodes: [
+    { id: 'east', label: 'East', data: east, position: { x: -60, y: 20 } },
+    { id: 'west', label: 'West', data: west, position: { x: 60, y: 20 } },
+    {
+      id: 'control',
+      label: 'Local control',
+      data: control,
+      position: { x: -60, y: -60 }
+    },
+    { id: 'unlocated', label: 'Unlocated queue', position: { x: 60, y: -60 } }
+  ],
+  edges: [
+    { id: 'across', source: 'east', target: 'west', directed: true },
+    { id: 'nearby', source: 'east', target: 'control' },
+    { id: 'queue', source: 'east', target: 'unlocated' }
+  ]
+}
+const overlay = document.querySelector<HTMLElement>('#overlay')!
+const localStyle = (color = '#ebeeda'): StyleSpecification => ({
+  version: 8,
+  projection: { type: 'mercator' },
+  sources: {
+    control: {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'Point',
+          coordinates: [control.longitude, control.latitude]
+        }
+      }
+    }
+  },
+  layers: [
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': color }
+    },
+    {
+      id: 'native-control',
+      source: 'control',
+      type: 'circle',
+      paint: { 'circle-radius': 13, 'circle-color': '#814e10' }
+    }
+  ]
+})
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+function observeBrowserResources() {
+  const nativeWorker = window.Worker
+  const nativeRequest = window.requestAnimationFrame.bind(window)
+  const nativeCancel = window.cancelAnimationFrame.bind(window)
+  const workers = new Set<Worker>()
+  const frames = new Set<number>()
+  window.Worker = class extends nativeWorker {
+    constructor(url: string | URL, options?: WorkerOptions) {
+      super(url, options)
+      workers.add(this)
+    }
+    override terminate() {
+      workers.delete(this)
+      super.terminate()
+    }
+  }
+  window.requestAnimationFrame = (callback) => {
+    const handle = nativeRequest((time) => {
+      frames.delete(handle)
+      callback(time)
+    })
+    frames.add(handle)
+    return handle
+  }
+  window.cancelAnimationFrame = (handle) => {
+    nativeCancel(handle)
+    frames.delete(handle)
+  }
+  return {
+    sample: () => ({ workers: workers.size, frames: frames.size }),
+    restore() {
+      window.Worker = nativeWorker
+      window.requestAnimationFrame = nativeRequest
+      window.cancelAnimationFrame = nativeCancel
+    }
+  }
+}
+
+function scene(map: NativeMap) {
+  let projection = 0
+  let graphDraw = 0
+  let projectedPoints = 0
+  const originalProject = map.project
+  map.project = (coordinate) => {
+    const start = performance.now()
+    const projected = originalProject.call(map, coordinate)
+    projection += performance.now() - start
+    projectedPoints++
+    return projected
+  }
+  const geo = createMapLibreAdapter<GeoCoordinate>({
+    worldPolicy: 'nearest',
+    binding: { id: 'local-control-points', read: (node) => node.data },
+    createRenderer: ({ pixelRatio }) => {
+      const renderer = new CanvasGraphRenderer<GeoCoordinate>({ pixelRatio })
+      const render = renderer.render.bind(renderer)
+      renderer.render = (...args) => {
+        const start = performance.now()
+        render(...args)
+        graphDraw += performance.now() - start
+      }
+      return renderer
+    }
+  })
+  const engine = createGraphEngine<GeoCoordinate>({
+    graph,
+    renderer: geo.renderer,
+    theme: {
+      node: { fill: '#93254c', radius: 9 },
+      edge: { stroke: '#123c76', strokeWidth: 4 }
+    }
+  })
+  const ready = (after: number) => {
+    const accepts = (state: GeoAdapterState) =>
+      state.status === 'ready' &&
+      state.revision !== null &&
+      state.revision.sequence > after
+    const state = geo.getState()
+    return accepts(state)
+      ? Promise.resolve(state)
+      : new Promise<GeoAdapterState>((resolve) => {
+          const unsubscribe = geo.subscribe((candidate) => {
+            if (!accepts(candidate)) return
+            unsubscribe()
+            resolve(candidate)
+          })
+        })
+  }
+  const attachment = geo.attach(engine, map)
+  engine.mount(overlay)
+  engine.render()
+  return {
+    geo,
+    engine,
+    attachment,
+    ready,
+    measure: () => ({ projection, graphDraw, projectedPoints }),
+    resetMeasurements: () => {
+      projection = 0
+      graphDraw = 0
+      projectedPoints = 0
+    },
+    dispose() {
+      try {
+        attachment.dispose()
+        engine.destroy()
+        geo.dispose()
+      } finally {
+        map.project = originalProject
+      }
+      return {
+        resources: geo.getState().resources,
+        children: overlay.childElementCount
+      }
+    }
+  }
+}
+
+const point = (map: NativeMap, coordinate: GeoCoordinate) =>
+  map.project([coordinate.longitude, coordinate.latitude])
+
+async function runQuality(runLifecycle: boolean) {
+  const resources = observeBrowserResources()
+  const afterNativeRemoval = { workers: -1, frames: -1 }
+  setWorkerUrl(workerUrl)
+  const started = performance.now()
+  const map = new NativeMap({
+    container: 'map',
+    style: localStyle(),
+    center: [180, 0],
+    zoom: 6,
+    renderWorldCopies: true,
+    fadeDuration: 0,
+    attributionControl: false,
+    interactive: false
+  })
+  let current: ReturnType<typeof scene> | undefined
+  try {
+    await map.once('load')
+    let recordMapFrame: (() => void) | undefined
+    // Register ahead of the adapter so this closes the native-frame phase.
+    map.on('render', () => {
+      const record = recordMapFrame
+      recordMapFrame = undefined
+      record?.()
+    })
+    current = scene(map)
+    const { geo, engine, ready, measure, resetMeasurements } = current
+    await ready(0)
+    const initialization = performance.now() - started
+    const samples = []
+    for (const longitude of cameraLongitudes) {
+      const before = geo.getState().revision!.sequence
+      const start = performance.now()
+      let mapFrame = 0
+      recordMapFrame = () => {
+        mapFrame = performance.now() - start
+      }
+      resetMeasurements()
+      map.jumpTo({ center: [longitude, 0] })
+      await ready(before)
+      const paints = measure()
+      const seam = { x: 320, y: 200 }
+      const pickStart = performance.now()
+      const selected = geo.pickGeo(seam)
+      const picking = performance.now() - pickStart
+      samples.push({
+        longitude,
+        mapFrame,
+        ...paints,
+        picking,
+        edge: selected?.hit.type === 'edge' ? selected.hit.edgeId : null,
+        endpoints: selected?.endpoints
+      })
+    }
+
+    const beforeZoom = geo.getState().revision!.sequence
+    map.jumpTo({ center: [east.longitude, east.latitude], zoom: 17 })
+    await ready(beforeZoom)
+    const projected = geo.projectGeo(control)
+    const native = point(map, control)
+    const hit = geo.pickGeo(projected)
+    const canvas = overlay.querySelector('canvas')!
+    const ratio = devicePixelRatio
+    const color = [
+      ...canvas
+        .getContext('2d')!
+        .getImageData(
+          Math.round(projected.x * ratio),
+          Math.round(projected.y * ratio),
+          1,
+          1
+        ).data
+    ]
+
+    const beforeRace = geo.getState().revision!
+    const view = engine.viewSnapshot()
+    map.setStyle(localStyle('#d2dded'), { diff: false })
+    const stalePick = geo.pickGeo(projected)
+    engine.setViewFilters([
+      {
+        id: 'hide-tested-control',
+        kind: 'node-filter',
+        predicate: (node) => node.id !== 'control'
+      }
+    ])
+    engine.updateNodePosition('east', { x: -90, y: 10 })
+    engine.render()
+    const afterRace = (await ready(beforeRace.sequence)).revision!
+    const filtered = geo.pickGeo(projected)
+    const remainedGeographic = engine.store.getNode('east')?.data
+    const sourceVersion = engine.snapshot().version
+    const viewVersion = engine.viewSnapshot().view?.version
+    const races = {
+      before: {
+        source: beforeRace.sourceVersion,
+        view: view.view?.version,
+        style: beforeRace.style
+      },
+      after: {
+        source: afterRace.sourceVersion,
+        view: afterRace.viewVersion,
+        style: afterRace.style
+      },
+      sourceVersion,
+      viewVersion,
+      stalePick: stalePick?.hit.type ?? null,
+      filtered: filtered?.hit.type ?? null,
+      remainedGeographic
+    }
+
+    const initialDisposed = current.dispose()
+    current = undefined
+    await nextFrame()
+    await nextFrame()
+    const beforeLoops = resources.sample()
+    const lifecycles = []
+    for (let i = 0; runLifecycle && i < lifecycleCycles; i++) {
+      current = scene(map)
+      const first = await current.ready(0)
+      current.attachment.disable()
+      const disabled = current.geo.getState()
+      current.attachment.enable()
+      await current.ready(first.revision!.sequence)
+      const retired = current.dispose()
+      current = undefined
+      await nextFrame()
+      await nextFrame()
+      lifecycles.push({
+        disabled: disabled.resources,
+        retired,
+        browser: resources.sample()
+      })
+    }
+    return {
+      device: {
+        mapVersion: map.version,
+        dpr: devicePixelRatio,
+        logicalProcessors: navigator.hardwareConcurrency,
+        userAgent: navigator.userAgent
+      },
+      initialization,
+      samples,
+      zoom: {
+        projected,
+        native: { x: native.x, y: native.y },
+        selected: hit?.hit.type === 'node' ? hit.hit.nodeId : null,
+        color
+      },
+      races,
+      initialDisposed,
+      beforeLoops,
+      lifecycles,
+      afterNativeRemoval
+    }
+  } finally {
+    current?.dispose()
+    map.remove()
+    await nextFrame()
+    await nextFrame()
+    Object.assign(afterNativeRemoval, resources.sample())
+    resources.restore()
+  }
+}
+
+declare global {
+  interface Window {
+    runGeoQuality: typeof runQuality
+  }
+}
+window.runGeoQuality = runQuality

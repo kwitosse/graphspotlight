@@ -245,6 +245,13 @@ export class CanvasLayerRuntime<N, E> {
       attempt(() => entry.handle.dispose(), errors)
     throwErrors(errors)
   }
+  hasEnabledLayers(): boolean {
+    for (const entry of this.entries.values()) {
+      if (entry.enabled && !entry.disposed) return true
+    }
+    return false
+  }
+
   omittedLayerIds(): readonly string[] {
     return Object.freeze(
       [...this.entries.values()]

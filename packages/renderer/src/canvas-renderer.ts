@@ -67,6 +67,10 @@ import {
 } from './label-placement.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
 import {
+  CanvasViewportRaster,
+  MIN_VIEWPORT_RASTER_ITEMS
+} from './viewport-raster.js'
+import {
   createSpatialScene,
   inViewport,
   type SpatialScene
@@ -127,10 +131,12 @@ export class CanvasGraphRenderer<
     styles?: GraphRendererFrameCapability
     value: GraphRendererFrameCapability
   } | null = null
+  private readonly viewportRaster = new CanvasViewportRaster()
   private lastNativePaint: {
     snapshot: RenderSnapshot<NodeData, EdgeData>
     scene: SpatialScene | null
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+    rasterEligible: boolean
   } | null = null
   get frame(): GraphRendererFrameCapability | undefined {
     const flow = this.edgeFlow?.frame,
@@ -423,6 +429,7 @@ export class CanvasGraphRenderer<
   }
 
   unmount(): void {
+    this.viewportRaster.clear()
     this.invalidationVersion++
     this.invalidationPending = false
     const errors: unknown[] = []
@@ -492,6 +499,8 @@ export class CanvasGraphRenderer<
   resize(size: ViewportSize): void {
     this.assertActive()
     validateSize(size)
+    if (this.size.width !== size.width || this.size.height !== size.height)
+      this.invalidateViewportRaster()
 
     this.labelPlacements = null
     this.size = { width: size.width, height: size.height }
@@ -514,6 +523,28 @@ export class CanvasGraphRenderer<
     if (this.context === null || this.canvas === null) return
     const context = this.context,
       surface = this.canvas
+    const rasterEligible =
+      snapshot.nodes.length + snapshot.edges.length >=
+        MIN_VIEWPORT_RASTER_ITEMS &&
+      !capability &&
+      !this.crossingOptions.enabled &&
+      !this.layers.hasEnabledLayers() &&
+      !this.visuals.hasResolvers() &&
+      isPreparedRenderSnapshot(snapshot)
+    if (
+      rasterEligible &&
+      this.lastNativePaint?.rasterEligible &&
+      this.viewportRaster.preview(
+        surface,
+        context,
+        this.lastNativePaint.snapshot,
+        snapshot,
+        () => this.invalidateLayers()
+      )
+    )
+      return
+
+    this.viewportRaster.clear()
     const metrics = (this.labelMetrics ??= new CanvasLabelMetricsCache(
       this.context,
       this.canvas
@@ -552,7 +583,8 @@ export class CanvasGraphRenderer<
     this.lastNativePaint = {
       snapshot,
       scene: painted.scene,
-      visuals: painted.visuals
+      visuals: painted.visuals,
+      rasterEligible
     }
     let styleSample = painted.styles
     if (!styleSample && this.styleTransitions && painted.scene)
@@ -798,7 +830,8 @@ export class CanvasGraphRenderer<
       options.pixelRatio === undefined &&
       options.backgroundColor === undefined &&
       config.layers === 'all'
-    let canvas = this.canvas,
+    let width = this.canvas.width,
+      height = this.canvas.height,
       displayWidth = this.size.width,
       displayHeight = this.size.height,
       fallbacks = this.lastAssetFallbacks,
@@ -807,6 +840,7 @@ export class CanvasGraphRenderer<
     let empty =
       this.lastSnapshot.nodes.length === 0 &&
       this.lastSnapshot.edges.length === 0
+    let dataUrl: string
     if (legacy) {
       planImageExport(this.lastSnapshot, null, config)
       if (config.assets === 'error' && fallbacks.length)
@@ -814,6 +848,7 @@ export class CanvasGraphRenderer<
           'Image export has unavailable managed visual assets: ' +
             fallbacks.map((item) => item.reason).join(', ')
         )
+      dataUrl = encodeBitmap(this.canvas, type, quality)
     } else {
       const selected = selectImageExportSnapshot(this.lastSnapshot, config)
       empty = selected.nodes.length === 0 && selected.edges.length === 0
@@ -869,25 +904,16 @@ export class CanvasGraphRenderer<
         edgeFlow = painted.flow
         if (styleSample)
           styleReport = scopedStyleTransitionReport(plan.snapshot, styleSample)
-        canvas = scratch
+        width = plan.width
+        height = plan.height
         displayWidth = plan.displayWidth
         displayHeight = plan.displayHeight
+        dataUrl = encodeBitmap(scratch, type, quality)
       } finally {
         metrics.clear()
         this.cachedScene = previousScene
+        releaseScratchCanvas(scratch)
       }
-    }
-    let dataUrl: string
-    try {
-      dataUrl =
-        quality === undefined
-          ? canvas.toDataURL(type)
-          : canvas.toDataURL(type, quality)
-    } catch (cause) {
-      throw new Error(
-        'Bitmap export could not encode an origin-clean Canvas. Use managed CORS-approved images or remove the unsafe custom visual/layer.',
-        { cause }
-      )
     }
     if (!dataUrl.startsWith('data:image/'))
       throw new Error(
@@ -897,8 +923,8 @@ export class CanvasGraphRenderer<
     return {
       dataUrl,
       type: detectExportType(dataUrl, type),
-      width: canvas.width,
-      height: canvas.height,
+      width,
+      height,
       displayWidth,
       displayHeight,
       pixelRatio: config.pixelRatio,
@@ -1032,36 +1058,41 @@ export class CanvasGraphRenderer<
           const canvas = createCanvas(this.container!)
           if (canvas === this.canvas)
             throw new Error('SVG raster fallback requires a detached Canvas.')
-          canvas.width = width
-          canvas.height = height
-          const rasterContext = canvas.getContext('2d')
-          if (!rasterContext)
-            throw new Error('SVG raster fallback requires a 2D context.')
-          rasterContext.setTransform(
-            1,
-            0,
-            0,
-            1,
-            1 - bounds.minX,
-            1 - bounds.minY
-          )
-          draw(rasterContext)
           try {
-            const url = canvas.toDataURL('image/png')
-            if (!url.startsWith('data:image/png;base64,'))
-              throw new Error('PNG encoding failed.')
-            return url
-          } catch (cause) {
-            throw new Error(
-              'SVG raster fallback requires origin-clean Canvas images and layers.',
-              { cause }
+            canvas.width = width
+            canvas.height = height
+            const rasterContext = canvas.getContext('2d')
+            if (!rasterContext)
+              throw new Error('SVG raster fallback requires a 2D context.')
+            rasterContext.setTransform(
+              1,
+              0,
+              0,
+              1,
+              1 - bounds.minX,
+              1 - bounds.minY
             )
+            draw(rasterContext)
+            try {
+              const url = canvas.toDataURL('image/png')
+              if (!url.startsWith('data:image/png;base64,'))
+                throw new Error('PNG encoding failed.')
+              return url
+            } catch (cause) {
+              throw new Error(
+                'SVG raster fallback requires origin-clean Canvas images and layers.',
+                { cause }
+              )
+            }
+          } finally {
+            releaseScratchCanvas(canvas)
           }
         }
       })
     } finally {
       metrics.clear()
       this.cachedScene = previousScene
+      releaseScratchCanvas(scratch)
     }
   }
 
@@ -1583,11 +1614,24 @@ export class CanvasGraphRenderer<
     const width = Math.max(1, Math.round(this.size.width * ratio))
     const height = Math.max(1, Math.round(this.size.height * ratio))
 
-    this.canvas.width = width
-    this.canvas.height = height
+    if (
+      !this.lastNativePaint?.rasterEligible ||
+      this.canvas.width !== width ||
+      this.canvas.height !== height
+    ) {
+      // Reassigning an unchanged canvas dimension clears its backing store.
+      this.invalidateViewportRaster()
+      this.canvas.width = width
+      this.canvas.height = height
+    }
     this.canvas.style.width = `${this.size.width}px`
     this.canvas.style.height = `${this.size.height}px`
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
+  }
+
+  private invalidateViewportRaster(): void {
+    this.viewportRaster.clear()
+    if (this.lastNativePaint) this.lastNativePaint.rasterEligible = false
   }
 
   private effectivePixelRatio(): number {
@@ -1640,6 +1684,30 @@ const SUPPORTED_EXPORT_TYPES = new Set<GraphImageExportType>([
   'image/jpeg',
   'image/webp'
 ])
+
+function encodeBitmap(
+  canvas: HTMLCanvasElement,
+  type: GraphImageExportType,
+  quality: number | undefined
+): string {
+  try {
+    return quality === undefined
+      ? canvas.toDataURL(type)
+      : canvas.toDataURL(type, quality)
+  } catch (cause) {
+    throw new Error(
+      'Bitmap export could not encode an origin-clean Canvas. Use managed CORS-approved images or remove the unsafe custom visual/layer.',
+      { cause }
+    )
+  }
+}
+
+function releaseScratchCanvas(canvas: HTMLCanvasElement): void {
+  // Drop the temporary bitmap even when a custom drawing callback retains
+  // the detached context. Encoded output already owns its independent bytes.
+  canvas.width = 0
+  canvas.height = 0
+}
 
 function createCanvas(container: HTMLElement): HTMLCanvasElement {
   const document = container.ownerDocument ?? globalThis.document
