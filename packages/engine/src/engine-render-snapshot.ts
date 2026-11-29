@@ -318,7 +318,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
 
 export interface RenderSnapshotCache<NodeData, EdgeData> {
   readonly view: GraphViewSnapshot<NodeData, EdgeData>
-  readonly viewport: ViewportState
+  readonly viewport: ViewportState | null
   readonly interaction: InteractionRenderState
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
 }

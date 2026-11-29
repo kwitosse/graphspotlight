@@ -175,7 +175,12 @@ export function setAdditionalLabels<NodeData, EdgeData>(
 export function invalidateMotionDetail<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
-  runtime.renderSnapshotCache = null
+  // Motion changes display detail and leaves the frozen scene records valid.
+  if (runtime.renderSnapshotCache)
+    runtime.renderSnapshotCache = {
+      ...runtime.renderSnapshotCache,
+      viewport: null
+    }
   scheduleRenderIfMounted(runtime, 'manual')
 }
 
