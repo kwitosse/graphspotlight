@@ -100,6 +100,38 @@ whichever is larger. The tolerances for startup, first input and picking are
 5 ms or 10%. Destroy uses 2 ms or 10%, and JavaScript heap uses 2 MiB or 5%.
 Concurrent load invalidates acceptance measurements.
 
+## Hardware qualification outcome
+
+Two full dense series used seven opposite-order pairs each. All pairs passed
+the picture, picking, graph and backend comparisons. The shared system then
+exceeded the external CPU guard during both runs. The dense pan p95 medians
+were 33.4 ms and 16.7 ms in both screens. This finding remains provisional.
+
+The third series timestamped nine pairs per graph size. The CPU thresholds
+were fixed before taking the new measurements. The analysis rejected any
+pair overlapping two consecutive high-load samples. A high-load sample
+means more than 1.5 total background cores or more than 0.75 core from a
+single background process. The preflight required eight consecutive quiet
+2.5-second samples. Every pair had to have complete load coverage. macOS
+`mediaanalysisd` was observed using about one core independently of Chrome
+during the dense measurement.
+
+| WebGL workload | Attempted pairs | Qualified pairs |
+| -------------- | --------------: | --------------: |
+| Small          |               9 |               9 |
+| Medium         |               9 |               5 |
+| Dense          |               9 |               0 |
+
+The dense target and the medium guardrail count remain open. The control
+wait was stopped once the A/B sample count failed qualification. The renderer
+trial is archived locally as `dist/performance-hillclimb/h1.patch`, SHA-256
+`a9bb680267f8aede8044775488d41603db5c03ab2790c368c62a8122e813c7aa`. The next run should replay that patch on the same SDK baseline
+and collect seven qualifying pairs plus an A/A control on an idle machine.
+
+- [Raw A/B measurements](desktop-m1-ab-screen.jsonl)
+- [Process load telemetry](desktop-m1-load.jsonl)
+- [Pair qualification and available guardrails](desktop-m1-qualification.json)
+
 ## Local validation
 
 - Build, Typecheck (54 example projects), lint and format passed.
