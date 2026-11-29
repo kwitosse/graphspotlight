@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { stubOpenFreeMap } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
 
 interface ExampleManifest {
   readonly examples: readonly ExampleManifestEntry[]
@@ -46,6 +47,8 @@ test.describe('vanilla browser examples', () => {
       page
     }) => {
       const runtimeErrors = watchRuntimeErrors(page)
+      if (example.id === 'vanilla-geographic-infrastructure')
+        await stubOpenFreeMap(page)
 
       await page.goto(example.url)
 
