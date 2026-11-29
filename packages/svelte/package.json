@@ -1,0 +1,59 @@
+{
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "svelte": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@graphspotlight/core": "workspace:*",
+    "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/layouts": "workspace:*",
+    "@graphspotlight/renderer": "workspace:*"
+  },
+  "license": "MIT",
+  "author": "Graphora contributors",
+  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
+  "bugs": {
+    "url": "https://github.com/kwitosse/graphspotlight/issues"
+  },
+  "name": "@graphspotlight/svelte",
+  "description": "GraphSpotlight: optional svelte package",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "packages/svelte"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "svelte": "5.59.2",
+    "@sveltejs/package": "3.0.3",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "svelte-package --input src --output dist"
+  },
+  "peerDependenciesMeta": {
+    "svelte": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "graphspotlight",
+    "graph",
+    "visualization",
+    "svelte"
+  ]
+}

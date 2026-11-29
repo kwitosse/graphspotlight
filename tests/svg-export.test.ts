@@ -304,7 +304,7 @@ describe('standalone vector export', () => {
     expect(snapshot.viewport.center).toEqual({ x: 0, y: 0 })
   })
   it('supports safe vector hooks, explicit omissions, strict errors and bounded raster fallback', () => {
-    const { renderer } = mounted(),
+    const { renderer, canvases } = mounted(),
       snapshot = fixture()
     const raw = {
       bounds: () => ({ minX: -10, minY: -10, maxX: 10, maxY: 10 }),
@@ -338,6 +338,12 @@ describe('standalone vector export', () => {
     ])
     expect(raster.containsRasterImages).toBe(true)
     expect(raster.svg).toContain('<image')
+    expect(canvases[0]).toMatchObject({ width: 300, height: 200 })
+    expect(canvases.slice(1)).toEqual(
+      canvases
+        .slice(1)
+        .map(() => expect.objectContaining({ width: 0, height: 0 }))
+    )
     expect(() =>
       renderer.exportSvg({ unsupportedVisuals: 'raster', maxRasterPixels: 10 })
     ).toThrow('raster allocation')

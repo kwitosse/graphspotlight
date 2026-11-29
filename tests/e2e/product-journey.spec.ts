@@ -44,9 +44,9 @@ test('follow Orders in the explorer, run a starter and find the comparisons', as
     page.getByRole('heading', { name: 'Compare graph visualization libraries' })
   ).toBeVisible()
   for (const [name, heading] of [
-    ['Sigma.js', 'Graphora or Sigma.js'],
-    ['Ogma', 'Graphora or Ogma'],
-    ['yFiles for HTML', 'Graphora or yFiles for HTML']
+    ['Sigma.js', 'GraphSpotlight or Sigma.js'],
+    ['Ogma', 'GraphSpotlight or Ogma'],
+    ['yFiles for HTML', 'GraphSpotlight or yFiles for HTML']
   ]) {
     await page
       .locator('main table')
