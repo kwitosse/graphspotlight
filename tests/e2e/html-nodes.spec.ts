@@ -83,6 +83,12 @@ test('React cards measure real content, preserve input/zoom state and export can
   expect((await state(page)).measurements).toEqual(dimensions)
   await expect(note).toHaveValue('app-only draft')
   await page.setViewportSize({ width: 850, height: 850 })
+  const exportButton = page.getByRole('button', {
+    name: 'Export fallback bitmap'
+  })
+  // Resizing can move a card under the pointer. Let it return to its neutral
+  // bounds after moving the pointer to the export control.
+  await exportButton.hover()
   const surfaceWidth = await page
     .locator('#graph')
     .evaluate((surface) => surface.clientWidth)
@@ -93,9 +99,7 @@ test('React cards measure real content, preserve input/zoom state and export can
     .poll(async () => (await state(page)).measurements)
     .toEqual(dimensions)
   await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
-  const exportButton = page.getByRole('button', {
-    name: 'Export fallback bitmap'
-  })
+  await expect.poll(() => aligned(page, 'worker')).toBeLessThan(1)
   await exportButton.evaluate((element: HTMLButtonElement) => {
     // Compare the PNG with the live pixels at activation. A later animation
     // frame can independently update hover or measurements.
