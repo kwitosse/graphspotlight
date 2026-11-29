@@ -18,3 +18,13 @@ graphs. It does not own the application's data, detail panels, or business logic
   aliases. Do not publish packages or deploy documentation from this repository
   without an explicit release decision.
 - Keep the MIT copyright notice and third-party licenses in derived artifacts.
+
+## Find the shortest public check
+
+| Task                        | Start                                                                                                                         | Check                                                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| First Canvas graph          | [React starter](docs/getting-started/react.md)                                                                                | `pnpm consumer:first-graph:check`                                                                                       |
+| Edge details and Waterpipe  | [Canvas visuals](docs/concepts/custom-canvas-visuals.md#waterpipe-edges) and [React entry point](packages/react/src/index.ts) | `pnpm test tests/react-wrapper.test.ts tests/custom-visuals.test.ts`                                                    |
+| Blank graph or invalid edge | [Runtime diagnostics](docs/concepts/runtime-diagnostics.md) and [core entry point](packages/core/src/index.ts)                | Reproduce with the public graph validator or a browser, then verify the fixture after repairing the input or host size. |
+
+Start with the narrow check for your task and record the command and result. For a dependency-only reproduction, use the installed package declarations and the app’s own typecheck and production build.
