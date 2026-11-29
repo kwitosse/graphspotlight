@@ -1,6 +1,6 @@
 /* global document, window */
 import { createGraphEngine } from '@graphora/engine'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 import { graph, theme } from './graph.js'
 import { inspect } from './probe.js'

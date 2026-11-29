@@ -4,10 +4,8 @@ import {
   type RawGraph
 } from '@graphora/core'
 import { createGraphEngine } from '@graphora/engine'
-import {
-  createBrowserWorkerForceLayout,
-  type LayoutResult
-} from '@graphora/layouts'
+import { type LayoutResult } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import {
   CanvasGraphRenderer,
   createViewport,

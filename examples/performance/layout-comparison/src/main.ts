@@ -1,10 +1,10 @@
 import { createGraphEngine } from '@graphora/engine'
 import {
-  createBrowserWorkerForceLayout,
   createForceLayout,
   type GraphLayout,
   type LayoutResult
 } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import { createWebGLForceLayout } from '@graphora/layout-webgl'
 import { CanvasGraphRenderer, createViewport } from '@graphora/renderer'
 

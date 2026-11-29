@@ -8,10 +8,10 @@ import {
   type GraphViewFilter
 } from '@graphora/engine'
 import {
-  createBrowserWorkerForceLayout,
   createCircularLayout,
   createIncrementalLayout
 } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import { createMinimapPlugin } from '@graphora/layer-minimap'
 import {
   CanvasGraphRenderer,

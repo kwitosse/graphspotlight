@@ -7,9 +7,6 @@ import {
 import {
   createForceLayout,
   createForceSimulation,
-  createBrowserWorkerForceLayout,
-  createBrowserWorkerForceSimulation,
-  BrowserWorkerForceLayoutTransport,
   ForceAccessorError,
   type ForceAccessors,
   type SimulationSession,
@@ -18,6 +15,11 @@ import {
   type GraphLayout,
   type LayoutResult
 } from '@graphora/layouts'
+import {
+  createBrowserWorkerForceLayout,
+  createBrowserWorkerForceSimulation,
+  BrowserWorkerForceLayoutTransport
+} from '@graphora/layouts/browser'
 import {
   compileForceProfile,
   normalizeForceAccessors,

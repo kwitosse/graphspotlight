@@ -6,12 +6,12 @@ import {
   installGraphExtension
 } from '@graphora/engine'
 import {
-  createBrowserWorkerForceLayout,
   createIncrementalLayout,
   createObstacleRouter,
   type BrowserWorkerLike,
   type LayoutGeometrySnapshot
 } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import { createMinimapPlugin } from '@graphora/layer-minimap'
 import {
   attachGraphResultList,

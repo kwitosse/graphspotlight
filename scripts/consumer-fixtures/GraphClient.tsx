@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import type { RawGraph } from '@graphora/core'
-import { createBrowserWorkerForceLayout } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import { Graph, type GraphRef } from '@graphora/react'
 import { theme } from './graph.js'
 

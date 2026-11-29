@@ -1,11 +1,11 @@
 /* global window, performance, Worker, URL */
 import { createGraphEngine } from '@graphora/engine'
 import { createViewport } from '@graphora/renderer'
+import { createIncrementalLayout } from '@graphora/layouts'
 import {
   createBrowserWorkerIncrementalLayout,
-  createBrowserWorkerLayout,
-  createIncrementalLayout
-} from '@graphora/layouts'
+  createBrowserWorkerLayout
+} from '@graphora/layouts/browser'
 
 const workers = []
 const NativeWorker = window.Worker

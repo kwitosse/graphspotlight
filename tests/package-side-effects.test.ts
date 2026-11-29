@@ -34,11 +34,18 @@ async function bundle(code: string) {
       logLevel: 'silent',
       build: { write: false },
       resolve: {
-        alias: Object.fromEntries(
-          ['core', 'engine', 'renderer', 'layouts', 'interactions'].map(
-            (folder) => [`@graphora/${folder}`, entry(folder)]
+        alias: [
+          {
+            find: '@graphora/layouts/browser',
+            replacement: path.join(root, 'packages/layouts/dist/browser.js')
+          },
+          ...['core', 'engine', 'renderer', 'layouts', 'interactions'].map(
+            (folder) => ({
+              find: `@graphora/${folder}`,
+              replacement: entry(folder)
+            })
           )
-        )
+        ]
       }
     })) as Rollup.RollupOutput
     return result.output
@@ -105,9 +112,15 @@ describe('package import-side-effect contract', () => {
     )
     expect(modules.some((id) => id.endsWith('/circular.js'))).toBe(true)
     expect(modules.some((id) => /dagre|hierarchical\.js$/.test(id))).toBe(false)
+    // #389: a root import without worker layouts must not emit worker files.
+    expect(
+      circular
+        .filter((item) => /-worker-.*\.js$/.test(item.fileName))
+        .map((item) => item.fileName)
+    ).toEqual([])
 
     const worker = await bundle(
-      "import { createBrowserWorkerForceSimulation } from '@graphora/layouts'; globalThis.create = createBrowserWorkerForceSimulation"
+      "import { createBrowserWorkerForceSimulation } from '@graphora/layouts/browser'; globalThis.create = createBrowserWorkerForceSimulation"
     )
     const workerAssets = worker.filter(
       (item) =>

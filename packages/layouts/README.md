@@ -254,6 +254,13 @@ expose browser `Worker` handles from the layout or engine APIs; applications or
 future optional packages can own bundler-specific Worker construction behind
 the transport boundary.
 
+The browser Worker adapters (`createBrowserWorkerForceLayout`,
+`createBrowserWorkerForceSimulation`, `createBrowserWorkerLayout`,
+`createBrowserWorkerIncrementalLayout` and their transports) are exported from
+`@graphora/layouts/browser`. Bundlers emit a Worker file for every module that
+contains `new Worker(new URL(...))`, so keeping them off the root entry means a
+CPU-only app ships no Worker files.
+
 `createBrowserWorkerForceLayout` supplies Graphora's runnable browser module
 Worker and force-layout entrypoint. It resolves the Worker from
 `new URL('./force-worker.js', import.meta.url)`, which the performance example

@@ -18,6 +18,10 @@ export default defineConfig({
       '@graphora/core': packageEntry('core'),
       '@graphora/engine': packageEntry('engine'),
       '@graphora/interactions': packageEntry('interactions'),
+      '@graphora/layouts/browser': packageEntry('layouts').replace(
+        /index\.js$/,
+        'browser.js'
+      ),
       '@graphora/layouts': packageEntry('layouts'),
       '@graphora/renderer': packageEntry('renderer'),
       '@graphora/renderer-webgl': packageEntry('renderer-webgl'),

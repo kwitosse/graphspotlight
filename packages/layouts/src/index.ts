@@ -19,7 +19,6 @@ export type {
   ForceEdgeContext
 } from './force-accessors.js'
 export { createForceSimulation } from './force-simulation.js'
-export { createBrowserWorkerForceSimulation } from './browser-simulation.js'
 export type {
   BrowserWorkerForceSimulationOptions,
   ForceSimulationWorkerRequest,
@@ -115,11 +114,6 @@ export type {
   ResolvedForceLayoutOptions
 } from './force.js'
 
-export {
-  BrowserWorkerForceLayoutTransport,
-  createBrowserWorkerForceLayout
-} from './browser-worker.js'
-
 export type {
   BrowserForceLayoutRequest,
   BrowserForceLayoutResponse,
@@ -171,12 +165,6 @@ export type {
 } from './no-overlap.js'
 
 export { WorkerLayout, createWorkerLayout } from './worker.js'
-
-export {
-  BrowserWorkerLayoutTransport,
-  createBrowserWorkerIncrementalLayout,
-  createBrowserWorkerLayout
-} from './browser-layout-worker.js'
 
 export type {
   BrowserLayoutWorkerOwnership,

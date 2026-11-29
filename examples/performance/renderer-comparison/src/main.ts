@@ -1,9 +1,6 @@
 import { createGraphEngine } from '@graphora/engine'
-import {
-  createBrowserWorkerForceLayout,
-  createForceLayout,
-  type GraphLayout
-} from '@graphora/layouts'
+import { createForceLayout, type GraphLayout } from '@graphora/layouts'
+import { createBrowserWorkerForceLayout } from '@graphora/layouts/browser'
 import {
   highlightNeighborhood,
   highlightToInteractionRenderState
