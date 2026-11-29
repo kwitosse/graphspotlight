@@ -59,6 +59,29 @@ Generated API pages come from the public package entrypoints and documentation
 comments. Update those sources, then run `pnpm docs:api`; do not hand-edit the
 reference HTML.
 
+## Website and demo appearance
+
+The home page, gallery, example shell and documentation share the product
+tokens in `examples/shared/product.css`. `docs/.vitepress/theme/custom.css`
+applies the same tokens to VitePress. Use the existing light and dark values
+when adding a visitor-facing control or panel.
+
+| Element           | Use in the website and examples                                                                                                                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page and panel    | `--product-page`, `--product-surface`, `--product-line`, `--product-radius` and `--product-gap`. Keep the primary graph visible when rearranging an optional side panel.                                                                                        |
+| Text and headings | `--product-font` starts with Inter and falls back to system sans-serif. Use `--product-text` for primary text and `--product-muted` for supporting copy. The page's leading heading names the task.                                                             |
+| Buttons and forms | Use compact text labels and the shared hover, pressed, focus-visible and disabled states. `--product-accent` and `--product-on-accent` pair primary action colors. `--product-control` and `--product-focus` distinguish a control boundary and keyboard focus. |
+| Icons and status  | Give interactive icons an accessible name. Decorative icons beside visible text can stay hidden from assistive technology. Use status text for loading, error and success, with color as another cue.                                                           |
+| Code              | Use the VitePress or source viewer code surface, local scrolling for wide lines and a keyboard-reachable copy control. Keep the source and its link tied to the built example.                                                                                  |
+
+Demo pages opt into the shared shell and follow the site's appearance setting.
+An example with explicit named palettes can keep those palettes in the graph
+while the surrounding page follows the site. Existing shell, gallery and
+documentation appearance tests cover the theme and control states. Review full
+screens of the specific task in both schemes at desktop and 390 px against the
+built site. Check the reading order, keyboard focus and graph state alongside
+the screenshots.
+
 ## Request review
 
 Explain what problem the change solves, how the result behaves, and what you
