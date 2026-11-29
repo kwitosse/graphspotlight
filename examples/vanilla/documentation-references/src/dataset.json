@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:a9c3e22f1eeee74894d7de84f51467bd58a7fce89b73c2299a2ebff626971ff9",
+    "revision": "sha256:9723d5bb1687fd4ebfbae042a0fe402ad660eb101541df0c5f14db8261aa92d1",
     "visibility": "Private source repository; source links require authorization.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 10073,
-      "sha256": "92f822de9accb6e7986c9252050d611d58c2c99a5700c94301b0ba7a43283a7f",
+      "bytes": 14413,
+      "sha256": "95a44b80f187e1b72d209734adbce50bf5662661fc02f4a5ee65a4af67184859",
       "exclusions": {
         "external": 1,
         "unsupported": 2,

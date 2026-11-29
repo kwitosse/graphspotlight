@@ -174,3 +174,76 @@ exports into a fresh temporary consumer, typechecks and builds the exact shown
 HTML/entry/config bytes, then checks painted locations under /consumer/ with
 MapLibre 6.19.0 and React 18.3.1. This is distinct from merely serving the original
 build at a second origin. No source aliases or private SDK imports are used.
+
+## Evidence
+
+### Functional contract
+
+The flat map presents geographic anchors and schematic edges. Positions in the
+same source remain available in topology mode. The latest published frame owns
+its picks. A source, view, style or context change retires the preceding frame
+until the adapter publishes a current frame. The map image includes the current
+basemap, eligible graph layers and attribution. The example disables it with a
+reason while that frame is unavailable or topology is active. Native HTML
+controls are outside the PNG, and the example lists omitted graph layers when
+the export reports them.
+
+### Browser results
+
+The local fixture uses a Mercator background and one inline GeoJSON point. Its
+four graph nodes include three mapped anchors and one unlocated queue. There
+are three edges, including the original relationship crossing the dateline. It
+requests resources only from its local origin. The reference run used Linux
+x86-64 with an AMD EPYC 9V74 host, a four-vCPU quota, Chromium 149.0.7827.55,
+SwiftShader and MapLibre GL JS 6.19.0. The viewport was 640 × 400 CSS pixels.
+
+Before running the comparison, the test set budgets of 3,000 ms for the first
+joined frame and medians of 250 ms for the native map frame, 20 ms for host
+projection calls, 40 ms for the Canvas graph draw and 20 ms for picking.
+Initialization starts immediately before creating the native map, after the test
+page loads. Native frame time starts with the camera update and ends at the
+first MapLibre render notification, before the adapter's render handler. The
+projection column times the five host projection calls per frame. It excludes
+other adapter preparation. Graph draw times the Canvas renderer call. Picking
+includes the adapter's provenance lookup. The reported zeroes are below the
+timer's resolution.
+
+Raw milliseconds from the reference run, rounded to 0.1 ms
+
+| DPR | Camera longitude | Native frame | Projection | Graph draw | Pick |
+| --- | ---------------- | ------------ | ---------- | ---------- | ---- |
+| 1   | 179.85°          | 10.3         | 0.1        | 3.0        | 3.2  |
+| 1   | 179.90°          | 6.0          | 0.1        | 0.7        | 0.3  |
+| 1   | 179.95°          | 9.0          | 0.0        | 0.5        | 0.3  |
+| 1   | 180.00°          | 180.2        | 0.0        | 0.6        | 0.2  |
+| 1   | 180.05°          | 7.9          | 0.0        | 6.7        | 0.6  |
+| 2   | 179.85°          | 16.5         | 0.0        | 0.7        | 2.7  |
+| 2   | 179.90°          | 7.0          | 0.0        | 0.5        | 0.3  |
+| 2   | 179.95°          | 19.6         | 0.0        | 0.9        | 5.7  |
+| 2   | 180.00°          | 26.7         | 0.0        | 0.4        | 0.3  |
+| 2   | 180.05°          | 20.5         | 0.0        | 0.4        | 0.2  |
+
+Initialization took 718.0 ms at DPR 1 and 1,068.7 ms at DPR 2. Both profiles
+met their budgets. Each of the ten seam picks recovered the same original edge
+and its two original endpoint coordinates. At zoom 17 both profiles matched
+MapLibre's control point at `(357.28, 144.08)` CSS pixels, painted the expected
+RGBA pixel and picked the same source node. A style replacement with overlapping
+source and filter updates invalidated the old pick and published the latest
+versions. The existing composite browser tests exercise pixel agreement at
+both DPRs, attribution, and WebGL loss and recovery. The packaged Vanilla and
+React checks install the public tarballs in fresh consumers.
+
+Thirty attach, disable, enable and dispose cycles reused the app-owned native
+map at DPR 1. After each cycle the adapter reported zero map, engine and DOM
+listeners, observer, root or pending frame. The overlay was empty. Browser
+counts returned to one host Worker and zero animation frames. Removing the
+host map released its Worker. The Playwright `geo-quality-dpr*.json` attachments
+retain all observations and resource counts.
+
+### Evidence outside the reference environment
+
+This evidence covers a small local flat-map workload and the stated browser
+profile. Live tile latency and device-specific rendering cost depend on the
+chosen map style and host. External GPU, phone and screen-reader measurements
+remain open. The browser keyboard and accessible-name checks cover the example
+controls. The fixture does not establish a throughput or graph-size guarantee.

@@ -1,0 +1,135 @@
+import type {
+  GraphRenderer,
+  FitBoundsOptions,
+  ViewportState,
+  ViewportSize,
+  ViewportConstraints,
+  DisplayDetailOptions,
+  RenderThemeInput,
+  InteractionRenderStateInput,
+  InteractionStyleInput
+} from '@graphspotlight/renderer'
+import type {
+  GraphLayout,
+  LayoutOutputRequest,
+  LayoutNodePosition,
+  LayoutResult
+} from '@graphspotlight/layouts'
+import type { GraphAnimationOptions } from './animation.js'
+import type { CreateLayoutGeometryOptions } from './layout-geometry.js'
+import type { RawGraph, GraphStore } from '@graphspotlight/core'
+import type { GraphStyleRules } from './style-rules.js'
+import type { AdditionalLabel } from './additional-labels.js'
+import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
+import type { GraphEngineLifecycleObserverErrorHandler } from './lifecycle.js'
+import type { GraphViewFilter } from './view.js'
+import type { GraphViewGrouping } from './grouped-view.js'
+import type { GraphViewProjection } from './projection.js'
+import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
+
+export type GraphEngineRenderer<
+  NodeData = unknown,
+  EdgeData = unknown
+> = GraphRenderer<NodeData, EdgeData>
+
+export type GraphEngineLayout<
+  NodeData = unknown,
+  EdgeData = unknown
+> = GraphLayout<NodeData, EdgeData>
+
+/**
+ * Fit options for Engine framing. `extent: 'positions'` (default, unchanged)
+ * frames node centers only; `'rendered'` frames what is drawn: node bodies
+ * at their resolved size plus node labels below them, so start views never
+ * cut off edge nodes or their labels.
+ */
+export interface GraphEngineFitOptions extends FitBoundsOptions {
+  readonly extent?: 'positions' | 'rendered'
+}
+
+export interface GraphEngineLayoutOptions {
+  readonly fitToView?: boolean | GraphEngineFitOptions
+  readonly output?: LayoutOutputRequest
+}
+
+export interface GraphEngineLayoutAnimationOptions
+  extends GraphAnimationOptions, GraphEngineLayoutOptions {
+  /** Explicit starts for newly visible members, e.g. their former group center. */
+  readonly fromPositions?: readonly LayoutNodePosition[]
+}
+
+export interface GraphEngineLayoutApplication {
+  readonly result: LayoutResult
+  readonly appliedNodeCount: number
+  readonly appliedVersion: number
+  readonly bounds: LayoutResult['bounds']
+  readonly viewport: ViewportState
+}
+
+export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {
+  readonly layoutName: string
+}
+
+export interface GraphEngineScopedLayoutOptions extends GraphEngineLayoutOptions {
+  readonly expectedPositionRevision?: number
+  readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
+}
+
+export interface GraphEngineLayoutHandle {
+  readonly runId: number
+  readonly finished: Promise<GraphEngineLayoutRun>
+  /** Invalidates only this job; never invokes foreign layout lifetime methods. */
+  cancel(): void
+}
+
+export class GraphLayoutOwnershipError extends Error {
+  constructor(
+    readonly expected: number,
+    readonly current: number
+  ) {
+    super('Layout position ownership changed before execution.')
+    this.name = 'GraphLayoutOwnershipError'
+  }
+}
+
+export type GraphEngineRenderHandle = number | ReturnType<typeof setTimeout>
+
+export interface GraphEngineRenderScheduler {
+  schedule(callback: (timeMs?: number) => void): GraphEngineRenderHandle
+  cancel(handle: GraphEngineRenderHandle): void
+  now?(): number
+}
+
+export interface GraphEngineResizeObserver {
+  observe(container: HTMLElement): void
+  disconnect(): void
+}
+
+export type GraphEngineResizeObserverFactory = (
+  callback: (size: ViewportSize) => void
+) => GraphEngineResizeObserver | null
+
+export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
+  graph?: RawGraph<NodeData, EdgeData>
+  store?: GraphStore<NodeData, EdgeData>
+  renderer?: GraphRenderer<NodeData, EdgeData>
+  layout?: GraphEngineLayout<NodeData, EdgeData>
+  viewport?: ViewportState
+  viewportConstraints?: ViewportConstraints
+  displayDetail?: DisplayDetailOptions
+  theme?: RenderThemeInput
+  styleRules?: GraphStyleRules<NodeData, EdgeData>
+  additionalLabels?: readonly AdditionalLabel[]
+  /** Optional explicit edge attachment points, for example semantic ports. */
+  edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
+  interaction?: InteractionRenderStateInput
+  interactionStyles?: InteractionStyleInput
+  renderScheduler?: GraphEngineRenderScheduler
+  resizeObserverFactory?: GraphEngineResizeObserverFactory | null
+  lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
+  viewId?: string
+  viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+  viewGroups?: GraphViewGrouping
+  viewProjection?: GraphViewProjection
+  viewEdgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData>
+}

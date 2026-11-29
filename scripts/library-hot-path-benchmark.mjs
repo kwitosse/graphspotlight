@@ -8,17 +8,29 @@
 //   node scripts/library-hot-path-benchmark.mjs [--filter text] [--runs 7]
 //        [--scale 1] [--json out.json]
 
-import { writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import { join, relative } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import process from 'node:process'
+import { fileURLToPath, URL } from 'node:url'
 
 import { createGraphStore } from '../packages/core/dist/index.js'
 import * as layouts from '../packages/layouts/dist/index.js'
+import { createLayoutWorkerInput } from '../packages/layouts/dist/worker-protocol.js'
 import * as analytics from '../packages/analytics/dist/index.js'
 import { createGraphEngine } from '../packages/engine/dist/index.js'
 import { createSpatialScene } from '../packages/renderer/dist/spatial-scene.js'
+import {
+  resolveRenderLabelLayouts,
+  estimateLabelTextMetrics
+} from '../packages/renderer/dist/label-rendering.js'
 
 const args = parseArguments(process.argv.slice(2))
+const warmupRuns = 2
+const reportEnvironment = args.json === undefined ? undefined : environment()
 
 function parseArguments(argv) {
   const result = { filter: undefined, runs: 7, scale: 1, json: undefined }
@@ -32,7 +44,51 @@ function parseArguments(argv) {
     else continue
     index += 1
   }
+  if (!Number.isSafeInteger(result.runs) || result.runs < 1)
+    throw new RangeError('--runs must be a positive integer.')
+  if (!Number.isFinite(result.scale) || result.scale <= 0)
+    throw new RangeError('--scale must be positive and finite.')
   return result
+}
+
+function environment() {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+  const executableFiles = (directory) =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(directory, entry.name)
+      if (entry.isDirectory()) return executableFiles(path)
+      return /\.(?:js|mjs|cjs|json)$/.test(entry.name) ? [path] : []
+    })
+  const artifactFiles = ['analytics', 'core', 'engine', 'layouts', 'renderer']
+    .flatMap((name) => {
+      const directory = join(root, 'packages', name)
+      return [
+        join(directory, 'package.json'),
+        ...executableFiles(join(directory, 'dist'))
+      ]
+    })
+    .sort()
+  const hash = (data) => createHash('sha256').update(data).digest('hex')
+  const artifacts = Object.fromEntries(
+    artifactFiles.map((path) => [
+      relative(root, path),
+      hash(readFileSync(path))
+    ])
+  )
+  return {
+    sourceRevision: git('rev-parse', 'HEAD'),
+    sourceDirty: git('status', '--porcelain').length > 0,
+    benchmarkSha256: hash(readFileSync(fileURLToPath(import.meta.url))),
+    dependencyLockSha256: hash(readFileSync(join(root, 'pnpm-lock.yaml'))),
+    artifactsSha256: hash(JSON.stringify(artifacts)),
+    artifacts,
+    os: os.platform(),
+    release: os.release(),
+    architecture: os.arch(),
+    cpu: os.cpus()[0]?.model ?? 'unknown'
+  }
 }
 
 function mulberry32(seed) {
@@ -162,6 +218,36 @@ function renderingEngine(records) {
   return { engine, flush, snapshots }
 }
 
+function workerGeometryFixture() {
+  return fixture('worker-geometry', () => {
+    const snapshot = graphSnapshot(n(5000), 2, 12)
+    const padding = { top: 3, right: 3, bottom: 3, left: 3 }
+    const geometry = layouts.freezeLayoutGeometrySnapshot({
+      units: 'world',
+      provenance: {
+        graphVersion: snapshot.version,
+        styleRevision: 1,
+        metricsRevision: 1
+      },
+      nodes: snapshot.nodes.map(({ id, key }) => ({
+        id,
+        key,
+        size: { width: 48, height: 32 },
+        padding
+      })),
+      labels: snapshot.nodes.map(({ id, key }) => ({
+        id: `label:${key}`,
+        ownerType: 'node',
+        ownerId: id,
+        ownerKey: key,
+        size: { width: 40, height: 15 },
+        padding
+      }))
+    })
+    return { snapshot, geometry }
+  })
+}
+
 const cases = [
   {
     name: 'core/createGraphStore 5k',
@@ -263,6 +349,57 @@ const cases = [
       })
       const scene = createSpatialScene(snapshot)
       return scene.nodes && scene.edges
+    }
+  },
+  {
+    name: 'render/automatic label layout with highlighted nodes 5k',
+    run: () => {
+      const { snapshot, geometries } = fixture('automatic-labels', () => {
+        const input = graphRecords(n(5000), 2, 12)
+        const { engine, flush, snapshots } = renderingEngine({
+          nodes: input.nodes.map((node, index) => ({
+            ...node,
+            label: `Service ${index}`
+          })),
+          edges: input.edges
+        })
+        engine.setInteractionState({
+          selectedNodeIds: input.nodes
+            .filter((_, index) => index % 25 === 0)
+            .map((node) => node.id),
+          highlightedNodeIds: input.nodes
+            .filter((_, index) => index % 11 === 0)
+            .map((node) => node.id)
+        })
+        flush()
+        const snapshot = snapshots.at(-1)
+        const { geometries } = createSpatialScene(snapshot)
+        engine.destroy()
+        return { snapshot, geometries }
+      })
+      return resolveRenderLabelLayouts(
+        snapshot,
+        estimateLabelTextMetrics,
+        { mode: 'automatic' },
+        geometries
+      ).labels
+    }
+  },
+  {
+    name: 'layouts/worker geometry DTO compile 5k',
+    run: () => {
+      const { snapshot, geometry } = workerGeometryFixture()
+      return createLayoutWorkerInput(snapshot, { geometry })
+    }
+  },
+  {
+    name: 'layouts/worker geometry DTO structured clone 5k',
+    run: () => {
+      const input = fixture('prepared-worker-dto', () => {
+        const { snapshot, geometry } = workerGeometryFixture()
+        return createLayoutWorkerInput(snapshot, { geometry })
+      })
+      return structuredClone(input)
     }
   },
   {
@@ -393,38 +530,68 @@ function median(values) {
 }
 
 const results = []
+if (!selected.length) {
+  process.stderr.write(`No benchmark matches "${args.filter}".\n`)
+  process.exitCode = 1
+}
 for (const entry of selected) {
-  // Warm-up also builds fixtures, so it is never timed.
-  let error
+  const samplesMs = []
+  let completedWarmups = 0
   try {
-    for (let warm = 0; warm < 2; warm += 1) entry.run()
+    // Warm-up also builds fixtures, so it is never timed.
+    for (; completedWarmups < warmupRuns; completedWarmups += 1) entry.run()
+    for (let run = 0; run < args.runs; run += 1) {
+      const start = performance.now()
+      entry.run()
+      samplesMs.push(performance.now() - start)
+    }
   } catch (caught) {
-    error = caught
-  }
-  if (error !== undefined) {
-    process.stdout.write(`${entry.name.padEnd(42)} ERROR ${error.message}\n`)
-    results.push({ name: entry.name, error: String(error.message) })
+    const error = caught instanceof Error ? caught.message : String(caught)
+    const warmup = completedWarmups < warmupRuns
+    const stage = warmup ? 'warmup' : 'timed'
+    const repetition = (warmup ? completedWarmups : samplesMs.length) + 1
+    results.push({
+      name: entry.name,
+      completedWarmups,
+      samplesMs,
+      failure: { stage, repetition, error }
+    })
+    process.stderr.write(
+      `${entry.name.padEnd(42)} ERROR ${stage} ${repetition}: ${error}\n`
+    )
+    process.exitCode = 1
     continue
   }
-  const samples = []
-  for (let run = 0; run < args.runs; run += 1) {
-    const start = performance.now()
-    entry.run()
-    samples.push(performance.now() - start)
-  }
-  const value = median(samples)
+  const value = median(samplesMs)
+  const minMs = Math.min(...samplesMs)
   results.push({
     name: entry.name,
+    completedWarmups,
+    samplesMs,
     medianMs: value,
-    minMs: Math.min(...samples)
+    minMs,
+    maxMs: Math.max(...samplesMs)
   })
   process.stdout.write(
-    `${entry.name.padEnd(42)} ${value.toFixed(2).padStart(10)} ms  (min ${Math.min(...samples).toFixed(2)})\n`
+    `${entry.name.padEnd(42)} ${value.toFixed(2).padStart(10)} ms  (min ${minMs.toFixed(2)})\n`
   )
 }
 
 if (args.json !== undefined)
   writeFileSync(
     args.json,
-    `${JSON.stringify({ node: process.version, scale, results }, null, 2)}\n`
+    `${JSON.stringify(
+      {
+        node: process.version,
+        scale,
+        warmupRuns,
+        runs: args.runs,
+        filter: args.filter ?? null,
+        medianDefinition: 'upper middle sample after ascending sort',
+        environment: reportEnvironment,
+        results
+      },
+      null,
+      2
+    )}\n`
   )
