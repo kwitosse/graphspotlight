@@ -168,6 +168,7 @@ function spread(values) {
 }
 
 async function measure(address, fixture) {
+  const startedAt = new Date().toISOString()
   const loadBefore = os.loadavg()
   const page = await browser.newPage({ viewport, deviceScaleFactor })
   const errors = []
@@ -316,6 +317,8 @@ async function measure(address, fixture) {
     const { pan, zoom, readyMs, firstRenderMs, layoutComputationMs } =
       timings.render
     return {
+      startedAt,
+      finishedAt: new Date().toISOString(),
       loadBefore,
       loadAfter: os.loadavg(),
       semantics: {
