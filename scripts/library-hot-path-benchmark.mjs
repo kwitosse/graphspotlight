@@ -15,7 +15,7 @@ import os from 'node:os'
 import { join, relative } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
 
 import { createGraphStore } from '../packages/core/dist/index.js'
 import * as layouts from '../packages/layouts/dist/index.js'
