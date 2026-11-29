@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Local geographic quality fixture</title>
+    <style>
+      #host {
+        position: relative;
+        width: 640px;
+        height: 400px;
+      }
+      #map,
+      #overlay {
+        position: absolute;
+        inset: 0;
+      }
+      #overlay {
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="host">
+      <div id="map"></div>
+      <div id="overlay"></div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

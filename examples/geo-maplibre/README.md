@@ -50,3 +50,9 @@ config bytes, typecheck installed declarations and build/run each framework
 under /consumer/. Version placeholders in the template resolve to the local
 tarballs in verification; no repo aliases or private source paths are allowed.
 The browser-only relocation case is a separate built-artifact subpath check.
+
+`pnpm --dir examples/geo-maplibre test geo-quality.spec.ts` runs the local
+control-point, phase timing and resource fixture. The Playwright JSON report
+includes `geo-quality-dpr*.json` attachments with every sample. The task guide's
+[Evidence](../../docs/guides/geographic-infrastructure.md#evidence) documents the
+fixed workload, timing boundaries and reference run.

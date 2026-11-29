@@ -8,6 +8,7 @@
     "@graphspotlight/adapter-graphology": "0.0.0",
     "@graphspotlight/adapter-maplibre": "0.0.0",
     "@graphspotlight/analytics": "0.0.0",
+    "@graphspotlight/angular": "0.0.0",
     "@graphspotlight/core": "0.0.0",
     "@graphspotlight/editing": "0.0.0",
     "@graphspotlight/engine": "0.0.0",
@@ -22,6 +23,7 @@
     "@graphspotlight/renderer": "0.0.0",
     "@graphspotlight/renderer-webgl": "0.0.0",
     "@graphspotlight/spatial": "0.0.0",
+    "@graphspotlight/svelte": "0.0.0",
     "@graphspotlight/vue": "0.0.0"
   },
   "changesets": []

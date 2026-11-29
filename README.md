@@ -41,6 +41,8 @@ application needs their specific functionality.
 | `@graphspotlight/interactions`       | Core         | Input, selection, focus, dragging and exploration helpers             |
 | `@graphspotlight/react`              | Core         | React component, callbacks and engine ref                             |
 | `@graphspotlight/vue`                | Experimental | Vue 3 `Graph` component and composables                               |
+| `@graphspotlight/svelte`             | Experimental | Svelte 5 `Graph` component                                            |
+| `@graphspotlight/angular`            | Experimental | Angular standalone `GraphComponent`                                   |
 | `@graphspotlight/adapter-graphology` | Optional     | Graphology data bridge                                                |
 | `@graphspotlight/analytics`          | Optional     | Graph traversal, paths, flows and analysis helpers                    |
 | `@graphspotlight/adapter-csv`        | Optional     | CSV/TSV import                                                        |

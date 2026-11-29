@@ -6,6 +6,7 @@ import {
   LAYOUT_WORKER_PROTOCOL,
   createLayoutInputFromWorkerDto,
   createLayoutWorkerInput,
+  freezeLayoutGeometrySnapshot,
   serveLayoutWorker,
   type BrowserWorkerLike,
   type IncrementalLayoutOptions,
@@ -185,6 +186,40 @@ describe('generic layout Worker protocol', () => {
         options: { at: new Date() } as never
       })
     ).toThrow(/plain data/)
+  })
+
+  it('copies validated geometry into a detached plain Worker input', () => {
+    const snapshot = createGraphStore({ nodes: [{ id: 'service' }] }).snapshot()
+    const geometry = freezeLayoutGeometrySnapshot({
+      units: 'world',
+      provenance: {
+        graphVersion: snapshot.version,
+        styleRevision: 1,
+        metricsRevision: 1
+      },
+      nodes: [
+        {
+          id: 'service',
+          key: 'service',
+          size: { width: 30, height: 22 },
+          padding: { top: 2, right: 2, bottom: 2, left: 2 }
+        }
+      ],
+      labels: []
+    })
+    const input = createLayoutWorkerInput(snapshot, { geometry })
+    expect(input.geometry).toEqual(geometry)
+    expect(input.geometry).not.toBe(geometry)
+    expect(input.geometry!.nodes[0]!.size).not.toBe(geometry.nodes[0]!.size)
+    expect(Object.isFrozen(input.geometry!.nodes[0]!.size)).toBe(false)
+    expect(structuredClone(input)).toEqual(input)
+    const externallyFrozen = Object.freeze({
+      ...geometry,
+      nodes: [{ ...geometry.nodes[0]!, size: { width: NaN, height: 22 } }]
+    })
+    expect(() =>
+      createLayoutWorkerInput(snapshot, { geometry: externallyFrozen })
+    ).toThrow(/finite/)
   })
 
   it('never serializes the AbortSignal or geometry extras', () => {
