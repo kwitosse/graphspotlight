@@ -5,8 +5,10 @@ packages, not the GraphSpotlight source checkout. No MCP server is needed.
 
 ## Match the packages to the instructions
 
-- Ask for the preview tarballs and the full source commit (`revision.txt`).
-  The preview's `0.0.0` version does not distinguish different builds.
+- Ask for the preview tarballs, their hashes and the full source commit
+  (`revision.txt` for workspace previews or `revision` in an alpha candidate's
+  `candidate.json`). A shared preview version does not identify the contents.
+  Verify the supplied hashes before installing.
 - Use [the preview install instructions](isolated-consumers.md#install-a-supplied-preview-in-your-app).
   Install the React package and its five matching GraphSpotlight tarballs together.
   Keep your existing React dependencies. Do not substitute a registry package
@@ -40,7 +42,7 @@ For migration boundaries, see [GraphSpotlight and React Flow](../compare/react-f
 
 ## Hand off an offline preview
 
-Alongside the tarballs and `revision.txt`, provide this guide, the
+Alongside the tarballs, source revision and checksums, provide this guide, the
 [install guide](isolated-consumers.md), and the React starter source archive
 from the matching build. The [React starter](react.md) links the source archive;
 if the hosted version differs, use the matching checkout's example files and

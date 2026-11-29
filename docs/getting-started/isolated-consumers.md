@@ -13,19 +13,21 @@ commits. Compare the artifact source commit with the docs site's
 tarballs and your application's lockfile together. See [releases](../releases.md)
 before replacing them with another set.
 
-For the Vanilla tutorial, place these five tarballs in `graphora-preview/`
-relative to your app's `package.json`. With npm, install the whole set in one
+For the Vanilla tutorial, place these five tarballs in `graphspotlight-preview/`
+relative to your app's `package.json`. Put exactly one tarball per package
+there, all from the same revision. The globs below match workspace previews and
+versioned alpha candidates. With npm, install the whole set in one
 command so the unpacked GraphSpotlight dependencies can resolve to the same family:
 
 ```sh
-npm install ./graphora-preview/graphora-core-0.0.0.tgz \
-  ./graphora-preview/graphora-engine-0.0.0.tgz \
-  ./graphora-preview/graphora-interactions-0.0.0.tgz \
-  ./graphora-preview/graphora-layouts-0.0.0.tgz \
-  ./graphora-preview/graphora-renderer-0.0.0.tgz
+npm install ./graphspotlight-preview/graphspotlight-core-*.tgz \
+  ./graphspotlight-preview/graphspotlight-engine-*.tgz \
+  ./graphspotlight-preview/graphspotlight-interactions-*.tgz \
+  ./graphspotlight-preview/graphspotlight-layouts-*.tgz \
+  ./graphspotlight-preview/graphspotlight-renderer-*.tgz
 ```
 
-For React, include `./graphora-preview/graphora-react-0.0.0.tgz` in the same
+For React, include `./graphspotlight-preview/graphspotlight-react-*.tgz` in the same
 command. The examples use React and React DOM 18. Keep these dependencies in
 your application when using the React binding. Import from the regular
 `@graphspotlight/…` package names. An `E404` for an unpublished GraphSpotlight dependency
@@ -86,7 +88,6 @@ Build once at the same revision as the docs, then use pnpm to replace
 `workspace:` dependency ranges with the package versions as it packs:
 
 ```sh
-cd graph-library
 pnpm install --frozen-lockfile
 pnpm build
 packs="$(mktemp -d)"
@@ -107,21 +108,21 @@ resolve the error and create a fresh complete set before installing.
 
 ## Reproduce the repository checks
 
-From `graph-library`, with the documented Node22/pnpm11.7 toolchain and an
+From the repository root, with the documented Node22/pnpm11.7 toolchain and an
 installed Playwright Chromium:
 
 ```sh
 pnpm install --frozen-lockfile
-node scripts/artifact-check.mjs /tmp/graphora-node-pnpm.json
-GRAPHORA_CONSUMER_PACKAGE_MANAGER=npm node scripts/artifact-check.mjs /tmp/graphora-node-npm.json
-node scripts/consumer-browser-check.mjs /tmp/graphora-consumer-matrix both
+node scripts/artifact-check.mjs /tmp/graphspotlight-node-pnpm.json
+GRAPHORA_CONSUMER_PACKAGE_MANAGER=npm node scripts/artifact-check.mjs /tmp/graphspotlight-node-npm.json
+node scripts/consumer-browser-check.mjs /tmp/graphspotlight-consumer-matrix both
 ```
 
 Use a fresh output directory for each browser attempt; the command refuses to
 reuse an existing directory. Select `npm` or `pnpm` instead of `both` for a narrow
 rerun. Run builds/checks serially in a checkout whose source stays unchanged.
-The browser fixture currently names Linux x64 native build-tool artifacts; it
-does not certify other operating systems.
+The full browser matrix has its own supported platforms. The first-graph
+check separately supports macOS and Linux on x64 and ARM64.
 
 The Node check exercises all package roots, real force/incremental/stable layout
 and diagnostics calls, installed strict NodeNext declarations, immutable input,
