@@ -35,6 +35,8 @@ interface LayoutPlan<N> {
 
 const cardKey = <N>(item: Candidate<N>) =>
   JSON.stringify([item.anchor.key, item.node.key])
+const viewKey = (view: GraphViewSnapshot) =>
+  JSON.stringify([view.sourceVersion, view.view?.id, view.view?.version])
 
 function sourceNeighbors<N>(
   view: GraphViewSnapshot<N>,
@@ -142,8 +144,12 @@ async function arrange<N>(
       const offsets = new Map(
         packed.positions.map((item) => [item.key, item.position])
       )
-      for (const member of members)
-        cards.push({ ...member, offset: offsets.get(member.node.key)! })
+      for (const member of members) {
+        // IncrementalLayout only returns positions for movable nodes.
+        const offset =
+          offsets.get(member.node.key) ?? retained.get(cardKey(member))
+        if (offset) cards.push({ ...member, offset })
+      }
     } finally {
       layout.dispose()
     }
@@ -204,7 +210,7 @@ export function mountSchematicNeighbors<N>(
   const retained = new Map<string, Point>()
   const introduction =
     'Map pins mark geographic locations. Dashed connectors lead to schematic neighbors with no supplied location.'
-  let knownView: GraphViewSnapshot<N> | null = null
+  let knownView: string | null = null
   let pending: AbortController | null = null
   let lastPlan: LayoutPlan<N> | null = null
   let unavailable = false
@@ -238,16 +244,21 @@ export function mountSchematicNeighbors<N>(
       return
     }
     const view = engine.viewSnapshot()
-    if (view !== knownView) {
+    const revision = viewKey(view)
+    if (revision !== knownView) {
       stopLayout()
-      knownView = view
+      knownView = revision
       const run = new AbortController()
       pending = run
       note.textContent = `${introduction} Positioning local neighbors…`
       void arrange(view, state.anchors.nodes, retained, run.signal).then(
         (plan) => {
-          if (run.signal.aborted || engine.viewSnapshot() !== view) return
+          if (run.signal.aborted) return
           pending = null
+          if (viewKey(engine.viewSnapshot()) !== revision) {
+            update(active)
+            return
+          }
           lastPlan = plan
           for (const item of plan.cards) {
             const key = cardKey(item)
