@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:a3b74989c4b9558efc27f1c6acbc20d7ce09878503dda675fd8eb2c6772fd675",
+    "revision": "sha256:d896da93e4d05bdcd0e42f3d2657d347a6aa6043ca49d2473195b95365d07c14",
     "visibility": "Private source repository; source links require authorization.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,12 +32,12 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility And Input",
       "category": "concepts",
-      "bytes": 4462,
-      "sha256": "8bd7c6677c1d0f2304d6b494c0ea64904b2fa17e20ed4fb37bf0f4cd58fbea5a",
+      "bytes": 5827,
+      "sha256": "f35fc3814b8b10118ee6400829555e560bce9b379364b84796131e24948c8b7c",
       "exclusions": {
-        "external": 0,
+        "external": 1,
         "unsupported": 0,
-        "outsideCurated": 0
+        "outsideCurated": 3
       }
     },
     {
@@ -165,7 +165,7 @@
       "title": "Explore a dependency graph",
       "category": "guides",
       "bytes": 8776,
-      "sha256": "5629b51f8dc7a772ef2f6074448dce4cf8858d7d79e0875ee1663fc8eaeacacd",
+      "sha256": "d929172f2df27a0d298d60710cc6a43593c7441fdc4ff0e79a8696ff6b50e897",
       "exclusions": {
         "external": 1,
         "unsupported": 2,
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 9247,
-      "sha256": "b924e2fdff029dcd32477d27756046672cdc8055163206798083a14920caf367",
+      "bytes": 14413,
+      "sha256": "95a44b80f187e1b72d209734adbce50bf5662661fc02f4a5ee65a4af67184859",
       "exclusions": {
         "external": 1,
         "unsupported": 2,

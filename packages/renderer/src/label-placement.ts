@@ -12,6 +12,7 @@ import {
 } from './edge-geometry.js'
 import { nodeExtent } from './node-shapes.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
+import { interactionMembership } from './styles.js'
 import {
   screenToWorld,
   worldToScreen,
@@ -187,11 +188,12 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   }
   const occupied: LabelRectangle[] = []
   const placements: RenderLabelPlacement[] = []
+  const priorityOf = createLabelPriority(snapshot.interaction)
   const ordered = snapshot.labels
     .map((label, index) => ({
       label,
       index,
-      priority: labelPriority(label, snapshot.interaction)
+      priority: priorityOf(label)
     }))
     .sort(
       (a, b) =>
@@ -387,42 +389,46 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   })
 }
 
-export function labelPriority(
-  label: RenderLabel,
+/** Index interaction membership once before walking or sorting labels. */
+export function createLabelPriority(
   interaction: RenderSnapshot['interaction']
-): number {
-  if (
-    label.ownerType === 'node' &&
-    interaction.draggingNodeId === label.ownerId
-  )
-    return 5
-  if (
-    (label.ownerType === 'node'
-      ? interaction.selectedNodeIds
-      : interaction.selectedEdgeIds
-    ).includes(label.ownerId)
-  )
-    return 4
-  if (
-    (label.ownerType === 'node'
-      ? interaction.focusedNodeId
-      : interaction.focusedEdgeId) === label.ownerId
-  )
-    return 3
-  if (
-    (label.ownerType === 'node'
-      ? interaction.hoveredNodeId
-      : interaction.hoveredEdgeId) === label.ownerId
-  )
-    return 2
-  if (
-    (label.ownerType === 'node'
-      ? interaction.highlightedNodeIds
-      : interaction.highlightedEdgeIds
-    )?.includes(label.ownerId)
-  )
-    return 1
-  return 0
+) {
+  let membership: ReturnType<typeof interactionMembership>
+  return (label: RenderLabel): number => {
+    const { ownerId, ownerType } = label
+    const isNode = ownerType === 'node'
+    if (isNode && interaction.draggingNodeId === ownerId) return 5
+    membership ??= interactionMembership(interaction) ?? {
+      selectedNodeIds: new Set(interaction.selectedNodeIds),
+      selectedEdgeIds: new Set(interaction.selectedEdgeIds),
+      highlightedNodeIds: new Set(interaction.highlightedNodeIds),
+      highlightedEdgeIds: new Set(interaction.highlightedEdgeIds)
+    }
+    if (
+      (isNode ? membership.selectedNodeIds : membership.selectedEdgeIds).has(
+        ownerId
+      )
+    )
+      return 4
+    if (
+      (isNode ? interaction.focusedNodeId : interaction.focusedEdgeId) ===
+      ownerId
+    )
+      return 3
+    if (
+      (isNode ? interaction.hoveredNodeId : interaction.hoveredEdgeId) ===
+      ownerId
+    )
+      return 2
+    if (
+      (isNode
+        ? membership.highlightedNodeIds
+        : membership.highlightedEdgeIds
+      ).has(ownerId)
+    )
+      return 1
+    return 0
+  }
 }
 function rectangle(
   center: ScreenPoint,

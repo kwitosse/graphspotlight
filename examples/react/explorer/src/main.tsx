@@ -686,7 +686,8 @@ function App(): React.ReactElement {
       })
       const link = document.createElement('a')
       link.href = frame.dataUrl
-      link.download = `graphora-${realWorkspace ? 'workspace' : 'commerce'}-dependencies${exportSize === 'social' ? '-social' : ''}.png`
+      const prefix = exportSize === 'social' ? 'graphspotlight' : 'graphora'
+      link.download = `${prefix}-${realWorkspace ? 'workspace' : 'commerce'}-dependencies${exportSize === 'social' ? '-social' : ''}.png`
       link.click()
       const omitted = image.omittedLayerIds?.length
         ? ` Not included: ${image.omittedLayerIds.join(', ')}.`
