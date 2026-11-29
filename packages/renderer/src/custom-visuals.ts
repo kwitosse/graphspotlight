@@ -173,6 +173,10 @@ export class CanvasVisualRuntime<N, E> {
     this.invalidateRenderer()
   }
 
+  hasResolvers(): boolean {
+    return this.options.node !== undefined || this.options.edge !== undefined
+  }
+
   clearCache(): void {
     this.cached = null
   }

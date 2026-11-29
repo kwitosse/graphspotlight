@@ -7,7 +7,7 @@ import type {
   InternalGraphId,
   Point
 } from '@graphspotlight/core'
-import { freezeLayoutGeometrySnapshot } from './geometry.js'
+import { validatedGeometryForCopy } from './geometry.js'
 import type {
   LayoutGeometrySnapshot,
   LayoutInput,
@@ -432,7 +432,7 @@ function plainValue(
 function plainGeometry(
   geometry: LayoutGeometrySnapshot
 ): LayoutGeometrySnapshot {
-  const frozen = freezeLayoutGeometrySnapshot(geometry)
+  const frozen = validatedGeometryForCopy(geometry)
   const box = (value: { width: number; height: number }) => ({
     width: value.width,
     height: value.height

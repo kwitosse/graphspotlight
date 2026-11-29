@@ -14,6 +14,8 @@
       "@graphspotlight/interactions": ["packages/interactions/src/index.ts"],
       "@graphspotlight/react": ["packages/react/src/index.ts"],
       "@graphspotlight/vue": ["packages/vue/src/index.ts"],
+      "@graphspotlight/svelte": ["packages/svelte/dist/index.d.ts"],
+      "@graphspotlight/angular": ["packages/angular/src/index.ts"],
       "@graphspotlight/adapter-graphology": [
         "packages/adapter-graphology/src/index.ts"
       ],

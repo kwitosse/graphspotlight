@@ -1,0 +1,132 @@
+import { expect, test } from '@playwright/test'
+import type { GraphEngine } from '@graphspotlight/engine'
+
+interface Probes {
+  readonly workers: Set<Worker>
+  readonly recordings: Map<EventTarget, Set<EventListenerOrEventListenerObject>>
+  workerStarts: number
+}
+
+declare global {
+  interface Window {
+    graphspotlightExample?: GraphEngine
+    bindingProbes?: Probes
+  }
+}
+
+for (const framework of ['svelte', 'angular']) {
+  test(`${framework} binds graph updates, selection and teardown`, async ({
+    page
+  }) => {
+    await page.addInitScript(() => {
+      const probes: Probes = {
+        workers: new Set(),
+        recordings: new Map(),
+        workerStarts: 0
+      }
+      window.bindingProbes = probes
+      const NativeWorker = window.Worker
+      window.Worker = class extends NativeWorker {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          super(url, options)
+          probes.workers.add(this)
+          probes.workerStarts++
+        }
+        override terminate(): void {
+          probes.workers.delete(this)
+          super.terminate()
+        }
+      }
+      const add = EventTarget.prototype.addEventListener
+      const remove = EventTarget.prototype.removeEventListener
+      EventTarget.prototype.addEventListener = function (
+        type,
+        listener,
+        options
+      ) {
+        if (
+          listener &&
+          this instanceof HTMLElement &&
+          this.getAttribute('role') === 'region' &&
+          /^(pointer|wheel)/.test(type)
+        ) {
+          const listeners = probes.recordings.get(this) ?? new Set()
+          listeners.add(listener)
+          probes.recordings.set(this, listeners)
+        }
+        add.call(this, type, listener, options)
+      }
+      EventTarget.prototype.removeEventListener = function (
+        type,
+        listener,
+        options
+      ) {
+        if (listener) probes.recordings.get(this)?.delete(listener)
+        remove.call(this, type, listener, options)
+      }
+    })
+
+    await page.goto(`/${framework}/basic/`)
+    const canvas = page.getByRole('region', { name: 'Graph' }).locator('canvas')
+    await expect(canvas).toBeVisible()
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            window.graphspotlightExample?.snapshot().nodes[0]?.position ?? null
+        )
+      )
+      .not.toBeNull()
+    const point = await page.evaluate(() => {
+      const engine = window.graphspotlightExample!
+      const viewport = engine.getViewport()
+      const position = engine.snapshot().nodes[0].position!
+      return {
+        x:
+          viewport.width / 2 + (position.x - viewport.center.x) * viewport.zoom,
+        y:
+          viewport.height / 2 + (position.y - viewport.center.y) * viewport.zoom
+      }
+    })
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (at) => window.graphspotlightExample?.pick(at)?.type,
+          point
+        )
+      )
+      .toBe('node')
+    await canvas.click({ position: point })
+    await expect(page.getByLabel('Selection')).toHaveText('api')
+
+    await page.getByRole('button', { name: 'Add queue' }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.graphspotlightExample?.snapshot().nodes.length
+        )
+      )
+      .toBe(3)
+    await expect
+      .poll(() => page.evaluate(() => window.bindingProbes!.workerStarts))
+      .toBeGreaterThanOrEqual(2)
+
+    await page.getByRole('button', { name: 'Unmount graph' }).click()
+    await expect(canvas).toHaveCount(0)
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const probes = window.bindingProbes!
+          return [
+            probes.workers.size,
+            [...probes.recordings.values()].reduce(
+              (count, listeners) => count + listeners.size,
+              0
+            )
+          ]
+        })
+      )
+      .toEqual([0, 0])
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+}

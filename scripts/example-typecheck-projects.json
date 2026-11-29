@@ -48,6 +48,8 @@
   "examples/vanilla/investigation-story/tsconfig.json",
   "examples/vanilla/temporal-infrastructure/tsconfig.json",
   "examples/vue/basic/tsconfig.json",
+  "examples/svelte/basic/tsconfig.json",
+  "examples/angular/basic/tsconfig.json",
   "examples/performance/renderer-comparison/tsconfig.json",
   "examples/performance/layout-comparison/tsconfig.json",
   "examples/performance/neighborhood-view/tsconfig.json"

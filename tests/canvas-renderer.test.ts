@@ -511,9 +511,8 @@ describe('CanvasGraphRenderer', () => {
       viewport: createViewport({ width: 101, height: 99 })
     })
     const detached = new FakeCanvasContext()
-    vi.spyOn(container.ownerDocument, 'createElement').mockReturnValue(
-      new FakeCanvas(detached)
-    )
+    const scratch = new FakeCanvas(detached)
+    vi.spyOn(container.ownerDocument, 'createElement').mockReturnValue(scratch)
 
     const result = renderer.exportImage({ pixelRatio: 1.25 })
 
@@ -523,6 +522,7 @@ describe('CanvasGraphRenderer', () => {
       width: 127,
       height: 124
     })
+    expect(scratch).toMatchObject({ width: 0, height: 0 })
     expect(detached.commands.slice(0, 2)).toEqual([
       { type: 'fillRect', width: 127, height: 124 },
       { type: 'setTransform', a: 1.25, d: 1.25 }
@@ -530,6 +530,14 @@ describe('CanvasGraphRenderer', () => {
     expect(detached.commands.filter(({ type }) => type === 'fillRect')).toEqual(
       [{ type: 'fillRect', width: 127, height: 124 }]
     )
+    vi.spyOn(scratch, 'toDataURL').mockImplementation(() => {
+      throw new Error('encoding failed')
+    })
+    expect(() => renderer.exportImage({ pixelRatio: 1.25 })).toThrow(
+      'could not encode'
+    )
+    expect(scratch).toMatchObject({ width: 0, height: 0 })
+    expect(renderer.exportImage().width).toBeGreaterThan(0)
   })
 
   it('uses the label backplate color for the halo on a dark bitmap export', () => {

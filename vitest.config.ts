@@ -1,12 +1,22 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  plugins: [svelte()],
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts']
   },
   resolve: {
     alias: {
+      '@graphspotlight/svelte': new URL(
+        './packages/svelte/src/index.ts',
+        import.meta.url
+      ).pathname,
+      '@graphspotlight/angular': new URL(
+        './packages/angular/dist/index.js',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/adapter-maplibre/maplibre': new URL(
         './packages/adapter-maplibre/src/maplibre.ts',
         import.meta.url
