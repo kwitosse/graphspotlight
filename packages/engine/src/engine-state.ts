@@ -1,9 +1,4 @@
-import type {
-  GraphEngine,
-  ActiveLayoutRun,
-  RenderSnapshotCache,
-  PendingRender
-} from './graph-engine.js'
+import type { GraphEngine, ActiveLayoutRun } from './graph-engine.js'
 import type {
   GraphRenderer,
   ResolvedTheme,
@@ -15,8 +10,7 @@ import type {
   ViewportState,
   ViewportConstraints,
   InteractionRenderState,
-  GraphRendererFrameCapability,
-  ViewportSize
+  GraphRendererFrameCapability
 } from '@graphspotlight/renderer'
 import type {
   GraphEngineLayout,
@@ -45,6 +39,7 @@ import type {
   LayoutResult,
   LayoutGeometrySnapshot
 } from '@graphspotlight/layouts'
+import type { RenderSnapshotCache, PendingRender } from './engine-rendering.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { QueuedLifecycleEvent } from './engine-lifecycle.js'
 import {
@@ -215,20 +210,21 @@ export class EngineState<NodeData, EdgeData> {
 
   inspectingDiagnostics = false
 
-  resizeRenderer!: (size: ViewportSize) => void
-
-  scheduleRenderIfMounted!: (
-    reason: GraphEngineRenderReason,
-    allowFrame?: boolean
-  ) => void
-
   invalidateRegion!: (reason: string) => void
 
   cancelLayoutPreviews!: (reason: 'superseded' | 'cancelled') => void
 
-  cancelPendingRender!: () => readonly GraphEngineRenderReason[]
-
   cancelActiveLayoutRuns!: (reason: 'superseded' | 'destroyed') => void
+
+  invalidateLayoutGeometry!: () => void
+
+  invalidateActiveLayoutsForGeometryChange!: () => void
+
+  publishWithRegionInvalidation!: (reason: string, publish: () => void) => void
+
+  invalidateNodeMeasurementGeometry!: () => void
+
+  constrainCamera!: (viewport: ViewportState) => ViewportState
 
   constructor(readonly engine: GraphEngine<NodeData, EdgeData>) {}
 }

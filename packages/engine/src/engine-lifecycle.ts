@@ -1,4 +1,9 @@
 import type { EngineState } from './engine-state.js'
+import {
+  resizeRenderer,
+  scheduleRenderIfMounted,
+  cancelPendingRender
+} from './engine-rendering.js'
 import { normalizeStyleRules } from './style-rules.js'
 import { EMPTY_LAYOUT_ARTIFACTS } from './layout-artifacts.js'
 import type {
@@ -22,9 +27,9 @@ export function mount<NodeData, EdgeData>(
 
   runtime.renderer?.mount(container)
   runtime.mounted = true
-  runtime.resizeRenderer(readContainerSize(container, runtime.viewport))
+  resizeRenderer(runtime, readContainerSize(container, runtime.viewport))
   observeContainer(runtime, container)
-  runtime.scheduleRenderIfMounted('mount')
+  scheduleRenderIfMounted(runtime, 'mount')
 }
 
 export function unmount<NodeData, EdgeData>(
@@ -55,7 +60,7 @@ export function unmount<NodeData, EdgeData>(
   }
 
   for (const cleanup of [
-    () => runtime.cancelPendingRender(),
+    () => cancelPendingRender(runtime),
     () => disconnectResizeObserver(runtime),
     () => runtime.renderer?.unmount()
   ])
@@ -112,7 +117,7 @@ export function destroy<NodeData, EdgeData>(
   const wasMounted = runtime.mounted
   runtime.mounted = false
   try {
-    runtime.cancelPendingRender()
+    cancelPendingRender(runtime)
   } catch (error) {
     errors.push(error)
   }
