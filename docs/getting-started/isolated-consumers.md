@@ -8,9 +8,10 @@ fresh projects outside the monorepo. They require no npm account or publishing.
 
 Ask for the tarballs you need from one revision and the URL or copy of the docs
 built from that same revision. During the preview, `0.0.0` is shared by multiple
-commits. Compare the artifact source commit with the docs site's
-[revision record](../releases.md#identify-the-preview-you-are-using). Keep the
-tarballs and your application's lockfile together. See [releases](../releases.md)
+commits. Compare the artifact source commit with the docs build's revision. If you have only the
+offline handoff, use its supplied revision and checksums; the hosted
+[revision page](../releases.md#identify-the-preview-you-are-using) is optional.
+Keep the tarballs and your application's lockfile together. See [releases](../releases.md)
 before replacing them with another set.
 
 For the Vanilla tutorial, place these five tarballs in `graphspotlight-preview/`
