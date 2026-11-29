@@ -40,9 +40,10 @@ import type {
   LayoutResult,
   LayoutGeometrySnapshot
 } from '@graphspotlight/layouts'
-import type { RenderSnapshotCache, PendingRender } from './engine-rendering.js'
+import type { RenderSnapshotCache } from './engine-render-snapshot.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { QueuedLifecycleEvent } from './engine-lifecycle.js'
+import type { PendingRender } from './engine-rendering.js'
 import {
   type GraphLayoutArtifacts,
   EMPTY_LAYOUT_ARTIFACTS

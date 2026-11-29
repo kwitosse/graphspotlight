@@ -14,10 +14,10 @@ import {
 import { assertActive } from './engine-lifecycle.js'
 import {
   getEvaluatedStyles,
-  createArtifactRepairSnapshot,
   scheduleRenderIfMounted,
   flushDeferredRenderReasons
 } from './engine-rendering.js'
+import { createArtifactRepairSnapshot } from './engine-render-snapshot.js'
 import {
   invalidateActiveLayoutsForGeometryChange,
   isCurrentViewIdentity,

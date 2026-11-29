@@ -47,10 +47,7 @@ import {
   cancelActiveLayoutRuns,
   cancelLayoutRun
 } from './engine-layout.js'
-import {
-  scheduleRenderIfMounted,
-  createRenderSnapshot
-} from './engine-rendering.js'
+import { scheduleRenderIfMounted } from './engine-rendering.js'
 import {
   type GraphSimulationOptions,
   type GraphSimulationHandle,
@@ -61,6 +58,7 @@ import {
 } from './simulation.js'
 import { finishViewRefresh } from './engine-view.js'
 import { createRegionContext } from './region-context.js'
+import { createRenderSnapshot } from './engine-render-snapshot.js'
 import { dragGroupLimits, createNodeDragGroup } from './node-drag-group.js'
 
 export function animateLayoutResult<NodeData, EdgeData>(

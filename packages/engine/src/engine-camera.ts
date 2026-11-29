@@ -4,7 +4,6 @@ import { assertActive, hasViewportSizeChanged } from './engine-lifecycle.js'
 import {
   invalidateMotionDetail,
   scheduleRenderIfMounted,
-  createRenderSnapshot,
   resizeRenderer
 } from './engine-rendering.js'
 import {
@@ -31,6 +30,7 @@ import type {
   GraphEngineLayoutOptions
 } from './engine-options.js'
 import type { LayoutResult } from '@graphspotlight/layouts'
+import { createRenderSnapshot } from './engine-render-snapshot.js'
 
 export function acquireMotion<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,

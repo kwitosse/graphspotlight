@@ -39,15 +39,15 @@ import {
   type PickResult
 } from '@graphspotlight/renderer'
 import { GraphStyleEvaluationError } from './style-rules.js'
-import {
-  createRenderSnapshot,
-  scheduleRenderIfMounted,
-  cancelPendingRender
-} from './engine-rendering.js'
+import { createRenderSnapshot } from './engine-render-snapshot.js'
 import {
   simulationGeometryToken,
   publishWithRegionInvalidation
 } from './engine-position-work.js'
+import {
+  scheduleRenderIfMounted,
+  cancelPendingRender
+} from './engine-rendering.js'
 
 export function getDiagnostics<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,

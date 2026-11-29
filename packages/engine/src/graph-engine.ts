@@ -62,7 +62,6 @@ import {
   clearNodeMeasurements,
   getAdditionalLabelReport,
   setAdditionalLabels,
-  createArtifactRepairSnapshot,
   scheduleRenderIfMounted,
   invalidateRender,
   render
@@ -155,6 +154,7 @@ import {
   type LocalArtifactRepairOptions,
   LocalArtifactRepair
 } from './local-artifact-repair.js'
+import { createArtifactRepairSnapshot } from './engine-render-snapshot.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type {
