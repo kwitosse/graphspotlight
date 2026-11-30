@@ -59,12 +59,12 @@ app-owned until explicitly disposed. Dispose releases engine, clock callback
 and unsubscribe references even after cleanup errors. Only already read scalar
 state/history remains. No listener can be reacquired after disposal.
 
-The [exploration example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/)
+The [exploration example](../../vanilla/exploration/index.html)
 offers explicit read and record actions in its optional diagnostics section.
 React applications can use the same public controller via their engine ref;
 there is no second React graph store or mandatory debug UI.
 
-For a support report, use the [synthetic reproduction workflow](https://graphora.194.164.194.141.sslip.io/docs/support-reproduction.html).
+For a support report, use the [synthetic reproduction workflow](../support-reproduction.md).
 It checks actual layout outcomes and exports a bounded packet that you review before sharing.
 
 For a bounded application-owned UI, see the

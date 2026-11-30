@@ -1,6 +1,6 @@
 # Layout runtime diagnostic
 
-Run from `graph-library` after a fresh `pnpm build` and
+Run from the repository root after a fresh `pnpm build` and
 `pnpm exec playwright install chromium`:
 
 ```sh

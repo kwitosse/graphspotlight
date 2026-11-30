@@ -11,7 +11,7 @@
 <li><a href="" aria-current="page">@graphspotlight/adapter-maplibre</a></li></ul>
 <h1>Module @graphspotlight/adapter-maplibre</h1></div>
 <section class="tsd-panel tsd-typography"><h1 id="graphspotlightadapter-maplibre" class="tsd-anchor-link">@graphspotlight/adapter-maplibre<a href="#graphspotlightadapter-maplibre" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<p>Optional geographic data and flat presentation boundary for Graphora. The root
+<p>Optional geographic data and flat presentation boundary for GraphSpotlight. The root
 entrypoint resolves explicit WGS84 anchors without importing MapLibre or DOM
 types. The separate <code>/maplibre</code> subpath provides a scoped renderer facade and
 explicit geographic controller. Core/Engine/React gain no map dependency.</p>
@@ -101,15 +101,11 @@ presentation CSS coordinates through geoLayerIds. Missing optional renderer
 capabilities remain missing, and dynamic functions preserve their real receivers.
 Active Geo graph-only image/SVG export rejects (a graph-only image is not a map
 export). Use <code>exportComposite()</code> for map+graph images (see below).</p>
-<p>See the <a href="../media/maplibre-overlay.md">integration guide</a>,
-<a href="https://github.com/kwitosse/graph-tool-research/blob/main/product/specs/maplibre-lifecycle-projection.md">accepted contract</a>
-and isolated <a href="https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre">actual companion</a>
-at <code>/controller.html</code>. Build the library, then use that workspace's
-<code>pnpm typecheck</code> and <code>pnpm test:controller</code>. After building the package,
-<code>pnpm --filter @graphspotlight/adapter-maplibre check:consumer</code> verifies the isolated
-root/provider ownership claims. The saved-mode slice below is implemented;
-providers/CSP, complete product-level Vanilla/React integration,
-performance/native retention/devices remain separate Geo cards.</p>
+<p>See the <a href="../media/maplibre-overlay.md">integration guide</a> and the
+<a href="../media/README.md">geographic example workspace</a>.
+After building the package, run
+<code>pnpm --filter @graphspotlight/adapter-maplibre check:consumer</code> to verify the
+isolated root and provider entry points.</p>
 <h2 id="optional-geographic-clustering" class="tsd-anchor-link">Optional geographic clustering<a href="#optional-geographic-clustering" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>createMapLibreAdapter({ clustering: { radiusPx?, minPoints?, spiderfyMax? } })</code>
 or <code>geo.setClustering(options | null)</code> groups anchors that are closer than
@@ -141,7 +137,7 @@ views for that.</li>
 </ul>
 <h2 id="composite-map-export" class="tsd-anchor-link">Composite map export<a href="#composite-map-export" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>geo.exportComposite(options?)</code> resolves one PNG containing the app-owned map
-frame, the Graphora overlay of the same presentation revision and an
+frame, the GraphSpotlight overlay of the same presentation revision and an
 attribution strip. <code>geo.getCompositeExportCapability()</code> says whether it can run
 now (<code>available</code>) or why not (<code>disabled</code>, <code>not-ready</code>, <code>context-lost</code>,
 <code>missing-tiles</code>, <code>disposed</code>).</p>
@@ -182,7 +178,7 @@ Own unchanged hover/focus/selection invalidation can cross one guarded public
 render barrier before a native pick; foreign geometry/map/source changes retire
 that permission. Normal implicit touch capture release after pointerup is not
 treated as cancellation. No RAF, repaint loop or gesture recognizer is added.</p>
-<p>Use the <a href="https://kwitosse.github.io/graph-tool-research/guides/maplibre-overlay.html#compose-native-map-input-and-source-exploration">input integration recipe</a>
+<p>Use the <a href="../media/maplibre-overlay.md#compose-native-map-input-and-source-exploration">input integration recipe</a>
 and actual <code>/input.html</code> Vanilla/React companion. Keep keyboard/form ownership
 separate from the map's native canvas. Browser emulation does not certify physical
 touch devices or screen readers. The bounded saved-mode bridge below is optional.</p>
@@ -192,7 +188,7 @@ and <code>GeoSavedCamera</code> without Engine/DOM/MapLibre declaration dependen
 Records contain only validated geographic camera numbers and opaque application
 scope/provider/style/binding IDs. They do not contain graph data, maps, styles,
 provider resources or credentials. Native zoom0/negative zoom is distinct from
-Graphora's topology scale. Unknown versions/fields and invalid or oversized new
+GraphSpotlight's topology scale. Unknown versions/fields and invalid or oversized new
 JSON payloads fail admission; no new global limit applies to legacy SavedView.</p>
 <p>After a completed attachment, the optional live <code>geo.attachSavedMode(options)</code>
 creates one Engine-scoped bridge. Pass its <code>codec</code> to the existing SavedView

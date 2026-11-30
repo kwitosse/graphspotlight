@@ -4,7 +4,7 @@ Performance examples provide reproducible local evidence for larger graph
 scenarios. Their timings are machine-specific and are not performance
 guarantees.
 
-Run from `graph-library/`:
+Run from the repository root:
 
 ```bash
 pnpm examples:build:performance-medium

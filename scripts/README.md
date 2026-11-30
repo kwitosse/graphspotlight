@@ -5,7 +5,7 @@
   refusing a conflicting existing license; no registry calls or version bumps.
 - `bundle-notices.mjs`: collect actually rendered Rollup modules and emit original
   upstream license/notice bytes plus identities/hashes beside main/worker output.
-  Vite example, spike and documentation builds use this plugin. The optional
+  Vite example and documentation builds use this plugin. The optional
   export IIFE retains its esbuild-input-derived notice mechanism.
 
 - `artifact-check.mjs`: explicit `pnpm artifact:check` for isolated offline
@@ -28,5 +28,5 @@
   compressed bytes only when the decompressed data and wrapper are unchanged.
 
 Run `pnpm docs:dev` while writing documentation. Run `pnpm site:build` for a
-complete deployable build. See `../deploy/README.md` for VPS deployment, GitHub
-setup and rollback.
+complete local artifact. See the [release policy](../docs/releases.md) and
+[launch checklist](../docs/launch-checklist.md) for distribution decisions.

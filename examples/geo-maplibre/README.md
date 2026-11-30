@@ -5,8 +5,7 @@ coordinate admission and visual hierarchy. `vanilla/src/main.ts` owns the engine
 `react/src/main.tsx` owns the real Graph under React.StrictMode. Read the complete
 `shared/` directory with either thin entrypoint.
 
-This private nested workspace keeps exact MapLibre GL JS 6.19.0 optional. From
-`graph-library`, build the public Graphora packages first (`pnpm build`), then:
+This private nested workspace keeps exact MapLibre GL JS 6.19.0 optional. Build the SDK (`pnpm build`) from the repository root, then:
 
 ```sh
 pnpm --dir examples/geo-maplibre install --frozen-lockfile
@@ -28,16 +27,15 @@ To choose another provider, configure the app-owned MapLibre style and matching
 saved-view provider and style IDs. The standalone copy recipes use a local style
 so they can run without a tile service.
 
-See [the task guide](../../docs/guides/geographic-infrastructure.md) and
-bounded spec. Source links in
-the public preview download `source.tar`, generated after Vite from the same
+See [the task guide](../../docs/guides/geographic-infrastructure.md). Source links in
+the assembled preview download `source.tar`, generated after Vite from the same
 committed revision. It contains all tracked files in this example workspace and
-the Graphora license, including shared helpers and styles. The gallery's
+the GraphSpotlight license, including shared helpers and styles. The gallery's
 single-file source view alone is only the framework owner.
 
 The source archive does not include the SDK or local dependencies. Build the
 example inside the matching SDK workspace, or adapt its public-package aliases
-to installed Graphora artifacts. The separate minimal copy bundle below remains
+to installed GraphSpotlight artifacts. The separate minimal copy bundle below remains
 the standalone-consumer path. Source packaging refuses dirty tracked example or
 license files so a build cannot silently offer stale committed source.
 

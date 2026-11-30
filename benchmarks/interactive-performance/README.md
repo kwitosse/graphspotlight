@@ -1,5 +1,8 @@
 # Interactive graph performance hill climb
 
+> Historical evidence from PR #59. The PR added the measurement harness and
+> recorded results. The screened renderer/layout candidates did not ship.
+
 The SDK baseline is `b8b21c4bed451c866905c03065f60c74bb1bfbfd`.
 Commit `6b05dfc` adds the identical benchmark instrumentation used to build
 both sides. The untouched SDK baseline was built before the instrumentation

@@ -37,7 +37,6 @@ policy.
 From a clean authorized checkout using the repository toolchain:
 
 ```sh
-cd graph-library
 pnpm consumer:migration:check /tmp/graphora-batch-migration.json
 ```
 

@@ -1,7 +1,7 @@
 # Adoption benchmark harness (ADOPT-09)
 
-Local measurement harness for [#180](https://github.com/kwitosse/graph-tool-research/issues/180).
-It adds three things to the existing primitive and combined-quality harnesses:
+> Historical benchmark harness. Results apply to the recorded revisions and browser profiles.
+> It adds three things to the existing primitive and combined-quality harnesses:
 
 1. **Parse/normalize and Worker transfer split** for Graphora: `JSON.parse`,
    `validateRawGraph`, `createGraphStore` (normalize derived as store load
@@ -17,7 +17,7 @@ supported-size promise or an FPS claim. Physical devices remain open.
 ## Run
 
 ```bash
-# once, from graph-library/
+# once, from the repository root
 pnpm install --frozen-lockfile && pnpm build
 pnpm --dir benchmarks/adoption install --frozen-lockfile
 pnpm --dir benchmarks/adoption build

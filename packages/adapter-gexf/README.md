@@ -19,9 +19,8 @@ Dynamic/slice/mutual, hierarchy, viz/style/position exchange, remaining scalar
 types and foreign extensions reject with typed issues. No successful partial
 result or implicit data stripping. Native ESM works in Node/SSR without globals.
 
-See the [exchange guide](../../docs/guides/gexf-exchange.md),
-[contract](https://github.com/kwitosse/graph-tool-research/blob/main/product/specs/gexf-adapter.md) and
-[runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/gexf/).
+See the [exchange guide](../../docs/guides/gexf-exchange.md) and the
+runnable example (`examples/vanilla/gexf/`).
 
 The parser is native ESM, Apache-2.0, with no runtime subdependencies. Exact pin
 and artifact integrity match GraphML's reviewed lockfile entry. This pre-1.0 pin

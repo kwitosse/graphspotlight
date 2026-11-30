@@ -6,7 +6,7 @@ contract from `@graphspotlight/layouts`, so the engine owns run identity, proven
 checks, cancellation and commit. Core, Engine, Layouts and React gain no ELK
 dependency.
 
-Graphora never imports or redistributes elkjs. Install it yourself
+GraphSpotlight never imports or redistributes elkjs. Install it yourself
 (`elkjs` is dual licensed EPL-2.0 OR GPL-3.0-or-later) and pass an instance:
 
 ```ts
@@ -48,7 +48,7 @@ Supported:
   without geometry every node is a 1×1 point, like the built-in Dagre layout
 - `direction`: `TB`, `BT`, `LR`, `RL`; `rankSpacing`, `nodeSpacing`,
   `edgeSpacing`; `center`
-- `edgeRouting`: `orthogonal` (default) or `polyline`, returned as Graphora
+- `edgeRouting`: `orthogonal` (default) or `polyline`, returned as GraphSpotlight
   polyline routes when the run requests `edgeRoutes`
 - `modelOrder: 'nodes-and-edges'`, which asks ELK to prefer snapshot order and
   reduces reordering after inserts; it is not an exact XY guarantee
@@ -57,19 +57,19 @@ Supported:
 Unsupported and explained by `preflightElkLayout()` before any ELK call:
 
 - exact pins or fixed nodes (`fixedNodeKeys`); use `IncrementalLayout`
-- ports (`ports: true`) until Graphora has a public port contract
-- compound nodes (`compound: true`) until Graphora has a public hierarchy
+- ports (`ports: true`) until GraphSpotlight has a public port contract
+- compound nodes (`compound: true`) until GraphSpotlight has a public hierarchy
   contract
 - spline routes, ELK label placement and arbitrary `layoutOptions`
 
 ## Coordinate mapping
 
-ELK boxes are top-left based; Graphora positions are node centers. The adapter
+ELK boxes are top-left based; GraphSpotlight positions are node centers. The adapter
 sends `size + padding` as the ELK box, reads `x + padding.left + width / 2`
 back, and recenters the measured bounds on `center`. ELK edge sections start
-and end on node borders; Graphora routes start and end at node centers, so the
+and end on node borders; GraphSpotlight routes start and end at node centers, so the
 adapter prepends and appends the exact centers and the renderer clips those
 legs to the visible shape. ELK ids are generated (`n0…`, `e0…`) from snapshot
-order, so any Graphora id round-trips unchanged.
+order, so any GraphSpotlight id round-trips unchanged.
 
-See ADR 0060 in `product/decisions/` for the evaluation and cost comparison.
+See the [layout guide](../../docs/guides/layouts.md#use-the-optional-elk-layered-adapter) for Worker setup.

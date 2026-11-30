@@ -175,7 +175,7 @@ restoration against the same runtime. Old version-one states without it restore
 with projection disabled. Malformed present configuration is rejected, and
 reentrant projection changes cannot silently pass restoration guards.
 
-The existing [exploration example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/)
+The existing [exploration example](../../vanilla/exploration/index.html)
 offers Docs → API through hidden Web, evidence inspection, virtual selection,
 filter changes, and PNG/SVG export. This is a bounded relationship workflow,
 not all-path enumeration, transitive closure, weighted analytics, port semantics

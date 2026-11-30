@@ -1,5 +1,7 @@
 # 0005 Shared investigation and collaboration
 
+> Decision record. For current behavior, check the linked guides and public API.
+
 **Status** — Deferred. Start with presence after an application provides a
 shared investigation workflow, room authorization and a transport.
 

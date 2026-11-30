@@ -10,7 +10,6 @@ preview; working on the source requires repository access. See
 Use Node.js **22.13+** and pnpm **11.7.0**. From a repository checkout:
 
 ```bash
-cd graph-library
 pnpm install --frozen-lockfile
 pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm site:build
@@ -23,28 +22,24 @@ shorter documentation editing cycles.
 ## Choose a focused task
 
 Repository collaborators can start with one of three prepared starter tasks in
-`graph-library/tests/fixtures/starter-tasks/README.md`. Each names a fixture,
+`tests/fixtures/starter-tasks/README.md`. Each names a fixture,
 the expected behavior, the files to change and the command that checks it.
 
 Otherwise, start with a page that confused you, an example that behaves
 unexpectedly, or a problem you can reproduce with a small graph. Existing
-collaborators can use the repository's **Issues** tab and the bug report,
-documentation feedback, or feature request templates.
+collaborators can use the repository’s **Issues** tab.
 
 For a bigger feature, explain the user's task and the current limitation first.
-Maintainers can help narrow the scope. You do not need to read the research
-archive or design a new API to report a problem.
+Maintainers can help narrow the scope.
 
 ## Make and verify a change
 
-Use a branch or isolated worktree. Keep source changes under `graph-library/`
-and public documentation under `graph-library/docs/`. Follow the repository's
+Use a branch or isolated worktree. Work from the repository root and keep guides under `docs/`. Follow the repository's
 `AGENTS.md` when using an agent, and check the relevant spec before changing
 broad library behavior.
 
-During development, run the checks relevant to your change. Commit on your
-branch before `pnpm site:build` or a browser check; the site build stops while
-the working tree has uncommitted or untracked files. Before requesting merge,
+During development, run the checks relevant to your change. Commit example-source and license changes before `pnpm site:build`. The
+assembled site packages tracked example sources from Git and checks for drift. Before requesting merge,
 run the full gate:
 
 ```bash
@@ -89,8 +84,8 @@ checked. Link the issue and include a screenshot for a visible change. Mention
 any checks you could not run. Small PRs are easier to review and integrate while
 other people work on the library.
 
-The root `CONTRIBUTING.md` contains the full repository workflow. Maintainers
-own scope, merges and releases; review timing is currently best-effort.
+The root `AGENTS.md` lists the contributor checks. Maintainers own merges
+and releases.
 
 ## Report a problem
 
@@ -100,5 +95,4 @@ data and remove private information.
 
 Repository collaborators can file ordinary bugs in **Issues**. A public support
 route will be documented when the project opens. For suspected vulnerabilities
-or exposed credentials, follow the repository's `SECURITY.md` and use the private
-maintainer channel rather than an ordinary issue.
+or exposed credentials, use the private maintainer channel.

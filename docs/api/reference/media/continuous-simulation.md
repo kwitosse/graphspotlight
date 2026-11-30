@@ -75,5 +75,5 @@ collision uses padded body circumcircles and is an approximation; this is not a
 non-overlap guarantee. CPU ticks remain synchronous, so choose a small
 `ticksPerFrame` or the Worker source for larger graphs.
 
-The [force example](https://graphora.194.164.194.141.sslip.io/vanilla/force-layout/)
+The [force example](../../vanilla/force-layout/index.html)
 includes CPU/Worker start, pause/resume/step/reheat and commit/cancel controls.

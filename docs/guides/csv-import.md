@@ -160,7 +160,7 @@ engine.loadGraph(graph)
 ```
 
 The complete recipe in
-[`docs/recipes/json-api-graph.ts`](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/docs/recipes/json-api-graph.ts)
+`docs/recipes/json-api-graph.ts`
 adds field checks with page and record positions, follows `next` links until
 the last page, and stops at a page limit, a repeated URL or a record budget. Its
 test, `tests/json-api-recipe.test.ts`, uses a fake `fetch`, so you can replace

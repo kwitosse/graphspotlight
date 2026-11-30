@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:d896da93e4d05bdcd0e42f3d2657d347a6aa6043ca49d2473195b95365d07c14",
+    "revision": "sha256:4f1b0e26149dc0365c082bc8ab13603c1c062783ca5cd5f3b82d77cb3518abde",
     "visibility": "Private source repository; source links require authorization.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -68,22 +68,22 @@
       "id": "graph-library/docs/concepts/graph-investigations.md",
       "title": "Graph investigations",
       "category": "concepts",
-      "bytes": 7996,
-      "sha256": "1bd4b5edb0cfb393210213ac535c61724d0deda138185db5be800778ef29a04d",
+      "bytes": 7938,
+      "sha256": "43f6f7cfa0f09cd967d9d1df7087838e380d5dd2694239721065d3558a3bebb7",
       "exclusions": {
-        "external": 1,
+        "external": 0,
         "unsupported": 0,
-        "outsideCurated": 2
+        "outsideCurated": 3
       }
     },
     {
       "id": "graph-library/docs/concepts/machine-readable-docs.md",
       "title": "JSON contracts and executable documentation",
       "category": "concepts",
-      "bytes": 5850,
-      "sha256": "b37937e6f595e2fffda535358379b61749f949025e0f38a8709d50576ba1cb34",
+      "bytes": 5788,
+      "sha256": "2c5e9854eece27713a6bb619ff5ece437adaf4375e1d81255b1f413ab9ceee5c",
       "exclusions": {
-        "external": 3,
+        "external": 2,
         "unsupported": 2,
         "outsideCurated": 1
       }
@@ -92,24 +92,24 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Reusable exploration and a semantic companion",
       "category": "concepts",
-      "bytes": 12344,
-      "sha256": "b617d84ef78879ef9ae2477cd9560d94e53ac7d16513be55d7f8a3afd28381a9",
+      "bytes": 12318,
+      "sha256": "b0d44d0932cdf376b1a483f1a82ac51c1ce49b42bbddd9fc2f917993a559aa7b",
       "exclusions": {
-        "external": 1,
+        "external": 0,
         "unsupported": 1,
-        "outsideCurated": 1
+        "outsideCurated": 2
       }
     },
     {
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 5912,
-      "sha256": "25b863cc846d9b515e635307adfd1fa8e0091be124df554a1214dba970f3686b",
+      "bytes": 5876,
+      "sha256": "fe70661f96a613eedbc6ee83fe7a2efefa4c2443c1ac29417936e2be9fcc75e2",
       "exclusions": {
-        "external": 1,
+        "external": 0,
         "unsupported": 0,
-        "outsideCurated": 1
+        "outsideCurated": 2
       }
     },
     {
@@ -128,10 +128,10 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3257,
-      "sha256": "8dfd93a90ac757135fa0498bfc4cb66e5dc4853973b9790098e750bbad1cd6f1",
+      "bytes": 3423,
+      "sha256": "de9828a45b764f9d4e6db441b7e630b4bbd03f19b228f181b067581cda99bac3",
       "exclusions": {
-        "external": 1,
+        "external": 0,
         "unsupported": 2,
         "outsideCurated": 6
       }
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 2720,
-      "sha256": "943eeb1ba4e462b5b18be757c3f44171567cc57eb71f2c84d9b2a382f589a8fb",
+      "bytes": 2731,
+      "sha256": "229e570bd00e1f1d3458da703c2be66b383b6ab11d1c629c189e8f63d8609a1b",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first Vanilla graph",
       "category": "getting-started",
-      "bytes": 2703,
-      "sha256": "dba71b81da94b54ea1bf1f8c6c493aa0553a72eeb53a6eb6edb8827e5f90c07b",
+      "bytes": 2714,
+      "sha256": "b0011dd3e6bb17e2538263a82f9ac2cdd667e8c09bd14ba033a9949c4fe4156e",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -164,10 +164,10 @@
       "id": "graph-library/docs/guides/dependency-explorer.md",
       "title": "Explore a dependency graph",
       "category": "guides",
-      "bytes": 8776,
-      "sha256": "d929172f2df27a0d298d60710cc6a43593c7441fdc4ff0e79a8696ff6b50e897",
+      "bytes": 8142,
+      "sha256": "89e811af23f2180b12c590740591727f74c70840a02edd2950a9f1e90966fbe6",
       "exclusions": {
-        "external": 1,
+        "external": 0,
         "unsupported": 2,
         "outsideCurated": 11
       }

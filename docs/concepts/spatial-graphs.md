@@ -1,6 +1,6 @@
 # Spatial graphs (3D)
 
-The optional `@graphspotlight/spatial` package shows a graph in three dimensions when
+The experimental, opt-in `@graphspotlight/spatial` package shows a graph in three dimensions when
 depth has a real meaning. It supports two kinds of depth:
 
 - **Intrinsic XYZ**: the application supplies domain coordinates with units,
@@ -28,7 +28,7 @@ const scene = createSpatialSceneSource(store, {
   axes: { z: { label: 'Height', unit: 'm' } }
 })
 const view = createSpatialRenderer({
-  container: document.querySelector('#spatial')!,
+  container: document.querySelector<HTMLElement>('#spatial')!,
   scene,
   label: 'Data-centre network',
   onSelectionChange: (node) => console.log(node?.id)
@@ -66,8 +66,10 @@ Nodes that cannot be placed are never guessed. They are listed in
 counted in `excludedEdgeCount`. Bindings without units, with duplicate layer
 ids or with a non-positive spacing are rejected up front.
 
-World space is right-handed with Z up. Layer placement flips 2D Y so that the
-`top` view shows the same arrangement as the 2D renderer.
+World space is right-handed with Z up. Layer placement flips 2D Y to keep
+the 2D renderer’s orientation. The `top` preset uses a pitch of 89°
+(about 1.553 radians), a nearly vertical view from above. The small tilt
+can leave some layer separation visible.
 
 ## Camera, projection and picking
 
@@ -78,10 +80,11 @@ comparable; perspective is available as an option. `fitCamera`,
 `orbitCamera`, `panCamera`, `zoomCamera` and `presetCamera` (`top`, `front`,
 `side`, `isometric`) are pure functions.
 
-`projectScene` produces the screen geometry used for both drawing and hit
-testing, so what you see is exactly what can be picked. `pickSpatialNode`
-returns the front-most node under a point together with its unchanged world
-position and a world ray.
+`projectScene` supplies the same node geometry to drawing and hit testing.
+`pickSpatialNode` returns the front-most node under a point, its unchanged
+world position and a world ray. `pickSpatialNodes` returns all node hits
+front to back. Edges are drawn only. The renderer reports
+`getCapabilities().edgePicking === false`.
 
 ## Renderer
 
@@ -164,20 +167,15 @@ Rendering, orbiting and picking never write to the graph store.
 
 `getCapabilities()` reports what the current view supports.
 
-## Performance
+## Local measurement
 
-`node scripts/spatial-measure.mjs` measures load, frame and pick latency,
-lifecycle leaks, heap and bundle size with the demo. On a slow cloud profile
-(software raster, no GPU) 3000 nodes draw in about 7 ms (median, DPR 2) and
-picking takes under 1 ms; `@graphspotlight/spatial` is about 11 KB gzip. See ADR 0061
-for the full table and budgets. These numbers are not a general promise.
+`node scripts/spatial-measure.mjs` records load, frame and pick timings,
+lifecycle and bundle size for the built demo. Keep measurements tied to their
+fixture, browser, device and revision.
 
 ## Not supported
 
 Spatial views do not reproduce 2D routing, HTML node bodies or React node
-cards, groups, edge bundling, editing or SVG/PDF export. Picking is node-only.
-Canvas 2D is meant for hundreds to a few thousand nodes; a WebGL backend can be
-added behind the same scene and camera contract.
+cards, groups, edge bundling, editing or SVG/PDF export.
 
-See the [Spatial Graph example](/examples/) and ADR 0061 in the product
-decisions.
+Try the [Spatial Graph example](../../vanilla/spatial/index.html) in the assembled site.

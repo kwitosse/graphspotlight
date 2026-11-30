@@ -6,7 +6,7 @@ business data or undo graph edits. Restoring against newer topology preserves ne
 source items and reports saved IDs that no longer exist.
 
 Open **Saved views and navigation** in the
-[composable views example](https://graphora.194.164.194.141.sslip.io/vanilla/composable-filters/index.html).
+[composable views example](../../vanilla/composable-filters/index.html).
 Collapse groups, save JSON, change filters, then restore or use Back/Forward.
 Repeated **Zoom gesture step** actions form one history entry until **End zoom
 gesture**. Bookmarks let you return to an investigation independently of history.

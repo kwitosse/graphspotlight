@@ -1,5 +1,7 @@
 # 0003 Schematic neighbors around geographic anchors
 
+> Decision record. For current behavior, check the linked guides and public API.
+
 **Status** — Accepted for the geographic visitor example.
 
 The source catalog contains services with valid geographic coordinates and

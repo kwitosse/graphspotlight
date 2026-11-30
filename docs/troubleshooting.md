@@ -5,7 +5,7 @@ not published to npm, and the repository is private.
 
 ## The package cannot be resolved
 
-Run examples from the `graph-library/` workspace with its checked-in Vite
+Run examples from the repository root with its checked-in Vite
 configuration:
 
 ```bash
@@ -15,9 +15,10 @@ pnpm exec vite examples/vanilla/basic \
   --config examples/vanilla/vite.config.ts
 ```
 
-Use `examples/react/vite.config.ts` for a React example. A public
-`pnpm add @graphspotlight/engine` command cannot work yet because the packages have
-not been published.
+Use `examples/react/vite.config.ts` for a React example. For an app outside
+the checkout, use the [matching tarball install](getting-started/isolated-consumers.md).
+If an installer reports E404 for an SDK dependency, check that all required
+tarballs come from the same revision and were installed together.
 
 ## The Canvas is blank or has the wrong size
 

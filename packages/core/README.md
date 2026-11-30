@@ -12,7 +12,7 @@ are reported separately, with exact before/after provenance. Explicit stable
 edge IDs are required; arbitrary business data uses identity equality unless
 the application supplies a comparator. Historical data retention belongs to the
 application. Both item count and attribute traversal have explicit work limits.
-See [source revision comparison](https://graphora.194.164.194.141.sslip.io/docs/concepts/version-comparison.html).
+See [source revision comparison](../../docs/concepts/version-comparison.md).
 
 ## Creating A Store
 

@@ -2,7 +2,7 @@
 
 Runnable examples for the React wrapper.
 
-Run from `graph-library/`:
+Run from the repository root:
 
 ```bash
 pnpm examples:build:react-basic

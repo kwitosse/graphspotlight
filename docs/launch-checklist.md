@@ -7,7 +7,7 @@ repository public, deploying a site, or publishing packages.
    Check the approved name and domain independently before broad public use.
 2. Confirm the chosen Git refs, contributor metadata, licenses, notices and
    provenance are approved for public access. Automated scanners are not rights
-   clearance. Never publish the old research repository or its Actions history.
+   clearance. Review the standalone SDK and artifact contents before changing visibility.
 3. Run the standalone SDK verification and test separately installed Vanilla and
    React consumers from the exact release candidate. Keep the candidate hashes.
 4. Review the generated docs and demo site artifact before publication. The new

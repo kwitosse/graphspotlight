@@ -114,8 +114,8 @@ pointer-transparent feedback; the surface must already be positioned. Dispose
 the overlay with the input binding. Events have controller-local `regionId` and
 `phase` fields so older reentrant terminal events cannot erase a newer preview.
 Provide readable selection results and explicit controls alongside the Canvas.
-The [native interaction](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/) and
-[React callbacks](https://graphora.194.164.194.141.sslip.io/react/callbacks/) examples demonstrate this.
+The [native interaction](../../vanilla/interaction/index.html) and
+[React callbacks](../../react/callbacks/index.html) examples demonstrate this.
 
 Native `onSelectionChange` defaults to a controlled proposal. Set
 `selectionControlled:false` to notify then let the host publish automatically.
@@ -163,5 +163,5 @@ Saved Views preserve camera while application bounds remain external. Restore
 returns its effective camera and reports `centerClamped`/`zoomClamped` when policy
 prevents exact restoration. Direct renderer consumers can use `fitWorldRectangle`
 and `constrainViewportToBounds` explicitly. The
-[interaction example](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/)
+[interaction example](../../vanilla/interaction/index.html)
 provides region focus and camera limits with ordinary input controls.

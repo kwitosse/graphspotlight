@@ -41,8 +41,8 @@ sizing, highlighting, path tracing, labels, or examples.
 
 Examples:
 
-- [Exact dependency investigations](https://graphora.194.164.194.141.sslip.io/vanilla/investigations/)
-  and [React Explorer](https://graphora.194.164.194.141.sslip.io/react/explorer/)
+- Exact dependency investigations (`examples/vanilla/investigations/`)
+  and React Explorer (`examples/react/explorer/`)
   share public analysis/result contracts; see [the guide](../../docs/concepts/graph-investigations.md).
 
 - `examples/vanilla/what-if/`: reversible what-if view over a fictional service
@@ -95,7 +95,7 @@ Nonfinite accumulated costs fail explicitly. Defaults are 10000 nodes and
 50000 edges, with hard ceilings of 100000 and 500000; lower caller budgets
 reject before weight callbacks. Complexity is O(V log V + E log E).
 
-The [dependency example](https://graphora.194.164.194.141.sslip.io/vanilla/bounded-traversal/)
+The dependency example (`examples/vanilla/bounded-traversal/`)
 shows the backbone as highlights and lists the exact source edges.
 
 Non-goals:

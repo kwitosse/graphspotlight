@@ -14,7 +14,7 @@ if (result.ok) {
 }
 ```
 
-Read the [supported subset and budgets](https://graphora.194.164.194.141.sslip.io/docs/guides/graphml-exchange.html).
+Read the [supported subset and budgets](../../docs/guides/graphml-exchange.md).
 Both functions return discriminated results with bounded issues and never
 publish partial graphs/XML. The adapter owns no engine, DOM, network, auth,
 schema fetching or layouts. Its built public ESM entrypoint works in Node22
@@ -34,8 +34,8 @@ GEXF remains separate. The parser exposes no source-position API, so diagnostics
 provide known item/key context without inventing line/column metadata.
 
 See the packaged `THIRD_PARTY_NOTICES.md` and `SAXE-LICENSE.txt` for the
-Apache-2.0 dependency license; Graphora's publishing decisions remain separate.
-[Runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/graphml/).
+Apache-2.0 dependency license; GraphSpotlight's publishing decisions remain separate.
+Runnable example (`examples/vanilla/graphml/`).
 
 Before changing the parser version, rerun the independent XML admission corpus:
 `pnpm --filter @graphspotlight/adapter-graphml test:parser`, then the GraphML unit and

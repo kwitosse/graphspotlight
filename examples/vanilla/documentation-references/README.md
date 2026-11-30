@@ -1,10 +1,8 @@
 # Documentation reference explorer
 
-A second real domain for WEB-11 / ADOPT-07: 14 actual first-party Graphora
-documents and 11 literal directed Markdown link occurrences at
-`fb0c3ec2a9322359e64ec258e88156275223ff41`. This is distinct from the real package
-manifest dependency network; the existing commerce and geographic-service
-fixtures remain explicitly fictional.
+Explore eight directed Markdown link occurrences across 14 first-party
+GraphSpotlight documents. The dataset is identified by a hash of its source
+files and license.
 
 Question: **which curated pages link directly to Saved views?** The snapshot
 answers Concepts Docs line 25 and JSON contracts and executable documentation
@@ -16,15 +14,17 @@ each source file SHA-256, full MIT notice and license hash. Private repository
 source links require authorized access; real source data does not imply a
 public SDK install, customer deployment or user study.
 
-The local generator reads only immutable Git objects. It never reads live docs,
-fetches a website or installs a parser:
+The generator reads the curated source files and MIT license from this
+checkout. Check the snapshot without contacting a remote service:
 
 ```sh
 node examples/vanilla/documentation-references/scripts/dataset.mjs --check
 node --test examples/vanilla/documentation-references/tests/dataset.test.mjs
 ```
 
-Run from graph-library. Omit --check only to regenerate the exact pinned snapshot.
+Run from the repository root. When a curated page changes, run the generator
+without `--check`, then review and commit the regenerated dataset. Source
+links on GitHub point to the current `main` branch, which can move after capture.
 The deliberate syntax subset, physical source identity, relative .md/.html
 resolution, preserved fragments and exclusions are in the snapshot's policy and
 the spec.
@@ -66,16 +66,9 @@ pnpm exec vite build examples/vanilla/documentation-references \
   --emptyOutDir --base ./
 ```
 
-Global manifest/build/navigation registration belongs to coordinator integration.
-The focused consumer now has its own SDK TypeScript build, strict source
-typecheck, targeted Vite build, lint and two Chromium visitor cases. The private
-repository archive is `graph-library/review-artifacts/documentation-references-2026-11-18/`,
-outside the automatically published site tree. It preserves original failures,
-raw logs, screenshots, trace and exact source/build/snapshot hashes. This does
-not claim installed-consumer, physical-device, complete-site or assistive
-technology acceptance. Existing Geo/workspace recordings and browser reports
-remain evidence for their named revisions only.
-No new recording, publication, account or external data is involved.
+The top-level manifest registers this example. The focused checks cover SDK
+TypeScript, the example build, dataset extraction and two Chromium visitor cases.
+The execution record below applies to its original revision.
 
 Source-slice checks executed on 2026-11-18: **5/5 Node tests passed**, including
 the two actual Saved views backlinks, extraction exclusions, exact immutable

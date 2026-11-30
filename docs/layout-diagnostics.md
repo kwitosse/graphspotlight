@@ -47,14 +47,14 @@ a test of fallback edges, or an edge crossing metric. Label coverage means the
 fraction of measured labels with a matching placement owner and ID; it proves
 neither visibility nor absence of label collisions at a particular zoom.
 
-Run the small conflict repro from `graph-library`:
+Run the small conflict repro from the repository root:
 
 ```sh
 pnpm exec tsc -b packages/layouts
 node scripts/layout-diagnostics-repro.mjs
 ```
 
-The [repro](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/scripts/layout-diagnostics-repro.mjs) holds `fixed-api` and
+The repro holds `fixed-api` and
 `new-service` at centers five world units apart with ten-unit measured bodies.
 It reports satisfied pins and one overlap of area 50 with both original IDs.
 Keeping those exact pins and separating those bodies cannot both hold. An
@@ -62,8 +62,7 @@ application may explain the conflict and offer more space or fewer pins; this
 helper performs no corrective action. Routes/labels are unsupported there
 because no artifact evidence was supplied.
 
-The [contract](https://github.com/kwitosse/graph-tool-research/blob/main/product/specs/bounded-layout-diagnostics.md) defines this
-slice. Existing `LocalInsertionLayout.getReport()`, measured no-overlap, and
+Existing `LocalInsertionLayout.getReport()`, measured no-overlap, and
 routing diagnostics continue to explain their own stage outcomes. This report
 does not replace them, prove layout optimality, or grade overall readability.
 

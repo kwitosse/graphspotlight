@@ -60,7 +60,6 @@ data, or persist explorer state.
 The checked-in source can be run from an authorized checkout:
 
 ```bash
-cd graph-library
 pnpm install --frozen-lockfile
 pnpm build
 pnpm exec vite examples/react/explorer \
@@ -124,12 +123,8 @@ for the exact transformation. These sources ship beside the explorer entry.
 
 ### Version-matched review recording
 
-The [accepted internal review archive](https://github.com/kwitosse/graph-tool-research/tree/5b897907/graph-library/review-artifacts/workspace-showcase-2026-11-18) contains a real 33.12-second VP8 recording at 1440 × 1000, its original sidecar,
-readable detail frame and exact source/build hashes. Capture revision `1d3ebaac`
-changes only capture framing from the eight-case browser-accepted revision
-`3954be79`; application and SDK source and built explorer assets are identical.
-The archive retains rejected attempts separately and requires repository access.
-It is an internal demonstration, with no participant or production-use claim.
+A historical review recorded this journey against a pinned dataset and SDK
+revision. To verify a new checkout, run the browser case and record it again.
 
 A capture is evidence only after it has actually run. The review recording must
 use the same code revision as browser acceptance and the dataset revision above.
@@ -157,7 +152,4 @@ Keep a sidecar JSON containing code revision, dataset revision, capture timestam
 Chromium version, viewport, duration in seconds, file SHA-256, the browser case
 result and relative artifact path. Verify the duration using `ffprobe`, and view
 the entire result before treating it as accepted. Capture is an internal review
-artifact; publication/contact is a separate action. Until that evidence is
-attached and verified, the media acceptance criterion remains pending. The archive
-linked above provides that evidence for its stated revision; it does not certify
-future builds.
+artifact; publication/contact is a separate action. Keep the recording and verification together for the captured revision.

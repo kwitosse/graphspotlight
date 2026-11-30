@@ -11,10 +11,10 @@
 <li><a href="" aria-current="page">@graphspotlight/spatial</a></li></ul>
 <h1>Module @graphspotlight/spatial</h1></div>
 <section class="tsd-panel tsd-typography"><h1 id="graphspotlightspatial" class="tsd-anchor-link">@graphspotlight/spatial<a href="#graphspotlightspatial" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<p>Optional spatial (3D) view for graphs whose depth means something: intrinsic
+<p>Experimental spatial (3D) view for graphs whose depth means something: intrinsic
 XYZ coordinates with units, or named layers stacked over the existing 2D
 positions. It reads one canonical <code>GraphStore</code>, never writes to it, and is not
-imported by any other Graphora package.</p>
+imported by any other GraphSpotlight package.</p>
 <pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-2">attributeCoordinates</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">createSpatialRenderer</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">createSpatialSceneSource</span><br/><span class="hl-1">} </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/spatial&#39;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">scene</span><span class="hl-1"> = </span><span class="hl-6">createSpatialSceneSource</span><span class="hl-1">(</span><span class="hl-2">store</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-2">kind:</span><span class="hl-1"> </span><span class="hl-3">&#39;xyz&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">units:</span><span class="hl-1"> </span><span class="hl-3">&#39;m&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">coordinates:</span><span class="hl-1"> </span><span class="hl-6">attributeCoordinates</span><span class="hl-1">(</span><span class="hl-3">&#39;x_m&#39;</span><span class="hl-1">, </span><span class="hl-3">&#39;y_m&#39;</span><span class="hl-1">, </span><span class="hl-3">&#39;z_m&#39;</span><span class="hl-1">)</span><br/><span class="hl-1">})</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">view</span><span class="hl-1"> = </span><span class="hl-6">createSpatialRenderer</span><span class="hl-1">({ </span><span class="hl-2">container</span><span class="hl-1">, </span><span class="hl-2">scene</span><span class="hl-1">, </span><span class="hl-2">label:</span><span class="hl-1"> </span><span class="hl-3">&#39;Network&#39;</span><span class="hl-1"> })</span><br/><span class="hl-2">view</span><span class="hl-1">.</span><span class="hl-6">dispose</span><span class="hl-1">()</span><br/><span class="hl-2">scene</span><span class="hl-1">.</span><span class="hl-6">dispose</span><span class="hl-1">()</span>
 </code><button type="button">Copy</button></pre>
 
@@ -23,12 +23,15 @@ imported by any other Graphora package.</p>
 provenance, units, layer legend and reported exclusions.</li>
 <li><code>SpatialCamera</code> plus pure <code>fitCamera</code>, <code>orbitCamera</code>, <code>panCamera</code>,
 <code>zoomCamera</code>, <code>presetCamera</code>; orthographic by default.</li>
-<li><code>projectScene</code> and <code>pickSpatialNode</code>: shared draw/pick geometry.</li>
+<li><code>projectScene</code>, <code>pickSpatialNode</code> and <code>pickSpatialNodes</code>: shared node
+draw/pick geometry. Edge picking is unavailable.</li>
 <li><code>createSpatialRenderer</code>: Canvas 2D renderer with pointer and keyboard input,
 live-region announcements, PNG export and full cleanup.</li>
 </ul>
-<p>See <code>docs/concepts/spatial-graphs.md</code> and ADR 0061 for the contract and what
-is not supported.</p>
+<p>The <code>top</code> camera preset is a nearly vertical 89° view. Repeated clicks at
+the same point cycle through overlapping nodes in the Canvas renderer. See the
+<a href="../media/spatial-graphs.md">spatial graph guide</a> and
+example source (<code>examples/vanilla/spatial/</code>).</p>
 </section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Modules"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="modules">Modules<a href="#modules" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="index"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Module"><use href="../assets/icons.svg#icon-2"></use></svg><a href="_graphspotlight_spatial.index.html">index</a><a href="#index" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd><dt class="tsd-member-summary" id="react"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Module"><use href="../assets/icons.svg#icon-2"></use></svg><a href="_graphspotlight_spatial.react.html">react</a><a href="#react" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details></div>

@@ -1,5 +1,7 @@
 # Visual demo hill climb
 
+> Historical evidence. Measurements apply to the stated revision and test environment.
+
 Baseline `b8b21c4bed451c866905c03065f60c74bb1bfbfd`, clean `hillclimb/visual` before the capture-only changes. Scope is the gallery and the Vanilla Visual Recipes and Waterpipe demos. The private SDK backlog covers visual acceptance, edge and motion checks, and demo shell coverage in issues #17, #19, and #8. Earlier work in PRs #37, #38, #39, #41, and #43 established the existing responsive shell, edge DPR checks, motion guidance, screenshot matrix, and recipe URL. Use the checked-in gallery previews for graph framing and the existing matrix for cross-scene typography and state comparisons.
 
 ## Fixed acceptance rubric

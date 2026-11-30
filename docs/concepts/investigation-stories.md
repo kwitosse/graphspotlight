@@ -9,12 +9,12 @@ steps with Previous, Next and Reset.
 
 Stories are an **application recipe**, not a package: the format and the player
 live in
-[`examples/shared/investigation-story.ts`](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/examples/shared/investigation-story.ts).
+`examples/shared/investigation-story.ts`.
 Copy and adapt it. Playback goes through your app's `SavedViewHistory`, so there
 is no second history engine, store or runtime.
 
 Try it in the
-[investigation story example](https://graphora.194.164.194.141.sslip.io/vanilla/investigation-story/index.html):
+[investigation story example](../../vanilla/investigation-story/index.html):
 open the sample story, press **Next**, then **Load newer data (Ledger retired)**
 and step again.
 

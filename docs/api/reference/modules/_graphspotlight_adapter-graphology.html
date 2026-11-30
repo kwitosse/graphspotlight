@@ -12,26 +12,26 @@
 <h1>Module @graphspotlight/adapter-graphology</h1></div>
 <section class="tsd-panel tsd-typography"><h1 id="graphspotlightadapter-graphology" class="tsd-anchor-link">@graphspotlight/adapter-graphology<a href="#graphspotlightadapter-graphology" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
 <p>Optional structural adapter for translating Graphology-like graph instances
-into Graphora <code>RawGraph</code> input, explicit snapshot pulls and consumer-owned export.</p>
+into GraphSpotlight <code>RawGraph</code> input, explicit snapshot pulls and consumer-owned export.</p>
 <h2 id="purpose" class="tsd-anchor-link">Purpose<a href="#purpose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li>keep Graphology support outside <code>@graphspotlight/core</code></li>
-<li>preserve Graphora's project-owned normalized graph store</li>
+<li>preserve GraphSpotlight's project-owned normalized graph store</li>
 <li>let users bridge existing Graphology data into the engine-first API</li>
 </ul>
 <h2 id="dependency-posture" class="tsd-anchor-link">Dependency Posture<a href="#dependency-posture" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>This package does not depend on <code>graphology</code>. It accepts the small structural
-surface Graphora needs: <code>forEachNode</code> and <code>forEachEdge</code>. Applications can pass
+surface GraphSpotlight needs: <code>forEachNode</code> and <code>forEachEdge</code>. Applications can pass
 a real Graphology graph instance without making Graphology a transitive
-dependency of Graphora's foundation packages.</p>
+dependency of GraphSpotlight's foundation packages.</p>
 <h2 id="mapping" class="tsd-anchor-link">Mapping<a href="#mapping" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Default mapping:</p>
 <ul>
-<li>Graphology node keys become Graphora node IDs.</li>
-<li>Graphology edge keys become explicit Graphora edge IDs.</li>
-<li><code>attributes.label</code> becomes a Graphora label when it is a string.</li>
-<li>numeric <code>attributes.x</code> and <code>attributes.y</code> become a Graphora node position.</li>
-<li>serializable attributes other than <code>label</code>, <code>x</code>, and <code>y</code> become Graphora
+<li>Graphology node keys become GraphSpotlight node IDs.</li>
+<li>Graphology edge keys become explicit GraphSpotlight edge IDs.</li>
+<li><code>attributes.label</code> becomes a GraphSpotlight label when it is a string.</li>
+<li>numeric <code>attributes.x</code> and <code>attributes.y</code> become a GraphSpotlight node position.</li>
+<li>serializable attributes other than <code>label</code>, <code>x</code>, and <code>y</code> become GraphSpotlight
 attributes.</li>
 <li>original Graphology attribute objects are preserved as <code>data</code>.</li>
 <li>undirected Graphology edges map to <code>directed: false</code>.</li>
@@ -89,7 +89,7 @@ Opaque Core data is omitted by default and counted in <code>nodeDataOmitted</cod
 <code>edgeDataOmitted</code>, with bounded sample IDs. No lossless opaque-data roundtrip is
 claimed. The adapter never clears/imports into a foreign live instance: a failing
 external import can be partial, and the app discards its candidate.</p>
-<p>See the <a href="https://graphora.194.164.194.141.sslip.io/vanilla/data-roundtrip/">data roundtrip example</a>
+<p>See the data roundtrip example (<code>examples/vanilla/data-roundtrip/</code>)
 for a real editable Graphology source, explicit adoption and a fresh consumer.
 The workspace verifies graphology 0.26.0 and graphology-types 0.24.8 as development
 dependencies only; this package's runtime dependency remains Core alone.</p>
@@ -99,7 +99,7 @@ Graphology migration guide in <code>docs/migrations/graphology.md</code>.</p>
 <h2 id="non-goals" class="tsd-anchor-link">Non-Goals<a href="#non-goals" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li>Graphology is not a core dependency.</li>
-<li>Graphora does not mutate the source Graphology graph.</li>
+<li>GraphSpotlight does not mutate the source Graphology graph.</li>
 <li>No live/bidirectional synchronization or external-writer transaction is offered.</li>
 <li>Graphology algorithms and metrics remain outside this package.</li>
 <li>Import/export formats such as GEXF or GraphML remain separate adapter work.</li>

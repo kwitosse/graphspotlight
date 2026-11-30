@@ -16,7 +16,7 @@ adapter for measured directed graphs. It implements the public <code>GraphLayout
 contract from <code>@graphspotlight/layouts</code>, so the engine owns run identity, provenance
 checks, cancellation and commit. Core, Engine, Layouts and React gain no ELK
 dependency.</p>
-<p>Graphora never imports or redistributes elkjs. Install it yourself
+<p>GraphSpotlight never imports or redistributes elkjs. Install it yourself
 (<code>elkjs</code> is dual licensed EPL-2.0 OR GPL-3.0-or-later) and pass an instance:</p>
 <pre><code class="ts"><span class="hl-8">// elk.worker.ts</span><br/><span class="hl-0">import</span><span class="hl-1"> </span><span class="hl-2">ELK</span><span class="hl-1"> </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;elkjs/lib/elk.bundled.js&#39;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">serveElkLayoutRequests</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/layout-elk&#39;</span><br/><br/><span class="hl-6">serveElkLayoutRequests</span><span class="hl-1">(</span><span class="hl-2">self</span><span class="hl-1">, </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">ELK</span><span class="hl-1">())</span>
 </code><button type="button">Copy</button></pre>
@@ -33,7 +33,7 @@ dependency.</p>
 without geometry every node is a 1×1 point, like the built-in Dagre layout</li>
 <li><code>direction</code>: <code>TB</code>, <code>BT</code>, <code>LR</code>, <code>RL</code>; <code>rankSpacing</code>, <code>nodeSpacing</code>,
 <code>edgeSpacing</code>; <code>center</code></li>
-<li><code>edgeRouting</code>: <code>orthogonal</code> (default) or <code>polyline</code>, returned as Graphora
+<li><code>edgeRouting</code>: <code>orthogonal</code> (default) or <code>polyline</code>, returned as GraphSpotlight
 polyline routes when the run requests <code>edgeRoutes</code></li>
 <li><code>modelOrder: 'nodes-and-edges'</code>, which asks ELK to prefer snapshot order and
 reduces reordering after inserts; it is not an exact XY guarantee</li>
@@ -42,20 +42,20 @@ reduces reordering after inserts; it is not an exact XY guarantee</li>
 <p>Unsupported and explained by <code>preflightElkLayout()</code> before any ELK call:</p>
 <ul>
 <li>exact pins or fixed nodes (<code>fixedNodeKeys</code>); use <code>IncrementalLayout</code></li>
-<li>ports (<code>ports: true</code>) until Graphora has a public port contract</li>
-<li>compound nodes (<code>compound: true</code>) until Graphora has a public hierarchy
+<li>ports (<code>ports: true</code>) until GraphSpotlight has a public port contract</li>
+<li>compound nodes (<code>compound: true</code>) until GraphSpotlight has a public hierarchy
 contract</li>
 <li>spline routes, ELK label placement and arbitrary <code>layoutOptions</code></li>
 </ul>
 <h2 id="coordinate-mapping" class="tsd-anchor-link">Coordinate mapping<a href="#coordinate-mapping" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>ELK boxes are top-left based; Graphora positions are node centers. The adapter
+<p>ELK boxes are top-left based; GraphSpotlight positions are node centers. The adapter
 sends <code>size + padding</code> as the ELK box, reads <code>x + padding.left + width / 2</code>
 back, and recenters the measured bounds on <code>center</code>. ELK edge sections start
-and end on node borders; Graphora routes start and end at node centers, so the
+and end on node borders; GraphSpotlight routes start and end at node centers, so the
 adapter prepends and appends the exact centers and the renderer clips those
 legs to the visible shape. ELK ids are generated (<code>n0…</code>, <code>e0…</code>) from snapshot
-order, so any Graphora id round-trips unchanged.</p>
-<p>See ADR 0060 in <code>product/decisions/</code> for the evaluation and cost comparison.</p>
+order, so any GraphSpotlight id round-trips unchanged.</p>
+<p>See the <a href="../media/layouts.md#use-the-optional-elk-layered-adapter">layout guide</a> for Worker setup.</p>
 </section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Classes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="classes">Classes<a href="#classes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="elklayout"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Class"><use href="../assets/icons.svg#icon-128"></use></svg><a href="../classes/_graphspotlight_layout-elk.ElkLayout.html">ElkLayout</a><a href="#elklayout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd><dt class="tsd-member-summary" id="elklayoutunsupportederror"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Class"><use href="../assets/icons.svg#icon-128"></use></svg><a href="../classes/_graphspotlight_layout-elk.ElkLayoutUnsupportedError.html">ElkLayoutUnsupportedError</a><a href="#elklayoutunsupportederror" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details>

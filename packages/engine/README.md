@@ -2,7 +2,7 @@
 
 Package name: `@graphspotlight/engine`
 
-Responsibility: framework-agnostic runtime orchestration for Graphora.
+Responsibility: framework-agnostic runtime orchestration for GraphSpotlight.
 
 `startLayout(layout, options)` executes a per-call layout through the same guarded
 run/apply path as configured `runLayout()`, without replacing its default layout.
@@ -25,8 +25,8 @@ coalesce bounded additions through scoped jobs; `place` joins the existing
 neighbor-loader placement phase. Pins, offered positions and current camera win.
 `disable`/`dispose` cancel owned work; applications disable before visual unmount.
 See [layout update policies](../../docs/concepts/layout-updates.md) and the
-[Vanilla](https://graphora.194.164.194.141.sslip.io/vanilla/layout-updates/) and
-[thin React](https://graphora.194.164.194.141.sslip.io/react/layout-updates/)
+Vanilla (`examples/vanilla/layout-updates/`) and
+thin React (`examples/react/layout-updates/`)
 examples. Their simulated paginated API uses actual asynchronous fixture fetches;
 it does not imply an external backend or a new default layout policy.
 
@@ -34,7 +34,7 @@ it does not imply an external backend or a new default layout policy.
 `createGraphDiagnostics(engine)` is a default-disabled, bounded lifecycle recorder;
 counter observation and optional wall intervals need explicit opt-in. See
 [runtime diagnostics](../../docs/concepts/runtime-diagnostics.md) and the
-[exploration example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).
+exploration example (`examples/vanilla/exploration/`).
 These APIs do not export business records or provide telemetry/performance gates.
 
 `startSimulation(source, options)` is an explicit preview transaction with
@@ -48,7 +48,7 @@ Runtime body measurements are engine-owned: `updateNodeMeasurements`,
 `getNodeMeasurements` and owner-scoped `clearNodeMeasurements` coordinate measured
 rectangle drawing/picking/layout without source graph writes. See
 [measured HTML nodes](../../docs/concepts/measured-html-nodes.md) and the
-[React/vanilla example](https://graphora.194.164.194.141.sslip.io/react/html-nodes/).
+React/vanilla example (`examples/react/html-nodes/`).
 
 `additionalLabels` provides independently identified presentation labels on
 existing node/edge owners. `setAdditionalLabels` validates atomic replacements;
@@ -409,7 +409,7 @@ provenance contains the complete original witness and a bounded work report.
 The source graph is unchanged. This first slice supports directed one-witness
 queries and does not compose with grouping. See
 [the exploration guide](../../docs/concepts/reusable-exploration.md) and
-[runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).
+runnable example (`examples/vanilla/exploration/`).
 
 ## Semantic edge summaries
 

@@ -1,30 +1,30 @@
 # @graphspotlight/adapter-graphology
 
 Optional structural adapter for translating Graphology-like graph instances
-into Graphora `RawGraph` input, explicit snapshot pulls and consumer-owned export.
+into GraphSpotlight `RawGraph` input, explicit snapshot pulls and consumer-owned export.
 
 ## Purpose
 
 - keep Graphology support outside `@graphspotlight/core`
-- preserve Graphora's project-owned normalized graph store
+- preserve GraphSpotlight's project-owned normalized graph store
 - let users bridge existing Graphology data into the engine-first API
 
 ## Dependency Posture
 
 This package does not depend on `graphology`. It accepts the small structural
-surface Graphora needs: `forEachNode` and `forEachEdge`. Applications can pass
+surface GraphSpotlight needs: `forEachNode` and `forEachEdge`. Applications can pass
 a real Graphology graph instance without making Graphology a transitive
-dependency of Graphora's foundation packages.
+dependency of GraphSpotlight's foundation packages.
 
 ## Mapping
 
 Default mapping:
 
-- Graphology node keys become Graphora node IDs.
-- Graphology edge keys become explicit Graphora edge IDs.
-- `attributes.label` becomes a Graphora label when it is a string.
-- numeric `attributes.x` and `attributes.y` become a Graphora node position.
-- serializable attributes other than `label`, `x`, and `y` become Graphora
+- Graphology node keys become GraphSpotlight node IDs.
+- Graphology edge keys become explicit GraphSpotlight edge IDs.
+- `attributes.label` becomes a GraphSpotlight label when it is a string.
+- numeric `attributes.x` and `attributes.y` become a GraphSpotlight node position.
+- serializable attributes other than `label`, `x`, and `y` become GraphSpotlight
   attributes.
 - original Graphology attribute objects are preserved as `data`.
 - undirected Graphology edges map to `directed: false`.
@@ -105,7 +105,7 @@ Opaque Core data is omitted by default and counted in `nodeDataOmitted` and
 claimed. The adapter never clears/imports into a foreign live instance: a failing
 external import can be partial, and the app discards its candidate.
 
-See the [data roundtrip example](https://graphora.194.164.194.141.sslip.io/vanilla/data-roundtrip/)
+See the data roundtrip example (`examples/vanilla/data-roundtrip/`)
 for a real editable Graphology source, explicit adoption and a fresh consumer.
 The workspace verifies graphology 0.26.0 and graphology-types 0.24.8 as development
 dependencies only; this package's runtime dependency remains Core alone.
@@ -117,7 +117,7 @@ Graphology migration guide in `docs/migrations/graphology.md`.
 ## Non-Goals
 
 - Graphology is not a core dependency.
-- Graphora does not mutate the source Graphology graph.
+- GraphSpotlight does not mutate the source Graphology graph.
 - No live/bidirectional synchronization or external-writer transaction is offered.
 - Graphology algorithms and metrics remain outside this package.
 - Import/export formats such as GEXF or GraphML remain separate adapter work.

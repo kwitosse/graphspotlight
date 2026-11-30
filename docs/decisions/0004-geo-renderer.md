@@ -1,5 +1,7 @@
 # 0004 Extended geographic renderers
 
+> Decision record. For current behavior, check the linked guides and public API.
+
 **Status** — Deferred. The scoped flat MapLibre overlay remains the supported
 geographic renderer.
 

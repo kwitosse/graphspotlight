@@ -1,8 +1,8 @@
 # Vanilla Examples
 
-Runnable examples for using Graphora without a framework.
+Runnable examples for using GraphSpotlight without a framework.
 
-Run from `graph-library/`:
+Run from the repository root:
 
 ```bash
 pnpm examples:build

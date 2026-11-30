@@ -2,7 +2,7 @@
 
 Flow is an explicit application signal on active directed source relationships.
 It changes presentation, not source data, layout, highlights or selection. The
-[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+[export example](../../vanilla/image-export/index.html)
 provides an opt-in workflow with an accessible source-to-target activity list.
 
 ```ts

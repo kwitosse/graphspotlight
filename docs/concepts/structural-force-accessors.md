@@ -84,7 +84,7 @@ through reheat and pause/resume. Drag pins and controlled positions win. With
 circumcircle, even if an accessor asks for zero. This is an approximation and does
 not promise a globally non-overlapping result.
 
-The [force example](https://graphora.194.164.194.141.sslip.io/vanilla/force-layout/)
+The [force example](../../vanilla/force-layout/index.html)
 includes weighted CPU/Worker jobs, weighted simulations and a read-only backend
 comparison against the original default result. Weights can improve separation
 for a chosen graph while increasing edge-length variation or computation cost.

@@ -60,8 +60,16 @@ The complete [examples catalog](../examples/) links every live preview and its
 source. Exact public signatures are in the
 [generated API reference](../api/reference/index.html).
 
-See the [local setup](https://github.com/kwitosse/graphspotlight#develop-locally) for the prerequisites, then run
-`pnpm site:build` from the repository root to build the full gallery and docs.
+For all example previews and downloadable source archives, build the full site
+from the repository root:
+
+```bash
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
+pnpm site:build
+```
+
+Serve `dist/site` at a local HTTP origin. The VitePress-only dev server serves
+the docs app. The embedded examples and source archives come from the assembled site.
 
 ## What the preview includes
 

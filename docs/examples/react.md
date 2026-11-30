@@ -1,6 +1,6 @@
 # React Examples
 
-Run all examples from `graph-library/`:
+Run all examples from the repository root:
 
 ```bash
 pnpm examples:build

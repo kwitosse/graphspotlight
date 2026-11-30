@@ -1,5 +1,7 @@
 # 0006 Engine lifecycle event boundary
 
+> Decision record. For current behavior, check the linked guides and public API.
+
 **Status** — Implemented in the architecture hill climb for [SDK issue #7](https://github.com/kwitosse/graphspotlight/issues/7).
 
 The baseline was the clean `b8b21c4bed451c866905c03065f60c74bb1bfbfd`

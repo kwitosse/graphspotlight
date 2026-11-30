@@ -107,14 +107,9 @@ At most 256 facade-tracked layers and 256 observers are retained. One current
 input/presentation is kept, with no polling or adapter RAF chain. These are work
 and allocation limits, not supported-size/FPS or native-memory claims.
 
-The isolated companion uses an app-owned local graticule, no remote provider,
-and includes per-ID diagnostics, explicit binding/filter updates, real native
-camera controls, HTML details and lifecycle/context test probes. From its
-[source workspace](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre),
-run pnpm dev and open `/controller.html`. The earlier `/` page remains GEO-01's
-separate spike. Physical input/devices, full accessibility composition, provider/
-CSP validation, complete product demos and independent performance gates remain
-GEO-05/07/08/09/10; this slice does not close them.
+For an example in this checkout, the [geographic infrastructure guide](geographic-infrastructure.md)
+covers the Vanilla and React apps, including fallback and local verification.
+The standalone SDK includes those examples and their test workspace.
 
 ## Compose native map input and source exploration
 
@@ -209,13 +204,10 @@ children. The shared layer stops necessary native mouse/touch, pointer, wheel an
 keyboard propagation without preventing browser defaults. Keep visible details
 below the map on narrow screens; missing-location details must not be hover-only.
 
-The separate `/input.html` companion in the isolated MapLibre workspace runs
-Vanilla by default and actual React StrictMode with `?framework=react`. It contains
-search, source result buttons, independent keyboard focus, controlled rejection,
-HTML forms and visible zoom/reset/return controls. Run `pnpm test:input` in that
-workspace for its dedicated emulated-touch/keyboard cases. Automation is not a
-physical device, screen-reader, native memory or performance acceptance; those
-remain explicit external gates.
+Use the [geographic infrastructure examples](geographic-infrastructure.md)
+to try selection in Vanilla and React. The adapter's input behavior is covered
+by `pnpm test tests/geo-maplibre.test.ts`. Validate keyboard and touch behavior
+with your own controls and supported devices.
 
 ## Save and restore geographic mode
 

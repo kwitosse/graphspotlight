@@ -1,6 +1,6 @@
 # Tests
 
-Graphora uses these validation layers:
+GraphSpotlight uses these validation layers:
 
 - Package tests under `tests/*.test.ts` run with Vitest and cover core data
   behavior, renderer contracts, layouts, interactions, and engine orchestration.
@@ -10,25 +10,25 @@ Graphora uses these validation layers:
   complete site, fails on page or console errors, verifies that each example
   renders a nonblank Canvas, and exercises the interaction example through real
   pointer input. `pnpm test:e2e:built` uses the existing site without rebuilding.
-- `pnpm test:deploy` exercises receiver rejection/activation, archive revision
-  validation and safe SSH retry boundaries using local temporary files and a
-  fake SSH transport. No test uploads to the VPS.
-- `pnpm site:archive` packages the built site and rehearses the real receiver
-  against that exact archive before CI makes it available for deployment.
+- `pnpm test:e2e:deployment:built` and `pnpm test:e2e:recovery` exercise the
+  built site locally, including fallback routes and recovery behavior.
+- `pnpm consumer:first-graph:check` verifies actual SDK tarballs in an
+  isolated React and Vanilla browser consumer.
 
-Run from `graph-library/`:
+Run from the repository root after installing both workspaces and the pinned
+Playwright Chromium browser:
 
 ```bash
-CI=true pnpm test
-CI=true pnpm site:build
-CI=true pnpm test:e2e:built
-pnpm test:deploy
+pnpm test
+pnpm site:build
+pnpm test:e2e:built
+pnpm test:e2e:deployment:built
+pnpm test:e2e:recovery
 ```
 
 Firefox and WebKit run a curated set of core flows (landing, first graph and
 quick start, explorer, keyboard recovery, import playground, image export,
-site navigation). They are opt-in so CI minutes stay flat; the manual
-`Graphora cross-browser e2e` workflow runs the same command:
+site navigation). Run them explicitly when changing those flows:
 
 ```bash
 pnpm exec playwright install firefox webkit
@@ -50,6 +50,6 @@ Browser QA is intentionally smoke-level for now. Avoid broad screenshot
 baselines or pixel-perfect renderer assertions until visual output is stable
 enough to avoid noisy churn.
 
-The complete `pnpm release:check` includes all layers above. Receiver checks
-require Python 3.10+ and Bash on Unix (or WSL). Set `GRAPHORA_TEST_PORT` when
-running browser checks in concurrent worktrees.
+The complete `pnpm release:check` includes the unit, build and browser suites.
+The manual GitHub verification workflow runs a smaller check set. Set
+`GRAPHORA_TEST_PORT` when running browser checks in concurrent worktrees.

@@ -9,7 +9,7 @@ fresh projects outside the monorepo. They require no npm account or publishing.
 Ask for the tarballs you need from one revision and the URL or copy of the docs
 built from that same revision. During the preview, `0.0.0` is shared by multiple
 commits. Compare the artifact source commit with the docs build's revision. If you have only the
-offline handoff, use its supplied revision and checksums; the hosted
+offline handoff, use its supplied revision and checksums; the assembled site’s
 [revision page](../releases.md#identify-the-preview-you-are-using) is optional.
 Keep the tarballs and your application's lockfile together. See [releases](../releases.md)
 before replacing them with another set.
@@ -109,7 +109,11 @@ resolve the error and create a fresh complete set before installing.
 
 ## Reproduce the repository checks
 
-From the repository root, with the documented Node22/pnpm11.7 toolchain and an
+Run `pnpm consumer:first-graph:check` to install the same React and Vanilla
+starter sources into isolated npm consumers. The runner checks their installed
+types, production builds and browser interaction.
+
+From the repository root, with the documented Node.js 22.13+ and pnpm 11.7.0 toolchain and an
 installed Playwright Chromium:
 
 ```sh
@@ -122,7 +126,7 @@ node scripts/consumer-browser-check.mjs /tmp/graphspotlight-consumer-matrix both
 Use a fresh output directory for each browser attempt; the command refuses to
 reuse an existing directory. Select `npm` or `pnpm` instead of `both` for a narrow
 rerun. Run builds/checks serially in a checkout whose source stays unchanged.
-The full browser matrix has its own supported platforms. The first-graph
+See the browser runner for its supported host platforms. The first-graph
 check separately supports macOS and Linux on x64 and ARM64.
 
 The Node check exercises all package roots, real force/incremental/stable layout

@@ -22,7 +22,7 @@
 '@graphspotlight/vue': minor
 ---
 
-First public preview of the Graphora package family (alpha, no API stability
+First public preview of the GraphSpotlight package family (alpha, no API stability
 promise). All SDK packages share one version and must be installed in the
 same version. The preview contains the framework-independent graph store and
 engine, the Canvas renderer, CPU/worker layouts, pointer/keyboard/touch

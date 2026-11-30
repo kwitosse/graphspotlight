@@ -6,7 +6,7 @@ objects, asset URLs or a saved application state. Review the final JSON before
 sharing it through your agreed support channel.
 
 The copyable fixture is
-[`scripts/support-reproduction/fixture.ts`](https://github.com/kwitosse/graph-tool-research/blob/eb260ec45527dc29047797df59b91d28eccd0df5/graph-library/scripts/support-reproduction/fixture.ts).
+`scripts/support-reproduction/fixture.ts`.
 It imports public packages only. It runs in Node without a DOM, mounted renderer,
 browser, worker or network. Its image loader deliberately rejects locally.
 
@@ -63,7 +63,7 @@ adds no debug UI, polling, background listener or upload endpoint.
 
 ## Verify the installed consumer
 
-From `graph-library`, with dependencies already installed, run:
+From the repository root, with dependencies already installed, run:
 
 ```sh
 node scripts/check-support-reproduction.mjs /tmp/graphora-support-proof

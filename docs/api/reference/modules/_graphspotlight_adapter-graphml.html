@@ -17,7 +17,7 @@ and pinned <code>@federicocarboni/saxe</code> 0.8.0; foundation packages gain no
 <pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">parseGraphMl</span><span class="hl-1">, </span><span class="hl-2">serializeGraphMl</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/adapter-graphml&#39;</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">result</span><span class="hl-1"> = </span><span class="hl-6">parseGraphMl</span><span class="hl-1">(</span><span class="hl-2">xml</span><span class="hl-1">)</span><br/><span class="hl-0">if</span><span class="hl-1"> (</span><span class="hl-2">result</span><span class="hl-1">.</span><span class="hl-2">ok</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-2">engine</span><span class="hl-1">.</span><span class="hl-6">loadGraph</span><span class="hl-1">(</span><span class="hl-2">result</span><span class="hl-1">.</span><span class="hl-2">document</span><span class="hl-1">.</span><span class="hl-2">graph</span><span class="hl-1">)</span><br/><span class="hl-1">  </span><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">output</span><span class="hl-1"> = </span><span class="hl-6">serializeGraphMl</span><span class="hl-1">(</span><span class="hl-2">result</span><span class="hl-1">.</span><span class="hl-2">document</span><span class="hl-1">)</span><br/><span class="hl-1">  </span><span class="hl-0">if</span><span class="hl-1"> (</span><span class="hl-2">output</span><span class="hl-1">.</span><span class="hl-2">ok</span><span class="hl-1">) </span><span class="hl-6">saveText</span><span class="hl-1">(</span><span class="hl-2">output</span><span class="hl-1">.</span><span class="hl-2">xml</span><span class="hl-1">)</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
 
-<p>Read the <a href="https://graphora.194.164.194.141.sslip.io/docs/guides/graphml-exchange.html">supported subset and budgets</a>.
+<p>Read the <a href="../media/graphml-exchange.md">supported subset and budgets</a>.
 Both functions return discriminated results with bounded issues and never
 publish partial graphs/XML. The adapter owns no engine, DOM, network, auth,
 schema fetching or layouts. Its built public ESM entrypoint works in Node22
@@ -34,8 +34,8 @@ topology/schema/effective scalars, not original formatting or default spelling.
 GEXF remains separate. The parser exposes no source-position API, so diagnostics
 provide known item/key context without inventing line/column metadata.</p>
 <p>See the packaged <code>THIRD_PARTY_NOTICES.md</code> and <code>SAXE-LICENSE.txt</code> for the
-Apache-2.0 dependency license; Graphora's publishing decisions remain separate.
-<a href="https://graphora.194.164.194.141.sslip.io/vanilla/graphml/">Runnable example</a>.</p>
+Apache-2.0 dependency license; GraphSpotlight's publishing decisions remain separate.
+Runnable example (<code>examples/vanilla/graphml/</code>).</p>
 <p>Before changing the parser version, rerun the independent XML admission corpus:
 <code>pnpm --filter @graphspotlight/adapter-graphml test:parser</code>, then the GraphML unit and
 browser tests. Upstream conformance claims alone are not acceptance evidence.</p>
