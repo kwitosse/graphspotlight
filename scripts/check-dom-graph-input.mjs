@@ -46,7 +46,11 @@ for (const id of ['first', 'second', 'optOut', 'unfocusable']) {
   const clicks = [], drags = [], regions = [], sourceEvents = []
   const editingEvents = []
   let editingHandle
-  engine.on('graph:loaded', (event) => sourceEvents.push(['load', engine.store.getNode('b')?.label ?? null, event.version]))
+  let renderOnLoad = false
+  engine.on('graph:loaded', (event) => {
+    sourceEvents.push(['load', engine.store.getNode('b')?.label ?? null, event.version])
+    if (renderOnLoad) engine.render()
+  })
   engine.on('graph:cleared', (event) => sourceEvents.push(['clear', null, event.version]))
   const withLabel = (label) => ({ ...graph, nodes: [graph.nodes[0], { ...graph.nodes[1], label }] })
   let shape = 'rectangle'
@@ -94,7 +98,10 @@ for (const id of ['first', 'second', 'optOut', 'unfocusable']) {
       return editing.getPortHandles()
     },
     refreshEditing(mode) {
-      if (mode === 'load') return engine.loadGraph(editingGraph)
+      if (mode === 'load' || mode === 'rendering-load') {
+        renderOnLoad = mode === 'rendering-load'
+        try { return engine.loadGraph(editingGraph) } finally { renderOnLoad = false }
+      }
       const nodes = [...editingGraph.nodes]
       if (mode === 'unrelated') nodes.push({id:'c',position:{x:0,y:-60}})
       if (mode === 'target') nodes[1] = { ...nodes[1], label:'Changed target' }
@@ -452,7 +459,13 @@ try {
   await page.waitForFunction(
     () => window.samples.second.edge('created')?.target === 'b'
   )
-  for (const mode of ['unrelated', 'target', 'load', 'cleanup']) {
+  for (const mode of [
+    'unrelated',
+    'target',
+    'load',
+    'rendering-load',
+    'cleanup'
+  ]) {
     const ports = await page.evaluate(() =>
       window.samples.second.installEditing(true)
     )

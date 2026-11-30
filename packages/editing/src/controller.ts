@@ -254,7 +254,9 @@ interface Gesture extends ConnectionEdit {
   target: ConnectionEndpoint | null
   targetPoint: ScreenPoint | null
   validation: ConnectionValidation<unknown, unknown> | null
+  /** Source ownership advances only for an admitted graph refresh. */
   version: number
+  validityVersion?: number
   readonly validity: Map<string, ConnectionValidation<unknown, unknown>>
   status: 'dragging' | 'confirming'
 }
@@ -420,9 +422,10 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     to: ConnectionEndpoint
   ): ConnectionValidation<unknown, unknown> => {
     const store = engine!.store
-    if (store.getVersion() !== current.version) {
+    const version = store.getVersion()
+    if (version !== current.validityVersion) {
       current.validity.clear()
-      current.version = store.getVersion()
+      current.validityVersion = version
     }
     const key = endpointKey(to)
     const cached = current.validity.get(key)
@@ -1067,12 +1070,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         const version = activeEngine.store.getVersion()
         retireChangedConnection(version)
         const current = gesture
-        if (
-          current === null ||
-          version === current.version ||
-          pendingEdit?.applying
-        )
-          return
+        if (current === null || version === current.version) return
 
         const reload = event.reason === 'load' || event.reason === 'clear'
         if (
