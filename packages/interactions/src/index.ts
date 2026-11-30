@@ -149,7 +149,15 @@ export type {
 } from './pan-zoom.js'
 
 export { attachGraphInput, handleGraphPointerDown } from './dom.js'
-export type { GraphDomInputOptions } from './dom.js'
+export type { GraphDomInputHandle, GraphDomInputOptions } from './dom.js'
+export { createGraphSourceUpdates } from './graph-source-updates.js'
+export type {
+  GraphSourceUpdateHost,
+  GraphSourceUpdateOptions,
+  GraphSourceUpdatePolicy,
+  GraphSourceUpdateResult,
+  GraphSourceUpdates
+} from './graph-source-updates.js'
 export { attachGraphResultList } from './result-list.js'
 export type {
   GraphResultListRow,

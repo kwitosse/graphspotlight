@@ -1,3 +1,4 @@
+import type { RawGraph } from '@graphspotlight/core'
 import type { GraphRenderer } from '@graphspotlight/renderer'
 import {
   createGraphInputController,
@@ -6,6 +7,12 @@ import {
   type GraphInputControllerOptions,
   type GraphPointerInput
 } from './pointer-controller.js'
+import {
+  createGraphSourceUpdates,
+  type GraphSourceUpdateHost,
+  type GraphSourceUpdatePolicy,
+  type GraphSourceUpdateResult
+} from './graph-source-updates.js'
 export type { GraphInputHost } from './pointer-controller.js'
 
 /** Only the surface or its primary renderer Canvas may start graph gestures. */
@@ -46,6 +53,9 @@ export interface GraphDomInputOptions<
 > extends GraphInputControllerOptions<N, E> {
   /** Focus the surface after it accepts pointer input. Default true. */
   readonly focusOnPointerDown?: boolean
+  /** Original host data, before an optional layout or local source edits. */
+  readonly initialGraph?: RawGraph<N, E>
+  readonly onDeferredGraphUpdateError?: (error: unknown) => void
 }
 
 /** Apply the shared DOM ownership and focus rules for an accepted pointer down. */
@@ -68,12 +78,34 @@ export function handleGraphPointerDown(
   if (focusOnPointerDown) surface.focus({ preventScroll: true })
 }
 
+export interface GraphDomInputHandle<N = unknown, E = unknown> {
+  /** Detach this input surface and discard any queued work. */
+  (): void
+  readonly controller: GraphInputController
+  /** Uses preserve mode by default. Requires snapshot and loadGraph on the host. */
+  updateGraph(
+    graph: RawGraph<N, E>,
+    policy?: GraphSourceUpdatePolicy
+  ): GraphSourceUpdateResult
+}
+
+function hasGraphSource<N, E>(
+  host: GraphInputHost<N, E>
+): host is GraphInputHost<N, E> & GraphSourceUpdateHost<N, E> {
+  return (
+    'snapshot' in host &&
+    typeof host.snapshot === 'function' &&
+    'loadGraph' in host &&
+    typeof host.loadGraph === 'function'
+  )
+}
+
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
   renderer: Pick<GraphRenderer<N, E>, 'pick'>,
   options: GraphDomInputOptions<N, E> = {}
-): () => void {
+): GraphDomInputHandle<N, E> {
   const resolvePolicy = () =>
     typeof options.policy === 'function'
       ? options.policy()
@@ -83,16 +115,23 @@ export function attachGraphInput<N, E>(
     resolvePolicy().touchOwnership === 'page' || resolvePolicy().touch === false
       ? 'auto'
       : 'none'
-  surface.style.touchAction = touchAction
   const controller = createGraphInputController(host, renderer, {
     ...options,
     onCapture(id, active) {
       if (active) surface.setPointerCapture?.(id)
       else if (surface.hasPointerCapture?.(id))
         surface.releasePointerCapture(id)
+      if (!active) updates?.captureReleased()
       options.onCapture?.(id, active)
     }
   })
+  const updates = hasGraphSource(host)
+    ? createGraphSourceUpdates(host, controller, {
+        initialGraph: options.initialGraph,
+        onDeferredError: options.onDeferredGraphUpdateError
+      })
+    : undefined
+  surface.style.touchAction = touchAction
   const point = (event: MouseEvent) => {
     const box = surface.getBoundingClientRect()
     return { x: event.clientX - box.left, y: event.clientY - box.top }
@@ -167,9 +206,10 @@ export function attachGraphInput<N, E>(
   surface.addEventListener('wheel', wheel, { passive: false })
   surface.addEventListener('keydown', escape, true)
   let disposed = false
-  return () => {
+  const detach = () => {
     if (disposed) return
     disposed = true
+    updates?.dispose()
     surface.removeEventListener('dblclick', doubleClick)
     surface.removeEventListener('pointerdown', down)
     surface.removeEventListener('pointermove', move)
@@ -179,8 +219,18 @@ export function attachGraphInput<N, E>(
     surface.removeEventListener('pointerleave', leave)
     surface.removeEventListener('wheel', wheel)
     surface.removeEventListener('keydown', escape, true)
-    controller.dispose()
-    if (surface.style.touchAction === touchAction)
-      surface.style.touchAction = previousTouchAction
+    try {
+      controller.dispose()
+    } finally {
+      if (surface.style.touchAction === touchAction)
+        surface.style.touchAction = previousTouchAction
+    }
   }
+  return Object.assign(detach, {
+    controller,
+    updateGraph: (graph: RawGraph<N, E>, policy?: GraphSourceUpdatePolicy) =>
+      disposed
+        ? 'disposed'
+        : (updates?.updateGraph(graph, policy) ?? 'unsupported-host')
+  })
 }

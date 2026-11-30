@@ -431,3 +431,21 @@ scrolling. Give a noninteractive container `tabindex="0"` to make it
 focusable and reachable by keyboard. The adapter never sets a tab index.
 Descendant HTML controls keep native focus. On macOS a Control-click remains
 a context action. Set `focusOnPointerDown: false` when the host manages focus.
+
+Use the callable DOM input handle for application-owned graph refreshes:
+
+```ts
+const input = attachGraphInput(surface, engine, renderer, { initialGraph })
+input.updateGraph(nextGraph)
+input.updateGraph(replacementGraph, 'replace')
+input()
+```
+
+The preserve policy is shared with the React binding. Equivalent inputs skip
+publication. Compatible pan and pinch continue, and held targets are cancelled
+if they change. Rectangle, lasso and selected-group drags can defer a refresh
+until capture releases. The most recent request wins. A controlled selection
+proposal can be invalidated by that later source publication if the host has
+yet to accept it. Escape releases the gesture and applies queued data. Detach
+discards queued work. Explicit replacement cancels active graph gestures.
+Direct store mutations remain immediate.
