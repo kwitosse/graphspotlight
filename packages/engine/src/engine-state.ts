@@ -79,6 +79,8 @@ export class EngineState<NodeData, EdgeData> {
 
   interactionStyles!: ResolvedInteractionStyleSet
 
+  raiseActiveItems = false
+
   viewRuntime!: GraphViewRuntime<NodeData, EdgeData>
 
   syntheticInteractionMembership: ReadonlyMap<string, string> = new Map<
@@ -87,6 +89,7 @@ export class EngineState<NodeData, EdgeData> {
   >()
 
   animation: GraphAnimationHandle | null = null
+  cameraAnimationActive = false
   cameraAnimationContinuesOnGraphUpdates = false
 
   positionWorkCancellation = 0

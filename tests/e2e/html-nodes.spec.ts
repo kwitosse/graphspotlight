@@ -42,6 +42,80 @@ async function aligned(page: Page, id: string) {
   )
 }
 
+test('keeps HTML cards aligned through a live Canvas DPR change and releases the watcher', async ({
+  page,
+  browserName
+}) => {
+  test.skip(browserName !== 'chromium', 'Device metrics use Chromium CDP.')
+  await page.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window)
+    const counts = { active: 0 }
+    Object.defineProperty(window, 'dprWatchCounts', { value: counts })
+    window.matchMedia = (query) => {
+      const media = matchMedia(query)
+      if (!query.startsWith('(resolution:')) return media
+      const add = media.addEventListener.bind(media)
+      const remove = media.removeEventListener.bind(media)
+      media.addEventListener = (...args: Parameters<typeof add>) => {
+        if (args[0] === 'change') counts.active++
+        add(...args)
+      }
+      media.removeEventListener = (...args: Parameters<typeof remove>) => {
+        if (args[0] === 'change') counts.active--
+        remove(...args)
+      }
+      return media
+    }
+  })
+  await page.setViewportSize({ width: 1000, height: 760 })
+  await page.goto('/react/html-nodes/')
+  await expect(card(page, 'api')).toBeVisible()
+  await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  const initial = await state(page)
+  const canvas = page.locator(
+    '#graph canvas[data-graphora-renderer="canvas-2d"]'
+  )
+  const activeWatchers = () =>
+    page.evaluate(
+      () =>
+        (window as Window & { dprWatchCounts?: { active: number } })
+          .dprWatchCounts?.active
+    )
+  const cdp = await page.context().newCDPSession(page)
+  for (const ratio of [1, 2, 1]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1000,
+      height: 760,
+      deviceScaleFactor: ratio,
+      mobile: false
+    })
+    // Refresh Chromium's media queries after setting DPR via CDP.
+    await page.emulateMedia({ colorScheme: ratio === 2 ? 'dark' : 'light' })
+    await expect(canvas).toHaveAttribute(
+      'width',
+      String(Math.round(initial.viewport.width * ratio))
+    )
+    await expect(canvas).toHaveAttribute(
+      'height',
+      String(Math.round(initial.viewport.height * ratio))
+    )
+    const background = await canvas.evaluate((surface: HTMLCanvasElement) =>
+      Array.from(
+        surface
+          .getContext('2d')!
+          .getImageData(surface.width - 1, surface.height - 1, 1, 1).data
+      )
+    )
+    expect(background[3]).toBe(255)
+    expect(await activeWatchers()).toBe(1)
+    expect((await state(page)).viewport).toEqual(initial.viewport)
+    await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
+  }
+  await page.locator('#destroy').click()
+  await expect(canvas).toHaveCount(0)
+  expect(await activeWatchers()).toBe(0)
+})
+
 test('React cards measure real content, preserve input/zoom state and export canonical fallback rectangles', async ({
   page
 }) => {

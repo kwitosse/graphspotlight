@@ -155,6 +155,7 @@ export function startAnimation<NodeData, EdgeData>(
     releaseMotion = undefined
     if (runtime.animation !== controller) return
     runtime.animation = null
+    runtime.cameraAnimationActive = false
     runtime.cameraAnimationContinuesOnGraphUpdates = false
     runtime.animationPositions = null
     runtime.renderSnapshotCache = null
@@ -236,6 +237,7 @@ export function startAnimation<NodeData, EdgeData>(
     cancel: () => clear()
   })
   runtime.animation = controller
+  runtime.cameraAnimationActive = target === null
   runtime.cameraAnimationContinuesOnGraphUpdates = continueOnGraphUpdates
   controller.start()
   return controller

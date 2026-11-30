@@ -181,7 +181,7 @@ function App(): React.ReactElement {
                   keyboardHost.current,
                   engine,
                   setSelection,
-                  surface
+                  surface ?? undefined
                 )
             }}
           />

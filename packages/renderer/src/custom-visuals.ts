@@ -81,10 +81,15 @@ export interface CanvasEdgeVisual<NodeData = unknown, EdgeData = unknown> {
     context: CanvasRenderingContext2D,
     visual: CanvasEdgeVisualContext<NodeData, EdgeData>
   ): void
+  /**
+   * Return false for a miss or a finite, non-negative distance in CSS pixels
+   * for a ranked hit. Legacy true hits have distance zero. The nearest edge
+   * wins; the last painted edge wins ties.
+   */
   hitTest(
     point: ScreenPoint,
     visual: CanvasEdgeVisualContext<NodeData, EdgeData>
-  ): boolean
+  ): boolean | number
   readonly simplified?: Omit<CanvasEdgeVisual<NodeData, EdgeData>, 'simplified'>
 }
 
@@ -350,13 +355,20 @@ export class CanvasVisualRuntime<N, E> {
       )
     )
   }
-  hitEdge(entry: EdgeEntry<N, E>, point: ScreenPoint): boolean {
-    return (
-      contains(entry.bounds, point) &&
-      checkedHit(
-        this.call(() => entry.definition.hitTest(point, entry.context))
+  hitEdge(entry: EdgeEntry<N, E>, point: ScreenPoint): number | null {
+    if (!contains(entry.bounds, point)) return null
+    const hit = this.call(() => entry.definition.hitTest(point, entry.context))
+    if (hit === false) return null
+    if (hit === true) return 0
+    if (typeof hit !== 'number')
+      throw new TypeError(
+        'Custom edge hitTest must return a boolean or distance.'
       )
-    )
+    if (!Number.isFinite(hit) || hit < 0)
+      throw new RangeError(
+        'Custom edge hitTest distance must be finite and non-negative.'
+      )
+    return hit
   }
 
   private call<T>(callback: () => T): T {

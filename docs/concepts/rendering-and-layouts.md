@@ -111,6 +111,22 @@ world units. Self-loops use the same visible loop for picking.
 Interactions such as hover, clicks, and context menus consume pick results
 instead of duplicating renderer hit testing.
 
+### Raise active items
+
+Set `raiseActiveItems: true` in `createGraphEngine` to paint selected edges
+and selected nodes last within their respective layers. The dragged node
+is painted above the other nodes. Each group keeps its relative graph order.
+The engine also accepts `setRaiseActiveItems(true)` on a running graph
+(for example through the React graph ref's `getEngine()`).
+
+Paint and picking share this order. A node overlap hits the topmost
+containing node, and equally distant edge hits favor the last painted edge.
+Measured HTML cards use the same relative stacking order within their layer.
+Graph-scope PNG and SVG exports from the live renderer preserve its last
+rendered order. HTML overlays continue to sit above Canvas and are omitted
+from these exports. The option defaults to false, and changing it leaves
+source records, positions, and interaction state intact.
+
 When engine-owned filters are active, use `engine.pick(point)`. It supplies the
 current visible render snapshot, blocks stale-view picks, and decorates node or
 edge hits with matching source provenance. Calling a renderer's cached private
