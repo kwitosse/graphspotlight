@@ -29,8 +29,8 @@ export const profiles = {
     name: 'Directed dependencies',
     description:
       'Fill encodes service kind. Arrowheads point to dependencies. Equal-size marks keep attention on direction.',
-    node: { shape: 'circle', radius: 15, strokeWidth: 1.8 },
-    edge: { strokeWidth: 1.5, arrow: { end: true, size: 8 } },
+    node: { shape: 'circle', radius: 11, strokeWidth: 1 },
+    edge: { strokeWidth: 1.15, arrow: { end: true, size: 6 } },
     label: { maxWidth: 118, maxLines: 2 }
   },
   cards: {
@@ -69,8 +69,8 @@ export function createVisualRecipe(
   const category = createCategoricalStyleScale({
     categories: kinds,
     colors: dark
-      ? ['#a4a7b5', '#a8a0ff', '#79c8a6', '#e1af73']
-      : ['#353640', '#4942a6', '#227451', '#9a5417'],
+      ? ['#9ba8b2', '#a69bee', '#70b5a0', '#d2a06e']
+      : ['#495764', '#5d53a0', '#347666', '#975929'],
     missing: dark ? '#b9bbb5' : '#72746e'
   })
   const size =
@@ -90,12 +90,13 @@ export function createVisualRecipe(
           node: {
             ...appearance.node,
             fill: category.map(node.data?.kind),
-            stroke: dark ? '#e6e6dd' : '#25251f',
+            stroke: dark ? '#171c20' : '#37454a',
             ...(size ? { radius: size.map(node.data?.requests) } : {}),
             ...overrides.node
           },
           label: {
             fontSize: 13,
+            fontWeight: '550',
             fill: dark ? '#f4f4f1' : '#24241e',
             backgroundFill: dark ? '#11110f' : '#f4f4f1',
             ...appearance.label,
@@ -112,7 +113,7 @@ export function createVisualRecipe(
         id: 'recipe-edge',
         appearance: {
           edge: {
-            stroke: dark ? '#a7a89f' : '#66685f',
+            stroke: dark ? '#858f91' : '#657274',
             ...appearance.edge,
             ...overrides.edge
           }

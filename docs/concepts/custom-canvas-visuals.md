@@ -332,10 +332,10 @@ export function MonitoredNetwork() {
 ### Waterpipe example
 
 The [Waterpipe demo](/vanilla/waterpipe/) reads utilization as a percentage
-from `edge.data.utilization`. It draws the whole pipe, then fills a prefix
-starting at the source. For quadratic curves it estimates cumulative arc length
-and uses that distance to split the original Bézier. Loops use their angle
-sweep and polylines use segment lengths.
+from `edge.data.utilization`. Each pipe uses a fixed channel width for capacity
+and a centered stroke whose width represents the fraction used. Arrowheads
+follow the path at the target, including on curves and loops. A dashed outer
+contour and the Details button identify the selected link.
 
 A pass-through [HTML layer](custom-layers.md) positions the badges at
 `geometry.label` for each render snapshot, so the badges follow camera and

@@ -1669,10 +1669,7 @@ export interface AutomaticLabelOptions
   readonly showEdgeLabels?: boolean
 }
 
-interface ResolvedAutomaticLabelOptions
-  extends LabelPlacementOptions, NodeLabelPresentationOptions {
-  readonly pickable?: boolean
-  readonly mode: 'all' | 'automatic' | 'placement'
+interface ResolvedAutomaticLabelOptions extends AutomaticLabelOptions {
   readonly minZoom: number
   readonly edgeMinZoom: number
   readonly collisionPadding: number
@@ -1848,7 +1845,6 @@ function resolveLabelOptions(
 ): ResolvedAutomaticLabelOptions {
   return {
     ...options,
-    mode: options?.mode ?? 'all',
     minZoom: finiteNonNegative(options?.minZoom, 0.65),
     edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),

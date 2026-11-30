@@ -358,20 +358,20 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
   edge: Object.freeze({
     shape: 'line',
     stroke: '#64748b',
-    strokeWidth: 1.5,
+    strokeWidth: 1.25,
     opacity: 1,
     visible: true,
     curved: false,
     arrow: Object.freeze({
       end: true,
-      size: 8
+      size: 9
     })
   }),
   label: Object.freeze({
     fill: '#0f172a',
     fontFamily: 'system-ui, sans-serif',
     fontSize: 12,
-    fontWeight: '400',
+    fontWeight: '500',
     visible: true
   })
 })

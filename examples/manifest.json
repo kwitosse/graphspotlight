@@ -6,7 +6,7 @@
       "id": "vanilla-waterpipe",
       "title": "Waterpipe · Network Utilization",
       "section": "vanilla",
-      "description": "Live utilization fills network links along their routed length, with HTML percentage badges and bitmap export.",
+      "description": "Compare link capacity and utilization, inspect directional routes, and export the graph as a PNG.",
       "features": [
         "canvas-renderer",
         "graph-input",

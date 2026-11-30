@@ -1,9 +1,8 @@
 import { demoPaint } from '../../../shared/demo-shell.js'
 import {
   createCanvasEdgeStrokeVisual,
-  traceEdgePath,
-  type EdgePathGeometry,
-  type ScreenPoint
+  resolveEdgeMarkerGeometries,
+  traceEdgePath
 } from '@graphspotlight/renderer'
 
 export interface LinkData {
@@ -42,125 +41,55 @@ export const pipePalette = {
   }
 } as const
 
+const pipeWidth = 14
+const channelWidth = 11
+const selectedWidth = pipeWidth + 5
+
 export const waterpipe = createCanvasEdgeStrokeVisual<unknown, LinkData>(
-  16,
-  (context, { edge, geometry }) => {
+  selectedWidth,
+  (context, { edge, geometry, snapshot }) => {
+    const { light, dark } = pipePalette
     context.lineJoin = 'round'
     context.lineCap = 'round'
     context.beginPath()
     traceEdgePath(context, geometry)
+
+    if (snapshot.interaction.selectedEdgeIds.includes(edge.id)) {
+      // A broken outer contour distinguishes selection even in monochrome.
+      context.lineWidth = selectedWidth
+      context.lineCap = 'butt'
+      context.setLineDash([4, 5])
+      context.stroke()
+      context.setLineDash([])
+      context.lineCap = 'round'
+    }
+    context.lineWidth = pipeWidth
     context.stroke()
-    context.strokeStyle = demoPaint(
-      pipePalette.light.available,
-      pipePalette.dark.available
-    )
-    context.lineWidth = 12
+    context.strokeStyle = demoPaint(light.available, dark.available)
+    context.lineWidth = channelWidth
     context.stroke()
 
     const fraction = utilizationFraction(edge.data)
-    if (fraction === 0) return
-    context.beginPath()
-    traceFilledPath(context, geometry, fraction)
-    context.strokeStyle = demoPaint(
-      pipePalette.light.used,
-      pipePalette.dark.used
-    )
-    context.lineWidth = 12
-    // A flat cap puts the liquid boundary at the measured distance.
-    context.lineCap = fraction === 1 ? 'round' : 'butt'
-    context.stroke()
+    if (fraction > 0) {
+      context.strokeStyle = demoPaint(light.used, dark.used)
+      context.lineWidth = channelWidth * fraction
+      context.stroke()
+    }
+
+    // Direction uses the clipped path tangent, independent of utilization.
+    for (const marker of resolveEdgeMarkerGeometries(edge, geometry)) {
+      if (marker.kind !== 'polygon') continue
+      const [tip, left, right] = marker.points
+      context.beginPath()
+      context.moveTo(tip.x, tip.y)
+      context.lineTo(left.x, left.y)
+      context.lineTo(right.x, right.y)
+      context.closePath()
+      context.fillStyle = demoPaint('#142c38', '#e2f4fa')
+      context.strokeStyle = demoPaint('#f8fafc', '#111b28')
+      context.lineWidth = 1.5
+      context.stroke()
+      context.fill()
+    }
   }
 )
-
-export function traceFilledPath(
-  context: Pick<
-    CanvasRenderingContext2D,
-    'moveTo' | 'lineTo' | 'quadraticCurveTo' | 'arc'
-  >,
-  geometry: EdgePathGeometry,
-  fraction: number
-): void {
-  if (fraction <= 0) return
-  if (fraction >= 1) {
-    traceEdgePath(context, geometry)
-    return
-  }
-  if (geometry.kind === 'loop') {
-    const turn = Math.PI * 2
-    const sweep = geometry.counterclockwise
-      ? -((geometry.startAngle - geometry.endAngle + turn) % turn || turn)
-      : (geometry.endAngle - geometry.startAngle + turn) % turn || turn
-    context.arc(
-      geometry.center.x,
-      geometry.center.y,
-      geometry.radius,
-      geometry.startAngle,
-      geometry.startAngle + sweep * fraction,
-      geometry.counterclockwise
-    )
-    return
-  }
-
-  const { source, target } = geometry
-  context.moveTo(source.x, source.y)
-  if (geometry.kind === 'line') {
-    const end = interpolate(source, target, fraction)
-    context.lineTo(end.x, end.y)
-  } else if (geometry.kind === 'polyline') {
-    const lengths = distances(geometry.points)
-    const { index, ratio } = locateDistance(lengths, fraction)
-    for (const point of geometry.points.slice(1, index)) {
-      context.lineTo(point.x, point.y)
-    }
-    const end = interpolate(
-      geometry.points[index - 1],
-      geometry.points[index],
-      ratio
-    )
-    context.lineTo(end.x, end.y)
-  } else {
-    // Sample the cumulative length to invert distance to a Bézier parameter.
-    // Draw the resulting subcurve with the original Canvas primitive.
-    const steps = 256
-    const points = Array.from({ length: steps + 1 }, (_, step) => {
-      const t = step / steps
-      return interpolate(
-        interpolate(source, geometry.control, t),
-        interpolate(geometry.control, target, t),
-        t
-      )
-    })
-    const { index, ratio } = locateDistance(distances(points), fraction)
-    const t = (index - 1 + ratio) / steps
-    const control = interpolate(source, geometry.control, t)
-    const end = interpolate(
-      control,
-      interpolate(geometry.control, target, t),
-      t
-    )
-    context.quadraticCurveTo(control.x, control.y, end.x, end.y)
-  }
-}
-
-function interpolate(a: ScreenPoint, b: ScreenPoint, t: number): ScreenPoint {
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
-}
-
-function distances(points: readonly ScreenPoint[]): number[] {
-  return points
-    .slice(1)
-    .map((point, index) =>
-      Math.hypot(point.x - points[index].x, point.y - points[index].y)
-    )
-}
-
-function locateDistance(lengths: readonly number[], fraction: number) {
-  let remaining = lengths.reduce((sum, length) => sum + length, 0) * fraction
-  for (const [index, length] of lengths.entries()) {
-    if (length > 0 && remaining <= length) {
-      return { index: index + 1, ratio: remaining / length }
-    }
-    remaining -= length
-  }
-  return { index: lengths.length, ratio: 1 }
-}

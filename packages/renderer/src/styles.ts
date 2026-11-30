@@ -125,12 +125,13 @@ const DEFAULT_INTERACTION_STYLES: ResolvedInteractionStyleSet = deepFreeze({
     label: { fill: '#134e4a', fontWeight: '700' }
   },
   hover: {
-    node: { stroke: '#0284c7', strokeWidth: 2 },
+    node: { stroke: '#0284c7', strokeWidth: 2.5 },
     edge: { stroke: '#0284c7', strokeWidth: 2 }
   },
   focus: {
-    node: { stroke: '#f59e0b', strokeWidth: 2.5 },
-    edge: { stroke: '#f59e0b', strokeWidth: 2.5 }
+    node: { stroke: '#ad680e', strokeWidth: 4 },
+    edge: { stroke: '#ad680e', strokeWidth: 4 },
+    label: { fontWeight: '700' }
   },
   selection: {
     node: { stroke: '#7c3aed', strokeWidth: 3 },

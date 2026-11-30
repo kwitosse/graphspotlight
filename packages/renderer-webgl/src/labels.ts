@@ -110,7 +110,8 @@ export class CanvasLabelPainter {
       context.fillStyle = label.style.fill
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor
-    context.lineWidth = 3
+    const halo = label.haloWidth ?? 3
+    context.lineWidth = halo
     context.lineJoin = 'round'
     if (
       !label.textLayout.truncated &&
@@ -127,7 +128,12 @@ export class CanvasLabelPainter {
       const y =
         label.screenPoint.y -
         (belowNode ? label.textLayout.nodeAnchorOffset : 0)
-      context.strokeText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      if (halo > 0)
+        context.strokeText(
+          label.textLayout.lines[0].text,
+          label.screenPoint.x,
+          y
+        )
       context.fillText(label.textLayout.lines[0].text, label.screenPoint.x, y)
       context.restore()
       return true
@@ -135,7 +141,7 @@ export class CanvasLabelPainter {
     for (const line of label.textLayout.lines) {
       const x = label.screenPoint.x + line.x
       const y = label.screenPoint.y + line.baseline
-      context.strokeText(line.text, x, y)
+      if (halo > 0) context.strokeText(line.text, x, y)
       context.fillText(line.text, x, y)
     }
     context.restore()

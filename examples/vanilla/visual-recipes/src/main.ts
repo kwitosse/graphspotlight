@@ -77,10 +77,14 @@ const lifetime = new AbortController()
 const listener = { signal: lifetime.signal }
 const mutedLabel = '#57594f'
 const darkMutedLabel = new Map([[mutedLabel, '#a7ab9f']])
-const renderer = new DemoShellRenderer<Service>({}, (snapshot) =>
-  snapshot.interaction.highlightedNodeIds.length
-    ? swapPaint(snapshot, darkMutedLabel)
-    : snapshot
+const renderer = new DemoShellRenderer<Service>(
+  {
+    labels: { mode: 'automatic', minZoom: 0, collisionPadding: 2, nodeGap: 8 }
+  },
+  (snapshot) =>
+    snapshot.interaction.highlightedNodeIds.length
+      ? swapPaint(snapshot, darkMutedLabel)
+      : snapshot
 )
 const engine = createGraphEngine<Service>({
   graph: visualFixture('small'),

@@ -44,6 +44,9 @@ chromium.launchServer = async function (...args) {
   servers.push(server)
   return server
 }
+// Keep the backing-dimension check fractional even when the fitted CSS bounds
+// change with the default graph marks.
+const pixelRatio = 1.234
 let result,
   abortChecked = false,
   unavailableChecked = false,
@@ -51,7 +54,7 @@ let result,
 try {
   let busy
   result = await runGraphExportJob(
-    { graphJson, pixelRatio: 1.25 },
+    { graphJson, pixelRatio },
     {
       timeoutMs: 30000,
       onPhase(phase) {
@@ -210,7 +213,7 @@ try {
   const svgSize = result.manifest.svg
   assert.ok(
     [svgSize.width, svgSize.height].some(
-      (size) => !Number.isInteger(size * 1.25)
+      (size) => !Number.isInteger(size * pixelRatio)
     ),
     'The fixture must produce at least one fractional backing dimension'
   )

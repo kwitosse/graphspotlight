@@ -62,18 +62,20 @@ export function graphMessage(nodeCount: number): string {
     : `Loaded ${nodeCount} services. Click a node or connection.`
 }
 
+const serviceAppearance = {
+  backgroundColor: '#f8fafc',
+  edge: { stroke: '#526671', strokeWidth: 1.25, arrow: { end: true, size: 9 } },
+  label: { visible: true, fill: '#16252d', fontSize: 13, fontWeight: '600' }
+}
+
 export const themes = {
   blue: {
-    backgroundColor: '#f8fafc',
-    node: { fill: '#2563eb', radius: 22 },
-    edge: { stroke: '#64748b', strokeWidth: 2, arrow: { end: true } },
-    label: { visible: true, fill: '#0f172a', fontSize: 13 }
+    ...serviceAppearance,
+    node: { fill: '#396a99', stroke: '#274969', radius: 15 }
   },
   teal: {
-    backgroundColor: '#f8fafc',
-    node: { fill: '#0f766e', radius: 22 },
-    edge: { stroke: '#64748b', strokeWidth: 2, arrow: { end: true } },
-    label: { visible: true, fill: '#0f172a', fontSize: 13 }
+    ...serviceAppearance,
+    node: { fill: '#347669', stroke: '#1f5149', radius: 15 }
   }
 }
 
@@ -85,7 +87,7 @@ export function themeFor(theme: Theme, dark: boolean) {
   return {
     ...theme,
     backgroundColor: '#171d29',
-    node: { ...theme.node, stroke: '#e3e9f3', strokeWidth: 2 },
+    node: { ...theme.node, stroke: '#aec1cc', strokeWidth: 1.25 },
     edge: { ...theme.edge, stroke: '#9ba9bf' },
     label: { ...theme.label, fill: '#f1f5fb' }
   }

@@ -52,8 +52,8 @@ export interface NodeLabelSizeOptions {
 export interface NodeLabelPresentationOptions {
   /**
    * Total width in CSS pixels of the background-colored text halo that keeps
-   * edges and outlines from running through glyphs. `0` disables it. Default:
-   * `max(3, fontSize / 3)`.
+   * edges and outlines from running through glyphs. `0` disables it. Defaults
+   * to `max(2, fontSize / 5)` on node labels and `max(3, fontSize / 3)` on edge labels.
    */
   readonly haloWidth?: number
   /**
@@ -81,7 +81,7 @@ export interface PositionedRenderLabel extends RenderLabel {
 
 /** Halo stroke width for a label; explicit option wins over the size default. */
 export function resolveLabelHaloWidth(
-  label: Pick<RenderLabel, 'style'>,
+  label: Pick<RenderLabel, 'style' | 'ownerType'>,
   haloWidth?: number
 ): number {
   if (haloWidth !== undefined) {
@@ -89,7 +89,9 @@ export function resolveLabelHaloWidth(
       throw new RangeError('Label halo width must be finite and nonnegative.')
     return haloWidth
   }
-  return Math.max(3, label.style.fontSize / 3)
+  return label.ownerType === 'node'
+    ? Math.max(2, label.style.fontSize / 5)
+    : Math.max(3, label.style.fontSize / 3)
 }
 
 /** Validated `sizeToNode` options, or null when disabled. */
@@ -172,7 +174,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   ),
   context: LabelPlacementContext = {}
 ): RenderLabelLayouts {
-  if (options.mode !== 'placement' && snapshot.labels.length === 0)
+  const mode = options.mode ?? 'automatic'
+  if (mode !== 'placement' && snapshot.labels.length === 0)
     return EMPTY_LABEL_LAYOUTS
   const nodeSize = resolveNodeLabelSize(options.sizeToNode)
   if (nodeSize !== null) snapshot = sizeNodeLabels(snapshot, nodeSize)
@@ -200,6 +203,13 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     return edges.get(key)
   }
   const priorityOf = createLabelPriority(snapshot.interaction)
+  // Keep authored detail labels in the default mode. Explicitly choosing the
+  // automatic policy still applies the host's configured zoom and collision rules.
+  const isAuthored = (label: RenderLabel) =>
+    options.mode === undefined &&
+    (label.screenOffset !== undefined ||
+      label.pathAnchor !== undefined ||
+      label.layoutCenter !== undefined)
   const layouts = new Map<RenderLabel, LabelTextLayout>()
   const layout = (label: RenderLabel) => {
     let result = layouts.get(label)
@@ -211,7 +221,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
     return result
   }
-  if (options.mode === 'placement') {
+  if (mode === 'placement') {
     const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
     const fixedOffset = (label: RenderLabel) =>
       label.screenOffset !== undefined &&
@@ -288,11 +298,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       return false
     return (
       !zoom ||
-      priorityOf(label) > 0 ||
       snapshot.viewport.zoom >=
         (label.ownerType === 'edge'
           ? (options.edgeMinZoom ?? 1)
-          : (options.minZoom ?? 0.65))
+          : (options.minZoom ?? 0.65)) ||
+      priorityOf(label) > 0 ||
+      isAuthored(label)
     )
   }
   function anchor(label: RenderLabel, block: LabelTextLayout): ScreenPoint {
@@ -352,7 +363,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     return point
   }
   const candidates = snapshot.labels
-    .filter((label) => eligible(label, options.mode === 'automatic'))
+    .filter((label) => eligible(label, mode === 'automatic'))
     .map((label) => {
       const block = layout(label)
       const point = anchor(label, block)
@@ -363,39 +374,60 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         haloWidth: haloWidth(label)
       })
     })
-  if (options.mode !== 'automatic')
+  if (mode !== 'automatic')
     return Object.freeze({
       labels: Object.freeze(candidates),
       placementReport: null
     })
 
   candidates.sort((a, b) => priorityOf(b) - priorityOf(a))
-  const occupied: Array<{
-    left: number
-    right: number
-    top: number
-    bottom: number
-  }> = []
+  const { width, height } = snapshot.viewport
+  const rowHeight = 32
+  const occupied = new Map<number, LabelRectangle[]>()
   const labels = candidates.filter((label) => {
     const padding = options.collisionPadding ?? 3
-    const bounds = {
-      left: label.screenPoint.x - label.textLayout.width / 2 - padding,
-      right: label.screenPoint.x + label.textLayout.width / 2 + padding,
-      top: label.screenPoint.y - label.textLayout.height / 2 - padding,
-      bottom: label.screenPoint.y + label.textLayout.height / 2 + padding
-    }
+    const halfWidth = label.textLayout.width / 2
+    const halfHeight = label.textLayout.height / 2
+    const x = label.screenPoint.x
+    const y = label.screenPoint.y
     if (
-      priorityOf(label) === 0 &&
-      occupied.some(
-        (other) =>
-          bounds.left < other.right &&
-          bounds.right > other.left &&
-          bounds.top < other.bottom &&
-          bounds.bottom > other.top
-      )
+      x + halfWidth < 0 ||
+      x - halfWidth > width ||
+      y + halfHeight < 0 ||
+      y - halfHeight > height
     )
       return false
-    occupied.push(bounds)
+
+    const bounds = {
+      left: x - halfWidth - padding,
+      right: x + halfWidth + padding,
+      top: y - halfHeight - padding,
+      bottom: y + halfHeight + padding
+    }
+    const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
+    const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
+    // Only compare labels within overlapping viewport rows.
+    if (priorityOf(label) === 0 && !isAuthored(label)) {
+      for (let row = firstRow; row <= lastRow; row++) {
+        if (
+          occupied
+            .get(row)
+            ?.some(
+              (other) =>
+                bounds.left < other.right &&
+                bounds.right > other.left &&
+                bounds.top < other.bottom &&
+                bounds.bottom > other.top
+            )
+        )
+          return false
+      }
+    }
+    for (let row = firstRow; row <= lastRow; row++) {
+      const entries = occupied.get(row)
+      if (entries) entries.push(bounds)
+      else occupied.set(row, [bounds])
+    }
     return true
   })
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })

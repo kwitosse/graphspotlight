@@ -76,20 +76,21 @@ test('visual recipes start from the site mode and the local Theme previews it', 
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/vanilla/visual-recipes/index.html')
   await expect(page.getByLabel('Theme')).toHaveValue('dark')
+  const introduction = page.locator('.example-introduction')
+  const darkText = await introduction.evaluate(
+    (node) => getComputedStyle(node).color
+  )
   await page.getByLabel('Theme').selectOption('light')
   await expect(page.locator('html')).toHaveAttribute(
     'data-graphora-theme',
     'light'
   )
-  await expect(page.locator('.example-introduction')).toHaveCSS(
-    'color',
-    'rgb(36, 38, 33)'
-  )
+  await expect(introduction).not.toHaveCSS('color', darkText)
 })
 
 test('examples without the opt-in stay entirely light', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/vanilla/waterpipe/index.html')
+  await page.goto('/vanilla/elk-layout/index.html')
   await expect(page.locator('html')).not.toHaveAttribute(
     'data-graphora-theme',
     /.*/

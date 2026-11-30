@@ -7,6 +7,7 @@
   --control: #74776b;
   --focus: #8b5200;
   --canvas-background: #f4f4f1;
+  --canvas-guide: #dde1dd;
   --canvas-outline: #44443a;
   font:
     16px/1.5 system-ui,
@@ -23,6 +24,7 @@
   --control: #969a8b;
   --focus: #ffda7f;
   --canvas-background: #11110f;
+  --canvas-guide: #242a27;
   --canvas-outline: #e6e6dd;
 }
 
@@ -130,6 +132,11 @@ button {
   overflow: hidden;
   border-block: 1px solid var(--rule);
   background: var(--canvas-background);
+  background-image: radial-gradient(
+    var(--canvas-guide) 0.65px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
 }
 
 #graph:focus-visible {
