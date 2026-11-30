@@ -26,6 +26,10 @@ export {
   snapshotToRawGraph
 } from './data-interchange.js'
 export { createRawGraphFromRecords } from './record-builder.js'
+export {
+  compareGraphSourceContents,
+  type GraphSnapshotChanges
+} from './graph-comparison.js'
 export { reconcileGraph } from './reconciliation.js'
 export { compareGraphSnapshots } from './comparison.js'
 export type {

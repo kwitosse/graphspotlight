@@ -75,6 +75,11 @@ function App(): React.ReactElement {
           <Graph
             ref={graphRef}
             graph={graphInput}
+            graphUpdatePolicy={
+              new URLSearchParams(window.location.search).has('preserve')
+                ? 'preserve'
+                : 'relayout'
+            }
             layout={layout}
             fitToViewOnLayout={{ padding: 56 }}
             ariaLabel="React callback graph example"
@@ -136,6 +141,9 @@ function App(): React.ReactElement {
               engine?.onLifecycle('render:after', () => {
                 if (keyboardHost.current && engine) {
                   const viewport = engine.getViewport()
+                  keyboardHost.current.dataset.centerX = String(
+                    viewport.center.x
+                  )
                   keyboardHost.current.dataset.zoom = String(viewport.zoom)
                   keyboardHost.current.dataset.sourceVersion = String(
                     engine.snapshot().version

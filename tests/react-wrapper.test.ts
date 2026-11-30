@@ -562,6 +562,81 @@ describe('Graph React wrapper', () => {
     })
   })
 
+  it.each(['equivalent', 'unrelated', 'changed', 'removed'] as const)(
+    'preserves input capture or cancels a drag on a %s update',
+    async (change) => {
+      const graph = {
+        nodes: [
+          { id: 'a', position: { x: 0, y: 0 } },
+          { id: 'b', position: { x: 200, y: 0 } }
+        ]
+      }
+      const onNodeDragLifecycle = vi.fn(),
+        onNodeDragEnd = vi.fn()
+      const props = {
+        graph,
+        graphUpdatePolicy: 'preserve' as const,
+        onNodeDragLifecycle,
+        onNodeDragEnd
+      }
+      const mounted = await mountGraph(props)
+      const engine = mounted.ready().getEngine()!
+      const div = mounted.root.root.findByType('div')
+      const event = (x: number) => pointerEvent(mounted.container, { x, y: 0 })
+      vi.mocked(mounted.renderer.pick).mockImplementation(nodePick)
+      await act(async () => {
+        div.props.onPointerDown(event(0))
+        div.props.onPointerMove(event(20))
+      })
+      const version = engine.snapshot().version
+      const nodes =
+        change === 'removed'
+          ? [graph.nodes[1]]
+          : graph.nodes.map((node) => ({
+              ...node,
+              ...(change === 'changed' && node.id === 'a'
+                ? { position: { x: 80, y: 0 } }
+                : {}),
+              ...(change === 'unrelated' && node.id === 'b'
+                ? { label: 'Updated' }
+                : {})
+            }))
+      await act(async () => {
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            ...props,
+            graph: { nodes },
+            rendererFactory: mounted.rendererFactory
+          })
+        )
+      })
+      if (change === 'equivalent')
+        expect(engine.snapshot().version).toBe(version)
+      if (change === 'unrelated')
+        expect(engine.store.getNode('b')?.label).toBe('Updated')
+      await act(async () => {
+        div.props.onPointerMove(event(50))
+        div.props.onPointerUp(event(50))
+      })
+      expect(mounted.container.releasePointerCapture).toHaveBeenCalledOnce()
+      const cancelled = change === 'changed' || change === 'removed'
+      expect(
+        onNodeDragLifecycle.mock.calls.map(([event]) => [
+          event.phase,
+          event.reason
+        ])
+      ).toEqual([
+        ['started', undefined],
+        cancelled ? ['cancelled', 'graph-updated'] : ['completed', undefined]
+      ])
+      expect(onNodeDragEnd).toHaveBeenCalledTimes(cancelled ? 0 : 1)
+      expect(engine.store.getNode('a')?.position?.x).toBe(
+        change === 'removed' ? undefined : change === 'changed' ? 80 : 50
+      )
+      await act(async () => mounted.root.unmount())
+    }
+  )
+
   it('retains camera and selection on parent rerender and preserve-mode theme change', async () => {
     const graph = {
       nodes: [{ id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }]

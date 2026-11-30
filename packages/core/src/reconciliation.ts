@@ -1,3 +1,4 @@
+import { equalAttributes } from './graph-comparison.js'
 import { invalidGraph } from './errors.js'
 import { isValidGraphId, normalizeGraphId } from './ids.js'
 import type { GraphStore } from './graph-store.js'
@@ -36,32 +37,6 @@ export interface GraphReconciliationResult extends GraphBatchMutationResult {
   readonly updatedEdgeIds: readonly GraphId[]
   readonly removedEdgeIds: readonly GraphId[]
   readonly unchangedEdgeIds: readonly GraphId[]
-}
-
-function equalAttributes(left: unknown, right: unknown): boolean {
-  const stack: [unknown, unknown][] = [[left, right]]
-  while (stack.length) {
-    const [a, b] = stack.pop()!
-    if (Object.is(a, b)) continue
-    if (
-      a === null ||
-      b === null ||
-      typeof a !== 'object' ||
-      typeof b !== 'object' ||
-      Array.isArray(a) !== Array.isArray(b)
-    )
-      return false
-    const keys = Object.keys(a)
-    if (keys.length !== Object.keys(b).length) return false
-    for (const key of keys) {
-      if (!Object.hasOwn(b, key)) return false
-      stack.push([
-        (a as Record<string, unknown>)[key],
-        (b as Record<string, unknown>)[key]
-      ])
-    }
-  }
-  return true
 }
 
 /** Apply an ID-based complete replacement or partial upsert with one atomic batch. */

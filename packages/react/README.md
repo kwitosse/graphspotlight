@@ -172,6 +172,12 @@ commands reach the graph after a mouse click or tap. HTML overlay controls keep
 their native focus behavior. Use `focusOnPointerDown={false}` when the host owns
 focus.
 
+With `graphUpdatePolicy="preserve"`, equivalent graph snapshots keep the active
+gesture and current node positions. Updates to a held target cancel its click
+or drag. A region selection or group drag can defer a refresh until release
+while it uses a captured snapshot. If another update arrives first, only the
+latest graph is applied.
+
 React must stay an adapter over the engine. Do not implement graph
 normalization, layout algorithms, renderer drawing, style resolution, viewport
 math, or interaction algorithms in this package.

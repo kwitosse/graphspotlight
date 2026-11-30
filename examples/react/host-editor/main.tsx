@@ -177,7 +177,21 @@ function App() {
         </button>
         <button
           type="button"
-          onClick={() => replaceGraph({ ...liveGraph.current })}
+          onClick={() => {
+            const current = liveGraph.current
+            replaceGraph({
+              ...current,
+              nodes: current.nodes.map((node) =>
+                node.id === 'source'
+                  ? {
+                      ...node,
+                      label:
+                        node.label === 'Source' ? 'Updated source' : 'Source'
+                    }
+                  : node
+              )
+            })
+          }}
         >
           Replace graph
         </button>
