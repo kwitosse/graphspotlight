@@ -6,38 +6,44 @@
     <!-- product-appearance -->
     <meta
       name="description"
-      content="Explore service dependencies and connected data with Graphora, an interactive JavaScript graph visualization library in private preview."
+      content="Explore service dependencies and connected data with GraphSpotlight, an interactive JavaScript graph visualization library in private preview."
     />
     <meta name="theme-color" content="#f4f4f1" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Graphora — Explore every connection" />
+    <meta
+      property="og:title"
+      content="GraphSpotlight — Graph example library"
+    />
     <meta
       property="og:description"
       content="Map service dependencies, investigate connected data, and build interactive graph experiences for the web."
     />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Graphora — Explore every connection" />
+    <meta
+      name="twitter:title"
+      content="GraphSpotlight — Graph example library"
+    />
     <meta
       name="twitter:description"
       content="Map service dependencies, investigate connected data, and build interactive graph experiences for the web."
     />
-    <title>Graphora — Explore every connection</title>
+    <title>GraphSpotlight — Graph example library</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <a class="skip-link" href="#example-search">Skip to example search</a>
     <main id="top" class="site-shell">
       <header class="site-nav">
-        <a class="brand" href="#top" aria-label="Graphora home">
+        <a class="brand" href="#top" aria-label="GraphSpotlight home">
           <span class="brand-mark" aria-hidden="true"></span>
-          <span>Graphora</span>
+          <span>GraphSpotlight</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
           <a href="../vanilla/csv-import/index.html">Playground</a>
           <a href="../docs/">Docs</a>
           <a href="#examples">Examples</a>
           <a href="../docs/api/reference/index.html">API</a>
-          <a href="../docs/project-status.html">Project status</a>
+          <a href="#quickstart">Start</a>
         </nav>
         <div class="appearance-controls">
           <label for="appearance">Appearance</label>
@@ -55,39 +61,24 @@
 
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">
-            JavaScript graph visualization · private preview
-          </p>
-          <h1 id="hero-title">
-            Map your system. Follow every <span>dependency.</span>
-          </h1>
+          <p class="eyebrow">JavaScript graph library · Private preview</p>
+          <h1 id="hero-title">Follow a <span>dependency.</span></h1>
           <p class="hero-lede">
-            Graphora renders your relationship data in an interactive graph.
-            Inspect dependencies, respond to selections in your app, and keep
-            the current view as new data arrives.
+            Inspect a service map, try a layout, or bring your own data. Each
+            example opens with its guide and source.
           </p>
           <div class="hero-actions" role="group" aria-label="Primary actions">
-            <a class="button button-primary" href="../react/explorer/index.html"
-              >Explore dependencies</a
+            <a class="button button-primary" href="#examples"
+              >Browse examples</a
             >
-            <a class="button button-secondary" href="../docs/getting-started/"
-              >Build your first graph</a
-            >
-          </div>
-          <p class="preview-note">
-            Go deeper with grouping and saved views on a separate SAMPLE
-            dataset.
-          </p>
-          <div class="hero-actions">
             <a
               class="button button-secondary"
-              href="../vanilla/dependency-flow/index.html"
-              >Open the sample investigation journey</a
+              href="../react/explorer/index.html"
+              >Explore dependencies</a
             >
           </div>
           <p class="preview-note">
-            Hosted demos are available now. Packages are not yet published and
-            repository access is currently limited.
+            <a href="../docs/getting-started/">Build your first graph</a>
           </p>
         </div>
 
@@ -96,7 +87,7 @@
           aria-label="Interactive service dependency map"
         >
           <div class="visual-header">
-            <span>commerce service map</span>
+            <span>Commerce service map</span>
             <span id="runtime-status" role="status">loading graph</span>
           </div>
           <div id="hero-graph" class="hero-graph" data-ready="false">
@@ -138,55 +129,78 @@
         </aside>
       </section>
 
-      <section class="proof-grid" aria-label="Graphora preview at a glance">
-        <article>
-          <span id="example-count"><!-- gallery-count --></span>
-          <p>runnable examples you can explore in the browser</p>
-        </article>
-        <article>
-          <span class="proof-label">Vanilla + React</span>
-          <p>start with the approach that fits your application</p>
-        </article>
-        <article>
-          <span class="proof-label">Private preview</span>
-          <p>the API is evolving while package publication is prepared</p>
-        </article>
-      </section>
+      <p class="investigation-link">
+        <a href="../vanilla/dependency-flow/index.html"
+          >Open the sample investigation journey</a
+        ><span>Grouping and saved views on a separate SAMPLE dataset.</span>
+      </p>
 
-      <section class="section-grid" aria-labelledby="why-title">
-        <div class="section-heading">
-          <p class="eyebrow">Explore connected systems</p>
-          <h2 id="why-title">
-            See what changes when relationships become visible.
-          </h2>
+      <section
+        id="examples"
+        class="examples-section"
+        aria-labelledby="examples-title"
+      >
+        <div class="section-heading catalog-heading">
+          <h2 id="examples-title">Example library</h2>
+          <p>
+            <span id="example-count"><!-- gallery-count --></span> examples
+          </p>
         </div>
-        <div class="feature-columns">
-          <article>
-            <h3>Investigate impact</h3>
-            <p>
-              Search for a service, select it, and follow direct or downstream
-              dependencies in a focused view.
-            </p>
-            <a href="../docs/guides/dependency-explorer.html"
-              >Dependency explorer guide</a
-            >
-          </article>
-          <article>
-            <h3>Change perspective</h3>
-            <p>
-              Move between force, circular, grid, and hierarchical layouts to
-              expose different structures in the same graph.
-            </p>
-            <a href="../docs/guides/layouts.html">Layout guide</a>
-          </article>
-          <article>
-            <h3>Build familiar interactions</h3>
-            <p>
-              Give people direct control with selection, dragging, pan, zoom,
-              hover states, and fit-to-view behavior.
-            </p>
-            <a href="../docs/guides/interactions.html">Interaction guide</a>
-          </article>
+
+        <div class="catalog-tools" role="search" aria-label="Filter examples">
+          <label for="example-search">Search examples</label>
+          <input
+            id="example-search"
+            type="search"
+            placeholder="Try “layout” or “React”"
+            autocomplete="off"
+            disabled
+          />
+          <div
+            id="example-filters"
+            role="group"
+            class="example-filters"
+            aria-label="Filter examples by platform"
+          >
+            <!-- gallery-platforms -->
+          </div>
+          <div class="catalog-feature">
+            <label for="example-feature">Feature</label>
+            <select id="example-feature" disabled>
+              <option value="">All features</option>
+              <!-- gallery-options -->
+            </select>
+          </div>
+          <button
+            class="example-action"
+            id="example-reset"
+            type="button"
+            disabled
+          >
+            Reset filters
+          </button>
+          <p id="examples-result-count" class="result-count" role="status">
+            <!-- gallery-results -->
+          </p>
+        </div>
+        <details id="featured-examples" class="featured-examples">
+          <summary>Recommended starting points</summary>
+          <div id="featured-list" class="featured-grid">
+            <!-- gallery-recommendations -->
+          </div>
+        </details>
+
+        <div
+          id="examples-list"
+          class="examples-list"
+          role="group"
+          aria-label="GraphSpotlight examples"
+        >
+          <p class="empty-state" hidden>
+            No examples match these filters. Try a shorter search, choose
+            another platform or feature, or reset filters.
+          </p>
+          <!-- gallery-rows -->
         </div>
       </section>
 
@@ -201,7 +215,7 @@
         </div>
         <div class="start-paths">
           <article class="start-card">
-            <p class="doc-label">Vanilla JavaScript</p>
+            <p class="doc-label">JavaScript / TypeScript</p>
             <h3>Own the engine lifecycle</h3>
             <p>
               Create a graph, mount the Canvas renderer, run a layout, and wire
@@ -221,11 +235,11 @@
             <a href="../docs/getting-started/react.html">React quickstart</a>
           </article>
           <aside class="availability-note">
-            <strong>Current availability</strong>
+            <strong>Private preview</strong>
             <p>
-              Graphora is an unpublished private preview. The guides document
-              source-checkout setup for people with repository access; npm
-              installation is not available yet.
+              GraphSpotlight is an unpublished private preview. The demos and
+              their source files are available here. Building from the full
+              checkout requires repository access.
             </p>
             <a href="../docs/project-status.html">Read the project status</a>
           </aside>
@@ -295,89 +309,13 @@
         <div id="docs-list" class="docs-list"><!-- gallery-guides --></div>
       </section>
 
-      <section
-        id="examples"
-        class="examples-section"
-        aria-labelledby="examples-title"
-      >
-        <div class="section-heading">
-          <h2 id="examples-title">Graph examples</h2>
-        </div>
-
-        <div class="catalog-tools" role="search" aria-label="Filter examples">
-          <label for="example-search">Search examples</label>
-          <input
-            id="example-search"
-            type="search"
-            placeholder="Try “layout” or “React”"
-            autocomplete="off"
-            disabled
-          />
-          <div
-            id="example-filters"
-            role="group"
-            class="example-filters"
-            aria-label="Filter examples by platform"
-          >
-            <!-- gallery-platforms -->
-          </div>
-          <div class="catalog-feature">
-            <label for="example-feature">Feature</label>
-            <select id="example-feature" disabled>
-              <option value="">All features</option>
-              <!-- gallery-options -->
-            </select>
-          </div>
-          <button
-            class="example-action"
-            id="example-reset"
-            type="button"
-            disabled
-          >
-            Reset filters
-          </button>
-          <p id="examples-result-count" class="result-count" role="status">
-            <!-- gallery-results -->
-          </p>
-        </div>
-        <p class="catalog-note">
-          Source links open the published files. The full repository requires
-          access.
-        </p>
-
-        <div
-          id="featured-examples"
-          class="featured-examples"
-          role="group"
-          aria-labelledby="featured-title"
-        >
-          <h3 id="featured-title">Recommended starting points</h3>
-          <div id="featured-list" class="featured-grid">
-            <!-- gallery-recommendations -->
-          </div>
-        </div>
-
-        <div
-          id="examples-list"
-          class="examples-list"
-          role="group"
-          aria-label="Graphora examples"
-        >
-          <p class="empty-state" hidden>
-            No examples match these filters. Try a shorter search, choose
-            another platform or feature, or reset filters.
-          </p>
-          <!-- gallery-rows -->
-        </div>
-      </section>
-
       <!-- gallery-catalog-controller -->
 
       <footer class="site-footer">
         <div>
           <a class="brand" href="#top" aria-label="Back to top">
             <span class="brand-mark" aria-hidden="true"></span>
-            <span>Graphora</span>
+            <span>GraphSpotlight</span>
           </a>
           <p>
             Interactive graph visualization for investigating connected data.

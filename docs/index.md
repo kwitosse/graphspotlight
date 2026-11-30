@@ -2,9 +2,9 @@
 layout: home
 
 hero:
-  name: GraphSpotlight
+  name: Developer guides
   text: Build your first graph.
-  tagline: Start with JavaScript or React, bring your own data, and learn to add layouts, styling, and interactive exploration.
+  tagline: Start with three services. Select a dependency, add a node, and take the same JavaScript or React code into your app.
   actions:
     - theme: brand
       text: Create your first graph

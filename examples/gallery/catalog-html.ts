@@ -30,7 +30,7 @@ const docsEntries: DocsEntry[] = [
   {
     title: 'Real workspace showcase',
     description:
-      'Explore 14 actual Graphora packages and 28 declared internal dependencies from revision-pinned MIT manifests.',
+      'Explore 14 GraphSpotlight packages and 28 declared internal dependencies from revision-pinned MIT manifests.',
     path: '../react/explorer/index.html?dataset=workspace',
     label: 'Inspect actual package facts',
     linkLabel: 'Open the real workspace showcase'
@@ -162,9 +162,9 @@ function exampleCard(example: Example, hasPreview: boolean): string {
     )
     .join('')
   return `<article class="example-row" data-example-id="${id}" data-prompt="${prompt}"${taskAttribute}>
-<div class="example-content"><h4>${title}</h4><p>${escapeHtml(example.description)}</p><a class="example-action primary" href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">Open example</a></div>
+<div class="example-content"><h4>${title}</h4><p>${escapeHtml(example.description)}</p></div>
 <div class="example-preview"><p>Preview unavailable. Open the example to see the graph.</p>${preview}</div>
-<div class="example-metadata"><div class="example-actions"><a class="example-action" href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">View source</a><a class="example-action" href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Read guide</a></div><ul class="feature-list" aria-label="${title} feature tags">${features}</ul></div>
+<div class="example-metadata"><div class="example-actions"><a class="example-action primary" href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">Open example</a><a class="example-action" href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">View source</a><a class="example-action" href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Read guide</a></div><ul class="feature-list" aria-label="${title} feature tags">${features}</ul></div>
 </article>`
 }
 

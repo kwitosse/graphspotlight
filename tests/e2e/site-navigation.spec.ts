@@ -287,7 +287,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     }
     await navigation
       .getByRole('link', {
-        name: mobile ? 'Open product demo' : 'Product demo',
+        name: 'Demo gallery',
         exact: true
       })
       .click()

@@ -13,7 +13,7 @@ interface CanvasSummary {
   readonly differentSamples: number
 }
 
-test.describe('Graphora landing page', () => {
+test.describe('GraphSpotlight landing page', () => {
   test('loads the landing page and renders a nonblank hero graph', async ({
     page
   }) => {
@@ -21,10 +21,10 @@ test.describe('Graphora landing page', () => {
 
     await page.goto('/gallery/')
 
-    await expect(page).toHaveTitle(/Graphora/)
+    await expect(page).toHaveTitle(/GraphSpotlight/)
     await expect(
       page.getByRole('heading', {
-        name: 'Map your system. Follow every dependency.'
+        name: 'Follow a dependency.'
       })
     ).toBeVisible()
     await expect(
@@ -49,7 +49,7 @@ test.describe('Graphora landing page', () => {
     await page.goto('/gallery/')
 
     await expect(
-      page.getByRole('link', { name: 'Graphora home' })
+      page.getByRole('link', { name: 'GraphSpotlight home' })
     ).toBeVisible()
     await expect(
       page.getByRole('link', { name: 'Build your first graph' })
@@ -167,7 +167,7 @@ async function expectNonBlankHeroCanvas(page: Page): Promise<void> {
       },
       {
         message:
-          'expected the Graphora landing hero canvas to contain drawing pixels'
+          'expected the GraphSpotlight landing hero canvas to contain drawing pixels'
       }
     )
     .toBe(true)

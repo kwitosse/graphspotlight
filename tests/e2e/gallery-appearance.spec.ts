@@ -314,7 +314,7 @@ test('native modes retain readable responsive navigation and keyboard focus', as
       ).toBe(true)
       await expect(
         page.getByRole('heading', {
-          name: 'Map your system. Follow every dependency.'
+          name: 'Follow a dependency.'
         })
       ).toBeVisible()
       await expect(
