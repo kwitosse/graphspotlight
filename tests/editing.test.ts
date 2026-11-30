@@ -15,6 +15,7 @@ import {
   CanvasGraphRenderer,
   createViewport,
   resolveEdgeGeometries,
+  type CanvasGraphLayer,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 import {
@@ -465,6 +466,108 @@ describe('edge editing extension lifecycle', () => {
       getBoundingClientRect: () => ({ left: 0, top: 0 })
     }
   }
+
+  it.each([true, false])(
+    'draws and exposes only enabled reconnect handles (reconnect: %s)',
+    (reconnect) => {
+      const renderer = new CanvasGraphRenderer()
+      const pick = vi.spyOn(renderer, 'pick')
+      const addLayer = vi.spyOn(renderer, 'addLayer')
+      const engine = createGraphEngine({ renderer, graph: fixture() })
+      const container = fakeContainer()
+      const editing = createEdgeEditing({
+        renderer,
+        container: container as never,
+        gestures: { reconnect },
+        colors: { endpoint: '#ff0000', portFill: '#ffffff' }
+      })
+      installGraphExtension(engine, editing)
+      const layer = addLayer.mock.calls[0][0] as CanvasGraphLayer
+      const grouped = engine.setViewGroups({
+        groups: [{ id: 'group', nodeIds: ['c', 'plain'] }],
+        collapsedGroupIds: ['group']
+      })
+      if (!grouped.ok) throw grouped.error
+      const synthetic = grouped.snapshot.edges.find((edge) => edge.id !== 'ab')!
+      const fills: string[] = []
+      const context = {
+        fillStyle: '',
+        save() {},
+        beginPath() {},
+        arc() {},
+        fill() {
+          fills.push(this.fillStyle)
+        },
+        stroke() {},
+        restore() {}
+      }
+      const draw = () => {
+        fills.length = 0
+        engine.pick({ x: 0, y: 0 })
+        const snapshot = pick.mock.lastCall![1]!
+        layer.draw(context as never, {
+          snapshot,
+          viewport: snapshot.viewport,
+          worldToScreen: (point) => point,
+          screenToWorld: (point) => point,
+          invalidate() {}
+        })
+        expect(editing.getPortHandles().length).toBeGreaterThan(0)
+        expect(fills.filter((fill) => fill === '#ffffff')).toHaveLength(
+          editing.getPortHandles().length
+        )
+      }
+
+      engine.setInteractionState({ hoveredEdgeId: 'ab' })
+      draw()
+      expect(editing.getEndpointHandles()).toHaveLength(reconnect ? 2 : 0)
+      expect(fills.filter((fill) => fill === '#ff0000')).toHaveLength(
+        reconnect ? 2 : 0
+      )
+
+      engine.setInteractionState({
+        hoveredEdgeId: null,
+        selectedEdgeIds: ['ab', synthetic.id]
+      })
+      draw()
+      expect(
+        editing.getEndpointHandles().map((handle) => handle.edgeId)
+      ).toEqual(reconnect ? ['ab', 'ab'] : [])
+      expect(fills.filter((fill) => fill === '#ff0000')).toHaveLength(
+        reconnect ? 2 : 0
+      )
+
+      engine.setInteractionState({
+        hoveredEdgeId: synthetic.id,
+        selectedEdgeIds: []
+      })
+      draw()
+      expect(editing.getEndpointHandles()).toEqual([])
+      expect(fills).not.toContain('#ff0000')
+
+      const port = editing
+        .getPortHandles()
+        .find((item) => item.portId === 'out')!
+      const [pointerDown] = container.listeners.get('pointerdown')! as Set<
+        (event: unknown) => void
+      >
+      pointerDown({
+        target: container,
+        isPrimary: true,
+        button: 0,
+        pointerId: 1,
+        clientX: port.point.x,
+        clientY: port.point.y,
+        stopImmediatePropagation() {},
+        preventDefault() {}
+      })
+      expect(editing.getState()).toMatchObject({
+        status: 'dragging',
+        gesture: 'create'
+      })
+      engine.destroy()
+    }
+  )
 
   it('installs and removes its overlay, input listeners and fallback anchors', () => {
     const engine = createGraphEngine({ graph: fixture() })
