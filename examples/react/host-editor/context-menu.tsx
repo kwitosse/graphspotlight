@@ -105,6 +105,7 @@ export function ContextMenuExample() {
             <button
               type="button"
               ref={action}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 setInspected(`${describe(menu)} (${menu.trigger})`)
                 close()

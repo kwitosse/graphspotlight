@@ -37,6 +37,15 @@ test('picks node, edge and canvas at their positions before and after changing c
       await expect(surface).toBeFocused()
     }
   }
+  const box = (await surface.boundingBox())!
+  const source = {
+    x: box.x + box.width / 2 + (-95 - 18) * 1.5,
+    y: box.y + box.height / 2 - 11 * 1.5
+  }
+  await page.mouse.move(source.x, source.y)
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.move(source.x + 32, source.y + 20, { steps: 4 })
+  await page.mouse.up({ button: 'right' })
   await expect(host).toHaveAttribute('data-selection-changes', '0')
   await expect(host).toHaveAttribute('data-drags', '0')
 })
