@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
+import { posix } from 'node:path'
 import { prerelease, valid } from 'semver'
 
 /** Parse `release:candidate` arguments without reading the environment. */
@@ -84,20 +85,54 @@ export function checkPackedCandidate(packedManifests, { version, names }) {
   assert.deepEqual(missing, [], `Missing tarballs: ${missing.join(', ')}`)
 }
 
-/** Pin the React package's help links to the exact source used for this archive. */
-export function renderReactCandidateReadme(readme, { version, revision }) {
+export const baseCandidateReadmePackages = Object.freeze([
+  'core',
+  'engine',
+  'interactions',
+  'layouts',
+  'react',
+  'renderer'
+])
+
+/** Rewrite repository links for a README that will be read outside the checkout. */
+export function renderCandidateReadme(
+  readme,
+  { packageFolder, version, revision, resolveSourceKind }
+) {
   const repository = 'https://github.com/kwitosse/graphspotlight'
   assert.match(revision, /^[a-f0-9]{40}$/)
   assert.ok(valid(version), 'The package README needs a SemVer version.')
-  assert.ok(
-    readme.startsWith('# React Package\n'),
-    'Expected the React package README.'
-  )
+  assert.ok(baseCandidateReadmePackages.includes(packageFolder))
+  assert.match(readme, /^# [^\n]+\n/)
   return readme
-    .replaceAll(`${repository}/blob/main/`, `${repository}/blob/${revision}/`)
+    .replace(/\]\(([^)\s]+)\)/g, (match, target) => {
+      const prefix = ['blob', 'tree']
+        .map((kind) => `${repository}/${kind}/main/`)
+        .find((candidate) => target.startsWith(candidate))
+      if (!prefix && !target.startsWith('../')) return match
+      const hash = target.indexOf('#')
+      const pathname = hash === -1 ? target : target.slice(0, hash)
+      const fragment = hash === -1 ? '' : target.slice(hash)
+      const sourcePath = prefix
+        ? pathname.slice(prefix.length)
+        : posix.normalize(posix.join('packages', packageFolder, pathname))
+      assert.ok(
+        sourcePath &&
+          !sourcePath.startsWith('../') &&
+          !posix.isAbsolute(sourcePath),
+        `${packageFolder} README links outside the source tree: ${target}`
+      )
+      const kind = resolveSourceKind(sourcePath)
+      assert.ok(
+        kind === 'blob' || kind === 'tree',
+        `${packageFolder} README: missing ${sourcePath}`
+      )
+      return `](${repository}/${kind}/${revision}/${sourcePath}${fragment})`
+    })
     .replace(
-      '# React Package\n',
-      `# React Package\n\nPackage version: \`${version}\`. Source revision: [\`${revision}\`](${repository}/tree/${revision}).\n`
+      /^# [^\n]+\n/,
+      (title) =>
+        `${title}\nPackage version: \`${version}\`. Source revision: [\`${revision}\`](${repository}/tree/${revision}).\n`
     )
 }
 
