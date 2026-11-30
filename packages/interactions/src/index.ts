@@ -148,7 +148,8 @@ export type {
   FitNodeInput
 } from './pan-zoom.js'
 
-export { attachGraphInput } from './dom.js'
+export { attachGraphInput, handleGraphPointerDown } from './dom.js'
+export type { GraphDomInputOptions } from './dom.js'
 export { attachGraphResultList } from './result-list.js'
 export type {
   GraphResultListRow,

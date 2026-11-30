@@ -425,3 +425,9 @@ external edits, reanchors or deletions. Navigation is an explicit app callback;
 graph gestures and selection remain independent. Dispose the editor through its
 returned cleanup before removing the host. See [annotations](../../docs/concepts/annotations.md)
 and the opt-in export example (`examples/vanilla/image-export/`).
+
+When `attachGraphInput` accepts a pointer press, it focuses the surface without
+scrolling. Give a noninteractive container `tabindex="0"` to make it
+focusable and reachable by keyboard. The adapter never sets a tab index.
+Descendant HTML controls keep native focus. On macOS a Control-click remains
+a context action. Set `focusOnPointerDown: false` when the host manages focus.

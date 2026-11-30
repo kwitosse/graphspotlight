@@ -42,6 +42,7 @@ import {
   createGraphInputController,
   contextMenuEventFromPick,
   isGraphInputTarget,
+  handleGraphPointerDown,
   isGraphGestureEscape,
   clickEventFromPick,
   clearSelection,
@@ -621,19 +622,15 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     metaKey: event.metaKey
   })
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    const surface = event.currentTarget
-    // macOS uses Control-click as a secondary click, including when the
-    // browser reports a primary button before dispatching contextmenu.
-    if (
-      event.pointerType === 'mouse' &&
-      event.ctrlKey &&
-      surface.ownerDocument.defaultView?.navigator.platform.startsWith('Mac')
+    const input = runtimeRef.current?.input
+    if (!input) return
+    handleGraphPointerDown(
+      event.currentTarget,
+      input,
+      pointerInput(event),
+      () => event.preventDefault(),
+      props.focusOnPointerDown
     )
-      return
-    if (!runtimeRef.current?.input.pointerDown(pointerInput(event))) return
-    event.preventDefault()
-    if (props.focusOnPointerDown !== false)
-      surface.focus({ preventScroll: true })
   }
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (runtimeRef.current?.input.pointerMove(pointerInput(event)))

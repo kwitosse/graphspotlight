@@ -2,6 +2,7 @@ import type { GraphRenderer } from '@graphspotlight/renderer'
 import {
   createGraphInputController,
   type GraphInputHost,
+  type GraphInputController,
   type GraphInputControllerOptions,
   type GraphPointerInput
 } from './pointer-controller.js'
@@ -39,11 +40,39 @@ export function isGraphGestureEscape(event: KeyboardEvent): boolean {
   )
 }
 
+export interface GraphDomInputOptions<
+  N = unknown,
+  E = unknown
+> extends GraphInputControllerOptions<N, E> {
+  /** Focus the surface after it accepts pointer input. Default true. */
+  readonly focusOnPointerDown?: boolean
+}
+
+/** Apply the shared DOM ownership and focus rules for an accepted pointer down. */
+export function handleGraphPointerDown(
+  surface: HTMLElement,
+  controller: Pick<GraphInputController, 'pointerDown'>,
+  input: GraphPointerInput,
+  preventDefault: () => void,
+  focusOnPointerDown = true
+): void {
+  // On macOS the browser can report a primary pointer before contextmenu.
+  if (
+    input.pointerType === 'mouse' &&
+    input.ctrlKey &&
+    surface.ownerDocument.defaultView?.navigator.platform.startsWith('Mac')
+  )
+    return
+  if (!controller.pointerDown(input)) return
+  preventDefault()
+  if (focusOnPointerDown) surface.focus({ preventScroll: true })
+}
+
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
   renderer: Pick<GraphRenderer<N, E>, 'pick'>,
-  options: GraphInputControllerOptions<N, E> = {}
+  options: GraphDomInputOptions<N, E> = {}
 ): () => void {
   const resolvePolicy = () =>
     typeof options.policy === 'function'
@@ -83,7 +112,13 @@ export function attachGraphInput<N, E>(
     metaKey: event.metaKey
   })
   const down = (event: PointerEvent) => {
-    if (controller.pointerDown(input(event))) event.preventDefault()
+    handleGraphPointerDown(
+      surface,
+      controller,
+      input(event),
+      () => event.preventDefault(),
+      options.focusOnPointerDown
+    )
   }
   const move = (event: PointerEvent) => {
     if (controller.pointerMove(input(event))) event.preventDefault()
