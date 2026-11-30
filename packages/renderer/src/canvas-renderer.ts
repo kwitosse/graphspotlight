@@ -11,6 +11,7 @@ import {
 import {
   paintSvgSnapshot,
   resolveSvgLimits,
+  svgSnapshotAtScale,
   type GraphSvgExport,
   type GraphSvgExportOptions
 } from './svg-export.js'
@@ -977,12 +978,21 @@ export class CanvasGraphRenderer<
     const styleSample =
       this.styleTransitions?.capture(this.lastSnapshot) ?? null
     const config = resolveImageExportOptions({ ...options, pixelRatio: 1 }, 1)
+    const scale = options.scale
+    if (scale !== undefined) {
+      if (config.scope === 'viewport')
+        throw new TypeError('SVG scale requires graph or selection scope.')
+      if (!Number.isFinite(scale) || scale <= 0)
+        throw new RangeError('SVG scale must be finite and positive.')
+    }
     const selected = selectImageExportSnapshot(this.lastSnapshot, config)
     if (
       selected.nodes.length + selected.edges.length + selected.labels.length >
       250000
     )
       throw new RangeError('SVG input exceeds the hard record-work limit.')
+    const source =
+      scale === undefined ? selected : svgSnapshotAtScale(selected, scale)
     const scratch = createCanvas(this.container)
     if (scratch === this.canvas)
       throw new Error(
@@ -996,11 +1006,14 @@ export class CanvasGraphRenderer<
     let rasterPixels = 0
     try {
       const plan = planImageExport(
-        selected,
+        source,
         config.scope === 'viewport'
           ? null
-          : this.imageExportBounds(selected, metrics),
-        config
+          : this.imageExportBounds(source, metrics),
+        config,
+        config.scope === 'viewport'
+          ? 'SVG export exceeds dimension/pixel allocation limits; choose a smaller scope.'
+          : 'SVG export exceeds dimension/pixel allocation limits; reduce scale or choose a smaller scope.'
       )
       const snapshot = plan.snapshot,
         geometries = resolveEdgeGeometries(snapshot),

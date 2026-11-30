@@ -414,6 +414,87 @@ describe('standalone vector export', () => {
     expect(renderer.getLabelPlacements()).toBe(report)
     expect(snapshot.viewport.center).toEqual({ x: 0, y: 0 })
   })
+  it('uses an explicit detached scale with the same graph at different live zooms', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    const snapshot = {
+      ...base,
+      nodes: [base.nodes[0], { ...base.nodes[1], position: { x: 9920, y: 0 } }],
+      edges: [],
+      labels: [
+        {
+          ...base.labels[0],
+          position: { x: -80, y: 40 },
+          layoutCenter: { x: -80, y: 40 },
+          text: 'Detached label'
+        }
+      ]
+    }
+    const renderAt = (
+      zoom: number,
+      center: { x: number; y: number },
+      reduced: boolean
+    ) =>
+      renderer.render({
+        ...snapshot,
+        viewport: createViewport({
+          width: 300,
+          height: 200,
+          zoom,
+          center,
+          minZoom: 0.5
+        }),
+        displayDetail: {
+          mode: 'auto',
+          nodeLabels: reduced ? 'important' : 'all',
+          edgeLabels: reduced ? 'important' : 'all',
+          arrows: false
+        }
+      })
+    renderAt(0.5, { x: 0, y: 0 }, true)
+    const legacy = exportGraphSvg(renderer, {
+      scope: 'graph',
+      maxDimension: 6000
+    })
+    expect(legacy.scale).toBe(0.5)
+    const options = { scope: 'graph', scale: 0.3 } as const
+    const first = exportGraphSvg(renderer, options)
+    expect(first.scale).toBe(0.3)
+    expect(first.width).toBeLessThan(4096)
+    expect(first.svg).toContain('Detached label')
+
+    renderAt(1, { x: 400, y: 50 }, false)
+    expect(() =>
+      exportGraphSvg(renderer, { scope: 'graph', maxDimension: 6000 })
+    ).toThrow('dimension/pixel allocation limits')
+    const viewport = renderer.exportSvg({ padding: 5 })
+    expect(viewport).toMatchObject({ scale: 1, width: 310, height: 210 })
+    const before = {
+      pick: renderer.pick({ x: 1, y: 1 }),
+      labelPlacements: renderer.getLabelPlacements()
+    }
+    expect(exportGraphSvg(renderer, options)).toEqual(first)
+    expect(renderer.pick({ x: 1, y: 1 })).toEqual(before.pick)
+    expect(renderer.getLabelPlacements()).toBe(before.labelPlacements)
+    expect(renderer.exportSvg({ padding: 5 })).toEqual(viewport)
+
+    expect(
+      renderer.exportSvg({ scope: 'selection', nodeIds: ['a'], scale: 0.12 })
+    ).toMatchObject({ scope: 'selection', scale: 0.12 })
+    expect(() => renderer.exportSvg({ scale: 0.3 })).toThrow(
+      'graph or selection'
+    )
+    for (const scale of [0, -1, Infinity, NaN])
+      expect(() => renderer.exportSvg({ scope: 'graph', scale })).toThrow(
+        'finite and positive'
+      )
+    expect(() =>
+      exportGraphSvg(renderer, { ...options, maxDimension: 2000 })
+    ).toThrow('dimension/pixel allocation limits')
+    expect(() =>
+      exportGraphSvg(renderer, { ...options, maxPixels: 1000 })
+    ).toThrow('dimension/pixel allocation limits')
+  })
   it('supports safe vector hooks, explicit omissions, strict errors and bounded raster fallback', () => {
     const { renderer, canvases } = mounted(),
       snapshot = fixture()
