@@ -221,6 +221,52 @@ describe('bounded region selection and endpoint policy', () => {
     test.cleanup()
   })
 
+  it('keeps a world-anchored region and commits once after camera auto-pan', () => {
+    let sequence = 0
+    const frames = new Map<number, (time: number) => void>()
+    vi.stubGlobal('requestAnimationFrame', (frame: (time: number) => void) => {
+      frames.set(++sequence, frame)
+      return sequence
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    const test = setup(
+      {},
+      {
+        policy: {
+          regionSelection: {},
+          edgeAutoPan: { edgeZonePx: 40, speedPxPerSecond: 720 }
+        }
+      }
+    )
+    try {
+      test.controller.pointerDown(point(80, 70))
+      test.controller.pointerMove(point(399, 185))
+      const initial = test.events.mock.calls.at(-1)![0].state!
+      for (let t = 16; t <= 480; t += 16) {
+        const pending = [...frames.values()]
+        frames.clear()
+        pending.forEach((frame) => frame(t))
+      }
+      expect(test.engine.getViewport().center.x).toBeGreaterThan(120)
+      const current = test.events.mock.calls.at(-1)![0].state!
+      expect(current.worldPoints[0].x).toBeCloseTo(initial.worldPoints[0].x, 10)
+      expect(current.worldPoints[0].y).toBeCloseTo(initial.worldPoints[0].y, 10)
+      expect(current.currentScreenPoint).toEqual({ x: 399, y: 185 })
+      test.controller.pointerUp(point(399, 185))
+      expect(test.engine.getInteractionState().selectedNodeIds).toEqual([
+        'a',
+        'b'
+      ])
+      expect(
+        test.events.mock.calls.filter(([event]) => event.phase === 'applied')
+      ).toHaveLength(1)
+      expect(frames.size).toBe(0)
+    } finally {
+      test.cleanup()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('does not infer segment intersections and supports edge-only selection', () => {
     const test = setup(),
       ctx = test.context(),

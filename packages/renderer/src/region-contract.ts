@@ -71,6 +71,8 @@ export interface GraphRegionEdge {
 export interface GraphRegionCaptureOptions {
   readonly limits?: GraphRegionLimits
   readonly includeNodeBounds?: boolean
+  /** Capture visible-view nodes beyond the current viewport for camera-tracked regions. */
+  readonly includeOffscreen?: boolean
 }
 export interface GraphRegionCaptureData {
   readonly viewport: ViewportState
@@ -78,6 +80,7 @@ export interface GraphRegionCaptureData {
   readonly nodes: readonly GraphRegionNode[]
   readonly edges: readonly GraphRegionEdge[]
   readonly omissions: Readonly<Record<string, number>>
+  readonly includesOffscreen?: boolean
 }
 /** A current controller-owned live scope; invalidated/disposed handles lose host access. */
 export interface GraphRegionProposal {

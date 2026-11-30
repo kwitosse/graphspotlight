@@ -156,6 +156,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   pinchZoomSensitivity: 0.002,
   middleButtonPan: false,
   doubleClickZoom: false,
+  edgeAutoPan: false,
   touch: true,
   touchOwnership: 'graph',
   dragThresholdPx: 4,

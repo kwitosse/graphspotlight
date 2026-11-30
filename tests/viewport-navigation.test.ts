@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createGraphEngine,
   captureSavedView,
@@ -6,6 +6,7 @@ import {
   type GraphAnimationScheduler
 } from '@graphspotlight/engine'
 import {
+  createEdgeAutoPan,
   createViewport,
   createViewportConstraints,
   fitWorldRectangle,
@@ -277,4 +278,43 @@ describe('rectangle focus and bounded navigation', () => {
     source.destroy()
     target.destroy()
   })
+})
+
+describe('edge auto-pan velocity', () => {
+  it.each([0.5, 1, 2])(
+    'covers every side and corner with a CSS-pixel speed cap at zoom %s',
+    (zoom) => {
+      const time = clock()
+      vi.stubGlobal('requestAnimationFrame', time.scheduler.requestFrame)
+      vi.stubGlobal('cancelAnimationFrame', time.scheduler.cancelFrame)
+      try {
+        for (const x of [-1, 0, 1]) {
+          for (const y of [-1, 0, 1]) {
+            let viewport = createViewport({ zoom, width: 400, height: 200 })
+            const pan = createEdgeAutoPan(
+              () => viewport,
+              (next) => {
+                viewport = next
+                return true
+              }
+            )
+            pan.update(
+              { x: (x + 1) * 200, y: (y + 1) * 100 },
+              { speedPxPerSecond: 600 }
+            )
+            time.tick(16)
+            const length = Math.max(1, Math.hypot(x, y))
+            expect(viewport.center.x * zoom).toBeCloseTo((10 * x) / length)
+            expect(viewport.center.y * zoom).toBeCloseTo((10 * y) / length)
+            const stopped = viewport
+            pan.stop()
+            time.tick(20)
+            expect(viewport).toBe(stopped)
+          }
+        }
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  )
 })

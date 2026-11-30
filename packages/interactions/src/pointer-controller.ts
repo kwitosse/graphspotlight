@@ -2,6 +2,8 @@ import type { GraphId, Point } from '@graphspotlight/core'
 import {
   screenToWorld,
   zoomAt,
+  createEdgeAutoPan,
+  type EdgeAutoPanOptions,
   setViewport,
   type PickResult,
   type LabelHit,
@@ -46,7 +48,12 @@ import type {
   GraphRegionProposal,
   GraphRegionSelection
 } from '@graphspotlight/renderer'
-import { startLasso, updateLasso, type LassoState } from './lasso.js'
+import {
+  reprojectLasso,
+  startLasso,
+  updateLasso,
+  type LassoState
+} from './lasso.js'
 
 export interface GraphInputPolicy {
   readonly hover?: boolean
@@ -74,6 +81,8 @@ export interface GraphInputPolicy {
   readonly maxDragSelectionIds?: number
   readonly maxDragViewNodes?: number
   readonly regionSelection?: false | RegionSelectionPolicy
+  /** Opt in to edge auto-pan while dragging nodes or making a region. */
+  readonly edgeAutoPan?: false | EdgeAutoPanOptions
 }
 export interface GraphPointerInput {
   readonly pointerId: number
@@ -199,6 +208,7 @@ export function createGraphInputController<N, E>(
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
   let dragData: N | undefined
+  let dragGrab: Readonly<Point> | null = null
   let legacyDragStarted = false
   let dragLifecycle:
     | {
@@ -226,6 +236,7 @@ export function createGraphInputController<N, E>(
     id: number
     pointerId: number
     off: () => void
+    cameraTracked: boolean
   } | null = null
   let pendingRegion: {
     context: GraphRegionContext
@@ -248,6 +259,7 @@ export function createGraphInputController<N, E>(
   let releaseWheel: (() => void) | undefined
   let wheelIdle: ReturnType<typeof setTimeout> | null = null
   const endGestureMotion = (): void => {
+    autoPan.stop()
     const release = releaseGesture
     releaseGesture = undefined
     release?.()
@@ -297,6 +309,7 @@ export function createGraphInputController<N, E>(
       maxDragSelectionIds: 4096,
       maxDragViewNodes: 20000,
       regionSelection: false as const,
+      edgeAutoPan: false as false | EdgeAutoPanOptions,
       ...source
     }
     result.wheelZoomSensitivity = source.wheelZoomSensitivity ?? 0.002
@@ -313,6 +326,7 @@ export function createGraphInputController<N, E>(
       typeof result.middleButtonPan !== 'boolean'
     )
       throw new TypeError('Invalid graph navigation policy.')
+    result.edgeAutoPan = source.edgeAutoPan ?? false
     result.regionSelection = source.regionSelection ?? false
     result.modifiedClickSelection = source.modifiedClickSelection ?? false
     if (
@@ -443,6 +457,7 @@ export function createGraphInputController<N, E>(
     clearTimer()
     const errors: unknown[] = []
     for (const action of [
+      endGestureMotion,
       item.off,
       () => item.context.end(reason),
       ...ids.map((id) => () => {
@@ -508,10 +523,10 @@ export function createGraphInputController<N, E>(
       pointers.get(input.pointerId) !== input
     )
       return false
-    const result = host.captureRegionSelection?.({
-      limits: normalized.limits,
-      includeNodeBounds: normalized.nodeMatch !== 'center'
-    })
+    const cameraTracked = policy().edgeAutoPan !== false
+    host.setViewport(host.getViewport())
+    if (disposed || pointers.get(input.pointerId) !== input) return false
+    const result = captureRegion(normalized, cameraTracked)
     if (!result?.ok) return reject(result?.reason ?? 'unsupported-host')
     const context = result.context,
       data = context.getData()
@@ -544,12 +559,11 @@ export function createGraphInputController<N, E>(
       policy: normalized,
       id,
       pointerId: input.pointerId,
-      off: () => {}
+      off: () => {},
+      cameraTracked
     }
     region = item
-    item.off = context.onInvalidated((reason) => {
-      if (region === item) cancelRegion(reason)
-    })
+    watchRegion(item)
     if (region !== item || !pointers.has(input.pointerId)) return false
     options.onCapture?.(input.pointerId, true)
     if (region === item)
@@ -603,9 +617,87 @@ export function createGraphInputController<N, E>(
     })
     return true
   }
+  const captureRegion = (
+    settings: ResolvedRegionSelectionPolicy,
+    includeOffscreen: boolean
+  ) =>
+    host.captureRegionSelection?.({
+      limits: settings.limits,
+      includeNodeBounds: settings.nodeMatch !== 'center',
+      includeOffscreen
+    })
+  const watchRegion = (item: NonNullable<typeof region>) => {
+    item.off = item.context.onInvalidated((reason) => {
+      if (region === item) cancelRegion(reason)
+    })
+  }
+
+  const autoPan = createEdgeAutoPan(
+    () => host.getViewport(),
+    (next) => {
+      const input = pointers.values().next().value
+      if (!input || disposed || policy().edgeAutoPan === false) return false
+      const item = region
+      if (!item && (!legacyDragStarted || drag.draggingNodeId === null))
+        return false
+      const before = host.getViewport()
+      const revision = gestureRevision
+      if (item) {
+        if (!item.context.isCurrent()) return false
+        item.off()
+      }
+      try {
+        beginGestureMotion('edge-auto-pan')
+        host.setViewport(next)
+        const applied = host.getViewport()
+        if (item && region === item) {
+          const captured = captureRegion(item.policy, item.cameraTracked)
+          const data = captured?.ok ? captured.context.getData() : null
+          if (!captured?.ok || !data) {
+            cancelRegion('camera-changed')
+            return false
+          }
+          item.context = captured.context
+          item.state = reprojectLasso(
+            item.state,
+            item.data.viewport,
+            data.viewport
+          )
+          item.data = data
+          watchRegion(item)
+          if (region === item) moveRegion(input)
+        } else if (
+          !item &&
+          gestureRevision === revision &&
+          pointers.has(input.pointerId)
+        ) {
+          controller.pointerMove({ ...input, buttons: undefined })
+        }
+        if (!disposed) options.onViewportChange?.(applied)
+        return (
+          applied.center.x !== before.center.x ||
+          applied.center.y !== before.center.y
+        )
+      } catch (error) {
+        if (gestureRevision === revision && pointers.has(input.pointerId)) {
+          try {
+            cancel('input-error')
+          } catch (cleanupError) {
+            throw new AggregateError(
+              [error, cleanupError],
+              'Edge auto-pan cleanup failed.'
+            )
+          }
+        }
+        throw error
+      }
+    }
+  )
+
   const finishRegion = (input: GraphPointerInput) => {
     const item = region
     if (!item) return false
+    endGestureMotion()
     moveRegion(input)
     if (region !== item || !item.context.isCurrent()) return true
     const first = item.state.startScreenPoint!
@@ -828,6 +920,7 @@ export function createGraphInputController<N, E>(
     group = null
     drag = DEFAULT_NODE_DRAG_STATE
     dragData = undefined
+    dragGrab = null
     dragLifecycle = undefined
     legacyDragStarted = false
     const groupReason =
@@ -997,6 +1090,7 @@ export function createGraphInputController<N, E>(
           return false
         if (region) cancelRegion('pinch', true)
         clearTimer()
+        autoPan.stop()
         endDrag(first, 'pinch')
         if (disposed || !pointers.has(first.pointerId)) return false
         pan = DEFAULT_PAN_STATE
@@ -1131,6 +1225,8 @@ export function createGraphInputController<N, E>(
           pointerId: input.pointerId
         }).state
         dragData = picked.node.data
+        dragGrab =
+          p.edgeAutoPan === false ? null : screenToWorld(viewport, input.point)
         const observe = options.onDragLifecycle
         dragLifecycle = observe
           ? { observe, viewport, started: false }
@@ -1193,6 +1289,10 @@ export function createGraphInputController<N, E>(
           return true
         }
         pointers.set(input.pointerId, input)
+        autoPan.update(
+          input.point,
+          region.cameraTracked ? p.edgeAutoPan : false
+        )
         return moveRegion(input)
       }
       const ownedGroup = group
@@ -1320,6 +1420,7 @@ export function createGraphInputController<N, E>(
               return false
           }
         }
+        autoPan.update(input.point, p.edgeAutoPan)
         const previous = drag.currentNodePosition
         if (group) {
           const captured = group
@@ -1367,9 +1468,19 @@ export function createGraphInputController<N, E>(
           }
           return true
         }
+        const view = host.getViewport()
+        const world = dragGrab ? screenToWorld(view, input.point) : null
+        const origin = drag.startScreenPoint
+        const adjusted =
+          world && dragGrab && origin
+            ? {
+                x: origin.x + (world.x - dragGrab.x) * view.zoom,
+                y: origin.y + (world.y - dragGrab.y) * view.zoom
+              }
+            : input.point
         drag = updateNodeDrag(drag, {
-          screenPoint: input.point,
-          viewport: host.getViewport(),
+          screenPoint: adjusted,
+          viewport: view,
           pointerId: input.pointerId
         }).state
         if (drag.currentNodePosition !== null) {

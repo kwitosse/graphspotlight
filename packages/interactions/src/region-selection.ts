@@ -178,10 +178,10 @@ export function queryRegionSelection(
       (point) =>
         !Number.isFinite(point.x) ||
         !Number.isFinite(point.y) ||
-        point.x < 0 ||
-        point.y < 0 ||
-        point.x > width ||
-        point.y > height
+        (data.includesOffscreen
+          ? Math.abs(point.x) > limits.maxSurfaceDimension ||
+            Math.abs(point.y) > limits.maxSurfaceDimension
+          : point.x < 0 || point.x > width || point.y < 0 || point.y > height)
     )
   )
     throw new RegionSelectionError(
@@ -271,7 +271,10 @@ export function queryRegionSelection(
         'geometry',
         'Invalid region candidate center.'
       )
-    if (point.x < 0 || point.y < 0 || point.x > width || point.y > height)
+    if (
+      !data.includesOffscreen &&
+      (point.x < 0 || point.y < 0 || point.x > width || point.y > height)
+    )
       return false
     if (
       point.x < minX - EPSILON ||
