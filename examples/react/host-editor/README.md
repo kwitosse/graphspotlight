@@ -22,10 +22,10 @@ drag near a node's edge to move it. The position callback also supplies the
 world coordinate used by attached edges.
 
 Open `/?demo=context-menu` for host-owned actions on a node, link or empty
-canvas. The wrapper subtracts the graph surface's client bounds before
-calling `engine.pick`. `contextMenuEventFromPick` supplies the item data,
-workspace coordinates and trigger. Keyboard users can focus the graph and
-press Shift+F10. The example returns focus to the graph when dismissed.
+canvas. The optional `onContextMenu` callback supplies the item, coordinates,
+trigger and native event. The example suppresses the browser menu and renders
+its own actions. Keyboard users can focus the graph and press Shift+F10.
+The example returns focus to the graph when dismissed.
 
 Open `/?demo=renderer` to collapse an app-owned group, toggle the Canvas layer,
 change the theme and download PNG or SVG. The factory owns its Canvas visuals.

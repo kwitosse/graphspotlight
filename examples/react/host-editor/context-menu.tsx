@@ -1,16 +1,9 @@
 import React from 'react'
 import {
-  contextMenuEventFromPick,
-  isGraphInputTarget,
-  type ContextMenuTrigger,
-  type GraphContextMenuEvent
-} from '@graphspotlight/interactions'
-import { Graph, type GraphRef } from '@graphspotlight/react'
-import {
-  worldToScreen,
-  type ScreenPoint,
-  type WorldPoint
-} from '@graphspotlight/renderer'
+  Graph,
+  type GraphContextMenuEvent,
+  type GraphRef
+} from '@graphspotlight/react'
 
 const graph = {
   nodes: [
@@ -30,23 +23,11 @@ export function ContextMenuExample() {
   const graphRef = React.useRef<GraphRef>(null)
   const host = React.useRef<HTMLDivElement>(null)
   const action = React.useRef<HTMLButtonElement>(null)
-  const selectedPoint = React.useRef<WorldPoint | null>(null)
   const [menu, setMenu] = React.useState<GraphContextMenuEvent | null>(null)
   const [inspected, setInspected] = React.useState('')
+  const [selectionChanges, setSelectionChanges] = React.useState(0)
+  const [drags, setDrags] = React.useState(0)
   const surface = () => host.current?.querySelector<HTMLElement>('[role=img]')
-
-  function openAt(point: Readonly<ScreenPoint>, trigger: ContextMenuTrigger) {
-    const engine = graphRef.current?.getEngine()
-    if (!engine) return false
-    const event = contextMenuEventFromPick(
-      engine.pick(point),
-      engine.getViewport(),
-      { trigger }
-    )
-    if (!event) return false
-    setMenu(event)
-    return true
-  }
 
   React.useEffect(() => {
     if (menu) action.current?.focus()
@@ -75,37 +56,12 @@ export function ContextMenuExample() {
       <div
         ref={host}
         className="graph menu-host"
-        onContextMenu={(event) => {
-          const element = surface()
-          if (!element || !isGraphInputTarget(element, event.target)) return
-          const bounds = element.getBoundingClientRect()
-          if (
-            openAt(
-              { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-              'pointer'
-            )
-          )
-            event.preventDefault()
-        }}
+        data-selection-changes={selectionChanges}
+        data-drags={drags}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && menu) {
             event.preventDefault()
             close()
-          } else if (
-            event.target === surface() &&
-            (event.key === 'ContextMenu' ||
-              (event.shiftKey && event.key === 'F10'))
-          ) {
-            const viewport = graphRef.current?.getViewport()
-            if (!viewport) return
-            const point = selectedPoint.current
-              ? worldToScreen(viewport, selectedPoint.current)
-              : { x: 16, y: 16 }
-            if (
-              openAt(point, 'keyboard') ||
-              openAt({ x: 16, y: 16 }, 'keyboard')
-            )
-              event.preventDefault()
           }
         }}
       >
@@ -114,14 +70,15 @@ export function ContextMenuExample() {
           graph={graph}
           style={{ height: 330 }}
           ariaLabel="Context action graph"
-          onNodeClick={(event) => {
-            selectedPoint.current = event.worldPoint
+          onContextMenu={(event) => {
+            event.nativeEvent.preventDefault()
+            setMenu(event)
           }}
-          onEdgeClick={(event) => {
-            selectedPoint.current = event.worldPoint
-          }}
-          onCanvasClick={() => {
-            selectedPoint.current = null
+          onSelectionChange={() =>
+            setSelectionChanges((changes) => changes + 1)
+          }
+          onNodeDragLifecycle={(event) => {
+            if (event.phase === 'started') setDrags((count) => count + 1)
           }}
         />
         {menu && (
@@ -148,6 +105,7 @@ export function ContextMenuExample() {
             <button
               type="button"
               ref={action}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 setInspected(`${describe(menu)} (${menu.trigger})`)
                 close()

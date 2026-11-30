@@ -58,6 +58,18 @@ the node attributes. Try `service` to get the default blue again.
 
 [Style rules and priorities](../guides/styling.md) · [Camera and input](../guides/interactions.md)
 
+## Open host-owned context actions
+
+Use `onContextMenu` to receive a node, edge, or canvas event with screen and
+world coordinates, the current viewport, and the native browser event. Call
+`event.nativeEvent.preventDefault()` when your app handles the menu. The
+callback leaves the graph's drag and selection state alone.
+
+With focus on the graph, Shift+F10 or the Context Menu key opens actions for
+the last clicked item if it is still hittable at the remembered point.
+Otherwise it opens canvas actions. Your app owns the menu and its focus.
+The React host editor example shows the interaction in `?demo=context-menu`.
+
 ## Observe node drags
 
 Use `onNodeDragLifecycle` when the host needs to distinguish a click, a
