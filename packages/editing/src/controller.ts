@@ -114,6 +114,13 @@ export interface EdgeEditEvent<N = unknown, E = unknown> {
   readonly result: GraphBatchMutationResult
 }
 
+/** A validated edit offered to a host that owns graph data. */
+export interface EdgeEditProposal<N = unknown, E = unknown> {
+  readonly plan: EdgeEditPlan<N, E>
+  /** Check again before applying an asynchronously handled proposal. */
+  isCurrent(): boolean
+}
+
 export interface EdgeEditCancelEvent {
   readonly gesture: EdgeEditingGesture | 'delete'
   readonly reason: EdgeEditingCancelReason
@@ -153,8 +160,10 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   }) => Omit<CreateEdgeRequest<E>, 'source' | 'target'> | undefined
   /** Record committed edits as undoable steps (`createEditHistory`). */
   readonly history?: Pick<EditHistory<N, E>, 'commit'>
-  /** App-owned (possibly asynchronous) approval before commit. */
+  /** App-owned (possibly asynchronous) approval before commit or proposal delivery. */
   readonly confirm?: (plan: EdgeEditPlan<N, E>) => boolean | Promise<boolean>
+  /** Deliver a validated edit to the host without committing it or recording history. */
+  readonly onProposal?: (proposal: EdgeEditProposal<N, E>) => void
   readonly onEdit?: (event: EdgeEditEvent<N, E>) => void
   readonly onCancel?: (event: EdgeEditCancelEvent) => void
   readonly onStateChange?: (state: EdgeEditingState) => void
@@ -170,7 +179,7 @@ export interface EdgeEditingController<
   getEndpointHandles(): readonly EndpointHandle[]
   /** Abort an active gesture without mutating the graph. */
   cancel(reason?: EdgeEditingCancelReason): boolean
-  /** Validate and atomically delete edges; returns the plan or rejection. */
+  /** Validate and commit or propose deletion; returns the plan or rejection. */
   deleteEdges(
     ids: readonly GraphId[]
   ): Promise<EdgeEditPlanResult<N, E> | { ok: false; reason: 'declined' }>
@@ -252,7 +261,10 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   const showPorts = options.showPorts ?? true
   const container = options.container
 
+  const propose = options.onProposal
   let engine: GraphEngine<N, E> | null = null
+  let activation: object | null = null
+  let pendingProposal: { owner: Gesture | null } | null = null
   let gesture: Gesture | null = null
   let portHandles: readonly PortHandle[] = []
   let endpointHandles: readonly EndpointHandle[] = []
@@ -430,6 +442,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     const current = gesture
     if (current === null) return false
     gesture = null
+    if (reason !== null && pendingProposal?.owner === current)
+      pendingProposal = null
     releaseCapture(current.pointerId)
     detachWindow()
     if (reason !== null)
@@ -445,49 +459,70 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     owner: Gesture | null
   ): Promise<EdgeEditPlanResult<N, E> | { ok: false; reason: 'declined' }> => {
     const activeEngine = engine
-    if (!planned.ok || activeEngine === null) return planned
-    if (options.confirm) {
-      if (owner) {
-        owner.status = 'confirming'
-        publish()
-      }
-      let approved = false
-      try {
-        approved = await options.confirm(planned.plan)
-      } catch {
-        approved = false
-      }
-      // Disabling or a newer gesture abandons a pending approval.
-      if (engine !== activeEngine || (owner !== null && gesture !== owner))
-        return { ok: false, reason: 'declined' }
-      if (!approved) {
-        if (owner) end('declined')
-        else options.onCancel?.({ gesture: 'delete', reason: 'declined' })
-        return { ok: false, reason: 'declined' }
-      }
-    }
-    const committed = options.history
-      ? options.history.commit(planned.plan)
-      : commitEdgeEdit(activeEngine.store, planned.plan)
-    if (!committed.ok) {
-      if (owner)
-        end('stale', { rejection: 'stale', message: committed.message })
+    if (!planned.ok) return planned
+    if (activeEngine === null || activation === null)
+      return { ok: false, reason: 'declined' }
+    const activeActivation = activation
+    const isCurrent = () =>
+      activation === activeActivation &&
+      activeEngine.store.getVersion() === planned.plan.baseVersion
+    const isOwned = () =>
+      activation === activeActivation && (owner === null || gesture === owner)
+    const pending = propose ? { owner } : null
+    if (pending && (pendingProposal || (owner === null && gesture !== null)))
+      return { ok: false, reason: 'declined' }
+    if (pending) pendingProposal = pending
+    const stale = (message: string) => {
+      if (owner && gesture === owner)
+        end('stale', { rejection: 'stale', message })
       else
         options.onCancel?.({
-          gesture: 'delete',
+          gesture: kind,
           reason: 'stale',
           rejection: 'stale',
-          message: committed.message
+          message
         })
-      return {
-        ok: false,
-        reason: 'stale',
-        message: committed.message
-      }
+      return { ok: false as const, reason: 'stale' as const, message }
     }
-    if (owner) end(null)
-    options.onEdit?.({ kind, plan: planned.plan, result: committed.result })
-    return planned
+    try {
+      if (options.confirm) {
+        if (owner) {
+          owner.status = 'confirming'
+          publish()
+          if (!isOwned()) return { ok: false, reason: 'declined' }
+        }
+        let approved = false
+        try {
+          approved = await options.confirm(planned.plan)
+        } catch {
+          approved = false
+        }
+        if (!isOwned()) return { ok: false, reason: 'declined' }
+        if (!approved) {
+          if (owner) end('declined')
+          else options.onCancel?.({ gesture: 'delete', reason: 'declined' })
+          return { ok: false, reason: 'declined' }
+        }
+      }
+      if (propose) {
+        if (!isCurrent())
+          return stale('The graph changed before the edit could be proposed.')
+        if (owner) end(null)
+        if (!isCurrent())
+          return stale('The graph changed before the edit could be proposed.')
+        propose(Object.freeze({ plan: planned.plan, isCurrent }))
+        return planned
+      }
+      const committed = options.history
+        ? options.history.commit(planned.plan)
+        : commitEdgeEdit(activeEngine.store, planned.plan)
+      if (!committed.ok) return stale(committed.message)
+      if (owner) end(null)
+      options.onEdit?.({ kind, plan: planned.plan, result: committed.result })
+      return planned
+    } finally {
+      if (pendingProposal === pending) pendingProposal = null
+    }
   }
 
   const finish = (current: Gesture) => {
@@ -518,8 +553,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
 
   const onPointerDown = (event: PointerEvent) => {
     if (engine === null) return
-    if (gesture !== null) {
-      // A second pointer never starts another gesture; it is ignored.
+    if (gesture !== null || pendingProposal !== null) {
+      // A second pointer never starts another edit while this one is active.
       event.stopImmediatePropagation()
       return
     }
@@ -827,6 +862,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     activate(scope) {
       const activeEngine = scope.engine
       engine = activeEngine
+      activation = {}
       let installedAnchors: GraphEdgeAnchorResolver<N, E> | null = null
       if (
         (options.installAnchors ?? true) &&
@@ -846,13 +882,33 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       container.addEventListener('pointermove', onPointerMove, true)
       container.addEventListener('pointerup', onPointerUp, true)
       container.addEventListener('pointercancel', onPointerCancel, true)
+      container.addEventListener('lostpointercapture', onPointerCancel, true)
       container.addEventListener('keydown', onContainerKeyDown)
+      const offGraph =
+        propose &&
+        activeEngine.store.on('graph:changed', () => {
+          if (gesture && activeEngine.store.getVersion() !== gesture.version) {
+            setCursor(null)
+            end('stale', {
+              rejection: 'stale',
+              message: 'The graph changed during the edit.'
+            })
+          }
+        })
       scope.onCleanup(() => {
+        activation = null
+        pendingProposal = null
+        offGraph?.()
         end('disabled')
         container.removeEventListener('pointerdown', onPointerDown, true)
         container.removeEventListener('pointermove', onPointerMove, true)
         container.removeEventListener('pointerup', onPointerUp, true)
         container.removeEventListener('pointercancel', onPointerCancel, true)
+        container.removeEventListener(
+          'lostpointercapture',
+          onPointerCancel,
+          true
+        )
         container.removeEventListener('keydown', onContainerKeyDown)
         setCursor(null)
         hovered = null

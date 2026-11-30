@@ -39,6 +39,16 @@ Contract and non-goals: spec,
 ADR 0067.
 Example: `examples/vanilla/edge-editing`.
 
+## Host-owned edits
+
+Supply `onProposal` to receive validated, version-bound plans. The controller
+uses the usual port rules, can await `confirm`, and leaves the SDK store and
+history untouched in this mode. Use `proposal.isCurrent()` just before a
+deferred adoption and check your application's graph revision as part of the
+host commit. Deliver the accepted data back through the graph prop. The React
+example in `examples/react/host-editor` demonstrates adoption and discarding,
+plus the standard SDK commit path.
+
 ## Undo/redo
 
 ```ts
