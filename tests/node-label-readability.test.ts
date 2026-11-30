@@ -56,15 +56,31 @@ describe('node label readability', () => {
     const base = only(snapshot(10, 4, 2))
     const anchorTop =
       base.screenPoint.y - base.textLayout.nodeAnchorOffset - 100
-    // radius 10 at zoom 2, half of the 4 px stroke, then max(5, 12 * 0.4).
-    expect(anchorTop).toBeCloseTo(20 + 2 + 5)
+    const gap = Math.max(5, DEFAULT_RENDER_THEME.label.fontSize * 0.4)
+    expect(anchorTop).toBeCloseTo(20 + 2 + gap)
     const reserved = only(snapshot(10, 4, 2), { nodeGap: 12 })
-    expect(reserved.screenPoint.y - base.screenPoint.y).toBeCloseTo(7)
+    expect(reserved.screenPoint.y - base.screenPoint.y).toBeCloseTo(12 - gap)
     expect(() => only(snapshot(), { nodeGap: -1 })).toThrow(RangeError)
   })
 
-  it('resolves a font-relative halo that an application can widen or disable', () => {
-    expect(only(snapshot()).haloWidth).toBe(4)
+  it('gives edge labels more clearance over paths while keeping an explicit halo override', () => {
+    const graph = snapshot()
+    const label = graph.labels[0]!
+    const edgeGraph: RenderSnapshot = {
+      ...graph,
+      labels: [
+        {
+          ...label,
+          id: 'edge:e',
+          ownerType: 'edge',
+          ownerId: 'e',
+          ownerKey: 'e'
+        }
+      ]
+    }
+    expect(only(graph).haloWidth).toBeCloseTo(label.style.fontSize / 5)
+    expect(only(edgeGraph).haloWidth).toBeCloseTo(label.style.fontSize / 3)
+    expect(only(edgeGraph, { haloWidth: 0 }).haloWidth).toBe(0)
     expect(only(snapshot(), { haloWidth: 6 }).haloWidth).toBe(6)
     expect(only(snapshot(), { haloWidth: 0 }).haloWidth).toBe(0)
     expect(() => only(snapshot(), { haloWidth: Number.NaN })).toThrow(
@@ -75,16 +91,17 @@ describe('node label readability', () => {
   it('scales node label fonts with world node size, zoom-independently and clamped', () => {
     const fontSize = (radius: number, zoom = 1) =>
       only(snapshot(radius, 1, zoom), { sizeToNode: true }).style.fontSize
-    expect(fontSize(16)).toBe(12)
-    expect(fontSize(20)).toBeCloseTo(15)
-    expect(fontSize(20, 0.5)).toBeCloseTo(15)
-    expect(fontSize(50)).toBeCloseTo(12 * 1.6)
-    expect(fontSize(3)).toBeCloseTo(12 * 0.85)
-    expect(only(snapshot(50)).style.fontSize).toBe(12)
+    const size = DEFAULT_RENDER_THEME.label.fontSize
+    expect(fontSize(16)).toBe(size)
+    expect(fontSize(20)).toBeCloseTo(size * 1.25)
+    expect(fontSize(20, 0.5)).toBeCloseTo(size * 1.25)
+    expect(fontSize(50)).toBeCloseTo(size * 1.6)
+    expect(fontSize(3)).toBeCloseTo(size * 0.85)
+    expect(only(snapshot(50)).style.fontSize).toBe(size)
     expect(
       only(snapshot(20), { sizeToNode: { reference: 20, max: 1.5 } }).style
         .fontSize
-    ).toBeCloseTo(18)
+    ).toBeCloseTo(size * 1.5)
     expect(() => only(snapshot(), { sizeToNode: { min: 2, max: 1 } })).toThrow(
       RangeError
     )

@@ -18,15 +18,38 @@ form {
   margin: 16px;
 }
 textarea {
+  box-sizing: border-box;
   height: 130px;
-  font: 12px monospace;
+  padding: 8px 10px;
+  border: 1px solid light-dark(#84919a, #8494a5);
+  border-radius: 6px;
+  background: light-dark(#fff, #212c3a);
+  color: inherit;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
 }
 button {
   justify-self: start;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid light-dark(#526671, #8494a5);
+  border-radius: 6px;
+  background: light-dark(#fff, #212c3a);
+  color: inherit;
+  font:
+    600 13px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+:is(button, textarea):focus-visible {
+  outline: 2px solid light-dark(#135b8c, #a8d8fe);
+  outline-offset: 2px;
 }
 output {
   display: block;
   margin: 8px 16px;
+  font-size: 13px;
 }
 #graph,
 .graph-surface {

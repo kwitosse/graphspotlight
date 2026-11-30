@@ -18,7 +18,7 @@ describe('renderer style resolution', () => {
       backgroundColor: '#f8fafc',
       node: { fill: '#111827', radius: 24 },
       edge: { arrow: { size: 12 } },
-      label: { visible: false }
+      label: { visible: false, fontWeight: '400' }
     })
 
     expect(theme).toMatchObject({
@@ -32,7 +32,7 @@ describe('renderer style resolution', () => {
         stroke: '#64748b',
         arrow: { end: true, size: 12 }
       },
-      label: { visible: false, fontSize: 12 }
+      label: { visible: false, fontSize: 13, fontWeight: '400' }
     })
     expect(Object.isFrozen(theme)).toBe(true)
     expect(Object.isFrozen(theme.node)).toBe(true)

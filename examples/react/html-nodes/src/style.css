@@ -9,14 +9,10 @@ body {
     14px system-ui,
     sans-serif;
 }
-main > h1,
-main > p,
-nav,
 #status {
-  margin: 16px;
-}
-h1 {
-  font-size: 22px;
+  margin: 0;
+  color: var(--product-muted);
+  font-size: 0.875rem;
 }
 nav,
 .actions {
@@ -44,14 +40,19 @@ input:focus-visible {
   display: block;
 }
 #graph {
-  height: 560px;
-  overflow: hidden;
-  border: 0;
-  outline: 1px solid var(--product-line);
-  outline-offset: -1px;
+  height: clamp(360px, 55svh, 500px);
 }
 .node-card {
   width: 220px;
+  --card-accent: #2c6b78;
+}
+.demo-shell .node-card .graphora-node-card__title {
+  font-size: 15px;
+  font-weight: 650;
+}
+.demo-shell .node-card .graphora-node-card__eyebrow {
+  font-family: var(--demo-mono);
+  letter-spacing: 0.04em;
 }
 .graphora-node-card__details {
   min-block-size: 64px;

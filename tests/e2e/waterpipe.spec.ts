@@ -37,6 +37,28 @@ test('Waterpipe updates, follows the graph, picks the pipe and exports Canvas fi
   await page.getByRole('slider').fill('55')
   await expect(badge('wan')).toHaveText('55%')
   expect(await snapshot()).not.toBe(selected)
+  // A partially used link retains capacity on both sides of the centered fill
+  // along the entire route. A source-to-target prefix would fail one sample.
+  const channels = await canvas.evaluate((element, midpoint) => {
+    const canvas = element as HTMLCanvasElement
+    const rect = canvas.getBoundingClientRect()
+    const dpr = canvas.width / rect.width
+    const context = canvas.getContext('2d')!
+    return [-34, 34].map((offset) =>
+      [-4, 0, 4].map((dy) => {
+        const x = Math.round((midpoint.x - rect.left + offset) * dpr)
+        const y = Math.round((midpoint.y - rect.top + dy) * dpr)
+        return [...context.getImageData(x, y, 1, 1).data].slice(0, 3)
+      })
+    )
+  }, wan)
+  expect(channels).toEqual(
+    Array.from({ length: 2 }, () => [
+      [226, 232, 240],
+      [8, 117, 146],
+      [226, 232, 240]
+    ])
+  )
 
   const initial = await center('primary')
   const graph = (await canvas.boundingBox())!

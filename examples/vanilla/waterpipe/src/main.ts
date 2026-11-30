@@ -53,7 +53,10 @@ const host = document.querySelector<HTMLDivElement>('#graph')!
 const colors = pipePalette.light
 const nightPaint = paletteSwaps(colors, pipePalette.dark)
 const renderer = new DemoShellRenderer<unknown, LinkData>(
-  { visuals: { edge: (edge) => (edge.data === undefined ? null : waterpipe) } },
+  {
+    labels: { nodeGap: 8 },
+    visuals: { edge: (edge) => (edge.data === undefined ? null : waterpipe) }
+  },
   (snapshot) => swapPaint(snapshot, nightPaint)
 )
 const engine = createGraphEngine({
@@ -68,6 +71,7 @@ const engine = createGraphEngine({
       id,
       source,
       target,
+      directed: true,
       data: { utilization }
     }))
   },
@@ -78,12 +82,12 @@ const engine = createGraphEngine({
   theme: {
     backgroundColor: colors.background,
     node: {
-      radius: 17,
+      radius: 13,
       fill: colors.device,
       stroke: colors.deviceOutline,
       strokeWidth: 2
     },
-    edge: { stroke: colors.pipe, arrow: { end: false } },
+    edge: { stroke: colors.pipe, arrow: { end: true, size: 10 } },
     label: { fontSize: 14, fontWeight: '600', fill: colors.text }
   },
   interactionStyles: {
@@ -116,7 +120,12 @@ renderer.addLayer({
       badge.hidden = !label || !edge?.style.visible
       if (!label || !edge) continue
       badge.style.left = `${label.x}px`
-      badge.style.top = `${label.y}px`
+      const lane = edge.id === 'primary' ? 8 : edge.id === 'secondary' ? -8 : 0
+      badge.style.top = `${label.y + lane}px`
+      badge.toggleAttribute(
+        'data-selected',
+        snapshot.interaction.selectedEdgeIds.includes(edge.id)
+      )
       badge.textContent = `${Math.round(utilizationFraction(edge.data) * 100)}%`
     }
   }

@@ -1,7 +1,7 @@
 :root {
   font-family: system-ui, sans-serif;
   color: #0f172a;
-  background: #eaf0f5;
+  background: #f2f5f6;
   --panel: #fff;
   --border: #cbd5e1;
   --rule: #e2e8f0;
@@ -17,7 +17,7 @@
 :root[data-graphora-theme='dark'] {
   color-scheme: dark;
   color: #e8f3fa;
-  background: #101924;
+  background: #141d26;
   --panel: #182635;
   --border: #455b70;
   --rule: #35495d;
@@ -65,7 +65,8 @@ h1 {
 section {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 0.8rem;
+  overflow: clip;
+  border-radius: 0.65rem;
 }
 
 .controls,
@@ -75,7 +76,7 @@ section > p {
 }
 
 .controls {
-  gap: 0.65rem 1rem;
+  gap: 0.4rem 0.85rem;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -124,7 +125,7 @@ input {
 
 .graph-tools {
   justify-content: space-between;
-  padding: 0.65rem 1rem;
+  padding: 0.4rem 1rem;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -180,13 +181,19 @@ output {
   color: inherit;
   background: var(--panel);
   border: 1px solid var(--control);
-  border-radius: 1rem;
-  padding: 0 0.4rem;
+  border-radius: 0.25rem;
+  padding: 0.05rem 0.35rem;
   font:
-    650 11px/15px system-ui,
-    sans-serif;
+    650 11px/14px ui-monospace,
+    monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.badges [data-selected] {
+  border-color: var(--action);
+  color: var(--action-text);
+  background: var(--action);
 }
 
 section > p {
@@ -197,14 +204,13 @@ section > p {
 
 .link-action button {
   padding: 0.1rem 0.55rem;
-  min-height: 26px;
+  min-height: 30px;
   border-color: var(--action);
   border-radius: 1rem;
   font-size: 0.8rem;
   font-weight: 650;
   color: var(--action-text);
   background: var(--action);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
   cursor: pointer;
 }
 
@@ -238,6 +244,11 @@ dialog dl {
   margin: 0 0 1rem;
 }
 
+dialog dl > * {
+  padding-block: 0.3rem;
+  border-bottom: 1px solid var(--rule);
+}
+
 dialog dt {
   color: var(--muted);
 }
@@ -254,10 +265,29 @@ dialog dd {
 
   .controls,
   .graph-tools {
-    padding-inline: 0.75rem;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .controls > label:first-child {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .controls :is(.range, label:last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .range input {
+    flex: 1;
+    min-width: 4rem;
   }
 
   #graph {
-    height: clamp(300px, 39svh, 400px);
+    height: clamp(270px, 36svh, 340px);
   }
 }

@@ -52,8 +52,8 @@ export interface NodeLabelSizeOptions {
 export interface NodeLabelPresentationOptions {
   /**
    * Total width in CSS pixels of the background-colored text halo that keeps
-   * edges and outlines from running through glyphs. `0` disables it. Default:
-   * `max(3, fontSize / 3)`.
+   * edges and outlines from running through glyphs. `0` disables it. Defaults
+   * to `max(2, fontSize / 5)` on node labels and `max(3, fontSize / 3)` on edge labels.
    */
   readonly haloWidth?: number
   /**
@@ -81,7 +81,7 @@ export interface PositionedRenderLabel extends RenderLabel {
 
 /** Halo stroke width for a label; explicit option wins over the size default. */
 export function resolveLabelHaloWidth(
-  label: Pick<RenderLabel, 'style'>,
+  label: Pick<RenderLabel, 'style' | 'ownerType'>,
   haloWidth?: number
 ): number {
   if (haloWidth !== undefined) {
@@ -89,7 +89,9 @@ export function resolveLabelHaloWidth(
       throw new RangeError('Label halo width must be finite and nonnegative.')
     return haloWidth
   }
-  return Math.max(3, label.style.fontSize / 3)
+  return label.ownerType === 'node'
+    ? Math.max(2, label.style.fontSize / 5)
+    : Math.max(3, label.style.fontSize / 3)
 }
 
 /** Validated `sizeToNode` options, or null when disabled. */
