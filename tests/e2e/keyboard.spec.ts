@@ -172,3 +172,50 @@ test('the Vanilla context menu follows keyboard focus and returns to the graph',
   await expect(page.getByRole('menu')).toBeHidden()
   expect(errors).toEqual([])
 })
+
+test('React node, edge and background clicks focus the graph and enable shortcuts', async ({
+  page
+}) => {
+  await page.goto('/react/callbacks/')
+  const host = page.getByLabel('Keyboard callback graph', { exact: true })
+  const surface = page.getByRole('img', {
+    name: 'React callback graph example'
+  })
+  const outside = page.getByRole('button', { name: 'Replace graph data' })
+  await expect(host).toHaveAttribute('data-positions', /.+/)
+  const nodes = JSON.parse((await host.getAttribute('data-positions'))!) as {
+    id: string
+    screen: { x: number; y: number }
+  }[]
+  const plan = nodes.find(({ id }) => id === 'plan')!.screen
+  const build = nodes.find(({ id }) => id === 'build')!.screen
+  for (const point of [
+    plan,
+    { x: (plan.x + build.x) / 2, y: (plan.y + build.y) / 2 },
+    { x: 8, y: 8 }
+  ]) {
+    await outside.evaluate((button) => button.focus({ preventScroll: true }))
+    const box = (await surface.boundingBox())!
+    await page.mouse.click(box.x + point.x, box.y + point.y)
+    await expect(surface).toBeFocused()
+  }
+  await page.keyboard.press('ArrowRight')
+  await expect(host).toHaveAttribute('data-focus', 'node:plan')
+  await page.keyboard.press('Space')
+  await expect(host).toHaveAttribute('data-keyboard-selection', 'plan')
+  await page.keyboard.press('Escape')
+  await expect(host).toHaveAttribute('data-keyboard-selection', '')
+  await surface.evaluate((element) => {
+    const input = document.createElement('input')
+    input.setAttribute('aria-label', 'Graph overlay input')
+    input.style.position = 'absolute'
+    input.style.top = '12px'
+    input.style.left = '12px'
+    element.append(input)
+  })
+  const input = page.getByRole('textbox', { name: 'Graph overlay input' })
+  await input.click()
+  await expect(input).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(host).toHaveAttribute('data-focus', 'node:plan')
+})

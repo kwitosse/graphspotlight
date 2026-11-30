@@ -457,7 +457,9 @@ export function paintSvgSnapshot<N, E>(input: {
     writer.append('</text>', 0)
   }
   layer('overlay')
-  writer.append('</g></g></svg>', 0)
+  writer.append('</g></g>', 0)
+  writer.appendRasterDefinitions()
+  writer.append('</svg>', 0)
   const svg = writer.toString(),
     info = layers.exportInfo()
   return Object.freeze({

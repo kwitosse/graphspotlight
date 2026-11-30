@@ -175,6 +175,8 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly selection?: GraphSelectionInput
   readonly defaultSelection?: GraphSelectionInput
   readonly interactive?: boolean | GraphInteractionOptions
+  /** Focus the graph without scrolling when it accepts a pointer down. Defaults to true. */
+  readonly focusOnPointerDown?: boolean
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
@@ -186,6 +188,8 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /** Reports why a captured pan was cancelled. */
+  readonly onPanCancel?: (reason: string) => void
   readonly onSelectionChange?: (
     selection: GraphSelectionState,
     proposal?: GraphRegionProposal
@@ -542,6 +546,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     pointerId: event.pointerId,
     pointerType: event.pointerType,
     button: event.button,
+    buttons: event.buttons,
     isPrimary: event.isPrimary,
     point: screenPointFromEvent(event),
     allowed: isGraphInputTarget(
@@ -555,8 +560,19 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     metaKey: event.metaKey
   })
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (runtimeRef.current?.input.pointerDown(pointerInput(event)))
-      event.preventDefault()
+    const surface = event.currentTarget
+    // macOS uses Control-click as a secondary click, including when the
+    // browser reports a primary button before dispatching contextmenu.
+    if (
+      event.pointerType === 'mouse' &&
+      event.ctrlKey &&
+      surface.ownerDocument.defaultView?.navigator.platform.startsWith('Mac')
+    )
+      return
+    if (!runtimeRef.current?.input.pointerDown(pointerInput(event))) return
+    event.preventDefault()
+    if (props.focusOnPointerDown !== false)
+      surface.focus({ preventScroll: true })
   }
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (runtimeRef.current?.input.pointerMove(pointerInput(event)))
@@ -855,6 +871,7 @@ function createRuntimeInput<N, E>(
     },
     onViewportChange: (viewport) =>
       latestProps(runtime).onViewportChange?.(viewport),
+    onPanCancel: (reason) => latestProps(runtime).onPanCancel?.(reason),
     onHoverChange: (pick) => updateRuntimeHover(runtime, pick),
     onClick(pick, input) {
       if (pick !== null) handleRuntimeClick(runtime, pick, input.nativeEvent!)

@@ -32,6 +32,44 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it.each([
+    { label: 'accepted graph input', options: {}, expectedFocus: true },
+    {
+      label: 'host-managed focus',
+      options: { focusOnPointerDown: false },
+      expectedFocus: false
+    },
+    {
+      label: 'page-owned touch',
+      options: { interactive: { touchOwnership: 'page' } } as const,
+      pointerType: 'touch',
+      expectedFocus: false
+    },
+    {
+      label: 'an HTML control',
+      options: {},
+      overlay: true,
+      expectedFocus: false
+    }
+  ])('respects focus ownership for $label', async (scenario) => {
+    const mounted = await mountGraph(scenario.options)
+    const surface = mounted.root.root.findByType('div')
+    const event = {
+      ...pointerEvent(mounted.container, { x: 0, y: 0 }),
+      pointerType: scenario.pointerType ?? 'mouse',
+      target: scenario.overlay
+        ? { parentElement: mounted.container, localName: 'input' }
+        : mounted.container
+    }
+    await act(async () => surface.props.onPointerDown(event))
+    if (scenario.expectedFocus)
+      expect(mounted.container.focus).toHaveBeenCalledWith({
+        preventScroll: true
+      })
+    else expect(mounted.container.focus).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+  })
+
   it('reports a pending layout failure to the current error callback', async () => {
     const previous = vi.fn()
     const current = vi.fn()
@@ -647,6 +685,42 @@ describe('Graph React wrapper', () => {
     })
   })
 
+  it('dispatches legacy React drag callbacks only after crossing the threshold', async () => {
+    const onNodeDragStart = vi.fn(),
+      onNodeDragEnd = vi.fn()
+    const onNodeDragLifecycle = vi.fn(),
+      onNodeClick = vi.fn()
+    const mounted = await mountGraph({
+      onNodeDragStart,
+      onNodeDragEnd,
+      onNodeDragLifecycle,
+      onNodeClick
+    })
+    const graph = mounted.root.root.findByType('div')
+    vi.mocked(mounted.renderer.pick).mockImplementation(nodePick)
+    const event = (x: number) => pointerEvent(mounted.container, { x, y: 10 })
+    await act(async () => {
+      graph.props.onPointerDown(event(10))
+      graph.props.onPointerMove(event(14))
+      graph.props.onPointerUp(event(14))
+    })
+    expect(onNodeClick).toHaveBeenCalledOnce()
+    expect(onNodeDragStart).not.toHaveBeenCalled()
+    expect(onNodeDragEnd).not.toHaveBeenCalled()
+    expect(onNodeDragLifecycle).not.toHaveBeenCalled()
+    await act(async () => {
+      graph.props.onPointerDown(event(10))
+      graph.props.onPointerMove(event(20))
+      graph.props.onPointerUp(event(20))
+    })
+    expect(onNodeDragStart).toHaveBeenCalledOnce()
+    expect(onNodeDragEnd).toHaveBeenCalledOnce()
+    expect(
+      onNodeDragLifecycle.mock.calls.map(([event]) => event.phase)
+    ).toEqual(['started', 'completed'])
+    await act(async () => mounted.root.unmount())
+  })
+
   it('maps pointer clicks to node callbacks and uncontrolled selection', async () => {
     const onNodeClick = vi.fn<void, [GraphNodeClickEvent<TestNodeData>]>()
     const onSelectionChange = vi.fn()
@@ -791,6 +865,7 @@ function testContainer(): HTMLDivElement {
     }),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
+    focus: vi.fn(),
     setPointerCapture: vi.fn(),
     releasePointerCapture: vi.fn()
   } as unknown as HTMLDivElement
