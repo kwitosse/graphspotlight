@@ -601,6 +601,12 @@ describe('edge editing extension lifecycle', () => {
         status: 'dragging',
         gesture: 'create'
       })
+      expect(
+        editing.startConnection({
+          kind: 'create',
+          from: { nodeId: 'a', portId: 'out' }
+        })
+      ).toMatchObject({ ok: false, reason: 'busy' })
       engine.destroy()
     }
   )
@@ -757,5 +763,117 @@ describe('edge editing extension lifecycle', () => {
       expect.objectContaining({ kind: 'delete' })
     )
     engine.destroy()
+  })
+
+  it('serializes ID-based proposals with pointer edits and retires stale or disabled confirmations', async () => {
+    const engine = createGraphEngine({ graph: fixture() })
+    const container = fakeContainer()
+    const approvals: Array<(approved: boolean) => void> = []
+    const onProposal = vi.fn<(proposal: EdgeEditProposal) => void>()
+    const onCancel = vi.fn()
+    const history = { commit: vi.fn() }
+    const editing = createEdgeEditing({
+      renderer: new CanvasGraphRenderer(),
+      container: container as never,
+      confirm: () => new Promise((resolve) => approvals.push(resolve)),
+      onProposal,
+      onCancel,
+      history
+    })
+    const input = { kind: 'reconnect', edgeId: 'ab', end: 'target' } as const
+    expect(editing.startConnection(input)).toMatchObject({
+      ok: false,
+      reason: 'disabled'
+    })
+    const extension = installGraphExtension(engine, editing)
+    const start = () => {
+      const result = editing.startConnection(input)
+      if (!result.ok) throw new Error(result.message)
+      return result.session
+    }
+    const destination = { nodeId: 'c', portId: 'in-a' }
+    const session = start()
+    expect(session.chooseTarget({ nodeId: 'b', portId: 'out' })).toMatchObject({
+      ok: false,
+      reason: 'direction'
+    })
+    expect(session.chooseTarget({ nodeId: 'b', portId: 'in-b' })).toMatchObject(
+      { ok: false, reason: 'capacity' }
+    )
+    expect(session.chooseTarget(destination).ok).toBe(true)
+    const confirmation = session.confirm()
+    await expect(session.confirm()).resolves.toMatchObject({
+      ok: false,
+      reason: 'busy'
+    })
+    expect(editing.startConnection(input)).toMatchObject({
+      ok: false,
+      reason: 'busy'
+    })
+    await expect(editing.deleteEdges(['ab'])).resolves.toMatchObject({
+      ok: false,
+      reason: 'declined'
+    })
+    const [pointerDown] = container.listeners.get('pointerdown')! as Set<
+      (event: unknown) => void
+    >
+    const stop = vi.fn()
+    pointerDown({
+      isPrimary: true,
+      button: 0,
+      target: container,
+      stopImmediatePropagation: stop
+    })
+    expect(stop).toHaveBeenCalledOnce()
+    expect(editing.getState()).toEqual({ status: 'idle' })
+    expect(approvals).toHaveLength(1)
+    engine.store.updateNodeData('a', { changed: true })
+    const version = engine.store.getVersion()
+    expect(onCancel).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reason: 'stale' })
+    )
+    approvals[0](true)
+    await expect(confirmation).resolves.toMatchObject({
+      ok: false,
+      reason: 'stale'
+    })
+    expect(engine.store.getVersion()).toBe(version)
+
+    const retired = start()
+    expect(retired.chooseTarget(destination).ok).toBe(true)
+    const waiting = retired.confirm()
+    extension.disable()
+    extension.enable()
+    const current = start()
+    expect(current.chooseTarget(destination).ok).toBe(true)
+    const accepted = current.confirm()
+    approvals[1](true)
+    await expect(waiting).resolves.toMatchObject({
+      ok: false,
+      reason: 'declined'
+    })
+    expect(onProposal).not.toHaveBeenCalled()
+    approvals[2](true)
+    await expect(accepted).resolves.toMatchObject({ ok: true })
+    expect(onProposal).toHaveBeenCalledOnce()
+    expect(onProposal.mock.calls[0][0].plan).toMatchObject({
+      kind: 'reconnect',
+      edgeIds: ['ab']
+    })
+    expect(onProposal.mock.calls[0][0].isCurrent()).toBe(true)
+    expect(engine.store.getEdge('ab')?.target).toBe('b')
+    expect(engine.store.getVersion()).toBe(version)
+    expect(history.commit).not.toHaveBeenCalled()
+
+    const final = start()
+    expect(final.chooseTarget(destination).ok).toBe(true)
+    const destroyed = final.confirm()
+    engine.destroy()
+    approvals[3](true)
+    await expect(destroyed).resolves.toMatchObject({
+      ok: false,
+      reason: 'declined'
+    })
+    expect(onProposal).toHaveBeenCalledOnce()
   })
 })

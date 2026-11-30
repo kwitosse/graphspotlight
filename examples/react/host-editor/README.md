@@ -21,6 +21,12 @@ SDK commit mode to see the built-in store update. The port model uses
 drag near a node's edge to move it. The position callback also supplies the
 world coordinate used by attached edges.
 
+Open `/?demo=keyboard` to edit connections using native buttons and a
+labelled select. Tab to **Start from Source output**, choose a destination,
+confirm and approve. **Move connection target** changes an existing edge
+and preserves its ID. Escape cancels and focus returns to the initiating
+button. **Undo** and **Redo** replay committed edits.
+
 Open `/?demo=context-menu` for host-owned actions on a node, link or empty
 canvas. The optional `onContextMenu` callback supplies the item, coordinates,
 trigger and native event. The example suppresses the browser menu and renders

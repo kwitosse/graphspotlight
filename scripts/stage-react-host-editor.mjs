@@ -93,6 +93,7 @@ for (const filename of [
   'index.html',
   'main.tsx',
   'context-menu.tsx',
+  'keyboard.tsx',
   'renderer.tsx',
   'style.css',
   'tsconfig.json'
