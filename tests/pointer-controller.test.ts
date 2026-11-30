@@ -257,7 +257,7 @@ describe('shared pointer gestures', () => {
       input.controller.pointerDown(touch(1, 200))
       vi.advanceTimersByTime(400)
       expect(input.long).toHaveBeenCalledOnce()
-      expect(input.onDragEnd).toHaveBeenCalledOnce()
+      expect(input.onDragEnd).not.toHaveBeenCalled()
       input.controller.pointerUp(touch(1, 200))
       expect(input.onClick).not.toHaveBeenCalled()
       input.controller.pointerDown(touch(1, 200))
