@@ -111,8 +111,18 @@ export function attachGraphInput<N, E>(
         : event.deltaMode === 2
           ? surface.clientHeight
           : 1)
-    if (controller.wheel(point(event), delta)) event.preventDefault()
+    if (controller.wheel(point(event), delta, event.ctrlKey))
+      event.preventDefault()
   }
+  const doubleClick = (event: MouseEvent) => {
+    if (
+      !event.defaultPrevented &&
+      isGraphInputTarget(surface, event.target) &&
+      controller.doubleClick(point(event), event.shiftKey)
+    )
+      event.preventDefault()
+  }
+  surface.addEventListener('dblclick', doubleClick)
   surface.addEventListener('pointerdown', down)
   surface.addEventListener('pointermove', move)
   surface.addEventListener('pointerup', up)
@@ -125,6 +135,7 @@ export function attachGraphInput<N, E>(
   return () => {
     if (disposed) return
     disposed = true
+    surface.removeEventListener('dblclick', doubleClick)
     surface.removeEventListener('pointerdown', down)
     surface.removeEventListener('pointermove', move)
     surface.removeEventListener('pointerup', up)

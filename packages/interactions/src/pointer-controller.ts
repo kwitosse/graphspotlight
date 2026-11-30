@@ -1,6 +1,7 @@
 import type { GraphId, Point } from '@graphspotlight/core'
 import {
   screenToWorld,
+  zoomAt,
   setViewport,
   type PickResult,
   type LabelHit,
@@ -56,6 +57,14 @@ export interface GraphInputPolicy {
   readonly drag?: boolean
   readonly pan?: boolean
   readonly zoom?: boolean
+  /** Exponential sensitivity per CSS pixel for regular wheel events. */
+  readonly wheelZoomSensitivity?: number
+  /** Exponential sensitivity per CSS pixel for browser-reported Ctrl+wheel pinch. */
+  readonly pinchZoomSensitivity?: number
+  /** Allow mouse button 1 to pan anywhere on the graph. Default false. */
+  readonly middleButtonPan?: boolean
+  /** Set an anchored background double-click zoom factor greater than one. Shift uses its inverse. */
+  readonly doubleClickZoom?: false | number
   readonly touch?: boolean
   readonly touchOwnership?: 'graph' | 'page'
   readonly dragThresholdPx?: number
@@ -165,7 +174,8 @@ export interface GraphInputController {
   /** Cancels only an active gesture, leaving inactive keyboard handling to apps. */
   cancelGesture(reason?: string): boolean
   pointerLeave(): void
-  wheel(point: Readonly<Point>, deltaY: number): boolean
+  wheel(point: Readonly<Point>, deltaY: number, pinch?: boolean): boolean
+  doubleClick(point: Readonly<Point>, shift?: boolean): boolean
   /** Release owned input. A terminal host can no longer read or publish interaction state. */
   dispose(options?: { readonly hostDestroyed?: boolean }): void
 }
@@ -274,6 +284,10 @@ export function createGraphInputController<N, E>(
       drag: true,
       pan: true,
       zoom: true,
+      wheelZoomSensitivity: 0.002,
+      pinchZoomSensitivity: 0.002,
+      middleButtonPan: false,
+      doubleClickZoom: false as false | number,
       touch: true,
       touchOwnership: 'graph' as const,
       dragThresholdPx: 4,
@@ -285,6 +299,20 @@ export function createGraphInputController<N, E>(
       regionSelection: false as const,
       ...source
     }
+    result.wheelZoomSensitivity = source.wheelZoomSensitivity ?? 0.002
+    result.pinchZoomSensitivity = source.pinchZoomSensitivity ?? 0.002
+    result.middleButtonPan = source.middleButtonPan ?? false
+    result.doubleClickZoom = source.doubleClickZoom ?? false
+    if (
+      ![result.wheelZoomSensitivity, result.pinchZoomSensitivity].every(
+        (sensitivity) => Number.isFinite(sensitivity) && sensitivity > 0
+      ) ||
+      (result.doubleClickZoom !== false &&
+        (!Number.isFinite(result.doubleClickZoom) ||
+          result.doubleClickZoom <= 1)) ||
+      typeof result.middleButtonPan !== 'boolean'
+    )
+      throw new TypeError('Invalid graph navigation policy.')
     result.regionSelection = source.regionSelection ?? false
     result.modifiedClickSelection = source.modifiedClickSelection ?? false
     if (
@@ -935,9 +963,14 @@ export function createGraphInputController<N, E>(
     pointerDown(input) {
       if (disposed || input.allowed === false) return false
       const p = policy()
+      const middlePan =
+        input.pointerType === 'mouse' &&
+        input.button === 1 &&
+        p.pan &&
+        p.middleButtonPan
       if (
         !canTouch(input, p) ||
-        (input.button ?? 0) !== 0 ||
+        (!middlePan && (input.button ?? 0) !== 0) ||
         (!p.drag &&
           !p.pan &&
           !p.click &&
@@ -999,6 +1032,14 @@ export function createGraphInputController<N, E>(
       start = input.point
       suppressClick = false
       longPressed = false
+      if (middlePan) {
+        pressTarget = null
+        suppressClick = true
+        beginPan(input)
+        if (disposed || !pointers.has(input.pointerId)) return false
+        options.onCapture?.(input.pointerId, true)
+        return true
+      }
       const picked = pick(input.point)
       pressTarget =
         picked?.type === 'node'
@@ -1483,11 +1524,16 @@ export function createGraphInputController<N, E>(
           options.onHoverChange?.(null)
       }
     },
-    wheel(point, deltaY) {
-      if (disposed || pointers.size > 0 || !policy().zoom) return false
+    wheel(point, deltaY, pinchWheel = false) {
+      if (disposed || pointers.size > 0) return false
+      const p = policy()
+      if (!p.zoom) return false
       const next = zoomViewportByWheel(host.getViewport(), {
         screenPoint: point,
-        deltaY
+        deltaY,
+        sensitivity: pinchWheel
+          ? p.pinchZoomSensitivity
+          : p.wheelZoomSensitivity
       }).viewport
       if (viewportChanged(next)) {
         releaseWheel ??= host.acquireMotion?.('wheel')
@@ -1495,6 +1541,19 @@ export function createGraphInputController<N, E>(
         wheelIdle = setTimeout(endWheelMotion, 120)
       }
       host.setViewport(next)
+      options.onViewportChange?.(host.getViewport())
+      return true
+    },
+    doubleClick(point, shift = false) {
+      if (disposed || pointers.size > 0) return false
+      const p = policy()
+      if (!p.zoom || p.doubleClickZoom === false) return false
+      const target = pick(point)
+      if (target?.type === 'node' || target?.type === 'edge') return false
+      const current = host.getViewport()
+      const zoom =
+        current.zoom * (shift ? 1 / p.doubleClickZoom : p.doubleClickZoom)
+      host.setViewport(zoomAt(current, point, zoom))
       options.onViewportChange?.(host.getViewport())
       return true
     },
@@ -1518,6 +1577,7 @@ export function createGraphInputController<N, E>(
     'cancelGesture',
     'pointerLeave',
     'wheel',
+    'doubleClick',
     'dispose'
   ] as const) {
     const method = controller[name] as (...args: unknown[]) => unknown
