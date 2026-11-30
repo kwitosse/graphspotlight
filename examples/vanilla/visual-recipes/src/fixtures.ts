@@ -24,6 +24,9 @@ const longLabels = [
 export function visualFixture(scene: Scene): RawGraph<Service> {
   const { count, columns, spacing } = scenes[scene]
   const rows = Math.ceil(count / columns)
+  // Give the labeled rows space for screen-sized text between node bands.
+  const labelLane = (row: number) =>
+    scene === 'dense' ? Math.ceil(row / 3) * 62 : 0
   const nodes = Array.from({ length: count }, (_, index) => {
     const rank = index % columns
     const row = Math.floor(index / columns)
@@ -39,11 +42,14 @@ export function visualFixture(scene: Scene): RawGraph<Service> {
               ? undefined
               : kinds[(index + row) % kinds.length],
         requests: index === 3 ? undefined : (index * 13 + 12) % 121,
-        overviewLabel: scene !== 'dense' || (row % 3 === 0 && rank % 4 === 0)
+        overviewLabel: scene !== 'dense' || (row % 3 === 0 && rank % 5 === 0)
       },
       position: {
         x: (rank - (columns - 1) / 2) * spacing,
-        y: (row - (rows - 1) / 2) * spacing * (scene === 'long' ? 1.2 : 0.86)
+        y:
+          (row - (rows - 1) / 2) * spacing * (scene === 'long' ? 1.2 : 0.86) +
+          labelLane(row) -
+          labelLane(rows - 1) / 2
       }
     }
   })

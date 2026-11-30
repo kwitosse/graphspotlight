@@ -1,7 +1,8 @@
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import { paletteSwaps, swapPaint } from '../../../shared/paint-swap.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import {
-  CanvasGraphRenderer,
   createEdgeOverlayLayer,
   createViewport,
   resolveEdgeGeometries,
@@ -9,7 +10,12 @@ import {
   type ScreenPoint
 } from '@graphspotlight/renderer'
 import { createLinkDetails } from './details.js'
-import { utilizationFraction, waterpipe, type LinkData } from './waterpipe.js'
+import {
+  pipePalette,
+  utilizationFraction,
+  waterpipe,
+  type LinkData
+} from './waterpipe.js'
 import './style.css'
 
 const links = [
@@ -44,9 +50,12 @@ const links = [
 ]
 
 const host = document.querySelector<HTMLDivElement>('#graph')!
-const renderer = new CanvasGraphRenderer<unknown, LinkData>({
-  visuals: { edge: (edge) => (edge.data === undefined ? null : waterpipe) }
-})
+const colors = pipePalette.light
+const nightPaint = paletteSwaps(colors, pipePalette.dark)
+const renderer = new DemoShellRenderer<unknown, LinkData>(
+  { visuals: { edge: (edge) => (edge.data === undefined ? null : waterpipe) } },
+  (snapshot) => swapPaint(snapshot, nightPaint)
+)
 const engine = createGraphEngine({
   renderer,
   graph: {
@@ -67,14 +76,19 @@ const engine = createGraphEngine({
     height: host.clientHeight
   }),
   theme: {
-    backgroundColor: '#f8fafc',
-    node: { radius: 17, fill: '#0f4661', stroke: '#0b3046', strokeWidth: 2 },
-    edge: { stroke: '#475569', arrow: { end: false } },
-    label: { fontSize: 14, fontWeight: '600', fill: '#0f172a' }
+    backgroundColor: colors.background,
+    node: {
+      radius: 17,
+      fill: colors.device,
+      stroke: colors.deviceOutline,
+      strokeWidth: 2
+    },
+    edge: { stroke: colors.pipe, arrow: { end: false } },
+    label: { fontSize: 14, fontWeight: '600', fill: colors.text }
   },
   interactionStyles: {
-    hover: { edge: { stroke: '#0e7490' } },
-    selection: { edge: { stroke: '#0b2942' } }
+    hover: { edge: { stroke: colors.hover } },
+    selection: { edge: { stroke: colors.selected } }
   }
 })
 
@@ -241,10 +255,33 @@ const detach = attachGraphInput(host, engine, renderer, {
     selectLink(String(pick.edgeId))
   }
 })
-engine.zoomToRectangle(
-  { minX: -255, minY: -75, maxX: 255, maxY: 60 },
-  { padding: 28 }
-)
+function fit() {
+  const nodes = engine.snapshot().nodes
+  const positions = nodes.flatMap((node) =>
+    node.position ? [node.position] : []
+  )
+  if (positions.length === 0) return
+  engine.zoomToRectangle(
+    {
+      minX: Math.min(...positions.map(({ x }) => x)) - 20,
+      maxX: Math.max(...positions.map(({ x }) => x)) + 20,
+      minY: Math.min(...positions.map(({ y }) => y)) - 97,
+      maxY: Math.max(...positions.map(({ y }) => y)) + 38
+    },
+    { padding: 28 }
+  )
+}
+function zoomBy(factor: number) {
+  engine.setViewport({ zoom: engine.getViewport().zoom * factor })
+}
+document.querySelector('#fit')!.addEventListener('click', fit)
+document
+  .querySelector('#zoom-out')!
+  .addEventListener('click', () => zoomBy(0.8))
+document
+  .querySelector('#zoom-in')!
+  .addEventListener('click', () => zoomBy(1.25))
+fit()
 selectLink('primary')
 Object.assign(window, {
   waterpipeDemo: {

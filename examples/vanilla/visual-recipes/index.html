@@ -10,53 +10,63 @@
   <body>
     <main>
       <h1>Graph visual recipes</h1>
-      <div id="graph" aria-label="Service graph" tabindex="0"></div>
-      <div class="controls">
-        <label
-          >Recipe
-          <select id="recipe">
-            <option value="network">Compact network</option>
-            <option value="dependencies">Directed dependencies</option>
-            <option value="cards">Detail cards</option>
-          </select>
-        </label>
-        <label
-          >Scene
-          <select id="scene">
-            <option value="small">Small</option>
-            <option value="medium">Medium</option>
-            <option value="dense">Dense</option>
-            <option value="long">Long labels</option>
-          </select>
-        </label>
-        <label
-          ><input id="override" type="checkbox" /> Stronger edge lines</label
-        >
-        <button id="reset">Reset appearance</button>
-        <button id="fit">Fit graph</button>
-      </div>
-      <p id="encoding"></p>
+      <section class="workbench" aria-label="Service graph workspace">
+        <div class="toolbar">
+          <div class="scene-controls">
+            <label for="recipe">Recipe</label>
+            <select id="recipe">
+              <option value="network">Compact network</option>
+              <option value="dependencies">Directed dependencies</option>
+              <option value="cards">Detail cards</option>
+            </select>
+            <label for="scene">Scene</label>
+            <select id="scene">
+              <option value="small">Small</option>
+              <option value="medium">Medium</option>
+              <option value="dense">Dense</option>
+              <option value="long">Long labels</option>
+            </select>
+          </div>
+          <div class="camera" role="group" aria-label="Graph camera">
+            <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+            <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button id="fit" type="button">Fit graph</button>
+          </div>
+        </div>
+        <div
+          id="graph"
+          role="group"
+          aria-label="Service graph"
+          aria-describedby="encoding"
+          tabindex="0"
+        ></div>
+        <p id="encoding"></p>
+        <p id="selection" role="status">
+          Select a service to read its full label and values.
+        </p>
+      </section>
       <div class="controls">
         <label
           >Theme
           <select id="theme">
             <option value="light">Light</option>
             <option value="dark">Dark</option>
-          </select></label
-        >
+          </select>
+        </label>
         <label
           >Category filter
           <select id="category-filter">
             <option value="">All categories</option>
-          </select></label
+          </select>
+        </label>
+        <label
+          ><input id="override" type="checkbox" /> Stronger edge lines</label
         >
         <label
           ><input id="reverse" type="checkbox" /> Reverse source order</label
         >
+        <button id="reset" type="button">Reset appearance</button>
       </div>
-      <p id="selection" role="status">
-        Select a service to read its full label and values.
-      </p>
       <details>
         <summary>Service data</summary>
         <label
@@ -64,10 +74,12 @@
           <select id="read-service"></select
         ></label>
         <p id="service-data"></p>
-        <button id="select-service">Select service</button>
-        <button id="highlight-service">Highlight connections</button>
-        <button id="clear-highlight">Clear highlight</button>
-        <p id="connections"></p>
+        <div class="service-actions">
+          <button id="select-service">Select service</button>
+          <button id="highlight-service">Highlight connections</button>
+          <button id="clear-highlight">Clear highlight</button>
+        </div>
+        <p id="connections" role="status"></p>
       </details>
       <details open>
         <summary>Legend</summary>
@@ -89,10 +101,6 @@
         </div>
         <output id="recipe-url-status" role="status"></output>
       </details>
-      <p>
-        Contours, typography and surface colors decorate the marks. Choose a
-        different scene to test the same recipe at a different density.
-      </p>
     </main>
   </body>
 </html>

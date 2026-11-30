@@ -5,9 +5,68 @@ interface Scene {
   readonly id: string
   readonly path: string
   readonly settle: (page: Page) => Promise<void>
+  readonly canvas?: string
+  readonly keepScroll?: boolean
 }
 
 const scenes: readonly Scene[] = [
+  {
+    id: 'gallery-waterpipe-card',
+    path: '/gallery/?q=waterpipe#examples',
+    canvas: '#hero-graph canvas',
+    keepScroll: true,
+    async settle(page) {
+      await page.locator('#hero-graph').scrollIntoViewIfNeeded()
+      await expect(page.locator('#hero-graph')).toHaveAttribute(
+        'data-ready',
+        'true'
+      )
+      const card = page.getByRole('heading', { name: /waterpipe/i })
+      await expect(card).toBeVisible()
+      await card.scrollIntoViewIfNeeded()
+    }
+  },
+  {
+    id: 'sparse-recipe-overview',
+    path: '/vanilla/visual-recipes/',
+    async settle(page) {
+      await expect(page.locator('#encoding')).toContainText('Thin lines')
+      await page.getByRole('button', { name: 'Fit graph' }).click()
+    }
+  },
+  {
+    id: 'selected-waterpipe',
+    path: '/vanilla/waterpipe/',
+    async settle(page) {
+      await page
+        .getByRole('combobox', { name: 'Link', exact: true })
+        .selectOption('wan')
+      await page.getByRole('slider', { name: /Utilization/ }).fill('55')
+      await expect(
+        page.locator('.badges [data-edge="wan"]').filter({ hasText: '55%' })
+      ).toBeVisible()
+      await page
+        .getByRole('button', { name: 'Link details', exact: true })
+        .focus()
+    }
+  },
+  {
+    id: 'zoomed-waterpipe',
+    path: '/vanilla/waterpipe/',
+    async settle(page) {
+      const badge = page.locator('.badges [data-edge="primary"]')
+      await expect(badge).toHaveText('72%')
+      const canvas = page.locator('#graph canvas')
+      const center = async () => (await badge.boundingBox())!.x
+      const overview = await center()
+      await canvas.hover()
+      await page.mouse.wheel(0, -225)
+      await expect
+        .poll(async () => Math.abs((await center()) - overview))
+        .toBeGreaterThan(8)
+      await page.mouse.move(0, 0)
+    }
+  },
   {
     id: 'original-positions-after-expand',
     path: '/vanilla/expand-collapse/',
@@ -37,13 +96,35 @@ const scenes: readonly Scene[] = [
     }
   },
   {
+    id: 'dense-directed-labels-zoomed',
+    path: '/vanilla/visual-recipes/?recipe=dependencies&scene=dense',
+    async settle(page) {
+      await expect(page.locator('#encoding')).toContainText(
+        'Arrowheads point to dependencies'
+      )
+      const canvas = page.locator('#graph canvas').first()
+      const bitmap = () =>
+        canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+      const initial = await bitmap()
+      await canvas.hover()
+      await page.mouse.wheel(0, -420)
+      await expect.poll(bitmap).not.toBe(initial)
+      await page.mouse.move(0, 0)
+    }
+  },
+  {
     id: 'long-label-with-source-details',
     path: '/vanilla/visual-recipes/',
     async settle(page) {
       await page.getByLabel('Recipe').selectOption('cards')
       await page.getByLabel('Scene').selectOption('long')
       await page.getByText('Service data', { exact: true }).click()
-      await page.getByLabel('Read a service').selectOption('service-3')
+      const service = page.getByLabel('Read a service')
+      await service.selectOption('service-3')
+      await page
+        .getByRole('button', { name: 'Select service', exact: true })
+        .click()
+      await service.focus()
       await expect(page.locator('#service-data')).toContainText(
         'Order fulfillment and reconciliation'
       )
@@ -116,23 +197,23 @@ for (const { viewport, deviceScaleFactor } of profiles) {
           page.on('pageerror', (error) => errors.push(error.message))
           await page.goto(scene.path)
           await scene.settle(page)
-          const canvas = page.locator('#graph canvas').first()
+          const canvas = page.locator(scene.canvas ?? '#graph canvas').first()
           await expect(canvas).toBeVisible()
-          await page.evaluate(async () => {
+          await page.evaluate(async (keepScroll) => {
             await document.fonts.ready
-            window.scrollTo(0, 0)
+            if (!keepScroll) window.scrollTo(0, 0)
             await new Promise<void>((resolve) =>
               requestAnimationFrame(() =>
                 requestAnimationFrame(() => resolve())
               )
             )
-          })
+          }, Boolean(scene.keepScroll))
           expect(
             await page.evaluate(() => document.documentElement.scrollWidth)
           ).toBeLessThanOrEqual(viewport.width)
           expect(errors).toEqual([])
           const bitmap = await page.screenshot({
-            fullPage: true,
+            fullPage: !scene.keepScroll,
             animations: 'disabled',
             caret: 'hide',
             path: testInfo.outputPath('settled.png')

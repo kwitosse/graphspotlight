@@ -2,6 +2,8 @@ import {
   createExampleStateLayer,
   exampleInteractionStyles
 } from '../../../shared/graph-state-recipe.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import { swapPaint } from '../../../shared/paint-swap.js'
 import {
   applyColorMode,
   colorMode,
@@ -9,11 +11,7 @@ import {
 } from '../../../shared/product-appearance.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
-import {
-  CanvasGraphRenderer,
-  createViewport,
-  fitBounds
-} from '@graphspotlight/renderer'
+import { createViewport, fitBounds } from '@graphspotlight/renderer'
 import { scenes, visualFixture, type Scene } from './fixtures.js'
 import {
   createVisualRecipe,
@@ -77,12 +75,21 @@ function updateRecipeUrl() {
 
 const lifetime = new AbortController()
 const listener = { signal: lifetime.signal }
-const renderer = new CanvasGraphRenderer<Service>()
+const mutedLabel = '#57594f'
+const darkMutedLabel = new Map([[mutedLabel, '#a7ab9f']])
+const renderer = new DemoShellRenderer<Service>({}, (snapshot) =>
+  snapshot.interaction.highlightedNodeIds.length
+    ? swapPaint(snapshot, darkMutedLabel)
+    : snapshot
+)
 const engine = createGraphEngine<Service>({
   graph: visualFixture('small'),
   renderer,
   theme: { backgroundColor: 'transparent' },
-  interactionStyles: exampleInteractionStyles,
+  interactionStyles: {
+    ...exampleInteractionStyles,
+    dimmed: { ...exampleInteractionStyles.dimmed, label: { fill: mutedLabel } }
+  },
   viewport: createViewport({
     width: surface.clientWidth,
     height: surface.clientHeight,
@@ -126,16 +133,16 @@ function updateRecipe() {
       ...(currentScene === 'dense' && profile === 'cards'
         ? { node: { radius: 19 } }
         : {}),
-      ...(labelWidth < profiles[profile].label.maxWidth
-        ? {
+      ...(currentScene === 'dense'
+        ? { label: { maxWidth: 82, maxLines: 1, fontSize: 12 } }
+        : {
             label: {
               maxWidth: Math.max(
                 26,
-                currentScene === 'dense' ? labelWidth * 3 : labelWidth
+                Math.min(labelWidth, profiles[profile].label.maxWidth)
               )
             }
-          }
-        : {})
+          })
     },
     dark()
   )
@@ -348,6 +355,12 @@ readService.addEventListener(
   },
   listener
 )
+function zoomBy(factor: number) {
+  engine.setViewport({ zoom: engine.getViewport().zoom * factor })
+}
+
+element('zoom-out').addEventListener('click', () => zoomBy(0.8), listener)
+element('zoom-in').addEventListener('click', () => zoomBy(1.25), listener)
 element('fit').addEventListener('click', fit, listener)
 element('copy-recipe-url').addEventListener(
   'click',
