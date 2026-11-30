@@ -129,6 +129,30 @@ function mounted(placement = false) {
   return { renderer, commands, canvases }
 }
 describe('standalone vector export', () => {
+  it('keeps explicit paths and the neighboring curves when a bundle has a route or port', () => {
+    const base = fixture()
+    const plain = base.edges[0]
+    for (const prescribed of [
+      base.edges.find((edge) => edge.id === 'routed')!,
+      {
+        ...plain,
+        id: 'anchored',
+        key: 'anchored',
+        sourceAnchor: { x: -60, y: 0 }
+      }
+    ]) {
+      const snapshot = {
+        ...base,
+        edges: [prescribed, plain, base.edges[1]],
+        theme: resolveRenderTheme({ parallelEdges: 'symmetric' })
+      }
+      const paths = resolveEdgeGeometries(snapshot)
+      expect(paths.get(prescribed.key)?.kind).toBe('polyline')
+      expect(paths.get(plain.key)?.kind).toBe('quadratic')
+      expect(paths.get(base.edges[1].key)?.kind).toBe('quadratic')
+    }
+  })
+
   it.each([3, 5, 7])(
     'draws, labels, picks and exports %i symmetric parallel edges',
     (count) => {
