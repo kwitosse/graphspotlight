@@ -600,7 +600,7 @@ try {
       )
       // The empty state must actually repaint a live canvas, with all previous
       // node/edge/label pixels gone, rather than merely updating the message.
-      await page.waitForFunction(([red, green, blue]) => {
+      await page.waitForFunction(() => {
         const canvas = document.querySelector('canvas')
         if (!canvas?.width || !canvas.height) return false
         const pixels = canvas
