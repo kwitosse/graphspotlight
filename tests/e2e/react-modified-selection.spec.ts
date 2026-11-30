@@ -39,10 +39,15 @@ test('controlled clicks replace, add and toggle exactly once while moved gesture
   await selection(['verify'], [], 2)
   await page.getByLabel('Control or Command click').selectOption('add')
   await click(plan)
-  await page.keyboard.down('Control')
+  const addModifier = (await page.evaluate(() =>
+    navigator.platform.startsWith('Mac')
+  ))
+    ? 'Meta'
+    : 'Control'
+  await page.keyboard.down(addModifier)
   await click(verify)
   await click(link)
-  await page.keyboard.up('Control')
+  await page.keyboard.up(addModifier)
   await selection(['plan', 'verify'], ['plan-build'], 5)
 
   await page.getByLabel('Control or Command click').selectOption('toggle')

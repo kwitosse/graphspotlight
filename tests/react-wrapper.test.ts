@@ -32,6 +32,44 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it.each([
+    { label: 'accepted graph input', options: {}, expectedFocus: true },
+    {
+      label: 'host-managed focus',
+      options: { focusOnPointerDown: false },
+      expectedFocus: false
+    },
+    {
+      label: 'page-owned touch',
+      options: { interactive: { touchOwnership: 'page' } } as const,
+      pointerType: 'touch',
+      expectedFocus: false
+    },
+    {
+      label: 'an HTML control',
+      options: {},
+      overlay: true,
+      expectedFocus: false
+    }
+  ])('respects focus ownership for $label', async (scenario) => {
+    const mounted = await mountGraph(scenario.options)
+    const surface = mounted.root.root.findByType('div')
+    const event = {
+      ...pointerEvent(mounted.container, { x: 0, y: 0 }),
+      pointerType: scenario.pointerType ?? 'mouse',
+      target: scenario.overlay
+        ? { parentElement: mounted.container, localName: 'input' }
+        : mounted.container
+    }
+    await act(async () => surface.props.onPointerDown(event))
+    if (scenario.expectedFocus)
+      expect(mounted.container.focus).toHaveBeenCalledWith({
+        preventScroll: true
+      })
+    else expect(mounted.container.focus).not.toHaveBeenCalled()
+    await act(async () => mounted.root.unmount())
+  })
+
   it('reports a pending layout failure to the current error callback', async () => {
     const previous = vi.fn()
     const current = vi.fn()
@@ -791,6 +829,7 @@ function testContainer(): HTMLDivElement {
     }),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
+    focus: vi.fn(),
     setPointerCapture: vi.fn(),
     releasePointerCapture: vi.fn()
   } as unknown as HTMLDivElement

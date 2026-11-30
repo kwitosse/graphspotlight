@@ -175,6 +175,8 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly selection?: GraphSelectionInput
   readonly defaultSelection?: GraphSelectionInput
   readonly interactive?: boolean | GraphInteractionOptions
+  /** Focus the graph without scrolling when it accepts a pointer down. Defaults to true. */
+  readonly focusOnPointerDown?: boolean
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
@@ -555,8 +557,19 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     metaKey: event.metaKey
   })
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (runtimeRef.current?.input.pointerDown(pointerInput(event)))
-      event.preventDefault()
+    const surface = event.currentTarget
+    // macOS uses Control-click as a secondary click, including when the
+    // browser reports a primary button before dispatching contextmenu.
+    if (
+      event.pointerType === 'mouse' &&
+      event.ctrlKey &&
+      surface.ownerDocument.defaultView?.navigator.platform.startsWith('Mac')
+    )
+      return
+    if (!runtimeRef.current?.input.pointerDown(pointerInput(event))) return
+    event.preventDefault()
+    if (props.focusOnPointerDown !== false)
+      surface.focus({ preventScroll: true })
   }
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (runtimeRef.current?.input.pointerMove(pointerInput(event)))

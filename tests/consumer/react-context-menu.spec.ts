@@ -106,3 +106,27 @@ test('a Graph without a callback leaves the native context event to the app', as
     'false'
   )
 })
+
+test('macOS Control-click reports only the context action', async ({
+  page
+}) => {
+  await page.goto('/?demo=context-menu')
+  test.skip(
+    !(await page.evaluate(() => navigator.platform.startsWith('Mac'))),
+    'macOS browser required'
+  )
+  const surface = page.getByRole('img', { name: 'Context action graph' })
+  await expect(surface.locator('canvas').first()).toBeVisible()
+  const box = (await surface.boundingBox())!
+  await page.keyboard.down('Control')
+  await page.mouse.click(box.x + box.width / 2 - 95, box.y + box.height / 2)
+  await page.keyboard.up('Control')
+  await expect(
+    page.getByRole('button', { name: 'Inspect target' })
+  ).toBeFocused()
+  const host = page.locator('.menu-host')
+  await expect(host).toHaveAttribute('data-selection-changes', '0')
+  await expect(host).toHaveAttribute('data-drags', '0')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Node source (pointer)')
+})
