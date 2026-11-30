@@ -31,6 +31,8 @@ export interface GraphViewGroupSnapshot {
   readonly sourceNodeKeys: readonly string[]
   readonly visibleNodeKeys: readonly string[]
 }
+const emptyEdgeAttributes: Readonly<GraphAttributes> = Object.freeze({})
+
 export const groupViewNodeId = (id: string): string =>
   JSON.stringify(['graphora', 'group', id])
 
@@ -226,9 +228,9 @@ export function evaluateGrouping<N, E>(
   const buckets = new Map<
     string,
     {
-      edge: GraphEdge<E>
       source: string
       target: string
+      directed: boolean
       originals: GraphEdge<E>[]
     }
   >()
@@ -256,15 +258,28 @@ export function evaluateGrouping<N, E>(
       throw new Error('Synthetic edge ID collides with source identity.')
     const bucket = buckets.get(key)
     if (bucket) bucket.originals.push(edge)
-    else buckets.set(key, { edge, source: a, target: b, originals: [edge] })
+    else
+      buckets.set(key, {
+        source: a,
+        target: b,
+        directed: edge.directed,
+        originals: [edge]
+      })
   }
   const outputNodeByKey = new Map(outputNodes.map((n) => [n.key, n]))
   for (const [key, bucket] of buckets) {
     const sourceNode = outputNodeByKey.get(bucket.source)!,
       targetNode = outputNodeByKey.get(bucket.target)!
+    const original =
+      bucket.originals.length === 1 ? bucket.originals[0] : undefined
     outputEdges.push(
       Object.freeze({
-        ...bucket.edge,
+        ...(original === undefined
+          ? {}
+          : { data: original.data, label: original.label }),
+        attributes: original?.attributes ?? emptyEdgeAttributes,
+        directed: bucket.directed,
+        generatedId: false,
         id: key,
         key,
         source: sourceNode.id,
@@ -279,7 +294,9 @@ export function evaluateGrouping<N, E>(
         kind: 'aggregate',
         visibleKey: key,
         sourceNodeKeys: Object.freeze([]) as readonly [],
-        sourceEdgeKeys: Object.freeze(bucket.originals.map((e) => e.key))
+        sourceEdgeKeys: Object.freeze(
+          bucket.originals.map((edge) => edge.key).sort()
+        )
       })
     )
   }

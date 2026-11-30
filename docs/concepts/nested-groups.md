@@ -23,11 +23,14 @@ objects, with authoritative original node/edge keys. Metadata in user attributes
 is never trusted as provenance. Original self-loops survive; edges internal to a
 collapsed group are available through that group's provenance. Directed crossing
 edges aggregate by ordered endpoints, undirected edges by canonical endpoints.
-An aggregate retains the first represented source edge's data, label and style
-attributes in source traversal order; it does not calculate a metric sum or
-semantic reducer. Use its authoritative `sourceEdgeKeys` to calculate application
-metrics explicitly. Reordering source edges can therefore change appearance
-without changing the aggregate identity.
+A crossing edge with multiple visible members has no data or label and has empty
+attributes. It uses the view's normal styling. Read its sorted `sourceEdgeKeys`
+to look up the original edges and compute application metrics. If only one
+crossing edge is visible after filtering, its data, label and attributes carry
+over to the synthetic edge. Its endpoints still refer to the visible nodes and
+its ID stays the same as membership changes within that endpoint and direction
+bucket. `setViewEdgeAggregation` provides explicit semantic summaries in a
+separate view configuration.
 
 Synthetic IDs are stable encoded strings. `groupViewNodeId(id)` is available for
 explicit selection or inspection. A collision with any source node or edge ID,
