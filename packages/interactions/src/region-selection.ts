@@ -4,6 +4,7 @@ import {
   type GraphRegionLimits,
   type ResolvedGraphRegionLimits,
   type GraphRegionCaptureData,
+  type GraphRegionNode,
   type GraphRegionSelection,
   type GraphRegionProposal,
   type ViewportState
@@ -11,11 +12,16 @@ import {
 import type { LassoState, LassoMode } from './lasso.js'
 import type { SelectionState, SelectionStateUpdate } from './selection.js'
 
+export type RegionNodeMatch = 'center' | 'touching' | 'contained'
 export type RegionSelectionOperation = 'replace' | 'add' | 'subtract' | 'toggle'
 export interface RegionSelectionPolicy {
   readonly shape?: LassoMode
   readonly activation?: 'shift' | 'background'
   readonly operation?: RegionSelectionOperation
+  /** Match centers (default), touching rendered node bounds, or enclosed bounds. */
+  readonly nodeMatch?: RegionNodeMatch
+  /** Allow activation over a node or edge. Defaults to false. */
+  readonly startOnElement?: boolean
   readonly nodes?: boolean
   readonly edges?: 'none' | 'both-endpoints'
   readonly limits?: GraphRegionLimits
@@ -24,6 +30,8 @@ export interface ResolvedRegionSelectionPolicy {
   readonly shape: LassoMode
   readonly activation: 'shift' | 'background'
   readonly operation: RegionSelectionOperation
+  readonly nodeMatch: RegionNodeMatch
+  readonly startOnElement: boolean
   readonly nodes: boolean
   readonly edges: 'none' | 'both-endpoints'
   readonly limits: ResolvedGraphRegionLimits
@@ -81,6 +89,8 @@ export function resolveRegionSelectionPolicy(
           'activation',
           'operation',
           'nodes',
+          'nodeMatch',
+          'startOnElement',
           'edges',
           'limits'
         ].includes(key)
@@ -93,6 +103,8 @@ export function resolveRegionSelectionPolicy(
   const shape = input.shape ?? 'rectangle',
     activation = input.activation ?? 'shift',
     operation = input.operation ?? 'replace',
+    nodeMatch = input.nodeMatch ?? 'center',
+    startOnElement = input.startOnElement ?? false,
     nodes = input.nodes ?? true,
     edges = input.edges ?? 'none'
   if (
@@ -100,6 +112,8 @@ export function resolveRegionSelectionPolicy(
     !['shift', 'background'].includes(activation) ||
     !['replace', 'add', 'subtract', 'toggle'].includes(operation) ||
     typeof nodes !== 'boolean' ||
+    !['center', 'touching', 'contained'].includes(nodeMatch) ||
+    typeof startOnElement !== 'boolean' ||
     !['none', 'both-endpoints'].includes(edges) ||
     (!nodes && edges === 'none')
   )
@@ -108,6 +122,8 @@ export function resolveRegionSelectionPolicy(
     shape,
     activation,
     operation,
+    nodeMatch,
+    startOnElement,
     nodes,
     edges,
     limits: resolveGraphRegionLimits(input.limits)
@@ -283,6 +299,85 @@ export function queryRegionSelection(
     }
     return inside
   }
+  const matches = (node: GraphRegionNode) => {
+    const box = node.bounds
+    if (policy.nodeMatch === 'center' || box === undefined)
+      return contains(node.point)
+    tick()
+    if (
+      ![box.minX, box.maxX, box.minY, box.maxY].every(Number.isFinite) ||
+      box.minX > box.maxX ||
+      box.minY > box.maxY
+    )
+      throw new RegionSelectionError(
+        'geometry',
+        'Invalid region candidate bounds.'
+      )
+    if (
+      box.minX > maxX + EPSILON ||
+      box.maxX < minX - EPSILON ||
+      box.minY > maxY + EPSILON ||
+      box.maxY < minY - EPSILON
+    )
+      return false
+    const enclosed = policy.nodeMatch === 'contained'
+    if (policy.shape === 'rectangle')
+      return (
+        !enclosed ||
+        (box.minX >= minX - EPSILON &&
+          box.maxX <= maxX + EPSILON &&
+          box.minY >= minY - EPSILON &&
+          box.maxY <= maxY + EPSILON)
+      )
+    const corners = [
+      { x: box.minX, y: box.minY },
+      { x: box.maxX, y: box.minY },
+      { x: box.maxX, y: box.maxY },
+      { x: box.minX, y: box.maxY }
+    ]
+    if (enclosed ? !corners.every(contains) : corners.some(contains))
+      return !enclosed
+    for (
+      let index = 0, previous = points.length - 1;
+      index < points.length;
+      previous = index++
+    ) {
+      tick()
+      const a = points[previous],
+        b = points[index]
+      // Clip each polygon edge to the box. A boundary segment in the
+      // interior rules out full enclosure even for a concave region.
+      let enter = 0,
+        exit = 1
+      for (const [begin, end, low, high] of [
+        [a.x, b.x, box.minX, box.maxX],
+        [a.y, b.y, box.minY, box.maxY]
+      ]) {
+        const delta = end - begin
+        if (Math.abs(delta) <= EPSILON) {
+          if (begin < low - EPSILON || begin > high + EPSILON) enter = Infinity
+        } else {
+          const t1 = (low - begin) / delta,
+            t2 = (high - begin) / delta
+          enter = Math.max(enter, Math.min(t1, t2))
+          exit = Math.min(exit, Math.max(t1, t2))
+        }
+      }
+      if (enter > exit + EPSILON) continue
+      if (!enclosed) return true
+      const t = (enter + exit) / 2
+      const x = a.x + (b.x - a.x) * t,
+        y = a.y + (b.y - a.y) * t
+      if (
+        x > box.minX + EPSILON &&
+        x < box.maxX - EPSILON &&
+        y > box.minY + EPSILON &&
+        y < box.maxY - EPSILON
+      )
+        return false
+    }
+    return enclosed
+  }
   const hitKeys = new Set<string>(),
     nodeKeys = new Set<string>(),
     edgeKeys = new Set<string>(),
@@ -296,7 +391,7 @@ export function queryRegionSelection(
         'Duplicate or mismatched region node.'
       )
     nodeKeys.add(node.key)
-    if (contains(node.point)) {
+    if (matches(node)) {
       hitKeys.add(node.key)
       if (policy.nodes) nodeIds.push(node.id)
     }

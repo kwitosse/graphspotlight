@@ -94,7 +94,10 @@ function App(): React.ReactElement {
                   }
                 : {}),
               modifiedClickSelection: clickOperation,
-              regionSelection: regionPolicy
+              regionSelection:
+                regionPolicy && query.has('region-elements')
+                  ? { ...regionPolicy, startOnElement: true }
+                  : regionPolicy
             }}
             onViewportChange={(viewport) => {
               if (keyboardHost.current)

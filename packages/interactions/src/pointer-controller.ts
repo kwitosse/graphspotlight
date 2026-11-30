@@ -39,7 +39,7 @@ import {
   type GraphRegionEvent
 } from './region-selection.js'
 import type {
-  GraphRegionLimits,
+  GraphRegionCaptureOptions,
   GraphRegionCaptureStart,
   GraphRegionContext,
   GraphRegionCaptureData,
@@ -100,9 +100,9 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions
   ): GraphNodeDragGroupStart
-  captureRegionSelection?(options: {
-    readonly limits?: GraphRegionLimits
-  }): GraphRegionCaptureStart
+  captureRegionSelection?(
+    options: GraphRegionCaptureOptions
+  ): GraphRegionCaptureStart
   updateNodePosition?(id: GraphId, position: Point): unknown
   store: { updateNodePosition(id: GraphId, position: Point): unknown }
   /** Optional owner-scoped display motion; each returned release is independent. */
@@ -508,7 +508,10 @@ export function createGraphInputController<N, E>(
       pointers.get(input.pointerId) !== input
     )
       return false
-    const result = host.captureRegionSelection?.({ limits: normalized.limits })
+    const result = host.captureRegionSelection?.({
+      limits: normalized.limits,
+      includeNodeBounds: normalized.nodeMatch !== 'center'
+    })
     if (!result?.ok) return reject(result?.reason ?? 'unsupported-host')
     const context = result.context,
       data = context.getData()
@@ -1057,16 +1060,18 @@ export function createGraphInputController<N, E>(
           (input.metaKey ?? input.nativeEvent?.metaKey))
           ? p.modifiedClickSelection
           : false
-      if (
-        p.selection &&
-        p.regionSelection !== false &&
-        (picked === null || picked.type === 'canvas' || picked.type === 'miss')
-      ) {
+      if (p.selection && p.regionSelection !== false) {
         const settings = resolveRegionSelectionPolicy(p.regionSelection)
+        const canStart =
+          settings.startOnElement ||
+          picked === null ||
+          picked.type === 'canvas' ||
+          picked.type === 'miss'
         if (
-          settings.activation === 'background' ||
-          (input.pointerType !== 'touch' &&
-            (input.shiftKey ?? input.nativeEvent?.shiftKey) === true)
+          canStart &&
+          (settings.activation === 'background' ||
+            (input.pointerType !== 'touch' &&
+              (input.shiftKey ?? input.nativeEvent?.shiftKey) === true))
         )
           return beginRegion(input, settings)
       }

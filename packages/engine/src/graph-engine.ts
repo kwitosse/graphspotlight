@@ -41,7 +41,7 @@ import {
   type FitBoundsOptions,
   type InteractionRenderStateInput,
   type ViewportSize,
-  type GraphRegionLimits,
+  type GraphRegionCaptureOptions,
   type GraphRegionCaptureStart,
   type GraphNodeDragGroupOptions,
   type GraphNodeDragGroupStart
@@ -659,7 +659,7 @@ export class GraphEngine<
 
   /** Bounded CSS-center capture for the shared optional region-selection controller. */
   captureRegionSelection(
-    options: { readonly limits?: GraphRegionLimits } = {}
+    options: GraphRegionCaptureOptions = {}
   ): GraphRegionCaptureStart {
     return captureRegionSelection(this.state, options)
   }

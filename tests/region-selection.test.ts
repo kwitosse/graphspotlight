@@ -156,6 +156,71 @@ describe('bounded region selection and endpoint policy', () => {
     })
     test.cleanup()
   })
+  it.each([
+    ['rectangle', 0.5],
+    ['rectangle', 1],
+    ['rectangle', 2],
+    ['polygon', 0.5],
+    ['polygon', 1],
+    ['polygon', 2]
+  ] as const)(
+    'matches center, touching and contained bounds for %s at zoom %s',
+    (shape, zoom) => {
+      const test = setup()
+      test.engine.setViewport({ zoom })
+      const capture = test.engine.captureRegionSelection({
+        includeNodeBounds: true
+      })
+      if (!capture.ok) throw new Error(capture.reason)
+      const data = capture.context.getData()!
+      const vertices =
+        shape === 'rectangle'
+          ? [
+              [100, 95],
+              [256, 135]
+            ]
+          : [
+              [100, 95],
+              [256, 95],
+              [256, 135],
+              [100, 135]
+            ]
+      const selection = lasso(
+        vertices.map(([x, y]) => [
+          200 + ((x - 200) * zoom) / 2,
+          150 + ((y - 150) * zoom) / 2
+        ]),
+        shape
+      )
+      expect(
+        queryRegionSelection(selection, data, { nodeMatch: 'center' }).nodeIds
+      ).toEqual(['a'])
+      expect(
+        queryRegionSelection(selection, data, { nodeMatch: 'contained' })
+          .nodeIds
+      ).toEqual([])
+      expect(
+        queryRegionSelection(selection, data, { nodeMatch: 'touching' }).nodeIds
+      ).toEqual(['a', 'b'])
+      test.cleanup()
+    }
+  )
+
+  it('starts a shifted region over a node without publishing a drag', () => {
+    const test = setup({ startOnElement: true })
+    const before = test.engine.snapshot().version
+    test.controller.pointerDown(point(120, 110))
+    test.controller.pointerMove(point(330, 180))
+    test.controller.pointerUp(point(330, 180))
+    expect(test.events.mock.calls[0][0].phase).toBe('started')
+    expect(test.engine.snapshot().version).toBe(before)
+    expect(test.engine.getInteractionState().selectedNodeIds).toEqual([
+      'a',
+      'b'
+    ])
+    test.cleanup()
+  })
+
   it('does not infer segment intersections and supports edge-only selection', () => {
     const test = setup(),
       ctx = test.context(),
