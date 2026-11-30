@@ -43,6 +43,7 @@ interface Summary {
   readonly renderAndSyncMedianMs: number
   readonly renderAndSyncP95Ms: number
   readonly frameIntervalMedianMs: number
+  readonly frameIntervalP95Ms: number
 }
 
 export interface RendererComparisonEvidence {
@@ -59,6 +60,9 @@ export interface RendererComparisonEvidence {
   readonly gl?: { readonly vendor: string; readonly renderer: string }
   readonly devicePixelRatio: number
   firstRenderMs: number
+  layoutComputationMs: number
+  readyMs: number
+  readonly readback: boolean
   pan?: Summary
   zoom?: Summary
   highlight?: FrameSample
@@ -68,6 +72,10 @@ export interface RendererComparisonEvidence {
 declare global {
   interface Window {
     __GRAPHORA_RENDERER_COMPARISON__?: RendererComparisonEvidence
+    __GRAPHORA_RENDERER_FRAME_SAMPLES__?: {
+      pan: FramePhase
+      zoom: FramePhase
+    }
     __graphoraRendererComparison?: {
       readonly engine: ReturnType<typeof createGraphEngine>
       readonly renderer: GraphRenderer
@@ -87,7 +95,10 @@ const densestButton = document.querySelector<HTMLButtonElement>('#densest')!
 /** Delegating renderer that times render() and a forced pixel readback. */
 class MeasuredRenderer implements GraphRenderer {
   samples: FrameSample[] | null = null
-  constructor(readonly inner: GraphRenderer) {}
+  constructor(
+    readonly inner: GraphRenderer,
+    private readonly readback: boolean
+  ) {}
   get frame() {
     return this.inner.frame
   }
@@ -111,7 +122,7 @@ class MeasuredRenderer implements GraphRenderer {
     this.inner.render(snapshot)
     const renderedAt = performance.now()
     if (this.samples) {
-      syncPixels(container)
+      if (this.readback) syncPixels(container)
       this.samples.push({
         renderMs: renderedAt - startedAt,
         renderAndSyncMs: performance.now() - startedAt
@@ -145,6 +156,7 @@ function syncPixels(host: HTMLElement): void {
 }
 
 async function main(): Promise<void> {
+  const startedAt = performance.now()
   const query = new URLSearchParams(location.search)
   const choice: RendererChoice =
     query.get('renderer') === 'webgl' ? 'webgl' : 'canvas'
@@ -186,7 +198,8 @@ async function main(): Promise<void> {
       showBackend()
     }
   })
-  const renderer = new MeasuredRenderer(inner)
+  const readback = query.get('readback') !== 'off'
+  const renderer = new MeasuredRenderer(inner, readback)
   const engine = createGraphEngine({
     graph,
     renderer,
@@ -245,7 +258,9 @@ async function main(): Promise<void> {
     layout = worker
     dispose = () => worker.dispose()
   }
+  const layoutStartedAt = performance.now()
   const result = await layout.run(engine.snapshot())
+  const layoutComputationMs = performance.now() - layoutStartedAt
   dispose()
   const firstStartedAt = performance.now()
   engine.applyLayoutResult(result, { fitToView: { padding: 48 } })
@@ -268,7 +283,10 @@ async function main(): Promise<void> {
     },
     ...glInfo(container),
     devicePixelRatio: globalThis.devicePixelRatio ?? 1,
-    firstRenderMs
+    firstRenderMs,
+    layoutComputationMs,
+    readyMs: performance.now() - startedAt,
+    readback
   }
   window.__GRAPHORA_RENDERER_COMPARISON__ = evidence
   container.dataset.ready = 'true'
@@ -278,10 +296,11 @@ async function main(): Promise<void> {
 
   runButton.addEventListener('click', async () => {
     runButton.disabled = true
+    delete container.dataset.workloadReady
     try {
       const fitted = engine.getViewport()
       const frames = positiveInteger(query, 'frames', 40)
-      evidence.pan = await measure(renderer, frames, (index) => {
+      const pan = await collect(renderer, frames, (index) => {
         const angle = (index / frames) * Math.PI * 2
         engine.setViewport({
           center: {
@@ -291,11 +310,12 @@ async function main(): Promise<void> {
           zoom: fitted.zoom
         })
       })
+      evidence.pan = summarize(pan)
       if (inner instanceof WebGLGraphRenderer)
         evidence.panReusedBuffers = inner.getFrameReport()?.reusedBuffers
       engine.setViewport(fitted)
       await afterFrames(2)
-      evidence.zoom = await measure(
+      const zoom = await collect(
         renderer,
         Math.max(10, frames / 2),
         (index) => {
@@ -307,6 +327,8 @@ async function main(): Promise<void> {
       )
       engine.setViewport(fitted)
       await afterFrames(2)
+      evidence.zoom = summarize(zoom)
+      window.__GRAPHORA_RENDERER_FRAME_SAMPLES__ = { pan, zoom }
       const target = engine.snapshot().nodes[0].id
       const highlight = highlightNeighborhood(engine.snapshot(), {
         nodeId: target,
@@ -390,20 +412,24 @@ function setupDensityOverview(
   return overview
 }
 
+interface FramePhase {
+  readonly samples: FrameSample[]
+  readonly intervals: number[]
+}
+
 async function collect(
   renderer: MeasuredRenderer,
   frames: number,
   step: (index: number) => void
-): Promise<{ samples: FrameSample[]; intervals: number[] }> {
+): Promise<FramePhase> {
   renderer.samples = []
   const intervals: number[] = []
-  let previous = performance.now()
+  let previous: number | undefined
   try {
     for (let index = 0; index < frames; index++) {
       step(index)
-      await afterFrames(1)
-      const now = performance.now()
-      intervals.push(now - previous)
+      const now = await nextFrame()
+      if (previous !== undefined) intervals.push(now - previous)
       previous = now
     }
     await afterFrames(1)
@@ -413,12 +439,11 @@ async function collect(
   }
 }
 
-async function measure(
-  renderer: MeasuredRenderer,
-  frames: number,
-  step: (index: number) => void
-): Promise<Summary> {
-  const { samples, intervals } = await collect(renderer, frames, step)
+function nextFrame(): Promise<number> {
+  return new Promise((resolve) => requestAnimationFrame(resolve))
+}
+
+function summarize({ samples, intervals }: FramePhase): Summary {
   const render = samples.map((sample) => sample.renderMs)
   const synced = samples.map((sample) => sample.renderAndSyncMs)
   return {
@@ -427,7 +452,8 @@ async function measure(
     renderP95Ms: quantile(render, 0.95),
     renderAndSyncMedianMs: quantile(synced, 0.5),
     renderAndSyncP95Ms: quantile(synced, 0.95),
-    frameIntervalMedianMs: quantile(intervals, 0.5)
+    frameIntervalMedianMs: quantile(intervals, 0.5),
+    frameIntervalP95Ms: quantile(intervals, 0.95)
   }
 }
 
