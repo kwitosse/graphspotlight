@@ -120,6 +120,13 @@ describe('engine layout and camera animation', () => {
     engine.destroy()
   })
 
+  it('still publishes an explicit equivalent reload when no camera animation owns it', () => {
+    const { engine } = setup()
+    const version = engine.snapshot().version
+    expect(engine.loadGraph(graph).version).toBe(version + 1)
+    engine.destroy()
+  })
+
   it('continues a camera-only animation through valid data, position, group and removal updates when enabled', async () => {
     const { engine } = setup(),
       time = clock()

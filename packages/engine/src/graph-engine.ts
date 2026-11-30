@@ -347,10 +347,12 @@ export class GraphEngine<
   loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
     assertActive(this.state)
 
-    const previous = this.store.snapshot()
-    const incoming = createGraphStore(graph).snapshot()
-    if (!compareGraphSourceContents(previous, incoming).changed)
-      return { ok: true, version: previous.version }
+    if (this.state.cameraAnimationActive) {
+      const previous = this.store.snapshot()
+      const incoming = createGraphStore(graph).snapshot()
+      if (!compareGraphSourceContents(previous, incoming).changed)
+        return { ok: true, version: previous.version }
+    }
     return this.store.loadGraph(graph)
   }
 
