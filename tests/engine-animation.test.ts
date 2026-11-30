@@ -5,7 +5,11 @@ import {
   type GraphAnimationScheduler,
   type GraphEngineRenderer
 } from '@graphspotlight/engine'
-import { startNodeDrag, updateNodeDrag } from '@graphspotlight/interactions'
+import {
+  createGraphInputController,
+  startNodeDrag,
+  updateNodeDrag
+} from '@graphspotlight/interactions'
 import {
   createViewport,
   screenToWorld,
@@ -95,6 +99,90 @@ function setup() {
 }
 
 describe('engine layout and camera animation', () => {
+  it('keeps a camera animation through equivalent reloads and clearing absent groups', async () => {
+    const { engine } = setup(),
+      time = clock()
+    const version = engine.snapshot().version
+    const animation = engine.animateViewport(
+      { zoom: 2 },
+      { durationMs: 100, scheduler: time.scheduler }
+    )
+    engine.loadGraph({
+      nodes: graph.nodes.map((node) => ({ ...node })),
+      edges: [...graph.edges]
+    })
+    expect(engine.snapshot().version).toBe(version)
+    expect(engine.setViewGroups(undefined).ok).toBe(true)
+    engine.updateNodePosition('a', { x: 0, y: 0 })
+    time.advance(100)
+    expect(await animation.finished).toEqual({ status: 'completed' })
+    expect(engine.getViewport().zoom).toBe(2)
+    engine.destroy()
+  })
+
+  it('continues a camera-only animation through valid data, position, group and removal updates when enabled', async () => {
+    const { engine } = setup(),
+      time = clock()
+    const animation = engine.animateViewport(
+      { zoom: 2 },
+      {
+        graphUpdates: 'continue',
+        durationMs: 100,
+        easing: 'linear',
+        scheduler: time.scheduler
+      }
+    )
+    time.advance(25)
+    engine.store.updateNodeData('a', { status: 'changed' })
+    engine.updateNodePosition('a', { x: 10, y: 20 })
+    time.advance(25)
+    expect(engine.getViewport().zoom).toBeCloseTo(1.5)
+    expect(
+      engine.setViewGroups({
+        groups: [{ id: 'g', nodeIds: ['a', 'b'] }],
+        collapsedGroupIds: []
+      }).ok
+    ).toBe(true)
+    engine.store.removeNode('b')
+    time.advance(50)
+    expect(await animation.finished).toEqual({ status: 'completed' })
+    expect(engine.getViewport().zoom).toBe(2)
+    engine.destroy()
+  })
+
+  it('continues to interrupt camera animation on user pan and respects reduced motion', async () => {
+    const { engine, drawing } = setup(),
+      time = clock()
+    const input = createGraphInputController(engine, drawing.renderer)
+    const animation = engine.animateViewport(
+      { zoom: 2 },
+      {
+        graphUpdates: 'continue',
+        durationMs: 100,
+        easing: 'linear',
+        scheduler: time.scheduler
+      }
+    )
+    time.advance(25)
+    input.pointerDown({ pointerId: 1, point: { x: 30, y: 30 } })
+    expect(await animation.finished).toEqual({ status: 'cancelled' })
+    input.pointerUp({ pointerId: 1, point: { x: 30, y: 30 } })
+    expect(
+      await engine.animateViewport(
+        { zoom: 3 },
+        {
+          graphUpdates: 'continue',
+          reducedMotion: true,
+          scheduler: time.scheduler
+        }
+      ).finished
+    ).toEqual({ status: 'completed' })
+    expect(engine.getViewport().zoom).toBe(3)
+    expect(time.pending()).toBe(0)
+    input.dispose()
+    engine.destroy()
+  })
+
   it.each([
     'throwing clock',
     'nonfinite clock',

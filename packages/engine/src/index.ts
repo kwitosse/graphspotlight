@@ -228,6 +228,7 @@ export {
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutAnimationOptions,
+  type GraphEngineViewportAnimationOptions,
   type GraphEngineLayoutApplication,
   type GraphEngineLayoutRun,
   type GraphEngineScopedLayoutOptions,

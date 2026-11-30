@@ -298,7 +298,8 @@ export function invalidateLayoutGeometry<NodeData, EdgeData>(
       )
   }
   runtime.simulation?.cancel('geometry-changed')
-  runtime.animation?.cancel()
+  if (!runtime.cameraAnimationContinuesOnGraphUpdates)
+    runtime.animation?.cancel()
   clearLayoutArtifacts(runtime)
   if (runtime.layoutGeometry === null) return
   runtime.layoutGeometry = null

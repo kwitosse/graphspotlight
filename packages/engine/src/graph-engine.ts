@@ -2,6 +2,7 @@ import type {
   GraphEngineOptions,
   GraphEngineFitOptions,
   GraphEngineLayoutAnimationOptions,
+  GraphEngineViewportAnimationOptions,
   GraphEngineLayoutOptions,
   GraphEngineLayoutApplication,
   GraphEngineLayoutRun,
@@ -13,6 +14,7 @@ import {
   type GraphEventTarget,
   type GraphStore,
   createGraphStore,
+  compareGraphSourceContents,
   type RawGraph,
   type GraphMutationResult,
   type GraphSnapshot,
@@ -155,10 +157,7 @@ import {
 import { createArtifactRepairSnapshot } from './engine-render-snapshot.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
-import type {
-  GraphAnimationHandle,
-  GraphAnimationOptions
-} from './animation.js'
+import type { GraphAnimationHandle } from './animation.js'
 import type {
   GraphSimulationOptions,
   GraphSimulationHandle
@@ -277,7 +276,8 @@ export class GraphEngine<
             event.version !== this.state.simulationCommit?.expected
           )
             this.state.simulation?.cancel('source-changed')
-          this.state.animation?.cancel()
+          if (!this.state.cameraAnimationContinuesOnGraphUpdates)
+            this.state.animation?.cancel()
           if (
             (event.reason === 'load' || event.reason === 'clear') &&
             this.state.nodeMeasurements.clear()
@@ -347,6 +347,10 @@ export class GraphEngine<
   loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
     assertActive(this.state)
 
+    const previous = this.store.snapshot()
+    const incoming = createGraphStore(graph).snapshot()
+    if (!compareGraphSourceContents(previous, incoming).changed)
+      return { ok: true, version: previous.version }
     return this.store.loadGraph(graph)
   }
 
@@ -628,7 +632,7 @@ export class GraphEngine<
   /** Animate camera focus/zoom; viewport size and zoom limits stay authoritative. */
   animateViewport(
     target: Pick<ViewportPartial, 'center' | 'zoom'>,
-    options: GraphAnimationOptions = {}
+    options: GraphEngineViewportAnimationOptions = {}
   ): GraphAnimationHandle {
     return animateViewport(this.state, target, options)
   }
@@ -664,7 +668,11 @@ export class GraphEngine<
   updateNodePosition(id: GraphId, position: Point): void {
     assertActive(this.state)
     if (this.state.simulation) this.state.simulation.drag(id, position)
-    else this.store.updateNodePosition(id, position)
+    else {
+      const current = this.store.getNode(id)?.position
+      if (current?.x !== position.x || current?.y !== position.y)
+        this.store.updateNodePosition(id, position)
+    }
   }
 
   applyLayoutResult(
