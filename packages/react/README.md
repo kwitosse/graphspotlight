@@ -7,8 +7,13 @@ points to the public `dist/index.d.ts`; follow that declaration and its
 re-exports for the exact props and callbacks in your installed version. Do
 not import `dist/` paths directly. With a private preview, install the React,
 core, engine, interactions, layouts, and renderer tarballs from the same
-revision together. Match the documentation to the supplied `revision.txt`,
-not just the shared `0.0.0` version.
+revision together. Match the documentation to the supplied `revision.txt`
+or the source revision in `candidate.json`. Read the exact installed version
+from this package's `package.json`.
+
+The [preview install guide](https://github.com/kwitosse/graphspotlight/blob/main/docs/getting-started/isolated-consumers.md#lock-a-versioned-react-preview-with-npm)
+lists every required tarball and the npm lockfile setup. Repository source links
+require access to the matching source.
 
 Give the graph host a nonzero height and width. Use stable node and edge IDs.
 In a host app, keep the detail panel in app state and connect it with
@@ -18,7 +23,7 @@ successful typecheck.
 
 `GraphResultList` binds the same framework-independent native presenter from
 interactions. It accepts structural result state and an activation callback;
-computation and selection stay outside. See [graph investigations](../../docs/concepts/graph-investigations.md)
+computation and selection stay outside. See [graph investigations](https://github.com/kwitosse/graphspotlight/blob/main/docs/concepts/graph-investigations.md)
 and the React Explorer (`examples/react/explorer/`).
 
 Package name: `@graphspotlight/react`
@@ -28,7 +33,7 @@ Planned responsibility: a thin React binding over the graph engine, focused on l
 `createReactHtmlNodeLayer` adapts injected `createRoot`/`renderCard` callbacks to
 the shared measured HTML-card lifecycle. Geometry, virtualization, input isolation
 and measurement ownership stay framework-independent. See
-[measured HTML nodes](../../docs/concepts/measured-html-nodes.md) and the
+[measured HTML nodes](https://github.com/kwitosse/graphspotlight/blob/main/docs/concepts/measured-html-nodes.md) and the
 runnable React/vanilla example (`examples/react/html-nodes/`).
 
 ## V0.1 API
@@ -51,7 +56,7 @@ It:
   `fitToView`, `setViewport`, `render`, and selection updates
 - destroy the engine during unmount, including React Strict Mode cleanup paths
 
-The detailed contract lives in `product/specs/react-api-design.md`.
+The [React integration guide](https://github.com/kwitosse/graphspotlight/blob/main/docs/getting-started/react.md) documents the options and callbacks.
 
 Minimal usage:
 
@@ -76,7 +81,7 @@ export function BasicGraph() {
 }
 ```
 
-Real React examples and callback docs are tracked separately in `TASK-062`.
+The [React examples](https://github.com/kwitosse/graphspotlight/blob/main/examples/react) show the component in use.
 
 For filtered or otherwise derived graph props, opt into spatial-memory updates:
 

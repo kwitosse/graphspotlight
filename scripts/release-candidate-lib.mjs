@@ -84,6 +84,23 @@ export function checkPackedCandidate(packedManifests, { version, names }) {
   assert.deepEqual(missing, [], `Missing tarballs: ${missing.join(', ')}`)
 }
 
+/** Pin the React package's help links to the exact source used for this archive. */
+export function renderReactCandidateReadme(readme, { version, revision }) {
+  const repository = 'https://github.com/kwitosse/graphspotlight'
+  assert.match(revision, /^[a-f0-9]{40}$/)
+  assert.ok(valid(version), 'The package README needs a SemVer version.')
+  assert.ok(
+    readme.startsWith('# React Package\n'),
+    'Expected the React package README.'
+  )
+  return readme
+    .replaceAll(`${repository}/blob/main/`, `${repository}/blob/${revision}/`)
+    .replace(
+      '# React Package\n',
+      `# React Package\n\nPackage version: \`${version}\`. Source revision: [\`${revision}\`](${repository}/tree/${revision}).\n`
+    )
+}
+
 /** Require a successful install report for every output tarball's exact bytes. */
 export function checkArtifactEvidence(packages, artifacts) {
   const checked = artifacts.filter(({ name }) =>

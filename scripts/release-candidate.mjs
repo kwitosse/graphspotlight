@@ -31,7 +31,8 @@ import {
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
-  publishOrder
+  publishOrder,
+  renderReactCandidateReadme
 } from './release-candidate-lib.mjs'
 
 const options = parseCandidateArgs(process.argv.slice(2))
@@ -116,6 +117,12 @@ try {
   step('building packages')
   run('pnpm', ['clean'], wt)
   run('pnpm', ['build'], wt)
+  const reactReadmePath = path.join(wt, 'packages/react/README.md')
+  const reactReadme = renderReactCandidateReadme(
+    await readFile(reactReadmePath, 'utf8'),
+    { version, revision }
+  )
+  await writeFile(reactReadmePath, reactReadme)
   step('packing tarballs')
   const tarballs = path.join(outDir, 'tarballs')
   for (const manifest of manifests)
@@ -145,6 +152,11 @@ try {
     const manifest = JSON.parse(
       run('tar', ['-xOf', absolute, 'package/package.json'])
     )
+    if (manifest.name === '@graphspotlight/react')
+      assert.equal(
+        run('tar', ['-xOf', absolute, 'package/README.md']),
+        reactReadme
+      )
     const bytes = await readFile(absolute)
     const extracted = path.join(scratch, 'extract', file)
     await mkdir(extracted, { recursive: true })

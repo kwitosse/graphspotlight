@@ -36,6 +36,47 @@ usually means a required tarball is missing from the install or belongs to a
 different package family. Inspect its packed `package/package.json` and retry
 with the matching set.
 
+## Lock a versioned React preview with npm
+
+Use relative paths with the exact archive filenames and keep the tarballs next
+to the app's lockfile. This example uses `0.1.0-alpha.0`. Replace all six
+filenames together when adopting another candidate. A candidate's
+`candidate.json` records the source revision and `SHA256SUMS` verifies its bytes.
+
+Merge these entries into the application manifest:
+
+```json
+{
+  "dependencies": {
+    "@graphspotlight/core": "file:./graphspotlight-preview/graphspotlight-core-0.1.0-alpha.0.tgz",
+    "@graphspotlight/engine": "file:./graphspotlight-preview/graphspotlight-engine-0.1.0-alpha.0.tgz",
+    "@graphspotlight/interactions": "file:./graphspotlight-preview/graphspotlight-interactions-0.1.0-alpha.0.tgz",
+    "@graphspotlight/layouts": "file:./graphspotlight-preview/graphspotlight-layouts-0.1.0-alpha.0.tgz",
+    "@graphspotlight/react": "file:./graphspotlight-preview/graphspotlight-react-0.1.0-alpha.0.tgz",
+    "@graphspotlight/renderer": "file:./graphspotlight-preview/graphspotlight-renderer-0.1.0-alpha.0.tgz"
+  },
+  "overrides": {
+    "@graphspotlight/core": "$@graphspotlight/core",
+    "@graphspotlight/engine": "$@graphspotlight/engine",
+    "@graphspotlight/interactions": "$@graphspotlight/interactions",
+    "@graphspotlight/layouts": "$@graphspotlight/layouts",
+    "@graphspotlight/react": "$@graphspotlight/react",
+    "@graphspotlight/renderer": "$@graphspotlight/renderer"
+  }
+}
+```
+
+Each `$` override reuses the spec from the root dependency and pins transitive
+references to that same local file. Add matching entries for any optional
+packages your app uses, including their SDK dependencies. The isolated React
+19 editor also includes `@graphspotlight/editing`.
+
+Generate the lock once with `npm install --package-lock-only`. Commit
+`package.json` and `package-lock.json` together. Make the checksummed tarballs
+available at the same relative paths in each checkout. Use `npm ci` for the
+clean install and run the application's typecheck and production build there.
+The installed React package README links to the candidate's source revision.
+
 ## Run the starter in a new project
 
 Use Node.js 22.13+ and npm. Obtain matching tarballs as described above.
