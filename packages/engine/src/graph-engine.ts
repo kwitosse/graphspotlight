@@ -217,6 +217,7 @@ export class GraphEngine<
     this.state.interactionStyles = resolveInteractionStyles(
       options.interactionStyles
     )
+    this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
     this.state.lifecycleObserverErrorHandler =
@@ -581,6 +582,15 @@ export class GraphEngine<
     interaction: InteractionRenderStateInput
   ): InteractionRenderState {
     return setInteractionState(this.state, interaction)
+  }
+
+  /** Change selection and drag paint priority without changing the graph. */
+  setRaiseActiveItems(enabled: boolean): void {
+    assertActive(this.state)
+    if (this.state.raiseActiveItems === enabled) return
+    this.state.raiseActiveItems = enabled
+    this.state.renderSnapshotCache = null
+    scheduleRenderIfMounted(this.state, 'manual')
   }
 
   resize(size: ViewportSize): ViewportState {

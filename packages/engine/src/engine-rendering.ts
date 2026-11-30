@@ -48,7 +48,7 @@ import type {
   GraphEngineRenderHandle,
   GraphEngineRenderScheduler
 } from './engine-options.js'
-import { createRenderSnapshot } from './engine-render-snapshot.js'
+import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import { sameRegionViewport, constrainCamera } from './engine-camera.js'
 import type { GraphViewSnapshot } from './view.js'
 
@@ -411,7 +411,7 @@ export function renderNow<NodeData, EdgeData>(
     // Preserve the lifecycle boundary that verifies source snapshot access
     // before deriving renderer state.
     runtime.engine.snapshot()
-    const snapshot = createRenderSnapshot(runtime)
+    const snapshot = createPresentationSnapshot(runtime)
     emitLifecycle(runtime, {
       type: 'render:before',
       mode,

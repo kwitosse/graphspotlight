@@ -29,7 +29,7 @@ import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
 import { resolveLabelHaloWidth } from './label-rendering.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
 import { traceNodeShape } from './node-shapes.js'
-import { worldToScreen, type ScreenPoint } from './viewport.js'
+import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
 import {
   SvgWriter,
   escapeSvg,
@@ -49,6 +49,8 @@ export interface GraphSvgExportOptions extends Pick<
   | 'maxDimension'
   | 'maxPixels'
 > {
+  /** World-to-SVG scale for graph and selection exports. Defaults to the current zoom. */
+  readonly scale?: number
   readonly unsupportedVisuals?: 'omit' | 'error' | 'raster'
   readonly maxElements?: number
   readonly maxBytes?: number
@@ -67,6 +69,8 @@ export interface GraphSvgExport {
   readonly dataUrl: string
   readonly width: number
   readonly height: number
+  /** Effective world-to-SVG scale, reported by the built-in renderers. */
+  readonly scale?: number
   readonly viewBox: readonly [number, number, number, number]
   readonly scope: 'viewport' | 'graph' | 'selection'
   readonly empty: boolean
@@ -110,6 +114,32 @@ export function resolveSvgLimits(options: GraphSvgExportOptions) {
   if (!['omit', 'error', 'raster'].includes(unsupportedVisuals))
     throw new TypeError('Unknown SVG custom visual policy.')
   return { maxElements, maxBytes, maxRasterPixels, unsupportedVisuals }
+}
+
+export function svgSnapshotAtScale<N, E>(
+  snapshot: RenderSnapshot<N, E>,
+  scale: number
+): RenderSnapshot<N, E> {
+  const detail = snapshot.displayDetail
+  return {
+    ...snapshot,
+    // The crop planner measures in this detached view and centers the result
+    // on its measured content. Live viewport bounds and center never enter it.
+    viewport: createViewport({ zoom: scale, minZoom: scale, maxZoom: scale }),
+    // Auto detail is a projection of the live camera and motion. Use full
+    // detail for an explicitly scaled export and honor the arrow preference.
+    displayDetail:
+      detail?.mode === 'auto'
+        ? {
+            mode: 'off',
+            arrows: detail.arrows,
+            nodeLabels: 'all',
+            edgeLabels: 'all',
+            nodeVisuals: 'all',
+            edgeVisuals: 'all'
+          }
+        : detail
+  }
 }
 
 export function paintSvgSnapshot<N, E>(input: {
@@ -427,7 +457,9 @@ export function paintSvgSnapshot<N, E>(input: {
     writer.append('</text>', 0)
   }
   layer('overlay')
-  writer.append('</g></g></svg>', 0)
+  writer.append('</g></g>', 0)
+  writer.appendRasterDefinitions()
+  writer.append('</svg>', 0)
   const svg = writer.toString(),
     info = layers.exportInfo()
   return Object.freeze({
@@ -436,6 +468,7 @@ export function paintSvgSnapshot<N, E>(input: {
     dataUrl: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
     width,
     height,
+    scale: view.zoom,
     viewBox: Object.freeze([0, 0, width, height]) as readonly [
       number,
       number,
