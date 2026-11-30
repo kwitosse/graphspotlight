@@ -26,5 +26,12 @@
     "@graphspotlight/svelte": "0.0.0",
     "@graphspotlight/vue": "0.0.0"
   },
-  "changesets": []
+  "changesets": [
+    "drag-callback-threshold",
+    "first-alpha-preview",
+    "fit-below-min-zoom",
+    "layouts-browser-subpath",
+    "neutral-group-crossings",
+    "svelte-angular-graph-bindings"
+  ]
 }
