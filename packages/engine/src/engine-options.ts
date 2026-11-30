@@ -52,6 +52,11 @@ export interface GraphEngineLayoutOptions {
   readonly output?: LayoutOutputRequest
 }
 
+export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptions {
+  /** Continue a camera-only animation across valid source and group updates. Defaults to cancel. */
+  readonly graphUpdates?: 'cancel' | 'continue'
+}
+
 export interface GraphEngineLayoutAnimationOptions
   extends GraphAnimationOptions, GraphEngineLayoutOptions {
   /** Explicit starts for newly visible members, e.g. their former group center. */

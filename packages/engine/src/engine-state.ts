@@ -89,6 +89,8 @@ export class EngineState<NodeData, EdgeData> {
   >()
 
   animation: GraphAnimationHandle | null = null
+  cameraAnimationActive = false
+  cameraAnimationContinuesOnGraphUpdates = false
 
   positionWorkCancellation = 0
 

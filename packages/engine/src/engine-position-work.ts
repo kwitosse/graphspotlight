@@ -6,11 +6,11 @@ import type {
 } from '@graphspotlight/layouts'
 import {
   type GraphEngineLayoutAnimationOptions,
+  type GraphEngineViewportAnimationOptions,
   GraphLayoutOwnershipError
 } from './engine-options.js'
 import {
   type GraphAnimationHandle,
-  type GraphAnimationOptions,
   createAnimationController
 } from './animation.js'
 import {
@@ -93,14 +93,20 @@ export function animateLayoutResult<NodeData, EdgeData>(
 export function animateViewport<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   target: Pick<ViewportPartial, 'center' | 'zoom'>,
-  options: GraphAnimationOptions = {}
+  options: GraphEngineViewportAnimationOptions = {}
 ): GraphAnimationHandle {
   assertActive(runtime)
+  if (
+    options.graphUpdates !== undefined &&
+    !['cancel', 'continue'].includes(options.graphUpdates)
+  )
+    throw new TypeError('Invalid camera animation graphUpdates policy.')
   return startAnimation(
     runtime,
     null,
     updateViewport(runtime.viewport, target),
-    options
+    options,
+    options.graphUpdates === 'continue'
   )
 }
 
@@ -108,7 +114,8 @@ export function startAnimation<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   target: LayoutResult | null,
   viewport: ViewportState,
-  options: GraphEngineLayoutAnimationOptions
+  options: GraphEngineLayoutAnimationOptions,
+  continueOnGraphUpdates = false
 ): GraphAnimationHandle {
   const cameraIntent = ++runtime.viewportGeneration
   viewport = constrainCamera(runtime, viewport)
@@ -148,6 +155,8 @@ export function startAnimation<NodeData, EdgeData>(
     releaseMotion = undefined
     if (runtime.animation !== controller) return
     runtime.animation = null
+    runtime.cameraAnimationActive = false
+    runtime.cameraAnimationContinuesOnGraphUpdates = false
     runtime.animationPositions = null
     runtime.renderSnapshotCache = null
     invalidateRegion(runtime, 'positions-changed')
@@ -162,8 +171,9 @@ export function startAnimation<NodeData, EdgeData>(
         runtime.animation !== controller ||
         cameraIntent !== runtime.viewportGeneration ||
         state.status !== 'current' ||
-        state.snapshot.sourceVersion !== source.sourceVersion ||
-        !sameViewIdentity(state.snapshot.view, source.view)
+        (!continueOnGraphUpdates &&
+          (state.snapshot.sourceVersion !== source.sourceVersion ||
+            !sameViewIdentity(state.snapshot.view, source.view)))
       ) {
         controller.cancel()
         return
@@ -227,6 +237,8 @@ export function startAnimation<NodeData, EdgeData>(
     cancel: () => clear()
   })
   runtime.animation = controller
+  runtime.cameraAnimationActive = target === null
+  runtime.cameraAnimationContinuesOnGraphUpdates = continueOnGraphUpdates
   controller.start()
   return controller
 }

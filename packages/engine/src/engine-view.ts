@@ -231,8 +231,15 @@ export function setViewGroups<NodeData, EdgeData>(
   grouping: GraphViewGrouping | undefined
 ): GraphViewRefreshResult<NodeData, EdgeData> {
   assertActive(runtime)
-  runtime.animation?.cancel()
   const previous = runtime.viewRuntime.getState()
+  if (
+    grouping === undefined &&
+    previous.status === 'current' &&
+    runtime.viewRuntime.getConfiguration().grouping === undefined
+  )
+    return { ok: true, snapshot: previous.snapshot }
+  if (!runtime.cameraAnimationContinuesOnGraphUpdates)
+    runtime.animation?.cancel()
   const snapshot =
     previous.status === 'current'
       ? previous.snapshot
