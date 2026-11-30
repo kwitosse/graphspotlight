@@ -241,6 +241,42 @@ describe('engine edge anchors', () => {
     expect(ab.targetAnchor).toEqual({ x: 180, y: -10 })
     engine.destroy()
   })
+
+  it('uses custom world positions for edge geometry as the nodes move', () => {
+    const { engine, latest } = capture()
+    const model = createPortModel({
+      getPortPosition(node, port) {
+        if (node.id === 'a' && port.id === 'out') return node.position
+        if (node.id === 'b' && port.id === 'in-a')
+          return { x: node.position.x - 5, y: node.position.y + 8 }
+        return undefined
+      }
+    })
+    engine.setEdgeAnchors(createPortAnchorResolver(model))
+    engine.pick({ x: 0, y: 0 })
+    const before = latest().edges.find((edge) => edge.id === 'ab')!
+    expect(before.sourceAnchor).toEqual({ x: 0, y: 0 })
+    expect(before.targetAnchor).toEqual({ x: 195, y: 8 })
+    expect(
+      latest().edges.find((edge) => edge.id === 'cb')?.targetAnchor
+    ).toEqual({ x: 180, y: 10 })
+    const source = latest().nodes.find((node) => node.id === 'a')!
+    expect(
+      portPosition(source, model.getPort(source, 'out')!, {
+        getPortPosition: () => ({ x: NaN, y: 0 })
+      })
+    ).toEqual({ x: 20, y: 0 })
+
+    engine.store.updateNodePosition('a', { x: 10, y: 30 })
+    engine.pick({ x: 0, y: 0 })
+    const edge = latest().edges.find((item) => item.id === 'ab')!
+    expect(edge.sourceAnchor).toEqual({ x: 10, y: 30 })
+    expect(resolveEdgeGeometries(latest()).get(edge.key)).toMatchObject({
+      source: { x: 110, y: 105 },
+      target: { x: 295, y: 83 }
+    })
+    engine.destroy()
+  })
 })
 
 describe('connection validation', () => {
