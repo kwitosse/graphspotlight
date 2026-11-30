@@ -53,8 +53,10 @@ Ring and meter presets provide vector hooks. Image/badge/other Canvas presets ca
 use this explicit raster policy. Unsafe origin-unclean drawing rejects encoding.
 
 Image primitives accept only embedded base64 PNG/JPEG/WebP/GIF with validated
-header dimensions; they never fetch URLs. HTML layers are always omitted with
-metadata; Canvas-only layers are also reported as omitted. Export does not mount
+header dimensions. Repeated payloads share one definition within the SVG and
+count once toward the embedded raster pixel limit. Each placement still counts
+toward the element limit. Image primitives never fetch URLs. HTML layers are
+always omitted with metadata; Canvas-only layers are also reported as omitted. Export does not mount
 layers or serialize application DOM. Layer hooks must not mutate captured app
 state.
 

@@ -459,6 +459,71 @@ describe('standalone vector export', () => {
       renderer.exportSvg({ unsupportedVisuals: 'raster', maxRasterPixels: 10 })
     ).toThrow('raster allocation')
   })
+  it('embeds one 256px raster for 1,000 placements and budgets distinct payloads', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    const pngHeader = Uint8Array.from(atob(png.split(',')[1]), (char) =>
+      char.charCodeAt(0)
+    )
+    // This serializer test does not decode image pixels. Browser consumers use
+    // separately encoded PNGs to verify reopening and visible colors.
+    pngHeader.set([0, 0, 1, 0, 0, 0, 1, 0], 16)
+    const raster = () =>
+      'data:image/png;base64,' + btoa(String.fromCharCode(...pngHeader))
+    const first = raster()
+    pngHeader[pngHeader.length - 1] ^= 1
+    const second = raster()
+    const nodes = Array.from({ length: 1000 }, (_, index) => ({
+      ...base.nodes[0],
+      id: String(index),
+      key: String(index),
+      position: { x: (index % 40) * 20, y: Math.floor(index / 40) * 20 }
+    }))
+    let mixed = false
+    renderer.setVisuals({
+      node: ({ id }) => ({
+        bounds: () => ({ minX: -8, minY: -8, maxX: 8, maxY: 8 }),
+        draw: () => {},
+        hitTest: () => false,
+        svg: () => [
+          {
+            type: 'image',
+            x: -8,
+            y: -8,
+            width: 16,
+            height: 16,
+            href: mixed && id === '999' ? second : first
+          }
+        ]
+      })
+    })
+    renderer.render({ ...base, nodes, edges: [], labels: [] })
+    const image = exportGraphSvg(renderer, { scope: 'graph' })
+    expect(image.containsRasterImages).toBe(true)
+    expect(image.rasterVisualIds).toHaveLength(1000)
+    expect(image.svg.match(/<image /g)).toHaveLength(1)
+    expect(
+      image.svg.match(/<use [^>]*href="#graphora-raster-0"/g)
+    ).toHaveLength(1000)
+    expect(exportGraphSvg(renderer, { scope: 'graph' }).svg).toBe(image.svg)
+
+    mixed = true
+    expect(() =>
+      exportGraphSvg(renderer, { scope: 'graph', maxRasterPixels: 131071 })
+    ).toThrow('raster pixel budget')
+    const mixedImage = exportGraphSvg(renderer, {
+      scope: 'graph',
+      maxRasterPixels: 131072
+    })
+    expect(mixedImage.svg.match(/<image /g)).toHaveLength(2)
+    expect(
+      mixedImage.svg.match(/<use [^>]*href="#graphora-raster-0"/g)
+    ).toHaveLength(999)
+    expect(
+      mixedImage.svg.match(/<use [^>]*href="#graphora-raster-1"/g)
+    ).toHaveLength(1)
+    expect(mixedImage.rasterVisualIds).toEqual(image.rasterVisualIds)
+  })
   it('keeps layer lifecycle stable and reports unavailable vector layers', () => {
     const { renderer } = mounted(),
       mount = vi.fn(),
