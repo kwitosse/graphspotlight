@@ -52,6 +52,7 @@ import {
   updateHoverFromPick,
   type GraphInputController,
   type GraphInputDragEvent,
+  type GraphInputDragLifecycleEvent,
   type GraphInputPolicy,
   type GraphPointerInput,
   type GraphRegionEvent,
@@ -134,6 +135,14 @@ export interface GraphNodeDragEvent<
   readonly group?: GraphInputDragEvent<NodeData>['group']
 }
 
+/** Observe threshold-based drags independently of the legacy pointer callbacks. */
+export type GraphNodeDragLifecycleEvent<NodeData = unknown> =
+  GraphNodeDragEvent<NodeData> &
+    (
+      | { readonly phase: 'started' | 'completed' }
+      | { readonly phase: 'cancelled'; readonly reason: string }
+    )
+
 export interface GraphPointerEventBase {
   readonly label?: LabelHit
   readonly screenPoint: ScreenPoint
@@ -179,6 +188,10 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
+  /** Starts after the movement threshold and always reports a terminal outcome. */
+  readonly onNodeDragLifecycle?: (
+    event: GraphNodeDragLifecycleEvent<NodeData>
+  ) => void
   readonly onDragGroupReject?: (reason: string) => void
   readonly onLongPress?: (
     event: GraphPointerEventBase & {
@@ -450,7 +463,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     lastGraphRef.current = props.graph
 
     try {
-      runtime.input.pointerCancel()
+      runtime.input.pointerCancel(undefined, 'graph-updated')
       if (props.graphUpdatePolicy === 'preserve') {
         runtime.positionMemory.capture(runtime.engine.snapshot())
         runtime.engine.loadGraph(runtime.positionMemory.prepare(props.graph))
@@ -556,7 +569,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     onPointerUp: handlePointerUp,
     onPointerLeave: handlePointerLeave,
     onPointerCancel: handlePointerCancel,
-    onLostPointerCapture: handlePointerCancel,
+    onLostPointerCapture: (event: React.PointerEvent<HTMLDivElement>) =>
+      runtimeRef.current?.input.pointerCancel(
+        event.pointerId,
+        'lost-pointer-capture'
+      ),
     onKeyDownCapture: (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (
         isGraphGestureEscape(event.nativeEvent) &&
@@ -742,14 +759,20 @@ function createRuntimeInput<N, E>(
   runtime: Runtime<N, E>,
   container: HTMLDivElement
 ): GraphInputController {
-  const event = (input: GraphPointerInput): GraphPointerEventBase => ({
+  const event = (
+    input: GraphPointerInput,
+    viewport = runtime.engine.getViewport()
+  ): GraphPointerEventBase => ({
     screenPoint: input.point,
-    worldPoint: screenToWorld(runtime.engine.getViewport(), input.point),
-    viewport: runtime.engine.getViewport(),
+    worldPoint: screenToWorld(viewport, input.point),
+    viewport,
     nativeEvent: input.nativeEvent!
   })
-  const dragEvent = (drag: GraphInputDragEvent<N>): GraphNodeDragEvent<N> => ({
-    ...event(drag.input),
+  const dragEvent = (
+    drag: GraphInputDragEvent<N>,
+    viewport?: ViewportState
+  ): GraphNodeDragEvent<N> => ({
+    ...event(drag.input, viewport),
     nodeId: drag.nodeId,
     data: drag.data,
     position: drag.position,
@@ -785,6 +808,19 @@ function createRuntimeInput<N, E>(
     onDrag: (input) => latestProps(runtime).onNodeDrag?.(dragEvent(input)),
     onDragEnd: (input) =>
       latestProps(runtime).onNodeDragEnd?.(dragEvent(input)),
+    get onDragLifecycle() {
+      const observe = latestProps(runtime).onNodeDragLifecycle
+      return (
+        observe &&
+        ((input: GraphInputDragLifecycleEvent<N>) =>
+          observe({
+            ...dragEvent(input, input.viewport),
+            ...(input.phase === 'cancelled'
+              ? { phase: input.phase, reason: input.reason }
+              : { phase: input.phase })
+          }))
+      )
+    },
     onDragGroupReject: (reason) =>
       latestProps(runtime).onDragGroupReject?.(reason),
     onLongPress: (pick, input) =>

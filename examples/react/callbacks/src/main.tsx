@@ -41,6 +41,9 @@ const interactionStyles = {
 }
 
 function App(): React.ReactElement {
+  const [graphInput, setGraphInput] = React.useState(graph)
+  const [showGraph, setShowGraph] = React.useState(true)
+  const [dragStatus, setDragStatus] = React.useState('Ready')
   const [engine, setEngine] = React.useState<GraphEngine | null>(null)
   const [showSourcePanel, setShowSourcePanel] = React.useState(true)
   const keyboardHost = React.useRef<HTMLDivElement>(null)
@@ -64,88 +67,99 @@ function App(): React.ReactElement {
   return (
     <section className="callback-layout">
       <div ref={keyboardHost} aria-label="Keyboard callback graph">
-        <Graph
-          ref={graphRef}
-          graph={graph}
-          layout={layout}
-          fitToViewOnLayout={{ padding: 56 }}
-          ariaLabel="React callback graph example"
-          className="graph-surface"
-          rendererFactory={createDemoShellRenderer}
-          selection={selection}
-          interactive={{
-            dragSelectedNodes: true,
-            regionSelection: regionPolicy
-          }}
-          onRegionChange={(event) => regionDemo.current?.onRegionChange(event)}
-          interactionStyles={interactionStyles}
-          onNodeClick={(event) => {
-            setStatus(`Selected ${String(event.nodeId)}`)
-            setSelection({
-              selectedNodeIds: [event.nodeId],
-              selectedEdgeIds: []
-            })
-          }}
-          onCanvasClick={() => {
-            setStatus('Selection cleared')
-            setSelection({ selectedNodeIds: [], selectedEdgeIds: [] })
-          }}
-          onSelectionChange={(next, proposal) => {
-            if (!proposal || proposal.isCurrent()) setSelection(next)
-          }}
-          onNodeDragEnd={(event) => {
-            if (event.group) {
-              setStatus(
-                `${event.group.members.length} nodes: ${event.group.reason}`
-              )
-              if (keyboardHost.current)
-                keyboardHost.current.dataset.groupEnd = event.group.reason
+        {showGraph ? (
+          <Graph
+            ref={graphRef}
+            graph={graphInput}
+            layout={layout}
+            fitToViewOnLayout={{ padding: 56 }}
+            ariaLabel="React callback graph example"
+            className="graph-surface"
+            rendererFactory={createDemoShellRenderer}
+            selection={selection}
+            interactive={{
+              dragSelectedNodes: true,
+              regionSelection: regionPolicy
+            }}
+            onRegionChange={(event) =>
+              regionDemo.current?.onRegionChange(event)
             }
-          }}
-          onReady={(api) => {
-            graphRef.current = api
-            setEngine(api.getEngine())
-            regionDemo.current?.dispose()
-            const surface =
-              keyboardHost.current?.querySelector<HTMLElement>('[role="img"]')
-            if (surface && regionControls.current)
-              regionDemo.current = attachRegionDemo(
-                surface,
-                regionControls.current,
-                setRegionPolicy
+            interactionStyles={interactionStyles}
+            onNodeClick={(event) => {
+              setStatus(`Selected ${String(event.nodeId)}`)
+              setSelection({
+                selectedNodeIds: [event.nodeId],
+                selectedEdgeIds: []
+              })
+            }}
+            onCanvasClick={() => {
+              setStatus('Selection cleared')
+              setSelection({ selectedNodeIds: [], selectedEdgeIds: [] })
+            }}
+            onSelectionChange={(next, proposal) => {
+              if (!proposal || proposal.isCurrent()) setSelection(next)
+            }}
+            onNodeDragLifecycle={(event) => {
+              setDragStatus(
+                event.phase === 'cancelled' ? event.reason : event.phase
               )
-            disposeKeyboard.current?.()
-            const engine = api.getEngine()
-            engine?.onLifecycle('render:after', () => {
-              if (keyboardHost.current && engine) {
-                const viewport = engine.getViewport()
-                keyboardHost.current.dataset.zoom = String(viewport.zoom)
-                keyboardHost.current.dataset.sourceVersion = String(
-                  engine.snapshot().version
+            }}
+            onNodeDragEnd={(event) => {
+              if (event.group) {
+                setStatus(
+                  `${event.group.members.length} nodes: ${event.group.reason}`
                 )
-                keyboardHost.current.dataset.selection = JSON.stringify({
-                  selectedNodeIds: engine.getInteractionState().selectedNodeIds,
-                  selectedEdgeIds: engine.getInteractionState().selectedEdgeIds
-                })
-                keyboardHost.current.dataset.positions = JSON.stringify(
-                  engine.snapshot().nodes.map((node) => ({
-                    id: node.id,
-                    position: node.position,
-                    screen: node.position
-                      ? worldToScreen(viewport, node.position)
-                      : null
-                  }))
-                )
+                if (keyboardHost.current)
+                  keyboardHost.current.dataset.groupEnd = event.group.reason
               }
-            })
-            if (keyboardHost.current && engine)
-              disposeKeyboard.current = attachKeyboardDemo(
-                keyboardHost.current,
-                engine,
-                setSelection
-              )
-          }}
-        />
+            }}
+            onReady={(api) => {
+              graphRef.current = api
+              setEngine(api.getEngine())
+              regionDemo.current?.dispose()
+              const surface =
+                keyboardHost.current?.querySelector<HTMLElement>('[role="img"]')
+              if (surface && regionControls.current)
+                regionDemo.current = attachRegionDemo(
+                  surface,
+                  regionControls.current,
+                  setRegionPolicy
+                )
+              disposeKeyboard.current?.()
+              const engine = api.getEngine()
+              engine?.onLifecycle('render:after', () => {
+                if (keyboardHost.current && engine) {
+                  const viewport = engine.getViewport()
+                  keyboardHost.current.dataset.zoom = String(viewport.zoom)
+                  keyboardHost.current.dataset.sourceVersion = String(
+                    engine.snapshot().version
+                  )
+                  keyboardHost.current.dataset.selection = JSON.stringify({
+                    selectedNodeIds:
+                      engine.getInteractionState().selectedNodeIds,
+                    selectedEdgeIds:
+                      engine.getInteractionState().selectedEdgeIds
+                  })
+                  keyboardHost.current.dataset.positions = JSON.stringify(
+                    engine.snapshot().nodes.map((node) => ({
+                      id: node.id,
+                      position: node.position,
+                      screen: node.position
+                        ? worldToScreen(viewport, node.position)
+                        : null
+                    }))
+                  )
+                }
+              })
+              if (keyboardHost.current && engine)
+                disposeKeyboard.current = attachKeyboardDemo(
+                  keyboardHost.current,
+                  engine,
+                  setSelection
+                )
+            }}
+          />
+        ) : null}
       </div>
       <aside className="status-panel demo-panel">
         <div
@@ -184,6 +198,22 @@ function App(): React.ReactElement {
           Select Plan + Build for group drag
         </button>
         <p id="status">{status}</p>
+        <p>
+          Drag lifecycle{' '}
+          <output aria-label="Drag lifecycle">{dragStatus}</output>
+        </p>
+        <button
+          type="button"
+          onClick={() => setGraphInput((input) => ({ ...input }))}
+        >
+          Replace graph data
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowGraph((visible) => !visible)}
+        >
+          {showGraph ? 'Unmount graph' : 'Mount graph'}
+        </button>
         <code>
           selectedNodeIds: [{selection.selectedNodeIds.map(String).join(', ')}]
         </code>

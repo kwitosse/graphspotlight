@@ -92,6 +92,8 @@ export function attachGraphInput<N, E>(
   }
   const cancel = (event: PointerEvent) =>
     controller.pointerCancel(event.pointerId)
+  const lostCapture = (event: PointerEvent) =>
+    controller.pointerCancel(event.pointerId, 'lost-pointer-capture')
   const leave = () => controller.pointerLeave()
   const escape = (event: KeyboardEvent) => {
     if (isGraphGestureEscape(event) && controller.cancelGesture('escape')) {
@@ -114,7 +116,7 @@ export function attachGraphInput<N, E>(
   surface.addEventListener('pointermove', move)
   surface.addEventListener('pointerup', up)
   surface.addEventListener('pointercancel', cancel)
-  surface.addEventListener('lostpointercapture', cancel)
+  surface.addEventListener('lostpointercapture', lostCapture)
   surface.addEventListener('pointerleave', leave)
   surface.addEventListener('wheel', wheel, { passive: false })
   surface.addEventListener('keydown', escape, true)
@@ -126,7 +128,7 @@ export function attachGraphInput<N, E>(
     surface.removeEventListener('pointermove', move)
     surface.removeEventListener('pointerup', up)
     surface.removeEventListener('pointercancel', cancel)
-    surface.removeEventListener('lostpointercapture', cancel)
+    surface.removeEventListener('lostpointercapture', lostCapture)
     surface.removeEventListener('pointerleave', leave)
     surface.removeEventListener('wheel', wheel)
     surface.removeEventListener('keydown', escape, true)
