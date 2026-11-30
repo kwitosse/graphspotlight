@@ -167,6 +167,11 @@ proposes changes through `onSelectionChange` until the parent supplies a new
 selection. Nested forms/HTML layers retain pointer and wheel ownership. Physical
 touch-device verification remains separate from Chromium emulation.
 
+An accepted pointer press focuses the graph without scrolling, so keyboard
+commands reach the graph after a mouse click or tap. HTML overlay controls keep
+their native focus behavior. Use `focusOnPointerDown={false}` when the host owns
+focus.
+
 React must stay an adapter over the engine. Do not implement graph
 normalization, layout algorithms, renderer drawing, style resolution, viewport
 math, or interaction algorithms in this package.

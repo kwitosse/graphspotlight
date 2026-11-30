@@ -414,6 +414,87 @@ describe('standalone vector export', () => {
     expect(renderer.getLabelPlacements()).toBe(report)
     expect(snapshot.viewport.center).toEqual({ x: 0, y: 0 })
   })
+  it('uses an explicit detached scale with the same graph at different live zooms', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    const snapshot = {
+      ...base,
+      nodes: [base.nodes[0], { ...base.nodes[1], position: { x: 9920, y: 0 } }],
+      edges: [],
+      labels: [
+        {
+          ...base.labels[0],
+          position: { x: -80, y: 40 },
+          layoutCenter: { x: -80, y: 40 },
+          text: 'Detached label'
+        }
+      ]
+    }
+    const renderAt = (
+      zoom: number,
+      center: { x: number; y: number },
+      reduced: boolean
+    ) =>
+      renderer.render({
+        ...snapshot,
+        viewport: createViewport({
+          width: 300,
+          height: 200,
+          zoom,
+          center,
+          minZoom: 0.5
+        }),
+        displayDetail: {
+          mode: 'auto',
+          nodeLabels: reduced ? 'important' : 'all',
+          edgeLabels: reduced ? 'important' : 'all',
+          arrows: false
+        }
+      })
+    renderAt(0.5, { x: 0, y: 0 }, true)
+    const legacy = exportGraphSvg(renderer, {
+      scope: 'graph',
+      maxDimension: 6000
+    })
+    expect(legacy.scale).toBe(0.5)
+    const options = { scope: 'graph', scale: 0.3 } as const
+    const first = exportGraphSvg(renderer, options)
+    expect(first.scale).toBe(0.3)
+    expect(first.width).toBeLessThan(4096)
+    expect(first.svg).toContain('Detached label')
+
+    renderAt(1, { x: 400, y: 50 }, false)
+    expect(() =>
+      exportGraphSvg(renderer, { scope: 'graph', maxDimension: 6000 })
+    ).toThrow('dimension/pixel allocation limits')
+    const viewport = renderer.exportSvg({ padding: 5 })
+    expect(viewport).toMatchObject({ scale: 1, width: 310, height: 210 })
+    const before = {
+      pick: renderer.pick({ x: 1, y: 1 }),
+      labelPlacements: renderer.getLabelPlacements()
+    }
+    expect(exportGraphSvg(renderer, options)).toEqual(first)
+    expect(renderer.pick({ x: 1, y: 1 })).toEqual(before.pick)
+    expect(renderer.getLabelPlacements()).toBe(before.labelPlacements)
+    expect(renderer.exportSvg({ padding: 5 })).toEqual(viewport)
+
+    expect(
+      renderer.exportSvg({ scope: 'selection', nodeIds: ['a'], scale: 0.12 })
+    ).toMatchObject({ scope: 'selection', scale: 0.12 })
+    expect(() => renderer.exportSvg({ scale: 0.3 })).toThrow(
+      'graph or selection'
+    )
+    for (const scale of [0, -1, Infinity, NaN])
+      expect(() => renderer.exportSvg({ scope: 'graph', scale })).toThrow(
+        'finite and positive'
+      )
+    expect(() =>
+      exportGraphSvg(renderer, { ...options, maxDimension: 2000 })
+    ).toThrow('dimension/pixel allocation limits')
+    expect(() =>
+      exportGraphSvg(renderer, { ...options, maxPixels: 1000 })
+    ).toThrow('dimension/pixel allocation limits')
+  })
   it('supports safe vector hooks, explicit omissions, strict errors and bounded raster fallback', () => {
     const { renderer, canvases } = mounted(),
       snapshot = fixture()
@@ -458,6 +539,71 @@ describe('standalone vector export', () => {
     expect(() =>
       renderer.exportSvg({ unsupportedVisuals: 'raster', maxRasterPixels: 10 })
     ).toThrow('raster allocation')
+  })
+  it('embeds one 256px raster for 1,000 placements and budgets distinct payloads', () => {
+    const { renderer } = mounted()
+    const base = fixture()
+    const pngHeader = Uint8Array.from(atob(png.split(',')[1]), (char) =>
+      char.charCodeAt(0)
+    )
+    // This serializer test does not decode image pixels. Browser consumers use
+    // separately encoded PNGs to verify reopening and visible colors.
+    pngHeader.set([0, 0, 1, 0, 0, 0, 1, 0], 16)
+    const raster = () =>
+      'data:image/png;base64,' + btoa(String.fromCharCode(...pngHeader))
+    const first = raster()
+    pngHeader[pngHeader.length - 1] ^= 1
+    const second = raster()
+    const nodes = Array.from({ length: 1000 }, (_, index) => ({
+      ...base.nodes[0],
+      id: String(index),
+      key: String(index),
+      position: { x: (index % 40) * 20, y: Math.floor(index / 40) * 20 }
+    }))
+    let mixed = false
+    renderer.setVisuals({
+      node: ({ id }) => ({
+        bounds: () => ({ minX: -8, minY: -8, maxX: 8, maxY: 8 }),
+        draw: () => {},
+        hitTest: () => false,
+        svg: () => [
+          {
+            type: 'image',
+            x: -8,
+            y: -8,
+            width: 16,
+            height: 16,
+            href: mixed && id === '999' ? second : first
+          }
+        ]
+      })
+    })
+    renderer.render({ ...base, nodes, edges: [], labels: [] })
+    const image = exportGraphSvg(renderer, { scope: 'graph' })
+    expect(image.containsRasterImages).toBe(true)
+    expect(image.rasterVisualIds).toHaveLength(1000)
+    expect(image.svg.match(/<image /g)).toHaveLength(1)
+    expect(
+      image.svg.match(/<use [^>]*href="#graphora-raster-0"/g)
+    ).toHaveLength(1000)
+    expect(exportGraphSvg(renderer, { scope: 'graph' }).svg).toBe(image.svg)
+
+    mixed = true
+    expect(() =>
+      exportGraphSvg(renderer, { scope: 'graph', maxRasterPixels: 131071 })
+    ).toThrow('raster pixel budget')
+    const mixedImage = exportGraphSvg(renderer, {
+      scope: 'graph',
+      maxRasterPixels: 131072
+    })
+    expect(mixedImage.svg.match(/<image /g)).toHaveLength(2)
+    expect(
+      mixedImage.svg.match(/<use [^>]*href="#graphora-raster-0"/g)
+    ).toHaveLength(999)
+    expect(
+      mixedImage.svg.match(/<use [^>]*href="#graphora-raster-1"/g)
+    ).toHaveLength(1)
+    expect(mixedImage.rasterVisualIds).toEqual(image.rasterVisualIds)
   })
   it('keeps layer lifecycle stable and reports unavailable vector layers', () => {
     const { renderer } = mounted(),

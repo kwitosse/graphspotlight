@@ -87,15 +87,29 @@ describe('bounded safe SVG primitives', () => {
     const png =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='
     const writer = new SvgWriter(10, 10000, 1)
+    const image = { type: 'image', x: 0, y: 0, width: 1, height: 1 } as const
     writer.primitives([
-      { type: 'image', x: 0, y: 0, width: 1, height: 1, href: png }
+      { ...image, href: png },
+      { ...image, x: 4, width: 7, href: png.replace(/=+$/, ''), opacity: 0.5 }
     ])
-    expect(writer.rasterCount).toBe(1)
+    writer.appendRasterDefinitions()
+    expect(writer.rasterCount).toBe(2)
+    expect(writer.toString().match(/<image /g)).toHaveLength(1)
+    expect(writer.toString()).toContain(
+      '<use x="4" y="0" width="7" height="1" href="#graphora-raster-0" opacity="0.5">'
+    )
+    // A distinct GIF with the same decoded dimensions counts separately.
+    const gif =
+      'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+    expect(() => writer.primitives([{ ...image, href: gif }])).toThrow(
+      'pixel budget'
+    )
+    const elementLimited = new SvgWriter(3, 10000)
+    elementLimited.primitives([{ ...image, href: png }])
+    expect(() => elementLimited.appendRasterDefinitions()).toThrow('limits')
     expect(() =>
-      writer.primitives([
-        { type: 'image', x: 0, y: 0, width: 1, height: 1, href: png }
-      ])
-    ).toThrow('pixel budget')
+      new SvgWriter(10, 200).primitives([{ ...image, href: png }])
+    ).toThrow('byte limits')
     // A tiny payload claiming a very large decoded PNG must reject before reopening.
     const header = Uint8Array.from(atob(png.split(',')[1]), (char) =>
       char.charCodeAt(0)
