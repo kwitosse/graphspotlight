@@ -743,6 +743,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       }
     }
     portHandles = Object.freeze(ports)
+    if (!gestures.reconnect) return
+
     const interaction = snapshot.interaction
     const wanted = new Set<GraphId>(interaction.selectedEdgeIds)
     if (interaction.hoveredEdgeId !== null)
