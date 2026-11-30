@@ -91,8 +91,8 @@ export class ScreenIndex {
       }
       if (result.length > previousLength) contributingLists++
     }
-    // Each list is already in scene order. Merge order matters only when
-    // several lists contribute, because equal-distance ties favor later edges.
+    // Each list is already in paint order. Merge when several lists contribute
+    // so node overlaps and edge distance ties still favor later items.
     if (contributingLists > 1) result.sort((a, b) => a - b)
     return result
   }

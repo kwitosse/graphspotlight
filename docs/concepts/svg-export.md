@@ -24,6 +24,18 @@ and labels are vectors. Collapsed groups use their visible node bodies;
 Group/layer painting can extend beyond known graph crop bounds and is reported
 in `unboundedLayerIds`.
 
+For a camera-independent graph or selection export, pass a positive finite
+`scale` in SVG units per world unit. For example, `{ scope: 'graph', scale: 0.3 }`
+draws 1,000 world units across 300 SVG units before strokes, labels and padding.
+The result reports the effective `scale`. Omitting the option uses the live zoom.
+Viewport scope always crops the live view and rejects an explicit scale. The
+same dimension and pixel limits apply, so reduce the requested scale if the
+export exceeds them. Auto display detail uses full geometry and labels for an
+explicit scale, while the arrow setting and manual display-detail modes still
+apply. Label visibility rules still apply at the export scale. Graph scope
+continues to use the current visible snapshot, including any grouping already
+applied.
+
 SVG consumes the same measured multiline label layout and placement as Canvas.
 Rendered labels retain repeated spaces. If a label has a backplate, its text
 halo uses that backplate color. This preserves legibility when the export
@@ -53,8 +65,10 @@ Ring and meter presets provide vector hooks. Image/badge/other Canvas presets ca
 use this explicit raster policy. Unsafe origin-unclean drawing rejects encoding.
 
 Image primitives accept only embedded base64 PNG/JPEG/WebP/GIF with validated
-header dimensions; they never fetch URLs. HTML layers are always omitted with
-metadata; Canvas-only layers are also reported as omitted. Export does not mount
+header dimensions. Repeated payloads share one definition within the SVG and
+count once toward the embedded raster pixel limit. Each placement still counts
+toward the element limit. Image primitives never fetch URLs. HTML layers are
+always omitted with metadata; Canvas-only layers are also reported as omitted. Export does not mount
 layers or serialize application DOM. Layer hooks must not mutate captured app
 state.
 

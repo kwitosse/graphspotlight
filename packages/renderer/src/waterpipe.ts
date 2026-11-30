@@ -10,6 +10,10 @@ import {
   edgePathBounds,
   traceEdgePath
 } from './edge-geometry.js'
+import { SvgPathBuilder } from './svg-export.js'
+
+const TRACK_COLOR = '#0d2638'
+const FILL_COLOR = '#22d3ee'
 
 /** Configuration for a graph-wide Waterpipe edge visual. */
 export interface WaterpipeEdgeOptions<NodeData = unknown, EdgeData = unknown> {
@@ -54,44 +58,71 @@ export function createWaterpipeEdgeVisual<
         )
       return width
     }
+    const strokeWidths = (
+      visual: CanvasEdgeVisualContext<NodeData, EdgeData>
+    ) => {
+      const outer = pixels(visual)
+      const value =
+        typeof utilization === 'function'
+          ? utilization(visual.edge)
+          : visual.edge.data?.[utilization]
+      const fraction =
+        typeof value === 'number' && Number.isFinite(value)
+          ? Math.min(100, Math.max(0, value)) / 100
+          : 0
+      const track = outer * 0.76
+      return { outer, track, fill: track * fraction }
+    }
     const stroke = createCanvasEdgeStrokeVisual<NodeData, EdgeData>(
       maxWidth,
       (context, visual) => {
-        const { geometry, edge } = visual
-        const outer = pixels(visual)
-        const value =
-          typeof utilization === 'function'
-            ? utilization(edge)
-            : edge.data?.[utilization]
-        const fraction =
-          typeof value === 'number' && Number.isFinite(value)
-            ? Math.min(100, Math.max(0, value)) / 100
-            : 0
-        const inside = outer * 0.76
+        const { outer, track, fill } = strokeWidths(visual)
         context.lineWidth = outer
         context.lineCap = 'round'
         context.lineJoin = 'round'
         context.beginPath()
-        traceEdgePath(context, geometry)
+        traceEdgePath(context, visual.geometry)
         context.stroke()
-        context.strokeStyle = '#0d2638'
-        context.lineWidth = inside
+        context.strokeStyle = TRACK_COLOR
+        context.lineWidth = track
         context.stroke()
-        if (fraction === 0) return
-        context.strokeStyle = '#22d3ee'
-        context.lineWidth = inside * fraction
+        if (fill === 0) return
+        context.strokeStyle = FILL_COLOR
+        context.lineWidth = fill
         context.stroke()
       }
     )
+    const svg: NonNullable<CanvasEdgeVisual<NodeData, EdgeData>['svg']> = (
+      visual
+    ) => {
+      const { outer, track, fill } = strokeWidths(visual)
+      const path = new SvgPathBuilder()
+      traceEdgePath(path, visual.geometry)
+      const primitive = {
+        type: 'path',
+        commands: path.commands,
+        fill: 'none',
+        strokeLineCap: 'round',
+        strokeLineJoin: 'round'
+      } as const
+      const strokes = [
+        { ...primitive, stroke: visual.edge.style.stroke, strokeWidth: outer },
+        { ...primitive, stroke: TRACK_COLOR, strokeWidth: track }
+      ]
+      if (fill > 0)
+        strokes.push({ ...primitive, stroke: FILL_COLOR, strokeWidth: fill })
+      return strokes
+    }
     const visual: CanvasEdgeVisual<NodeData, EdgeData> = world
       ? {
           draw: stroke.draw,
+          svg,
           bounds: (entry) =>
             edgePathBounds(entry.geometry, pixels(entry) / 2 + 1),
           hitTest: (point, entry) =>
             distanceToEdgePath(point, entry.geometry) <= pixels(entry) / 2
         }
-      : stroke
+      : { ...stroke, svg }
     return { ...visual, simplified: visual }
   }
 

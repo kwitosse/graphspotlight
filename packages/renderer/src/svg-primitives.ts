@@ -11,6 +11,8 @@ export interface GraphSvgPaint {
   readonly fill?: string
   readonly stroke?: string
   readonly strokeWidth?: number
+  readonly strokeLineCap?: 'butt' | 'round' | 'square'
+  readonly strokeLineJoin?: 'miter' | 'round' | 'bevel'
   readonly opacity?: number
   readonly fillRule?: 'nonzero' | 'evenodd'
   readonly strokeDash?: readonly number[]
@@ -126,6 +128,8 @@ export function svgPaint(value: string): string {
 /** Internal bounded serializer shared by all declarative hooks. */
 export class SvgWriter {
   private readonly parts: string[] = []
+  private readonly rasterDefinitions: string[] = []
+  private readonly rasterIds = new Map<string, string>()
   private bytes = 0
   private elements = 0
   readonly fontFamilies = new Set<string>()
@@ -137,12 +141,52 @@ export class SvgWriter {
     readonly maxRasterPixels = 4_000_000
   ) {}
   append(markup: string, elements = 1): void {
+    this.count(markup, elements)
+    this.parts.push(markup)
+  }
+  private count(markup: string, elements: number): void {
     this.elements += elements
     // TextEncoder gives the true UTF-8 budget, including non-ASCII labels.
     this.bytes += new TextEncoder().encode(markup).length
     if (this.elements > this.maxElements || this.bytes > this.maxBytes)
       throw new RangeError('SVG output exceeds element/byte limits.')
-    this.parts.push(markup)
+  }
+  appendRasterDefinitions(): void {
+    if (this.rasterDefinitions.length === 0) return
+    this.append('<defs>')
+    for (const definition of this.rasterDefinitions) this.parts.push(definition)
+    this.append('</defs>', 0)
+  }
+  private rasterId(href: string): string {
+    const cached = this.rasterIds.get(href)
+    if (cached !== undefined) return cached
+    if (
+      typeof href !== 'string' ||
+      !/^data:image\/(?:png|jpeg|webp|gif);base64,[a-z\d+/]+=*$/i.test(href)
+    )
+      throw new TypeError(
+        'SVG images require embedded base64 PNG/JPEG/WebP/GIF data URLs.'
+      )
+    if (href.length > this.maxBytes)
+      throw new RangeError('SVG embedded image exceeds byte limits.')
+
+    const comma = href.indexOf(',')
+    const binary = atob(href.slice(comma + 1))
+    const { width, height } = svgRasterDimensions(href, binary)
+    const canonical = href.slice(0, comma + 1).toLowerCase() + btoa(binary)
+    const existing = this.rasterIds.get(canonical)
+    if (existing !== undefined) return existing
+
+    this.rasterPixels += width * height
+    if (this.rasterPixels > this.maxRasterPixels)
+      throw new RangeError('SVG embedded images exceed raster pixel budget.')
+    const id = 'graphora-raster-' + this.rasterIds.size
+    // The symbol fits the original image aspect ratio into each use viewport.
+    const definition = `<symbol id="${id}" viewBox="0 0 ${width} ${height}"><image width="${width}" height="${height}" href="${escapeSvg(canonical)}"/></symbol>`
+    this.count(definition, 2)
+    this.rasterDefinitions.push(definition)
+    this.rasterIds.set(canonical, id)
+    return id
   }
   primitives(primitives: readonly GraphSvgPrimitive[]): void {
     if (!Array.isArray(primitives) || primitives.length > this.maxElements)
@@ -156,6 +200,7 @@ export class SvgWriter {
       ` ${name}="${svgNumber(value)}"`
     let attributes = '',
       content = ''
+    let type: string = primitive.type
     const p = primitive
     switch (p.type) {
       case 'rect':
@@ -172,24 +217,8 @@ export class SvgWriter {
           attributes += attr('rx', p.rx)
         }
         if (p.type === 'image') {
-          if (
-            typeof p.href !== 'string' ||
-            !/^data:image\/(?:png|jpeg|webp|gif);base64,[a-z\d+/]+=*$/i.test(
-              p.href
-            )
-          )
-            throw new TypeError(
-              'SVG images require embedded base64 PNG/JPEG/WebP/GIF data URLs.'
-            )
-          if (p.href.length > this.maxBytes)
-            throw new RangeError('SVG embedded image exceeds byte limits.')
-          const pixels = svgRasterPixels(p.href)
-          this.rasterPixels += pixels
-          if (this.rasterPixels > this.maxRasterPixels)
-            throw new RangeError(
-              'SVG embedded images exceed raster pixel budget.'
-            )
-          attributes += ` href="${escapeSvg(p.href)}"`
+          type = 'use'
+          attributes += ` href="#${this.rasterId(p.href)}"`
           this.rasterCount++
         }
         break
@@ -261,6 +290,16 @@ export class SvgWriter {
         throw new RangeError('SVG stroke must be nonnegative.')
       attributes += attr('stroke-width', p.strokeWidth)
     }
+    if (p.strokeLineCap !== undefined) {
+      if (!['butt', 'round', 'square'].includes(p.strokeLineCap))
+        throw new TypeError('Invalid SVG stroke line cap.')
+      attributes += ` stroke-linecap="${p.strokeLineCap}"`
+    }
+    if (p.strokeLineJoin !== undefined) {
+      if (!['miter', 'round', 'bevel'].includes(p.strokeLineJoin))
+        throw new TypeError('Invalid SVG stroke line join.')
+      attributes += ` stroke-linejoin="${p.strokeLineJoin}"`
+    }
     if (p.strokeDash !== undefined || p.strokeDashOffset !== undefined) {
       const dash = resolveEdgeDash(p)
       if (dash.dash.length > 0)
@@ -278,15 +317,17 @@ export class SvgWriter {
         throw new TypeError('Invalid SVG fill rule.')
       attributes += ` fill-rule="${p.fillRule}"`
     }
-    this.append(`<${p.type}${attributes}>${content}</${p.type}>`)
+    this.append(`<${type}${attributes}>${content}</${type}>`)
   }
   toString(): string {
     return this.parts.join('')
   }
 }
 
-function svgRasterPixels(href: string): number {
-  const binary = atob(href.slice(href.indexOf(',') + 1))
+function svgRasterDimensions(
+  href: string,
+  binary: string
+): { width: number; height: number } {
   const at = (i: number) => binary.charCodeAt(i)
   const big = (i: number) =>
     at(i) * 16777216 + at(i + 1) * 65536 + at(i + 2) * 256 + at(i + 3)
@@ -361,7 +402,7 @@ function svgRasterPixels(href: string): number {
     throw new RangeError(
       'SVG embedded image dimensions are invalid or exceed hard raster limits.'
     )
-  return width * height
+  return { width, height }
 }
 
 export function svgPath(commands: readonly GraphSvgPathCommand[]): string {

@@ -1,4 +1,5 @@
 import type { EngineState } from './engine-state.js'
+import type { GraphId } from '@graphspotlight/core'
 import {
   type RenderSnapshot,
   resolveNodeStyle,
@@ -27,6 +28,14 @@ import { projectGroupedInteraction } from './semantic-interaction.js'
 import type { AdditionalLabel } from './additional-labels.js'
 
 const origin = Object.freeze({ x: 0, y: 0 })
+
+export function createPresentationSnapshot<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  view?: GraphViewSnapshot<NodeData, EdgeData>
+): RenderSnapshot<NodeData, EdgeData> {
+  const snapshot = createRenderSnapshot(runtime, view)
+  return runtime.renderSnapshotCache?.presentation ?? snapshot
+}
 
 export function createArtifactRepairSnapshot<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
@@ -95,13 +104,23 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     runtime.renderSnapshotCache.interaction === runtime.interaction
   ) {
     if (runtime.renderSnapshotCache.viewport !== runtime.viewport) {
+      const { snapshot, presentation } = runtime.renderSnapshotCache
+      const viewport = runtime.viewport
+      const displayDetail = runtime.displayDecision
       runtime.renderSnapshotCache = {
         ...runtime.renderSnapshotCache,
-        viewport: runtime.viewport,
+        viewport,
         snapshot: freezeRenderSnapshot({
-          ...runtime.renderSnapshotCache.snapshot,
-          viewport: runtime.viewport,
-          displayDetail: runtime.displayDecision
+          ...snapshot,
+          viewport,
+          displayDetail
+        }),
+        ...(presentation && {
+          presentation: freezeRenderSnapshot({
+            ...presentation,
+            viewport,
+            displayDetail
+          })
         })
       }
     }
@@ -307,11 +326,15 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     sourceVersion: snapshot.sourceVersion,
     ...(snapshot.view === undefined ? {} : { view: snapshot.view })
   })
+  const presentation = runtime.raiseActiveItems
+    ? raiseActiveItems(renderSnapshot)
+    : undefined
   runtime.renderSnapshotCache = {
     view: snapshot,
     viewport: runtime.viewport,
     interaction: runtime.interaction,
-    snapshot: renderSnapshot
+    snapshot: renderSnapshot,
+    ...(presentation && { presentation })
   }
   return renderSnapshot
 }
@@ -321,6 +344,42 @@ export interface RenderSnapshotCache<NodeData, EdgeData> {
   readonly viewport: ViewportState | null
   readonly interaction: InteractionRenderState
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
+  readonly presentation?: RenderSnapshot<NodeData, EdgeData>
+}
+
+function raiseActiveItems<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>
+): RenderSnapshot<NodeData, EdgeData> | undefined {
+  const { interaction } = snapshot
+  const nodes = raiseSelected(
+    snapshot.nodes,
+    interaction.selectedNodeIds,
+    interaction.draggingNodeId
+  )
+  const edges = raiseSelected(snapshot.edges, interaction.selectedEdgeIds)
+  return nodes === snapshot.nodes && edges === snapshot.edges
+    ? undefined
+    : freezeRenderSnapshot({ ...snapshot, nodes, edges })
+}
+
+function raiseSelected<Item extends { readonly key: string }>(
+  items: readonly Item[],
+  selectedIds: readonly GraphId[],
+  draggedId: GraphId | null = null
+): readonly Item[] {
+  if (selectedIds.length === 0 && draggedId === null) return items
+  const selectedKeys = new Set(selectedIds.map(String))
+  const draggedKey = draggedId === null ? null : String(draggedId)
+  const base: Item[] = []
+  const selected: Item[] = []
+  let dragged: Item | undefined
+  for (const item of items) {
+    if (item.key === draggedKey) dragged = item
+    else if (selectedKeys.has(item.key)) selected.push(item)
+    else base.push(item)
+  }
+  if (dragged) selected.push(dragged)
+  return selected.length === 0 ? items : base.concat(selected)
 }
 
 function projectInteraction<NodeData, EdgeData>(
