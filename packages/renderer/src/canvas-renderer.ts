@@ -1293,16 +1293,15 @@ export class CanvasGraphRenderer<
           ).some((marker) => edgeMarkerContains(marker, point))
         const next = custom
           ? this.visuals.hitEdge(custom, point)
-            ? 0
-            : Infinity
           : markerHit || crossingHit
             ? 0
             : edge.style.strokeWidth > 0
               ? distanceToEdgePath(point, geometry)
               : Infinity
         if (
-          next <= Math.max(6, edge.style.strokeWidth / 2) &&
-          next <= distance
+          next !== null &&
+          next <= distance &&
+          (custom || next <= Math.max(6, edge.style.strokeWidth / 2))
         ) {
           picked = edge
           distance = next

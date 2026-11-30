@@ -52,6 +52,19 @@ index/culling envelope, so include every badge/marker you draw. Pixels and hits
 outside the declared bounds are clipped/rejected. Node-first picking precedence
 and deterministic later-edge ties are preserved.
 
+For precise ranking, return a finite, non-negative distance in CSS pixels from
+`CanvasEdgeVisual.hitTest`. Return `false` wherever the visual should miss.
+The renderer compares this distance with other custom and built-in edge hits
+and picks the nearest. Ties go to the last painted edge. A legacy `true` result
+counts as distance zero.
+
+```ts
+hitTest(point, { geometry }) {
+  const distance = distanceToEdgePath(point, geometry)
+  return distance <= 10 ? distance : false
+}
+```
+
 Under reduced detail, a definition's optional `simplified` variant supplies its
 own bounds/draw/hit behavior. Without it the renderer falls back to built-in
 geometry for both painting and picking. The existing important-item policy keeps
