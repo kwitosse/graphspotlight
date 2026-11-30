@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
+  baseCandidateReadmePackages,
   canonicalJson,
   checkArtifactEvidence,
   checkPackedCandidate,
@@ -9,7 +10,7 @@ import {
   contentDigest,
   parseCandidateArgs,
   publishOrder,
-  renderReactCandidateReadme
+  renderCandidateReadme
 } from '../scripts/release-candidate-lib.mjs'
 
 const version = '0.1.0-alpha.0'
@@ -32,20 +33,53 @@ const packed = () => [
 ]
 
 describe('release candidate rehearsal', () => {
-  it('pins the packed React README to the version and source link', () => {
+  it.each(baseCandidateReadmePackages)(
+    'pins the packed %s README to the version and source links',
+    (packageFolder) => {
+      const revision = '3947e75f813ebe45138cadd0cc77aeb81baa8f18'
+      const repository = 'https://github.com/kwitosse/graphspotlight'
+      const root = new URL('../', import.meta.url)
+      const readme = readFileSync(
+        new URL(`packages/${packageFolder}/README.md`, root),
+        'utf8'
+      )
+      const packedReadme = renderCandidateReadme(readme, {
+        packageFolder,
+        version,
+        revision,
+        resolveSourceKind(sourcePath: string) {
+          const stat = statSync(new URL(sourcePath, root))
+          return stat.isDirectory() ? 'tree' : 'blob'
+        }
+      })
+      expect(packedReadme).toContain(`Package version: \`${version}\``)
+      expect(packedReadme).toContain(`${repository}/tree/${revision}`)
+      expect(packedReadme).toContain(`${repository}/blob/${revision}/docs/`)
+      expect(packedReadme).not.toMatch(/\]\(\.\.\/|\/(blob|tree)\/main\//)
+      if (packageFolder === 'react') {
+        expect(packedReadme).toContain(
+          `${repository}/tree/${revision}/examples/react`
+        )
+        expect(packedReadme).toContain(
+          `${repository}/blob/${revision}/docs/getting-started/isolated-consumers.md#lock-a-versioned-react-preview-with-npm`
+        )
+      }
+    }
+  )
+
+  it('rejects README links absent from the selected revision', () => {
     const revision = '3947e75f813ebe45138cadd0cc77aeb81baa8f18'
-    const repository = 'https://github.com/kwitosse/graphspotlight'
-    const readme = `# React Package\n\n[Guide](${repository}/blob/main/docs/getting-started/react.md)\n`
-    const packedReadme = renderReactCandidateReadme(readme, {
-      version,
-      revision
-    })
-    expect(packedReadme).toContain(`Package version: \`${version}\``)
-    expect(packedReadme).toContain(`${repository}/tree/${revision}`)
-    expect(packedReadme).toContain(
-      `${repository}/blob/${revision}/docs/getting-started/react.md`
-    )
-    expect(packedReadme).not.toContain('/blob/main/')
+    expect(() =>
+      renderCandidateReadme(
+        '# Core Package\n\n[Missing](../../docs/missing.md)\n',
+        {
+          packageFolder: 'core',
+          version,
+          revision,
+          resolveSourceKind: () => undefined
+        }
+      )
+    ).toThrow('core README: missing docs/missing.md')
   })
 
   it('parses output directory and options', () => {

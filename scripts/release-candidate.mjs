@@ -26,13 +26,14 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { checkFixedFamily } from './release-policy.mjs'
 import {
+  baseCandidateReadmePackages,
   checkArtifactEvidence,
   checkPackedCandidate,
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
   publishOrder,
-  renderReactCandidateReadme
+  renderCandidateReadme
 } from './release-candidate-lib.mjs'
 
 const options = parseCandidateArgs(process.argv.slice(2))
@@ -117,12 +118,32 @@ try {
   step('building packages')
   run('pnpm', ['clean'], wt)
   run('pnpm', ['build'], wt)
-  const reactReadmePath = path.join(wt, 'packages/react/README.md')
-  const reactReadme = renderReactCandidateReadme(
-    await readFile(reactReadmePath, 'utf8'),
-    { version, revision }
+  const sourceKinds = new Map(
+    run('git', ['ls-tree', '-r', '-t', '-z', revision], repository)
+      .split('\0')
+      .filter(Boolean)
+      .map((entry) => {
+        const delimiter = entry.indexOf('\t')
+        return [
+          entry.slice(delimiter + 1),
+          entry.slice(0, delimiter).split(' ')[1]
+        ]
+      })
   )
-  await writeFile(reactReadmePath, reactReadme)
+  const packageReadmes = new Map()
+  for (const packageFolder of baseCandidateReadmePackages) {
+    const readmePath = path.join(wt, 'packages', packageFolder, 'README.md')
+    const readme = renderCandidateReadme(await readFile(readmePath, 'utf8'), {
+      packageFolder,
+      version,
+      revision,
+      resolveSourceKind(sourcePath) {
+        return sourceKinds.get(path.posix.join(workspaceDir, sourcePath))
+      }
+    })
+    packageReadmes.set(`@graphspotlight/${packageFolder}`, readme)
+    await writeFile(readmePath, readme)
+  }
   step('packing tarballs')
   const tarballs = path.join(outDir, 'tarballs')
   for (const manifest of manifests)
@@ -152,10 +173,12 @@ try {
     const manifest = JSON.parse(
       run('tar', ['-xOf', absolute, 'package/package.json'])
     )
-    if (manifest.name === '@graphspotlight/react')
+    const readme = packageReadmes.get(manifest.name)
+    if (readme !== undefined)
       assert.equal(
         run('tar', ['-xOf', absolute, 'package/README.md']),
-        reactReadme
+        readme,
+        `${manifest.name}: packed README must match the versioned source links`
       )
     const bytes = await readFile(absolute)
     const extracted = path.join(scratch, 'extract', file)
