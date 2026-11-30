@@ -298,7 +298,7 @@ document.querySelector('#remount')!.addEventListener('click', () => {
 document
   .querySelector('#zoom')!
   .addEventListener('click', () =>
-    engine.setViewport({ zoom: engine.getViewport().zoom === 1 ? 1.5 : 1 })
+    engine.setViewport({ zoom: engine.getViewport().zoom >= 1.5 ? 1 : 1.5 })
   )
 document
   .querySelector('#pan')!

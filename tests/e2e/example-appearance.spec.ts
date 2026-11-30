@@ -90,7 +90,7 @@ test('visual recipes start from the site mode and the local Theme previews it', 
 
 test('examples without the opt-in stay entirely light', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/vanilla/edge-editing/index.html')
+  await page.goto('/vanilla/elk-layout/index.html')
   await expect(page.locator('html')).not.toHaveAttribute(
     'data-graphora-theme',
     /.*/
