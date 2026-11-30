@@ -50,8 +50,13 @@ export function serializeGexf(
       )
         fail('GEXF_LIMIT', 'Output element/depth/attribute budget exceeded.')
       let markup = '<' + name
-      for (const [key, text] of Object.entries(attrs))
-        markup += ' ' + key + '="' + value(text, opt.maxIdCharacters) + '"'
+      for (const [key, text] of Object.entries(attrs)) {
+        const limit =
+          name === 'attvalue' && key === 'value'
+            ? opt.maxValueCharacters
+            : opt.maxIdCharacters
+        markup += ' ' + key + '="' + value(text, limit) + '"'
+      }
       write(markup + '>')
       stack.push(name)
     }

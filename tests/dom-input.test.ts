@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { attachGraphInput } from '@graphspotlight/interactions'
+import { Window } from 'happy-dom'
+import {
+  attachGraphInput,
+  isGraphInputTarget
+} from '@graphspotlight/interactions'
 import {
   createViewport,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -68,6 +72,37 @@ function setup() {
 }
 
 describe('DOM graph input lifecycle', () => {
+  it('accepts direct HTML canvases by DOM ownership and rejects overlays', async () => {
+    const owner = new Window()
+    try {
+      const surface = owner.document.createElement('section')
+      const direct = owner.document.createElement('canvas')
+      const foreign = owner.document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'canvas'
+      )
+      const overlay = owner.document.createElement('div')
+      const nested = owner.document.createElement('canvas')
+      surface.append(direct, foreign, overlay)
+      overlay.append(nested)
+
+      const allowed = (target: unknown) =>
+        isGraphInputTarget(
+          surface as unknown as HTMLElement,
+          target as EventTarget | null
+        )
+      expect(allowed(surface)).toBe(true)
+      expect(allowed(direct)).toBe(true)
+      expect(allowed(foreign)).toBe(false)
+      expect(allowed(overlay)).toBe(false)
+      expect(allowed(nested)).toBe(false)
+      expect(allowed(owner.document)).toBe(false)
+      expect(allowed(null)).toBe(false)
+    } finally {
+      await owner.happyDOM.close()
+    }
+  })
+
   it('pans without clicking, rejects secondary pointers and cancels capture', () => {
     const input = setup()
     input.send('pointerdown', { button: 2 })

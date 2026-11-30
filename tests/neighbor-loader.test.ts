@@ -92,6 +92,36 @@ describe('bounded neighbor loader', () => {
     expect(store.getNode('other')?.label).toBe('Refreshed')
     loader.dispose()
   })
+  it('releases a cancelled queued slot before starting a different root', async () => {
+    const store = fixture()
+    const transport = vi.fn(() => ({ nodes: [{ id: 'fresh' }] }))
+    const loader = createNeighborLoader({ store, transport, maxConcurrent: 1 })
+    try {
+      const cancelled = loader.load(1)
+      expect(loader.getPendingCount()).toBe(1)
+      expect(loader.cancel(1)).toBe(true)
+      expect(loader.getPendingCount()).toBe(0)
+
+      const next = loader.load('other')
+      expect(await cancelled).toMatchObject({
+        status: 'cancelled',
+        reason: 'cancelled',
+        dataCommitted: false
+      })
+      expect(await next).toMatchObject({
+        status: 'success',
+        dataCommitted: true
+      })
+      expect(transport).toHaveBeenCalledTimes(1)
+      expect(transport).toHaveBeenCalledWith(
+        expect.objectContaining({ nodeId: 'other' })
+      )
+      expect(store.getNode('fresh')).toBeDefined()
+      expect(loader.getPendingCount()).toBe(0)
+    } finally {
+      loader.dispose()
+    }
+  })
   it('backpressures retries until the superseded physical transport settles', async () => {
     const store = fixture(),
       task = deferred<RawGraph>()
