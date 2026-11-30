@@ -97,14 +97,16 @@ describe('bounded selected source-node drag', () => {
       test.controller.pointerMove(pointer(204))
       test.controller.pointerUp(pointer(204))
       expect(onDragLifecycle).not.toHaveBeenCalled()
-      expect(onDragStart).toHaveBeenCalledTimes(1)
-      expect(test.end).toHaveBeenCalledTimes(1)
+      expect(onDragStart).not.toHaveBeenCalled()
+      expect(test.end).not.toHaveBeenCalled()
       expect(test.click).toHaveBeenCalledTimes(1)
 
       test.controller.pointerDown(pointer(200))
       test.controller.pointerMove(pointer(240))
       test.controller.pointerUp(pointer(240))
       test.controller.pointerCancel(1, 'lost-pointer-capture')
+      expect(onDragStart).toHaveBeenCalledOnce()
+      expect(test.end).toHaveBeenCalledOnce()
       expect(onDragLifecycle.mock.calls.map(([event]) => event.phase)).toEqual([
         'started',
         'completed'
@@ -269,6 +271,7 @@ describe('bounded selected source-node drag', () => {
   it('closes group capture before engine destruction even without a mounted renderer', () => {
     const test = setup()
     test.controller.pointerDown(pointer(200))
+    test.controller.pointerMove(pointer(240))
     test.engine.destroy()
     expect(test.end).toHaveBeenCalledTimes(1)
     expect(test.end.mock.calls[0][0].group.reason).toBe('destroyed')

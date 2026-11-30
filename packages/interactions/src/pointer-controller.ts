@@ -173,6 +173,7 @@ export function createGraphInputController<N, E>(
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
   let dragData: N | undefined
+  let legacyDragStarted = false
   let dragLifecycle:
     | {
         observe: NonNullable<
@@ -773,6 +774,7 @@ export function createGraphInputController<N, E>(
     legacyEnd = true
   ): void => {
     const lifecycle = dragLifecycle
+    const legacyStarted = legacyDragStarted
     const captured = group,
       revision = gestureRevision
     const event = dragEvent(input, drag.startNodePosition)
@@ -780,6 +782,7 @@ export function createGraphInputController<N, E>(
     drag = DEFAULT_NODE_DRAG_STATE
     dragData = undefined
     dragLifecycle = undefined
+    legacyDragStarted = false
     const groupReason =
       reason === 'graph-updated' || reason === 'lost-pointer-capture'
         ? 'pointer-cancel'
@@ -803,7 +806,8 @@ export function createGraphInputController<N, E>(
             }
           : event
         try {
-          if (hostActive && legacyEnd) options.onDragEnd?.(finalEvent)
+          if (hostActive && legacyEnd && legacyStarted)
+            options.onDragEnd?.(finalEvent)
         } finally {
           if (lifecycle?.started)
             lifecycle.observe({
@@ -1059,19 +1063,6 @@ export function createGraphInputController<N, E>(
           cancel()
           return false
         }
-        const event = dragEvent(input, null)
-        if (event !== null)
-          try {
-            options.onDragStart?.(event)
-          } catch (error) {
-            if (group)
-              try {
-                cancel('callback-error')
-              } catch {
-                /* Preserve the primary callback failure. */
-              }
-            throw error
-          }
       } else if (p.pan && !modifiedClickSelection) beginPan(input)
       if (input.pointerType === 'touch') {
         const previous = host.getInteractionState()
@@ -1133,7 +1124,10 @@ export function createGraphInputController<N, E>(
           cancel(ownedGroup.session.getState().reason ?? 'policy-changed')
         return false
       }
-      if (tracked && (!canTouch(input, p) || (dragLifecycle && !p.drag))) {
+      if (
+        tracked &&
+        (!canTouch(input, p) || (drag.draggingNodeId !== null && !p.drag))
+      ) {
         cancel('policy-changed')
         return false
       }
@@ -1214,7 +1208,8 @@ export function createGraphInputController<N, E>(
       if (longPressed) return true
       if (input.pointerType === 'touch' && !moved) return true
       if (drag.draggingNodeId !== null && p.drag) {
-        if (!moved && !suppressClick) return true
+        if (!moved && !legacyDragStarted) return true
+        const revision = gestureRevision
         const lifecycle = dragLifecycle
         if (lifecycle) {
           lifecycle.viewport = host.getViewport()
@@ -1229,6 +1224,19 @@ export function createGraphInputController<N, E>(
               })
               if (dragLifecycle !== lifecycle) return false
             }
+          }
+        }
+        if (!legacyDragStarted) {
+          const event = dragEvent(input, null)
+          if (event) {
+            legacyDragStarted = true
+            options.onDragStart?.(event)
+            if (
+              !legacyDragStarted ||
+              revision !== gestureRevision ||
+              !pointers.has(input.pointerId)
+            )
+              return false
           }
         }
         const previous = drag.currentNodePosition
@@ -1402,6 +1410,7 @@ export function createGraphInputController<N, E>(
         reason === 'escape' &&
         group === null &&
         region === null &&
+        !legacyDragStarted &&
         !dragLifecycle?.started
       )
         return false

@@ -685,6 +685,42 @@ describe('Graph React wrapper', () => {
     })
   })
 
+  it('dispatches legacy React drag callbacks only after crossing the threshold', async () => {
+    const onNodeDragStart = vi.fn(),
+      onNodeDragEnd = vi.fn()
+    const onNodeDragLifecycle = vi.fn(),
+      onNodeClick = vi.fn()
+    const mounted = await mountGraph({
+      onNodeDragStart,
+      onNodeDragEnd,
+      onNodeDragLifecycle,
+      onNodeClick
+    })
+    const graph = mounted.root.root.findByType('div')
+    vi.mocked(mounted.renderer.pick).mockImplementation(nodePick)
+    const event = (x: number) => pointerEvent(mounted.container, { x, y: 10 })
+    await act(async () => {
+      graph.props.onPointerDown(event(10))
+      graph.props.onPointerMove(event(14))
+      graph.props.onPointerUp(event(14))
+    })
+    expect(onNodeClick).toHaveBeenCalledOnce()
+    expect(onNodeDragStart).not.toHaveBeenCalled()
+    expect(onNodeDragEnd).not.toHaveBeenCalled()
+    expect(onNodeDragLifecycle).not.toHaveBeenCalled()
+    await act(async () => {
+      graph.props.onPointerDown(event(10))
+      graph.props.onPointerMove(event(20))
+      graph.props.onPointerUp(event(20))
+    })
+    expect(onNodeDragStart).toHaveBeenCalledOnce()
+    expect(onNodeDragEnd).toHaveBeenCalledOnce()
+    expect(
+      onNodeDragLifecycle.mock.calls.map(([event]) => event.phase)
+    ).toEqual(['started', 'completed'])
+    await act(async () => mounted.root.unmount())
+  })
+
   it('maps pointer clicks to node callbacks and uncontrolled selection', async () => {
     const onNodeClick = vi.fn<void, [GraphNodeClickEvent<TestNodeData>]>()
     const onSelectionChange = vi.fn()
