@@ -1010,20 +1010,11 @@ describe('CanvasGraphRenderer', () => {
     })
   })
 
-  it('ignores hidden nodes and picks the nearest overlapping node', () => {
+  it('ignores hidden nodes and picks the topmost overlapping node', () => {
     const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
     const snapshot = {
       ...createSnapshot(),
       nodes: [
-        {
-          ...createSnapshot().nodes[0],
-          id: 'hidden',
-          key: 'hidden',
-          style: {
-            ...DEFAULT_RENDER_THEME.node,
-            visible: false
-          }
-        },
         {
           ...createSnapshot().nodes[0],
           id: 'near',
@@ -1035,21 +1026,30 @@ describe('CanvasGraphRenderer', () => {
           id: 'far',
           key: 'far',
           position: { x: -4, y: 0 }
+        },
+        {
+          ...createSnapshot().nodes[0],
+          id: 'hidden',
+          key: 'hidden',
+          style: {
+            ...DEFAULT_RENDER_THEME.node,
+            visible: false
+          }
         }
       ]
     }
 
     expect(renderer.pick({ x: 154, y: 100 }, snapshot)).toMatchObject({
       type: 'node',
-      nodeId: 'near',
-      distance: 0
+      nodeId: 'far',
+      distance: 6
     })
     expect(
       renderer.pick(
         { x: 150, y: 100 },
         {
           ...snapshot,
-          nodes: [snapshot.nodes[0]],
+          nodes: [snapshot.nodes[2]],
           edges: []
         }
       )

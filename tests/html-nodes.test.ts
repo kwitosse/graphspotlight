@@ -90,6 +90,39 @@ function fixture() {
 }
 
 describe('measured HTML node layer', () => {
+  it('stacks active cards using the presentation order without remounting', () => {
+    const { engine, root, scope } = fixture()
+    engine.loadGraph({
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 60, y: 0 } }
+      ]
+    })
+    const element = root as unknown as HTMLElement
+    const mountCard = vi.fn()
+    const layer = createHtmlNodeLayer({
+      measurements: engine,
+      mountCard,
+      resizeObserver: null
+    })
+    layer.mount(element, scope())
+    const [a, b] = root.children
+    expect([a.style.zIndex, b.style.zIndex]).toEqual(['0', '1'])
+    engine.setInteractionState({ selectedNodeIds: ['a'] })
+    layer.update!(element, scope())
+    expect([a.style.zIndex, b.style.zIndex]).toEqual(['0', '1'])
+    engine.setRaiseActiveItems(true)
+    layer.update!(element, scope())
+    expect([a.style.zIndex, b.style.zIndex]).toEqual(['1', '0'])
+    engine.setInteractionState({ selectedNodeIds: ['a'], draggingNodeId: 'b' })
+    layer.update!(element, scope())
+    expect([a.style.zIndex, b.style.zIndex]).toEqual(['0', '1'])
+    expect(root.children).toEqual([a, b])
+    expect(mountCard).toHaveBeenCalledTimes(2)
+    layer.dispose!()
+    engine.destroy()
+  })
+
   it('retains important cards and owned measurements across motion reduction', () => {
     const { engine, root, scope } = fixture()
     engine.setDisplayDetail({ mode: 'auto' })
