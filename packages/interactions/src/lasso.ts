@@ -6,6 +6,7 @@ import {
 import {
   type ScreenPoint,
   screenToWorld,
+  worldToScreen,
   type ViewportState
 } from '@graphspotlight/renderer'
 import {
@@ -144,6 +145,25 @@ export function updateLasso(
       worldBounds: boundsForPoints(worldPoints)
     })
   )
+}
+
+export function reprojectLasso(
+  state: LassoState,
+  previous: ViewportState,
+  viewport: ViewportState
+): LassoState {
+  const project = (point: ScreenPoint | null) =>
+    point ? worldToScreen(viewport, screenToWorld(previous, point)) : null
+  const points = state.worldPoints.map((point) =>
+    worldToScreen(viewport, point)
+  )
+  return freezeLassoState({
+    ...state,
+    startScreenPoint: project(state.startScreenPoint),
+    currentScreenPoint: project(state.currentScreenPoint),
+    screenPoints: points,
+    screenBounds: boundsForPoints(points)
+  })
 }
 
 export function endLasso(

@@ -511,10 +511,11 @@ export function captureRegionSelection<NodeData, EdgeData>(
         })
       : undefined
     if (
-      (bounds?.maxX ?? point.x) < 0 ||
-      (bounds?.maxY ?? point.y) < 0 ||
-      (bounds?.minX ?? point.x) > viewport.width ||
-      (bounds?.minY ?? point.y) > viewport.height
+      !options.includeOffscreen &&
+      ((bounds?.maxX ?? point.x) < 0 ||
+        (bounds?.maxY ?? point.y) < 0 ||
+        (bounds?.minX ?? point.x) > viewport.width ||
+        (bounds?.minY ?? point.y) > viewport.height)
     ) {
       omit('outside-surface-node')
       continue
@@ -580,7 +581,8 @@ export function captureRegionSelection<NodeData, EdgeData>(
       }),
       nodes: Object.freeze(nodes),
       edges: Object.freeze(edges),
-      omissions: Object.freeze(omissions)
+      omissions: Object.freeze(omissions),
+      ...(options.includeOffscreen ? { includesOffscreen: true } : {})
     }),
     {
       valid,

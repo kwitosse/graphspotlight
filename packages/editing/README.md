@@ -42,7 +42,9 @@ Example: `examples/vanilla/edge-editing`.
 Set `minimumHandleZoom` to hide pointer port and reconnect handles below a zoom
 level. At low zoom, node clicks and drags reach the graph surface. An active
 pointer connection keeps its handles until it finishes. Keyboard and
-programmatic connection APIs remain available at every zoom.
+programmatic connection APIs remain available at every zoom. Set `edgeAutoPan`
+to pan during pointer connection and reconnect gestures near the edge. It
+accepts the same `edgeZonePx` and `speedPxPerSecond` settings as graph input.
 
 ## Host-owned edits
 

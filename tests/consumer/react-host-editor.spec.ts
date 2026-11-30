@@ -137,3 +137,30 @@ test('the SDK commit path still writes the edge', async ({ page }) => {
     page.getByRole('button', { name: 'Apply proposal' })
   ).toBeDisabled()
 })
+
+test('moves the connection camera at the edge and stops after Escape', async ({
+  page
+}) => {
+  await page.goto('/?autopan')
+  const surface = page.getByRole('img', { name: 'Connection editor' })
+  await expect(surface.locator('canvas')).toBeVisible()
+  const host = page.locator('[data-ports]')
+  const out = async () =>
+    (
+      JSON.parse((await host.getAttribute('data-ports'))!) as {
+        portId: string
+        point: { x: number; y: number }
+      }[]
+    ).find(({ portId }) => portId === 'out')!.point
+  const start = await out()
+  const box = (await surface.boundingBox())!
+  await page.mouse.move(box.x + start.x, box.y + start.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 5, box.y + box.height / 2)
+  await expect.poll(async () => (await out()).x).toBeLessThan(start.x - 50)
+  await page.keyboard.press('Escape')
+  const stopped = await out()
+  await page.waitForTimeout(100)
+  expect((await out()).x).toBeCloseTo(stopped.x, 0)
+  await page.mouse.up()
+})

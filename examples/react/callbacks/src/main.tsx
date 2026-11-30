@@ -85,6 +85,9 @@ function App(): React.ReactElement {
             selection={selection}
             interactive={{
               dragSelectedNodes: true,
+              ...(query.has('autopan')
+                ? { edgeAutoPan: { edgeZonePx: 44, speedPxPerSecond: 720 } }
+                : {}),
               ...(query.has('navigation')
                 ? {
                     middleButtonPan: true,
@@ -100,10 +103,14 @@ function App(): React.ReactElement {
                   : regionPolicy
             }}
             onViewportChange={(viewport) => {
-              if (keyboardHost.current)
+              if (keyboardHost.current) {
                 keyboardHost.current.dataset.navigationZoom = String(
                   viewport.zoom
                 )
+                keyboardHost.current.dataset.navigationCenterX = String(
+                  viewport.center.x
+                )
+              }
             }}
             onRegionChange={(event) =>
               regionDemo.current?.onRegionChange(event)

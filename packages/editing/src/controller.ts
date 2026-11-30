@@ -6,6 +6,9 @@ import type {
 } from '@graphspotlight/engine'
 import {
   resolveEdgeGeometries,
+  createEdgeAutoPan,
+  screenToWorld,
+  type EdgeAutoPanOptions,
   type GraphLayer,
   type GraphLayerContext,
   type GraphLayerHandle,
@@ -185,6 +188,8 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   readonly hitRadius?: number
   /** Below this zoom, idle pointer handles are hidden and cannot start edits. Default 0. */
   readonly minimumHandleZoom?: number
+  /** Opt in to edge auto-pan during a pointer connection. */
+  readonly edgeAutoPan?: false | EdgeAutoPanOptions
   /** Pointer distance that snaps a drag to a port. Default 18. */
   readonly snapRadius?: number
   readonly colors?: Partial<EdgeEditingColors>
@@ -244,6 +249,7 @@ interface ProgrammaticConnection extends ConnectionEdit {
 interface Gesture extends ConnectionEdit {
   readonly pointerId: number
   readonly fixedPoint: ScreenPoint
+  fixedWorld?: ScreenPoint
   pointer: ScreenPoint
   target: ConnectionEndpoint | null
   targetPoint: ScreenPoint | null
@@ -339,6 +345,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   let hovered: PortHandle | EndpointHandle | null = null
   let cursorOwned = false
   let previousCursor = ''
+  let refreshPointerTarget = false
   const handlesActive = (zoom: number) =>
     gesture !== null || zoom >= minimumHandleZoom
 
@@ -496,6 +503,30 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     current.validation = target ? validate(current, target.endpoint) : null
   }
 
+  const autoPan = createEdgeAutoPan(
+    () => engine!.getViewport(),
+    (next) => {
+      const current = gesture
+      if (!engine || !current || current.status !== 'dragging') return false
+      const before = engine.getViewport()
+      const viewport = engine.setViewport(next)
+      if (gesture !== current) return false
+      if (
+        viewport.center.x === before.center.x &&
+        viewport.center.y === before.center.y
+      )
+        return false
+      refreshPointerTarget = true
+      try {
+        engine.render()
+        if (gesture === current) publish()
+      } finally {
+        refreshPointerTarget = false
+      }
+      return gesture === current
+    }
+  )
+
   const releaseCapture = (pointerId: number) => {
     try {
       if (container.hasPointerCapture?.(pointerId))
@@ -512,6 +543,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     const current = gesture
     if (current === null) return false
     gesture = null
+    autoPan.stop()
     if (reason !== null && pendingEdit?.owner === current) pendingEdit = null
     releaseCapture(current.pointerId)
     detachWindow()
@@ -747,6 +779,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     // never see it.
     event.stopImmediatePropagation()
     event.preventDefault()
+    if (options.edgeAutoPan)
+      next.fixedWorld = screenToWorld(engine.getViewport(), next.fixedPoint)
     gesture = next
     try {
       container.setPointerCapture?.(event.pointerId)
@@ -767,7 +801,9 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       if (event.pointerId !== current.pointerId) return
       event.stopImmediatePropagation()
       if (current.status !== 'dragging') return
-      updateTarget(current, point(event))
+      const at = point(event)
+      updateTarget(current, at)
+      autoPan.update(at, options.edgeAutoPan ?? false)
       publish()
       invalidate()
       return
@@ -800,6 +836,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     event.stopImmediatePropagation()
     event.preventDefault()
     if (current.status !== 'dragging') return
+    autoPan.stop()
     updateTarget(current, point(event))
     setCursor(null)
     finish(current)
@@ -934,6 +971,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     collectHandles(layer.snapshot, layer)
     context.save()
     const current = gesture
+    if (current && refreshPointerTarget) updateTarget(current, current.pointer)
     if (showPorts || current !== null) {
       for (const handle of portHandles) {
         let stroke = portColor(handle.direction)
@@ -984,7 +1022,9 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       context.setLineDash([6, 4])
       context.lineWidth = 2
       context.strokeStyle = color
-      const from = current.fixedPoint
+      const from = current.fixedWorld
+        ? layer.worldToScreen(current.fixedWorld)
+        : current.fixedPoint
       context.moveTo(from.x, from.y)
       context.lineTo(to.x, to.y)
       context.stroke()

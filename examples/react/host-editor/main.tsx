@@ -69,6 +69,9 @@ function App() {
       container,
       ports,
       gestures: { reconnect: false, delete: false },
+      ...(new URLSearchParams(window.location.search).has('autopan')
+        ? { edgeAutoPan: { edgeZonePx: 44, speedPxPerSecond: 720 } }
+        : {}),
       newEdge: ({ source, target }) => ({
         id: `${source.nodeId}:${source.portId}-${target.nodeId}:${target.portId}`
       }),

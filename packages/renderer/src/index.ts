@@ -1,6 +1,7 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 
 export const rendererPackageName = '@graphspotlight/renderer'
+export { createEdgeAutoPan, type EdgeAutoPanOptions } from './edge-auto-pan.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export type {
   GraphRegionLimits,

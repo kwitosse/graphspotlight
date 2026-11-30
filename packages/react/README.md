@@ -178,6 +178,11 @@ or drag. A region selection or group drag can defer a refresh until release
 while it uses a captured snapshot. If another update arrives first, only the
 latest graph is applied.
 
+Set `interactive={{ edgeAutoPan: { edgeZonePx: 40, speedPxPerSecond: 720 } }}`
+to pan during node drags and region selection near the surface edge. Defaults
+apply when either option is omitted. Drag and region anchors remain tied to the
+world while the camera moves.
+
 React must stay an adapter over the engine. Do not implement graph
 normalization, layout algorithms, renderer drawing, style resolution, viewport
 math, or interaction algorithms in this package.
