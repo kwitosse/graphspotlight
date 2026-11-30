@@ -43,6 +43,10 @@ const interactionStyles = {
 function App(): React.ReactElement {
   const [graphInput, setGraphInput] = React.useState(graph)
   const [showGraph, setShowGraph] = React.useState(true)
+  const [clickOperation, setClickOperation] = React.useState<
+    false | 'add' | 'toggle'
+  >(false)
+  const selectionProposals = React.useRef(0)
   const [dragStatus, setDragStatus] = React.useState('Ready')
   const [engine, setEngine] = React.useState<GraphEngine | null>(null)
   const [showSourcePanel, setShowSourcePanel] = React.useState(true)
@@ -79,6 +83,7 @@ function App(): React.ReactElement {
             selection={selection}
             interactive={{
               dragSelectedNodes: true,
+              modifiedClickSelection: clickOperation,
               regionSelection: regionPolicy
             }}
             onRegionChange={(event) =>
@@ -87,17 +92,18 @@ function App(): React.ReactElement {
             interactionStyles={interactionStyles}
             onNodeClick={(event) => {
               setStatus(`Selected ${String(event.nodeId)}`)
-              setSelection({
-                selectedNodeIds: [event.nodeId],
-                selectedEdgeIds: []
-              })
             }}
             onCanvasClick={() => {
               setStatus('Selection cleared')
-              setSelection({ selectedNodeIds: [], selectedEdgeIds: [] })
             }}
             onSelectionChange={(next, proposal) => {
-              if (!proposal || proposal.isCurrent()) setSelection(next)
+              if (!proposal || proposal.isCurrent()) {
+                if (keyboardHost.current)
+                  keyboardHost.current.dataset.selectionProposals = String(
+                    ++selectionProposals.current
+                  )
+                setSelection(next)
+              }
             }}
             onNodeDragLifecycle={(event) => {
               setDragStatus(
@@ -176,6 +182,24 @@ function App(): React.ReactElement {
         {showSourcePanel && engine ? <SourcePanel engine={engine} /> : null}
         <output id="react-extension-status" aria-live="polite" />
         <h2>Callback state</h2>
+        <label>
+          Control or Command click
+          <select
+            value={clickOperation || 'replace'}
+            onChange={(event) => {
+              const operation = event.target.value
+              setClickOperation(
+                operation === 'add' || operation === 'toggle'
+                  ? operation
+                  : false
+              )
+            }}
+          >
+            <option value="replace">Replace selection</option>
+            <option value="add">Add to selection</option>
+            <option value="toggle">Toggle selection</option>
+          </select>
+        </label>
         <button
           type="button"
           onClick={() => {

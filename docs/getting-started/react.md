@@ -78,3 +78,14 @@ tracked pointer event.
 The existing `onNodeDragStart`, `onNodeDrag` and `onNodeDragEnd` callbacks
 retain their pointer-based behavior. Use `onNodeDragLifecycle` to track the
 gesture and `onNodeDrag` if you also need movement updates.
+
+## Modify selection with a click
+
+Set `modifiedClickSelection` to `'add'` in `interactive` to keep the current
+node and edge selection when clicking a node or edge with Control or Command.
+Use `'toggle'` to add an unselected target or remove a selected one. The
+modifier is read on pointer down. Modified item gestures leave pan and node
+drag inactive. Move past the click threshold to suppress the click. Plain
+clicks and clicks on the canvas keep their usual behavior, as does Shift
+background region selection. With a controlled `selection` prop,
+`onSelectionChange` receives one proposed selection per click.
