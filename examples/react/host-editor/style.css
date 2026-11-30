@@ -1,0 +1,44 @@
+:root {
+  color: #11243b;
+  background: #f4f7fb;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  width: min(720px, calc(100% - 2rem));
+  margin: 2rem auto;
+}
+
+h1 {
+  margin: 0;
+}
+
+.graph {
+  margin-top: 1rem;
+  background: white;
+  border: 1px solid #b1c2d4;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.graph :focus-visible {
+  outline: 2px solid #1f5d96;
+  outline-offset: -3px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 0.75rem;
+}

@@ -27,7 +27,8 @@ import {
   planDeleteEdges,
   planReconnect,
   portPosition,
-  validateConnection
+  validateConnection,
+  type EdgeEditProposal
 } from '@graphspotlight/editing'
 
 const ports = [
@@ -511,6 +512,67 @@ describe('edge editing extension lifecycle', () => {
     handle.enable()
     handle.disable()
     expect(engine.getEdgeAnchors()).toBe(own)
+    engine.destroy()
+  })
+
+  it('offers one current plan to the host across competing confirmations', async () => {
+    const engine = createGraphEngine({ graph: fixture() })
+    const completions: Array<(approved: boolean) => void> = []
+    const confirm = vi.fn(
+      () => new Promise<boolean>((resolve) => completions.push(resolve))
+    )
+    const onProposal = vi.fn<(proposal: EdgeEditProposal) => void>()
+    const onEdit = vi.fn()
+    const history = { commit: vi.fn() }
+    const onCancel = vi.fn()
+    const renderer = new CanvasGraphRenderer()
+    const editing = createEdgeEditing({
+      renderer,
+      container: fakeContainer() as never,
+      confirm,
+      onProposal,
+      onEdit,
+      history,
+      onCancel
+    })
+    const extension = installGraphExtension(engine, editing)
+    const version = engine.store.getVersion()
+    const first = editing.deleteEdges(['ab'])
+    await expect(editing.deleteEdges(['ab'])).resolves.toMatchObject({
+      reason: 'declined'
+    })
+    expect(confirm).toHaveBeenCalledTimes(1)
+    completions[0](true)
+    await expect(first).resolves.toMatchObject({ ok: true })
+    expect(onProposal).toHaveBeenCalledTimes(1)
+    const proposal = onProposal.mock.calls[0][0]
+    expect(proposal.plan).toMatchObject({
+      kind: 'delete',
+      baseVersion: version
+    })
+    expect(proposal.isCurrent()).toBe(true)
+    expect(engine.store.getVersion()).toBe(version)
+    expect(engine.store.getEdge('ab')).toBeDefined()
+    expect(onEdit).not.toHaveBeenCalled()
+    expect(history.commit).not.toHaveBeenCalled()
+
+    const stale = editing.deleteEdges(['ab'])
+    engine.store.updateNodeData('a', { updated: true })
+    completions[1](true)
+    await expect(stale).resolves.toMatchObject({ reason: 'stale' })
+    expect(proposal.isCurrent()).toBe(false)
+    expect(onProposal).toHaveBeenCalledTimes(1)
+    expect(onCancel).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'stale' })
+    )
+
+    const disabled = editing.deleteEdges(['ab'])
+    extension.disable()
+    extension.enable()
+    completions[2](true)
+    await expect(disabled).resolves.toMatchObject({ reason: 'declined' })
+    expect(onProposal).toHaveBeenCalledTimes(1)
+    expect(engine.store.getEdge('ab')).toBeDefined()
     engine.destroy()
   })
 

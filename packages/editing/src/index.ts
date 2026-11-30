@@ -39,6 +39,7 @@ export { createEdgeEditing } from './controller.js'
 export type {
   EdgeEditCancelEvent,
   EdgeEditEvent,
+  EdgeEditProposal,
   EdgeEditingCancelReason,
   EdgeEditingColors,
   EdgeEditingController,
