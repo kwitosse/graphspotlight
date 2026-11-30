@@ -20,6 +20,8 @@ export {
 
 import {
   corePackageName,
+  compareGraphSourceContents,
+  createGraphStore,
   type GraphEvent,
   type GraphId,
   type PackageInfo,
@@ -254,6 +256,7 @@ interface Runtime<NodeData, EdgeData> {
     readonly point: WorldPoint
   }
   input: GraphInputController
+  pendingGraphUpdate?: () => void
 }
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
@@ -391,6 +394,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     function retireRuntime(hostDestroyed: boolean) {
       if (!runtime.active) return
       runtime.active = false
+      runtime.pendingGraphUpdate = undefined
       if (runtimeRef.current === runtime) {
         if (!hostDestroyed) {
           retiredSelectionRef.current = {
@@ -480,25 +484,77 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   React.useEffect(() => {
     const runtime = runtimeRef.current
 
-    if (runtime === null || lastGraphRef.current === props.graph) {
-      return
-    }
-
-    lastGraphRef.current = props.graph
+    if (runtime === null) return
+    runtime.pendingGraphUpdate = undefined
+    const previous = lastGraphRef.current
+    if (previous === props.graph) return
 
     try {
-      runtime.input.pointerCancel(undefined, 'graph-updated')
-      if (props.graphUpdatePolicy === 'preserve') {
-        runtime.positionMemory.capture(runtime.engine.snapshot())
-        runtime.engine.loadGraph(runtime.positionMemory.prepare(props.graph))
-      } else {
+      if (props.graphUpdatePolicy !== 'preserve' || previous === null) {
+        lastGraphRef.current = props.graph
+        runtime.input.pointerCancel(undefined, 'graph-updated')
         runtime.engine.loadGraph(props.graph)
         void runLayoutForProps(runtime, latestPropsRef.current)
+        return
+      }
+
+      const before = createGraphStore(previous)
+      const after = createGraphStore(props.graph)
+      const changes = compareGraphSourceContents(
+        before.snapshot(),
+        after.snapshot()
+      )
+      if (!changes.changed) {
+        lastGraphRef.current = props.graph
+        return
+      }
+
+      const nodeChanged = (id: GraphId) => changes.nodeKeys.has(String(id))
+      const apply = (retain: readonly GraphId[]) => {
+        if (!runtime.active || latestProps(runtime).graph !== props.graph)
+          return
+        const snapshot = runtime.engine.snapshot()
+        const positions = new Map(
+          retain.map((id) => [
+            String(id),
+            runtime.engine.store.getNode(id)?.position
+          ])
+        )
+        const incoming = positions.size
+          ? {
+              ...props.graph,
+              nodes: props.graph.nodes.map((node) => {
+                const position = positions.get(String(node.id))
+                return position ? { ...node, position } : node
+              })
+            }
+          : props.graph
+        runtime.positionMemory.capture(snapshot)
+        const prepared = runtime.positionMemory.prepare(incoming)
+        lastGraphRef.current = props.graph
+        runtime.engine.loadGraph(prepared)
+      }
+      const edgeChanged = (id: GraphId) => {
+        const prior = before.getEdge(id)
+        return (
+          changes.edgeKeys.has(String(id)) ||
+          (prior !== undefined &&
+            (nodeChanged(prior.source) || nodeChanged(prior.target)))
+        )
+      }
+      const deferred = runtime.input.deferGraphUpdate({
+        node: nodeChanged,
+        edge: edgeChanged
+      })
+      if (deferred !== null) runtime.pendingGraphUpdate = () => apply(deferred)
+      else {
+        const dragging = runtime.engine.getInteractionState().draggingNodeId
+        apply(dragging !== null && !nodeChanged(dragging) ? [dragging] : [])
       }
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
-  }, [props.graph])
+  }, [props.graph, props.graphUpdatePolicy])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -866,8 +922,21 @@ function createRuntimeInput<N, E>(
     },
     onCapture(id, active) {
       if (active) container.setPointerCapture?.(id)
-      else if (!container.hasPointerCapture || container.hasPointerCapture(id))
-        container.releasePointerCapture?.(id)
+      else {
+        if (!container.hasPointerCapture || container.hasPointerCapture(id))
+          container.releasePointerCapture?.(id)
+        const update = runtime.pendingGraphUpdate
+        if (update)
+          queueMicrotask(() => {
+            if (runtime.pendingGraphUpdate !== update) return
+            runtime.pendingGraphUpdate = undefined
+            try {
+              update()
+            } catch (error) {
+              handleError(error, latestProps(runtime))
+            }
+          })
+      }
     },
     onViewportChange: (viewport) =>
       latestProps(runtime).onViewportChange?.(viewport),

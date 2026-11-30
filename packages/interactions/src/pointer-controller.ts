@@ -154,6 +154,14 @@ export interface GraphInputController {
     pointerId?: number,
     reason?: 'pointer-cancel' | 'lost-pointer-capture' | 'graph-updated'
   ): void
+  /**
+   * Cancel a gesture when its target changes. A non-null result defers the
+   * replacement and identifies the dragged nodes whose positions it must keep.
+   */
+  deferGraphUpdate(changed: {
+    readonly node: (id: GraphId) => boolean
+    readonly edge: (id: GraphId) => boolean
+  }): readonly GraphId[] | null
   /** Cancels only an active gesture, leaving inactive keyboard handling to apps. */
   cancelGesture(reason?: string): boolean
   pointerLeave(): void
@@ -173,6 +181,10 @@ export function createGraphInputController<N, E>(
     start: Readonly<Point> | null = null,
     suppressClick = false,
     longPressed = false
+  let pressTarget: {
+    readonly type: 'node' | 'edge'
+    readonly id: GraphId
+  } | null = null
   let modifiedClickSelection: GraphInputPolicy['modifiedClickSelection'] = false
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
@@ -871,7 +883,14 @@ export function createGraphInputController<N, E>(
     longPressed = false
     const dragInput = captured?.input ?? lastInput
     if (dragInput)
-      attempt(() => endDrag(dragInput, reason, hostActive, captured !== null))
+      attempt(() =>
+        endDrag(
+          dragInput,
+          reason,
+          hostActive,
+          captured !== null && reason !== 'graph-updated'
+        )
+      )
     const hadLabel = hoverLabel !== undefined
     hoverLabel = undefined
     if (hostActive) {
@@ -981,6 +1000,12 @@ export function createGraphInputController<N, E>(
       suppressClick = false
       longPressed = false
       const picked = pick(input.point)
+      pressTarget =
+        picked?.type === 'node'
+          ? { type: 'node', id: picked.nodeId }
+          : picked?.type === 'edge'
+            ? { type: 'edge', id: picked.edgeId }
+            : null
       modifiedClickSelection =
         p.selection &&
         (picked?.type === 'node' || picked?.type === 'edge') &&
@@ -1410,6 +1435,22 @@ export function createGraphInputController<N, E>(
       )
         cancel(reason)
     },
+    deferGraphUpdate(changed) {
+      if (disposed || pointers.size === 0) return null
+      if (region) return []
+      const members = group?.session.getState().members
+      const affected =
+        (members?.some((member) => changed.node(member.id)) ?? false) ||
+        (drag.draggingNodeId !== null && changed.node(drag.draggingNodeId)) ||
+        (!suppressClick &&
+          pressTarget !== null &&
+          changed[pressTarget.type](pressTarget.id))
+      if (affected) {
+        cancel('graph-updated')
+        return null
+      }
+      return members?.map((member) => member.id) ?? null
+    },
     cancelGesture(reason = 'cancelled') {
       if (disposed) return false
       if (reason === 'escape' && pendingRegion) {
@@ -1473,6 +1514,7 @@ export function createGraphInputController<N, E>(
     'pointerMove',
     'pointerUp',
     'pointerCancel',
+    'deferGraphUpdate',
     'cancelGesture',
     'pointerLeave',
     'wheel',

@@ -65,3 +65,37 @@ for (const terminal of [
     await expect(status).toHaveText(terminal)
   })
 }
+
+test('preserve mode keeps capture and pans the full 200 CSS pixels through a graph refresh', async ({
+  page
+}) => {
+  await page.goto('/react/callbacks/?preserve')
+  const host = page.getByLabel('Keyboard callback graph', { exact: true })
+  const surface = page.getByRole('img', {
+    name: 'React callback graph example'
+  })
+  await expect(host).toHaveAttribute('data-center-x', /.+/)
+  const box = (await surface.boundingBox())!
+  const zoom = Number(await host.getAttribute('data-zoom'))
+  const start = Number(await host.getAttribute('data-center-x'))
+  await page.mouse.move(box.x + 32, box.y + 24)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 112, box.y + 24)
+  await expect
+    .poll(
+      async () =>
+        (start - Number(await host.getAttribute('data-center-x'))) * zoom
+    )
+    .toBeCloseTo(80)
+  await page
+    .getByRole('button', { name: 'Replace graph data' })
+    .evaluate((button) => button.click())
+  await page.mouse.move(box.x + 232, box.y + 24)
+  await page.mouse.up()
+  await expect
+    .poll(
+      async () =>
+        (start - Number(await host.getAttribute('data-center-x'))) * zoom
+    )
+    .toBeCloseTo(200)
+})
