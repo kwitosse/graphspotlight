@@ -24,6 +24,7 @@ import {
 } from './label-rendering.js'
 import { pickRenderLabel } from './label-picking.js'
 import { PresentationEnvironment } from './presentation-environment.js'
+import { observeDevicePixelRatio } from './pixel-ratio.js'
 import {
   StyleTransitionRuntime,
   scopedStyleTransitionReport,
@@ -118,7 +119,9 @@ export class CanvasGraphRenderer<
   private context: CanvasRenderingContext2D | null = null
   private labelMetrics: CanvasLabelMetricsCache | null = null
   private size: ViewportSize = DEFAULT_SIZE
-  private readonly pixelRatio: () => number
+  private readonly pixelRatio: (() => number) | undefined
+  private canvasPixelRatio: number | null = null
+  private stopObservingPixelRatio: (() => void) | null = null
   private readonly labelOptions: ResolvedAutomaticLabelOptions
   private crossingOptions: ResolvedEdgeCrossingOptions
   private crossingReport: EdgeCrossingReport | null = null
@@ -207,7 +210,7 @@ export class CanvasGraphRenderer<
   })
 
   constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
-    this.pixelRatio = options.pixelRatio ?? defaultPixelRatio
+    this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
     this.crossingOptions = normalizeEdgeCrossingOptions(options.crossings)
     if (options.edgeFlow !== undefined)
@@ -426,6 +429,14 @@ export class CanvasGraphRenderer<
       }
       throw error
     }
+    this.stopObservingPixelRatio = observeDevicePixelRatio(
+      container.ownerDocument?.defaultView,
+      () => {
+        if (this.canvasPixelRatio === this.effectivePixelRatio()) return
+        if (this.invalidationHandler) this.invalidationHandler()
+        else this.invalidateLayers()
+      }
+    )
   }
 
   unmount(): void {
@@ -433,6 +444,13 @@ export class CanvasGraphRenderer<
     this.invalidationVersion++
     this.invalidationPending = false
     const errors: unknown[] = []
+    try {
+      this.stopObservingPixelRatio?.()
+    } catch (error) {
+      errors.push(error)
+    }
+    this.stopObservingPixelRatio = null
+    this.canvasPixelRatio = null
     try {
       this.styleTransitions?.unmount()
     } catch (error) {
@@ -521,6 +539,8 @@ export class CanvasGraphRenderer<
     this.resolvedLabels = null
     this.lastAssetFallbacks = Object.freeze([])
     if (this.context === null || this.canvas === null) return
+    const ratio = this.effectivePixelRatio()
+    if (ratio !== this.canvasPixelRatio) this.applyCanvasSize(ratio)
     const context = this.context,
       surface = this.canvas
     const rasterEligible =
@@ -555,7 +575,7 @@ export class CanvasGraphRenderer<
       this.edgeFlow?.advance(frame)
       painting = true
       painted = this.paintSnapshot(this.context, snapshot, {
-        ratio: this.effectivePixelRatio(),
+        ratio,
         includeHtml: true,
         flow: this.edgeFlow?.capture(),
         live: true,
@@ -1605,16 +1625,16 @@ export class CanvasGraphRenderer<
     context.restore()
   }
 
-  private applyCanvasSize(): void {
+  private applyCanvasSize(ratio = this.effectivePixelRatio()): void {
     if (this.canvas === null || this.context === null) {
       return
     }
 
-    const ratio = this.effectivePixelRatio()
     const width = Math.max(1, Math.round(this.size.width * ratio))
     const height = Math.max(1, Math.round(this.size.height * ratio))
 
     if (
+      this.canvasPixelRatio !== ratio ||
       !this.lastNativePaint?.rasterEligible ||
       this.canvas.width !== width ||
       this.canvas.height !== height
@@ -1627,6 +1647,7 @@ export class CanvasGraphRenderer<
     this.canvas.style.width = `${this.size.width}px`
     this.canvas.style.height = `${this.size.height}px`
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    this.canvasPixelRatio = ratio
   }
 
   private invalidateViewportRaster(): void {
@@ -1635,7 +1656,11 @@ export class CanvasGraphRenderer<
   }
 
   private effectivePixelRatio(): number {
-    const ratio = this.pixelRatio()
+    const ratio =
+      this.pixelRatio?.() ??
+      this.container?.ownerDocument?.defaultView?.devicePixelRatio ??
+      globalThis.devicePixelRatio ??
+      1
 
     return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
   }
@@ -1716,10 +1741,6 @@ function createCanvas(container: HTMLElement): HTMLCanvasElement {
   }
 
   return document.createElement('canvas')
-}
-
-function defaultPixelRatio(): number {
-  return globalThis.devicePixelRatio ?? 1
 }
 
 function validateSize(size: ViewportSize): void {
