@@ -152,6 +152,10 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   drag: true,
   pan: true,
   zoom: true,
+  wheelZoomSensitivity: 0.002,
+  pinchZoomSensitivity: 0.002,
+  middleButtonPan: false,
+  doubleClickZoom: false,
   touch: true,
   touchOwnership: 'graph',
   dragThresholdPx: 4,
@@ -479,6 +483,18 @@ export const Graph = defineComponent({
           'lostpointercapture',
           (event) => input.pointerCancel((event as PointerEvent).pointerId)
         ],
+        [
+          'dblclick',
+          (event) => {
+            const click = event as MouseEvent
+            if (
+              !click.defaultPrevented &&
+              isGraphInputTarget(surface, click.target) &&
+              input.doubleClick(point(click), click.shiftKey)
+            )
+              click.preventDefault()
+          }
+        ],
         ['pointerleave', () => input.pointerLeave()],
         [
           'wheel',
@@ -491,7 +507,7 @@ export const Graph = defineComponent({
                 : wheel.deltaMode === 2
                   ? surface.clientHeight
                   : 1
-            if (input.wheel(point(wheel), wheel.deltaY * unit))
+            if (input.wheel(point(wheel), wheel.deltaY * unit, wheel.ctrlKey))
               event.preventDefault()
           },
           { passive: false }

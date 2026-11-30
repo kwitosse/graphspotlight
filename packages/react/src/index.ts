@@ -269,6 +269,10 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   drag: true,
   pan: true,
   zoom: true,
+  wheelZoomSensitivity: 0.002,
+  pinchZoomSensitivity: 0.002,
+  middleButtonPan: false,
+  doubleClickZoom: false,
   touch: true,
   touchOwnership: 'graph',
   dragThresholdPx: 4,
@@ -661,6 +665,17 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     onPointerUp: handlePointerUp,
     onPointerLeave: handlePointerLeave,
     onPointerCancel: handlePointerCancel,
+    onDoubleClick: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (
+        !event.defaultPrevented &&
+        isGraphInputTarget(event.currentTarget, event.target) &&
+        runtimeRef.current?.input.doubleClick(
+          screenPointFromEvent(event),
+          event.shiftKey
+        )
+      )
+        event.preventDefault()
+    },
     onContextMenu:
       props.onContextMenu &&
       ((event: React.MouseEvent<HTMLDivElement>) => {
@@ -878,7 +893,8 @@ function listenRuntimeWheel(
     if (
       input.wheel(
         { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-        delta
+        delta,
+        event.ctrlKey
       )
     )
       event.preventDefault()

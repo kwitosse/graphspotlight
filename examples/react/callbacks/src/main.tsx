@@ -31,6 +31,7 @@ const graph = {
   ]
 }
 
+const query = new URLSearchParams(window.location.search)
 const layout = createCircularLayout({ radius: 130 })
 const interactionStyles = {
   selection: { node: { fill: '#c4b5fd' }, edge: { strokeWidth: 6 } },
@@ -75,11 +76,7 @@ function App(): React.ReactElement {
           <Graph
             ref={graphRef}
             graph={graphInput}
-            graphUpdatePolicy={
-              new URLSearchParams(window.location.search).has('preserve')
-                ? 'preserve'
-                : 'relayout'
-            }
+            graphUpdatePolicy={query.has('preserve') ? 'preserve' : 'relayout'}
             layout={layout}
             fitToViewOnLayout={{ padding: 56 }}
             ariaLabel="React callback graph example"
@@ -88,8 +85,22 @@ function App(): React.ReactElement {
             selection={selection}
             interactive={{
               dragSelectedNodes: true,
+              ...(query.has('navigation')
+                ? {
+                    middleButtonPan: true,
+                    doubleClickZoom: 2,
+                    wheelZoomSensitivity: 0.004,
+                    pinchZoomSensitivity: 0.014
+                  }
+                : {}),
               modifiedClickSelection: clickOperation,
               regionSelection: regionPolicy
+            }}
+            onViewportChange={(viewport) => {
+              if (keyboardHost.current)
+                keyboardHost.current.dataset.navigationZoom = String(
+                  viewport.zoom
+                )
             }}
             onRegionChange={(event) =>
               regionDemo.current?.onRegionChange(event)

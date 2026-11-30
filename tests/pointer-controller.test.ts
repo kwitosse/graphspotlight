@@ -237,6 +237,50 @@ describe('shared pointer gestures', () => {
     disabled.controller.pointerCancel()
     disabled.controller.dispose()
   })
+  it('keeps wheel and browser pinch defaults and allows independent sensitivity', () => {
+    for (const pinch of [true, false]) {
+      const input = setup()
+      input.controller.wheel({ x: 200, y: 150 }, -10, pinch)
+      expect(input.viewport().zoom).toBeCloseTo(1.020201, 5)
+      input.controller.dispose()
+    }
+    const input = setup({
+      wheelZoomSensitivity: 0.004,
+      pinchZoomSensitivity: 0.014
+    })
+    input.controller.wheel({ x: 200, y: 150 }, -10)
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.04))
+    input.controller.wheel({ x: 200, y: 150 }, -10, true)
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.18))
+    input.controller.dispose()
+  })
+
+  it('opts into middle-button pan and background double-click zoom', () => {
+    const mouse = (x: number) => ({
+      ...touch(1, x),
+      pointerType: 'mouse',
+      button: 1
+    })
+    const plain = setup()
+    expect(plain.controller.pointerDown(mouse(100))).toBe(false)
+    expect(plain.controller.doubleClick({ x: 100, y: 100 })).toBe(false)
+    plain.controller.dispose()
+    const input = setup({ middleButtonPan: true, doubleClickZoom: 2 })
+    expect(input.controller.pointerDown(mouse(100))).toBe(true)
+    input.controller.pointerMove(mouse(140))
+    input.controller.pointerUp(mouse(140))
+    expect(input.viewport().center.x).toBe(-40)
+    expect(input.onClick).not.toHaveBeenCalled()
+    const point = { x: 100, y: 100 },
+      anchor = screenToWorld(input.viewport(), point)
+    expect(input.controller.doubleClick(point)).toBe(true)
+    expect(input.viewport().zoom).toBe(2)
+    expect(screenToWorld(input.viewport(), point)).toEqual(anchor)
+    input.controller.doubleClick(point, true)
+    expect(input.viewport().zoom).toBe(1)
+    input.controller.dispose()
+  })
+
   it('releases a lost mouse pan once without moving or clicking on later input', () => {
     const input = setup()
     const mouse = (x: number, buttons: number) => ({
