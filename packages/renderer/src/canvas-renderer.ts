@@ -1669,9 +1669,7 @@ export interface AutomaticLabelOptions
   readonly showEdgeLabels?: boolean
 }
 
-interface ResolvedAutomaticLabelOptions
-  extends LabelPlacementOptions, NodeLabelPresentationOptions {
-  readonly pickable?: boolean
+interface ResolvedAutomaticLabelOptions extends AutomaticLabelOptions {
   readonly minZoom: number
   readonly edgeMinZoom: number
   readonly collisionPadding: number
