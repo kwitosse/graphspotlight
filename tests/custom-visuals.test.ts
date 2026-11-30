@@ -106,7 +106,7 @@ function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
     toDataURL: () => 'data:image/png;base64,test'
   }
   const container = {
-    ownerDocument: { createElement: () => canvas },
+    ownerDocument: { createElement: () => ({ ...canvas, style: {} }) },
     appendChild() {},
     removeChild() {}
   }
@@ -143,6 +143,83 @@ describe('custom Canvas visuals', () => {
       ['#22d3ee', 20 * 0.76 * 0.72]
     ])
   })
+
+  it.each(['css-pixel', 'world'] as const)(
+    'exports rounded, concentric Waterpipe strokes in %s units',
+    (widthUnit) => {
+      type Data = { load: number; width: number }
+      const renderer = new CanvasGraphRenderer<unknown, Data>({
+        visuals: {
+          edge: createWaterpipeEdgeVisual({
+            utilization: 'load',
+            width: 18,
+            widthUnit,
+            getWidth: (edge) => edge.data?.width
+          })
+        }
+      })
+      const context = mounted(renderer)
+      for (const zoom of [0.25, 1, 2]) {
+        const base = fixture()
+        const edge = {
+          ...base.edges[0],
+          data: { load: 72, width: 20 },
+          route: [
+            { x: -50, y: 0 },
+            { x: 0, y: 10 },
+            { x: 50, y: 0 }
+          ],
+          style: { ...base.edges[0].style, opacity: 0.65 }
+        }
+        const snapshot = {
+          ...base,
+          viewport: createViewport({ ...base.viewport, zoom }),
+          nodes: base.nodes.map((node) => ({
+            ...node,
+            style: { ...node.style, strokeWidth: 0 }
+          })),
+          edges: [edge]
+        }
+        const canvasStrokes: [string, number][] = []
+        context.stroke.mockImplementation(() => {
+          canvasStrokes.push([context.strokeStyle, context.lineWidth])
+        })
+        renderer.render(snapshot)
+        const result = renderer.exportSvg({
+          scope: 'graph',
+          unsupportedVisuals: 'error'
+        })
+        const paths = [
+          ...result.svg.matchAll(
+            /<path d="([^"]+)" fill="none" stroke="([^"]+)" stroke-width="([^"]+)" stroke-linecap="round" stroke-linejoin="round">/g
+          )
+        ]
+        expect(paths).toHaveLength(3)
+        expect(new Set(paths.map((path) => path[1])).size).toBe(1)
+        expect(paths[0][1].match(/ L/g)).toHaveLength(2)
+        expect(paths.map((path) => [path[2], Number(path[3])])).toEqual(
+          canvasStrokes
+        )
+        const outer = widthUnit === 'world' ? 20 * zoom : 20
+        expect(canvasStrokes.map(([, width]) => width)).toEqual([
+          outer,
+          outer * 0.76,
+          outer * 0.76 * 0.72
+        ])
+        expect(result.svg).toContain('<g opacity="0.65"')
+        expect(result.omittedVisuals).toEqual([])
+        expect(result.containsRasterImages).toBe(false)
+
+        renderer.render({
+          ...snapshot,
+          edges: [{ ...edge, data: { ...edge.data, load: 0 } }]
+        })
+        const empty = renderer.exportSvg({ unsupportedVisuals: 'error' })
+        expect(empty.svg).toContain('stroke="#0d2638"')
+        expect(empty.svg).not.toContain('stroke="#22d3ee"')
+      }
+    }
+  )
 
   it('picks a wide Waterpipe and applies per-edge fallback without changing graph data', () => {
     type Data = { load: number; width: number }

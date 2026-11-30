@@ -39,7 +39,10 @@ import {
   type PickResult
 } from '@graphspotlight/renderer'
 import { GraphStyleEvaluationError } from './style-rules.js'
-import { createRenderSnapshot } from './engine-render-snapshot.js'
+import {
+  createPresentationSnapshot,
+  createRenderSnapshot
+} from './engine-render-snapshot.js'
 import {
   simulationGeometryToken,
   publishWithRegionInvalidation
@@ -330,7 +333,7 @@ export function pick<NodeData, EdgeData>(
   try {
     const picked = runtime.renderer.pick(
       point,
-      createRenderSnapshot(runtime, snapshot)
+      createPresentationSnapshot(runtime, snapshot)
     )
     return addPickProvenance(picked, snapshot)
   } catch (error) {

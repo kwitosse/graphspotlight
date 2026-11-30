@@ -285,7 +285,7 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
       for (const key of measured.keys())
         if (!known.has(key)) measured.delete(key)
 
-      for (const { node } of candidates) {
+      for (const { node, index } of candidates) {
         let entry = cards.get(node.key)
         const created = !entry
         if (!entry) {
@@ -357,6 +357,7 @@ export function createHtmlNodeLayer<N = unknown, E = unknown>(
           entry.context = contextFor(entry, layer)
           entry.shell.style.left = `${node.position.x}px`
           entry.shell.style.top = `${node.position.y}px`
+          entry.shell.style.zIndex = String(index)
           entry.shell.style.opacity = String(node.style.opacity)
           entry.shell.style.border = `${borderWidth}px solid ${node.style.stroke}`
           if (created) {

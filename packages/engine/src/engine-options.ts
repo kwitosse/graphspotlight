@@ -129,6 +129,8 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
   interaction?: InteractionRenderStateInput
   interactionStyles?: InteractionStyleInput
+  /** Raise selected items within their paint layers and the dragged node above other nodes. */
+  raiseActiveItems?: boolean
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
