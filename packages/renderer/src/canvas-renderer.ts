@@ -1790,44 +1790,20 @@ function detectExportType(
 function findPickedNode<NodeData>(
   nodes: readonly RenderNode<NodeData>[],
   worldPoint: ScreenPoint,
-  contains: (
-    node: RenderNode<NodeData>,
-    point: ScreenPoint
-  ) => boolean = nodeContains
+  contains: (node: RenderNode<NodeData>, point: ScreenPoint) => boolean
 ): { readonly node: RenderNode<NodeData>; readonly distance: number } | null {
-  let pickedNode: RenderNode<NodeData> | null = null
-  let pickedDistance = Number.POSITIVE_INFINITY
-
-  for (const node of nodes) {
+  // The scene index preserves snapshot order, which is also the paint order.
+  for (let index = nodes.length - 1; index >= 0; index--) {
+    const node = nodes[index]
     if (!node.style.visible || node.style.opacity <= 0) {
       continue
     }
 
-    const distance = Math.hypot(
-      worldPoint.x - node.position.x,
-      worldPoint.y - node.position.y
-    )
-
-    if (
-      contains(node, {
-        x: worldPoint.x - node.position.x,
-        y: worldPoint.y - node.position.y
-      }) &&
-      distance <= pickedDistance
-    ) {
-      pickedNode = node
-      pickedDistance = distance
-    }
+    const x = worldPoint.x - node.position.x
+    const y = worldPoint.y - node.position.y
+    if (contains(node, { x, y })) return { node, distance: Math.hypot(x, y) }
   }
-
-  if (pickedNode === null) {
-    return null
-  }
-
-  return {
-    node: pickedNode,
-    distance: pickedDistance
-  }
+  return null
 }
 export function resolveVisibleLabelIds<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
