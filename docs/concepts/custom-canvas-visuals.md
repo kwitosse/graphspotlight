@@ -110,6 +110,24 @@ such as `(edge) => edge.data?.utilization` to derive the percentage.
 Each edge's outer width is measured in CSS pixels and controls its picking
 envelope and viewport culling. PNG exports include the contour and fill.
 
+The SDK Waterpipe resolver uses CSS-pixel widths by default. Set
+`widthUnit: 'world'` to scale both `width` and per-edge `getWidth` values
+with zoom. Canvas, bitmap export and optional SVG raster fallback use the
+same stroke. In world mode picking follows the outer stroke, including its
+rounded caps. With zero utilization the outer stroke and channel remain visible.
+
+```ts
+const visuals = {
+  edge: createWaterpipeEdgeVisual({
+    utilization: 'utilization',
+    width: 18,
+    widthUnit: 'world'
+  })
+}
+```
+
+Open the Waterpipe demo with `?width-unit=world` to try the world-width recipe.
+
 ## SVG and HTML edge overlays
 
 Register a layer on the Canvas renderer to render live DOM at resolved edges.

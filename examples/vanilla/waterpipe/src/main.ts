@@ -4,6 +4,7 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   createEdgeOverlayLayer,
+  createWaterpipeEdgeVisual,
   createViewport,
   resolveEdgeGeometries,
   type EdgePathGeometry,
@@ -52,10 +53,19 @@ const links = [
 const host = document.querySelector<HTMLDivElement>('#graph')!
 const colors = pipePalette.light
 const nightPaint = paletteSwaps(colors, pipePalette.dark)
+// Keep the standard demo styling and offer the SDK's world-width recipe separately.
+const worldWidths =
+  new URLSearchParams(location.search).get('width-unit') === 'world'
+const edgeVisual = worldWidths
+  ? createWaterpipeEdgeVisual<unknown, LinkData>({
+      utilization: 'utilization',
+      widthUnit: 'world'
+    })
+  : (edge: { data?: LinkData }) => (edge.data === undefined ? null : waterpipe)
 const renderer = new DemoShellRenderer<unknown, LinkData>(
   {
     labels: { mode: 'all', nodeGap: 8 },
-    visuals: { edge: (edge) => (edge.data === undefined ? null : waterpipe) }
+    visuals: { edge: edgeVisual }
   },
   (snapshot) => swapPaint(snapshot, nightPaint)
 )
