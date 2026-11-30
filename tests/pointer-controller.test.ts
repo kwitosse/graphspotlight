@@ -50,6 +50,8 @@ function setup(
   const writes = vi.fn(),
     onClick = vi.fn(),
     onDragEnd = vi.fn(),
+    onDragLifecycle = vi.fn(),
+    onPanCancel = vi.fn(),
     capture = vi.fn(),
     long = vi.fn(),
     hover = vi.fn(),
@@ -82,6 +84,8 @@ function setup(
       policy,
       onClick,
       onDragEnd,
+      onDragLifecycle,
+      onPanCancel,
       onCapture: capture,
       onLongPress: long,
       onSelectionChange,
@@ -95,6 +99,8 @@ function setup(
     writes,
     onClick,
     onDragEnd,
+    onDragLifecycle,
+    onPanCancel,
     capture,
     long,
     onSelectionChange,
@@ -231,6 +237,66 @@ describe('shared pointer gestures', () => {
     disabled.controller.pointerCancel()
     disabled.controller.dispose()
   })
+  it('releases a lost mouse pan once without moving or clicking on later input', () => {
+    const input = setup()
+    const mouse = (x: number, buttons: number) => ({
+      ...touch(1, x),
+      pointerType: 'mouse',
+      buttons
+    })
+    input.controller.pointerDown(mouse(100, 1))
+    input.controller.pointerMove(mouse(130, 1))
+    const before = input.viewport()
+    input.controller.pointerMove(mouse(230, 0))
+    input.controller.pointerMove(mouse(240, 0))
+    input.controller.pointerUp(mouse(240, 0))
+    input.controller.pointerCancel(1, 'lost-pointer-capture')
+    expect(input.viewport()).toBe(before)
+    expect(input.onPanCancel.mock.calls).toEqual([['pointer-buttons-released']])
+    expect(input.capture.mock.calls).toEqual([
+      [1, true],
+      [1, false]
+    ])
+    expect(input.onClick).not.toHaveBeenCalled()
+  })
+
+  it('cancels a started mouse drag once when its button mask is lost', () => {
+    const input = setup({}, node)
+    const mouse = (x: number, buttons: number) => ({
+      ...touch(1, x),
+      pointerType: 'mouse',
+      buttons
+    })
+    input.controller.pointerDown(mouse(200, 1))
+    input.controller.pointerMove(mouse(230, 1))
+    input.controller.pointerMove(mouse(260, 0))
+    input.controller.pointerUp(mouse(260, 0))
+    expect(input.writes).toHaveBeenCalledOnce()
+    expect(input.onClick).not.toHaveBeenCalled()
+    expect(
+      input.onDragLifecycle.mock.calls.map(([event]) => [
+        event.phase,
+        event.reason
+      ])
+    ).toEqual([
+      ['started', undefined],
+      ['cancelled', 'pointer-buttons-released']
+    ])
+  })
+
+  it.each(['pen', 'touch'])(
+    'does not treat zero buttons as a %s release',
+    (pointerType) => {
+      const input = setup()
+      const event = (x: number) => ({ ...touch(1, x), pointerType, buttons: 0 })
+      input.controller.pointerDown(event(100))
+      input.controller.pointerMove(event(130))
+      expect(input.viewport().center.x).toBe(-30)
+      input.controller.pointerUp(event(130))
+      expect(input.onPanCancel).not.toHaveBeenCalled()
+    }
+  )
+
   it('cancels every capture and long-press timer without click after cancellation/lost capture', () => {
     vi.useFakeTimers()
     try {
@@ -257,7 +323,7 @@ describe('shared pointer gestures', () => {
       input.controller.pointerDown(touch(1, 200))
       vi.advanceTimersByTime(400)
       expect(input.long).toHaveBeenCalledOnce()
-      expect(input.onDragEnd).toHaveBeenCalledOnce()
+      expect(input.onDragEnd).not.toHaveBeenCalled()
       input.controller.pointerUp(touch(1, 200))
       expect(input.onClick).not.toHaveBeenCalled()
       input.controller.pointerDown(touch(1, 200))

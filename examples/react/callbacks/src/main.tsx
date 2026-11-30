@@ -161,7 +161,8 @@ function App(): React.ReactElement {
                 disposeKeyboard.current = attachKeyboardDemo(
                   keyboardHost.current,
                   engine,
-                  setSelection
+                  setSelection,
+                  surface
                 )
             }}
           />
