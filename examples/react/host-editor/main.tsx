@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import type { RawGraph } from '@graphspotlight/core'
 import {
   createEdgeEditing,
+  createPortModel,
   type EdgeEditProposal
 } from '@graphspotlight/editing'
 import { installGraphExtension } from '@graphspotlight/engine'
@@ -31,6 +32,8 @@ const initial: RawGraph = {
 }
 const surfaceStyle = { height: 330 }
 const viewport = { zoom: 1, center: { x: 0, y: 0 } }
+const theme = { node: { radius: 30 } }
+const ports = createPortModel({ getPortPosition: (node) => node.position })
 
 function App() {
   const [graph, setGraph] = React.useState(initial)
@@ -63,6 +66,7 @@ function App() {
     const editing = createEdgeEditing({
       renderer: renderer.current,
       container,
+      ports,
       gestures: { reconnect: false, delete: false },
       newEdge: ({ source, target }) => ({
         id: `${source.nodeId}:${source.portId}-${target.nodeId}:${target.portId}`
@@ -124,8 +128,8 @@ function App() {
     <main>
       <h1>Host-owned edge editing</h1>
       <p>
-        Drag between the port handles to connect two nodes. Drag a node body to
-        move the node.
+        Drag between the centered port handles to connect two nodes. Drag near a
+        node's edge to move it.
       </p>
       <label>
         <input
@@ -145,6 +149,7 @@ function App() {
           graph={graph}
           graphUpdatePolicy="preserve"
           defaultViewport={viewport}
+          theme={theme}
           style={surfaceStyle}
           ariaLabel="Connection editor"
           rendererFactory={factory}
