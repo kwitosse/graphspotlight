@@ -156,16 +156,24 @@ describe('bounded region selection and endpoint policy', () => {
     })
     test.cleanup()
   })
-  it.each(['rectangle', 'polygon'] as const)(
-    'matches center, touching and contained bounds for %s',
-    (shape) => {
+  it.each([
+    ['rectangle', 0.5],
+    ['rectangle', 1],
+    ['rectangle', 2],
+    ['polygon', 0.5],
+    ['polygon', 1],
+    ['polygon', 2]
+  ] as const)(
+    'matches center, touching and contained bounds for %s at zoom %s',
+    (shape, zoom) => {
       const test = setup()
+      test.engine.setViewport({ zoom })
       const capture = test.engine.captureRegionSelection({
         includeNodeBounds: true
       })
       if (!capture.ok) throw new Error(capture.reason)
       const data = capture.context.getData()!
-      const selection = lasso(
+      const vertices =
         shape === 'rectangle'
           ? [
               [100, 95],
@@ -176,7 +184,12 @@ describe('bounded region selection and endpoint policy', () => {
               [256, 95],
               [256, 135],
               [100, 135]
-            ],
+            ]
+      const selection = lasso(
+        vertices.map(([x, y]) => [
+          200 + ((x - 200) * zoom) / 2,
+          150 + ((y - 150) * zoom) / 2
+        ]),
         shape
       )
       expect(
