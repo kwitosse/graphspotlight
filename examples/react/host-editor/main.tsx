@@ -10,6 +10,7 @@ import { installGraphExtension } from '@graphspotlight/engine'
 import { Graph, type GraphRef } from '@graphspotlight/react'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { ContextMenuExample } from './context-menu'
+import { KeyboardExample } from './keyboard'
 import { RendererExample } from './renderer'
 import './style.css'
 
@@ -190,6 +191,8 @@ createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {demo === 'context-menu' ? (
       <ContextMenuExample />
+    ) : demo === 'keyboard' ? (
+      <KeyboardExample />
     ) : demo === 'renderer' ? (
       <RendererExample />
     ) : (

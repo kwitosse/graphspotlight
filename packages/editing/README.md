@@ -49,6 +49,26 @@ host commit. Deliver the accepted data back through the graph prop. The React
 example in `examples/react/host-editor` demonstrates adoption and discarding,
 plus the standard SDK commit path.
 
+## Connect with native controls
+
+Call `controller.startConnection({ kind: 'create', from: { nodeId, portId } })`
+or `controller.startConnection({ kind: 'reconnect', edgeId, end: 'target' })`
+on the controller returned by `createEdgeEditing` after installing it as an
+extension. A successful start returns a session.
+
+- Call `session.chooseTarget({ nodeId, portId })` when the user selects a
+  destination. Display the failed result's `message` and let the user try
+  another port.
+- Call `session.confirm()` when the user submits a valid destination. It
+  checks the graph version and port rules again, runs the same approval and
+  history path as pointer editing, and produces one commit or one proposal.
+- Call `session.cancel('escape')` from the host's Escape handler. Graph updates
+  and extension teardown also end the attempt and notify `onCancel`.
+
+One session or pointer edit can be active at a time. The host owns the native
+controls, their labels, and where focus returns after completion or
+cancellation. The React host editor demonstrates this in `/?demo=keyboard`.
+
 ## Undo/redo
 
 ```ts

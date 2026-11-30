@@ -127,7 +127,7 @@ function reject(
   return Object.freeze({ ok: false as const, reason, message })
 }
 
-function resolveEndpoint<NodeData, EdgeData>(
+export function resolveEndpoint<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
   model: PortModel<NodeData>,
   endpoint: ConnectionEndpoint,

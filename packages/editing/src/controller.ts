@@ -17,6 +17,7 @@ import {
   planCreateEdge,
   planDeleteEdges,
   planReconnect,
+  resolveEndpoint,
   validateConnection,
   type ConnectionEndpoint,
   type ConnectionRejectionReason,
@@ -128,6 +129,38 @@ export interface EdgeEditCancelEvent {
   readonly message?: string
 }
 
+/** Begin an edit by ID. Starting from an input-only port moves the source end. */
+export type EdgeConnectionStart =
+  | { readonly kind: 'create'; readonly from: ConnectionEndpoint }
+  | {
+      readonly kind: 'reconnect'
+      readonly edgeId: GraphId
+      readonly end: EdgeEnd
+    }
+
+export interface EdgeConnectionFailure {
+  readonly ok: false
+  readonly reason:
+    | ConnectionRejectionReason
+    | 'busy'
+    | 'disabled'
+    | 'declined'
+    | 'empty-target'
+  readonly message: string
+}
+
+/** A single edit attempt for host controls such as native buttons and selects. */
+export interface EdgeConnectionSession<N = unknown, E = unknown> {
+  /** Select and validate a target. Failed choices can be replaced. */
+  chooseTarget(
+    to: ConnectionEndpoint
+  ): EdgeEditPlanResult<N, E> | EdgeConnectionFailure
+  /** Revalidate the selected target, then commit or deliver a proposal. */
+  confirm(): Promise<EdgeEditPlanResult<N, E> | EdgeConnectionFailure>
+  /** The host decides which control receives focus after cancellation. */
+  cancel(reason?: 'api' | 'escape'): boolean
+}
+
 export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   ConnectionRules<N, E>,
   'ports'
@@ -173,6 +206,13 @@ export interface EdgeEditingController<
   N = unknown,
   E = unknown
 > extends GraphExtension<N, E> {
+  /** Start a non-pointer connection. One connection or pointer gesture can be active. */
+  startConnection(
+    input: EdgeConnectionStart
+  ):
+    | { readonly ok: true; readonly session: EdgeConnectionSession<N, E> }
+    | EdgeConnectionFailure
+  /** Current pointer gesture state. */
   getState(): EdgeEditingState
   /** Port handles from the most recent draw, for tests and assistive UI. */
   getPortHandles(): readonly PortHandle[]
@@ -185,12 +225,22 @@ export interface EdgeEditingController<
   ): Promise<EdgeEditPlanResult<N, E> | { ok: false; reason: 'declined' }>
 }
 
-interface Gesture {
-  readonly pointerId: number
+interface ConnectionEdit {
   readonly gesture: EdgeEditingGesture
   readonly edgeId?: GraphId
   readonly end: EdgeEnd
   readonly fixed: ConnectionEndpoint
+}
+
+interface ProgrammaticConnection extends ConnectionEdit {
+  readonly version: number
+  target: ConnectionEndpoint | null
+  confirming: boolean
+  closed?: EdgeEditingCancelReason
+}
+
+interface Gesture extends ConnectionEdit {
+  readonly pointerId: number
   readonly fixedPoint: ScreenPoint
   pointer: ScreenPoint
   target: ConnectionEndpoint | null
@@ -200,6 +250,15 @@ interface Gesture {
   readonly validity: Map<string, ConnectionValidation<unknown, unknown>>
   status: 'dragging' | 'confirming'
 }
+
+type ConnectionOwner = Gesture | ProgrammaticConnection
+
+const editFailure = (
+  reason: EdgeConnectionFailure['reason'],
+  message: string
+): EdgeConnectionFailure => ({ ok: false, reason, message })
+
+const staleMessage = 'The graph changed during the edit.'
 
 function nonNegative(
   value: number | undefined,
@@ -264,8 +323,10 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   const propose = options.onProposal
   let engine: GraphEngine<N, E> | null = null
   let activation: object | null = null
-  let pendingProposal: { owner: Gesture | null } | null = null
+  let pendingEdit: { owner: ConnectionOwner | null; applying: boolean } | null =
+    null
   let gesture: Gesture | null = null
+  let connection: ProgrammaticConnection | null = null
   let portHandles: readonly PortHandle[] = []
   let endpointHandles: readonly EndpointHandle[] = []
   let hovered: PortHandle | EndpointHandle | null = null
@@ -367,7 +428,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     return result as ConnectionValidation<unknown, unknown>
   }
   const createRequest = (
-    current: Gesture,
+    current: ConnectionEdit,
     to: ConnectionEndpoint
   ): { kind: 'create' } & CreateEdgeRequest<E> => {
     const source = current.end === 'source' ? to : current.fixed
@@ -442,8 +503,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     const current = gesture
     if (current === null) return false
     gesture = null
-    if (reason !== null && pendingProposal?.owner === current)
-      pendingProposal = null
+    if (reason !== null && pendingEdit?.owner === current) pendingEdit = null
     releaseCapture(current.pointerId)
     detachWindow()
     if (reason !== null)
@@ -453,10 +513,33 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     return true
   }
 
+  const endConnection = (
+    owner: ProgrammaticConnection,
+    reason: EdgeEditingCancelReason | null,
+    detail: { rejection?: ConnectionRejectionReason; message?: string } = {}
+  ) => {
+    if (connection !== owner) return false
+    connection = null
+    if (reason !== null) {
+      owner.closed = reason
+      if (pendingEdit?.owner === owner) pendingEdit = null
+      options.onCancel?.({ gesture: owner.gesture, reason, ...detail })
+    }
+    return true
+  }
+
+  const retireChangedConnection = (version: number) => {
+    if (connection && connection.version !== version && !pendingEdit?.applying)
+      endConnection(connection, 'stale', {
+        rejection: 'stale',
+        message: staleMessage
+      })
+  }
+
   const commit = async (
     kind: 'create' | 'reconnect' | 'delete',
     planned: EdgeEditPlanResult<N, E>,
-    owner: Gesture | null
+    owner: ConnectionOwner | null
   ): Promise<EdgeEditPlanResult<N, E> | { ok: false; reason: 'declined' }> => {
     const activeEngine = engine
     if (!planned.ok) return planned
@@ -467,14 +550,26 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       activation === activeActivation &&
       activeEngine.store.getVersion() === planned.plan.baseVersion
     const isOwned = () =>
-      activation === activeActivation && (owner === null || gesture === owner)
-    const pending = propose ? { owner } : null
-    if (pending && (pendingProposal || (owner === null && gesture !== null)))
+      activation === activeActivation &&
+      (owner === null || gesture === owner || connection === owner)
+    const endOwner = (
+      reason: EdgeEditingCancelReason | null,
+      detail?: { rejection?: ConnectionRejectionReason; message?: string }
+    ) => {
+      if (owner === null) return
+      if ('pointerId' in owner) end(reason, detail)
+      else endConnection(owner, reason, detail)
+    }
+    if (
+      !isOwned() ||
+      pendingEdit ||
+      (owner === null && (gesture || connection))
+    )
       return { ok: false, reason: 'declined' }
-    if (pending) pendingProposal = pending
+    const pending = { owner, applying: false }
+    pendingEdit = pending
     const stale = (message: string) => {
-      if (owner && gesture === owner)
-        end('stale', { rejection: 'stale', message })
+      if (owner && isOwned()) endOwner('stale', { rejection: 'stale', message })
       else
         options.onCancel?.({
           gesture: kind,
@@ -486,7 +581,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     }
     try {
       if (options.confirm) {
-        if (owner) {
+        if (owner && 'pointerId' in owner) {
           owner.status = 'confirming'
           publish()
           if (!isOwned()) return { ok: false, reason: 'declined' }
@@ -497,9 +592,13 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         } catch {
           approved = false
         }
-        if (!isOwned()) return { ok: false, reason: 'declined' }
+        if (!isOwned()) {
+          if (owner && !('pointerId' in owner) && owner.closed === 'stale')
+            return { ok: false, reason: 'stale', message: staleMessage }
+          return { ok: false, reason: 'declined' }
+        }
         if (!approved) {
-          if (owner) end('declined')
+          if (owner) endOwner('declined')
           else options.onCancel?.({ gesture: 'delete', reason: 'declined' })
           return { ok: false, reason: 'declined' }
         }
@@ -507,38 +606,47 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       if (propose) {
         if (!isCurrent())
           return stale('The graph changed before the edit could be proposed.')
-        if (owner) end(null)
+        endOwner(null)
         if (!isCurrent())
           return stale('The graph changed before the edit could be proposed.')
         propose(Object.freeze({ plan: planned.plan, isCurrent }))
         return planned
       }
+      if (!isCurrent())
+        return stale('The graph changed before the edit could be applied.')
+      pending.applying = true
       const committed = options.history
         ? options.history.commit(planned.plan)
         : commitEdgeEdit(activeEngine.store, planned.plan)
       if (!committed.ok) return stale(committed.message)
-      if (owner) end(null)
+      endOwner(null)
       options.onEdit?.({ kind, plan: planned.plan, result: committed.result })
       return planned
     } finally {
-      if (pendingProposal === pending) pendingProposal = null
+      if (pendingEdit === pending) pendingEdit = null
     }
   }
 
-  const finish = (current: Gesture) => {
+  const planConnection = (
+    current: ConnectionEdit,
+    target: ConnectionEndpoint
+  ) => {
     const store = engine!.store
+    return current.gesture === 'reconnect'
+      ? planReconnect(
+          store,
+          { edgeId: current.edgeId!, end: current.end, to: target },
+          rules
+        )
+      : planCreateEdge(store, createRequest(current, target), rules)
+  }
+
+  const finish = (current: Gesture) => {
     if (current.target === null) {
       end('empty-target')
       return
     }
-    const planned =
-      current.gesture === 'reconnect'
-        ? planReconnect(
-            store,
-            { edgeId: current.edgeId!, end: current.end, to: current.target },
-            rules
-          )
-        : planCreateEdge(store, createRequest(current, current.target), rules)
+    const planned = planConnection(current, current.target)
     if (!planned.ok) {
       end('invalid-target', {
         rejection: planned.reason,
@@ -553,7 +661,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
 
   const onPointerDown = (event: PointerEvent) => {
     if (engine === null) return
-    if (gesture !== null || pendingProposal !== null) {
+    if (connection !== null) {
+      if (event.isPrimary && event.button === 0 && allowedTarget(event.target))
+        event.stopImmediatePropagation()
+      return
+    }
+    if (gesture !== null || pendingEdit !== null) {
       // A second pointer never starts another edit while this one is active.
       event.stopImmediatePropagation()
       return
@@ -699,6 +812,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     if (
       engine === null ||
       gesture !== null ||
+      connection !== null ||
       !gestures.delete ||
       (event.key !== 'Delete' && event.key !== 'Backspace') ||
       event.defaultPrevented ||
@@ -886,22 +1000,23 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       container.addEventListener('pointercancel', onPointerCancel, true)
       container.addEventListener('lostpointercapture', onPointerCancel, true)
       container.addEventListener('keydown', onContainerKeyDown)
-      const offGraph =
-        propose &&
-        activeEngine.store.on('graph:changed', () => {
-          if (gesture && activeEngine.store.getVersion() !== gesture.version) {
-            setCursor(null)
-            end('stale', {
-              rejection: 'stale',
-              message: 'The graph changed during the edit.'
-            })
-          }
-        })
+      const offGraph = activeEngine.store.on('graph:changed', () => {
+        const version = activeEngine.store.getVersion()
+        retireChangedConnection(version)
+        if (propose && gesture && version !== gesture.version) {
+          setCursor(null)
+          end('stale', {
+            rejection: 'stale',
+            message: staleMessage
+          })
+        }
+      })
       scope.onCleanup(() => {
         activation = null
-        pendingProposal = null
-        offGraph?.()
+        pendingEdit = null
+        offGraph()
         end('disabled')
+        if (connection) endConnection(connection, 'disabled')
         container.removeEventListener('pointerdown', onPointerDown, true)
         container.removeEventListener('pointermove', onPointerMove, true)
         container.removeEventListener('pointerup', onPointerUp, true)
@@ -929,10 +1044,116 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         if (engine === activeEngine) engine = null
       })
     },
+    startConnection(input) {
+      if (engine === null || activation === null || !gestures[input.kind])
+        return editFailure('disabled', 'This connection action is disabled.')
+      if (gesture || connection || pendingEdit)
+        return editFailure('busy', 'Another edge edit is in progress.')
+
+      const store = engine.store
+      let draft: ConnectionEdit
+      if (input.kind === 'create') {
+        const from = resolveEndpoint(
+          store,
+          model,
+          input.from,
+          rules.requirePorts ?? true
+        )
+        if ('ok' in from) return from
+        draft = {
+          gesture: 'create',
+          fixed: { ...input.from },
+          end: from.port?.direction === 'in' ? 'source' : 'target'
+        }
+      } else {
+        const edge = store.getEdge(input.edgeId)
+        if (!edge)
+          return editFailure(
+            'missing-edge',
+            `Edge ${String(input.edgeId)} is missing.`
+          )
+        if (rules.isEdgeEditable && !rules.isEdgeEditable(edge))
+          return editFailure(
+            'read-only',
+            `Edge ${String(edge.id)} is read-only.`
+          )
+        const fixedEnd = input.end === 'source' ? 'target' : 'source'
+        const portId = model.getEdgePorts(edge)[fixedEnd]
+        draft = {
+          gesture: 'reconnect',
+          edgeId: edge.id,
+          end: input.end,
+          fixed: {
+            nodeId: edge[fixedEnd],
+            ...(portId === undefined ? {} : { portId })
+          }
+        }
+      }
+      const owner: ProgrammaticConnection = {
+        ...draft,
+        version: store.getVersion(),
+        target: null,
+        confirming: false
+      }
+      connection = owner
+      const retired = () => {
+        if (connection === owner) retireChangedConnection(store.getVersion())
+        if (connection !== owner)
+          return editFailure(
+            'stale',
+            owner.closed === 'stale'
+              ? staleMessage
+              : 'This connection is no longer active.'
+          )
+      }
+      const unavailable = () =>
+        retired() ??
+        (owner.confirming
+          ? editFailure('busy', 'This connection is awaiting confirmation.')
+          : undefined)
+      return {
+        ok: true,
+        session: {
+          chooseTarget(to) {
+            const failure = unavailable()
+            if (failure) return failure
+            owner.target = { ...to }
+            const planned = planConnection(owner, owner.target)
+            return retired() ?? planned
+          },
+          async confirm() {
+            const failure = unavailable()
+            if (failure) return failure
+            if (owner.target === null)
+              return editFailure('empty-target', 'Choose a destination port.')
+            owner.confirming = true
+            try {
+              const planned = planConnection(owner, owner.target)
+              const inactive = retired()
+              if (inactive) return inactive
+              if (!planned.ok) return planned
+              const result = await commit(owner.gesture, planned, owner)
+              return !result.ok && result.reason === 'declined'
+                ? editFailure(
+                    'declined',
+                    owner.closed === 'declined'
+                      ? 'The connection was declined.'
+                      : 'The connection was cancelled.'
+                  )
+                : result
+            } finally {
+              owner.confirming = false
+            }
+          },
+          cancel: (reason = 'api') => endConnection(owner, reason)
+        }
+      }
+    },
     getState: snapshotState,
     getPortHandles: () => portHandles,
     getEndpointHandles: () => endpointHandles,
     cancel(reason = 'api') {
+      if (connection !== null) return endConnection(connection, reason)
       if (gesture === null) return false
       setCursor(null)
       return end(reason)

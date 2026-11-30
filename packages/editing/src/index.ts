@@ -37,6 +37,9 @@ export type {
 } from './connections.js'
 export { createEdgeEditing } from './controller.js'
 export type {
+  EdgeConnectionFailure,
+  EdgeConnectionSession,
+  EdgeConnectionStart,
   EdgeEditCancelEvent,
   EdgeEditEvent,
   EdgeEditProposal,
