@@ -1848,7 +1848,7 @@ function resolveLabelOptions(
 ): ResolvedAutomaticLabelOptions {
   return {
     ...options,
-    mode: options?.mode ?? 'all',
+    mode: options?.mode ?? 'automatic',
     minZoom: finiteNonNegative(options?.minZoom, 0.65),
     edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),

@@ -89,7 +89,7 @@ describe('renderer theme presets', () => {
             focusedNodeId: 'a',
             focusedEdgeId: 'ab'
           },
-          '#f59e0b'
+          '#ad680e'
         ],
         [
           {

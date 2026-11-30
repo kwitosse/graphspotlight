@@ -63,6 +63,21 @@ describe('node label readability', () => {
     expect(() => only(snapshot(), { nodeGap: -1 })).toThrow(RangeError)
   })
 
+  it('keeps overview labels to important items unless a host requests all labels', () => {
+    const graph = snapshot(10, 1, 0.3)
+    expect(resolveRenderLabelLayouts(graph, measure).labels).toHaveLength(0)
+    expect(
+      resolveRenderLabelLayouts(graph, measure, { mode: 'all' }).labels
+    ).toHaveLength(1)
+    const focused = {
+      ...graph,
+      interaction: { ...graph.interaction, focusedNodeId: 'a' }
+    }
+    expect(
+      resolveRenderLabelLayouts(focused, measure).labels.map(({ id }) => id)
+    ).toEqual(['node:a'])
+  })
+
   it('gives edge labels more clearance over paths while keeping an explicit halo override', () => {
     const graph = snapshot()
     const label = graph.labels[0]!
@@ -90,7 +105,8 @@ describe('node label readability', () => {
 
   it('scales node label fonts with world node size, zoom-independently and clamped', () => {
     const fontSize = (radius: number, zoom = 1) =>
-      only(snapshot(radius, 1, zoom), { sizeToNode: true }).style.fontSize
+      only(snapshot(radius, 1, zoom), { mode: 'all', sizeToNode: true }).style
+        .fontSize
     const size = DEFAULT_RENDER_THEME.label.fontSize
     expect(fontSize(16)).toBe(size)
     expect(fontSize(20)).toBeCloseTo(size * 1.25)

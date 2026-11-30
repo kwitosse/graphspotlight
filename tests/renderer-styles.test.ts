@@ -32,7 +32,7 @@ describe('renderer style resolution', () => {
         stroke: '#64748b',
         arrow: { end: true, size: 12 }
       },
-      label: { visible: false, fontSize: 13, fontWeight: '400' }
+      label: { visible: false, fontSize: 12, fontWeight: '400' }
     })
     expect(Object.isFrozen(theme)).toBe(true)
     expect(Object.isFrozen(theme.node)).toBe(true)

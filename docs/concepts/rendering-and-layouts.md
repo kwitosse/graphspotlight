@@ -29,9 +29,11 @@ const renderer = new CanvasGraphRenderer({
 })
 ```
 
-This suppresses low-zoom and colliding labels in screen space. Interaction
-labels receive priority, while labels explicitly hidden by resolved styles
-remain hidden. The default mode is `all` for compatibility.
+Canvas and WebGL use automatic labels by default. At low zoom they keep
+selected, focused, or hovered labels, and at higher zoom they suppress
+overlapping labels. Labels hidden by resolved styles stay hidden in every mode.
+Use `labels: { mode: 'all' }` to draw all visible labels at every zoom, including
+when exporting an annotated view.
 
 The current Canvas renderer draws:
 

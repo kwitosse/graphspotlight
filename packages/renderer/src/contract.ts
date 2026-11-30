@@ -370,7 +370,7 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
   label: Object.freeze({
     fill: '#0f172a',
     fontFamily: 'system-ui, sans-serif',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '500',
     visible: true
   })
