@@ -439,6 +439,7 @@ export const Graph = defineComponent({
         pointerId: event.pointerId,
         pointerType: event.pointerType,
         button: event.button,
+        buttons: event.buttons,
         isPrimary: event.isPrimary,
         point: point(event),
         allowed: isGraphInputTarget(surface, event.target ?? surface),

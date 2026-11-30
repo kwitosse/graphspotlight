@@ -52,6 +52,19 @@ index/culling envelope, so include every badge/marker you draw. Pixels and hits
 outside the declared bounds are clipped/rejected. Node-first picking precedence
 and deterministic later-edge ties are preserved.
 
+For precise ranking, return a finite, non-negative distance in CSS pixels from
+`CanvasEdgeVisual.hitTest`. Return `false` wherever the visual should miss.
+The renderer compares this distance with other custom and built-in edge hits
+and picks the nearest. Ties go to the last painted edge. A legacy `true` result
+counts as distance zero.
+
+```ts
+hitTest(point, { geometry }) {
+  const distance = distanceToEdgePath(point, geometry)
+  return distance <= 10 ? distance : false
+}
+```
+
 Under reduced detail, a definition's optional `simplified` variant supplies its
 own bounds/draw/hit behavior. Without it the renderer falls back to built-in
 geometry for both painting and picking. The existing important-item policy keeps
@@ -107,14 +120,13 @@ In React, pass `visuals={visuals}` to `<Graph graph={graph} />`. A custom
 such as `(edge) => edge.data?.utilization` to derive the percentage.
 `override` can also return a different `CanvasEdgeVisual` for any edge.
 
-Each edge's outer width is measured in CSS pixels and controls its picking
-envelope and viewport culling. PNG exports include the contour and fill.
-
-The SDK Waterpipe resolver uses CSS-pixel widths by default. Set
-`widthUnit: 'world'` to scale both `width` and per-edge `getWidth` values
-with zoom. Canvas, bitmap export and optional SVG raster fallback use the
-same stroke. In world mode picking follows the outer stroke, including its
-rounded caps. With zero utilization the outer stroke and channel remain visible.
+The outer width controls picking and viewport culling. The resolver measures
+widths in CSS pixels by default. Set `widthUnit: 'world'` to scale both
+`width` and per-edge `getWidth` values with zoom. In world mode picking
+follows the outer stroke, including its rounded caps. Canvas and bitmap exports
+paint the contour, track and centered utilization band. SVG exports draw the
+same strokes as vector paths. With zero utilization, the contour and track
+remain visible.
 
 ```ts
 const visuals = {
