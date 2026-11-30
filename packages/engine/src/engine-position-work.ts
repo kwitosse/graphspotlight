@@ -32,7 +32,7 @@ import {
   setViewport as updateViewport,
   type ViewportState,
   mergeInteractionRenderState,
-  type GraphRegionLimits,
+  type GraphRegionCaptureOptions,
   type GraphRegionCaptureStart,
   resolveGraphRegionLimits,
   type GraphRegionNode,
@@ -447,7 +447,7 @@ export function startSimulation<NodeData, EdgeData>(
 
 export function captureRegionSelection<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  options: { readonly limits?: GraphRegionLimits } = {}
+  options: GraphRegionCaptureOptions = {}
 ): GraphRegionCaptureStart {
   assertActive(runtime)
   if (runtime.regionBlocked) return { ok: false, reason: 'unmounted' }
@@ -502,11 +502,19 @@ export function captureRegionSelection<NodeData, EdgeData>(
       omit('unprojectable-node')
       continue
     }
+    const bounds = options.includeNodeBounds
+      ? Object.freeze({
+          minX: point.x - (node.size.width * viewport.zoom) / 2,
+          maxX: point.x + (node.size.width * viewport.zoom) / 2,
+          minY: point.y - (node.size.height * viewport.zoom) / 2,
+          maxY: point.y + (node.size.height * viewport.zoom) / 2
+        })
+      : undefined
     if (
-      point.x < 0 ||
-      point.y < 0 ||
-      point.x > viewport.width ||
-      point.y > viewport.height
+      (bounds?.maxX ?? point.x) < 0 ||
+      (bounds?.maxY ?? point.y) < 0 ||
+      (bounds?.minX ?? point.x) > viewport.width ||
+      (bounds?.minY ?? point.y) > viewport.height
     ) {
       omit('outside-surface-node')
       continue
@@ -517,6 +525,7 @@ export function captureRegionSelection<NodeData, EdgeData>(
         id: node.id,
         key: node.key,
         point: Object.freeze({ ...point }),
+        ...(bounds ? { bounds } : {}),
         kind:
           view.provenance.nodes[index]?.kind === 'source'
             ? 'source'

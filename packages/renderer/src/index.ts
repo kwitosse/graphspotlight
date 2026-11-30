@@ -9,6 +9,7 @@ export type {
   GraphRegionNode,
   GraphRegionEdge,
   GraphRegionCaptureData,
+  GraphRegionCaptureOptions,
   GraphRegionContext,
   GraphRegionProposal,
   GraphRegionCaptureStart

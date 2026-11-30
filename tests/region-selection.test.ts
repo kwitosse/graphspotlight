@@ -156,6 +156,58 @@ describe('bounded region selection and endpoint policy', () => {
     })
     test.cleanup()
   })
+  it.each(['rectangle', 'polygon'] as const)(
+    'matches center, touching and contained bounds for %s',
+    (shape) => {
+      const test = setup()
+      const capture = test.engine.captureRegionSelection({
+        includeNodeBounds: true
+      })
+      if (!capture.ok) throw new Error(capture.reason)
+      const data = capture.context.getData()!
+      const selection = lasso(
+        shape === 'rectangle'
+          ? [
+              [100, 95],
+              [256, 135]
+            ]
+          : [
+              [100, 95],
+              [256, 95],
+              [256, 135],
+              [100, 135]
+            ],
+        shape
+      )
+      expect(
+        queryRegionSelection(selection, data, { nodeMatch: 'center' }).nodeIds
+      ).toEqual(['a'])
+      expect(
+        queryRegionSelection(selection, data, { nodeMatch: 'contained' })
+          .nodeIds
+      ).toEqual([])
+      expect(
+        queryRegionSelection(selection, data, { nodeMatch: 'touching' }).nodeIds
+      ).toEqual(['a', 'b'])
+      test.cleanup()
+    }
+  )
+
+  it('starts a shifted region over a node without publishing a drag', () => {
+    const test = setup({ startOnElement: true })
+    const before = test.engine.snapshot().version
+    test.controller.pointerDown(point(120, 110))
+    test.controller.pointerMove(point(330, 180))
+    test.controller.pointerUp(point(330, 180))
+    expect(test.events.mock.calls[0][0].phase).toBe('started')
+    expect(test.engine.snapshot().version).toBe(before)
+    expect(test.engine.getInteractionState().selectedNodeIds).toEqual([
+      'a',
+      'b'
+    ])
+    test.cleanup()
+  })
+
   it('does not infer segment intersections and supports edge-only selection', () => {
     const test = setup(),
       ctx = test.context(),

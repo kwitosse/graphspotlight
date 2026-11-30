@@ -1,4 +1,4 @@
-import type { GraphId, Point } from '@graphspotlight/core'
+import type { GraphBounds, GraphId, Point } from '@graphspotlight/core'
 import type { ViewportState } from './viewport.js'
 
 export interface GraphRegionLimits {
@@ -55,6 +55,10 @@ export interface GraphRegionNode {
   readonly id: GraphId
   readonly key: string
   readonly point: Readonly<Point>
+  /** Axis-aligned rendered node bounds in CSS coordinates, when requested. */
+  readonly bounds?: Readonly<
+    Pick<GraphBounds, 'minX' | 'minY' | 'maxX' | 'maxY'>
+  >
   readonly kind: 'source' | 'synthetic'
 }
 export interface GraphRegionEdge {
@@ -63,6 +67,10 @@ export interface GraphRegionEdge {
   readonly sourceKey: string
   readonly targetKey: string
   readonly kind: 'source' | 'synthetic'
+}
+export interface GraphRegionCaptureOptions {
+  readonly limits?: GraphRegionLimits
+  readonly includeNodeBounds?: boolean
 }
 export interface GraphRegionCaptureData {
   readonly viewport: ViewportState

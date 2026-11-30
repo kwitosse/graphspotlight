@@ -167,6 +167,7 @@ export { createGraphRegionOverlay } from './region-overlay.js'
 export type { GraphRegionOverlay } from './region-overlay.js'
 export type {
   RegionSelectionPolicy,
+  RegionNodeMatch,
   ResolvedRegionSelectionPolicy,
   RegionSelectionOperation,
   RegionSelectionHits,
