@@ -42,3 +42,19 @@ button {
   font: inherit;
   padding: 0.4rem 0.75rem;
 }
+
+.menu-host {
+  position: relative;
+}
+
+.context-actions {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: 0.3rem;
+  width: 142px;
+  padding: 0.5rem;
+  border: 1px solid #b1c2d4;
+  border-radius: 0.35rem;
+  background: #f4f7fb;
+}

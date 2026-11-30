@@ -92,6 +92,7 @@ for (const filename of [
   'README.md',
   'index.html',
   'main.tsx',
+  'context-menu.tsx',
   'style.css',
   'tsconfig.json'
 ])
