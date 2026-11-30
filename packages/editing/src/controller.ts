@@ -528,6 +528,14 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     return true
   }
 
+  const retireChangedConnection = (version: number) => {
+    if (connection && connection.version !== version && !pendingEdit?.applying)
+      endConnection(connection, 'stale', {
+        rejection: 'stale',
+        message: staleMessage
+      })
+  }
+
   const commit = async (
     kind: 'create' | 'reconnect' | 'delete',
     planned: EdgeEditPlanResult<N, E>,
@@ -994,15 +1002,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       container.addEventListener('keydown', onContainerKeyDown)
       const offGraph = activeEngine.store.on('graph:changed', () => {
         const version = activeEngine.store.getVersion()
-        if (
-          connection &&
-          connection.version !== version &&
-          !pendingEdit?.applying
-        )
-          endConnection(connection, 'stale', {
-            rejection: 'stale',
-            message: staleMessage
-          })
+        retireChangedConnection(version)
         if (propose && gesture && version !== gesture.version) {
           setCursor(null)
           end('stale', {
@@ -1097,6 +1097,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       }
       connection = owner
       const retired = () => {
+        if (connection === owner) retireChangedConnection(store.getVersion())
         if (connection !== owner)
           return editFailure(
             'stale',

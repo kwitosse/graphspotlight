@@ -827,7 +827,13 @@ describe('edge editing extension lifecycle', () => {
     expect(stop).toHaveBeenCalledOnce()
     expect(editing.getState()).toEqual({ status: 'idle' })
     expect(approvals).toHaveLength(1)
+    const earlyCheck = vi.fn(() => session.chooseTarget(destination))
+    const off = engine.store.on('node:updated', earlyCheck)
     engine.store.updateNodeData('a', { changed: true })
+    off()
+    expect(earlyCheck).toHaveReturnedWith(
+      expect.objectContaining({ reason: 'stale' })
+    )
     const version = engine.store.getVersion()
     expect(onCancel).toHaveBeenLastCalledWith(
       expect.objectContaining({ reason: 'stale' })
