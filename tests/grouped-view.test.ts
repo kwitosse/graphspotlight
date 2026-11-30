@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { RawEdge } from '@graphspotlight/core'
 import {
   createGraphEngine,
   groupViewNodeId,
+  type GraphEngineRenderer,
   type GraphViewGrouping
 } from '@graphspotlight/engine'
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
 const groups: GraphViewGrouping = {
   groups: [
@@ -257,5 +260,273 @@ describe('nested grouped engine views', () => {
     ])
     engine.setViewGroups({ ...groups, collapsedGroupIds: [] })
     expect(engine.getInteractionState().selectedNodeIds).toEqual([])
+  })
+})
+
+type Reading = { value: number }
+
+const crossingEdges: RawEdge<Reading>[] = [
+  {
+    id: 'one',
+    source: 'a',
+    target: 'c',
+    data: { value: 10 },
+    label: 'First reading',
+    attributes: {
+      [GRAPHORA_STYLE_ATTRIBUTE]: {
+        stroke: '#be123c',
+        strokeWidth: 8,
+        opacity: 0.5
+      },
+      unit: 'sample'
+    }
+  },
+  { id: 'missing', source: 'a', target: 'c' },
+  {
+    id: 'two',
+    source: 'a',
+    target: 'c',
+    data: { value: 90 }
+  },
+  {
+    id: 'three',
+    source: 'a',
+    target: 'c',
+    data: { value: 50 },
+    label: 'Third reading',
+    attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { stroke: '#0f766e' } }
+  }
+]
+
+const readingGraph = {
+  nodes: graph.nodes,
+  edges: [
+    ...crossingEdges,
+    { id: 'cc', source: 'c', target: 'c', label: 'Source loop' }
+  ]
+}
+
+describe('collapsed group edge metadata', () => {
+  it('keeps exact provenance and neutral metadata across source orders', () => {
+    const engine = createGraphEngine<unknown, Reading>({ graph: readingGraph })
+    const source = engine.snapshot()
+    expect(engine.setViewGroups(groups).ok).toBe(true)
+    const groupKey = groupViewNodeId('services')
+    const key = JSON.stringify(['graphora', 'group-edge', groupKey, 'c', true])
+    const visibleEdge = () =>
+      engine.viewSnapshot().edges.find((edge) => edge.key === key)!
+    const initial = visibleEdge()
+    expect(initial).toMatchObject({
+      id: key,
+      source: groupKey,
+      target: 'c',
+      directed: true
+    })
+    expect(initial.attributes).toEqual({})
+    expect(initial.data).toBeUndefined()
+    expect(initial.label).toBeUndefined()
+    const proof = engine
+      .viewSnapshot()
+      .provenance.edges.find((edge) => edge.visibleKey === key)
+    expect(proof).toEqual({
+      kind: 'aggregate',
+      visibleKey: key,
+      sourceNodeKeys: [],
+      sourceEdgeKeys: ['missing', 'one', 'three', 'two']
+    })
+    expect(engine.viewSnapshot().edges.find((edge) => edge.key === 'cc')).toBe(
+      source.edges.find((edge) => edge.key === 'cc')
+    )
+    expect(engine.snapshot()).toEqual(source)
+
+    for (const edges of [
+      [...readingGraph.edges].reverse(),
+      [...readingGraph.edges.slice(1), readingGraph.edges[0]]
+    ]) {
+      engine.loadGraph({ ...readingGraph, edges })
+      expect(visibleEdge()).toEqual(initial)
+      expect(
+        engine
+          .viewSnapshot()
+          .provenance.edges.find((edge) => edge.visibleKey === key)
+      ).toEqual(proof)
+    }
+    expect(engine.setViewGroups({ ...groups, collapsedGroupIds: [] }).ok).toBe(
+      true
+    )
+    expect(engine.viewSnapshot().edges).toEqual(engine.snapshot().edges)
+    expect(engine.store.getEdge('one')).toMatchObject(crossingEdges[0])
+    engine.destroy()
+  })
+
+  it('updates rendered metadata and picked provenance as filtering leaves one edge', () => {
+    const render = vi.fn<GraphEngineRenderer<unknown, Reading>['render']>()
+    const renderer: GraphEngineRenderer<unknown, Reading> = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render,
+      pick: (point, snapshot) => {
+        const edge = snapshot?.edges.find(
+          (edge) => edge.sourceKey === groupViewNodeId('services')
+        )
+        return edge
+          ? {
+              type: 'edge',
+              edgeId: edge.id,
+              edge,
+              screenPoint: point,
+              worldPoint: point
+            }
+          : null
+      }
+    }
+    const engine = createGraphEngine<unknown, Reading>({
+      graph: readingGraph,
+      viewGroups: groups,
+      theme: { edge: { stroke: '#475569', strokeWidth: 2 } },
+      renderer
+    })
+    const source = engine.snapshot()
+    const key = engine
+      .viewSnapshot()
+      .provenance.edges.find((edge) => edge.kind === 'aggregate')!.visibleKey
+    const point = { x: 50, y: 0 }
+    engine.render()
+    const before = render.mock.calls.at(-1)![0]
+    const neutral = before.edges.find((edge) => edge.key === key)
+    expect(neutral).toMatchObject({
+      style: { stroke: '#475569', strokeWidth: 2 }
+    })
+    expect(neutral?.attributes).toEqual({})
+    expect(neutral?.data).toBeUndefined()
+    expect(neutral?.label).toBeUndefined()
+    expect(before.labels.some((label) => label.ownerId === key)).toBe(false)
+    const aggregatePick = engine.pick(point)
+    expect(aggregatePick).toMatchObject({
+      type: 'edge',
+      edgeId: key,
+      provenance: {
+        kind: 'aggregate',
+        sourceEdgeKeys: ['missing', 'one', 'three', 'two']
+      }
+    })
+    if (aggregatePick?.type === 'edge') expect(aggregatePick.edge).toBe(neutral)
+
+    engine.setInteractionState({ selectedEdgeIds: [key, 'one'] })
+    engine.render()
+    expect(render.mock.calls.at(-1)![0].interaction.selectedEdgeIds).toEqual([
+      key
+    ])
+
+    for (const original of ['one', 'missing']) {
+      expect(
+        engine.setViewFilters([
+          {
+            id: 'one-crossing-edge',
+            kind: 'edge-filter',
+            predicate: (edge) => edge.key === original || edge.key === 'cc'
+          }
+        ]).ok
+      ).toBe(true)
+      const sourceEdge = engine.store.getEdge(original)!
+      const singleton = engine
+        .viewSnapshot()
+        .edges.find((edge) => edge.key === key)
+      expect(singleton).toMatchObject({
+        id: key,
+        source: groupViewNodeId('services'),
+        target: 'c',
+        attributes: sourceEdge.attributes
+      })
+      expect(singleton?.data).toBe(sourceEdge.data)
+      expect(singleton?.label).toBe(sourceEdge.label)
+      expect(engine.getInteractionState().selectedEdgeIds).toEqual(['one'])
+
+      engine.render()
+      const rendered = render.mock.calls.at(-1)![0]
+      const visible = rendered.edges.find((edge) => edge.key === key)
+      expect(visible).toMatchObject({
+        provenance: { sourceEdges: [{ id: original, key: original }] },
+        style: { opacity: original === 'one' ? 0.5 : 1 }
+      })
+      expect(visible?.data).toBe(sourceEdge.data)
+      expect(visible?.label).toBe(sourceEdge.label)
+      expect(rendered.interaction.selectedEdgeIds).toEqual(
+        original === 'one' ? [key] : []
+      )
+      const pick = engine.pick(point)
+      expect(pick).toMatchObject({
+        type: 'edge',
+        edgeId: key,
+        provenance: { kind: 'aggregate', sourceEdgeKeys: [original] }
+      })
+      if (pick?.type === 'edge') expect(pick.edge).toBe(visible)
+    }
+    expect(engine.setViewFilters([]).ok).toBe(true)
+    expect(
+      engine.viewSnapshot().edges.find((edge) => edge.key === key)?.data
+    ).toBeUndefined()
+    expect(engine.snapshot()).toEqual(source)
+    engine.destroy()
+  })
+
+  it('preserves explicit semantic summaries when switching between view modes', () => {
+    const engine = createGraphEngine<unknown, Reading>({
+      graph: readingGraph,
+      viewGroups: groups
+    })
+    const key = vi.fn(() => [])
+    const aggregation = {
+      id: 'readings',
+      key,
+      weight: (edge: { data?: Reading }) => edge.data?.value ?? 0
+    }
+    const grouped = engine.viewSnapshot()
+    const rejected = engine.setViewEdgeAggregation(aggregation)
+    expect(rejected).toMatchObject({
+      ok: false,
+      error: { kind: 'unsupported' }
+    })
+    expect(key).not.toHaveBeenCalled()
+    expect(engine.viewSnapshot()).toBe(grouped)
+
+    expect(engine.setViewGroups(undefined).ok).toBe(true)
+    expect(engine.setViewEdgeAggregation(aggregation).ok).toBe(true)
+    const semantic = engine.viewSnapshot()
+    const proof = semantic.provenance.edges.find(
+      (edge) => edge.kind === 'aggregate'
+    )!
+    expect(proof).toMatchObject({
+      sourceEdgeKeys: ['missing', 'one', 'three', 'two'],
+      aggregation: {
+        id: 'readings',
+        count: 4,
+        sum: 150,
+        contributions: [
+          { edgeKey: 'missing', weight: 0 },
+          { edgeKey: 'one', weight: 10 },
+          { edgeKey: 'three', weight: 50 },
+          { edgeKey: 'two', weight: 90 }
+        ]
+      }
+    })
+    expect(
+      semantic.edges.find((edge) => edge.key === proof.visibleKey)
+    ).toMatchObject({
+      label: '4 relationships; sum 150',
+      attributes: {
+        'graphora:aggregation': { id: 'readings', count: 4, sum: 150 }
+      }
+    })
+    expect(engine.setViewGroups(groups).ok).toBe(false)
+    expect(engine.viewSnapshot()).toBe(semantic)
+
+    expect(engine.setViewEdgeAggregation(undefined).ok).toBe(true)
+    expect(engine.setViewGroups(groups).ok).toBe(true)
+    expect(engine.viewSnapshot().edges).toEqual(grouped.edges)
+    expect(engine.viewSnapshot().provenance).toEqual(grouped.provenance)
+    expect(engine.viewSnapshot().edgeAggregationReport).toBeUndefined()
+    engine.destroy()
   })
 })
