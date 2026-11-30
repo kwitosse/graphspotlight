@@ -24,3 +24,12 @@ canvas. The wrapper subtracts the graph surface's client bounds before
 calling `engine.pick`. `contextMenuEventFromPick` supplies the item data,
 workspace coordinates and trigger. Keyboard users can focus the graph and
 press Shift+F10. The example returns focus to the graph when dismissed.
+
+Open `/?demo=renderer` to collapse an app-owned group, toggle the Canvas layer,
+change the theme and download PNG or SVG. The factory owns its Canvas visuals.
+The component supplies a new renderer for every engine. In `onReady` the host
+reapplies its group definition and collapsed IDs to that engine and registers a
+fresh layer in an engine-owned extension. The app retains the layer's visible
+state and the controlled selection across engine changes. The extension releases
+the previous layer during teardown, including React Strict Mode's development
+mount and cleanup cycle.

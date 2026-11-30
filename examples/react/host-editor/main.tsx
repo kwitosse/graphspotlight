@@ -9,6 +9,7 @@ import { installGraphExtension } from '@graphspotlight/engine'
 import { Graph, type GraphRef } from '@graphspotlight/react'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { ContextMenuExample } from './context-menu'
+import { RendererExample } from './renderer'
 import './style.css'
 
 const initial: RawGraph = {
@@ -182,6 +183,12 @@ function App() {
 const demo = new URLSearchParams(window.location.search).get('demo')
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {demo === 'context-menu' ? <ContextMenuExample /> : <App />}
+    {demo === 'context-menu' ? (
+      <ContextMenuExample />
+    ) : demo === 'renderer' ? (
+      <RendererExample />
+    ) : (
+      <App />
+    )}
   </React.StrictMode>
 )
