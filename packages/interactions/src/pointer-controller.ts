@@ -25,6 +25,7 @@ import {
   zoomViewportByWheel
 } from './pan-zoom.js'
 import { sameLabelHit } from './label-hit.js'
+import { selectItem, toggleSelection } from './selection.js'
 import { guardRegionPolicy } from './region-proposal.js'
 import {
   resolveRegionSelectionPolicy,
@@ -50,6 +51,8 @@ export interface GraphInputPolicy {
   readonly hover?: boolean
   readonly click?: boolean
   readonly selection?: boolean
+  /** Add or toggle nodes and edges on a Control/Meta-modified primary click. */
+  readonly modifiedClickSelection?: false | 'add' | 'toggle'
   readonly drag?: boolean
   readonly pan?: boolean
   readonly zoom?: boolean
@@ -166,6 +169,7 @@ export function createGraphInputController<N, E>(
     start: Readonly<Point> | null = null,
     suppressClick = false,
     longPressed = false
+  let modifiedClickSelection: GraphInputPolicy['modifiedClickSelection'] = false
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
   let dragData: N | undefined
@@ -249,6 +253,7 @@ export function createGraphInputController<N, E>(
       hover: true,
       click: true,
       selection: true,
+      modifiedClickSelection: false as const,
       drag: true,
       pan: true,
       zoom: true,
@@ -264,6 +269,7 @@ export function createGraphInputController<N, E>(
       ...source
     }
     result.regionSelection = source.regionSelection ?? false
+    result.modifiedClickSelection = source.modifiedClickSelection ?? false
     if (
       !['graph', 'page'].includes(result.touchOwnership) ||
       !Number.isFinite(result.dragThresholdPx) ||
@@ -965,6 +971,16 @@ export function createGraphInputController<N, E>(
       suppressClick = false
       longPressed = false
       const picked = pick(input.point)
+      modifiedClickSelection =
+        p.selection &&
+        (picked?.type === 'node' || picked?.type === 'edge') &&
+        input.pointerType !== 'touch' &&
+        !(input.shiftKey ?? input.nativeEvent?.shiftKey) &&
+        !(input.altKey ?? input.nativeEvent?.altKey) &&
+        ((input.ctrlKey ?? input.nativeEvent?.ctrlKey) ||
+          (input.metaKey ?? input.nativeEvent?.metaKey))
+          ? p.modifiedClickSelection
+          : false
       if (
         p.selection &&
         p.regionSelection !== false &&
@@ -982,6 +998,7 @@ export function createGraphInputController<N, E>(
         ?.provenance?.kind
       if (
         picked?.type === 'node' &&
+        !modifiedClickSelection &&
         p.drag &&
         (host.canDragNode?.(picked.nodeId) ?? true) &&
         (synthetic === undefined || synthetic === 'source')
@@ -1055,7 +1072,7 @@ export function createGraphInputController<N, E>(
               }
             throw error
           }
-      } else if (p.pan) beginPan(input)
+      } else if (p.pan && !modifiedClickSelection) beginPan(input)
       if (input.pointerType === 'touch') {
         const previous = host.getInteractionState()
         const hadLabel = hoverLabel !== undefined
@@ -1331,6 +1348,7 @@ export function createGraphInputController<N, E>(
       pan = DEFAULT_PAN_STATE
       start = null
       const revision = gestureRevision
+      const operation = modifiedClickSelection
       endDrag(input)
       if (click && !disposed && gestureRevision === revision) {
         const picked = pick(input.point)
@@ -1342,10 +1360,23 @@ export function createGraphInputController<N, E>(
           picked !== null &&
           picked.type !== 'miss'
         ) {
-          const selection = {
-            selectedNodeIds: picked?.type === 'node' ? [picked.nodeId] : [],
-            selectedEdgeIds: picked?.type === 'edge' ? [picked.edgeId] : []
-          }
+          const current = operation ? host.getInteractionState() : null
+          const selection =
+            current &&
+            operation &&
+            (picked.type === 'node' || picked.type === 'edge')
+              ? (operation === 'add' ? selectItem : toggleSelection)(
+                  {
+                    selectedNodeIds: current.selectedNodeIds,
+                    selectedEdgeIds: current.selectedEdgeIds
+                  },
+                  picked
+                ).state
+              : {
+                  selectedNodeIds:
+                    picked.type === 'node' ? [picked.nodeId] : [],
+                  selectedEdgeIds: picked.type === 'edge' ? [picked.edgeId] : []
+                }
           if (options.onSelectionChange) options.onSelectionChange(selection)
           else sync(selection)
         }

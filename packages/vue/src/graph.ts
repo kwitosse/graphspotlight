@@ -148,6 +148,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   hover: true,
   click: true,
   selection: true,
+  modifiedClickSelection: false,
   drag: true,
   pan: true,
   zoom: true,

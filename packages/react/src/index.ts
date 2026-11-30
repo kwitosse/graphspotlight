@@ -239,6 +239,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   hover: true,
   click: true,
   selection: true,
+  modifiedClickSelection: false,
   drag: true,
   pan: true,
   zoom: true,
