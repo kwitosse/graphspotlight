@@ -26,6 +26,7 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { checkFixedFamily } from './release-policy.mjs'
 import {
+  checkArtifactEvidence,
   checkPackedCandidate,
   checkVersionedFamily,
   contentDigest,
@@ -112,23 +113,9 @@ try {
   })
   step(`candidate version ${version} (dist-tag "${pre.tag}")`)
 
-  if (options.consumer) {
-    step('build + pack + offline installed-consumer check (artifact:check)')
-    run(
-      process.execPath,
-      [
-        'scripts/artifact-check.mjs',
-        path.join(outDir, 'artifact-evidence.json')
-      ],
-      wt,
-      'inherit'
-    )
-  } else {
-    step('building packages (installed-consumer check skipped)')
-    run('pnpm', ['clean'], wt)
-    run('pnpm', ['build'], wt)
-  }
-
+  step('building packages')
+  run('pnpm', ['clean'], wt)
+  run('pnpm', ['build'], wt)
   step('packing tarballs')
   const tarballs = path.join(outDir, 'tarballs')
   for (const manifest of manifests)
@@ -137,6 +124,20 @@ try {
       ['pack', '--pack-destination', tarballs],
       path.join(wt, 'packages', manifest.name.split('/')[1])
     )
+
+  const evidenceFile = path.join(outDir, 'artifact-evidence.json')
+  if (options.consumer) {
+    step(
+      'checking the packed tarballs in offline installed consumers (artifact:check)'
+    )
+    run(
+      process.execPath,
+      ['scripts/artifact-check.mjs', evidenceFile, tarballs],
+      wt,
+      'inherit'
+    )
+  }
+
   const packed = []
   const packages = []
   for (const file of (await readdir(tarballs)).sort()) {
@@ -172,6 +173,11 @@ try {
     })
   }
   checkPackedCandidate(packed, { version, names: family.packages })
+  if (options.consumer)
+    checkArtifactEvidence(
+      packages,
+      JSON.parse(await readFile(evidenceFile, 'utf8')).artifacts
+    )
 
   const changelogs = {}
   for (const manifest of manifests)

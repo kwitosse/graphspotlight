@@ -84,6 +84,35 @@ export function checkPackedCandidate(packedManifests, { version, names }) {
   assert.deepEqual(missing, [], `Missing tarballs: ${missing.join(', ')}`)
 }
 
+/** Require a successful install report for every output tarball's exact bytes. */
+export function checkArtifactEvidence(packages, artifacts) {
+  const checked = artifacts.filter(({ name }) =>
+    name.startsWith('@graphspotlight/')
+  )
+  const byName = new Map(checked.map((artifact) => [artifact.name, artifact]))
+  assert.equal(byName.size, checked.length, 'Duplicate checked SDK artifact')
+  for (const { name, version, sha256 } of packages) {
+    const artifact = byName.get(name)
+    assert.ok(artifact, `Missing checked artifact: ${name}`)
+    assert.equal(
+      artifact.version,
+      version,
+      `${name}: checked artifact version mismatch`
+    )
+    assert.equal(
+      artifact.sha256,
+      sha256,
+      `${name}: checked artifact SHA-256 mismatch`
+    )
+    byName.delete(name)
+  }
+  assert.equal(
+    byName.size,
+    0,
+    `Unexpected checked artifacts: ${[...byName.keys()].join(', ')}`
+  )
+}
+
 /** Order packages so every internal dependency is published before its dependents. */
 export function publishOrder(manifests) {
   const byName = new Map(manifests.map((item) => [item.name, item]))

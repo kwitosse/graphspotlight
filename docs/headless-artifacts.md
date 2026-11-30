@@ -36,8 +36,12 @@ to a registry. This tests local artifact adoption, not registry availability or
 equivalence to an externally downloaded release. Temporary consumers are removed
 on success and failure.
 
-Each package root is imported in a fresh Node process with `window` genuinely
-absent and throwing guards on DOM/worker/image globals. A separate diagnostic
+Node-compatible package roots are imported in fresh Node processes with
+`window` genuinely absent and throwing guards on DOM/worker/image globals.
+Angular and Svelte have separate installed consumers with their framework peers.
+The Angular check reflects the public `GraphComponent` with Angular's compiler.
+The Svelte check compiles the public `Graph` and renders its host markup using
+the Svelte server runtime. A separate Node diagnostic
 records `d3-timer`'s harmless `typeof window` feature probe using a getter returning
 undefined. An adversarial throwing window getter is incompatible with that probe;
 this is distinct from successful imports in real Node. No claim is made that no
