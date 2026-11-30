@@ -72,7 +72,9 @@ for (const width of [1440, 390, 320]) {
     await page.goto('/gallery/')
     const heroLink = page.getByRole('link', { name: linkName, exact: true })
     await expect(heroLink).toHaveAttribute('href', journey.previewPath)
-    await expect(page.locator('.hero-copy')).toContainText('SAMPLE dataset')
+    await expect(page.locator('.investigation-link')).toContainText(
+      'SAMPLE dataset'
+    )
     await keyboardOpen(page, heroLink)
     await expect(page).toHaveURL((url) => url.pathname === journeyPath)
     await expect(

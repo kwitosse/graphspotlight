@@ -148,8 +148,8 @@ function renderSourcePage({ relative, code, lineCount, context, revision }) {
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="robots" content="noindex">' +
-    `<meta name="description" content="${escapeAttribute(`Source of ${repositoryPath} in the Graphora examples.`)}">` +
-    `<title>${escapeHtml(fileName)} · Graphora source</title>` +
+    `<meta name="description" content="${escapeAttribute(`Source of ${repositoryPath} in the GraphSpotlight examples.`)}">` +
+    `<title>${escapeHtml(fileName)} · GraphSpotlight source</title>` +
     `<script>${appearanceHead('docs')}</script>` +
     `<link rel="stylesheet" href="/${sourceViewerStylesheet}">` +
     `<script type="module" src="/${sourceViewerScript}"></script>` +
@@ -157,7 +157,7 @@ function renderSourcePage({ relative, code, lineCount, context, revision }) {
     '<a class="skip-link" href="#source">Skip to code</a>' +
     '<header class="source-header">' +
     '<nav class="source-nav" aria-label="Source navigation">' +
-    '<a class="source-brand" href="/gallery/">Graphora</a>' +
+    '<a class="source-brand" href="/gallery/">GraphSpotlight</a>' +
     back +
     '<span class="source-nav-links">' +
     '<a href="/gallery/#examples">Gallery</a>' +

@@ -21,7 +21,6 @@ function setupHero(
   const companion = document.querySelector<HTMLElement>('#hero-items')!
   const companionStatus =
     document.querySelector<HTMLElement>('#hero-items-status')!
-  const catalogHeading = document.querySelector('#examples-title')!
   const heroPanel = container.closest('aside') ?? container
   let hero: ReturnType<typeof import('./hero.js').mountHeroGraph> | undefined
   let observer: IntersectionObserver | undefined
@@ -66,15 +65,24 @@ function setupHero(
   }
 
   function stopWatchingInitialFragment(): void {
-    observer?.unobserve(catalogHeading)
     window.removeEventListener('hashchange', onFragmentChange)
-    document.removeEventListener('scrollend', watchHero)
+    document.removeEventListener('scroll', trackCatalogArrival)
     heroPanel.removeEventListener('focusin', watchHero)
   }
 
   function watchHero(): void {
     stopWatchingInitialFragment()
     observer?.observe(heroPanel)
+  }
+
+  // The shorter introduction can share a viewport with the catalog heading.
+  // Arm lazy loading once the map has left view, or when the visitor turns back.
+  let lastScrollY = window.scrollY
+  function trackCatalogArrival(): void {
+    const y = window.scrollY
+    if (heroPanel.getBoundingClientRect().bottom <= 0 || y < lastScrollY)
+      watchHero()
+    lastScrollY = y
   }
 
   function onFragmentChange(): void {
@@ -84,9 +92,7 @@ function setupHero(
   function observeHero(): void {
     observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        if (entry.target === catalogHeading) watchHero()
-        else void startHero()
+        if (entry.isIntersecting) void startHero()
       }
     })
     const navigation = performance.getEntriesByType('navigation')[0] as
@@ -95,12 +101,11 @@ function setupHero(
       watchHero()
       return
     }
-    // A direct link can traverse the hero during native fragment scrolling.
-    // Observe the catalog heading first, unless the visitor changes course.
-    observer.observe(catalogHeading)
     window.addEventListener('hashchange', onFragmentChange)
-    document.addEventListener('scrollend', watchHero)
+    document.addEventListener('scroll', trackCatalogArrival, { passive: true })
     heroPanel.addEventListener('focusin', watchHero)
+    lastScrollY = window.scrollY
+    trackCatalogArrival()
   }
 
   function onHide(event: PageTransitionEvent): void {

@@ -19,7 +19,7 @@ test('example → readable source → copy → back to the live example', async 
   await expect(page).toHaveURL(
     /\/source\/examples\/react\/explorer\/src\/main\.tsx\.html$/
   )
-  await expect(page).toHaveTitle('main.tsx · Graphora source')
+  await expect(page).toHaveTitle('main.tsx · GraphSpotlight source')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('main.tsx')
 
   const code = page.locator('.source-code code')

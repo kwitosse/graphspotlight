@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { platform } from 'node:os'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openFreeMapStyle } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
 
@@ -220,7 +221,8 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
   })
 
   test(`persistent Playground entry from direct docs with native return at ${width}px`, async ({
-    page
+    page,
+    browserName
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 })
     const docsPath = '/docs/getting-started/react.html'
@@ -247,6 +249,9 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width + 1)
     if (mobile) {
+      // With default macOS keyboard settings, Option-Tab includes native links.
+      const tabKey =
+        browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
       for (
         let step = 0;
         step < 30 &&
@@ -255,7 +260,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
         ));
         step++
       ) {
-        await page.keyboard.press('Tab')
+        await page.keyboard.press(tabKey)
       }
       await expect(entry).toBeFocused()
     } else {
@@ -287,7 +292,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     }
     await navigation
       .getByRole('link', {
-        name: mobile ? 'Open product demo' : 'Product demo',
+        name: 'Demo gallery',
         exact: true
       })
       .click()

@@ -58,7 +58,7 @@ test('renders highlighted, numbered, escaped pages and keeps raw bytes', async (
     )
     assert.equal(await readFile(raw, 'utf8'), text)
     const html = await readFile(raw + '.html', 'utf8')
-    assert.match(html, /<title>main\.tsx · Graphora source<\/title>/)
+    assert.match(html, /<title>main\.tsx · GraphSpotlight source<\/title>/)
     assert.match(html, /href="\/react\/explorer\/index\.html"/)
     assert.match(html, /Back to Dependency Explorer/)
     assert.match(html, /href="\/docs\/guides\/dependency-explorer\.html"/)

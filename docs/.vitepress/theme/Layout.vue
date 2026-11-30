@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
+import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { mountAppearance } from '../../../examples/shared/product-appearance'
 
@@ -86,6 +87,21 @@ onUnmounted(() => {
 
 <template>
   <Layout>
+    <template #home-hero-image>
+      <a
+        class="starter-preview"
+        href="/vanilla/quick-start/index.html"
+        target="_self"
+      >
+        <img
+          :src="starterPreview"
+          width="640"
+          height="360"
+          alt="Gateway connects to Orders, which connects to Database"
+        />
+        <span>Vanilla quick start <strong>Open demo →</strong></span>
+      </a>
+    </template>
     <template #nav-bar-content-before>
       <select
         ref="appearance"
@@ -102,7 +118,8 @@ onUnmounted(() => {
         <p class="missing-page-code">404</p>
         <h1 id="missing-page-title">This page could not be found</h1>
         <p>
-          The link may be incomplete or belong to a different Graphora preview.
+          The link may be incomplete or belong to a different GraphSpotlight
+          preview.
         </p>
         <nav aria-label="Page recovery">
           <a href="/docs/" target="_self">Open documentation</a>
@@ -112,9 +129,10 @@ onUnmounted(() => {
           >
         </nav>
         <p>
-          Looking for an older API symbol? Graphora is a development preview.
-          Check the revision used by your example, then search the current API
-          by symbol or task. An unknown link does not establish a replacement.
+          Looking for an older API symbol? GraphSpotlight is a development
+          preview. Check the revision used by your example, then search the
+          current API by symbol or task. An unknown link does not establish a
+          replacement.
           <a
             href="/docs/releases.html#compatibility-expectations"
             target="_self"
@@ -131,7 +149,7 @@ onUnmounted(() => {
         >Playground</a
       >
       <a class="product-demo-link" href="/gallery/" target="_self"
-        >Product demo</a
+        >Demo gallery</a
       >
     </template>
     <template #nav-screen-content-after>
@@ -146,7 +164,7 @@ onUnmounted(() => {
         href="/gallery/"
         target="_self"
       >
-        Open product demo
+        Demo gallery
       </a>
     </template>
   </Layout>
