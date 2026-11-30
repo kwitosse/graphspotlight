@@ -79,6 +79,8 @@ export class EngineState<NodeData, EdgeData> {
 
   interactionStyles!: ResolvedInteractionStyleSet
 
+  raiseActiveItems = false
+
   viewRuntime!: GraphViewRuntime<NodeData, EdgeData>
 
   syntheticInteractionMembership: ReadonlyMap<string, string> = new Map<
