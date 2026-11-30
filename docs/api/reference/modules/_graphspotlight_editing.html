@@ -29,6 +29,10 @@ portless node.</li>
 <p>Contract and non-goals: spec,
 ADR 0067.
 Example: <code>examples/vanilla/edge-editing</code>.</p>
+<p>Set <code>minimumHandleZoom</code> to hide pointer port and reconnect handles below a zoom
+level. At low zoom, node clicks and drags reach the graph surface. An active
+pointer connection keeps its handles until it finishes. Keyboard and
+programmatic connection APIs remain available at every zoom.</p>
 <h2 id="host-owned-edits" class="tsd-anchor-link">Host-owned edits<a href="#host-owned-edits" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Supply <code>onProposal</code> to receive validated, version-bound plans. The controller
 uses the usual port rules, can await <code>confirm</code>, and leaves the SDK store and
