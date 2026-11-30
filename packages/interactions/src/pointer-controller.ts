@@ -71,6 +71,8 @@ export interface GraphPointerInput {
   readonly point: Readonly<Point>
   readonly pointerType?: string
   readonly button?: number
+  /** Current pressed-button mask, when the input adapter can report it. */
+  readonly buttons?: number
   readonly isPrimary?: boolean
   readonly allowed?: boolean
   readonly nativeEvent?: PointerEvent
@@ -131,6 +133,8 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onRegionChange?: (event: GraphRegionEvent) => void
   readonly onHoverChange?: (pick: PickResult<N, E> | null) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /** Reports a cancelled, captured pan once after its input has been released. */
+  readonly onPanCancel?: (reason: string) => void
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
   readonly onDrag?: (event: GraphInputDragEvent<N>) => void
   readonly onDragEnd?: (event: GraphInputDragEvent<N>) => void
@@ -861,6 +865,7 @@ export function createGraphInputController<N, E>(
     start = null
     pinch = null
     const captured = group
+    const wasPanning = pan.startViewport !== null
     pan = DEFAULT_PAN_STATE
     suppressClick = true
     longPressed = false
@@ -892,6 +897,7 @@ export function createGraphInputController<N, E>(
     }
     for (const id of ids)
       if (!pointers.has(id)) attempt(() => options.onCapture?.(id, false))
+    if (wasPanning) attempt(() => options.onPanCancel?.(reason))
     if (errors.length)
       throw new AggregateError(errors, 'Graph gesture cleanup failed.')
   }
@@ -1099,6 +1105,10 @@ export function createGraphInputController<N, E>(
       if (disposed) return false
       const p = policy(),
         tracked = pointers.has(input.pointerId)
+      if (tracked && input.pointerType === 'mouse' && input.buttons === 0) {
+        cancel('pointer-buttons-released')
+        return true
+      }
       if (region) {
         if (!tracked) return false
         if (
@@ -1324,7 +1334,8 @@ export function createGraphInputController<N, E>(
       if (disposed || !pointers.has(input.pointerId)) return false
       if (region) return finishRegion(input)
       if (group) {
-        controller.pointerMove(input)
+        // A pointerup reports no pressed buttons even after a normal release.
+        controller.pointerMove({ ...input, buttons: undefined })
         if (!pointers.has(input.pointerId)) return false
       }
       if (

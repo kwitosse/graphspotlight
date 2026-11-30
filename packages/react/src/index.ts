@@ -188,6 +188,8 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /** Reports why a captured pan was cancelled. */
+  readonly onPanCancel?: (reason: string) => void
   readonly onSelectionChange?: (
     selection: GraphSelectionState,
     proposal?: GraphRegionProposal
@@ -544,6 +546,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     pointerId: event.pointerId,
     pointerType: event.pointerType,
     button: event.button,
+    buttons: event.buttons,
     isPrimary: event.isPrimary,
     point: screenPointFromEvent(event),
     allowed: isGraphInputTarget(
@@ -868,6 +871,7 @@ function createRuntimeInput<N, E>(
     },
     onViewportChange: (viewport) =>
       latestProps(runtime).onViewportChange?.(viewport),
+    onPanCancel: (reason) => latestProps(runtime).onPanCancel?.(reason),
     onHoverChange: (pick) => updateRuntimeHover(runtime, pick),
     onClick(pick, input) {
       if (pick !== null) handleRuntimeClick(runtime, pick, input.nativeEvent!)
