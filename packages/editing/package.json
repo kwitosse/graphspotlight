@@ -1,6 +1,6 @@
 {
   "name": "@graphspotlight/editing",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.0",
   "license": "MIT",
   "author": "Graphora contributors",
   "description": "GraphSpotlight: Optional ports and validated edge editing gestures",
