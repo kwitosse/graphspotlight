@@ -1063,10 +1063,34 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       container.addEventListener('pointercancel', onPointerCancel, true)
       container.addEventListener('lostpointercapture', onPointerCancel, true)
       container.addEventListener('keydown', onContainerKeyDown)
-      const offGraph = activeEngine.store.on('graph:changed', () => {
+      const offGraph = activeEngine.store.on('graph:changed', (event) => {
         const version = activeEngine.store.getVersion()
         retireChangedConnection(version)
-        if (propose && gesture && version !== gesture.version) {
+        const current = gesture
+        if (
+          current === null ||
+          version === current.version ||
+          pendingEdit?.applying
+        )
+          return
+
+        const reload = event.reason === 'load' || event.reason === 'clear'
+        if (
+          reload &&
+          current.status === 'dragging' &&
+          activeEngine.isGraphInputRefreshCompatible(
+            event.version,
+            current.target === null
+              ? [current.fixed.nodeId]
+              : [current.fixed.nodeId, current.target.nodeId],
+            current.edgeId
+          )
+        ) {
+          current.version = version
+          current.validity.clear()
+          return
+        }
+        if (reload || propose) {
           setCursor(null)
           end('stale', {
             rejection: 'stale',

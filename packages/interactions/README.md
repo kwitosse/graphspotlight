@@ -449,3 +449,11 @@ proposal can be invalidated by that later source publication if the host has
 yet to accept it. Escape releases the gesture and applies queued data. Detach
 discards queued work. Explicit replacement cancels active graph gestures.
 Direct store mutations remain immediate.
+
+A direct engine or store load or clear starts a new source baseline and discards
+any queued preserve refresh. A compatible preserve publication can keep a
+pointer connection active with `createEdgeEditing`. The released proposal is
+validated against the current source version. A change to the connection's
+target, fixed endpoint, or edited edge, or an explicit reload, ends the
+connection with the existing `stale` reason. Once confirmation has started, a
+subsequent source refresh invalidates the existing plan.

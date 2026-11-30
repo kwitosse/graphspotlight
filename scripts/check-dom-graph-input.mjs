@@ -43,7 +43,12 @@ for (const id of ['first', 'second', 'optOut', 'unfocusable']) {
   }
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({ graph, renderer })
-  const clicks = [], drags = [], regions = []
+  const clicks = [], drags = [], regions = [], sourceEvents = []
+  const editingEvents = []
+  let editingHandle
+  engine.on('graph:loaded', (event) => sourceEvents.push(['load', engine.store.getNode('b')?.label ?? null, event.version]))
+  engine.on('graph:cleared', (event) => sourceEvents.push(['clear', null, event.version]))
+  const withLabel = (label) => ({ ...graph, nodes: [graph.nodes[0], { ...graph.nodes[1], label }] })
   let shape = 'rectangle'
   let editingGraph
   engine.mount(surface)
@@ -57,7 +62,7 @@ for (const id of ['first', 'second', 'optOut', 'unfocusable']) {
   })
   engine.render()
   window.samples[id] = {
-    clicks, drags, regions,
+    clicks, drags, regions, sourceEvents, editingEvents,
     viewport: () => engine.getViewport(),
     place() { engine.setViewport({ zoom: 1, center: { x: 0, y: 0 } }) },
     position(id) { return engine.store.getNode(id)?.position },
@@ -66,7 +71,9 @@ for (const id of ['first', 'second', 'optOut', 'unfocusable']) {
     addUnrelated() {
       return input.updateGraph({ ...graph, nodes: [graph.nodes[0], { ...graph.nodes[1], label: engine.store.getNode('b')?.label }, { id: 'c', position: { x: 0, y: -60 } }] })
     },
-    installEditing() {
+    installEditing(controlled) {
+      editingHandle?.dispose()
+      editingEvents.length = 0
       editingGraph = {
         nodes: [
           { ...graph.nodes[0], attributes: { ports: [{ id: 'out', side: 'right', direction: 'out' }] } },
@@ -75,12 +82,28 @@ for (const id of ['first', 'second', 'optOut', 'unfocusable']) {
         edges: []
       }
       input.updateGraph(editingGraph, 'replace')
-      const editing = createEdgeEditing({ renderer, container: surface, newEdge: () => ({ id: 'created' }) })
-      installGraphExtension(engine, editing)
+      const editing = createEdgeEditing({
+        renderer, container: surface, newEdge: () => ({ id: 'created' }),
+        onCancel: (event) => editingEvents.push(['cancel', event.reason]),
+        ...(controlled ? { onProposal: (proposal) => editingEvents.push([
+          'proposal', proposal.isCurrent(), proposal.plan.baseVersion, engine.store.getVersion()
+        ]) } : {})
+      })
+      editingHandle = installGraphExtension(engine, editing)
       engine.render()
       return editing.getPortHandles()
     },
-    refreshEditing() { return input.updateGraph({ ...editingGraph }) },
+    refreshEditing(mode) {
+      if (mode === 'load') return engine.loadGraph(editingGraph)
+      const nodes = [...editingGraph.nodes]
+      if (mode === 'unrelated') nodes.push({id:'c',position:{x:0,y:-60}})
+      if (mode === 'target') nodes[1] = { ...nodes[1], label:'Changed target' }
+      return input.updateGraph({ ...editingGraph, nodes })
+    },
+    disposeEditing() { editingHandle?.dispose() },
+    directLoad(label) { engine.loadGraph(withLabel(label)) },
+    clear() { engine.store.clear() },
+    original() { return input.updateGraph(graph) },
     edge(id) { return engine.store.getEdge(id) },
     detach: () => input(),
     removeTarget() { return input.updateGraph({ nodes: [graph.nodes[0]] }) },
@@ -255,6 +278,22 @@ try {
       label: window.samples.second.read(),
       events: window.samples.second.drags
     }))
+  const loaded = await page.evaluate(() => {
+    const sample = window.samples.unfocusable
+    sample.directLoad('External B')
+    const update = sample.original()
+    return { update, label: sample.read(), events: sample.sourceEvents }
+  })
+  assert.equal(loaded.update, 'applied')
+  assert.equal(loaded.label, undefined)
+  assert.deepEqual(
+    loaded.events.map(([kind, label]) => [kind, label]),
+    [
+      ['load', 'External B'],
+      ['load', null]
+    ]
+  )
+
   await page.evaluate(() => window.samples.second.shape('rectangle'))
   await startRegion()
   assert.equal(await update('Published after Escape'), 'deferred')
@@ -363,6 +402,40 @@ try {
     )
   )
 
+  for (const kind of ['load', 'clear']) {
+    await update('Before external reset', 'replace')
+    await startRegion()
+    assert.equal(await update('Superseded queued refresh'), 'deferred')
+    const cursor = await page.evaluate(
+      ([kind, label]) => {
+        const sample = window.samples.second
+        const before = sample.sourceEvents.length
+        if (kind === 'load') sample.directLoad(label)
+        else sample.clear()
+        return before
+      },
+      [kind, 'Direct owner']
+    )
+    await page.mouse.up()
+    await page.keyboard.up('Shift')
+    const result = await page.evaluate((cursor) => {
+      const sample = window.samples.second
+      return {
+        label: sample.read(),
+        events: sample.sourceEvents.slice(cursor),
+        terminal: sample.regions
+          .filter((phase) => phase.startsWith('cancelled'))
+          .at(-1)
+      }
+    }, cursor)
+    assert.equal(result.label, kind === 'load' ? 'Direct owner' : undefined)
+    assert.deepEqual(
+      result.events.map(([event, label]) => [event, label]),
+      [[kind, kind === 'load' ? 'Direct owner' : null]]
+    )
+    assert.equal(result.terminal, 'cancelled:source-changed')
+  }
+
   const ports = await page.evaluate(() =>
     window.samples.second.installEditing()
   )
@@ -379,6 +452,45 @@ try {
   await page.waitForFunction(
     () => window.samples.second.edge('created')?.target === 'b'
   )
+  for (const mode of ['unrelated', 'target', 'load', 'cleanup']) {
+    const ports = await page.evaluate(() =>
+      window.samples.second.installEditing(true)
+    )
+    const first = ports.find((port) => port.portId === 'out').point
+    const last = ports.find((port) => port.portId === 'in').point
+    await page.mouse.move(secondBox.x + first.x, secondBox.y + first.y)
+    await page.mouse.down()
+    await page.mouse.move(secondBox.x + last.x, secondBox.y + last.y)
+    const before = await page.evaluate((mode) => {
+      const sample = window.samples.second
+      const cursor = sample.sourceEvents.length
+      const result =
+        mode === 'cleanup'
+          ? sample.disposeEditing()
+          : sample.refreshEditing(mode)
+      return { cursor, result }
+    }, mode)
+    if (mode === 'unrelated' || mode === 'target')
+      assert.equal(before.result, 'applied')
+    await page.mouse.up()
+    const outcome = await page.evaluate((cursor) => {
+      const sample = window.samples.second
+      return {
+        events: sample.editingEvents,
+        loads: sample.sourceEvents.slice(cursor)
+      }
+    }, before.cursor)
+    if (mode === 'unrelated') {
+      assert.equal(outcome.loads.length, 1)
+      const version = outcome.loads[0][2]
+      assert.deepEqual(outcome.events, [['proposal', true, version, version]])
+    } else {
+      assert.deepEqual(outcome.events, [
+        ['cancel', mode === 'cleanup' ? 'disabled' : 'stale']
+      ])
+    }
+  }
+
   await update('Last before detach', 'replace')
 
   await startRegion()
@@ -389,7 +501,7 @@ try {
   assert.equal((await graphState()).label, 'Last before detach')
   assert.equal(await update('After detach'), 'disposed')
   console.log(
-    'DOM focus and preserve updates passed, including region, lasso, pan, changed drag target, latest update, Escape and detach.'
+    'DOM input passed, including direct load/clear ownership, region, lasso, pan, group drag and current controlled proposals after compatible edge refreshes.'
   )
 } finally {
   await browser.close()

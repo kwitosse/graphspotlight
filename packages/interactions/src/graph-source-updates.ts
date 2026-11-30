@@ -2,6 +2,7 @@ import {
   compareGraphSourceContents,
   createGraphStore,
   type GraphId,
+  type GraphEventTarget,
   type GraphSnapshot,
   type RawGraph
 } from '@graphspotlight/core'
@@ -15,6 +16,10 @@ export type GraphSourceUpdateResult =
 export interface GraphSourceUpdateHost<N = unknown, E = unknown> {
   snapshot(): GraphSnapshot<N, E>
   loadGraph(graph: RawGraph<N, E>): unknown
+  /** Optional engine publication scope for extensions that have their own capture. */
+  loadGraphForInput?(graph: RawGraph<N, E>): unknown
+  /** Observe direct reloads and clears when supported by the host. */
+  on?: GraphEventTarget<N, E>['on']
   getInteractionState(): InteractionRenderState
 }
 
@@ -49,6 +54,8 @@ export function createGraphSourceUpdates<N, E>(
     ? createGraphStore(options.initialGraph).snapshot()
     : host.snapshot()
   let pending: (() => void) | undefined
+  let publishingVersion: number | undefined
+  let lastSourceVersion = host.snapshot().version
   let disposed = false,
     revision = 0
   const discardPending = () => {
@@ -56,14 +63,36 @@ export function createGraphSourceUpdates<N, E>(
     pending = undefined
   }
 
+  const sourceReset = (event: { readonly version: number }) => {
+    // A reentrant newer reset can be delivered before the outer event.
+    if (disposed || event.version <= lastSourceVersion) return
+    lastSourceVersion = event.version
+    if (event.version === publishingVersion) return
+    discardPending()
+    previous = host.snapshot()
+  }
+  const offLoaded = host.on?.('graph:loaded', sourceReset)
+  const offCleared = host.on?.('graph:cleared', sourceReset)
+
+  const publish = (graph: RawGraph<N, E>, preserve: boolean) => {
+    const outerVersion = publishingVersion
+    publishingVersion = host.snapshot().version + 1
+    try {
+      if (preserve && host.loadGraphForInput) host.loadGraphForInput(graph)
+      else host.loadGraph(graph)
+    } finally {
+      publishingVersion = outerVersion
+    }
+  }
+
   return {
     updateGraph(graph, policy = 'preserve') {
       if (disposed) return 'disposed'
       if (policy !== 'preserve' && policy !== 'replace')
         throw new TypeError('Unknown graph source update policy.')
+      const incoming = createGraphStore(graph).snapshot()
       discardPending()
       const owner = revision
-      const incoming = createGraphStore(graph).snapshot()
       const current = () =>
         !disposed && owner === revision && (options.isCurrent?.(graph) ?? true)
       if (policy === 'replace') {
@@ -71,7 +100,7 @@ export function createGraphSourceUpdates<N, E>(
         if (!current()) return disposed ? 'disposed' : 'unchanged'
         previous = incoming
         options.onPublished?.(graph)
-        host.loadGraph(graph)
+        publish(graph, false)
         return 'applied'
       }
 
@@ -117,7 +146,7 @@ export function createGraphSourceUpdates<N, E>(
         if (!current()) return
         previous = incoming
         options.onPublished?.(graph)
-        host.loadGraph(prepared)
+        publish(prepared, true)
       }
 
       if (retain !== null) {
@@ -146,6 +175,8 @@ export function createGraphSourceUpdates<N, E>(
     dispose() {
       disposed = true
       discardPending()
+      offLoaded?.()
+      offCleared?.()
     }
   }
 }

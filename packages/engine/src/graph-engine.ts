@@ -182,6 +182,10 @@ export class GraphEngine<
   readonly store: GraphStore<NodeData, EdgeData>
 
   private readonly state = new EngineState(this)
+  private inputSourceRefresh: {
+    readonly previous: GraphSnapshot<NodeData, EdgeData>
+    readonly version: number
+  } | null = null
 
   constructor(options: GraphEngineOptions<NodeData, EdgeData> = {}) {
     this.state.displayDetail = normalizeDisplayDetailOptions(
@@ -355,6 +359,41 @@ export class GraphEngine<
         return { ok: true, version: previous.version }
     }
     return this.store.loadGraph(graph)
+  }
+
+  /** Publish a preserve-mode source refresh, with a compatibility scope for editing extensions. */
+  loadGraphForInput(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+    const previous = this.snapshot()
+    const previousRefresh = this.inputSourceRefresh
+    this.inputSourceRefresh = { previous, version: previous.version + 1 }
+    try {
+      return this.loadGraph(graph)
+    } finally {
+      this.inputSourceRefresh = previousRefresh
+    }
+  }
+
+  /** Compare the actual source records of a preserve-mode load during its synchronous store event. */
+  isGraphInputRefreshCompatible(
+    version: number,
+    nodes: readonly GraphId[],
+    edgeId?: GraphId
+  ): boolean {
+    const refresh = this.inputSourceRefresh
+    if (refresh?.version !== version || version !== this.store.getVersion())
+      return false
+
+    const current = this.snapshot()
+    const changes = compareGraphSourceContents(refresh.previous, current)
+    if (nodes.some((id) => changes.nodeKeys.has(String(id)))) return false
+    if (edgeId === undefined) return true
+    if (changes.edgeKeys.has(String(edgeId))) return false
+    const edge = this.store.getEdge(edgeId)
+    return (
+      edge !== undefined &&
+      !changes.nodeKeys.has(edge.sourceKey) &&
+      !changes.nodeKeys.has(edge.targetKey)
+    )
   }
 
   snapshot(): GraphSnapshot<NodeData, EdgeData> {
