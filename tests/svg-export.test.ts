@@ -7,6 +7,9 @@ import {
   createViewport,
   createCanvasRingVisual,
   exportGraphSvg,
+  resolveEdgeGeometries,
+  resolveRenderLabelLayouts,
+  resolveRenderTheme,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -126,6 +129,90 @@ function mounted(placement = false) {
   return { renderer, commands, canvases }
 }
 describe('standalone vector export', () => {
+  it.each([3, 5, 7])(
+    'draws, labels, picks and exports %i symmetric parallel edges',
+    (count) => {
+      const { renderer, commands } = mounted()
+      const base = fixture()
+      const middle = (count - 1) / 2
+      const edges = Array.from({ length: count }, (_, index) => {
+        const edge = base.edges[0]
+        const id = `lane-${index}`
+        return index % 2 === 0
+          ? { ...edge, id, key: id }
+          : {
+              ...edge,
+              id,
+              key: id,
+              sourceId: edge.targetId,
+              sourceKey: edge.targetKey,
+              targetId: edge.sourceId,
+              targetKey: edge.sourceKey,
+              sourcePoint: edge.targetPoint,
+              targetPoint: edge.sourcePoint
+            }
+      })
+      const snapshot: RenderSnapshot = {
+        ...base,
+        nodes: base.nodes.map((node) => ({
+          ...node,
+          style: DEFAULT_RENDER_THEME.node
+        })),
+        edges,
+        labels: edges.map((edge) => ({
+          id: edge.id,
+          ownerType: 'edge',
+          ownerId: edge.id,
+          ownerKey: edge.key,
+          text: edge.id,
+          position: { x: 0, y: 0 },
+          style: DEFAULT_RENDER_THEME.label
+        }))
+      }
+      expect(resolveEdgeGeometries(snapshot).get(edges[middle].key)?.kind).toBe(
+        'quadratic'
+      )
+      const themed = {
+        ...snapshot,
+        theme: resolveRenderTheme({ parallelEdges: 'symmetric' })
+      }
+      const paths = resolveEdgeGeometries(themed)
+      const center = paths.get(edges[middle].key)!
+      expect(center.kind).toBe('line')
+      for (let index = 0; index < middle; index += 1) {
+        const first = paths.get(edges[index].key)!
+        const opposite = paths.get(edges[count - 1 - index].key)!
+        expect(first.kind).toBe('quadratic')
+        expect(opposite.kind).toBe('quadratic')
+        expect(first.label.y + opposite.label.y).toBeCloseTo(center.label.y * 2)
+        expect(first.label.y).toBeLessThan(center.label.y)
+      }
+      const labels = resolveRenderLabelLayouts(themed, () => ({ width: 25 }), {
+        mode: 'all'
+      })
+      expect(
+        labels.labels.find((label) => label.id === edges[middle].id)
+          ?.screenPoint
+      ).toEqual(center.label)
+      renderer.render(themed)
+      expect(
+        commands.filter((command) => command === 'quadraticCurveTo')
+      ).toHaveLength(count - 1)
+      for (const edge of edges) {
+        const path = paths.get(edge.key)!
+        expect(path.target.x > path.arrowFrom.x).toBe(edge.sourceId === 'a')
+        expect(renderer.pick(path.label)).toMatchObject({
+          type: 'edge',
+          edgeId: edge.id
+        })
+      }
+      const svg = renderer.exportSvg().svg
+      expect(svg.match(/<path d="[^"]*Q/g)).toHaveLength(count - 1)
+      expect(svg).toContain(`>${edges[middle].id}</tspan>`)
+      renderer.destroy()
+    }
+  )
+
   it('shares opaque crossing halos and keeps detached reports out of live picking', () => {
     const { renderer } = mounted()
     renderer.setEdgeCrossings({ enabled: true, radius: 16 })

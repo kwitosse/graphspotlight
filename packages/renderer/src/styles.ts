@@ -38,6 +38,8 @@ export type LabelStyleInput = Partial<ResolvedLabelStyle>
 
 export interface RenderThemeInput {
   readonly backgroundColor?: string
+  /** Use a straight centerline for odd bundles of unrouted parallel edges. Default `offset`. */
+  readonly parallelEdges?: ResolvedTheme['parallelEdges']
   readonly node?: NodeStyleInput
   readonly edge?: EdgeStyleInput
   readonly label?: LabelStyleInput
@@ -160,6 +162,10 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
       typeof input?.backgroundColor === 'string'
         ? input.backgroundColor
         : DEFAULT_RENDER_THEME.backgroundColor,
+    ...(input?.parallelEdges === 'symmetric' ||
+    input?.parallelEdges === 'offset'
+      ? { parallelEdges: input.parallelEdges }
+      : {}),
     node: mergeNodeStyle(DEFAULT_RENDER_THEME.node, input?.node),
     edge: mergeEdgeStyle(DEFAULT_RENDER_THEME.edge, input?.edge),
     label: mergeLabelStyle(DEFAULT_RENDER_THEME.label, input?.label)

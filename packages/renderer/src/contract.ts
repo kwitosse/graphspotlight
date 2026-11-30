@@ -224,6 +224,7 @@ export interface InteractionRenderState {
 
 export interface ResolvedTheme {
   readonly backgroundColor: string
+  readonly parallelEdges?: 'offset' | 'symmetric'
   readonly node: ResolvedNodeStyle
   readonly edge: ResolvedEdgeStyle
   readonly label: ResolvedLabelStyle

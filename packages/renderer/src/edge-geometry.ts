@@ -59,9 +59,22 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
   const result = new Map<string, EdgePathGeometry>()
   for (const group of groups.values()) {
     if (group.length > 1) group.sort((a, b) => compareKeys(a.key, b.key))
+    const symmetric =
+      snapshot.theme.parallelEdges === 'symmetric' &&
+      group.length > 1 &&
+      group.length % 2 === 1 &&
+      group.every(
+        (edge) =>
+          edge.route === undefined &&
+          edge.sourceAnchor === undefined &&
+          edge.targetAnchor === undefined
+      )
     for (let index = 0; index < group.length; index += 1) {
       const edge = group[index]
-      result.set(edge.key, edgePath(snapshot, edge, nodes, index, group.length))
+      result.set(
+        edge.key,
+        edgePath(snapshot, edge, nodes, index, group.length, symmetric)
+      )
     }
   }
   return result
@@ -72,7 +85,8 @@ function edgePath<NodeData, EdgeData>(
   edge: RenderEdge<EdgeData>,
   nodes: ReadonlyMap<string, RenderNode<NodeData>>,
   index: number,
-  count: number
+  count: number,
+  symmetric: boolean
 ): EdgePathGeometry {
   const source = worldToScreen(snapshot.viewport, edge.sourcePoint)
   const rawTarget = worldToScreen(snapshot.viewport, edge.targetPoint)
@@ -140,8 +154,11 @@ function edgePath<NodeData, EdgeData>(
     }
   }
 
+  const slot = count === 1 ? 1 : index - (count - 1) / 2
+  const centerline = slot === 0 && symmetric
   const shouldCurve =
-    edge.style.shape === 'curve' || edge.style.curved || count > 1
+    !centerline &&
+    (edge.style.shape === 'curve' || edge.style.curved || count > 1)
   if (!shouldCurve) {
     const target = nodeBoundary(targetNode, rawTarget, source, zoom)
     const start = nodeBoundary(sourceNode, source, rawTarget, zoom)
@@ -156,7 +173,6 @@ function edgePath<NodeData, EdgeData>(
 
   const canonicalForward =
     count === 1 || compareKeys(edge.sourceKey, edge.targetKey) <= 0
-  const slot = count === 1 ? 1 : index - (count - 1) / 2
   const signedSlot = slot === 0 ? 0.65 : slot
   const canonicalSource = canonicalForward ? source : rawTarget
   const canonicalTarget = canonicalForward ? rawTarget : source
