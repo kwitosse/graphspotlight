@@ -39,6 +39,11 @@ Contract and non-goals: spec,
 ADR 0067.
 Example: `examples/vanilla/edge-editing`.
 
+Set `minimumHandleZoom` to hide pointer port and reconnect handles below a zoom
+level. At low zoom, node clicks and drags reach the graph surface. An active
+pointer connection keeps its handles until it finishes. Keyboard and
+programmatic connection APIs remain available at every zoom.
+
 ## Host-owned edits
 
 Supply `onProposal` to receive validated, version-bound plans. The controller
