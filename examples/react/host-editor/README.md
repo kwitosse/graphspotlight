@@ -16,8 +16,10 @@ npm run dev
 
 Drag from **Source.out** to **Target.in** and choose **Apply proposal** to
 update the app's graph. **Discard proposal** leaves it unchanged. Switch to
-SDK commit mode to see the built-in store update. The port handles claim the
-connection gesture. The node body remains available for node dragging.
+SDK commit mode to see the built-in store update. The port model uses
+`getPortPosition` to center its ports. Start a connection from the center or
+drag near a node's edge to move it. The position callback also supplies the
+world coordinate used by attached edges.
 
 Open `/?demo=context-menu` for host-owned actions on a node, link or empty
 canvas. The wrapper subtracts the graph surface's client bounds before

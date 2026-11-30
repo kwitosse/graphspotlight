@@ -1,15 +1,24 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function connect(page: Page, release = true) {
-  const surface = page.getByRole('img', { name: 'Connection editor' })
+const graphSurface = (page: Page) =>
+  page.getByRole('img', { name: 'Connection editor' })
+
+async function portPoints(page: Page) {
   const host = page.locator('.graph')
   await expect(host).toHaveAttribute('data-ports', /"nodeId":"target"/)
   const ports = JSON.parse((await host.getAttribute('data-ports'))!) as {
     nodeId: string
     point: { x: number; y: number }
   }[]
-  const source = ports.find(({ nodeId }) => nodeId === 'source')!.point
-  const target = ports.find(({ nodeId }) => nodeId === 'target')!.point
+  return {
+    source: ports.find(({ nodeId }) => nodeId === 'source')!.point,
+    target: ports.find(({ nodeId }) => nodeId === 'target')!.point
+  }
+}
+
+async function connect(page: Page, release = true) {
+  const surface = graphSurface(page)
+  const { source, target } = await portPoints(page)
   const box = (await surface.boundingBox())!
   await surface.focus()
   await page.mouse.move(box.x + source.x, box.y + source.y)
@@ -22,6 +31,21 @@ test('host acceptance owns mutation and a duplicate is rejected', async ({
   page
 }) => {
   await page.goto('/')
+  const box = (await graphSurface(page).boundingBox())!
+  const { source, target } = await portPoints(page)
+  expect(source.x).toBeCloseTo(box.width / 2 - 95)
+  expect(target.x).toBeCloseTo(box.width / 2 + 95)
+  expect(source.y).toBeCloseTo(box.height / 2)
+
+  // The body outside the center hit zone still belongs to node drag.
+  await page.mouse.move(box.x + source.x, box.y + source.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + source.x, box.y + source.y + 60, { steps: 8 })
+  await page.mouse.up()
+  await expect
+    .poll(async () => (await portPoints(page)).source.y)
+    .toBeGreaterThan(source.y + 30)
+
   await connect(page)
   const status = page.getByRole('status').first()
   const edges = page.getByLabel('SDK edges')
@@ -35,6 +59,45 @@ test('host acceptance owns mutation and a duplicate is rejected', async ({
   await expect(status).toContainText('already exists')
   await expect(apply).toBeDisabled()
   await expect(edges).toHaveText('1')
+})
+
+test('pointer cancellation and graph unmount end a centered port gesture', async ({
+  page
+}) => {
+  await page.goto('/')
+  const surface = graphSurface(page)
+  const status = page.getByRole('status').first()
+  const apply = page.getByRole('button', { name: 'Apply proposal' })
+  await surface.evaluate((element) => {
+    element.ownerDocument.addEventListener(
+      'pointerdown',
+      (event) => {
+        element.dataset.testPointer = String(event.pointerId)
+      },
+      { capture: true, once: true }
+    )
+  })
+  await connect(page, false)
+  await surface.evaluate((element) => {
+    element.dispatchEvent(
+      new PointerEvent('pointercancel', {
+        bubbles: true,
+        pointerId: Number(element.dataset.testPointer)
+      })
+    )
+  })
+  await page.mouse.up()
+  await expect(status).toContainText('pointer-cancel')
+  await expect(apply).toBeDisabled()
+
+  await connect(page, false)
+  await page
+    .getByLabel('Commit edits directly to the SDK store')
+    .evaluate((input) => input.click())
+  await page.mouse.up()
+  await expect(status).toContainText('disabled')
+  await expect(apply).toBeDisabled()
+  await expect(page.getByLabel('SDK edges')).toHaveText('0')
 })
 
 test('Escape and graph replacement reject stale work', async ({ page }) => {

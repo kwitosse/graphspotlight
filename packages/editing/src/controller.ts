@@ -738,7 +738,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
           nodeKey: node.key,
           portId: port.id,
           direction: port.direction,
-          point: layer.worldToScreen(portPosition(node, port))
+          point: layer.worldToScreen(portPosition(node, port, model))
         })
       }
     }

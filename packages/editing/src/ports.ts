@@ -64,6 +64,11 @@ export interface PortModelOptions<NodeData = unknown> {
   readonly getPorts?: (
     node: PortOwner<NodeData>
   ) => readonly PortDefinition[] | undefined
+  /** Override a rendered port's world position. Return undefined to use its side and offset. */
+  readonly getPortPosition?: (
+    node: RenderNode<NodeData>,
+    port: ResolvedPort
+  ) => WorldPoint | undefined
 }
 
 /** The resolved, reusable port model shared by anchors, validation and UI. */
@@ -71,6 +76,10 @@ export interface PortModel<NodeData = unknown> {
   readonly sourceAttribute: string
   readonly targetAttribute: string
   readonly bendsAttribute: string
+  getPortPosition?(
+    node: RenderNode<NodeData>,
+    port: ResolvedPort
+  ): WorldPoint | undefined
   /** Valid user bend points of an edge in world coordinates (empty if none). */
   getEdgeBends(edge: Pick<GraphEdge, 'attributes'>): readonly WorldPoint[]
   /** Valid ports of a node, in declaration order; invalid entries are skipped. */
@@ -149,6 +158,9 @@ export function createPortModel<NodeData = unknown>(
     throw new TypeError('Source and target port attributes must differ.')
   if (options.getPorts !== undefined && typeof options.getPorts !== 'function')
     throw new TypeError('getPorts must be a function.')
+  const getPortPosition = options.getPortPosition
+  if (getPortPosition !== undefined && typeof getPortPosition !== 'function')
+    throw new TypeError('getPortPosition must be a function.')
   // Port lists are derived per immutable attribute object; cache by identity.
   const cache = new WeakMap<object, readonly ResolvedPort[]>()
   const read = (node: PortOwner<NodeData>): readonly unknown[] => {
@@ -179,6 +191,7 @@ export function createPortModel<NodeData = unknown>(
     sourceAttribute,
     targetAttribute,
     bendsAttribute,
+    ...(getPortPosition === undefined ? {} : { getPortPosition }),
     getEdgeBends(edge: Pick<GraphEdge, 'attributes'>) {
       const value = edge.attributes[bendsAttribute]
       if (!Array.isArray(value)) return []
@@ -242,10 +255,19 @@ const SIDE_ANGLE: Record<PortSide, number> = {
 }
 
 /**
- * World position of a port on a node body. Rectangular bodies place the port
- * along the side; round and diamond bodies along the matching quarter arc.
+ * World position of a port. Uses the model's finite override when supplied.
+ * By default, rectangular bodies place it along the side and round and diamond
+ * bodies along the matching quarter arc.
  */
-export function portPosition(node: RenderNode, port: ResolvedPort): WorldPoint {
+export function portPosition<NodeData = unknown>(
+  node: RenderNode<NodeData>,
+  port: ResolvedPort,
+  model?: Pick<PortModel<NodeData>, 'getPortPosition'>
+): WorldPoint {
+  const override = model?.getPortPosition?.(node, port)
+  if (override && Number.isFinite(override.x) && Number.isFinite(override.y))
+    return override
+
   const { x: w, y: h, rectangular } = nodeHalfExtent(node)
   const { x, y } = node.position
   if (rectangular) {
@@ -300,8 +322,12 @@ export function createPortAnchorResolver<
     const sourcePort = model.getPort(source, ports.source)
     const targetPort = model.getPort(target, ports.target)
     return {
-      ...(sourcePort ? { source: portPosition(source, sourcePort) } : {}),
-      ...(targetPort ? { target: portPosition(target, targetPort) } : {}),
+      ...(sourcePort
+        ? { source: portPosition(source, sourcePort, model) }
+        : {}),
+      ...(targetPort
+        ? { target: portPosition(target, targetPort, model) }
+        : {}),
       ...(bends.length ? { waypoints: bends } : {})
     }
   }
