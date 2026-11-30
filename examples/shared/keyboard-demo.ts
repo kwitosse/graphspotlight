@@ -17,7 +17,8 @@ import {
 export function attachKeyboardDemo(
   host: HTMLElement,
   engine: GraphEngine,
-  setSelection?: (selection: SelectionState) => void
+  setSelection?: (selection: SelectionState) => void,
+  surface = host
 ): () => void {
   let focus = createFocusState()
   const panel = document.createElement('div')
@@ -91,7 +92,7 @@ export function attachKeyboardDemo(
           (target.isContentEditable ||
             target.matches('input,textarea,select,[role="textbox"]'))
       )
-    if (event.target !== host && !editable) return
+    if (event.target !== host && event.target !== surface && !editable) return
     const match = matchKeyboardShortcut(
       {
         key: event.key,

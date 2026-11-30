@@ -118,6 +118,10 @@ exposes an application menu/detail intent and renders no UI. Controlled selectio
 proposes changes through <code>onSelectionChange</code> until the parent supplies a new
 selection. Nested forms/HTML layers retain pointer and wheel ownership. Physical
 touch-device verification remains separate from Chromium emulation.</p>
+<p>An accepted pointer press focuses the graph without scrolling, so keyboard
+commands reach the graph after a mouse click or tap. HTML overlay controls keep
+their native focus behavior. Use <code>focusOnPointerDown={false}</code> when the host owns
+focus.</p>
 <p>React must stay an adapter over the engine. Do not implement graph
 normalization, layout algorithms, renderer drawing, style resolution, viewport
 math, or interaction algorithms in this package.</p>
