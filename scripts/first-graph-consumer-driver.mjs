@@ -12,6 +12,11 @@ import { chromium } from 'playwright'
 
 const output = path.resolve(process.argv[2])
 const measureStartup = process.argv[3] === '--measure-startup'
+const firstGraphFill = '#396a99'
+const firstGraphRGB = firstGraphFill
+  .slice(1)
+  .match(/../g)
+  .map((channel) => Number.parseInt(channel, 16))
 
 function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex')
@@ -319,18 +324,18 @@ try {
     })
     // Find a rendered node by its actual theme color, then use real pointer input.
     async function nodePoint() {
-      await page.waitForFunction(() => {
+      await page.waitForFunction(([red, green, blue]) => {
         const canvas = document.querySelector('canvas')
         if (!canvas?.width) return false
         const data = canvas
           .getContext('2d')
           .getImageData(0, 0, canvas.width, canvas.height).data
         for (let i = 0; i < data.length; i += 4)
-          if (data[i] === 37 && data[i + 1] === 99 && data[i + 2] === 235)
+          if (data[i] === red && data[i + 1] === green && data[i + 2] === blue)
             return true
         return false
-      })
-      return page.locator('canvas').evaluate((canvas) => {
+      }, firstGraphRGB)
+      return page.locator('canvas').evaluate((canvas, [red, green, blue]) => {
         const { width, height } = canvas
         const data = canvas
           .getContext('2d')
@@ -339,13 +344,17 @@ try {
         for (let y = 0; y < height; y++)
           for (let x = 0; x < width; x++) {
             const i = (y * width + x) * 4
-            if (data[i] === 37 && data[i + 1] === 99 && data[i + 2] === 235)
+            if (
+              data[i] === red &&
+              data[i + 1] === green &&
+              data[i + 2] === blue
+            )
               return {
                 x: rect.left + (x * rect.width) / width,
                 y: rect.top + ((y + 8) * rect.height) / height
               }
           }
-      })
+      }, firstGraphRGB)
     }
     async function clickNode(expected) {
       await page.evaluate(
@@ -591,7 +600,7 @@ try {
       )
       // The empty state must actually repaint a live canvas, with all previous
       // node/edge/label pixels gone, rather than merely updating the message.
-      await page.waitForFunction(() => {
+      await page.waitForFunction(([red, green, blue]) => {
         const canvas = document.querySelector('canvas')
         if (!canvas?.width || !canvas.height) return false
         const pixels = canvas
@@ -651,7 +660,7 @@ try {
         emptyState: true,
         emptyCanvasOnlyBackgroundPixels: true,
         recoveredAfterEmpty: true,
-        actualThemePixels: '#2563eb',
+        actualThemePixels: firstGraphFill,
         pagehideRemovedCanvas: true,
         errors,
         external
