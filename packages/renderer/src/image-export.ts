@@ -164,7 +164,8 @@ export function selectImageExportSnapshot<N, E>(
 export function planImageExport<N, E>(
   snapshot: RenderSnapshot<N, E>,
   bounds: ScreenBounds | null,
-  options: ResolvedImageExportOptions
+  options: ResolvedImageExportOptions,
+  limitError = 'Bitmap export exceeds dimension/pixel allocation limits; reduce pixelRatio or choose a smaller scope.'
 ) {
   const graph = options.scope !== 'viewport'
   const displayWidth = graph
@@ -196,9 +197,7 @@ export function planImageExport<N, E>(
     height > options.maxDimension ||
     width * height > options.maxPixels
   )
-    throw new RangeError(
-      'Bitmap export exceeds dimension/pixel allocation limits; reduce pixelRatio or choose a smaller scope.'
-    )
+    throw new RangeError(limitError)
   const center =
     bounds === null
       ? snapshot.viewport.center

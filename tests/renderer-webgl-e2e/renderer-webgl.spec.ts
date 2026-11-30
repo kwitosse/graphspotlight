@@ -18,6 +18,79 @@ async function backend(page: Page): Promise<string | null> {
   return page.locator('#graph').getAttribute('data-backend')
 }
 
+for (const renderer of ['canvas', 'webgl', 'webgl&webgl=off']) {
+  test(`updates surfaces and picking on live DPR changes with ${renderer}`, async ({
+    page
+  }) => {
+    await open(page, `renderer=${renderer}`)
+    const expectsWebGL = renderer === 'webgl'
+    if (expectsWebGL) {
+      test.skip(
+        (await backend(page)) !== 'webgl',
+        'This Chromium build exposes no WebGL2 context.'
+      )
+    }
+
+    const size = await page.evaluate(() => {
+      const viewport = window.__graphoraRendererComparison!.engine.getViewport()
+      return { width: viewport.width, height: viewport.height }
+    })
+    const cdp = await page.context().newCDPSession(page)
+    for (const ratio of [1, 2, 1]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1000,
+        height: 760,
+        deviceScaleFactor: ratio,
+        mobile: false
+      })
+      // Refresh Chromium's media queries after setting DPR via CDP.
+      await page.emulateMedia({ colorScheme: ratio === 2 ? 'dark' : 'light' })
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const { engine } = window.__graphoraRendererComparison!
+            const viewport = engine.getViewport()
+            const node = engine.snapshot().nodes[7]
+            const position = node.position!
+            const pick = engine.pick({
+              x:
+                (position.x - viewport.center.x) * viewport.zoom +
+                viewport.width / 2,
+              y:
+                (position.y - viewport.center.y) * viewport.zoom +
+                viewport.height / 2
+            })
+            const surfaces = Array.from(
+              document.querySelectorAll<HTMLCanvasElement>('#graph canvas')
+            ).filter((canvas) => canvas.getClientRects().length > 0)
+            return {
+              ratio: devicePixelRatio,
+              hit: pick?.type === 'node' && pick.nodeId === node.id,
+              size: [viewport.width, viewport.height],
+              surfaces: surfaces.map((canvas) => [
+                canvas.width,
+                canvas.height,
+                canvas.clientWidth,
+                canvas.clientHeight
+              ])
+            }
+          })
+        )
+        .toEqual({
+          ratio,
+          hit: true,
+          size: [size.width, size.height],
+          surfaces: Array.from({ length: expectsWebGL ? 2 : 1 }, () => [
+            Math.round(size.width * ratio),
+            Math.round(size.height * ratio),
+            size.width,
+            size.height
+          ])
+        })
+    }
+  })
+}
+
 test.describe('optional WebGL renderer', () => {
   test.beforeEach(async ({ page }) => {
     await open(page, 'renderer=webgl')

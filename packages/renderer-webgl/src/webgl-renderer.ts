@@ -65,7 +65,6 @@ export class WebGLGraphRenderer<
   EdgeData = unknown
 > implements GraphRenderer<NodeData, EdgeData> {
   private readonly canvasRenderer: CanvasGraphRenderer<NodeData, EdgeData>
-  private readonly pixelRatio: () => number
   private readonly labelOptions: RenderLabelLayoutOptions
   private readonly options: WebGLGraphRendererOptions
   private readonly colors: ColorResolver
@@ -80,6 +79,7 @@ export class WebGLGraphRenderer<
   private contextLost = false
   private unavailable: WebGLFallbackReason | null = null
   private size: ViewportSize = DEFAULT_SIZE
+  private canvasPixelRatio: number | null = null
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private uploaded: {
     nodes: RenderSnapshot['nodes']
@@ -108,13 +108,15 @@ export class WebGLGraphRenderer<
 
   constructor(options: WebGLGraphRendererOptions = {}) {
     this.options = options
-    this.pixelRatio =
-      options.pixelRatio ?? (() => globalThis.devicePixelRatio ?? 1)
     this.labelOptions = resolveLabelOptions(options.labels)
     this.colors = createColorResolver()
     this.canvasRenderer = new CanvasGraphRenderer<NodeData, EdgeData>({
       pixelRatio: () => this.ratio(),
       ...(options.labels ? { labels: options.labels } : {})
+    })
+    this.canvasRenderer.setInvalidationHandler(() => {
+      if (this.invalidationHandler) this.invalidationHandler()
+      else if (this.lastSnapshot) this.render(this.lastSnapshot)
     })
   }
 
@@ -129,7 +131,6 @@ export class WebGLGraphRenderer<
 
   setInvalidationHandler(handler: (() => void) | null): void {
     this.invalidationHandler = handler
-    this.canvasRenderer.setInvalidationHandler(handler)
   }
 
   mount(container: HTMLElement): void {
@@ -212,6 +213,7 @@ export class WebGLGraphRenderer<
       this.root = null
       this.glCanvas = null
       this.labelCanvas = null
+      this.canvasPixelRatio = null
       this.fallbackHost = null
       this.container = null
       this.lastSnapshot = null
@@ -249,11 +251,16 @@ export class WebGLGraphRenderer<
     this.assertActive()
     this.lastSnapshot = snapshot
     if (this.root === null) return
+    const ratio = this.ratio()
+    if (this.canvasPixelRatio !== ratio) {
+      this.canvasRenderer.resize(this.size)
+      this.applySize(ratio)
+    }
     const previous = this.report?.backend
     const reason = this.fallbackReason()
     let report: WebGLFrameReport
     if (reason === null) {
-      const painted = this.paintWebGL(snapshot)
+      const painted = this.paintWebGL(snapshot, ratio)
       report = painted ?? this.paintCanvas(snapshot, 'edge-dash')
     } else report = this.paintCanvas(snapshot, reason)
     this.report = Object.freeze(report)
@@ -305,7 +312,8 @@ export class WebGLGraphRenderer<
   }
 
   private paintWebGL(
-    snapshot: RenderSnapshot<NodeData, EdgeData>
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    ratio: number
   ): WebGLFrameReport | null {
     const program = this.program!
     const { viewport } = snapshot
@@ -342,12 +350,12 @@ export class WebGLGraphRenderer<
     program.draw({
       width: this.size.width,
       height: this.size.height,
-      ratio: this.ratio(),
+      ratio,
       offsetX: (base.centerX - viewport.center.x) * viewport.zoom,
       offsetY: (base.centerY - viewport.center.y) * viewport.zoom,
       background: this.colors(snapshot.theme.backgroundColor)
     })
-    const labels = this.paintLabels(snapshot, geometries)
+    const labels = this.paintLabels(snapshot, ratio, geometries)
     return {
       backend: 'webgl',
       nodeInstances,
@@ -359,12 +367,12 @@ export class WebGLGraphRenderer<
 
   private paintLabels(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
+    ratio: number,
     geometries?: ReturnType<typeof buildWebGLScene>['geometries']
   ): number {
     const canvas = this.labelCanvas!,
       painter = this.labelPainter!
     const context = canvas.getContext('2d')!
-    const ratio = this.ratio()
     context.setTransform(1, 0, 0, 1, 0, 0)
     context.clearRect(0, 0, canvas.width, canvas.height)
     if (snapshot.labels.length === 0 && this.labelOptions.mode !== 'placement')
@@ -429,14 +437,13 @@ export class WebGLGraphRenderer<
     }
   }
 
-  private applySize(): void {
-    const ratio = this.ratio()
+  private applySize(ratio = this.ratio()): void {
     const width = Math.max(1, Math.round(this.size.width * ratio))
     const height = Math.max(1, Math.round(this.size.height * ratio))
     for (const canvas of [this.glCanvas, this.labelCanvas]) {
       if (canvas === null) continue
-      canvas.width = width
-      canvas.height = height
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       canvas.style.width = `${this.size.width}px`
       canvas.style.height = `${this.size.height}px`
     }
@@ -444,10 +451,15 @@ export class WebGLGraphRenderer<
       this.root.style.width = `${this.size.width}px`
       this.root.style.height = `${this.size.height}px`
     }
+    this.canvasPixelRatio = ratio
   }
 
   private ratio(): number {
-    const ratio = this.pixelRatio()
+    const ratio =
+      this.options.pixelRatio?.() ??
+      this.container?.ownerDocument?.defaultView?.devicePixelRatio ??
+      globalThis.devicePixelRatio ??
+      1
     return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
   }
 
