@@ -20,8 +20,6 @@ import type {
 } from './engine-options.js'
 import type {
   GraphEngineLifecycleObserverErrorHandler,
-  GraphEngineLifecycleEventType,
-  GraphEngineLifecycleListener,
   GraphEngineRenderReason
 } from './lifecycle.js'
 import {
@@ -43,7 +41,7 @@ import type {
 import { RenderRecordCache } from './render-record-cache.js'
 import type { RenderSnapshotCache } from './engine-render-snapshot.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
-import type { QueuedLifecycleEvent } from './engine-lifecycle.js'
+import { LifecycleEventDispatcher } from './engine-lifecycle-events.js'
 import type { PendingRender } from './engine-rendering.js'
 import {
   type GraphLayoutArtifacts,
@@ -151,20 +149,6 @@ export class EngineState<NodeData, EdgeData> {
 
   readonly cleanups = new Set<Unsubscribe>()
 
-  readonly lifecycleListenersByType = new Map<
-    GraphEngineLifecycleEventType,
-    Map<GraphEngineLifecycleListener, Unsubscribe>
-  >()
-
-  readonly anyLifecycleListeners = new Map<
-    GraphEngineLifecycleListener,
-    Unsubscribe
-  >()
-
-  readonly lifecycleEventQueue: QueuedLifecycleEvent[] = []
-
-  dispatchingLifecycle = false
-
   pendingRender: PendingRender | null = null
 
   failedFrameCapability: unknown = Symbol('unfailed-renderer-frame')
@@ -205,9 +189,7 @@ export class EngineState<NodeData, EdgeData> {
 
   terminatingLayoutDepth = 0
 
-  destroyLifecyclePending = false
-
-  destroyLifecycleFinished = false
+  readonly lifecycleEvents = new LifecycleEventDispatcher(this)
 
   mounted = false
 

@@ -1,4 +1,5 @@
 import type { EngineState } from './engine-state.js'
+import { assertActive, unsubscribeOnce } from './engine-lifecycle-events.js'
 import {
   resizeRenderer,
   scheduleRenderIfMounted,
@@ -11,12 +12,8 @@ import {
 } from './engine-layout.js'
 import { normalizeStyleRules } from './style-rules.js'
 import { EMPTY_LAYOUT_ARTIFACTS } from './layout-artifacts.js'
-import type {
-  GraphEngineLifecycleEvent,
-  GraphEngineLifecycleListener
-} from './lifecycle.js'
 import type { Unsubscribe } from '@graphspotlight/core'
-import type { ViewportSize, ViewportState } from '@graphspotlight/renderer'
+import type { ViewportSize } from '@graphspotlight/renderer'
 import type { GraphEngineResizeObserver } from './engine-options.js'
 import { RenderRecordCache } from './render-record-cache.js'
 
@@ -160,42 +157,9 @@ export function destroy<NodeData, EdgeData>(
   runtime.renderSnapshotCache = null
   runtime.renderRecords = new RenderRecordCache()
 
-  if (
-    runtime.publishingLayoutRun !== null ||
-    runtime.terminatingLayoutDepth > 0
-  ) {
-    runtime.destroyLifecyclePending = true
-  } else {
-    finishDestroyLifecycle(runtime)
-  }
+  runtime.lifecycleEvents.notifyDestroy()
 
   throwDestroyErrors(errors)
-}
-
-export function onLifecycle<
-  NodeData,
-  EdgeData,
-  TType extends GraphEngineLifecycleEvent['type']
->(
-  runtime: EngineState<NodeData, EdgeData>,
-  type: TType,
-  handler: (event: Extract<GraphEngineLifecycleEvent, { type: TType }>) => void
-): Unsubscribe {
-  assertActive(runtime)
-  const listeners = runtime.lifecycleListenersByType.get(type) ?? new Map()
-  const listener = handler as GraphEngineLifecycleListener
-  runtime.lifecycleListenersByType.set(type, listeners)
-  return subscribeLifecycle(listeners, listener, () => {
-    if (listeners.size === 0) runtime.lifecycleListenersByType.delete(type)
-  })
-}
-
-export function onAnyLifecycle<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  handler: GraphEngineLifecycleListener
-): Unsubscribe {
-  assertActive(runtime)
-  return subscribeLifecycle(runtime.anyLifecycleListeners, handler)
 }
 
 export function trackCleanup<NodeData, EdgeData>(
@@ -208,113 +172,6 @@ export function trackCleanup<NodeData, EdgeData>(
   })
   runtime.cleanups.add(unsubscribe)
   return unsubscribe
-}
-
-export function assertActive<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
-): void {
-  if (runtime.destroyed) {
-    throw new Error('GraphEngine has been destroyed.')
-  }
-}
-
-export function emitLifecycle<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  event: GraphEngineLifecycleEvent
-): void {
-  const frozenEvent = Object.freeze(event) as GraphEngineLifecycleEvent
-  runtime.lifecycleEventQueue.push({
-    event: frozenEvent,
-    deliverAfterDestroy: runtime.destroyed
-  })
-  if (runtime.dispatchingLifecycle) {
-    return
-  }
-
-  runtime.dispatchingLifecycle = true
-  try {
-    while (runtime.lifecycleEventQueue.length > 0) {
-      const queued = runtime.lifecycleEventQueue.shift()
-      if (queued === undefined) {
-        break
-      }
-      const listeners = runtime.lifecycleListenersByType.get(queued.event.type)
-
-      for (const listener of [
-        ...(listeners?.keys() ?? []),
-        ...runtime.anyLifecycleListeners.keys()
-      ]) {
-        try {
-          listener(queued.event)
-        } catch (error) {
-          reportLifecycleObserverError(runtime, error, queued.event)
-        }
-
-        if (runtime.destroyLifecycleFinished && !queued.deliverAfterDestroy) {
-          break
-        }
-      }
-
-      if (queued.event.type === 'engine:destroyed') {
-        for (const subscriptions of runtime.lifecycleListenersByType.values()) {
-          for (const unsubscribe of subscriptions.values()) unsubscribe()
-        }
-        for (const unsubscribe of runtime.anyLifecycleListeners.values())
-          unsubscribe()
-        runtime.lifecycleListenersByType.clear()
-        runtime.anyLifecycleListeners.clear()
-        runtime.lifecycleEventQueue.length = 0
-        break
-      }
-    }
-  } finally {
-    runtime.dispatchingLifecycle = false
-    finishPendingDestroyLifecycle(runtime)
-  }
-}
-
-export function reportLifecycleObserverError<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>,
-  error: unknown,
-  event: GraphEngineLifecycleEvent
-): void {
-  if (runtime.lifecycleObserverErrorHandler !== undefined) {
-    try {
-      runtime.lifecycleObserverErrorHandler(error, event)
-      return
-    } catch (observerErrorHandlerError) {
-      reportUnhandledLifecycleObserverError(observerErrorHandlerError)
-      return
-    }
-  }
-
-  reportUnhandledLifecycleObserverError(error)
-}
-
-export function finishPendingDestroyLifecycle<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
-): void {
-  if (
-    !runtime.destroyLifecyclePending ||
-    runtime.publishingLayoutRun !== null ||
-    runtime.terminatingLayoutDepth > 0 ||
-    runtime.dispatchingLifecycle
-  ) {
-    return
-  }
-
-  runtime.destroyLifecyclePending = false
-  finishDestroyLifecycle(runtime)
-}
-
-export function finishDestroyLifecycle<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
-): void {
-  runtime.destroyLifecycleFinished = true
-  emitLifecycle(runtime, {
-    type: 'engine:destroyed',
-    snapshotVersion: runtime.engine.snapshot().version
-  })
 }
 
 export function observeContainer<NodeData, EdgeData>(
@@ -366,34 +223,6 @@ export function disconnectResizeObserver<NodeData, EdgeData>(
   const observer = runtime.resizeObserver
   runtime.resizeObserver = null
   observer?.disconnect()
-}
-
-export interface QueuedLifecycleEvent {
-  readonly event: GraphEngineLifecycleEvent
-  readonly deliverAfterDestroy: boolean
-}
-
-function subscribeLifecycle(
-  listeners: Map<GraphEngineLifecycleListener, Unsubscribe>,
-  listener: GraphEngineLifecycleListener,
-  prune?: () => void
-): Unsubscribe {
-  const existing = listeners.get(listener)
-  if (existing !== undefined) return existing
-  const unsubscribe = unsubscribeOnce(() => {
-    listeners.delete(listener)
-    prune?.()
-  })
-  listeners.set(listener, unsubscribe)
-  return unsubscribe
-}
-
-function unsubscribeOnce(cleanup: Unsubscribe | undefined): Unsubscribe {
-  return () => {
-    const pending = cleanup
-    cleanup = undefined
-    pending?.()
-  }
 }
 
 export function createDefaultResizeObserver(
@@ -452,33 +281,6 @@ function isUsableViewportSize(size: ViewportSize): boolean {
     size.width > 0 &&
     size.height > 0
   )
-}
-
-export function hasViewportSizeChanged(
-  previousViewport: ViewportState,
-  nextViewport: ViewportState
-): boolean {
-  return (
-    previousViewport.width !== nextViewport.width ||
-    previousViewport.height !== nextViewport.height
-  )
-}
-
-function reportUnhandledLifecycleObserverError(error: unknown): void {
-  const reporter = (
-    globalThis as typeof globalThis & {
-      reportError?: (reportedError: unknown) => void
-    }
-  ).reportError
-
-  if (typeof reporter === 'function') {
-    reporter.call(globalThis, error)
-    return
-  }
-
-  queueMicrotask(() => {
-    throw error
-  })
 }
 
 function throwDestroyErrors(errors: readonly unknown[]): void {

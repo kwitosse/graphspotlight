@@ -14,12 +14,7 @@ import {
 } from './layout-preview.js'
 import { validateFitOptions } from './engine-camera.js'
 import { fitBounds } from '@graphspotlight/renderer'
-import {
-  assertActive,
-  emitLifecycle,
-  finishPendingDestroyLifecycle,
-  reportLifecycleObserverError
-} from './engine-lifecycle.js'
+import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   hasCompleteNodeGeometry,
   layoutProvenanceEquals
@@ -192,7 +187,7 @@ export async function executeLayout<NodeData, EdgeData>(
 ): Promise<GraphEngineLayoutRun | null> {
   runtime.layoutRequestIntent++
   const cancellation = runtime.positionWorkCancellation
-  if (runtime.dispatchingLifecycle) {
+  if (runtime.lifecycleEvents.dispatching) {
     await Promise.resolve()
   }
   assertActive(runtime)
@@ -515,7 +510,7 @@ export async function executeLayout<NodeData, EdgeData>(
       },
       false
     )
-    finishPendingDestroyLifecycle(runtime)
+    runtime.lifecycleEvents.finishPendingDestroy()
 
     return Object.freeze({
       ...application,
@@ -525,7 +520,7 @@ export async function executeLayout<NodeData, EdgeData>(
     if (!run.terminal) {
       finishLayoutError(runtime, run, error)
     }
-    finishPendingDestroyLifecycle(runtime)
+    runtime.lifecycleEvents.finishPendingDestroy()
     throw error
   }
 }
@@ -761,14 +756,14 @@ export function finishLayoutTerminal<NodeData, EdgeData>(
     try {
       controller.abort()
     } catch (error) {
-      reportLifecycleObserverError(runtime, error, event)
+      runtime.lifecycleEvents.reportObserverError(error, event)
     } finally {
       emitLifecycle(runtime, event)
     }
   } finally {
     runtime.terminatingLayoutDepth--
     try {
-      finishPendingDestroyLifecycle(runtime)
+      runtime.lifecycleEvents.finishPendingDestroy()
     } finally {
       schedulePreview()
     }

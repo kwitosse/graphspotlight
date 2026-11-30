@@ -9,7 +9,7 @@ import {
   type EvaluatedStyles,
   evaluateStyleRules
 } from './style-rules.js'
-import { assertActive, emitLifecycle } from './engine-lifecycle.js'
+import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   invalidateLayoutGeometry,
   invalidateNodeMeasurementGeometry

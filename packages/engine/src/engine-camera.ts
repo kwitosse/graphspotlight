@@ -1,6 +1,6 @@
 import type { EngineState } from './engine-state.js'
 import { GraphStyleEvaluationError } from './style-rules.js'
-import { assertActive, hasViewportSizeChanged } from './engine-lifecycle.js'
+import { assertActive } from './engine-lifecycle-events.js'
 import {
   invalidateMotionDetail,
   scheduleRenderIfMounted,
@@ -91,7 +91,10 @@ export function setViewport<NodeData, EdgeData>(
   if (!sameRegionViewport(previousViewport, runtime.viewport))
     invalidateRegion(runtime, 'camera-changed')
 
-  if (hasViewportSizeChanged(previousViewport, runtime.viewport)) {
+  if (
+    previousViewport.width !== runtime.viewport.width ||
+    previousViewport.height !== runtime.viewport.height
+  ) {
     runtime.renderer?.resize({
       width: runtime.viewport.width,
       height: runtime.viewport.height

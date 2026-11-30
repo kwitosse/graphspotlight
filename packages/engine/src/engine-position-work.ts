@@ -21,7 +21,7 @@ import {
   clearLayoutArtifacts
 } from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
-import { assertActive, emitLifecycle } from './engine-lifecycle.js'
+import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   fitViewportAfterLayout,
   constrainCamera,

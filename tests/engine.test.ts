@@ -223,6 +223,52 @@ describe('GraphEngine', () => {
     expect(renderer.render).toHaveBeenCalledTimes(1)
   })
 
+  it('retires source subscriptions when an engine leaves a shared store', async () => {
+    const store = createGraphStore({ nodes: [{ id: 'a' }] })
+    const pending = deferred<LayoutResult>()
+    const engine = createGraphEngine({
+      store,
+      layout: { name: 'pending', run: () => pending.promise }
+    })
+    const sourceObserver = vi.fn()
+    const lifecycle: string[] = []
+    engine.onAny(sourceObserver)
+    engine.onAnyLifecycle((event) => lifecycle.push(event.type))
+
+    const run = engine.runLayout()
+    const stale = expect(run).rejects.toThrow('graph change')
+    const before = engine.getPositionRevision()
+    store.applyBatch([
+      { type: 'add-node', node: { id: 'b' } },
+      { type: 'update-node-position', id: 'a', position: { x: 10, y: 5 } }
+    ])
+    await stale
+    expect(engine.getPositionRevision()).toBe(before + 1)
+    expect(engine.viewSnapshot().nodes.map((node) => node.id)).toEqual([
+      'a',
+      'b'
+    ])
+    expect(sourceObserver).toHaveBeenCalledTimes(2)
+    engine.destroy()
+
+    sourceObserver.mockClear()
+    const retired = engine.getPositionRevision()
+    store.applyBatch([
+      { type: 'update-node-position', id: 'a', position: { x: 20, y: 5 } }
+    ])
+    pending.resolve({ positions: [], bounds: null })
+    await Promise.resolve()
+
+    expect(engine.snapshot().nodes[0].position).toEqual({ x: 20, y: 5 })
+    expect(engine.getPositionRevision()).toBe(retired)
+    expect(sourceObserver).not.toHaveBeenCalled()
+    expect(lifecycle).toEqual([
+      'layout:started',
+      'layout:stale',
+      'engine:destroyed'
+    ])
+  })
+
   it('mounts a renderer and renders the current snapshot', () => {
     const scheduler = manualRenderScheduler()
     const renderSnapshots: RenderSnapshot[] = []
