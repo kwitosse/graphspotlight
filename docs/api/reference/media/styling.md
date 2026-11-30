@@ -81,6 +81,13 @@ const engine = createGraphEngine({
 })
 ```
 
+Set `theme.parallelEdges` to `'symmetric'` to place the middle edge of an odd
+bundle on the straight line between its nodes. The remaining edges curve on
+both sides, including edges directed in the reverse direction. This option
+applies to bundles without explicit routes or port anchors. Self-loops keep
+their own geometry. The default `'offset'` curves every unrouted edge in a
+parallel bundle.
+
 ## Reusable Light And Dark Presets
 
 Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
