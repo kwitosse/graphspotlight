@@ -54,7 +54,7 @@ const colors = pipePalette.light
 const nightPaint = paletteSwaps(colors, pipePalette.dark)
 const renderer = new DemoShellRenderer<unknown, LinkData>(
   {
-    labels: { nodeGap: 8 },
+    labels: { mode: 'all', nodeGap: 8 },
     visuals: { edge: (edge) => (edge.data === undefined ? null : waterpipe) }
   },
   (snapshot) => swapPaint(snapshot, nightPaint)

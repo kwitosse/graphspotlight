@@ -467,7 +467,6 @@ export function resolveLabelOptions(
       : value
   return {
     ...options,
-    mode: options?.mode ?? 'automatic',
     minZoom: finite(options?.minZoom, 0.65),
     edgeMinZoom: finite(options?.edgeMinZoom, 1),
     collisionPadding: finite(options?.collisionPadding, 3),

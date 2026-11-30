@@ -57,9 +57,11 @@ export const waterpipe = createCanvasEdgeStrokeVisual<unknown, LinkData>(
     if (snapshot.interaction.selectedEdgeIds.includes(edge.id)) {
       // A broken outer contour distinguishes selection even in monochrome.
       context.lineWidth = selectedWidth
+      context.lineCap = 'butt'
       context.setLineDash([4, 5])
       context.stroke()
       context.setLineDash([])
+      context.lineCap = 'round'
     }
     context.lineWidth = pipeWidth
     context.stroke()

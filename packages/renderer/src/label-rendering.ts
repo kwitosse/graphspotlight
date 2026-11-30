@@ -203,6 +203,13 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     return edges.get(key)
   }
   const priorityOf = createLabelPriority(snapshot.interaction)
+  // Keep authored detail labels in the default mode. Explicitly choosing the
+  // automatic policy still applies the host's configured zoom and collision rules.
+  const isAuthored = (label: RenderLabel) =>
+    options.mode === undefined &&
+    (label.screenOffset !== undefined ||
+      label.pathAnchor !== undefined ||
+      label.layoutCenter !== undefined)
   const layouts = new Map<RenderLabel, LabelTextLayout>()
   const layout = (label: RenderLabel) => {
     let result = layouts.get(label)
@@ -291,11 +298,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       return false
     return (
       !zoom ||
-      priorityOf(label) > 0 ||
       snapshot.viewport.zoom >=
         (label.ownerType === 'edge'
           ? (options.edgeMinZoom ?? 1)
-          : (options.minZoom ?? 0.65))
+          : (options.minZoom ?? 0.65)) ||
+      priorityOf(label) > 0 ||
+      isAuthored(label)
     )
   }
   function anchor(label: RenderLabel, block: LabelTextLayout): ScreenPoint {
@@ -399,7 +407,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
     const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
     // Only compare labels within overlapping viewport rows.
-    if (priorityOf(label) === 0) {
+    if (priorityOf(label) === 0 && !isAuthored(label)) {
       for (let row = firstRow; row <= lastRow; row++) {
         if (
           occupied
