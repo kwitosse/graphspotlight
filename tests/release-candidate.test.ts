@@ -8,7 +8,8 @@ import {
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
-  publishOrder
+  publishOrder,
+  renderReactCandidateReadme
 } from '../scripts/release-candidate-lib.mjs'
 
 const version = '0.1.0-alpha.0'
@@ -31,6 +32,22 @@ const packed = () => [
 ]
 
 describe('release candidate rehearsal', () => {
+  it('pins the packed React README to the version and source link', () => {
+    const revision = '3947e75f813ebe45138cadd0cc77aeb81baa8f18'
+    const repository = 'https://github.com/kwitosse/graphspotlight'
+    const readme = `# React Package\n\n[Guide](${repository}/blob/main/docs/getting-started/react.md)\n`
+    const packedReadme = renderReactCandidateReadme(readme, {
+      version,
+      revision
+    })
+    expect(packedReadme).toContain(`Package version: \`${version}\``)
+    expect(packedReadme).toContain(`${repository}/tree/${revision}`)
+    expect(packedReadme).toContain(
+      `${repository}/blob/${revision}/docs/getting-started/react.md`
+    )
+    expect(packedReadme).not.toContain('/blob/main/')
+  })
+
   it('parses output directory and options', () => {
     expect(
       parseCandidateArgs(['--', 'out', '--expect', version, '--skip-consumer'])
