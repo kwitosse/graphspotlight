@@ -18,3 +18,9 @@ Drag from **Source.out** to **Target.in** and choose **Apply proposal** to
 update the app's graph. **Discard proposal** leaves it unchanged. Switch to
 SDK commit mode to see the built-in store update. The port handles claim the
 connection gesture. The node body remains available for node dragging.
+
+Open `/?demo=context-menu` for host-owned actions on a node, link or empty
+canvas. The wrapper subtracts the graph surface's client bounds before
+calling `engine.pick`. `contextMenuEventFromPick` supplies the item data,
+workspace coordinates and trigger. Keyboard users can focus the graph and
+press Shift+F10. The example returns focus to the graph when dismissed.
