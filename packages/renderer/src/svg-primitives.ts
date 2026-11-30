@@ -11,6 +11,8 @@ export interface GraphSvgPaint {
   readonly fill?: string
   readonly stroke?: string
   readonly strokeWidth?: number
+  readonly strokeLineCap?: 'butt' | 'round' | 'square'
+  readonly strokeLineJoin?: 'miter' | 'round' | 'bevel'
   readonly opacity?: number
   readonly fillRule?: 'nonzero' | 'evenodd'
   readonly strokeDash?: readonly number[]
@@ -287,6 +289,16 @@ export class SvgWriter {
       if (p.strokeWidth < 0)
         throw new RangeError('SVG stroke must be nonnegative.')
       attributes += attr('stroke-width', p.strokeWidth)
+    }
+    if (p.strokeLineCap !== undefined) {
+      if (!['butt', 'round', 'square'].includes(p.strokeLineCap))
+        throw new TypeError('Invalid SVG stroke line cap.')
+      attributes += ` stroke-linecap="${p.strokeLineCap}"`
+    }
+    if (p.strokeLineJoin !== undefined) {
+      if (!['miter', 'round', 'bevel'].includes(p.strokeLineJoin))
+        throw new TypeError('Invalid SVG stroke line join.')
+      attributes += ` stroke-linejoin="${p.strokeLineJoin}"`
     }
     if (p.strokeDash !== undefined || p.strokeDashOffset !== undefined) {
       const dash = resolveEdgeDash(p)

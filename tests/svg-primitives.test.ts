@@ -41,6 +41,8 @@ describe('bounded safe SVG primitives', () => {
         height: 1,
         fill: 'url(https://evil.test/x)'
       },
+      { type: 'line', x1: 0, y1: 0, x2: 1, y2: 1, strokeLineCap: 'url(#x)' },
+      { type: 'line', x1: 0, y1: 0, x2: 1, y2: 1, strokeLineJoin: 'invalid' },
       { type: 'path', commands: 'M0 0 L1 1' },
       { type: 'script', text: 'alert(1)' },
       { type: 'circle', cx: NaN, cy: 0, r: 1 },
