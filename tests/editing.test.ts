@@ -15,6 +15,8 @@ import {
   CanvasGraphRenderer,
   createViewport,
   resolveEdgeGeometries,
+  screenToWorld,
+  worldToScreen,
   type CanvasGraphLayer,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
@@ -502,6 +504,104 @@ describe('edge editing extension lifecycle', () => {
       getBoundingClientRect: () => ({ left: 0, top: 0 })
     }
   }
+
+  it('applies the same minimum zoom to visible, hittable and snappable editing handles', () => {
+    const renderer = new CanvasGraphRenderer()
+    const pick = vi.spyOn(renderer, 'pick')
+    const addLayer = vi.spyOn(renderer, 'addLayer')
+    const engine = createGraphEngine({
+      renderer,
+      graph: fixture(),
+      viewport: createViewport({ width: 800, height: 600 }),
+      theme: { node: { radius: 50 } }
+    })
+    const container = fakeContainer()
+    const editing = createEdgeEditing({
+      renderer,
+      container: container as never,
+      minimumHandleZoom: 0.5
+    })
+    installGraphExtension(engine, editing)
+    const layer = addLayer.mock.calls[0][0] as CanvasGraphLayer
+    const context = {
+      save() {},
+      beginPath() {},
+      arc() {},
+      fill() {},
+      stroke() {},
+      restore() {}
+    }
+    const pointerDown = [...container.listeners.get('pointerdown')!][0] as (
+      event: unknown
+    ) => void
+    const down = (point: { x: number; y: number }) => {
+      const handled = vi.fn()
+      pointerDown({
+        target: container,
+        button: 0,
+        isPrimary: true,
+        pointerId: 1,
+        clientX: point.x,
+        clientY: point.y,
+        preventDefault: handled,
+        stopImmediatePropagation: vi.fn()
+      })
+      return handled
+    }
+    const paint = (zoom: number) => {
+      const viewport = engine.setViewport({ zoom })
+      engine.pick({ x: 0, y: 0 })
+      const snapshot = pick.mock.lastCall![1]!
+      layer.draw(context as never, {
+        snapshot,
+        viewport,
+        worldToScreen: (point) => worldToScreen(viewport, point),
+        screenToWorld: (point) => screenToWorld(viewport, point),
+        invalidate() {}
+      })
+      return viewport
+    }
+
+    const small = paint(0.15)
+    expect(editing.getPortHandles()).toHaveLength(0)
+    expect(down(worldToScreen(small, { x: 0, y: 0 }))).not.toHaveBeenCalled()
+    expect(editing.getState()).toEqual({ status: 'idle' })
+    for (const zoom of [0.5, 1]) {
+      engine.setInteractionState({})
+      paint(zoom)
+      const start = editing
+        .getPortHandles()
+        .find((port) => port.nodeId === 'a' && port.portId === 'out')!
+      expect(down(start.point)).toHaveBeenCalledOnce()
+      expect(editing.getState()).toMatchObject({
+        status: 'dragging',
+        gesture: 'create'
+      })
+      editing.cancel()
+
+      engine.setInteractionState({ selectedEdgeIds: ['ab'] })
+      paint(zoom)
+      const endpoint = editing
+        .getEndpointHandles()
+        .find((end) => end.edgeId === 'ab' && end.end === 'target')!
+      expect(down(endpoint.point)).toHaveBeenCalledOnce()
+      expect(editing.getState()).toMatchObject({
+        status: 'dragging',
+        gesture: 'reconnect'
+      })
+      editing.cancel()
+    }
+    paint(0.15)
+    expect(editing.getEndpointHandles()).toHaveLength(0)
+    expect(editing.getPortHandles()).toHaveLength(0)
+    expect(
+      editing.startConnection({
+        kind: 'create',
+        from: { nodeId: 'a', portId: 'out' }
+      }).ok
+    ).toBe(true)
+    engine.destroy()
+  })
 
   it.each([true, false])(
     'draws and exposes only enabled reconnect handles (reconnect: %s)',

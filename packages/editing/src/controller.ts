@@ -183,6 +183,8 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   readonly handleRadius?: number
   /** Pointer distance that grabs a handle. Default 10. */
   readonly hitRadius?: number
+  /** Below this zoom, idle pointer handles are hidden and cannot start edits. Default 0. */
+  readonly minimumHandleZoom?: number
   /** Pointer distance that snaps a drag to a port. Default 18. */
   readonly snapRadius?: number
   readonly colors?: Partial<EdgeEditingColors>
@@ -315,6 +317,11 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   }
   const handleRadius = nonNegative(options.handleRadius, 5, 'handleRadius')
   const hitRadius = nonNegative(options.hitRadius, 10, 'hitRadius')
+  const minimumHandleZoom = nonNegative(
+    options.minimumHandleZoom,
+    0,
+    'minimumHandleZoom'
+  )
   const snapRadius = nonNegative(options.snapRadius, 18, 'snapRadius')
   const colors: EdgeEditingColors = { ...DEFAULT_COLORS, ...options.colors }
   const showPorts = options.showPorts ?? true
@@ -332,6 +339,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   let hovered: PortHandle | EndpointHandle | null = null
   let cursorOwned = false
   let previousCursor = ''
+  const handlesActive = (zoom: number) =>
+    gesture !== null || zoom >= minimumHandleZoom
 
   const snapshotState = (): EdgeEditingState => {
     if (gesture === null) return Object.freeze({ status: 'idle' })
@@ -672,7 +681,11 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return
     }
     if (!event.isPrimary || event.button !== 0) return
-    if (!allowedTarget(event.target)) return
+    if (
+      !allowedTarget(event.target) ||
+      !handlesActive(engine.getViewport().zoom)
+    )
+      return
     const at = point(event)
     let next: Gesture | null = null
     if (gestures.reconnect) {
@@ -759,7 +772,10 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       invalidate()
       return
     }
-    if (!allowedTarget(event.target)) {
+    if (
+      !allowedTarget(event.target) ||
+      !handlesActive(engine.getViewport().zoom)
+    ) {
       if (hovered) {
         hovered = null
         setCursor(null)
@@ -844,6 +860,13 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     snapshot: RenderSnapshot<N, E>,
     layer: GraphLayerContext<N, E>
   ) => {
+    if (!handlesActive(snapshot.viewport.zoom)) {
+      portHandles = Object.freeze([])
+      endpointHandles = Object.freeze([])
+      hovered = null
+      setCursor(null)
+      return
+    }
     const ports: PortHandle[] = []
     for (const node of snapshot.nodes) {
       for (const port of model.getPorts(node)) {
