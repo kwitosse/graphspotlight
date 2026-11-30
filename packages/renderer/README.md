@@ -29,7 +29,7 @@ ownership, invalidation wiring and deterministic failure/export behavior.
 `createHtmlNodeLayer` mounts measured, virtualized cards through a structural
 engine measurement host; no engine dependency is introduced here. HTML remains
 omitted from bitmap capture with a canonical Canvas rectangle fallback. Try the
-[React/vanilla cards example](https://graphora.194.164.194.141.sslip.io/react/html-nodes/).
+React/vanilla cards example (`examples/react/html-nodes/`).
 
 Minimal usage:
 
@@ -72,7 +72,7 @@ This exports the current viewport from the Canvas backing store. `width` and
 `height` are backing-pixel dimensions, `displayWidth` and `displayHeight` are
 CSS-pixel dimensions, and `pixelRatio` records the ratio used for the backing
 store. The background is the rendered snapshot theme background. Full-graph
-export is intentionally deferred until Graphora has a graph-fitting capture
+export is intentionally deferred until GraphSpotlight has a graph-fitting capture
 pipeline that can render offscreen without disturbing the live viewport.
 
 Edge, arrow, and label behavior:
@@ -387,7 +387,7 @@ independent `startMarker`/`endMarker` shape/size configurations. Canvas, SVG,
 culling, label obstacles and edge picking share immutable marker primitives;
 dash gaps remain part of the same selectable relationship. Legacy end arrows
 remain the fallback. See [styling](../../docs/concepts/styling.md) and the
-[PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+PNG/SVG example (`examples/vanilla/image-export/`)
 for limits, precedence and the opt-in control.
 
 `CanvasGraphRenderer({ crossings: { enabled: true } })` adds bounded crossing
@@ -414,7 +414,7 @@ Custom visuals and DOM contents are excluded. Defaults bound active owners to
 finishes colors; flow and color transitions share the existing host scheduler
 and one mounted environment scope. PNG/SVG freeze one published sample without
 advancing live state. The same
-[PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+PNG/SVG example (`examples/vanilla/image-export/`)
 includes explicit color controls. See [styling](../../docs/concepts/styling.md)
 for configuration and limitations.
 
@@ -424,7 +424,7 @@ Plain-text labels support explicit breaks, bounded grapheme wrapping/ellipsis,
 line height, backing and explicit LTR/RTL shaping. `layoutLabelText` and
 `resolveRenderLabelLayouts` share measured blocks across drawing and placement.
 See [label formatting](../../docs/concepts/styling.md) and the
-[runnable style example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+runnable style example (`examples/vanilla/custom-styles/`).
 Await font readiness and call `renderer.invalidateLabels()` after font changes.
 The internal live metric LRU bounds both entries (2048) and serialized-key UTF-16
 units (262144); oversized keys above 4096 units are measured without caching.
@@ -485,7 +485,7 @@ uses shared measured plain text for Canvas and SVG. Missing owners retain their
 notes; optional export layers keep their existing crop boundaries. The
 [annotation guide](../../docs/concepts/annotations.md) covers limits, persistence,
 font invalidation and the accessible editor from interactions. Try the opt-in
-[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+export example (`examples/vanilla/image-export/`).
 
 ## Directed activity flow
 
@@ -496,4 +496,4 @@ arcs and bundled routes share the actual displayed path and bounded distance
 tables. Pause/Hidden/Reduced Motion release frame demand. PNG/SVG export one
 frozen phase without replacing live report/clock state. See
 [activity flow](../../docs/concepts/edge-flow.md) for work limits and the opt-in
-[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+export example (`examples/vanilla/image-export/`).

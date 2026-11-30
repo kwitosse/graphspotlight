@@ -18,7 +18,7 @@ retains the original consumer report and command stdout. Source was clean;
 earlier archives remain unchanged. This proves package/runtime/SSR adoption,
 without granting server-export, hydration or performance acceptance.
 
-Run `pnpm artifact:check` from `graph-library/` after installing workspace
+Run `pnpm artifact:check` from the repository root after installing workspace
 dependencies. This explicit check cleans and builds the package family, packs it
 with the package manager, and installs the tarballs in a temporary consumer outside
 the checkout. It needs Node 22, pnpm and tar; it does not publish packages.

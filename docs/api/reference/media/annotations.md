@@ -3,7 +3,7 @@
 Annotations are independent application-owned notes. They follow a source node,
 source edge or fixed world coordinate without creating graph items or changing
 labels, layout, selection or camera. The
-[image export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+[image export example](../../vanilla/image-export/index.html)
 has an opt-in annotation editor and separate saved-view/notes document.
 
 ```ts

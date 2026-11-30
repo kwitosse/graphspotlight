@@ -1,5 +1,7 @@
 # Agent readiness evidence
 
+> Historical evidence. Measurements apply to the stated revision and test environment.
+
 Baseline source commit `b8b21c4bed451c866905c03065f60c74bb1bfbfd`. The worktree was clean at capture. [SDK issue #1](https://github.com/kwitosse/graphspotlight/issues/1) and [PR #24](https://github.com/kwitosse/graphspotlight/pull/24) already cover automatic instructions and the earlier offline starter. [SDK issue #14](https://github.com/kwitosse/graphspotlight/issues/14) calls for a repeatable adoption loop.
 
 Trying a neutral prompt from outside the checkout confirmed `gpt-6.2-sol` in the desktop-bundled Codex CLI `0.171.0-alpha.13.2`. Standalone Codex CLI `0.142.5` received an account model-catalog error. The bundled client's local prompt inspection also showed automatic contributor instructions without a filename hint. Claude Code `2.1.81` was signed out and remains untested. See [OpenAI's model selection and availability](https://developers.openai.com/codex/models) and [Claude Code's model configuration](https://code.claude.com/docs/en/model-config).

@@ -67,4 +67,4 @@ limits also apply to the document and each detached raster fallback. Referenced
 image headers have their own 8192-dimension ceiling. These limits do not sandbox
 application callback execution or browser image decoders.
 
-[Try the export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+[Try the export example](../../vanilla/image-export/index.html).

@@ -23,7 +23,7 @@ graphora-export graph.json --out-dir NEW_DIRECTORY --paper letter
 Playwright 1.61.1 is an optional peer, needed only for explicit jobs. Matching
 Chromium/host libraries are operator prerequisites; the package never downloads
 a browser or launches one at import/SSR time. Node22 is the tested runtime.
-Normal Graphora consumers acquire no mandatory browser dependency.
+Normal GraphSpotlight consumers acquire no mandatory browser dependency.
 
 Preserve positioned nodes by default or explicitly choose circular layout.
 The first slice has bounded global styles/system-sans fonts; per-item

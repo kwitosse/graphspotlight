@@ -35,7 +35,7 @@ Picking retains the original continuous relationship and also reaches the raised
 arc. Canvas, PNG and SVG share display parts and conservative halo bounds; export
 results carry their own optional `edgeCrossings` report without replacing live
 picking or diagnostics. Replacing policy with `setEdgeCrossings` invalidates the
-display cache. The [PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/)
+display cache. The [PNG/SVG example](../../vanilla/image-export/index.html)
 includes an explicit crossing fixture and full relationship inspection.
 
 ## Theme And Style Helpers
@@ -217,7 +217,7 @@ Layout work examines at most 65,536 UTF-16 code units per label and displays at
 most 256 lines. Overflow receives a bounded ellipsis (up to 1,024 code units).
 Source full text remains unchanged; expose it through accessible graph
 navigation or a companion text list, as in the
-[custom styles example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+[custom styles example](../../vanilla/custom-styles/index.html).
 These are per-label work/output limits, not a graph-wide byte/time guarantee.
 
 ## Current Boundary
@@ -268,7 +268,7 @@ New nested style values are defensively copied/frozen and invalid configuration
 rejects. Custom edge visual hooks own their drawing/picking/export, with the style
 tokens available in their context. Hollow/custom marker paths and crossing jumps
 are separate features. Try the opt-in marker/dash control in the
-[export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+[export example](../../vanilla/image-export/index.html).
 
 ## Independent labels on one owner
 
@@ -385,7 +385,7 @@ the optional metadata too.
 PNG, SVG and selection exports use the same label layouts and owner filtering.
 Expose full additional text outside Canvas, for example the keyboard-operable
 companion buttons in the
-[custom styles example](https://graphora.194.164.194.141.sslip.io/vanilla/custom-styles/).
+[custom styles example](../../vanilla/custom-styles/index.html).
 Registry storage scales with full input text; multiline layout retains its own
 per-label work/output bounds.
 
@@ -436,4 +436,4 @@ require a successful matching paint first. `getStyleTransitionReport()` returns
 immutable sampled paints, active counts and aggregate diagnostics. Applications
 can await `render:after` when a pending configuration must be represented.
 Try the explicit color controls in the
-[PNG/SVG example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+[PNG/SVG example](../../vanilla/image-export/index.html).

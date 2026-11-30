@@ -4,7 +4,7 @@
 keyed focus retention, literal text, unavailable explanations and explicit
 pending/error states. Structural rows and callbacks keep it independent from
 analytics; it never computes or selects. See [graph investigations](../../docs/concepts/graph-investigations.md)
-and the [example](https://graphora.194.164.194.141.sslip.io/vanilla/investigations/).
+and the example (`examples/vanilla/investigations/`).
 
 Package name: `@graphspotlight/interactions`
 
@@ -396,7 +396,7 @@ edge lists, labeled search, focus buttons, selection checkboxes and a polite
 status region. Dispose the companion before destroying the controller. Importing
 either API installs no listeners. See the
 [guide](../../docs/concepts/reusable-exploration.md) and
-[runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/exploration/).
+runnable example (`examples/vanilla/exploration/`).
 
 ## Bounded region selection
 
@@ -414,7 +414,7 @@ pointer-transparent DOM/SVG feedback on a positioned surface; forward
 `onRegionChange` and dispose it with the controller. Controlled callbacks receive
 optional `{kind:'region',proposalId,isCurrent}` metadata: check the live guard
 immediately before deferred acceptance. See the [interaction guide](../../docs/guides/interactions.md)
-and [native example](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/).
+and native example (`examples/vanilla/interaction/`).
 
 ## Annotation text editor
 
@@ -424,4 +424,4 @@ preserves drafts/focus across unrelated changes and blocks stale saves after
 external edits, reanchors or deletions. Navigation is an explicit app callback;
 graph gestures and selection remain independent. Dispose the editor through its
 returned cleanup before removing the host. See [annotations](../../docs/concepts/annotations.md)
-and the opt-in [export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+and the opt-in export example (`examples/vanilla/image-export/`).

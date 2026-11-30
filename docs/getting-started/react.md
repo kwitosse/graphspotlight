@@ -2,8 +2,8 @@
 
 ## 1. Display a graph
 
-Gateway connects to Orders, which connects to Database. Try the live graph
-here with no install, then [run these exact files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
+Gateway connects to Orders, which connects to Database. In the assembled docs preview, try the graph
+below, then [run these exact files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
 
 <div class="tutorial-preview quick-start">
   <iframe src="/react/quick-start/embed.html" title="React starter: service dependencies"></iframe>

@@ -12,7 +12,7 @@
 <h1>Module @graphspotlight/engine</h1></div>
 <section class="tsd-panel tsd-typography"><h1 id="engine-package" class="tsd-anchor-link">Engine Package<a href="#engine-package" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
 <p>Package name: <code>@graphspotlight/engine</code></p>
-<p>Responsibility: framework-agnostic runtime orchestration for Graphora.</p>
+<p>Responsibility: framework-agnostic runtime orchestration for GraphSpotlight.</p>
 <p><code>startLayout(layout, options)</code> executes a per-call layout through the same guarded
 run/apply path as configured <code>runLayout()</code>, without replacing its default layout.
 The returned <code>{ runId, finished, cancel }</code> owns only that job. Cancel prevents a
@@ -33,15 +33,15 @@ coalesce bounded additions through scoped jobs; <code>place</code> joins the exi
 neighbor-loader placement phase. Pins, offered positions and current camera win.
 <code>disable</code>/<code>dispose</code> cancel owned work; applications disable before visual unmount.
 See <a href="../media/layout-updates.md">layout update policies</a> and the
-<a href="https://graphora.194.164.194.141.sslip.io/vanilla/layout-updates/">Vanilla</a> and
-<a href="https://graphora.194.164.194.141.sslip.io/react/layout-updates/">thin React</a>
+Vanilla (<code>examples/vanilla/layout-updates/</code>) and
+thin React (<code>examples/react/layout-updates/</code>)
 examples. Their simulated paginated API uses actual asynchronous fixture fetches;
 it does not imply an external backend or a new default layout policy.</p>
 <p><code>getDiagnostics()</code> reads frozen scalar state without renderer work.
 <code>createGraphDiagnostics(engine)</code> is a default-disabled, bounded lifecycle recorder;
 counter observation and optional wall intervals need explicit opt-in. See
 <a href="../media/runtime-diagnostics.md">runtime diagnostics</a> and the
-<a href="https://graphora.194.164.194.141.sslip.io/vanilla/exploration/">exploration example</a>.
+exploration example (<code>examples/vanilla/exploration/</code>).
 These APIs do not export business records or provide telemetry/performance gates.</p>
 <p><code>startSimulation(source, options)</code> is an explicit preview transaction with
 pause/resume/manual step/reheat, bounded progress and a single final commit.
@@ -53,7 +53,7 @@ headless mode, Worker ownership and honest commit/error results.</p>
 <code>getNodeMeasurements</code> and owner-scoped <code>clearNodeMeasurements</code> coordinate measured
 rectangle drawing/picking/layout without source graph writes. See
 <a href="../media/measured-html-nodes.md">measured HTML nodes</a> and the
-<a href="https://graphora.194.164.194.141.sslip.io/react/html-nodes/">React/vanilla example</a>.</p>
+React/vanilla example (<code>examples/react/html-nodes/</code>).</p>
 <p><code>additionalLabels</code> provides independently identified presentation labels on
 existing node/edge owners. <code>setAdditionalLabels</code> validates atomic replacements;
 <code>getAdditionalLabels</code> and <code>getAdditionalLabelReport</code> expose frozen configuration
@@ -252,7 +252,7 @@ provenance contains the complete original witness and a bounded work report.
 The source graph is unchanged. This first slice supports directed one-witness
 queries and does not compose with grouping. See
 <a href="../media/reusable-exploration.md">the exploration guide</a> and
-<a href="https://graphora.194.164.194.141.sslip.io/vanilla/exploration/">runnable example</a>.</p>
+runnable example (<code>examples/vanilla/exploration/</code>).</p>
 <h2 id="semantic-edge-summaries" class="tsd-anchor-link">Semantic edge summaries<a href="#semantic-edge-summaries" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>viewEdgeAggregation</code> and <code>setViewEdgeAggregation()</code> summarize parallel original
 edges by endpoints, direction and an app-owned scalar tuple. Optional pure

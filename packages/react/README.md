@@ -19,7 +19,7 @@ successful typecheck.
 `GraphResultList` binds the same framework-independent native presenter from
 interactions. It accepts structural result state and an activation callback;
 computation and selection stay outside. See [graph investigations](../../docs/concepts/graph-investigations.md)
-and the [React Explorer](https://graphora.194.164.194.141.sslip.io/react/explorer/).
+and the React Explorer (`examples/react/explorer/`).
 
 Package name: `@graphspotlight/react`
 
@@ -29,7 +29,7 @@ Planned responsibility: a thin React binding over the graph engine, focused on l
 the shared measured HTML-card lifecycle. Geometry, virtualization, input isolation
 and measurement ownership stay framework-independent. See
 [measured HTML nodes](../../docs/concepts/measured-html-nodes.md) and the
-[runnable React/vanilla example](https://graphora.194.164.194.141.sslip.io/react/html-nodes/).
+runnable React/vanilla example (`examples/react/html-nodes/`).
 
 ## V0.1 API
 
@@ -130,7 +130,7 @@ setup must create a fresh extension instance. Enabled changes delegate to the
 existing handle; replacement, engine destruction and unmount release it through
 the engine's resource scope. Server rendering invokes pure selectors but never
 subscribes or invokes extension factories. Supply matching initial state for
-hydration. The [callback example](https://graphora.194.164.194.141.sslip.io/react/callbacks/)
+hydration. The callback example (`examples/react/callbacks/`)
 demonstrates both hooks under StrictMode.
 
 ## Supported versions and render cost

@@ -1,0 +1,93 @@
+# Exchange a GraphML service graph
+
+The optional `@graphspotlight/adapter-graphml` package reads and writes one flat
+GraphML graph with typed scalar data. Your application publishes only a
+successful result; invalid input leaves the current graph and Canvas intact.
+
+[Try service graph exchange](../../vanilla/graphml/index.html).
+
+```ts
+import { parseGraphMl, serializeGraphMl } from '@graphspotlight/adapter-graphml'
+const result = parseGraphMl(xml)
+if (result.ok) {
+  engine.loadGraph(result.document.graph)
+  await engine.runLayout({ fitToView: true })
+  const output = serializeGraphMl(result.document)
+  if (output.ok) saveText(output.xml)
+} else {
+  showIssues(result.issues, result.issuesTruncated)
+}
+```
+
+`GraphMlDocument` contains ordinary `RawGraph<GraphMlValues, GraphMlValues>`,
+`keys`, `edgeDefault`, optional `graphId` and `graphData`. You can also construct
+one for export. Data records use schema key IDs; names are descriptive and may
+repeat. Missing data inherits applicable defaults. No opaque business objects,
+JSON blobs, dates or formulas are inferred.
+
+Roundtrip preserves textual IDs, topology, directions, key types/domains,
+defaults and effective scalar values. Mixed directed/undirected edges, parallel
+edges and self-loops preserve separate IDs. A node and edge may both be `001`:
+their ID namespaces are independent. Leading zeroes and legal Unicode stay
+strings. IDs must satisfy NMTOKEN; empty/whitespace IDs reject rather than being
+renamed. Anonymous edges are unsupported. Numeric Core IDs export as canonical
+text with a normalization count; import always returns strings.
+
+`string` preserves decoded whitespace and Unicode; booleans accept
+`true`/`false`/`1`/`0`; `int` is signed32; `long` is an exact signed64 canonical
+decimal **string**, with type retained in the schema. `float` returns a finite
+binary32 Number and `double` a finite Number, including signed zero. Nonfinite
+values, out-of-range integers and type mismatches fail. Numeric spelling can
+canonicalize and defaults may export explicitly. XML bytes/comments and
+explicit-versus-inherited spelling are not roundtrip properties.
+
+No key automatically becomes a label, position or renderer style. Export
+rejects defined Core labels, non-null positions and nonempty attributes instead
+of silently losing them. Express exchange fields as declared scalar data. The
+example keeps its original document separate from display labels/circle layout
+positions and exports the document, not the decorated engine snapshot.
+
+Namespaces are recognized by URI. Only one flat graph is supported. Ports,
+compound/nested graphs, hyperedges, locators, proprietary namespaces/attributes,
+structured XML data/defaults, descriptions, parseinfo and root-level data are
+rejected. An `xsi:schemaLocation` hint is reported and omitted, never fetched.
+DOCTYPE/custom/external entities are prohibited. XML predefined/numeric
+references and CDATA stay data; exported content is escaped, never raw markup.
+
+Both functions return `ok: false` with bounded issues and no partial document/XML
+on error. Codes distinguish syntax, unsupported structure, values, identity,
+references, options and limits. The parser exposes no source-position API:
+known item/key context is included without fabricated lines/columns. Successful
+reports contain `dataEntries` and `normalizedNumericIds`.
+
+| Option                                                                   | Default | Hard ceiling |
+| ------------------------------------------------------------------------ | ------: | -----------: |
+| `maxBytes`, UTF-8 input or output                                        |   2 MiB |        8 MiB |
+| `maxElements`                                                            | 100,000 |      250,000 |
+| `maxDepth`                                                               |       8 |           16 |
+| `maxNodes`                                                               |  10,000 |       20,000 |
+| `maxEdges`                                                               |  20,000 |       50,000 |
+| `maxKeys`                                                                |     128 |          512 |
+| `maxDataEntries`, including defaults                                     | 100,000 |      250,000 |
+| `maxTextCharacters`                                                      |    1 Mi |         4 Mi |
+| `maxValueCharacters`, one scalar                                         |   32 Ki |       128 Ki |
+| `maxIdCharacters`, IDs/all attribute values including namespace metadata |   1,024 |        4,096 |
+| `maxAttributes` per tag                                                  |      16 |           64 |
+| `maxIssues`                                                              |     100 |        1,000 |
+
+Counts are checked before adapter-owned accumulation, defaults before expansion,
+and escaped output bytes before chunk append. UTF-8 bytes/XML characters are
+checked before parser construction. Native parser bounds cover names, attribute
+storage, depth and text; no document tree is built. This is bounded synchronous
+string conversion, not a worker/stream/latency SLA. String callers own byte
+decoding. The example checks file size and uses fatal UTF-8 decoding. XML1.0 /
+UTF-8 declarations and an optional UTF-8 BOM are supported. Failure never becomes
+a successful truncated document.
+
+The adapter pins native ESM `@federicocarboni/saxe` 0.8.0 (Apache-2.0), with
+registry SHA512 verified. It has no runtime dependencies and works under
+Node/SSR without browser globals. Tests retain the concrete XML cases missed by
+the rejected `sax` candidate. This is supported-subset validation, not full
+GraphML/XSD validation. For static GEXF 1.3, see
+[Exchange a static GEXF service graph](./gexf-exchange.md). Visual bindings
+remain separate work.

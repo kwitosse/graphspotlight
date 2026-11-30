@@ -84,7 +84,7 @@ Reproduce after `pnpm build`:
 node --experimental-strip-types scripts/edge-bundling-diagnostic.mjs /tmp/bundling.json
 ```
 
-[Try the inspected comparison](https://graphora.194.164.194.141.sslip.io/vanilla/edge-bundling/).
+[Try the inspected comparison](../../vanilla/edge-bundling/index.html).
 The demo compares individual edges, inspects complete corridor membership through
 a paginated semantic list, restores focused connections, changes filters/zoom,
 exports routed SVG and requires a separate explicit opt-in for 15,000 edges.

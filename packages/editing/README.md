@@ -1,6 +1,6 @@
 # @graphspotlight/editing
 
-Optional ports and validated edge editing for Graphora. The viewer stays the
+Optional ports and validated edge editing for GraphSpotlight. The viewer stays the
 default: nothing changes until you install the extension.
 
 Depends on `@graphspotlight/core`, `@graphspotlight/renderer` and `@graphspotlight/engine`.

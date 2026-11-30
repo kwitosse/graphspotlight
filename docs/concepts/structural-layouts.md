@@ -168,4 +168,4 @@ The example's forest buttons explicitly load an acyclic fixture; the spanning
 button loads the cyclic fixture and exposes its reference edge. Changing presets
 is an application data action, separate from the layouts, which never drop edges.
 
-[Try real measured bodies, rerooting and an exact pin](https://graphora.194.164.194.141.sslip.io/vanilla/structural-layouts/).
+[Try real measured bodies, rerooting and an exact pin](../../vanilla/structural-layouts/index.html).

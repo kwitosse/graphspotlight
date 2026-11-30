@@ -27,14 +27,14 @@ successful typecheck.</p>
 <p><code>GraphResultList</code> binds the same framework-independent native presenter from
 interactions. It accepts structural result state and an activation callback;
 computation and selection stay outside. See <a href="../media/graph-investigations.md">graph investigations</a>
-and the <a href="https://graphora.194.164.194.141.sslip.io/react/explorer/">React Explorer</a>.</p>
+and the React Explorer (<code>examples/react/explorer/</code>).</p>
 <p>Package name: <code>@graphspotlight/react</code></p>
 <p>Planned responsibility: a thin React binding over the graph engine, focused on lifecycle, props, refs, and ergonomic event callbacks.</p>
 <p><code>createReactHtmlNodeLayer</code> adapts injected <code>createRoot</code>/<code>renderCard</code> callbacks to
 the shared measured HTML-card lifecycle. Geometry, virtualization, input isolation
 and measurement ownership stay framework-independent. See
 <a href="../media/measured-html-nodes.md">measured HTML nodes</a> and the
-<a href="https://graphora.194.164.194.141.sslip.io/react/html-nodes/">runnable React/vanilla example</a>.</p>
+runnable React/vanilla example (<code>examples/react/html-nodes/</code>).</p>
 <h2 id="v01-api" class="tsd-anchor-link">V0.1 API<a href="#v01-api" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>The first public component is <code>&lt;Graph /&gt;</code>.</p>
 <p>It:</p>
@@ -88,7 +88,7 @@ setup must create a fresh extension instance. Enabled changes delegate to the
 existing handle; replacement, engine destruction and unmount release it through
 the engine's resource scope. Server rendering invokes pure selectors but never
 subscribes or invokes extension factories. Supply matching initial state for
-hydration. The <a href="https://graphora.194.164.194.141.sslip.io/react/callbacks/">callback example</a>
+hydration. The callback example (<code>examples/react/callbacks/</code>)
 demonstrates both hooks under StrictMode.</p>
 <h2 id="supported-versions-and-render-cost" class="tsd-anchor-link">Supported versions and render cost<a href="#supported-versions-and-render-cost" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Checked consumers (installed tarballs, 2026-11-27,

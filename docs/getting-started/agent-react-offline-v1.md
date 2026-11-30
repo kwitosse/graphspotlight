@@ -53,7 +53,9 @@ export function DependencyView({
 }
 ```
 
-The paint check is a turquoise fill at 72% and an empty channel at 0%. Inspect the clicked edge in the host panel. Add Payments using the same IDs for existing nodes and edges. Read `GraphRef.getSelection()` and `getViewport()` before and after to confirm the selected edge and non-default camera are retained.
+For a Waterpipe paint check, add `data.utilization` to the copied fixture edges.
+Try 72% turquoise fill for Gateway → Orders and an empty channel at 0%
+for Orders → Database. Inspect the clicked edge in the host panel. Add Payments using the same IDs and utilization fields for existing edges. Read `GraphRef.getSelection()` and `getViewport()` before and after to confirm the selected edge and non-default camera are retained.
 
 ## Diagnose a blank canvas
 

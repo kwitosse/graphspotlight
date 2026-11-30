@@ -1,5 +1,7 @@
 # 0002 Alternative graph views
 
+> Decision record. For current behavior, check the linked guides and public API.
+
 **Status** — Deferred for hyperedges, adjacency matrices and Sankey views.
 
 ## Hyperedges

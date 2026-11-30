@@ -1,5 +1,7 @@
 # SDK reliability baseline
 
+> Historical evidence. Measurements apply to the stated revision and test environment.
+
 Production baseline `b8b21c4bed451c866905c03065f60c74bb1bfbfd`, tree `32b75f8210387c7644327011b40db9344746af24`. The worktree was clean before adding this measurement. Use Node 24.22.3, pnpm 11.7.0 and the frozen lockfile.
 
 ## Fixed acceptance criteria

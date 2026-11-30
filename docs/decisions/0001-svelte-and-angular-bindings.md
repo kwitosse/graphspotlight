@@ -1,5 +1,7 @@
 # Experimental Svelte and Angular bindings
 
+> Decision record. For current behavior, check the linked guides and public API.
+
 Each binding mounts a Canvas renderer and a GraphEngine and attaches the public
 input adapter. Graph changes update the engine. Selection, viewport events and
 layout errors are sent back to the application. The host owns canonical graph

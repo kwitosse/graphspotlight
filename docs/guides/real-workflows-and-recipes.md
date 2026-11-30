@@ -39,18 +39,14 @@ is checked against local source bytes by the focused Node tests.
 
 ## Documentation reference checks
 
-The extraction checks and two focused Chromium visitor cases establish the
-boundaries of the Documentation references workflow. [PR #236](https://github.com/kwitosse/graph-tool-research/pull/236)
-integrated it at `8add9f29118462f8004355343f4247d4126c7324`. The
-[Main release and deployment run](https://github.com/kwitosse/graph-tool-research/actions/runs/44425933856)
-passed, including the two public reference-workflow cases. The data and its
-source hashes stay pinned to the revision in the table above.
+The dataset unit checks validate source hashes, license notices and extracted
+link locations. Run `pnpm examples:build:documentation-references` to regenerate
+the built example after those checks. After `pnpm site:build`, run the focused
+Chromium cases:
 
-The workspace case in [#177](https://github.com/kwitosse/graph-tool-research/issues/177)
-retains its own evidence. The public raw-source UTF-8 declaration and remaining
-host checks are tracked in [#178](https://github.com/kwitosse/graph-tool-research/issues/178).
+```sh
+pnpm test:e2e:built tests/e2e/documentation-references.spec.ts
+```
 
-[ADR 0035](https://github.com/kwitosse/graph-tool-research/blob/fb0c3ec2a9322359e64ec258e88156275223ff41/product/decisions/0035-app-sdk-presets-scope.md) keeps UI and
-presets as examples. Reconsider a package only after at least three repeated
-real workflows and the other stated lifecycle/React criteria; two datasets and
-several framework entrypoints do not meet that threshold.
+The examples retain their own UI and presets. See the
+[SDK boundaries](../concepts/sdk-boundaries.md) for application ownership.

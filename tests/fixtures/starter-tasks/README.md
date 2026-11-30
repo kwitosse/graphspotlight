@@ -7,8 +7,8 @@ archive. Each was solved once as a throwaway prototype on main `24773dbc` to
 confirm the scope and the check commands; those prototypes were discarded.
 
 Set up the workspace first as described in the root
-[CONTRIBUTING.md](../../../../CONTRIBUTING.md). Run every command below from
-`graph-library/`.
+[contributor guide](../../../docs/contributing.md). Run every command below from
+the repository root.
 
 `tests/starter-tasks.test.ts` pins the current behavior of these fixtures, so
 `pnpm test tests/starter-tasks.test.ts` passes before you start. When your
@@ -173,6 +173,6 @@ separate PR once S3 is merged, so both examples behave the same.
 
 ## After a starter task
 
-Open a pull request as described in the root CONTRIBUTING.md and link the
+Open a pull request as described in the [contributor guide](../../../docs/contributing.md) and link the
 starter task by its ID (S1, S2 or S3). Maintainers review scope, correctness
 and validation; there is no promised response time.

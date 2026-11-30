@@ -1,6 +1,6 @@
 # WEB-06 gallery evidence
 
-[Issue #158](https://github.com/kwitosse/graph-tool-research/issues/158) · [WEB program #150](https://github.com/kwitosse/graph-tool-research/issues/150) · [Backlog #134](https://github.com/kwitosse/graph-tool-research/issues/134)
+> Historical gallery review. The recorded observations apply to its original build.
 
 The gallery derives its cards, result count, platform options, feature options and links from the existing manifest. Search and the selected platform and feature combine with AND. The URL uses `q`, `section` and `feature`. Successive edits during a single search input session share one history entry. Reset clears the three keys and preserves unrelated parameters and the anchor. New manifest entries appear automatically and have a text fallback until a matching preview exists.
 
@@ -54,8 +54,9 @@ are tracked as V12.
 
 Both captures use the same combined search and filter state (`/gallery/?q=dependency&section=react&feature=measured-layout#example-search`) in the locally assembled artifact. The React platform control has keyboard focus.
 
-- [Wide gallery, 1440 × 900](evidence/gallery-wide.webp)
-- [Narrow gallery, 390 × 1250](evidence/gallery-narrow.webp)
+The original wide (1440 × 900) and narrow (390 × 1250) captures belong to
+that historical review. For current gallery captures, use the
+[visual demo review](VISUAL-REVIEW.md).
 
 The browser cases cover the combined filter state, keyboard focus and result status, reset and zero results, deep links and history, widths from 320 to 1440 px, image loading and failure, and the actual demo, source and guide targets. The manifest assertions cover all 40 entries, including the four added by #223. The image check compares each served asset to its checked-in bytes. The gallery also passed an additional strict TypeScript check with Vite client types.
 
@@ -72,7 +73,6 @@ short names and line/occurrence captions from source `c7c44280`. It is a native
 default topic, all 25 source items and no selection. An explicit 642 × 362 graph
 border box yields that native client surface; there is no offline crop, resize
 or image editing. At this thumbnail height labels are tighter than the reviewed
-320/390/1440 app views; no collision-free thumbnail claim is made. Original
-capture script, stable RGBA hashes, source/build hashes and receipt are retained
-in the private `review-artifacts/web11-reference-readability-2026-11-19/` archive.
+320/390/1440 app views; no collision-free thumbnail claim is made. The original capture receipt records the source/build and RGBA hashes for
+that run.
 No gallery filters, manifest registrations or navigation changed.

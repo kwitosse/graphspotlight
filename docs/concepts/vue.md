@@ -105,8 +105,7 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 
 There are no Vue counterparts yet for `GraphResultList` or the measured HTML
 node layer. Use the framework-independent presenters from
-`@graphspotlight/interactions` directly. Svelte and Angular remain integration
-recipes on the vanilla engine; see
-ADR 0070 (`product/decisions/0070-vue-binding-first-framework-wrapper.md` in the repository).
+`@graphspotlight/interactions` directly. Separate experimental [Svelte and Angular bindings](svelte-angular.md)
+share the same engine.
 
 Runnable example: [Vue graph binding](../../vue/basic/index.html).

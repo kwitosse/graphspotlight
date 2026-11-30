@@ -70,7 +70,7 @@ policy as for changed pins; a source-version token cannot detect arbitrary
 mutable closure state.
 
 The factories retain concrete sync/async return types while satisfying
-`GraphLayout`. Their [source and compiler fixture](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/examples/shared)
+`GraphLayout`. Their source and compiler fixture under `examples/shared/`
 contain no Engine, React or private package imports. They are a bounded example,
 not a replacement for specialized DAG, force, routing or incremental algorithms.
 

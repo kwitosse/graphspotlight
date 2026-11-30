@@ -21,7 +21,7 @@ This exact source is copied into an isolated installed-tarball consumer, strictl
 
 <<< ../recipes/json-view.ts
 
-Run from `graph-library`:
+Run from the repository root:
 
 ```sh
 pnpm docs:contracts:check
@@ -33,7 +33,7 @@ pnpm docs:api:check
 
 ## Maintenance and drift
 
-[Classified fixtures](https://github.com/kwitosse/graph-tool-research/blob/main/graph-library/tests/fixtures/documentation-contracts.ts) feed the standard Ajv Draft-07 validator and unchanged runtime parsers. Each fixture declares schema and runtime expectations separately. Canonical outputs must validate and parse again. New optional saved-view branches require both acceptance and rejection fixtures, not only a permissive schema property.
+The classified fixtures in `tests/fixtures/documentation-contracts.ts` feed the standard Ajv Draft-07 validator and unchanged runtime parsers. Each fixture declares schema and runtime expectations separately. Canonical outputs must validate and parse again. New optional saved-view branches require both acceptance and rejection fixtures, not only a permissive schema property.
 
 Ajv is an exact, development-only dependency (`6.15.0`), directly declared instead of resolved through ESLint. The lock already contained this version; only the root importer changes. The [upstream release](https://github.com/ajv-validator/ajv/releases/tag/v6.15.0) and [reviewed security advisory](https://github.com/advisories/GHSA-2g4f-4pwh-qvx6) were checked on 2026-11-18: the advisory's v6 patch starts at 6.14.0. This harness compiles checked-in schemas, disables `$data` and formats, and performs no remote loading. This is a bounded tooling decision, not a guarantee about arbitrary untrusted schemas or future advisories.
 

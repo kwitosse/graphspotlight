@@ -4,14 +4,14 @@ GraphSpotlight is an unreleased development preview, updated November 29, 2026.
 The source repository is private and all 23 SDK packages remain `0.0.0`,
 unpublished on npm. Six core packages carry the main API; the others are
 optional or experimental opt-ins.
-The hosted site demonstrates repository builds; local packed-package adoption
-is verified separately from npm publication. Use
-[release provenance](./releases.html#identify-the-preview-you-are-using) to compare the deployed site, its example sources and a newer checkout.
+The local site demonstrates repository builds. Installed tarball checks verify
+package adoption independently of distribution. Use
+[release provenance](./releases.html#identify-the-preview-you-are-using) to compare a built preview, its example sources and a newer checkout.
 
 [Browse the examples](./examples/) or open the
 [API reference](./api/reference/index.html). The library-owned implementation
 uses the selected MIT policy; third-party code, fonts and notices keep their
-own terms. Registry authentication and control of the `@graphora` scope are
+own terms. Registry authentication and control of the `@graphspotlight` scope are
 not established by a successful build or deployment.
 
 ## Verified preview capabilities
@@ -25,11 +25,11 @@ not established by a successful build or deployment.
 | Input and navigation         | Shared Vanilla/React pointer policy, pan/zoom, selected-node group drag, opt-in rectangle/polygon selection with explicit endpoint-based edge semantics, keyboard/touch helpers, context payloads and bounded viewport navigation |
 | Exploration                  | Accessible companion/search/filter helpers, independent focus/selection, saved views and navigation history; applications own their product UI and transport                                                                      |
 | Data exchange                | Optional CSV/TSV import, bounded GraphML and static GEXF subsets, and explicit Graphology snapshot capture/pull plus detached consumer export                                                                                     |
-| React and Vue                | Thin React binding with controlled/uncontrolled selection, callbacks, source selector subscriptions and scoped extensions; experimental Vue 3 binding with the same lifecycle contract                                            |
+| Framework bindings           | Thin React binding with controlled/uncontrolled selection, callbacks, source selector subscriptions and scoped extensions; experimental Vue 3, Svelte 5 and Angular 20 bindings                                                   |
 | Analysis workflows           | Transitive reduction with path evidence, paths and flows, reversible what-if topology checks, time filter and timeline, shareable investigation stories                                                                           |
 | Editing (experimental)       | Opt-in ports, edge reconnect/create/delete, undo/redo with conflict refusal, subgraph clipboard, snapping, resize, bend points and a node palette                                                                                 |
-| GPU and scale (experimental) | Opt-in WebGL2 renderer, GPU force layout and density overview, each with a Canvas or CPU fallback; not yet measured on real GPU hardware                                                                                          |
-| Spatial (experimental)       | Opt-in 3D view for XYZ coordinates or named layers, with its own camera, picking, keyboard input and PNG export                                                                                                                   |
+| GPU and scale (experimental) | Opt-in WebGL2 renderer, GPU force layout and density overview, each with a Canvas or CPU fallback; device-specific qualification remains open                                                                                     |
+| Spatial (experimental)       | Opt-in 3D view for XYZ coordinates or named layers, with its own camera, node picking, keyboard input and PNG export                                                                                                              |
 | Diagnostics                  | Scalar engine/runtime inspection and bounded default-off lifecycle observations; renderer details are optional capabilities                                                                                                       |
 | Export                       | Browser bitmap/SVG export plus explicit packaged Chromium jobs for PNG, SVG and single-page PDF; see the environment and scope limits below                                                                                       |
 

@@ -1,5 +1,7 @@
 # Engine orchestration handoff
 
+> Historical evidence. Measurements apply to the stated revision and test environment.
+
 In the dense Canvas attribution sample, raster-preview pan spent about 0.1 ms
 preparing the render and 2.2 ms inside Canvas, after about 41 ms waiting for its
 first RAF. Neighborhood highlight requires an exact snapshot and render. In

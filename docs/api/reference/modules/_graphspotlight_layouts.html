@@ -55,7 +55,7 @@ compatible component pins and expose root/radius/unreachable diagnostics. See
 <a href="../media/structural-layouts.md">structural layouts</a>, including
 <code>createConstrainedDagLayout</code> for explicit business stages, roots/sinks and
 within-stage order (positions only, no crossing optimization), and the
-<a href="https://graphora.194.164.194.141.sslip.io/vanilla/structural-layouts/">runnable example</a>.</p>
+runnable example (<code>examples/vanilla/structural-layouts/</code>).</p>
 <p><code>createTreeLayout</code> adds measured TB/BT/LR/RL trees and forests, with strict
 topology validation or an explicit spanning-forest policy. It preserves all
 source edges and reports exact non-tree edge keys. Directed roots, undirected
@@ -160,7 +160,7 @@ body center correctly relative to Dagre's padded rectangle.</p>
 and ships its own TypeScript declarations.</p>
 <p><code>createWorkerLayout</code> adapts async or worker-backed layout execution behind the
 same <code>GraphLayout</code> contract. The adapter accepts a small transport object with
-<code>run</code>, optional <code>cancel</code>, and optional <code>dispose</code> methods. Graphora does not
+<code>run</code>, optional <code>cancel</code>, and optional <code>dispose</code> methods. GraphSpotlight does not
 expose browser <code>Worker</code> handles from the layout or engine APIs; applications or
 future optional packages can own bundler-specific Worker construction behind
 the transport boundary.</p>
@@ -170,7 +170,7 @@ the transport boundary.</p>
 <code>@graphspotlight/layouts/browser</code>. Bundlers emit a Worker file for every module that
 contains <code>new Worker(new URL(...))</code>, so keeping them off the root entry means a
 CPU-only app ships no Worker files.</p>
-<p><code>createBrowserWorkerForceLayout</code> supplies Graphora's runnable browser module
+<p><code>createBrowserWorkerForceLayout</code> supplies GraphSpotlight's runnable browser module
 Worker and force-layout entrypoint. It resolves the Worker from
 <code>new URL('./force-worker.js', import.meta.url)</code>, which the performance example
 verifies through the repository's Vite build. The adapter terminates its active
@@ -206,7 +206,7 @@ Engine pin policy.</p>
 canonical public-ID ordering and an independently verified optional drift/axis
 end condition. Fixed/controlled source positions stay exact; bounded profile
 work and displacement diagnostics remain opt-in. See the
-<a href="https://graphora.194.164.194.141.sslip.io/docs/concepts/stable-incremental-layout.html">stable profile guide</a> for
+<a href="../media/stable-incremental-layout.md">stable profile guide</a> for
 per-job versus retained baselines, conservative conflict handling and ownership.</p>
 </section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Modules"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>

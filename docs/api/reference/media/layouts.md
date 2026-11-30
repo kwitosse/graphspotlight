@@ -1,0 +1,275 @@
+# Choose and run a layout
+
+A GraphSpotlight layout reads a graph snapshot and returns node positions. It does not
+draw or mutate the graph itself. `GraphEngine.runLayout()` runs the layout given
+at engine creation, applies the result atomically, and can fit the viewport.
+
+[Try layout switching in the dependency explorer](../../react/explorer/index.html)
+or open the focused [force layout](../../vanilla/force-layout/index.html) and
+[grid layout](../../vanilla/grid-layout/index.html) examples.
+
+[Compare full and local placement in the Layout Lab](layout-lab.md).
+
+## Choose a built-in layout
+
+| Layout       | Use it for                                                     | Current boundary                                                     |
+| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Circular     | Small networks where stable, even placement matters            | Snapshot order controls node order                                   |
+| Force        | Relationship networks where topology should influence distance | Synchronous on the main thread unless you choose the Worker adapter  |
+| Grid         | Catalogs and predictable comparison views                      | Does not optimize edge crossings                                     |
+| Hierarchical | Directed dependencies and top-to-bottom or left-to-right flows | Returns node positions only; it does not route edges or place labels |
+
+For released neighborhoods with verified hard drift/world-axis constraints, use
+the opt-in [stable incremental profile](../concepts/stable-incremental-layout.md).
+It preserves fixed and controlled coordinates and distinguishes per-job bounds
+from deliberately retained sequence baselines.
+
+Create a layout with explicit options, then give it to the engine:
+
+```ts
+import { createForceLayout } from '@graphspotlight/layouts'
+
+const layout = createForceLayout({
+  iterations: 160,
+  linkDistance: 110,
+  chargeStrength: -240,
+  collisionRadius: 28,
+  seed: 7
+})
+
+const engine = createGraphEngine({ graph, renderer, layout, viewport })
+
+engine.mount(container)
+await engine.runLayout({ fitToView: { padding: 56 } })
+```
+
+The force layout is bounded and deterministic for the same input, options, and
+seed. More iterations usually cost more CPU time. Tune against your own data and
+target devices.
+
+## Frame what is drawn, not only node centers
+
+`fitToView` frames node positions by default. Positions are node centers, so
+edge nodes and the labels under them can end up partly outside a small canvas
+whatever padding you pick. Ask for the rendered extent instead:
+
+```ts
+await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
+engine.fitToView({ padding: 24, extent: 'rendered' }) // reframe later
+```
+
+`extent: 'rendered'` includes each visible node at its resolved size (styles,
+themes and measured HTML nodes) plus its label below it. Labels keep their
+screen size while bodies scale with zoom, so the Engine searches the largest
+zoom that keeps both inside the padded viewport. Label width is estimated, not
+measured, so keep some padding. The default stays `extent: 'positions'`, and
+React accepts the same options in `fitToViewOnLayout` and `fitToView()`.
+
+## Switch layouts in an existing vanilla view
+
+An engine's configured layout does not have a setter. Run another layout against
+the current snapshot and apply its result:
+
+```ts
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout({
+  direction: 'LR',
+  rankSpacing: 120,
+  nodeSpacing: 72
+})
+const result = await layout.run(engine.snapshot())
+
+engine.applyLayoutResult(result, {
+  fitToView: { padding: 56 }
+})
+```
+
+Hierarchical directions are `TB`, `BT`, `LR`, and `RL`. Cycles are accepted, but
+their edges cannot all follow the requested rank direction.
+
+## Add a no-overlap pass
+
+`applyNoOverlap()` separates point positions by a global minimum distance. It
+does not account for variable node shapes, labels, component packing, or edge
+crossings.
+
+```ts
+import { applyNoOverlap, createGridLayout } from '@graphspotlight/layouts'
+
+const grid = createGridLayout({
+  columns: 4,
+  cellWidth: 70,
+  cellHeight: 58
+}).run(engine.snapshot())
+
+const separated = applyNoOverlap(grid, {
+  minimumDistance: 72,
+  iterations: 10
+})
+
+engine.applyLayoutResult(separated, {
+  fitToView: { padding: 56 }
+})
+```
+
+For variable node sizes, `applyMeasuredNoOverlap(snapshot, candidate, geometry)`
+uses measured padded rectangles instead. It returns a `result` for
+`engine.applyLayoutResult()` and `diagnostics` that distinguish separation,
+remaining overlap and a work limit. It does not place labels or update routes.
+[Try crowding and separating measured nodes](../../vanilla/layout-geometry/index.html)
+and inspect the [measured no-overlap API](../api/reference/functions/_graphspotlight_layouts.applyMeasuredNoOverlap.html).
+
+## Keep React layout identity stable
+
+Create a static layout outside the component or memoize a state-dependent one.
+A new layout reference rebuilds the React runtime.
+
+```tsx
+const layout = React.useMemo(
+  () =>
+    mode === 'hierarchical'
+      ? createHierarchicalLayout({ direction: 'LR' })
+      : createForceLayout({ iterations: 160, seed: 7 }),
+  [mode]
+)
+
+return <Graph graph={graph} layout={layout} fitToViewOnLayout />
+```
+
+For CPU-heavy browser force runs, `createBrowserWorkerForceLayout()` uses the
+bundled module Worker. All Worker adapters come from the
+`@graphspotlight/layouts/browser` subpath, so apps that only use CPU layouts ship no
+Worker files. The application owns that layout and must call its
+`dispose()` method when finished; destroying an engine does not dispose a layout
+that may be shared.
+
+## Run custom and incremental layouts in a Worker
+
+`createBrowserWorkerIncrementalLayout()` runs the same solver as
+`createIncrementalLayout()` in a bundled module Worker. Fixed and controlled
+keys are protected: a reply that moves them is rejected.
+
+Your own layout runs off the main thread through `createBrowserWorkerLayout()`
+plus `serveLayoutWorker()` inside your Worker module. Keep the `new Worker(...)`
+call in application source so your bundler emits the Worker chunk:
+
+```ts
+// main.ts
+import { createBrowserWorkerLayout } from '@graphspotlight/layouts/browser'
+
+const layout = createBrowserWorkerLayout<Service>({
+  name: 'lanes',
+  // Runs on the main thread. Only these scalars cross the boundary.
+  nodeFields: (node) => ({ column: node.data!.teamIndex }),
+  options: { gap: 60 },
+  timeoutMs: 10_000,
+  createWorker: () =>
+    new Worker(new URL('./lane-worker.ts', import.meta.url), { type: 'module' })
+})
+
+// lane-worker.ts
+import { serveLayoutWorker } from '@graphspotlight/layouts'
+
+serveLayoutWorker(self, (input) => ({
+  positions: input.snapshot.nodes.map((node, row) => ({
+    id: node.id,
+    key: node.key,
+    position: { x: Number(node.fields?.column) * 60, y: row * 60 }
+  })),
+  bounds: null
+}))
+```
+
+The Worker receives a plain DTO: source ids and keys, finite positions,
+`needsLayout`, edge endpoints, measured geometry when the layout declares it,
+the output request and your plain `options`. Application `data`, attributes,
+accessor functions and the AbortSignal are never structured-cloned, so business
+objects holding functions do not cause a `DataCloneError`. Inside the Worker,
+`createLayoutInputFromWorkerDto()` rebuilds a `LayoutInput` (compiled `fields`
+become `attributes`) for running an existing `GraphLayout` unchanged.
+
+Ownership decides what cancellation means:
+
+| `ownership`         | Worker lifetime                     | Cancel, timeout, supersession, engine abort                                                                                         |
+| ------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `per-run` (default) | One Worker per run                  | The Worker is terminated, so CPU work stops                                                                                         |
+| `shared`            | One reused Worker until `dispose()` | A `cancel` message aborts the Worker-local signal. Work stops only when your handler yields and checks it; late replies are ignored |
+
+An ignored reply is not stopped CPU work. Synchronous Worker code runs to
+completion unless the Worker is terminated, and accessors such as `nodeFields`
+run on the calling thread, where no AbortSignal can interrupt them. The
+main-thread `IncrementalLayout` yields in chunks but still computes on the main
+thread; only the Worker variants are off-main-thread. Progress is not reported
+through this promise contract; use the continuous simulation API for progress.
+
+Source, view and newer-run guards in the engine still decide whether a result
+is applied. The application owns every Worker layout and must call `dispose()`.
+
+See the [layouts API](../api/reference/modules/_graphspotlight_layouts.html),
+especially `GraphLayout`, the built-in option types, and `applyNoOverlap`.
+
+## Route around measured obstacles
+
+After placing nodes, use [obstacle-aware routing](../concepts/obstacle-routing.md)
+to produce orthogonal connections without moving the graph. The
+[routing example](../../vanilla/obstacle-routing/index.html) demonstrates detours,
+parallel lanes, loops and reuse of valid paths after dragging. Inspect per-edge
+diagnostics: impossible or budget-limited routes retain the renderer fallback.
+
+For explicit local route and label repair after an edit, see
+[`engine.createLocalArtifactRepair()`](../local-artifact-repair.md).
+
+## Use the optional ELK Layered adapter
+
+`@graphspotlight/layout-elk` maps measured GraphSpotlight boxes to
+[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
+and returns positions plus center-anchored orthogonal or polyline edge routes.
+GraphSpotlight never imports elkjs: install `elkjs` yourself (EPL-2.0 or
+GPL-3.0-or-later) and pass an instance, ideally running in a Worker.
+
+```ts
+import {
+  createElkLayout,
+  createElkWorkerEngine
+} from '@graphspotlight/layout-elk'
+
+// elk.worker.ts:
+//   import ELK from 'elkjs/lib/elk.bundled.js'
+//   import { serveElkLayoutRequests } from '@graphspotlight/layout-elk'
+//   serveElkLayoutRequests(self, new ELK())
+const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
+  type: 'module'
+})
+const layout = createElkLayout({
+  elk: createElkWorkerEngine(worker),
+  direction: 'LR',
+  edgeRouting: 'orthogonal'
+})
+await engine.startLayout(layout, {
+  measureNodes: { padding: 10 },
+  output: { edgeRoutes: 'required' },
+  fitToView: true
+}).finished
+```
+
+The supported subset is deliberately small: flat graphs, measured boxes, four
+directions, orthogonal or polyline routes and an optional model-order hint.
+Exact pins, ports and compound nodes are reported by `preflightElkLayout()` as
+unsupported before ELK runs. Use the built-in hierarchical layout when you only
+need positions; it ships without the roughly 1.5 MB ELK Worker. Compare both in
+the [ELK Layered example](../../vanilla/elk-layout/index.html).
+
+## Preview before applying
+
+Use `engine.startLayoutPreview(layout)` to inspect a candidate without changing
+committed positions. Await `ready`, then offer Apply or Discard. The Engine keeps
+the camera and source data intact, and picking/rendered exports use the shown
+candidate. A guarded, one-shot Restore returns to prior positions only while the
+source/view/geometry basis still matches.
+
+[Read the preview workflow and limits](../layout-preview.md), including
+camera-only animation, drag/pin supersession, source versus rendered exports and
+fallback routes/labels. The same Engine workflow powers both the
+[Vanilla](../../vanilla/layout-updates/index.html) and
+[thin React](../../react/layout-updates/index.html) examples.

@@ -34,7 +34,8 @@ features:
 
 ## Preview availability
 
-Hosted examples run without installation. To start your own app, use a set of
+Examples run in the assembled local site. From an authorized checkout, run
+`pnpm site:build` and serve `dist/site`. To start your own app, use a set of
 [matching preview tarballs](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
 Building the full site from source requires repository access. Packages are not published to npm and their APIs
 are not stable. See [project status](/project-status.html) for implemented

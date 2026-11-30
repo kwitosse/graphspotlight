@@ -66,4 +66,4 @@ Allocation defaults are 4096 pixels per dimension and 16 million pixels total.
 run before setting the detached Canvas backing dimensions. Output metadata
 includes bitmap and display dimensions, background, scope and layer omissions.
 
-[Try the image export example](https://graphora.194.164.194.141.sslip.io/vanilla/image-export/).
+[Try the image export example](../../vanilla/image-export/index.html).

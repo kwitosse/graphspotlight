@@ -5,7 +5,7 @@ aggregate relationships; zooming in reveals original nodes and edges. It compose
 with display-detail policies for labels, but does not move the camera or run layout.
 
 Open **Semantic zoom** in the
-[composable views example](https://graphora.194.164.194.141.sslip.io/vanilla/composable-filters/index.html).
+[composable views example](../../vanilla/composable-filters/index.html).
 Enable the policy, choose Overview/Detail zoom and try the existing group buttons.
 Select original Web in overview: its public selection/focus remains `web`, while
 the visible containing group receives render-only feedback. API highlights remain

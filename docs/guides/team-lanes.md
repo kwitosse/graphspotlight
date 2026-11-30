@@ -7,7 +7,7 @@ two axes stay independent: the team decides the band, the dependency graph
 decides the column.
 
 The recipe is application-owned code in
-[`examples/shared/team-lanes.ts`](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/examples/shared/team-lanes.ts),
+`examples/shared/team-lanes.ts`,
 not a GraphSpotlight package export. Copy it into your application and adapt it. It
 imports only public `@graphspotlight/layouts` APIs and one renderer type, so it works
 with Vanilla and with the thin React wrapper alike, without a backend store.

@@ -22,7 +22,7 @@ packages, not the GraphSpotlight source checkout. No MCP server is needed.
 ## Prove one view before migrating more
 
 1. Start from the supplied React source archive, or the [React starter page](react.md)
-   if using the hosted docs. Keep the existing renderer on a separate route or
+   if using a matching assembled docs build. Keep the existing renderer on a separate route or
    behind a local flag.
 2. Map one representative result to nodes and edges with stable IDs. Keep
    querying, permissions, and the detail panel in the host app. Give the
@@ -32,7 +32,7 @@ packages, not the GraphSpotlight source checkout. No MCP server is needed.
    detail opens. Add or filter data, and check that selection and camera
    behave as intended. For retained positions and camera, see
    [data updates in React](react-payments.md#data-that-changes-during-rendering).
-   Without the hosted docs, use the installed React declarations: `GraphRef`
+   When working offline, use the installed React declarations: `GraphRef`
    provides `getSelection()` and `getViewport()` for before/after assertions.
 4. Run the host app's typecheck, production build, and a browser smoke test.
    Confirm no console or Worker loading errors if using a Worker layout.
@@ -53,8 +53,8 @@ source archive from the matching build. Save the offline guide as
 Extract it from the receiving app root with `tar -xf react-source.tar`. It
 contains `examples/react/quick-start/` and `examples/shared/quick-start.ts`;
 keep the paths until you have run the starter and adapted its imports.
-The hosted [React starter page](react.md) links the source archive for that
-site revision. Do not use it if it is from a different revision. Other guide
+The [React starter page](react.md) in the assembled site links the archive
+for that build. Use the archive for your package revision. Other guide
 links assume a matching copy of the full docs and are optional offline. Use
 approved test data only. For work that spans sessions, also copy the
 [handoff and revalidation guide](agent-handoff.md) beside this page. No SDK

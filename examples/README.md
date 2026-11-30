@@ -1,10 +1,9 @@
 # Examples
 
-Graphora examples are runnable product checks, not marketing pages. They show
-how the public packages are imported, how browser integration behaves, and
-which feature tags each example covers.
+These examples show how to import the SDK, run it in a browser and combine
+features for specific workflows.
 
-Run from `graph-library/`:
+Run from the repository root:
 
 ```bash
 pnpm examples:build
@@ -71,12 +70,15 @@ rendering, source links, preview links, build scripts, and browser QA flags.
 
 ## Getting-started tutorials
 
-`vanilla/first-graph` and `react/first-graph` are the source of truth for the
-getting-started snippets. VitePress includes their HTML, CSS and entrypoint
+`vanilla/quick-start` and `react/quick-start` are the source of truth for the
+getting-started guides. The separate `first-graph` entries serve the website
+starters, and the packed-consumer check exercises both pairs. VitePress includes their HTML, CSS and entrypoint
 files directly. Edit those files to change the tutorial and its live preview
 together; do not paste a second copy into the Markdown guide.
 
-Run `pnpm site:build` and preview `dist/site` to inspect the full journey,
+Install the nested geographic workspace with
+`pnpm --dir examples/geo-maplibre install --frozen-lockfile`, then run
+`pnpm site:build` and serve `dist/site` to inspect the full journey,
 including embedded previews and example-to-guide navigation. `pnpm docs:dev`
 only serves the documentation app, so sibling example previews require the
 assembled site. The tutorial sources are included in `pnpm typecheck`.

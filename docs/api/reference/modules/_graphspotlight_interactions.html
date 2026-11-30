@@ -15,7 +15,7 @@
 keyed focus retention, literal text, unavailable explanations and explicit
 pending/error states. Structural rows and callbacks keep it independent from
 analytics; it never computes or selects. See <a href="../media/graph-investigations.md">graph investigations</a>
-and the <a href="https://graphora.194.164.194.141.sslip.io/vanilla/investigations/">example</a>.</p>
+and the example (<code>examples/vanilla/investigations/</code>).</p>
 <p>Package name: <code>@graphspotlight/interactions</code></p>
 <h2 id="shared-pointer-and-touch-controller" class="tsd-anchor-link">Shared pointer and touch controller<a href="#shared-pointer-and-touch-controller" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>attachGraphInput(surface, engine, renderer, options)</code> and the React adapter use
@@ -215,7 +215,7 @@ edge lists, labeled search, focus buttons, selection checkboxes and a polite
 status region. Dispose the companion before destroying the controller. Importing
 either API installs no listeners. See the
 <a href="../media/reusable-exploration.md">guide</a> and
-<a href="https://graphora.194.164.194.141.sslip.io/vanilla/exploration/">runnable example</a>.</p>
+runnable example (<code>examples/vanilla/exploration/</code>).</p>
 <h2 id="bounded-region-selection" class="tsd-anchor-link">Bounded region selection<a href="#bounded-region-selection" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Set <code>policy.regionSelection</code> (React: <code>interactive.regionSelection</code>) to opt into
 the shared pointer controller's rectangle/polygon capture. Explicit replace,
@@ -230,7 +230,7 @@ pointer-transparent DOM/SVG feedback on a positioned surface; forward
 <code>onRegionChange</code> and dispose it with the controller. Controlled callbacks receive
 optional <code>{kind:'region',proposalId,isCurrent}</code> metadata: check the live guard
 immediately before deferred acceptance. See the <a href="../media/interactions-1.md">interaction guide</a>
-and <a href="https://graphora.194.164.194.141.sslip.io/vanilla/interaction/">native example</a>.</p>
+and native example (<code>examples/vanilla/interaction/</code>).</p>
 <h2 id="annotation-text-editor" class="tsd-anchor-link">Annotation text editor<a href="#annotation-text-editor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>attachGraphAnnotationEditor(container, registry)</code> adds a full-text note list and
 one native textarea draft with explicit Save/Cancel/Reload/Delete controls. It
@@ -238,7 +238,7 @@ preserves drafts/focus across unrelated changes and blocks stale saves after
 external edits, reanchors or deletions. Navigation is an explicit app callback;
 graph gestures and selection remain independent. Dispose the editor through its
 returned cleanup before removing the host. See <a href="../media/annotations.md">annotations</a>
-and the opt-in <a href="https://graphora.194.164.194.141.sslip.io/vanilla/image-export/">export example</a>.</p>
+and the opt-in export example (<code>examples/vanilla/image-export/</code>).</p>
 </section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Classes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="classes">Classes<a href="#classes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="regionselectionerror"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Class"><use href="../assets/icons.svg#icon-128"></use></svg><a href="../classes/_graphspotlight_interactions.RegionSelectionError.html">RegionSelectionError</a><a href="#regionselectionerror" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details>

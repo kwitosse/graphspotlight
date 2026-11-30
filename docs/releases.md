@@ -1,32 +1,26 @@
 # Releases
 
 GraphSpotlight remains a development preview at `0.0.0`. The source repository is
-private. Hosted documentation/examples and locally verified tarballs do not
-constitute an npm release or an API stability commitment.
+private. The SDK is available to authorized contributors from source or matching
+preview tarballs. The local documentation and examples are built from source.
 
 ## Identify the preview you are using
 
 The package version `0.0.0` identifies the unreleased SDK family, not a unique
 site build. Open <a href="../revision.txt" target="_self">revision.txt</a>
 for the Git commit recorded by this site. In an authorized checkout, compare that value with
-`git rev-parse HEAD`; a newer main commit or local validation does not prove
-that the hosted site has been updated.
+`git rev-parse HEAD`; keep the preview, example sources and tarballs tied to that commit.
 
 The same complete site archive contains the docs, generated API reference,
 <a href="../manifest.json" target="_self">example manifest</a> and
 example source files. Each manifest record names `sourcePath` and `path`, with
 an optional `guidePath` (otherwise the examples index); its source entrypoint
 is served under `/source/<sourcePath>` on that site. The entrypoint may import
-shared files; use the guide's complete source archive where offered. These public source excerpts do not grant access
-to the private repository or provide an independently installable SDK.
+shared files; use the guide's complete source archive where offered. The examples import the SDK separately. Follow the
+[installed-consumer guide](getting-started/isolated-consumers.md) to install it.
 
-A local release check validates a checkout. Hosted CI acceptance validates its
-named candidate. Deployment acceptance additionally requires activation and
-public revision/browser verification. A queued, skipped or billing-blocked job
-provides no deployment acceptance. Use the repository's
-[Actions history](https://github.com/kwitosse/graphspotlight/actions)
-(existing collaborators only) together with the public revision; test counts
-and old evidence reports describe their particular revisions.
+Local and manual CI results apply to the revision each run tested.
+A future deployment needs its own revision and browser verification.
 
 For current contracts, read [project status](./project-status.html), the
 [API reference](./api/reference/index.html) and the guides together. The

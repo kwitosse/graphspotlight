@@ -55,8 +55,8 @@ distinguish rejection from published-then-retired/errors and never promise
 rollback. Late cleanup cannot retire a newer session.
 
 Try the explicit group-selection buttons in the
-[Vanilla interaction example](https://graphora.194.164.194.141.sslip.io/vanilla/interaction/)
-and [React callbacks example](https://graphora.194.164.194.141.sslip.io/react/callbacks/).
+[Vanilla interaction example](../../vanilla/interaction/index.html)
+and [React callbacks example](../../react/callbacks/index.html).
 
 The interactions package provides pure helpers for interpreting renderer pick
 results, viewport math, and app-owned pointer workflows. The optional

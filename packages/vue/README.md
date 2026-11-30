@@ -2,7 +2,7 @@
 
 Package name: `@graphspotlight/vue`
 
-A thin Vue 3 binding over the Graphora engine: one `Graph` component plus the
+A thin Vue 3 binding over the GraphSpotlight engine: one `Graph` component plus the
 `useGraphSelector` and `useGraphExtension` composables. It follows the same
 lifecycle contract as `@graphspotlight/react` and uses only public engine, renderer
 and interaction APIs.

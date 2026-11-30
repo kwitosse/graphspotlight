@@ -2,11 +2,8 @@
 
 GraphSpotlight's optional adapter uses your MapLibre **6.19.0** instance. Your app
 chooses and operates the style, tiles, glyphs, sprites and worker. There is no
-bundled production map service, API key or offline tile cache. The executable
-[provider companion](https://github.com/kwitosse/graph-tool-research/tree/main/graph-library/spikes/geo-maplibre/provider)
-uses generated synthetic CC0 assets served locally, including its symbol glyph
-and sprite. Its explicit outage controls are exercised by browser network
-interception, not by fake map events.
+bundled production map service, API key or offline tile cache. The [geographic infrastructure examples](geographic-infrastructure.md) include
+a local style for isolated consumer checks.
 
 ## ESM, CSS, Worker and a deployment subpath
 
@@ -178,28 +175,18 @@ through resource requests, independently of CSS webfonts.
 
 ## Run deterministic checks
 
-From `graph-library`, build the library with `pnpm build`. Then from
-`spikes/geo-maplibre` with its exact checked dependencies available:
+Use the shipped geographic workspace from the repository root:
 
 ```sh
-pnpm exec tsc --noEmit -p tsconfig.provider.json
-pnpm exec vite build provider --config provider/vite.config.ts
-pnpm exec playwright test --config playwright.provider.config.ts
+pnpm install --frozen-lockfile
+pnpm build
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
+pnpm --dir examples/geo-maplibre typecheck
+pnpm --dir examples/geo-maplibre test:copied-consumers
 ```
 
-The server requires Node 22.18+ for native erasable-TypeScript loading of the
-app-owned style helper. It binds only `127.0.0.1:4183`. The browser suite uses one
-Chromium worker and checks actual resource failures, retry, source invariance,
-selection, navigation, topology, privacy, CSS/worker/subpath and HTTP CSP. No
-account, real key or external tiles are involved. CI can invoke these commands
-without network access once dependencies/browser binaries are prepared.
-
-The M1 map requires a modern ESM browser with a usable WebGL2 context, Canvas2D
-and Workers; [check WebGL support](https://maplibre.org/maplibre-gl-js/docs/examples/check-for-support/)
-before entering a map flow. Keep your ordinary topology view available when
-MapLibre construction fails. The companion's browser proof covers its admitted
-Chromium/software-WebGL environment only. Firefox/WebKit, physical touch,
-screenreader and native GPU coverage remain separate gates.
+That check installs matching SDK tarballs and exercises a local style. The
+worker and resource registry above still require validation in your own host.
 
 ## Optional live-provider smoke — explicit opt-in only
 

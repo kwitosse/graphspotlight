@@ -50,7 +50,7 @@ compatible component pins and expose root/radius/unreachable diagnostics. See
 [structural layouts](../../docs/concepts/structural-layouts.md), including
 `createConstrainedDagLayout` for explicit business stages, roots/sinks and
 within-stage order (positions only, no crossing optimization), and the
-[runnable example](https://graphora.194.164.194.141.sslip.io/vanilla/structural-layouts/).
+runnable example (`examples/vanilla/structural-layouts/`).
 
 `createTreeLayout` adds measured TB/BT/LR/RL trees and forests, with strict
 topology validation or an explicit spanning-forest policy. It preserves all
@@ -249,7 +249,7 @@ and ships its own TypeScript declarations.
 
 `createWorkerLayout` adapts async or worker-backed layout execution behind the
 same `GraphLayout` contract. The adapter accepts a small transport object with
-`run`, optional `cancel`, and optional `dispose` methods. Graphora does not
+`run`, optional `cancel`, and optional `dispose` methods. GraphSpotlight does not
 expose browser `Worker` handles from the layout or engine APIs; applications or
 future optional packages can own bundler-specific Worker construction behind
 the transport boundary.
@@ -261,7 +261,7 @@ The browser Worker adapters (`createBrowserWorkerForceLayout`,
 contains `new Worker(new URL(...))`, so keeping them off the root entry means a
 CPU-only app ships no Worker files.
 
-`createBrowserWorkerForceLayout` supplies Graphora's runnable browser module
+`createBrowserWorkerForceLayout` supplies GraphSpotlight's runnable browser module
 Worker and force-layout entrypoint. It resolves the Worker from
 `new URL('./force-worker.js', import.meta.url)`, which the performance example
 verifies through the repository's Vite build. The adapter terminates its active
@@ -304,5 +304,5 @@ Engine pin policy.
 canonical public-ID ordering and an independently verified optional drift/axis
 end condition. Fixed/controlled source positions stay exact; bounded profile
 work and displacement diagnostics remain opt-in. See the
-[stable profile guide](https://graphora.194.164.194.141.sslip.io/docs/concepts/stable-incremental-layout.html) for
+[stable profile guide](../../docs/concepts/stable-incremental-layout.md) for
 per-job versus retained baselines, conservative conflict handling and ownership.

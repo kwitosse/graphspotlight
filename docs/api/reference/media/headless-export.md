@@ -21,11 +21,11 @@ so internal 0.0.0 package dependencies never fall through to a registry:
   "private": true,
   "type": "module",
   "dependencies": {
-    "@graphspotlight/core": "file:./graphora-core-0.0.0.tgz",
-    "@graphspotlight/renderer": "file:./graphora-renderer-0.0.0.tgz",
-    "@graphspotlight/layouts": "file:./graphora-layouts-0.0.0.tgz",
-    "@graphspotlight/engine": "file:./graphora-engine-0.0.0.tgz",
-    "@graphspotlight/export-browser": "file:./graphora-export-browser-0.0.0.tgz",
+    "@graphspotlight/core": "file:./graphspotlight-core-0.0.0.tgz",
+    "@graphspotlight/renderer": "file:./graphspotlight-renderer-0.0.0.tgz",
+    "@graphspotlight/layouts": "file:./graphspotlight-layouts-0.0.0.tgz",
+    "@graphspotlight/engine": "file:./graphspotlight-engine-0.0.0.tgz",
+    "@graphspotlight/export-browser": "file:./graphspotlight-export-browser-0.0.0.tgz",
     "playwright": "1.61.1"
   }
 }
@@ -35,11 +35,11 @@ so internal 0.0.0 package dependencies never fall through to a registry:
 # consumer pnpm-workspace.yaml
 packages: ['.']
 overrides:
-  '@graphspotlight/core': file:./graphora-core-0.0.0.tgz
-  '@graphspotlight/renderer': file:./graphora-renderer-0.0.0.tgz
-  '@graphspotlight/layouts': file:./graphora-layouts-0.0.0.tgz
-  '@graphspotlight/engine': file:./graphora-engine-0.0.0.tgz
-  '@graphspotlight/export-browser': file:./graphora-export-browser-0.0.0.tgz
+  '@graphspotlight/core': file:./graphspotlight-core-0.0.0.tgz
+  '@graphspotlight/renderer': file:./graphspotlight-renderer-0.0.0.tgz
+  '@graphspotlight/layouts': file:./graphspotlight-layouts-0.0.0.tgz
+  '@graphspotlight/engine': file:./graphspotlight-engine-0.0.0.tgz
+  '@graphspotlight/export-browser': file:./graphspotlight-export-browser-0.0.0.tgz
 ```
 
 Install dependencies after reviewing provenance, then explicitly install matching

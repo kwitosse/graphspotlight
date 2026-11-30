@@ -5,10 +5,9 @@ imported by the core packages, and each falls back to the Canvas or CPU path
 when WebGL2 is not available.
 
 ::: warning Measure first
-These packages have only been measured on software GL so far. A measurement on
-real GPU hardware is still open. Until then, keep the Canvas renderer and
-the CPU layouts as the default and switch only when your own measurement shows
-a gain.
+Keep Canvas and CPU layouts as the default. PR #59 added a benchmark and
+measurements from specific Chromium runs. The candidate A/B run failed
+qualification. Measure the opt-in backend with your own workload and devices.
 :::
 
 ## WebGL renderer
