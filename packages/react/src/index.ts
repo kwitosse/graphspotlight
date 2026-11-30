@@ -38,6 +38,7 @@ import {
 } from '@graphspotlight/engine'
 import {
   createGraphInputController,
+  contextMenuEventFromPick,
   isGraphInputTarget,
   isGraphGestureEscape,
   clickEventFromPick,
@@ -51,6 +52,7 @@ import {
   selectionToInteractionRenderState,
   updateHoverFromPick,
   type GraphInputController,
+  type GraphContextMenuEvent as InteractionContextMenuEvent,
   type GraphInputDragEvent,
   type GraphInputDragLifecycleEvent,
   type GraphInputPolicy,
@@ -69,6 +71,7 @@ import {
   fitBounds,
   rendererPackageName,
   screenToWorld,
+  worldToScreen,
   type CanvasVisualsOptions,
   type GraphRenderer,
   type InteractionStyleInput,
@@ -151,6 +154,13 @@ export interface GraphPointerEventBase {
   readonly nativeEvent: PointerEvent | MouseEvent | WheelEvent
 }
 
+export type GraphContextMenuEvent<
+  NodeData = unknown,
+  EdgeData = unknown
+> = InteractionContextMenuEvent<NodeData, EdgeData> & {
+  readonly nativeEvent: MouseEvent | KeyboardEvent
+}
+
 export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly graph: RawGraph<NodeData, EdgeData>
   readonly graphUpdatePolicy?: GraphUpdatePolicy
@@ -185,6 +195,10 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onNodeClick?: (event: GraphNodeClickEvent<NodeData>) => void
   readonly onEdgeClick?: (event: GraphEdgeClickEvent<EdgeData>) => void
   readonly onCanvasClick?: (event: GraphCanvasClickEvent) => void
+  /** Requests host-owned actions. Call `nativeEvent.preventDefault()` to suppress the browser menu. */
+  readonly onContextMenu?: (
+    event: GraphContextMenuEvent<NodeData, EdgeData>
+  ) => void
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
@@ -230,6 +244,11 @@ interface Runtime<NodeData, EdgeData> {
   readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
+  contextMenuAnchor?: {
+    readonly type: 'node' | 'edge'
+    readonly id: GraphId
+    readonly point: WorldPoint
+  }
   input: GraphInputController
 }
 
@@ -570,6 +589,46 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     onPointerUp: handlePointerUp,
     onPointerLeave: handlePointerLeave,
     onPointerCancel: handlePointerCancel,
+    onContextMenu:
+      props.onContextMenu &&
+      ((event: React.MouseEvent<HTMLDivElement>) => {
+        const runtime = runtimeRef.current
+        if (
+          !runtime ||
+          event.defaultPrevented ||
+          !isGraphInputTarget(event.currentTarget, event.target)
+        )
+          return
+        dispatchContextMenu(
+          runtime,
+          event.nativeEvent,
+          screenPointFromEvent(event)
+        )
+        if (event.nativeEvent.defaultPrevented) event.preventDefault()
+      }),
+    onKeyDown:
+      props.onContextMenu &&
+      ((event: React.KeyboardEvent<HTMLDivElement>) => {
+        const runtime = runtimeRef.current
+        if (
+          !runtime ||
+          event.target !== event.currentTarget ||
+          event.defaultPrevented ||
+          event.repeat ||
+          event.nativeEvent.isComposing ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey
+        )
+          return
+        if (
+          event.key !== 'ContextMenu' &&
+          !(event.shiftKey && event.key === 'F10')
+        )
+          return
+        dispatchContextMenu(runtime, event.nativeEvent)
+        if (event.nativeEvent.defaultPrevented) event.preventDefault()
+      }),
     onLostPointerCapture: (event: React.PointerEvent<HTMLDivElement>) =>
       runtimeRef.current?.input.pointerCancel(
         event.pointerId,
@@ -873,6 +932,15 @@ function handleRuntimeClick<NodeData, EdgeData>(
     return
   }
 
+  runtime.contextMenuAnchor =
+    pick.type === 'node' || pick.type === 'edge'
+      ? {
+          type: pick.type,
+          id: pick.type === 'node' ? pick.nodeId : pick.edgeId,
+          point: pick.worldPoint
+        }
+      : undefined
+
   if (click.type === 'node:clicked') {
     latestProps(runtime).onNodeClick?.({
       nodeId: click.nodeId,
@@ -907,6 +975,43 @@ function handleRuntimeClick<NodeData, EdgeData>(
   })
 }
 
+function dispatchContextMenu<N, E>(
+  runtime: Runtime<N, E>,
+  nativeEvent: MouseEvent | KeyboardEvent,
+  point?: ScreenPoint
+) {
+  const viewport = runtime.engine.getViewport()
+  const fallback = {
+    x: Math.min(16, viewport.width / 2),
+    y: Math.min(16, viewport.height / 2)
+  }
+  const anchor = runtime.contextMenuAnchor
+  const at =
+    point ?? (anchor ? worldToScreen(viewport, anchor.point) : fallback)
+  const inside =
+    at.x >= 0 && at.y >= 0 && at.x < viewport.width && at.y < viewport.height
+  let picked = point || (anchor && inside) ? runtime.engine.pick(at) : null
+  if (!point) {
+    const matchesAnchor =
+      (picked?.type === 'node' &&
+        anchor?.type === 'node' &&
+        picked.nodeId === anchor.id) ||
+      (picked?.type === 'edge' &&
+        anchor?.type === 'edge' &&
+        picked.edgeId === anchor.id)
+    if (!matchesAnchor)
+      picked = {
+        type: 'canvas',
+        screenPoint: fallback,
+        worldPoint: screenToWorld(viewport, fallback)
+      }
+  }
+  const event = contextMenuEventFromPick(picked, viewport, {
+    trigger: point ? 'pointer' : 'keyboard'
+  })
+  if (event) latestProps(runtime).onContextMenu?.({ ...event, nativeEvent })
+}
+
 function selectRuntimeTarget<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   selection: GraphSelectionInput,
@@ -929,7 +1034,7 @@ function selectRuntimeTarget<NodeData, EdgeData>(
 }
 
 function screenPointFromEvent(
-  event: React.PointerEvent<HTMLDivElement> | React.WheelEvent<HTMLDivElement>
+  event: React.MouseEvent<HTMLDivElement>
 ): ScreenPoint {
   const bounds = event.currentTarget.getBoundingClientRect()
 

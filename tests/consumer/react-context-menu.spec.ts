@@ -6,7 +6,13 @@ test('picks node, edge and canvas at their positions before and after changing c
   await page.goto('/?demo=context-menu')
   const surface = page.getByRole('img', { name: 'Context action graph' })
   const action = page.getByRole('button', { name: 'Inspect target' })
+  const host = page.locator('.menu-host')
   await expect(surface.locator('canvas').first()).toBeVisible()
+  await page.evaluate(() => {
+    document.addEventListener('contextmenu', (event) => {
+      document.body.dataset.contextPrevented = String(event.defaultPrevented)
+    })
+  })
   for (const zoom of [1, 1.5]) {
     if (zoom !== 1)
       await page.getByRole('button', { name: 'Change camera' }).click()
@@ -22,11 +28,17 @@ test('picks node, edge and canvas at their positions before and after changing c
     ] as const) {
       await page.mouse.click(p.x, p.y, { button: 'right' })
       await expect(action).toBeFocused()
+      await expect(page.locator('body')).toHaveAttribute(
+        'data-context-prevented',
+        'true'
+      )
       await action.click()
       await expect(page.getByRole('status')).toHaveText(`${target} (pointer)`)
       await expect(surface).toBeFocused()
     }
   }
+  await expect(host).toHaveAttribute('data-selection-changes', '0')
+  await expect(host).toHaveAttribute('data-drags', '0')
 })
 
 test('opens graph actions by keyboard and restores graph focus on Escape', async ({
@@ -44,4 +56,44 @@ test('opens graph actions by keyboard and restores graph focus on Escape', async
   await page.keyboard.press('Shift+F10')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toHaveText('Canvas (keyboard)')
+
+  const rectangle = (await surface.boundingBox())!
+  await page.mouse.click(
+    rectangle.x + rectangle.width / 2 - 95,
+    rectangle.y + rectangle.height / 2
+  )
+  await page.getByRole('button', { name: 'Change camera' }).click()
+  await surface.focus()
+  await page.keyboard.press('ContextMenu')
+  await expect(action).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Node source (keyboard)')
+
+  await page.mouse.click(
+    rectangle.x + rectangle.width / 2 - 18 * 1.5,
+    rectangle.y + rectangle.height / 2 - 11 * 1.5
+  )
+  await surface.focus()
+  await page.keyboard.press('Shift+F10')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Edge link (keyboard)')
+})
+
+test('a Graph without a callback leaves the native context event to the app', async ({
+  page
+}) => {
+  await page.goto('/')
+  const surface = page.getByRole('img', { name: 'Connection editor' })
+  await expect(surface.locator('canvas').first()).toBeVisible()
+  await page.evaluate(() => {
+    document.addEventListener('contextmenu', (event) => {
+      document.body.dataset.contextPrevented = String(event.defaultPrevented)
+      event.preventDefault()
+    })
+  })
+  await surface.click({ button: 'right' })
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-context-prevented',
+    'false'
+  )
 })
