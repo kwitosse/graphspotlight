@@ -178,7 +178,8 @@ export type {
   GraphPointerInput,
   GraphInputController,
   GraphInputControllerOptions,
-  GraphInputDragEvent
+  GraphInputDragEvent,
+  GraphInputDragLifecycleEvent
 } from './pointer-controller.js'
 export type { GraphInputHost } from './dom.js'
 

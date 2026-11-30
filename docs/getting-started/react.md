@@ -57,3 +57,24 @@ Change a node's `data.kind` to `storage`. The example maps that value to teal wh
 the node attributes. Try `service` to get the default blue again.
 
 [Style rules and priorities](../guides/styling.md) · [Camera and input](../guides/interactions.md)
+
+## Observe node drags
+
+Use `onNodeDragLifecycle` when the host needs to distinguish a click, a
+completed drag, and an interrupted drag. A drag emits `started` after it
+crosses `interactive.dragThresholdPx`. It then emits either `completed` on
+pointer release or `cancelled` with a reason. This applies to single nodes and
+to selected-node group drags.
+
+The callback installed on pointer down receives both phases, including when
+props change mid-gesture. Common cancellation reasons are `graph-updated`,
+`escape`, `pointer-cancel`, `lost-pointer-capture`, and `disposed` for unmount
+or runtime replacement. Cancellation reports the last drag position. Positions
+already published by the drag stay in the SDK store until changed by the host
+or another graph update. The event's coordinates use the drag's last
+observed viewport. On programmatic cancellation, `nativeEvent` is the last
+tracked pointer event.
+
+The existing `onNodeDragStart`, `onNodeDrag` and `onNodeDragEnd` callbacks
+retain their pointer-based behavior. Use `onNodeDragLifecycle` to track the
+gesture and `onNodeDrag` if you also need movement updates.

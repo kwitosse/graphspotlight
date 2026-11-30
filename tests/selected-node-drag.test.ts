@@ -88,6 +88,83 @@ function session(test: ReturnType<typeof setup>, extra = {}) {
   return result.session
 }
 describe('bounded selected source-node drag', () => {
+  for (const enabled of [false, true]) {
+    it(`keeps clicks separate from the ${enabled ? 'group' : 'single'} lifecycle and completes once`, () => {
+      const onDragLifecycle = vi.fn(),
+        onDragStart = vi.fn()
+      const test = setup({ onDragLifecycle, onDragStart }, enabled)
+      test.controller.pointerDown(pointer(200))
+      test.controller.pointerMove(pointer(204))
+      test.controller.pointerUp(pointer(204))
+      expect(onDragLifecycle).not.toHaveBeenCalled()
+      expect(onDragStart).toHaveBeenCalledTimes(1)
+      expect(test.end).toHaveBeenCalledTimes(1)
+      expect(test.click).toHaveBeenCalledTimes(1)
+
+      test.controller.pointerDown(pointer(200))
+      test.controller.pointerMove(pointer(240))
+      test.controller.pointerUp(pointer(240))
+      test.controller.pointerCancel(1, 'lost-pointer-capture')
+      expect(onDragLifecycle.mock.calls.map(([event]) => event.phase)).toEqual([
+        'started',
+        'completed'
+      ])
+      expect(onDragLifecycle.mock.calls[1][0]).toMatchObject({
+        nodeId: 'a',
+        position: { x: 20, y: 0 },
+        previousPosition: { x: 0, y: 0 }
+      })
+      test.cleanup()
+    })
+
+    it.each([
+      'graph-updated',
+      'escape',
+      'pointer-cancel',
+      'lost-pointer-capture',
+      'disposed'
+    ] as const)(
+      `reports one %s terminal event for a ${enabled ? 'group' : 'single'} drag`,
+      (reason) => {
+        const onDragLifecycle = vi.fn()
+        const test = setup({ onDragLifecycle }, enabled)
+        test.controller.pointerDown(pointer(200))
+        test.controller.pointerMove(pointer(240))
+        if (reason === 'disposed') test.controller.dispose()
+        else if (reason === 'escape')
+          expect(test.controller.cancelGesture(reason)).toBe(true)
+        else test.controller.pointerCancel(1, reason)
+        test.controller.pointerUp(pointer(250))
+        test.controller.pointerCancel(1)
+        expect(
+          onDragLifecycle.mock.calls.map(([event]) => event.phase)
+        ).toEqual(['started', 'cancelled'])
+        expect(onDragLifecycle.mock.calls[1][0]).toMatchObject({
+          reason,
+          position: { x: 20, y: 0 }
+        })
+        expect(test.capture).toHaveBeenLastCalledWith(1, false)
+        expect(test.click).not.toHaveBeenCalled()
+        test.cleanup()
+      }
+    )
+  }
+
+  it('reports cancellation if the start observer retires its own drag before the initial move', () => {
+    const onDragLifecycle = vi.fn((event) => {
+      if (event.phase === 'started') test.controller.cancelGesture('escape')
+    })
+    const test = setup({ onDragLifecycle }, false)
+    test.controller.pointerDown(pointer(200))
+    test.controller.pointerMove(pointer(240))
+    expect(test.position('a')).toEqual({ x: 0, y: 0 })
+    expect(onDragLifecycle.mock.calls.map(([event]) => event.phase)).toEqual([
+      'started',
+      'cancelled'
+    ])
+    test.cleanup()
+  })
+
   it('captures caller options rather than keeping a mutable anchor reference', () => {
     const test = setup(),
       options = { anchorId: 'a', selectedNodeIds: ['a', 'b'] }
