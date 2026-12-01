@@ -52,5 +52,6 @@
   "examples/angular/basic/tsconfig.json",
   "examples/performance/renderer-comparison/tsconfig.json",
   "examples/performance/layout-comparison/tsconfig.json",
-  "examples/performance/neighborhood-view/tsconfig.json"
+  "examples/performance/neighborhood-view/tsconfig.json",
+  "examples/react/minimap-appearance/tsconfig.json"
 ]

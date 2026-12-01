@@ -1,5 +1,9 @@
 import type { GraphBounds, GraphId, Point } from '@graphspotlight/core'
-import type { RenderSnapshot } from '@graphspotlight/renderer'
+import type {
+  BuiltInNodeShape,
+  RenderSnapshot,
+  ViewportState
+} from '@graphspotlight/renderer'
 
 export interface MinimapModelOptions {
   readonly width?: number
@@ -13,6 +17,22 @@ export interface MinimapRectangle {
   readonly width: number
   readonly height: number
 }
+/** Measured rectangular bodies and the standard Canvas node shapes. */
+export type MinimapNodeShape = BuiltInNodeShape | 'rectangle'
+
+export interface MinimapNode {
+  readonly id: GraphId
+  readonly key: string
+  readonly x: number
+  readonly y: number
+  /** Measured size at the overview scale, before any minimum display size. */
+  readonly width: number
+  readonly height: number
+  readonly shape: MinimapNodeShape
+  readonly fill: string
+  readonly opacity: number
+}
+
 export interface MinimapModel {
   readonly width: number
   readonly height: number
@@ -22,12 +42,8 @@ export interface MinimapModel {
     readonly center: Readonly<Point>
     readonly scale: number
   } | null
-  readonly nodes: readonly {
-    readonly id: GraphId
-    readonly key: string
-    readonly x: number
-    readonly y: number
-  }[]
+  readonly nodes: readonly (Pick<MinimapNode, 'id' | 'key' | 'x' | 'y'> &
+    Partial<MinimapNode>)[]
   readonly edges: readonly {
     readonly id: GraphId
     readonly key: string
@@ -39,10 +55,30 @@ export interface MinimapModel {
   readonly viewportOutside: boolean
 }
 
+/** A model produced by createMinimapModel, including resolved node appearance. */
+export interface ResolvedMinimapModel extends MinimapModel {
+  readonly nodes: readonly MinimapNode[]
+}
+
+type MinimapContent = Omit<
+  ResolvedMinimapModel,
+  'viewportRect' | 'viewportIndicator' | 'viewportOutside'
+>
+
 export function createMinimapModel<N, E>(
   snapshot: RenderSnapshot<N, E>,
   options: MinimapModelOptions = {}
-): MinimapModel {
+): ResolvedMinimapModel {
+  return positionMinimapViewport(
+    createMinimapContent(snapshot, options),
+    snapshot.viewport
+  )
+}
+
+export function createMinimapContent<N, E>(
+  snapshot: Pick<RenderSnapshot<N, E>, 'nodes' | 'edges'>,
+  options: MinimapModelOptions
+): MinimapContent {
   const width = options.width ?? 200,
     height = options.height ?? 140,
     padding = options.padding ?? 12
@@ -67,10 +103,7 @@ export function createMinimapModel<N, E>(
       worldBounds: null,
       transform: null,
       nodes: Object.freeze([]),
-      edges: Object.freeze([]),
-      viewportRect: null,
-      viewportIndicator: null,
-      viewportOutside: false
+      edges: Object.freeze([])
     })
   let minX = Infinity,
     minY = Infinity,
@@ -113,44 +146,69 @@ export function createMinimapModel<N, E>(
   )
   if (!Number.isFinite(scale) || scale <= 0)
     throw new Error('Minimap scale is not representable.')
-  const map = (point: Readonly<Point>): Readonly<Point> => {
-    const result = Object.freeze({
-      x: width / 2 + (point.x - center.x) * scale,
-      y: height / 2 + (point.y - center.y) * scale
-    })
-    finitePoint(result)
-    return result
-  }
   const mappedNodes = Object.freeze(
-    nodes.map((node) =>
-      Object.freeze({ id: node.id, key: node.key, ...map(node.position) })
-    )
+    nodes.map((node): MinimapNode => {
+      const x = width / 2 + (node.position.x - center.x) * scale
+      const y = height / 2 + (node.position.y - center.y) * scale
+      const nodeWidth = node.size.width * scale
+      const nodeHeight = node.size.height * scale
+      if (!Number.isFinite(x) || !Number.isFinite(y))
+        throw new Error('Minimap coordinates must be finite.')
+      if (!Number.isFinite(nodeWidth) || !Number.isFinite(nodeHeight))
+        throw new Error('Minimap node size is not representable.')
+      return Object.freeze({
+        id: node.id,
+        key: node.key,
+        x,
+        y,
+        width: nodeWidth,
+        height: nodeHeight,
+        shape: node.boundary ?? node.style.shape ?? 'circle',
+        fill: node.style.fill,
+        opacity: node.style.opacity
+      })
+    })
   )
   const byKey = new Map(mappedNodes.map((node) => [node.key, node]))
-  const edges = Object.freeze(
-    snapshot.edges
-      .filter(
-        (edge) =>
-          edge.style.visible &&
-          byKey.has(edge.sourceKey) &&
-          byKey.has(edge.targetKey)
-      )
-      .map((edge) =>
-        Object.freeze({
-          id: edge.id,
-          key: edge.key,
-          source: Object.freeze({
-            x: byKey.get(edge.sourceKey)!.x,
-            y: byKey.get(edge.sourceKey)!.y
-          }),
-          target: Object.freeze({
-            x: byKey.get(edge.targetKey)!.x,
-            y: byKey.get(edge.targetKey)!.y
-          })
-        })
-      )
-  )
-  const viewport = snapshot.viewport
+  const edges: MinimapModel['edges'][number][] = []
+  for (const edge of snapshot.edges) {
+    if (!edge.style.visible) continue
+    const source = byKey.get(edge.sourceKey)
+    const target = byKey.get(edge.targetKey)
+    if (!source || !target) continue
+    edges.push(
+      Object.freeze({
+        id: edge.id,
+        key: edge.key,
+        source: Object.freeze({ x: source.x, y: source.y }),
+        target: Object.freeze({ x: target.x, y: target.y })
+      })
+    )
+  }
+  return Object.freeze({
+    width,
+    height,
+    empty: false,
+    worldBounds,
+    transform: Object.freeze({ center, scale }),
+    nodes: mappedNodes,
+    edges: Object.freeze(edges)
+  })
+}
+
+export function positionMinimapViewport(
+  content: MinimapContent,
+  viewport: ViewportState
+): ResolvedMinimapModel {
+  const { width, height, transform } = content
+  if (!transform)
+    return Object.freeze({
+      ...content,
+      viewportRect: null,
+      viewportIndicator: null,
+      viewportOutside: false
+    })
+  const { scale, center } = transform
   finitePoint(viewport.center)
   if (
     !Number.isFinite(viewport.zoom) ||
@@ -163,7 +221,11 @@ export function createMinimapModel<N, E>(
     throw new Error(
       'Minimap viewport must have finite positive dimensions and zoom.'
     )
-  const mappedCenter = map(viewport.center)
+  const mappedCenter = {
+    x: width / 2 + (viewport.center.x - center.x) * scale,
+    y: height / 2 + (viewport.center.y - center.y) * scale
+  }
+  finitePoint(mappedCenter)
   const viewWidth = (viewport.width / viewport.zoom) * scale,
     viewHeight = (viewport.height / viewport.zoom) * scale
   const viewportRect = Object.freeze({
@@ -197,13 +259,7 @@ export function createMinimapModel<N, E>(
     height: indicatorHeight
   })
   return Object.freeze({
-    width,
-    height,
-    empty: false,
-    worldBounds,
-    transform: Object.freeze({ center, scale }),
-    nodes: mappedNodes,
-    edges,
+    ...content,
     viewportRect,
     viewportIndicator,
     viewportOutside

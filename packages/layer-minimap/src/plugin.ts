@@ -7,11 +7,19 @@ import type {
   GraphLayerContext
 } from '@graphspotlight/renderer'
 import {
-  createMinimapModel,
+  createMinimapContent,
   minimapToWorld,
+  positionMinimapViewport,
   type MinimapModel,
-  type MinimapModelOptions
+  type MinimapModelOptions,
+  type ResolvedMinimapModel
 } from './model.js'
+import {
+  captureAppearance,
+  paintMinimapContent,
+  useGraphNodes,
+  type MinimapAppearance
+} from './appearance.js'
 
 export interface MinimapLayerRegistrar<N = unknown, E = unknown> {
   addLayer(layer: GraphLayer<N, E>): GraphLayerHandle
@@ -27,12 +35,24 @@ export interface MinimapPluginOptions<
   readonly container?: HTMLElement
   readonly corner?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
   readonly margin?: number
+  readonly appearance?: MinimapAppearance<N, E>
+}
+
+/** The appearance can change before or after installation. */
+export interface MinimapPlugin<N = unknown, E = unknown> extends GraphExtension<
+  N,
+  E
+> {
+  /** Replace appearance settings and schedule a redraw of mounted overviews. */
+  setAppearance(appearance: MinimapAppearance<N, E>): void
+  /** Redraw after application state used by a visual or style callback changes. */
+  invalidate(): void
 }
 
 /** Scoped optional minimap; public layer snapshots remain the only render source. */
 export function createMinimapPlugin<N = unknown, E = unknown>(
   options: MinimapPluginOptions<N, E>
-): GraphExtension<N, E> {
+): MinimapPlugin<N, E> {
   const renderer = options.renderer,
     container = options.container
   const id = options.id ?? 'graphora-minimap',
@@ -72,9 +92,19 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
     2 * config.padding >= Math.min(config.width, config.height)
   )
     throw new Error('Invalid minimap dimensions.')
+  let appearance = captureAppearance(options.appearance ?? {})
+  const mounted = new Set<() => void>()
+  const invalidate = () => {
+    for (const update of mounted) update()
+  }
   return {
     id,
     category: 'plugin',
+    setAppearance(next) {
+      appearance = captureAppearance(next)
+      invalidate()
+    },
+    invalidate,
     activate(scope) {
       const layer = createLayer(
         scope.engine,
@@ -83,7 +113,9 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
         container,
         corner,
         margin,
-        config
+        config,
+        () => appearance,
+        mounted
       )
       const handle = renderer.addLayer(layer)
       scope.onCleanup(() => handle.dispose())
@@ -98,7 +130,9 @@ function createLayer<N, E>(
   container: HTMLElement | undefined,
   corner: string,
   margin: number,
-  config: MinimapModelOptions
+  config: MinimapModelOptions,
+  getAppearance: () => MinimapAppearance<N, E>,
+  mounted: Set<() => void>
 ): HtmlGraphLayer<N, E> {
   let draw: ((layer: GraphLayerContext<N, E>) => void) | null = null
   return {
@@ -138,13 +172,35 @@ function createLayer<N, E>(
       const context = canvas.getContext('2d')
       if (context === null)
         throw new Error('Minimap requires a Canvas 2D context.')
-      let model: MinimapModel | null = null
+      let model: ResolvedMinimapModel | null = null
+      type Scene = {
+        readonly nodes: GraphLayerContext<N, E>['snapshot']['nodes']
+        readonly edges: GraphLayerContext<N, E>['snapshot']['edges']
+        readonly content: ReturnType<typeof createMinimapContent>
+      }
+      let scene: Scene | null = null
+      let bitmap: HTMLCanvasElement | null = null
+      let bitmapContext: CanvasRenderingContext2D | null = null
+      let painted: {
+        scene: Scene
+        ratio: number
+        revision: number
+      } | null = null
+      let revision = 0
+      let currentAppearance: MinimapAppearance<N, E> | null = null
+      let unsubscribe: (() => void)[] = []
       let gesture: {
         id: number
         offset: Readonly<Point>
         model: MinimapModel
       } | null = null
       let closed = false
+      const invalidate = (): void => {
+        if (closed) return
+        revision++
+        scope.invalidate()
+      }
+      mounted.add(invalidate)
       const listen = (
         target: EventTarget,
         name: string,
@@ -168,6 +224,9 @@ function createLayer<N, E>(
       }
       scope.onCleanup(() => {
         closed = true
+        mounted.delete(invalidate)
+        for (const dispose of unsubscribe) dispose()
+        unsubscribe = []
         release()
         draw = null
       })
@@ -180,7 +239,7 @@ function createLayer<N, E>(
       const navigate = (
         point: Readonly<Point>,
         offset: Readonly<Point> = { x: 0, y: 0 },
-        input = model
+        input: MinimapModel | null = model
       ): void => {
         if (closed || input === null) return
         const world = minimapToWorld(input, point)
@@ -337,15 +396,30 @@ function createLayer<N, E>(
               : (config.height ?? 140)
           )
         )
-        const next = createMinimapModel(layer.snapshot, {
-          ...config,
-          width,
-          height,
-          padding: Math.min(
-            config.padding ?? 12,
-            (Math.min(width, height) - 1) / 2
-          )
-        })
+        const { snapshot } = layer
+        if (
+          scene?.nodes !== snapshot.nodes ||
+          scene.edges !== snapshot.edges ||
+          scene.content.width !== width ||
+          scene.content.height !== height ||
+          !Object.isFrozen(snapshot.nodes) ||
+          !Object.isFrozen(snapshot.edges)
+        ) {
+          scene = {
+            nodes: snapshot.nodes,
+            edges: snapshot.edges,
+            content: createMinimapContent(snapshot, {
+              ...config,
+              width,
+              height,
+              padding: Math.min(
+                config.padding ?? 12,
+                (Math.min(width, height) - 1) / 2
+              )
+            })
+          }
+        }
+        const next = positionMinimapViewport(scene.content, snapshot.viewport)
         if (
           gesture !== null &&
           (JSON.stringify(next.worldBounds) !==
@@ -367,27 +441,80 @@ function createLayer<N, E>(
         canvas.style.width = `${width}px`
         canvas.style.height = `${height}px`
         context.setTransform(ratio, 0, 0, ratio, 0, 0)
-        context.clearRect(0, 0, width, height)
-        context.fillStyle = '#f8fafc'
-        context.fillRect(0, 0, width, height)
-        context.strokeStyle = '#94a3b8'
-        context.lineWidth = 1
-        for (const edge of model.edges) {
-          context.beginPath()
-          context.moveTo(edge.source.x, edge.source.y)
-          context.lineTo(edge.target.x, edge.target.y)
-          context.stroke()
+        const appearance = getAppearance()
+        const palette = appearance.palette
+        if (currentAppearance !== appearance) {
+          const oldPalette = currentAppearance?.palette
+          if (oldPalette?.panelBackground || palette?.panelBackground)
+            panel.style.backgroundColor = palette?.panelBackground ?? '#fff'
+          if (oldPalette?.panelText || palette?.panelText)
+            panel.style.color = palette?.panelText ?? '#172033'
+          if (oldPalette?.panelBorder || palette?.panelBorder)
+            panel.style.borderColor = palette?.panelBorder ?? '#64748b'
+          for (const button of zoomButtons) {
+            button.style.backgroundColor = palette?.buttonBackground ?? ''
+            button.style.color = palette?.buttonText ?? ''
+            button.style.borderColor = palette?.buttonBorder ?? ''
+          }
+          for (const dispose of unsubscribe) dispose()
+          unsubscribe = []
+          for (const asset of appearance.imageAssets ?? []) {
+            const { status } = asset.getState()
+            if (status !== 'cancelled' && status !== 'disposed')
+              unsubscribe.push(asset.subscribe(invalidate))
+          }
+          currentAppearance = appearance
+          painted = null
         }
-        context.fillStyle = '#0f766e'
-        for (const node of model.nodes) {
-          context.beginPath()
-          context.arc(node.x, node.y, 2.5, 0, Math.PI * 2)
-          context.fill()
+        if (useGraphNodes(appearance)) {
+          if (bitmap === null || bitmapContext === null) {
+            bitmap = document.createElement('canvas')
+            bitmapContext = bitmap.getContext('2d')
+            if (bitmapContext === null)
+              throw new Error('Minimap requires a Canvas 2D context.')
+          }
+          if (
+            painted?.scene !== scene ||
+            painted.ratio !== ratio ||
+            painted.revision !== revision
+          ) {
+            const paintRevision = revision
+            bitmap.width = canvas.width
+            bitmap.height = canvas.height
+            bitmapContext.setTransform(ratio, 0, 0, ratio, 0, 0)
+            paintMinimapContent(
+              bitmapContext,
+              model,
+              snapshot,
+              appearance,
+              true,
+              invalidate
+            )
+            painted = { scene, ratio, revision: paintRevision }
+          }
+          context.drawImage(
+            bitmap,
+            0,
+            0,
+            bitmap.width / ratio,
+            bitmap.height / ratio
+          )
+        } else {
+          bitmap = null
+          bitmapContext = null
+          paintMinimapContent(
+            context,
+            model,
+            snapshot,
+            appearance,
+            false,
+            invalidate
+          )
         }
         if (model.viewportIndicator !== null) {
           const rect = model.viewportIndicator
-          context.fillStyle = 'rgba(37,99,235,0.12)'
-          context.strokeStyle = '#1d4ed8'
+          context.fillStyle = palette?.viewportFill ?? 'rgba(37,99,235,0.12)'
+          context.strokeStyle = palette?.viewportStroke ?? '#1d4ed8'
           context.lineWidth = 2
           context.fillRect(rect.x, rect.y, rect.width, rect.height)
           context.strokeRect(rect.x, rect.y, rect.width, rect.height)

@@ -119,8 +119,8 @@ it('preserves every original project and admits the new layout and binding examp
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(54)
-  expect(new Set(projects).size).toBe(54)
+  expect(projects).toHaveLength(55)
+  expect(new Set(projects).size).toBe(55)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
     await readFile(
@@ -160,7 +160,8 @@ it('preserves every original project and admits the new layout and binding examp
     'examples/angular/basic/tsconfig.json',
     'examples/performance/renderer-comparison/tsconfig.json',
     'examples/performance/layout-comparison/tsconfig.json',
-    'examples/performance/neighborhood-view/tsconfig.json'
+    'examples/performance/neighborhood-view/tsconfig.json',
+    'examples/react/minimap-appearance/tsconfig.json'
   ])
   for (const config of projects) {
     const parsed = ts.getParsedCommandLineOfConfigFile(
