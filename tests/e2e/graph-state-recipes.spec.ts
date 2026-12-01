@@ -47,7 +47,7 @@ test('draws focus together with selection and highlights and reports the connect
     .getByRole('button', { name: 'Select service', exact: true })
     .click()
   await page.getByRole('button', { name: 'Highlight connections' }).click()
-  await expect(page.getByRole('status')).toContainText('Service 2')
+  await expect(page.locator('#selection')).toContainText('Service 2')
   await expect(page.locator('#connections')).toContainText(
     'Service 1 → Service 2'
   )

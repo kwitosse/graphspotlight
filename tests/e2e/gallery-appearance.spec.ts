@@ -273,12 +273,14 @@ async function heroPaintBounds(page: Page) {
         graph: graph.toJSON(),
         header: header.toJSON(),
         footer: footer.toJSON(),
-        helpers: [...document.querySelectorAll('.runtime-pipeline span')].map(
-          (element) => ({
-            text: element.textContent!.trim(),
-            bounds: element.getBoundingClientRect().toJSON()
-          })
-        ),
+        helpers: [
+          ...document.querySelectorAll(
+            '.runtime-pipeline dt, .runtime-pipeline dd'
+          )
+        ].map((element) => ({
+          text: element.textContent!.trim(),
+          bounds: element.getBoundingClientRect().toJSON()
+        })),
         usable: {
           left: Math.max(graph.left, rect.left, hero.left + 1),
           right: Math.min(graph.right, rect.right, hero.right - 1),
@@ -342,8 +344,12 @@ test('native modes retain readable responsive navigation and keyboard focus', as
         paintBounds.footer.top + 0.5
       )
       expect(paintBounds.helpers.map((helper) => helper.text)).toEqual([
-        'Synthetic service network',
-        '7 services · 7 connections'
+        'Find',
+        'a service',
+        'Trace',
+        'dependencies',
+        'Reframe',
+        'with layouts'
       ])
       for (const helper of paintBounds.helpers) {
         expect(helper.bounds.top, helper.text).toBeGreaterThanOrEqual(
