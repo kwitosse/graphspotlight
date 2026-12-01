@@ -37,7 +37,7 @@ body {
 }
 
 main {
-  max-width: 1150px;
+  max-width: 950px;
   margin: clamp(0.9rem, 3vw, 2rem) auto;
   padding: 0 1rem;
 }

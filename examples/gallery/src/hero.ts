@@ -5,7 +5,6 @@ import {
   createGraphExploration
 } from '@graphspotlight/interactions'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { observeDemoFit } from '../../shared/demo-fit.js'
 import { createViewport } from '@graphspotlight/renderer'
 import { services, edges, serviceSymbols } from './commerce-map.js'
 
@@ -41,7 +40,7 @@ export function mountHeroGraph(
         super.render(paintProductStrokes(snapshot, paint), frame)
       }
     }
-    const renderer = new GalleryRenderer()
+    const renderer = new GalleryRenderer({ labels: { mode: 'all' } })
     renderer.addLayer(serviceSymbols())
     const compact = container.clientWidth < 510
     const nodes = compact
@@ -155,16 +154,22 @@ export function mountHeroGraph(
     )
     const fit = () => engine.fitToView({ extent: 'rendered', padding: 26 })
     fitButton.addEventListener('click', fit, { signal: events.signal })
-    cleanups.push(
-      observeDemoFit(container, engine, () => engine.store.getBounds(), {
-        extent: 'rendered',
-        padding: 26
-      })
-    )
+    let fittedViewport = engine.getViewport()
+    fit()
     let lastSelection = ''
     const label = (id: string) => services.find((node) => node.id === id)!.label
     cleanups.push(
       engine.onLifecycle('render:after', () => {
+        // The engine owns surface observation. Reframe only after its dimensions
+        // change so wheel and pinch navigation retain their camera.
+        const viewport = engine.getViewport()
+        if (
+          viewport.width !== fittedViewport.width ||
+          viewport.height !== fittedViewport.height
+        ) {
+          fittedViewport = viewport
+          if (viewport.width > 32 && viewport.height > 32) fit()
+        }
         const state = engine.getInteractionState()
         const node = services.find(
           (node) => node.id === state.selectedNodeIds.at(-1)

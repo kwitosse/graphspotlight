@@ -12,7 +12,9 @@ import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import '../../../shared/layout-update-demo.css'
 const required = (id: string) => document.getElementById(id)!
 const surface = required('graph')
-const renderer = new DemoShellRenderer<LayoutDemoNode>()
+const renderer = new DemoShellRenderer<LayoutDemoNode>({
+  labels: { minZoom: 0 }
+})
 const engine = createGraphEngine({
   graph: initialLayoutDemoGraph(),
   renderer,

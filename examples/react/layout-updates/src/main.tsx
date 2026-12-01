@@ -20,7 +20,9 @@ function App() {
   const [mounted, setMounted] = React.useState(true)
   const graph = React.useMemo(initialLayoutDemoGraph, [])
   const rendererFactory = React.useCallback(() => {
-    renderer.current = new DemoShellRenderer<LayoutDemoNode>()
+    renderer.current = new DemoShellRenderer<LayoutDemoNode>({
+      labels: { minZoom: 0 }
+    })
     return renderer.current
   }, [])
   const ready = React.useCallback((api: GraphRef<LayoutDemoNode>) => {

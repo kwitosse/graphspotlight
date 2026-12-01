@@ -103,6 +103,7 @@ canvas[data-graphora-renderer='canvas-2d'] {
 }
 
 .example-context summary {
+  padding: 0;
   display: list-item;
   min-height: 28px;
   align-content: center;
