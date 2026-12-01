@@ -88,7 +88,7 @@ export function handleGraphPointerDown(
     return
   if (!controller.pointerDown(input)) return
   preventDefault()
-  if (focusOnPointerDown) surface.focus({ preventScroll: true })
+  if (focusOnPointerDown) surface.focus?.({ preventScroll: true })
 }
 
 export interface GraphDomInputHandle<N = unknown, E = unknown> {
