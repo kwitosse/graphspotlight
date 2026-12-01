@@ -91,6 +91,12 @@ export const InspectLifecycle = {
           >
             Recover graph paint
           </button>
+          <button
+            type="button"
+            onClick={() => journal.current?.auditUnavailableView()}
+          >
+            Recover a stale source view
+          </button>
           <label>
             <input
               type="checkbox"
