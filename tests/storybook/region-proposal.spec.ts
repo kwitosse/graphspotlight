@@ -24,3 +24,34 @@ test('region proposal releases captured geometry and expires at a new source rev
     invalidated: expect.any(String)
   })
 })
+
+test('camera controls convert actual screen gestures to graph positions', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=camera-region--bound-camera-and-pick&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  const read = async () => JSON.parse((await report.textContent()) || '{}')
+  await page
+    .getByRole('button', { name: 'Nudge API via graph controls' })
+    .click()
+  await expect(report).toContainText('"operation": "nudge service"')
+  const nudge = await read()
+  expect(nudge.previous.delta).toEqual({ x: 0, y: 0 })
+  expect(nudge.movement).toMatchObject({
+    pointerId: 'accessible-nudge',
+    startNodePosition: { x: -100, y: 0 },
+    delta: { x: 28, y: 14 },
+    viewportZoom: 1
+  })
+  expect(nudge.currentPosition).toEqual({ x: -72, y: 14 })
+  await page
+    .getByRole('button', { name: 'Pan and zoom via graph controls' })
+    .click()
+  await expect(report).toContainText('"operation": "pan and zoom"')
+  const camera = await read()
+  expect(camera.intent.startViewport.center).toEqual(camera.beforePan)
+  expect(camera.afterPan.x).toBe(camera.beforePan.x - 32)
+  expect(camera.result.zoom).toBeGreaterThan(camera.startingZoom)
+})

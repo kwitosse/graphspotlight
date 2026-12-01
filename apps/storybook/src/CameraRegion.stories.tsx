@@ -50,6 +50,12 @@ export const BoundCameraAndPick = {
           <button type="button" onClick={() => workbench.current?.moveToEdge()}>
             Pan near right edge
           </button>
+          <button type="button" onClick={() => workbench.current?.nudge()}>
+            Nudge API via graph controls
+          </button>
+          <button type="button" onClick={() => workbench.current?.panAndZoom()}>
+            Pan and zoom via graph controls
+          </button>
         </div>
         <div className="catalog-controls">
           <label>
