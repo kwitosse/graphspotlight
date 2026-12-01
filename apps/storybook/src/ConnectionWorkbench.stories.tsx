@@ -64,6 +64,25 @@ export const VerifyPorts = {
           <button type="button" onClick={() => controls.current?.openLabel()}>
             Rename backup
           </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.rejectConcurrentConnection()}
+          >
+            Try a concurrent connection
+          </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.rejectStalePlan()}
+          >
+            Try a stale reconnection
+          </button>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => controls.current?.cancelDiagramEdit()}
+          >
+            Cancel label edit
+          </button>
         </div>
         <div
           ref={host}

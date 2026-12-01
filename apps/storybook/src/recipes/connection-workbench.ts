@@ -4,10 +4,17 @@ import {
   createEditHistory,
   createPortAnchorResolver,
   createPortModel,
+  planReconnect,
   validateConnection,
   type ConnectionCandidate,
   type ConnectionRules,
+  type ConnectionValidation,
+  type ConnectionValidator,
+  type EdgeConnectionFailure,
+  type EdgeConnectionStart,
+  type EdgeEditCommitResult,
   type EdgeEditPlan,
+  type EdgeEditPlanResult,
   type PortDefinition
 } from '@graphspotlight/editing'
 import {
@@ -15,6 +22,8 @@ import {
   installGraphExtension
 } from '@graphspotlight/engine'
 import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+
+type ServiceData = { kind: 'gateway' | 'sink' }
 
 const sourcePorts: readonly PortDefinition[] = [
   {
@@ -79,13 +88,17 @@ export function mountConnectionWorkbench(
   host: HTMLElement,
   publish: (value: unknown) => void
 ) {
-  const fromAttributes = createPortModel({ nodeAttribute: 'jacks' })
-  const ports = createPortModel({
+  const fromAttributes = createPortModel<ServiceData>({
+    nodeAttribute: 'jacks'
+  })
+  const ports = createPortModel<ServiceData>({
     sourceAttribute: 'fromJack',
     targetAttribute: 'toJack',
     bendsAttribute: 'routeBends',
     getPorts(node) {
-      return node.id === 'gateway' ? sourcePorts : fromAttributes.getPorts(node)
+      return node.data?.kind === 'gateway'
+        ? sourcePorts
+        : fromAttributes.getPorts(node)
     },
     getPortPosition(node, port) {
       if (node.id === 'gateway' && port.id === 'spare')
@@ -93,12 +106,17 @@ export function mountConnectionWorkbench(
       return undefined
     }
   })
-  const renderer = new CanvasGraphRenderer()
-  const engine = createGraphEngine({
+  const renderer = new CanvasGraphRenderer<ServiceData>()
+  const engine = createGraphEngine<ServiceData>({
     renderer,
     graph: {
       nodes: [
-        { id: 'gateway', label: 'Gateway', position: { x: -125, y: 0 } },
+        {
+          id: 'gateway',
+          label: 'Gateway',
+          data: { kind: 'gateway' },
+          position: { x: -125, y: 0 }
+        },
         {
           id: 'primary',
           label: 'Primary',
@@ -163,19 +181,28 @@ export function mountConnectionWorkbench(
   let latest: unknown
   let diagramEvent: unknown
 
-  const rules: ConnectionRules = {
+  const validate: ConnectionValidator<ServiceData> = (candidate) => {
+    verdict = describeCandidate(candidate)
+    return (
+      candidate.source.node.data?.kind === 'gateway' ||
+      'Only the gateway supplies these links.'
+    )
+  }
+  const rules: ConnectionRules<ServiceData> = {
     ports,
     requirePorts: true,
     allowDuplicates: false,
     allowSelfLoops: false,
     isEdgeEditable: (edge) => edge.attributes.protected !== true,
-    validate(candidate) {
-      verdict = describeCandidate(candidate)
-      return (
-        candidate.target.node.id !== 'gateway' ||
-        'The gateway only supplies these links.'
-      )
-    }
+    validate
+  }
+  const initial: EdgeConnectionStart = {
+    kind: 'create',
+    from: { nodeId: 'gateway', portId: 'spare' }
+  }
+  function rejected(failure: EdgeConnectionFailure) {
+    const { ok, reason, message } = failure
+    return { ok, reason, message }
   }
   const diagram = createDiagramTools({
     renderer,
@@ -296,10 +323,7 @@ export function mountConnectionWorkbench(
   return {
     async connect(target: 'backup' | 'primary') {
       verdict = undefined
-      const started = editing.startConnection({
-        kind: 'create',
-        from: { nodeId: 'gateway', portId: 'spare' }
-      })
+      const started = editing.startConnection(initial)
       if (!started.ok) {
         result = started
         inspect()
@@ -321,14 +345,11 @@ export function mountConnectionWorkbench(
       inspect()
     },
     cancel() {
-      const started = editing.startConnection({
-        kind: 'create',
-        from: { nodeId: 'gateway', portId: 'spare' }
-      })
+      const started = editing.startConnection(initial)
       if (started.ok) started.session.cancel('api')
     },
     readOnly() {
-      const check = validateConnection(
+      const check: ConnectionValidation<ServiceData> = validateConnection(
         engine.store,
         {
           kind: 'reconnect',
@@ -344,7 +365,7 @@ export function mountConnectionWorkbench(
       inspect()
     },
     previewReconnection() {
-      const check = validateConnection(
+      const check: ConnectionValidation<ServiceData> = validateConnection(
         engine.store,
         {
           kind: 'reconnect',
@@ -357,6 +378,40 @@ export function mountConnectionWorkbench(
       result = check.ok
         ? describeCandidate(check.candidate)
         : { rejected: check.reason, message: check.message }
+      inspect()
+    },
+    rejectConcurrentConnection() {
+      const first = editing.startConnection(initial)
+      if (!first.ok) return
+      const later = editing.startConnection(initial)
+      first.session.cancel()
+      if (!later.ok) result = { concurrent: rejected(later) }
+      inspect()
+    },
+    rejectStalePlan() {
+      const planned: EdgeEditPlanResult<ServiceData> = planReconnect(
+        engine.store,
+        {
+          edgeId: 'backup-connection',
+          end: 'target',
+          to: { nodeId: 'primary', portId: 'alternate' }
+        },
+        rules
+      )
+      if (!planned.ok) {
+        result = { rejected: planned.reason, message: planned.message }
+      } else {
+        engine.store.updateNodeData('backup', { kind: 'sink' })
+        const committed: EdgeEditCommitResult = history.commit(planned.plan)
+        result = committed.ok
+          ? { committed: committed.result.ok }
+          : { rejected: committed.reason, message: committed.message }
+      }
+      inspect()
+    },
+    cancelDiagramEdit() {
+      const cancelled = diagram.cancel()
+      result = { cancelledLabel: cancelled }
       inspect()
     },
     selectBackup() {
