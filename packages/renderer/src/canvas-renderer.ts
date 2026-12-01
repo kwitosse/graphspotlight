@@ -1240,6 +1240,24 @@ export class CanvasGraphRenderer<
     )
   }
 
+  getCustomNodeSelectionBounds(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>> {
+    const visuals = this.visuals.prepare(
+      snapshot,
+      this.spatialScene(snapshot)?.geometries ?? resolveEdgeGeometries(snapshot)
+    )
+    return new Map(
+      [...(visuals?.nodes ?? [])]
+        .filter(
+          ([, entry]) =>
+            entry.context.node.boundary !== 'rectangle' &&
+            entry.definition.selectionBounds !== undefined
+        )
+        .map(([key, entry]) => [key, this.visuals.selectionScreenBounds(entry)])
+    )
+  }
+
   pick(
     point: ScreenPoint,
     snapshot: RenderSnapshot<NodeData, EdgeData> | undefined = this

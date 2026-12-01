@@ -41,6 +41,12 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     string,
     Readonly<{ minX: number; minY: number; maxX: number; maxY: number }>
   >
+  /** Custom region-selection footprints; absent entries use custom drawing bounds. */
+  getCustomNodeSelectionBounds?(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): ReturnType<
+    NonNullable<GraphRenderer<NodeData, EdgeData>['getCustomNodeBounds']>
+  >
   pickLabel?(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>

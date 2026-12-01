@@ -490,12 +490,19 @@ export function captureRegionSelection<NodeData, EdgeData>(
   )
     return { ok: false, reason: 'capture-budget' }
   const snapshot = createRenderSnapshot(runtime)
-  const visualBounds =
-    options.includeNodeBounds && options.nodeBounds === 'visual'
-      ? runtime.renderer?.getCustomNodeBounds?.(
-          createPresentationSnapshot(runtime, view)
-        )
+  const renderer = runtime.renderer
+  const regionSnapshot =
+    options.includeNodeBounds &&
+    options.nodeBounds === 'visual' &&
+    (renderer?.getCustomNodeSelectionBounds || renderer?.getCustomNodeBounds)
+      ? createPresentationSnapshot(runtime, view)
       : undefined
+  const regionBounds = regionSnapshot
+    ? renderer?.getCustomNodeSelectionBounds?.(regionSnapshot)
+    : undefined
+  const visualBounds = regionSnapshot
+    ? renderer?.getCustomNodeBounds?.(regionSnapshot)
+    : undefined
   const nodes: GraphRegionNode[] = [],
     edges: GraphRegionEdge[] = [],
     keys = new Set<string>(),
@@ -514,7 +521,8 @@ export function captureRegionSelection<NodeData, EdgeData>(
       continue
     }
     const bounds = options.includeNodeBounds
-      ? (visualBounds?.get(node.key) ??
+      ? (regionBounds?.get(node.key) ??
+        visualBounds?.get(node.key) ??
         Object.freeze({
           minX: point.x - (node.size.width * viewport.zoom) / 2,
           maxX: point.x + (node.size.width * viewport.zoom) / 2,
