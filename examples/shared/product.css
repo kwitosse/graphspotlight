@@ -2,28 +2,6 @@
   --product-font: ui-sans-serif, system-ui, sans-serif;
   --product-display: Georgia, 'Times New Roman', serif;
   --product-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --product-mark:
-    radial-gradient(circle at 4px 5px, currentColor 3.7px, transparent 4px),
-    radial-gradient(
-      circle at 16px 16px,
-      var(--product-accent) 3.7px,
-      transparent 4px
-    ),
-    radial-gradient(circle at 24px 5px, currentColor 3.7px, transparent 4px),
-    linear-gradient(
-        38deg,
-        transparent 43%,
-        currentColor 45% 54%,
-        transparent 56%
-      )
-      1px 4px / 15px 14px no-repeat,
-    linear-gradient(
-        -40deg,
-        transparent 42%,
-        currentColor 44% 55%,
-        transparent 57%
-      )
-      12px 4px / 12px 13px no-repeat;
   --product-radius: 5px;
   --product-gap: 16px;
   --product-page: #f6f5ef;
@@ -58,4 +36,19 @@
   --product-edge: #9ba9bf;
   --product-node-outline: #e3e9f3;
   --product-error: #fca5a5;
+}
+
+.brand-signature {
+  display: block;
+  width: 148px;
+  height: auto;
+}
+
+.brand-signature.dark,
+.dark .brand-signature.light {
+  display: none;
+}
+
+.dark .brand-signature.dark {
+  display: block;
 }

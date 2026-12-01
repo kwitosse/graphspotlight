@@ -12,6 +12,18 @@ const page =
 test('root recovery reuses themed content and styles without starting the Docs router', () => {
   const result = createRootRecoveryPage(page)
   assert.ok(result.includes(main))
+  assert.ok(result.includes('<title>Page not found | GraphSpotlight</title>'))
+  assert.ok(
+    result.includes(
+      '<link rel="icon" type="image/svg+xml" href="/favicon.svg">'
+    )
+  )
+  for (const mode of ['light', 'dark'])
+    assert.ok(
+      result.includes(
+        `src="/docs/brand/lockup-${mode}.svg" width="431" height="64" alt="GraphSpotlight"`
+      )
+    )
   assert.match(result, /href="\/docs\/assets\/style.css"/)
   assert.match(result, /name="robots" content="noindex"/)
   assert.doesNotMatch(
