@@ -43,18 +43,18 @@ await withPackedConsumer(root, async ({ consumer, run }) => {
         "import { realpathSync } from 'node:fs';\n" +
         "import { fileURLToPath } from 'node:url';\n" +
         "import { inspectGraphJson, graphJsonPresets } from './compiled/graph-json.js';\n" +
-        "import { arrangeServices } from './compiled/worker-layout.js';\\n" +
-        "import { inspectExportRequest } from './compiled/export-request-validation.js';\\n" +
-        "import { arrangeOverBudget } from './compiled/force-fallback.js';\\n" +
+        "import { arrangeServices } from './compiled/worker-layout.js';\n" +
+        "import { inspectExportRequest } from './compiled/export-request-validation.js';\n" +
+        "import { arrangeOverBudget } from './compiled/force-fallback.js';\n" +
         "assert.ok(realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/core'))).startsWith(process.cwd() + '/node_modules/'));\n" +
         'assert.equal(inspectGraphJson(graphJsonPresets.Valid).nodeCount, 2);\n' +
         "assert.equal(inspectGraphJson(graphJsonPresets['Missing edge target']).code, 'MISSING_EDGE_TARGET');\n" +
         "const controller = new AbortController(); const output = await arrangeServices('cpu', controller.signal);\n" +
         "assert.equal(output.backend, 'cpu'); assert.ok(output.positions.every(({position}) => Number.isFinite(position?.x) && Number.isFinite(position?.y)));\n" +
         "controller.abort(); await assert.rejects(arrangeServices('cpu', controller.signal), { name: 'AbortError' });\n" +
-        "assert.equal((await inspectExportRequest('invalid')).code, 'INVALID_INPUT');\\n" +
-        "assert.equal((await inspectExportRequest('aborted')).code, 'ABORTED');\\n" +
-        "assert.equal((await arrangeOverBudget('cpu')).report.fallbackReason, 'graph-too-large');\\n" +
+        "assert.equal((await inspectExportRequest('invalid')).code, 'INVALID_INPUT');\n" +
+        "assert.equal((await inspectExportRequest('aborted')).code, 'ABORTED');\n" +
+        "assert.equal((await arrangeOverBudget('cpu')).report.fallbackReason, 'graph-too-large');\n" +
         "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation'], positions: output.positions.length }));"
     ],
     consumer
