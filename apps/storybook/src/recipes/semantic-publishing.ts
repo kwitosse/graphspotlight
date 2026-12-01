@@ -4,6 +4,8 @@ import {
   GraphViewAggregationError,
   GraphViewProjectionError,
   projectionViewEdgeId,
+  type EdgeAggregationKeyPart,
+  type GraphEngineOptions,
   type GraphViewEdgeAggregation,
   type GraphViewFilter,
   type GraphViewProjection,
@@ -143,17 +145,6 @@ export function inspectSemanticPublication(
   mode: 'projection' | 'aggregation',
   testFailure: boolean
 ) {
-  const engine = createGraphEngine<undefined, ServiceLink>({
-    graph: {
-      nodes: ['gateway', 'queue', 'billing'].map((id) => ({
-        id,
-        position: { x: 0, y: 0 }
-      })),
-      edges: [...links]
-    },
-    viewFilters: [hideQueue]
-  })
-  const original = engine.snapshot()
   let keySourceVersion: number | undefined
   let eligibleLinks: number | undefined
   const projection: GraphViewProjection = {
@@ -169,7 +160,7 @@ export function inspectSemanticPublication(
   }
   const aggregation: GraphViewEdgeAggregation<undefined, ServiceLink> = {
     id: 'billing-traffic',
-    key(edge, context) {
+    key(edge, context): readonly EdgeAggregationKeyPart[] {
       keySourceVersion = context.sourceVersion
       eligibleLinks = context.edges.length
       return [
@@ -186,11 +177,22 @@ export function inspectSemanticPublication(
     maxKeyCharacters: 128,
     maxIdentityCharacters: 1024
   }
+  const input: GraphEngineOptions<undefined, ServiceLink> = {
+    graph: {
+      nodes: ['gateway', 'queue', 'billing'].map((id) => ({
+        id,
+        position: { x: 0, y: 0 }
+      })),
+      edges: [...links]
+    },
+    viewFilters: [hideQueue],
+    viewProjection: mode === 'projection' ? projection : undefined,
+    viewEdgeAggregation: mode === 'aggregation' ? aggregation : undefined
+  }
+  const engine = createGraphEngine(input)
+  const original = engine.snapshot()
   try {
-    const result =
-      mode === 'projection'
-        ? engine.setViewProjection(projection)
-        : engine.setViewEdgeAggregation(aggregation)
+    const result = engine.refreshView()
     if (!result.ok) throw result.error
     const published = inspectView(result.snapshot)
     const projectedId =
@@ -212,7 +214,18 @@ export function inspectSemanticPublication(
             }
           })
       : undefined
-    const error = rejected && !rejected.ok ? rejected.error : undefined
+    const problem = rejected && !rejected.ok ? rejected.error : undefined
+    const error =
+      problem instanceof GraphViewProjectionError
+        ? new GraphViewProjectionError(problem.kind, problem.message)
+        : problem instanceof GraphViewAggregationError
+          ? new GraphViewAggregationError(
+              problem.kind,
+              problem.message,
+              problem.edgeKey,
+              problem.field
+            )
+          : problem
     return {
       published,
       projectedId,

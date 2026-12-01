@@ -21,6 +21,11 @@ test('Angular binding observes real inputs, graph events and recoverable errors'
     'Angular service graph, 2 nodes, layout configured'
   )
 
+  await graph.getByRole('button', { name: 'Inspect Angular ownership' }).click()
+  await expect(detect('Angular ownership')).toHaveText(
+    'graphspotlight-graph · standalone · compiled graph mounted · direct construction requires Angular injection'
+  )
+
   const childFrame = await page.locator('iframe.catalog-frame').elementHandle()
   const content = await childFrame?.contentFrame()
   if (!content) throw new Error('The Angular preview is unavailable.')

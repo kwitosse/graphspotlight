@@ -1058,6 +1058,11 @@ test('layout settings changes measured positions and shows a rejected DAG rank b
   await page.getByLabel('Require an insufficient rank budget').check()
   await expect(report).toContainText(/"status": "(conflict|rank-budget)"/)
   await expect(diagram).toHaveCount(0)
+  await page.getByLabel('Require an insufficient rank budget').uncheck()
+  await page.getByLabel('Request conflicting ranks for Orders').check()
+  await expect(report).toContainText('"status": "conflict"')
+  await expect(report).toContainText('"orders"')
+  await expect(diagram).toHaveCount(0)
 })
 
 test('engine journal records layout and view outcomes and respects report preferences', async ({

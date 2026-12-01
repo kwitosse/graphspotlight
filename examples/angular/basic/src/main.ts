@@ -4,6 +4,7 @@ import {
   afterNextRender,
   type ComponentRef,
   provideZonelessChangeDetection,
+  reflectComponentType,
   signal,
   ViewChild,
   ViewContainerRef
@@ -39,11 +40,13 @@ const initial: RawGraph = {
     </button>
     <button (click)="expand()">Add queue</button>
     <button (click)="inspect()">Inspect bound inputs</button>
+    <button (click)="inspectOwnership()">Inspect Angular ownership</button>
     <button (click)="tryInvalidGraph()">Reject an invalid graph</button>
     <output aria-label="Binding readiness">{{
       initialized() ? 'Ready' : 'Waiting for mount'
     }}</output>
     <output aria-label="Bound inputs">{{ inputSummary() }}</output>
+    <output aria-label="Angular ownership">{{ ownership() }}</output>
     <output aria-label="Graph event">{{ graphEventType() }}</output>
     <output aria-label="Viewport zoom">{{ zoom() }}</output>
     <output aria-label="Selection">{{ selected() }}</output>
@@ -67,6 +70,7 @@ class Example {
   readonly graphEventType = signal('None')
   readonly zoom = signal('1.00')
   readonly inputSummary = signal('')
+  readonly ownership = signal('')
   readonly createLayout = () =>
     createBrowserWorkerForceLayout({ iterations: 12 })
 
@@ -108,6 +112,34 @@ class Example {
         graph.graph().nodes.length +
         ' nodes, ' +
         (graph.createLayout() ? 'layout configured' : 'no layout')
+    )
+  }
+
+  inspectOwnership(): void {
+    // Angular owns the compiled declarations. Inspect registration through its public reflection API.
+    const declaration: typeof GraphComponent.ɵcmp = GraphComponent.ɵcmp
+    const factory: typeof GraphComponent.ɵfac = GraphComponent.ɵfac
+    const mounted = this.component?.instance instanceof GraphComponent
+    const registration = reflectComponentType(GraphComponent)
+    let direct = 'unexpected direct mount'
+    try {
+      new GraphComponent()
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes('NG0203'))
+        throw error
+      direct = 'direct construction requires Angular injection'
+    }
+    this.ownership.set(
+      [
+        registration?.selector,
+        registration?.isStandalone ? 'standalone' : 'module component',
+        declaration && typeof factory === 'function' && mounted
+          ? 'compiled graph mounted'
+          : 'missing compiled graph',
+        direct
+      ]
+        .filter(Boolean)
+        .join(' · ')
     )
   }
 

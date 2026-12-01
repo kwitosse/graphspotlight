@@ -98,7 +98,8 @@ export function configureLayout(
   setting: LayoutSetting,
   expanded: boolean,
   separateComponents: boolean,
-  constrainedBudget: boolean
+  constrainedBudget: boolean,
+  conflictingRanks = false
 ) {
   const direction = expanded ? 'LR' : 'TB'
   const center = { x: 12, y: -8 }
@@ -271,7 +272,8 @@ export function configureLayout(
             layers: [
               { nodeId: 'gateway', layer: 0 },
               { nodeId: 'orders', layer: 1 },
-              { nodeId: 'invoice', layer: 1 }
+              { nodeId: 'invoice', layer: 1 },
+              ...(conflictingRanks ? [{ nodeId: 'orders', layer: 2 }] : [])
             ],
             order: [{ before: 'orders', after: 'invoice' }],
             edgeSpans: [{ edgeId: 'archive-orders', minLayers: 2 }]

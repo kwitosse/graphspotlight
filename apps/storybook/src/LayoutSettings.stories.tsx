@@ -25,11 +25,13 @@ export const CompareArrangements = {
     const [expanded, setExpanded] = useState(false)
     const [separate, setSeparate] = useState(false)
     const [budget, setBudget] = useState(false)
+    const [conflict, setConflict] = useState(false)
     const { result, report, edges } = configureLayout(
       setting,
       expanded,
       separate,
-      budget
+      budget,
+      conflict
     )
     const positions = new Map(
       result?.positions.map(({ key, position }) => [key, position])
@@ -75,14 +77,24 @@ export const CompareArrangements = {
             Pack disconnected components
           </label>
           {setting === 'dag' && (
-            <label>
-              <input
-                type="checkbox"
-                checked={budget}
-                onChange={(event) => setBudget(event.target.checked)}
-              />{' '}
-              Require an insufficient rank budget
-            </label>
+            <>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={budget}
+                  onChange={(event) => setBudget(event.target.checked)}
+                />
+                Require an insufficient rank budget
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={conflict}
+                  onChange={(event) => setConflict(event.target.checked)}
+                />
+                Request conflicting ranks for Orders
+              </label>
+            </>
           )}
         </div>
         {bounds && (

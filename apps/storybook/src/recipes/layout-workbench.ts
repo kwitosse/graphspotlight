@@ -25,6 +25,8 @@ import {
   LocalInsertionLayout,
   MINIMUM_MEASURED_NO_OVERLAP_PAIR_CHECKS,
   applyMeasuredNoOverlap,
+  createObstacleRouter,
+  diagnoseLayout,
   applyNoOverlap,
   createForceLayout,
   createForceSimulation,
@@ -36,6 +38,9 @@ import {
   freezeLayoutGeometrySnapshot,
   layoutsPackageInfo,
   validateSimulationFrame,
+  type LayoutArtifactUpdate,
+  type LayoutDiagnosticRule,
+  type LayoutEdgeRoute,
   type LayoutGeometryProvenance,
   type LayoutGeometrySnapshot,
   type LayoutNodePosition,
@@ -296,6 +301,20 @@ function frameView({
   return { sequence, tick, alpha, settled, positions }
 }
 
+function artifactReport(
+  update: LayoutArtifactUpdate<LayoutEdgeRoute> | undefined
+) {
+  if (update === undefined) return null
+  return {
+    mode: update.mode,
+    edgeKeys:
+      update.mode === 'replace' ? update.items.map(({ key }) => key) : []
+  }
+}
+function ruleReason({ status, reason }: LayoutDiagnosticRule) {
+  return { status, reason }
+}
+
 export async function validateLayoutDiagnostics(reject: boolean) {
   const force = new ForceLayout({
     accessors: {
@@ -338,11 +357,27 @@ export async function validateLayoutDiagnostics(reject: boolean) {
     }
   }
   let pipeline
+  let artifact: ReturnType<typeof artifactReport> | undefined
+  let coverage: ReturnType<typeof ruleReason> | undefined
+  const route = createObstacleRouter({ clearance: 4 })
   try {
     const result = await createLayoutPipeline({
       positions: { layout: createGridLayout() },
-      repair: {}
+      repair: {},
+      routing: route
     }).run(snapshot, reject ? undefined : { geometry: measure() })
+    artifact = artifactReport(result.edgeRoutes)
+    const measured = measure()
+    coverage = ruleReason(
+      diagnoseLayout(
+        {
+          positions: result.positions,
+          expectedProvenance: measured.provenance,
+          geometry: measured
+        },
+        { maxChecks: 80 }
+      ).edgeBody
+    )
     pipeline = result.pipeline.map(({ stage, candidateRevision }) => ({
       stage,
       candidateRevision
@@ -365,6 +400,8 @@ export async function validateLayoutDiagnostics(reject: boolean) {
       completed: received.completed,
       message: received.message
     }
+  } finally {
+    route.dispose()
   }
   const simulation = createForceSimulation({ seed: 10 })
   const session = await simulation.createSession(snapshot, { fixedNodes: [] })
@@ -391,6 +428,8 @@ export async function validateLayoutDiagnostics(reject: boolean) {
     return {
       accessor,
       pipeline,
+      artifact,
+      coverage,
       simulation: frameView(frame),
       validated,
       stableBudget: DEFAULT_STABLE_INCREMENTAL_LIMITS
