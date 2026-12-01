@@ -99,6 +99,10 @@ required('#invalid').addEventListener('click', () => {
   )
   void importGraph()
 })
+required('#restore').addEventListener('click', () => {
+  source.value = fixture
+  void importGraph()
+})
 required('#export').addEventListener('click', () => {
   if (!exchangeDocument) return
   const before = JSON.stringify(engine.snapshot()),
