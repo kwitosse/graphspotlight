@@ -1032,6 +1032,89 @@ test('API index traces a property result to a verified browser assertion', async
   await expect(page.getByText(/tests\/analytics.test.ts:\d+/)).toBeVisible()
 })
 
+test('service records show upsert, replacement, published event payloads and rejected input', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=service-records--inspect-updates&viewMode=story'
+  )
+  const policy = page.getByRole('combobox', { name: 'Update policy' })
+  const report = page.getByRole('status')
+  await expect(report).toContainText('"changeCount": 1')
+  await expect(report).toContainText('"x": -100')
+  await policy.selectOption('replace')
+  await expect(report).toContainText('"removedNodeIds": [')
+  await expect(report).toContainText('"x": -20')
+  await policy.selectOption('events')
+  await expect(report).toContainText('"type": "node:positions-updated"')
+  await expect(report).toContainText('"type": "edge:updated"')
+  await expect(report).toContainText('"requests": 48')
+  await expect(report).toContainText('"removedEdges": [')
+  await policy.selectOption('reject')
+  await expect(report).toContainText('MISSING_EDGE_TARGET')
+  await expect(report).toContainText('"versionRetained": true')
+  await expect(report).toContainText('"changeCount": 0')
+})
+
+test('layout stability preserves bounded axes and reports hierarchy and obstacle decisions', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=layout-stability--check-constraints&viewMode=story'
+  )
+  const mode = page.getByRole('combobox', { name: 'Layout update' })
+  const run = page.getByRole('button', { name: 'Run layout update' })
+  const limited = page.getByLabel('Use constrained settings')
+  const report = page.getByRole('status')
+  await run.click()
+  await expect(report).toContainText('"unchangedX": true')
+  await expect(report).toContainText('"baselineScope": "retained"')
+  await limited.check()
+  await run.click()
+  await expect(report).toContainText('movable-capacity')
+  await limited.uncheck()
+  await mode.selectOption('compare')
+  await run.click()
+  await expect(report).toContainText('"name": "incremental"')
+  await mode.selectOption('ranks')
+  await run.click()
+  await expect(report).toContainText('"retainedLayers"')
+  await expect(report).toContainText('"name": "stable-hierarchy"')
+  await mode.selectOption('routes')
+  await run.click()
+  await expect(report).toContainText('"status": "routed"')
+  await expect(report).toContainText('"status": "reused"')
+  await limited.check()
+  await run.click()
+  await expect(report).toContainText('"status": "work-limit"')
+})
+
+test('geographic frame picks actual graph geometry and exports an attributed composite', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=geo-frame--pick-and-capture&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await expect(report).toContainText('"status": "ready"')
+  await page.getByRole('button', { name: 'Pick gateway' }).click()
+  await expect(report).toContainText('"target": "node"')
+  await page.getByRole('button', { name: 'Focus storage' }).click()
+  await expect(report).toContainText('"zoom": 8')
+  await page.getByRole('button', { name: 'Fit survey bounds' }).click()
+  await expect(report).toContainText('"zoom": 7')
+  await page.getByRole('button', { name: 'Capture geographic PNG' }).click()
+  await expect(report).toContainText('"kind": "composite"')
+  await expect(report).toContainText('Synthetic local map')
+  await expect(report).toContainText('Service survey')
+  await page
+    .getByRole('button', { name: 'Test geographic image budget' })
+    .click()
+  await expect(report).toContainText('geo-export-too-large')
+  await page.getByLabel('Enable map overlay').uncheck()
+  await expect(report).toContainText('"status": "disabled"')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

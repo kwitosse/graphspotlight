@@ -764,6 +764,51 @@ targets.push({
     test: 'catalog.spec.ts#spatial-survey'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/service-records.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'service-records--inspect-updates',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Reconcile service records and inspect graph events',
+    description:
+      'Map business records, run graph reconciliation and store mutations, and inspect typed selectors, published event payloads and rejected data.',
+    search:
+      'graph store raw records reconciliation upsert replace graph selectors event callbacks positional updates',
+    test: 'catalog.spec.ts#service-records'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-stability.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-stability--check-constraints',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Retain layout anchors and inspect routed results',
+    description:
+      'Compare measured, bounded incremental positioning with a retained hierarchy and reused obstacle routes.',
+    search:
+      'stable incremental position drift layout limits hierarchy baseline rank obstacle route geometry',
+    test: 'catalog.spec.ts#layout-stability'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/geo-frame.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'geo-frame--pick-and-capture',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Pick and export a geographic graph frame',
+    description:
+      'Attach a real geographic adapter to a locally drawn Mercator host, pick a node, move the camera and export a bounded composite PNG.',
+    search:
+      'map adapter Mercator projection camera pick composite map PNG attribution raster readiness budgets',
+    test: 'catalog.spec.ts#geo-frame'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
