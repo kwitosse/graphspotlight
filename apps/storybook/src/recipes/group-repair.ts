@@ -1,8 +1,19 @@
+import type { RawGraph } from '@graphspotlight/core'
 import {
+  createClusteredGraph,
+  createCollapseState,
+  createCollapsedGraph,
   createGraphEngine,
+  createSemanticZoomController,
   createLocalGroupLayoutController,
   groupViewNodeId,
   LocalArtifactRepair,
+  type ClusterEdgeGroup,
+  type ClusterGroup,
+  type ClusteredGraphOptions,
+  type CollapseEdgeGroup,
+  type CollapseGroup,
+  type CollapsedGraphOptions,
   type GraphViewGroupSnapshot,
   type GraphViewPickResult,
   type GraphViewRefreshResult,
@@ -10,6 +21,8 @@ import {
   type LocalGroupLayoutJob,
   type LocalGroupLayoutOptions,
   type LocalGroupLayoutState,
+  type SemanticZoomOptions,
+  type SemanticZoomState,
   type SourceViewNodeProvenance,
   type ViewEdgeProvenance,
   type ViewNodeProvenance
@@ -20,7 +33,19 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
-export type RepairAction = 'open' | 'close' | 'repair' | 'cancel' | 'route'
+export type RepairAction =
+  'open' | 'close' | 'repair' | 'cancel' | 'route' | 'reduce'
+
+const services: RawGraph = {
+  nodes: [
+    { id: 'api', label: 'Billing API', position: { x: 0, y: 0 } },
+    { id: 'worker', label: 'Worker', position: { x: 160, y: 0 } },
+    { id: 'upstream', label: 'Upstream', position: { x: -240, y: 0 } },
+    { id: 'archive', label: 'Archive' },
+    { id: 'retired', label: 'Retired' }
+  ],
+  edges: [{ id: 'ingress', source: 'upstream', target: 'api', directed: true }]
+}
 
 const coreGroup = {
   id: 'billing',
@@ -91,16 +116,7 @@ export function mountGroupRepair(
   let filterVersion = 0
   const engine = createGraphEngine({
     renderer,
-    graph: {
-      nodes: [
-        { id: 'api', label: 'Billing API', position: { x: 0, y: 0 } },
-        { id: 'worker', label: 'Worker', position: { x: 160, y: 0 } },
-        { id: 'upstream', label: 'Upstream', position: { x: -240, y: 0 } },
-        { id: 'archive', label: 'Archive' },
-        { id: 'retired', label: 'Retired' }
-      ],
-      edges: [{ id: 'ingress', source: 'upstream', target: 'api' }]
-    },
+    graph: services,
     viewGroups: {
       groups: [coreGroup, backupGroup],
       collapsedGroupIds: ['billing', 'backup']
@@ -180,7 +196,94 @@ export function mountGroupRepair(
       }
     })
   }
+  function compareReducedViews() {
+    const snapshot = engine.snapshot()
+    const clusterOptions: ClusteredGraphOptions = {
+      getClusterId: (node) =>
+        coreGroup.nodeIds.some((id) => id === node.id) ? coreGroup.id : null,
+      clusterNodeId: ({ key }: ClusterGroup) => 'cluster:' + key,
+      clusterEdgeId: ({ source, target, directed }: ClusterEdgeGroup, index) =>
+        String(source) + (directed ? '→' : '↔') + String(target) + ':' + index
+    }
+    const collapseOptions: CollapsedGraphOptions = {
+      getGroupId: clusterOptions.getClusterId,
+      state: createCollapseState({ collapsedGroupIds: ['billing'] }),
+      groupNodeId: ({ key }: CollapseGroup) => 'summary:' + key,
+      groupEdgeId: ({ source, target, directed }: CollapseEdgeGroup, index) =>
+        String(source) + (directed ? '→' : '↔') + String(target) + ':' + index,
+      groupEdgeAttributes: ({
+        source,
+        target,
+        directed,
+        edges
+      }: CollapseEdgeGroup) => ({
+        from: String(source),
+        to: String(target),
+        directed,
+        traffic: edges.map(({ key }) => key)
+      })
+    }
+    const cluster = createClusteredGraph(snapshot, clusterOptions)
+    const collapsed = createCollapsedGraph(snapshot, collapseOptions)
+    const preview = createGraphEngine({ graph: services })
+    const zoomSettings: SemanticZoomOptions = {
+      groups: [coreGroup, backupGroup],
+      overviewCollapsedGroupIds: ['billing'],
+      overviewBelow: 0.6,
+      detailAbove: 0.85,
+      initialMode: 'detail'
+    }
+    const semantic = createSemanticZoomController(preview, zoomSettings)
+    const read = ({
+      mode,
+      collapsedGroupIds,
+      sourceVersion,
+      revision
+    }: SemanticZoomState) => ({
+      mode,
+      collapsedGroupIds,
+      sourceVersion,
+      revision
+    })
+    try {
+      const detail = read(semantic.getState())
+      preview.setViewport({ zoom: 0.45 })
+      const overview = read(semantic.refresh())
+      preview.setViewport({ zoom: 0.7 })
+      const retainedOverview = read(semantic.refresh())
+      preview.setViewport({ zoom: 1 })
+      const reopened = read(semantic.refresh())
+      publish({
+        action: 'reduce',
+        clusterIds: cluster.nodes.map(({ id }) => id),
+        clusteredLinks: (cluster.edges ?? []).map(
+          ({ id, source, target, directed }) => ({
+            id,
+            source,
+            target,
+            directed
+          })
+        ),
+        collapsedLinks: (collapsed.edges ?? []).map(({ id, attributes }) => ({
+          id,
+          attributes
+        })),
+        detail,
+        overview,
+        retainedOverview,
+        reopened,
+        unchanged: preview.snapshot().version === detail.sourceVersion
+      })
+    } finally {
+      semantic.dispose()
+      preview.destroy()
+    }
+  }
   async function run(action: RepairAction) {
+    if (action === 'reduce') {
+      compareReducedViews()
+      return
+    }
     if (action === 'close') {
       local.close('billing')
       report(action, local.getState())

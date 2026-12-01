@@ -68,3 +68,44 @@ test('group-repair scopes a measured repair to released members and preserves so
     expect.objectContaining({ id: 'billing', collapsed: true })
   )
 })
+
+test('group-repair compares directed reductions and hysteretic view revisions', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=group-repair--repair-measured-group&viewMode=story'
+  )
+  const status = page.getByRole('status')
+  await page
+    .getByRole('button', { name: 'Compare topology reductions' })
+    .click()
+  await expect(status).toContainText('"action": "reduce"')
+  const result = JSON.parse((await status.textContent()) || '{}')
+  expect(result.clusterIds).toContain('cluster:string:billing')
+  expect(result.clusteredLinks).toContainEqual({
+    id: 'upstream→cluster:string:billing:0',
+    source: 'upstream',
+    target: 'cluster:string:billing',
+    directed: true
+  })
+  expect(result.collapsedLinks).toContainEqual(
+    expect.objectContaining({
+      id: 'upstream→summary:string:billing:0',
+      attributes: expect.objectContaining({
+        from: 'upstream',
+        to: 'summary:string:billing',
+        directed: true,
+        traffic: ['ingress']
+      })
+    })
+  )
+  expect(result.detail.mode).toBe('detail')
+  expect(result.overview).toMatchObject({
+    mode: 'overview',
+    collapsedGroupIds: ['billing']
+  })
+  expect(result.retainedOverview.mode).toBe('overview')
+  expect(result.reopened.mode).toBe('detail')
+  expect(result.reopened.revision).toBeGreaterThan(result.overview.revision)
+  expect(result.unchanged).toBe(true)
+})

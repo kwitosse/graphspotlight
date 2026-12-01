@@ -13,7 +13,8 @@ const actions: [RepairAction, string][] = [
   ['close', 'Collapse billing group'],
   ['cancel', 'Cancel a queued opening'],
   ['repair', 'Grow the billing card and repair'],
-  ['route', 'Repair routes and labels']
+  ['route', 'Repair routes and labels'],
+  ['reduce', 'Compare topology reductions']
 ]
 
 export const RepairMeasuredGroup = {

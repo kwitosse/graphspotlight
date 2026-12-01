@@ -1,6 +1,19 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
+  applyNodeDragPosition,
   applyRegionSelection,
+  startNodeDrag,
+  startPan,
+  updateNodeDrag,
+  updatePan,
+  zoomViewportByWheel,
+  type DragPointerId,
+  type NodeDragState,
+  type NodeDragStateUpdate,
+  type PanPointerId,
+  type PanState,
+  type PanStateUpdate,
+  type ViewportControlUpdate,
   createGraphRegionOverlay,
   createSelectionState,
   highlightExplicitTargets,
@@ -31,6 +44,7 @@ import {
   createEdgeAutoPan,
   createViewport,
   createViewportConstraints,
+  worldToScreen,
   fitWorldRectangle,
   resolveGraphRegionLimits,
   type EdgeAutoPanOptions,
@@ -358,11 +372,85 @@ export function mountCameraRegion(
     }
   }
 
+  function nudge() {
+    const api = engine.store.getNode('api')
+    if (!api?.position) return
+    const viewport = engine.getViewport()
+    const begin = worldToScreen(viewport, api.position)
+    const pointerId: DragPointerId = 'accessible-nudge'
+    const started = startNodeDrag({
+      nodeId: api.id,
+      nodePosition: api.position,
+      viewport,
+      pointerId,
+      screenPoint: begin
+    })
+    const moved: NodeDragStateUpdate = updateNodeDrag(started.state, {
+      pointerId,
+      screenPoint: { x: begin.x + 28, y: begin.y + 14 },
+      viewport
+    })
+    const read = ({
+      pointerId,
+      startScreenPoint,
+      currentScreenPoint,
+      startNodePosition,
+      delta,
+      viewportZoom
+    }: NodeDragState) => ({
+      pointerId,
+      startScreenPoint,
+      currentScreenPoint,
+      startNodePosition,
+      delta,
+      viewportZoom
+    })
+    const publication = applyNodeDragPosition(engine.store, moved.state)
+    onReport({
+      operation: 'nudge service',
+      movement: read(moved.state),
+      previous: read(moved.previousState),
+      currentPosition: engine.store.getNode(api.id)?.position,
+      version: publication?.version
+    })
+  }
+
+  function panAndZoom() {
+    const viewport = engine.getViewport()
+    const startScreenPoint = { x: viewport.width / 2, y: viewport.height / 2 }
+    const pointerId: PanPointerId = 'keyboard-camera'
+    const pan = startPan({ pointerId, screenPoint: startScreenPoint, viewport })
+    const shifted: PanStateUpdate = updatePan(pan.state, {
+      pointerId,
+      screenPoint: { x: startScreenPoint.x + 32, y: startScreenPoint.y }
+    })
+    if (!shifted.viewport) return
+    const read = ({ startScreenPoint, startViewport }: PanState) => ({
+      startScreenPoint,
+      startViewport
+    })
+    const wheel: ViewportControlUpdate = zoomViewportByWheel(shifted.viewport, {
+      screenPoint: startScreenPoint,
+      deltaY: -80
+    })
+    const applied = engine.setViewport(wheel.viewport)
+    onReport({
+      operation: 'pan and zoom',
+      intent: read(shifted.state),
+      beforePan: shifted.previousViewport?.center,
+      afterPan: wheel.previousViewport.center,
+      startingZoom: wheel.previousViewport.zoom,
+      result: readViewport(applied)
+    })
+  }
+
   return {
     dispose,
     fit,
     constrain,
     moveToEdge,
+    nudge,
+    panAndZoom,
     selectionRegion,
     acceptsPointerFrom(target: EventTarget | null) {
       return isGraphInputTarget(host, target)

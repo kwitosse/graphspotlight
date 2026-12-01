@@ -1,6 +1,7 @@
 import {
   createGraphDiagnostics,
   createGraphEngine,
+  GraphViewUnavailableError,
   type GraphDiagnosticReport,
   type GraphDiagnosticsHost,
   type GraphDiagnosticsSnapshot,
@@ -11,7 +12,8 @@ import {
   type GraphEngineRenderErrorEvent,
   type GraphEngineRenderHandle,
   type GraphEngineResizeObserverFactory,
-  type GraphRendererDiagnostics
+  type GraphRendererDiagnostics,
+  type GraphViewFilter
 } from '@graphspotlight/engine'
 import { createGridLayout } from '@graphspotlight/layouts'
 import {
@@ -167,6 +169,7 @@ export function mountEngineJournal(
 ) {
   let tick = 0
   let captureReports = true
+  let ownedFilters: readonly GraphViewFilter[] = []
   const lifecycle: NonNullable<ReturnType<typeof eventDetails>>[] = []
   const observations: {
     event: GraphEngineLifecycleEventType
@@ -323,7 +326,7 @@ export function mountEngineJournal(
     }
   }
   function updateView(broken: boolean) {
-    const outcome = engine.setViewFilters([
+    const attempted: readonly GraphViewFilter[] = [
       {
         id: 'hide-archive',
         kind: 'node-filter',
@@ -332,7 +335,9 @@ export function mountEngineJournal(
           return node.id !== 'archive'
         }
       }
-    ])
+    ]
+    const outcome = engine.setViewFilters(attempted)
+    if (outcome.ok) ownedFilters = attempted
     engine.render()
     report(
       broken ? 'view rejected' : 'view published',
@@ -358,6 +363,46 @@ export function mountEngineJournal(
       } finally {
         detach()
       }
+    },
+    auditUnavailableView() {
+      const previous = ownedFilters
+      engine.setViewFilters([
+        {
+          id: 'source-validation',
+          kind: 'node-filter',
+          predicate: (item) => {
+            if (item.id === 'unready')
+              throw new Error('The source revision needs review.')
+            return true
+          }
+        }
+      ])
+      engine.store.addNode({ id: 'unready', label: 'Unreviewed service' })
+      let errorName: string | undefined
+      let retainedSource: number | undefined
+      try {
+        engine.viewSnapshot()
+      } catch (error) {
+        if (!(error instanceof GraphViewUnavailableError)) throw error
+        // Restore the specific SDK error from the application's stale-view status.
+        const diagnostic = new GraphViewUnavailableError()
+        errorName = diagnostic.name
+        const state = engine.getViewState()
+        retainedSource =
+          state.status === 'stale'
+            ? state.lastCommittedSnapshot.sourceVersion
+            : undefined
+      } finally {
+        engine.store.removeNode('unready')
+        engine.setViewFilters(previous)
+      }
+      const reset = engine.refreshView()
+      engine.render()
+      report('stale view recovered', {
+        errorName,
+        retainedSource,
+        current: reset.ok
+      })
     },
     recoverRenderer() {
       engine.render()
