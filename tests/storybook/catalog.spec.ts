@@ -279,18 +279,19 @@ for (const [format, label] of [
       ).toBeVisible()
       if (format === 'gexf')
         await expect(page.getByText(/"weight": 0.5/).first()).toBeVisible()
-      await page.getByText('Canonical XML').click()
-      await expect(
-        page
-          .getByText(
-            format === 'gexf' ? /id="gexf:edge:0"/ : /edgedefault="directed"/
-          )
-          .first()
-      ).toBeVisible()
+      const canonical = page.getByText('Canonical XML', { exact: true })
+      await canonical.click()
+      const xml = page
+        .locator('details')
+        .filter({ has: canonical })
+        .locator('pre')
+      await expect(xml).toContainText(
+        format === 'gexf' ? 'id="gexf:edge:0"' : 'edgedefault="directed"'
+      )
       await page.getByLabel('Limit to one node').check()
       await run.click()
       await expect(result).toContainText(label.toUpperCase() + '_LIMIT')
-      await expect(page.getByText('Canonical XML')).toHaveCount(0)
+      await expect(canonical).toHaveCount(0)
       await page.getByRole('button', { name: 'Reset', exact: true }).click()
       await expect(page.getByLabel('Limit to one node')).not.toBeChecked()
       await run.click()
