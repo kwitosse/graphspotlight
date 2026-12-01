@@ -117,8 +117,8 @@ class Example {
 
   inspectOwnership(): void {
     // Angular owns the compiled declarations. Inspect registration through its public reflection API.
-    const declaration: typeof GraphComponent.ɵcmp = GraphComponent.ɵcmp
-    const factory: typeof GraphComponent.ɵfac = GraphComponent.ɵfac
+    const declaration = 'ɵcmp' in GraphComponent && GraphComponent.ɵcmp
+    const factory = 'ɵfac' in GraphComponent ? GraphComponent.ɵfac : undefined
     const mounted = this.component?.instance instanceof GraphComponent
     const registration = reflectComponentType(GraphComponent)
     let direct = 'unexpected direct mount'
