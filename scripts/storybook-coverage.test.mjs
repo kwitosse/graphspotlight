@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
   artifactErrors,
   compareInventory,
-  coverageErrors
+  coverageErrors,
+  typeEvidenceErrors
 } from './storybook-coverage.mjs'
 
 function complete() {
@@ -95,4 +96,28 @@ test('an SDK change after assembly invalidates the built public inventory', () =
     'Missing from built public contract inventory: new',
     'Missing from built feature inventory: new-feature'
   ])
+})
+
+test('published type evidence requires the linked scenario and the exact visible line', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'catalog-type-evidence-'))
+  try {
+    const { map } = complete()
+    const source = 'apps/storybook/src/recipes/store.ts'
+    const code = 'const store = createGraphStore(graph)'
+    await mkdir(path.dirname(path.join(directory, source)), { recursive: true })
+    await writeFile(path.join(directory, source), '// Example\n' + code + '\n')
+    const [row] = map.contracts
+    row.evidence = { story: row.stories[0], source, line: 2, code }
+    assert.deepEqual(await typeEvidenceErrors(map, directory), [])
+    row.evidence.line = 1
+    assert.deepEqual(await typeEvidenceErrors(map, directory), [
+      'Stale type evidence source for ' + row.id
+    ])
+    row.evidence.story = 'graphs--missing'
+    assert.deepEqual(await typeEvidenceErrors(map, directory), [
+      'Invalid type evidence for ' + row.id
+    ])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
 })

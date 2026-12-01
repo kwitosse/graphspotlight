@@ -3,7 +3,10 @@ import {
   serializeGraphMl,
   type GraphMlExportResult,
   type GraphMlOptions,
-  type GraphMlParseResult
+  type GraphMlParseResult,
+  type GraphMlScalar,
+  type GraphMlType,
+  type GraphMlDomain
 } from '@graphspotlight/adapter-graphml'
 
 export const graphMlSample = `<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
@@ -50,13 +53,18 @@ export function inspectGraphMl(input: string, maxNodes?: number) {
           nodes: source.document.graph.nodes,
           edges: source.document.graph.edges,
           keys: source.document.keys.map(
-            ({ id, domain, type, name, defaultValue }) => ({
-              id,
-              domain,
-              type,
-              name,
-              defaultValue
-            })
+            ({ id, domain, type, name, defaultValue }) => {
+              const scope: GraphMlDomain = domain
+              const schemaType: GraphMlType = type
+              const defaultScalar: GraphMlScalar | undefined = defaultValue
+              return {
+                id,
+                domain: scope,
+                type: schemaType,
+                name,
+                defaultValue: defaultScalar
+              }
+            }
           ),
           dataEntries: source.report.dataEntries,
           normalizedNumericIds: source.report.normalizedNumericIds

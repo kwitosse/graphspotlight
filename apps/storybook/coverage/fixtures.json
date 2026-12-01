@@ -35,6 +35,7 @@
   "geo-saved-state": "layout",
   "graph-query": "explore",
   "graphology-adapter": "integration",
+  "graphology-snapshot-bridge": "integration",
   "grid-layout": "layout",
   "grouped-view": "explore",
   "hierarchical-layout": "layout",

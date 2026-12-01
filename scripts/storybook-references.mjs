@@ -27,6 +27,11 @@ export function connectPublicReferences(inventory, targets) {
     }
   )
   const checker = program.getTypeChecker()
+  const byId = new Map(
+    inventory.symbols.map((contract) => [contract.id, contract])
+  )
+  const typedSources = new Set()
+  const evidence = new Map()
   const byDeclaration = new Map()
   for (const contract of inventory.symbols) {
     for (const key of contract.locations) {
@@ -35,9 +40,21 @@ export function connectPublicReferences(inventory, targets) {
     }
   }
 
-  for (const { relative, story, start, end } of targets) {
+  for (const { relative, story, start, end, verifyTypeEvidence } of targets) {
     const source = program.getSourceFile(file(relative))
     if (!source) throw new Error('Cannot inspect ' + relative)
+    if (verifyTypeEvidence && !typedSources.has(source)) {
+      const errors = program.getSemanticDiagnostics(source)
+      if (errors.length)
+        throw new Error(
+          ts.formatDiagnosticsWithColorAndContext(errors, {
+            getCanonicalFileName: (fileName) => fileName,
+            getCurrentDirectory: () => root,
+            getNewLine: () => '\n'
+          })
+        )
+      typedSources.add(source)
+    }
     const references = new Set(story.references)
     const importedEntries = new Set(
       source.statements
@@ -46,7 +63,21 @@ export function connectPublicReferences(inventory, targets) {
     )
     const visited = new Set()
 
-    function add(symbol) {
+    function use(id, node) {
+      references.add(id)
+      if (!verifyTypeEvidence || !node || evidence.has(id)) return
+      const { line } = source.getLineAndCharacterOfPosition(
+        node.getStart(source)
+      )
+      evidence.set(id, {
+        story: story.id,
+        source: relative,
+        line: line + 1,
+        code: source.text.split(/\r?\n/)[line].trim()
+      })
+    }
+
+    function add(symbol, at) {
       if (!symbol) return
       if (symbol.flags & ts.SymbolFlags.Alias) {
         const imported = symbol.declarations?.find(ts.isImportSpecifier)
@@ -56,23 +87,24 @@ export function connectPublicReferences(inventory, targets) {
             owner.moduleSpecifier.text +
             '#' +
             (imported.propertyName ?? imported.name).text
-          const contract = inventory.symbols.find((item) => item.id === id)
-          if (contract) references.add(id)
+          if (byId.has(id)) use(id, at)
         }
         symbol = checker.getAliasedSymbol(symbol)
       }
-      if (!symbol || visited.has(symbol)) return
+      if (!symbol) return
+      const alreadyVisited = visited.has(symbol)
       visited.add(symbol)
       for (const node of symbol.declarations ?? []) {
         for (const contract of byDeclaration.get(siteKey(node)) ?? []) {
           if (importedEntries.has(contract.entry)) {
-            references.add(contract.id)
+            use(contract.id, at)
             if (contract.kind === 'member')
-              references.add(contract.id.slice(0, contract.id.lastIndexOf('.')))
+              use(contract.id.slice(0, contract.id.lastIndexOf('.')), at)
           }
         }
         // A local helper used by the case may call a public SDK method.
         if (
+          !alreadyVisited &&
           node.getSourceFile() === source &&
           (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node))
         )
@@ -82,22 +114,36 @@ export function connectPublicReferences(inventory, targets) {
 
     function inspect(node) {
       if (ts.isIdentifier(node) || ts.isStringLiteral(node)) {
-        add(checker.getSymbolAtLocation(node))
+        add(checker.getSymbolAtLocation(node), node)
         const parent = node.parent
         if (
           parent &&
-          ts.isPropertyAssignment(parent) &&
+          (ts.isPropertyAssignment(parent) ||
+            ts.isShorthandPropertyAssignment(parent)) &&
           parent.name === node &&
           ts.isObjectLiteralExpression(parent.parent)
         ) {
           const contextual = checker.getContextualType(parent.parent)
-          add(contextual?.aliasSymbol ?? contextual?.symbol)
-          add(contextual && checker.getPropertyOfType(contextual, node.text))
+          add(contextual?.aliasSymbol ?? contextual?.symbol, node)
+          add(
+            contextual && checker.getPropertyOfType(contextual, node.text),
+            node
+          )
+        }
+        if (
+          parent &&
+          ts.isBindingElement(parent) &&
+          !parent.dotDotDotToken &&
+          (parent.propertyName ?? parent.name) === node &&
+          ts.isObjectBindingPattern(parent.parent)
+        ) {
+          const input = checker.getTypeAtLocation(parent.parent)
+          add(checker.getPropertyOfType(input, node.text), node)
         }
         if (parent && ts.isJsxAttribute(parent) && parent.name === node) {
           const props = checker.getContextualType(parent.parent)
-          add(props?.aliasSymbol ?? props?.symbol)
-          add(props && checker.getPropertyOfType(props, node.text))
+          add(props?.aliasSymbol ?? props?.symbol, node)
+          add(props && checker.getPropertyOfType(props, node.text), node)
         }
       }
       ts.forEachChild(node, inspect)
@@ -117,4 +163,5 @@ export function connectPublicReferences(inventory, targets) {
     story.references = [...references].sort()
     story.search += ' ' + story.references.join(' ')
   }
+  return evidence
 }

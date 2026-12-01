@@ -76,6 +76,38 @@ export function compareInventory(current, built) {
   return errors
 }
 
+export async function typeEvidenceErrors(map, workspace = root) {
+  const errors = []
+  const sources = new Map()
+  for (const item of map.contracts) {
+    const proof = item.evidence
+    if (proof === undefined) continue
+    if (
+      !proof ||
+      !item.stories.includes(proof.story) ||
+      typeof proof.source !== 'string' ||
+      !/^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(proof.source) ||
+      !Number.isSafeInteger(proof.line) ||
+      proof.line < 1 ||
+      typeof proof.code !== 'string' ||
+      !proof.code.trim()
+    ) {
+      errors.push('Invalid type evidence for ' + item.id)
+      continue
+    }
+    if (!sources.has(proof.source)) {
+      const text = await readFile(
+        path.join(workspace, proof.source),
+        'utf8'
+      ).catch(() => '')
+      sources.set(proof.source, text.split(/\r?\n/))
+    }
+    if (sources.get(proof.source)[proof.line - 1]?.trim() !== proof.code)
+      errors.push('Stale type evidence source for ' + item.id)
+  }
+  return errors
+}
+
 export async function artifactErrors(directory, map) {
   const errors = []
   const mustExist = async (relative) => {
@@ -133,6 +165,7 @@ async function run() {
   ])
   const errors = compareInventory(inventory(), map).concat(
     coverageErrors(map, index),
+    await typeEvidenceErrors(map),
     await artifactErrors(directory, map)
   )
   if (map.revision !== revision)
@@ -172,6 +205,26 @@ async function run() {
       map.stories.length
     ]
   ]
+  const remaining = map.entries.map(({ id: entry }) => {
+    const rows = map.contracts.filter(
+      (item) => item.entry === entry && !item.stories.length
+    )
+    return {
+      entry,
+      types: rows
+        .filter((item) => item.category === 'type')
+        .map(({ id }) => id),
+      runtimeValues: rows
+        .filter((item) => item.category === 'value')
+        .map(({ id }) => id),
+      methods: rows
+        .filter((item) => item.category === 'method')
+        .map(({ id }) => id),
+      properties: rows
+        .filter((item) => item.category === 'property')
+        .map(({ id }) => id)
+    }
+  })
   const perEntry = map.entries.map(({ id }) => {
     const rows = map.contracts.filter(({ entry }) => entry === id)
     return [
@@ -194,6 +247,25 @@ async function run() {
       ),
       '',
       errors.length + ' missing or invalid mappings and resources.',
+      '',
+      '<details><summary>Open declarations by category and entry point</summary>',
+      '',
+      '| Entry point | Types | Runtime exports | Methods | Properties |',
+      '| --- | ---: | ---: | ---: | ---: |',
+      ...remaining.map(
+        ({ entry, types, runtimeValues, methods, properties }) =>
+          '| ' +
+          [
+            entry,
+            types.length,
+            runtimeValues.length,
+            methods.length,
+            properties.length
+          ].join(' | ') +
+          ' |'
+      ),
+      '',
+      '</details>',
       '',
       '<details><summary>Coverage by public entry point</summary>',
       '',
@@ -221,6 +293,10 @@ async function run() {
   await writeFile(
     path.join(output, 'uncovered.json'),
     JSON.stringify(errors, null, 2) + '\n'
+  )
+  await writeFile(
+    path.join(output, 'remaining-by-entry.json'),
+    JSON.stringify({ revision, entries: remaining }, null, 2) + '\n'
   )
   if (process.env.GITHUB_STEP_SUMMARY)
     await writeFile(process.env.GITHUB_STEP_SUMMARY, summary, { flag: 'a' })

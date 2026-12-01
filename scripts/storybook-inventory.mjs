@@ -149,6 +149,15 @@ export function inventory(base = root) {
             entry: entry.id,
             name: exposed.name + '.' + name,
             kind: 'member',
+            category: lines.some(
+              (node) =>
+                ts.isMethodDeclaration(node) ||
+                ts.isMethodSignature(node) ||
+                ts.isConstructorDeclaration(node) ||
+                ts.isCallSignatureDeclaration(node)
+            )
+              ? 'method'
+              : 'property',
             description: '',
             declaration,
             signature: hash(declaration),

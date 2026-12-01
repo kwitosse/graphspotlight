@@ -4,7 +4,13 @@ import { Chrome } from './Chrome'
 interface Index {
   revision: string
   entries: { id: string }[]
-  contracts: { id: string; entry: string; kind: string; stories: string[] }[]
+  contracts: {
+    id: string
+    entry: string
+    kind: string
+    stories: string[]
+    evidence?: { story: string; source: string; line: number; code: string }
+  }[]
   stories: { id: string; title: string }[]
 }
 
@@ -95,13 +101,32 @@ export const BrowseExports = {
                 <small>{row.entry}</small>
               </span>
               <ul>
-                {row.stories.slice(0, 3).map((id) => (
-                  <li key={id}>
-                    <a href={'./?path=/story/' + id} target="_top">
-                      {titles.get(id) ?? id}
+                {row.evidence && (
+                  <li>
+                    <a
+                      href={'./?path=/story/' + row.evidence.story}
+                      target="_top"
+                    >
+                      {titles.get(row.evidence.story)}
                     </a>
+                    <br />
+                    <code>{row.evidence.code}</code>
+                    <br />
+                    <small>
+                      {row.evidence.source}:{row.evidence.line}
+                    </small>
                   </li>
-                ))}
+                )}
+                {row.stories
+                  .filter((id) => id !== row.evidence?.story)
+                  .slice(0, 3)
+                  .map((id) => (
+                    <li key={id}>
+                      <a href={'./?path=/story/' + id} target="_top">
+                        {titles.get(id) ?? id}
+                      </a>
+                    </li>
+                  ))}
                 {row.stories.length === 0 && (
                   <li>
                     <a href="../docs/api/reference/index.html" target="_top">

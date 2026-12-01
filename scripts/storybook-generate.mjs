@@ -410,10 +410,75 @@ for (const [format, title, description] of [
   })
   targets.push({
     relative: 'apps/storybook/src/recipes/' + format + '-exchange.ts',
-    story
+    story,
+    verifyTypeEvidence: true
   })
 }
-connectPublicReferences(sourceInventory, targets)
+const xmlBudgets = claim({
+  id: 'xml-budgets--compare-input-limits',
+  kind: 'recipe',
+  task: 'integration',
+  title: 'Compare GraphML and GEXF input limits',
+  description:
+    'Lower each parser budget and compare the terminal diagnostic and truncation between the two SDK adapters.',
+  search:
+    'XML GraphML GEXF parser limits budgets diagnostics maxBytes maxElements',
+  test: 'catalog.spec.ts#xml-input-budgets',
+  links: [
+    '../docs/guides/graphml-exchange.html',
+    '../docs/guides/gexf-exchange.html'
+  ]
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/xml-limits.ts',
+  story: xmlBudgets,
+  verifyTypeEvidence: true
+})
+const csvDiagnostics = claim({
+  id: 'csv-diagnostics--inspect-import',
+  kind: 'recipe',
+  task: 'integration',
+  title: 'Inspect CSV edge import and diagnostics',
+  description:
+    'Inspect edge direction, retained scalar columns, and row-level validation for CSV graph import.',
+  search: 'CSV columns edge directions physical line INVALID_EDGE CSV_SYNTAX',
+  test: 'catalog.spec.ts#csv-import-diagnostics'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/csv-diagnostics.ts',
+  story: csvDiagnostics,
+  verifyTypeEvidence: true
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/csv-table-options.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'csv-diagnostics--table-options',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Compare CSV delimiter and parser limits',
+    description:
+      'Apply delimiter, input size, row, column and diagnostic limits to CSV tables.',
+    search: 'csv delimiter maxCharacters maxRows maxColumns maxIssues',
+    test: 'catalog.spec.ts#exchange-configuration'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/exchange-package-metadata.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'exchange-package-metadata--compare-exports',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Read metadata exported by the exchange adapters',
+    description:
+      'Read the installed package names, areas and declared dependencies from the public adapter modules.',
+    search:
+      'package name dependencies exchange adapters CSV GraphML GEXF Graphology',
+    test: 'catalog.spec.ts#exchange-configuration'
+  })
+})
+const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const references = new Map()
 for (const story of stories)
   for (const ref of story.references ?? []) {
@@ -425,13 +490,17 @@ const map = {
   revision,
   packages: sourceInventory.packages,
   entries: sourceInventory.entries,
-  contracts: sourceInventory.symbols.map(({ id, entry, kind, signature }) => ({
-    id,
-    entry,
-    kind,
-    signature,
-    stories: references.get(id) ?? []
-  })),
+  contracts: sourceInventory.symbols.map(
+    ({ id, entry, kind, category, signature }) => ({
+      id,
+      entry,
+      kind,
+      category: category ?? kind,
+      signature,
+      stories: references.get(id) ?? [],
+      evidence: typeEvidence.get(id)
+    })
+  ),
   features: sourceInventory.features.map((id) => ({
     id,
     story: demos.get(features[id]) ?? null

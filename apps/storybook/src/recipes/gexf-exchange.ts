@@ -3,7 +3,9 @@ import {
   serializeGexf,
   type GexfExportResult,
   type GexfOptions,
-  type GexfParseResult
+  type GexfParseResult,
+  type GexfScalar,
+  type GexfType
 } from '@graphspotlight/adapter-gexf'
 
 export const gexfSample = `<gexf xmlns="http://gexf.net/1.3" version="1.3">
@@ -49,13 +51,17 @@ export function inspectGexf(input: string, maxNodes?: number) {
           nodes: source.document.graph.nodes,
           edges: source.document.graph.edges,
           attributes: source.document.attributes.map(
-            ({ id, domain, title, type, defaultValue }) => ({
-              id,
-              domain,
-              title,
-              type,
-              defaultValue
-            })
+            ({ id, domain, title, type, defaultValue }) => {
+              const schemaType: GexfType = type
+              const defaultScalar: GexfScalar | undefined = defaultValue
+              return {
+                id,
+                domain,
+                title,
+                type: schemaType,
+                defaultValue: defaultScalar
+              }
+            }
           ),
           edgeMetadata: Object.entries(source.document.edgeMetadata).map(
             ([id, { kind, weight }]) => ({ id, kind, weight })

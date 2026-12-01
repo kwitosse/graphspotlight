@@ -308,6 +308,91 @@ for (const [format, label] of [
   )
 }
 
+test('XML input budgets reject within each documented resource boundary', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=xml-budgets--compare-input-limits&viewMode=story'
+  )
+  const control = page.getByRole('combobox', { name: 'Parser budget' })
+  const budgets = await control.locator('option').allTextContents()
+  expect(budgets).toHaveLength(12)
+  const graphml = page.getByRole('row', { name: /^GraphML Rejected/ })
+  const gexf = page.getByRole('row', { name: /^GEXF Rejected/ })
+  for (const budget of budgets) {
+    await control.selectOption(budget)
+    if (budget === 'Retained diagnostics') {
+      await expect(graphml).toContainText('1 (truncated)')
+      await expect(gexf).toContainText('1 (truncated)')
+    } else {
+      await expect(graphml).toContainText('GRAPHML_LIMIT')
+      await expect(gexf).toContainText('GEXF_LIMIT')
+    }
+  }
+})
+
+test('CSV import diagnostics preserve row, table and failed column', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=csv-diagnostics--inspect-import&viewMode=story'
+  )
+  const control = page.getByRole('combobox', { name: 'Sample edge' })
+  const result = page.locator('pre[role=status]')
+  await expect(result).toContainText('"directed": false')
+  await expect(result).toContainText('"direction": "no"')
+  await control.selectOption('Invalid direction')
+  await expect(result).toContainText('INVALID_EDGE')
+  await expect(result).toContainText('"field": "directed"')
+  await expect(result).toContainText('"column": "direction"')
+  await expect(result).toContainText('"itemId": "request"')
+  await control.selectOption('Missing target node')
+  await expect(result).toContainText('MISSING_EDGE_TARGET')
+  await expect(result).toContainText('"table": "edges"')
+  await control.selectOption('Unclosed quotation')
+  await expect(result).toContainText('CSV_SYNTAX')
+  await expect(result).toContainText('"line": 2')
+  await expect(result).toContainText('"columnIndex": 2')
+})
+
+test('exchange configuration uses public package constants and CSV table options', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=exchange-package-metadata--compare-exports&viewMode=story'
+  )
+  const table = page.getByRole('table', { name: 'Adapter metadata exports' })
+  await expect(
+    table.getByRole('row', { name: /@graphspotlight\/adapter-csv/ })
+  ).toContainText('@graphspotlight/core')
+  await expect(
+    table.getByRole('row', { name: /@graphspotlight\/adapter-gexf/ })
+  ).toContainText('@federicocarboni/saxe')
+  await expect(
+    table.getByRole('row', { name: /@graphspotlight\/adapter-graphml/ })
+  ).toContainText('@federicocarboni/saxe')
+  await expect(
+    table.getByRole('row', { name: /@graphspotlight\/adapter-graphology/ })
+  ).toContainText('adapter')
+
+  await page.goto(
+    '/storybook/iframe.html?id=csv-diagnostics--table-options&viewMode=story'
+  )
+  const control = page.getByRole('combobox', { name: 'Table case' })
+  const state = page.locator('pre[role=status]')
+  await expect(state).toContainText('"label": "Gateway"')
+  for (const [preset, code] of [
+    ['Input size', 'CSV_LIMIT'],
+    ['Row limit', 'CSV_LIMIT'],
+    ['Column limit', 'CSV_LIMIT'],
+    ['Diagnostic limit', 'CSV_ROW_LENGTH']
+  ]) {
+    await control.selectOption(preset)
+    await expect(state).toContainText(code)
+  }
+  await expect(state).toContainText('"issuesTruncated": true')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {
