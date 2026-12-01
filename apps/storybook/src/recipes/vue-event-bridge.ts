@@ -20,7 +20,7 @@ import {
   type BindingAction,
   type Dependency,
   type Service
-} from './binding-event-fixture'
+} from './binding-event-fixture.js'
 
 const initialSelection: GraphSelectionInput = { selectedNodeIds: ['store'] }
 const createRenderer: GraphRendererFactory<Service, Dependency> = () =>
