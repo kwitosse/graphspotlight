@@ -1,12 +1,53 @@
 import {
   createGraphDiagnostics,
   createGraphEngine,
+  type GraphDiagnosticReport,
   type GraphDiagnosticsHost,
   type GraphDiagnosticsSnapshot,
-  type GraphEngineLifecycleEvent
+  type GraphEngineLifecycleEvent,
+  type GraphEngineLifecycleEventType,
+  type GraphEngineLifecycleObserverErrorHandler,
+  type GraphEngineRenderBeforeEvent,
+  type GraphEngineRenderErrorEvent,
+  type GraphEngineRenderHandle,
+  type GraphEngineResizeObserverFactory,
+  type GraphRendererDiagnostics
 } from '@graphspotlight/engine'
 import { createGridLayout } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
+
+function renderStart({
+  type,
+  reasons,
+  mode,
+  snapshotVersion
+}: GraphEngineRenderBeforeEvent) {
+  return { event: type, reasons, mode, snapshotVersion }
+}
+
+function renderFailure({ type, error }: GraphEngineRenderErrorEvent) {
+  return {
+    event: type,
+    error: error instanceof Error ? error.message : String(error)
+  }
+}
+
+function rendererReport(renderer: GraphRendererDiagnostics | undefined) {
+  if (renderer?.status !== 'inspected') return renderer
+  const read = (report: GraphDiagnosticReport) =>
+    report.status === 'available'
+      ? { status: report.status, state: report.state, counts: report.counts }
+      : { status: report.status }
+  return {
+    status: renderer.status,
+    labels: read(renderer.labels),
+    crossings: read(renderer.crossings),
+    flow: read(renderer.flow)
+  }
+}
 
 function eventDetails(event: GraphEngineLifecycleEvent) {
   switch (event.type) {
@@ -17,6 +58,9 @@ function eventDetails(event: GraphEngineLifecycleEvent) {
         snapshotVersion: event.snapshotVersion
       }
     case 'render:before':
+      return renderStart(event)
+    case 'render:error':
+      return renderFailure(event)
     case 'render:after':
       return {
         event: event.type,
@@ -107,7 +151,7 @@ function journal({
     view: state?.view,
     runtime: state?.runtime,
     extensions: state?.extensions,
-    renderer: state?.renderer,
+    renderer: rendererReport(state?.renderer),
     entries: entries.map(({ sequence, type, sourceVersion, durationMs }) => ({
       sequence,
       type,
@@ -124,7 +168,57 @@ export function mountEngineJournal(
   let tick = 0
   let captureReports = true
   const lifecycle: NonNullable<ReturnType<typeof eventDetails>>[] = []
+  const observations: {
+    event: GraphEngineLifecycleEventType
+    error: string
+  }[] = []
+  const observerFailure: GraphEngineLifecycleObserverErrorHandler = (
+    error,
+    event
+  ) => {
+    observations.push({
+      event: event.type,
+      error: error instanceof Error ? error.message : String(error)
+    })
+  }
+  let failPaint = false
+  let resized = 0
+  let scheduled = 0
+  const watchSize: GraphEngineResizeObserverFactory = (notify) => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return
+      const { width, height } = entry.contentRect
+      if (width <= 0 || height <= 0) return
+      resized++
+      notify({ width, height })
+    })
+    return {
+      observe: (element) => observer.observe(element),
+      disconnect: () => observer.disconnect()
+    }
+  }
+  class FaultIsolatingCanvas extends CanvasGraphRenderer {
+    override render(snapshot: RenderSnapshot) {
+      if (failPaint) {
+        failPaint = false
+        throw new Error('The application paint source became unavailable.')
+      }
+      super.render(snapshot)
+    }
+  }
   const engine = createGraphEngine({
+    lifecycleObserverErrorHandler: observerFailure,
+    resizeObserverFactory: watchSize,
+    renderScheduler: {
+      schedule(callback): GraphEngineRenderHandle {
+        scheduled++
+        return requestAnimationFrame(callback)
+      },
+      cancel(handle: GraphEngineRenderHandle) {
+        if (typeof handle === 'number') cancelAnimationFrame(handle)
+        else clearTimeout(handle)
+      }
+    },
     graph: {
       nodes: [
         { id: 'gateway', label: 'Gateway', position: { x: -80, y: 0 } },
@@ -136,7 +230,7 @@ export function mountEngineJournal(
         { id: 'receipts', source: 'billing', target: 'archive' }
       ]
     },
-    renderer: new CanvasGraphRenderer({
+    renderer: new FaultIsolatingCanvas({
       labels: { mode: 'placement', maxPlacementChecks: 32 }
     }),
     viewId: 'current-service-view'
@@ -169,6 +263,9 @@ export function mountEngineJournal(
           recording.snapshot({ rendererReports: captureReports })
         ),
         lifecycle: [...lifecycle],
+        resized,
+        scheduled,
+        observations: [...observations],
         result
       })
   }
@@ -246,6 +343,26 @@ export function mountEngineJournal(
   }
   return {
     run,
+    testRenderer() {
+      const detach = engine.onLifecycle('render:before', () => {
+        throw new Error('The application journal listener failed.')
+      })
+      failPaint = true
+      try {
+        engine.render()
+      } catch (error) {
+        report(
+          'paint failed after observer isolation',
+          error instanceof Error ? error.message : String(error)
+        )
+      } finally {
+        detach()
+      }
+    },
+    recoverRenderer() {
+      engine.render()
+      report('paint recovered')
+    },
     updateView,
     includeReports(include: boolean) {
       captureReports = include
