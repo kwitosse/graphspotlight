@@ -18,6 +18,8 @@
   let mounted = $state(true)
   let selected = $state('None')
   let error = $state('')
+  let graphEvent = $state('None')
+  let viewportZoom = $state('No wheel input')
   function toggle() {
     if (mounted) delete window.graphspotlightExample
     mounted = !mounted
@@ -31,12 +33,17 @@
 <button onclick={toggle}>{mounted ? 'Unmount graph' : 'Mount graph'}</button>
 <button onclick={() => (graph = expanded)}>Add queue</button>
 <output aria-label="Selection">{selected}</output>
+<output aria-label="Graph event">{graphEvent}</output>
+<output aria-label="Viewport zoom">{viewportZoom}</output>
 {#if error}<p role="alert">{error}</p>{/if}
 <div class="graph">
   {#if mounted}
     <Graph
       {graph}
       {createLayout}
+      ariaLabel="Service dependency graph"
+      ongraphEvent={(event) => (graphEvent = event.type)}
+      onviewportChange={(viewport) => (viewportZoom = viewport.zoom.toFixed(3))}
       onready={ready}
       onselectionChange={(state) => (selected = state.selectedNodeIds.join(', ') || 'None')}
       onerror={(cause) => (error = String(cause))}

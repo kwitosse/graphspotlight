@@ -188,9 +188,23 @@ test('real binding bundles mount in their Storybook frames', async ({
     await page.getByRole('button', { name: 'Run example' }).click()
     const example = page.frameLocator('iframe.catalog-frame')
     await expect(example.locator('canvas').first(), id).toBeVisible()
+    if (id === 'svelte-basic') {
+      await expect(
+        example.getByRole('region', { name: 'Service dependency graph' })
+      ).toBeVisible()
+      await example
+        .locator('canvas')
+        .first()
+        .dispatchEvent('wheel', { deltaY: -120, clientX: 100, clientY: 100 })
+      await expect(example.getByLabel('Viewport zoom')).toHaveText(
+        /^[0-9]+\.[0-9]{3}$/
+      )
+    }
     if (id !== 'react-callbacks') {
       const add = id === 'vue-basic' ? 'Add audit service' : 'Add queue'
       await example.getByRole('button', { name: add }).click()
+      if (id === 'svelte-basic')
+        await expect(example.getByLabel('Graph event')).toHaveText(/^graph:/)
       if (id === 'vue-basic')
         await expect(example.locator('#vue-status')).toHaveAttribute(
           'data-nodes',
@@ -449,6 +463,88 @@ test('Graphology mapping, pull and export preserve explicit ownership', async ({
   await expect(result).toContainText('"copiedLabel": "Gateway"')
   await expect(result).toContainText('"kind": "request"')
   await expect(result).toContainText('"samplesTruncated": false')
+})
+
+test('Spatial React exposes camera changes and paints the requested theme', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=spatial-react--controlled-camera&viewMode=story'
+  )
+  const host = page.locator('[data-graphora-spatial-view]')
+  const canvas = host.locator('canvas')
+  const result = page.locator('pre[role=status]')
+  await expect(host).toHaveCSS('height', '300px')
+  await expect(canvas).toBeVisible()
+  await page.getByRole('button', { name: 'Read camera' }).click()
+  await expect(result).toContainText('"yaw": 0.5')
+  await page.getByRole('button', { name: 'Set controlled yaw to 1.25' }).click()
+  await page.getByRole('button', { name: 'Read camera' }).click()
+  await expect(result).toContainText('"yaw": 1.25')
+  await canvas.dispatchEvent('wheel', {
+    deltaY: -120,
+    clientX: 200,
+    clientY: 100
+  })
+  const distance = (await result.textContent()) ?? ''
+  await canvas.dispatchEvent('wheel', {
+    deltaY: -120,
+    ctrlKey: true,
+    clientX: 200,
+    clientY: 100
+  })
+  await expect(result).not.toHaveText(distance)
+  await expect
+    .poll(async () =>
+      canvas.evaluate((node: HTMLCanvasElement) => {
+        const context = node.getContext('2d')
+        if (!context) return false
+        const bytes = context.getImageData(0, 0, node.width, node.height).data
+        let background = false
+        let nodeColor = 0
+        for (let i = 0; i < bytes.length; i += 4) {
+          if (bytes[i] === 237 && bytes[i + 1] === 245 && bytes[i + 2] === 242)
+            background = true
+          if (bytes[i] === 19 && bytes[i + 1] === 122 && bytes[i + 2] === 103)
+            nodeColor++
+          if (background && nodeColor > 350) return true
+        }
+        return false
+      })
+    )
+    .toBe(true)
+})
+
+test('density and minimap expose derived geometry and real input', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=overview-layers--density-and-minimap&viewMode=story'
+  )
+  const status = page.locator('pre[role=status]')
+  await expect(status).toContainText('"weight": 10')
+  await expect(status).toContainText('"maxY":')
+  await page.getByLabel('Zoom to detail').check()
+  await expect(status).toContainText('Density overview off')
+  await page.getByLabel('Zoom to detail').uncheck()
+  await page.getByLabel('Require five visible nodes').check()
+  await expect(status).toContainText('Density overview off')
+  await page
+    .getByRole('combobox', { name: 'Overview type' })
+    .selectOption('minimap')
+  const panel = page.locator('[data-minimap-panel]')
+  const navigation = page.getByRole('group', {
+    name: 'Service overview navigation'
+  })
+  await expect(panel.locator('[data-graphora-minimap]')).toBeVisible()
+  await expect(status).toContainText('"height": 112')
+  const before = (await status.textContent()) ?? ''
+  await navigation.press('ArrowRight')
+  await page.getByRole('button', { name: 'Read viewport' }).click()
+  await expect(status).not.toHaveText(before)
+  await page.getByLabel('Use a separate minimap panel').uncheck()
+  await expect(panel.locator('[data-graphora-minimap]')).toHaveCount(0)
+  await expect(navigation).toBeVisible()
 })
 
 test('leaving the performance demo safely cancels a pending layout', async ({

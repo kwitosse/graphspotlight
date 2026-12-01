@@ -82,5 +82,5 @@ await withPackedConsumer(
     )
     log(report)
   },
-  { extraDependencies: [{ name: 'graphology' }] }
+  { extraDependencies: [{ name: 'graphology' }, { name: 'graphology-types' }] }
 )

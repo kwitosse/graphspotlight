@@ -154,6 +154,9 @@ for (const [task, label] of Object.entries(tasks)) {
         for (const prop of [
           'graph',
           'createLayout',
+          'ariaLabel',
+          'ongraphEvent',
+          'onviewportChange',
           'onready',
           'onselectionChange',
           'onerror'
@@ -491,6 +494,36 @@ targets.push({
     search:
       'Graphology map node edge attributes snapshots export pull bridge detached rejection',
     test: 'catalog.spec.ts#graphology-mapping-pull-export'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/spatial-camera.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'spatial-react--controlled-camera',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Inspect spatial camera, styling and wheel policy',
+    description:
+      'Read the initial and controlled camera, render custom Canvas styles and compare plain and modifier wheel events.',
+    search:
+      'Spatial React camera props yaw wheel with-modifier theme nodeRadius nodeColor',
+    test: 'catalog.spec.ts#spatial-camera-and-canvas'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/overview-layers.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'overview-layers--density-and-minimap',
+    kind: 'recipe',
+    task: 'scale',
+    title: 'Inspect density cells and navigate a minimap',
+    description:
+      'Draw capped and weighted density cells, compare activation thresholds, and steer the graph through a mounted minimap.',
+    search:
+      'density cell opacity color ramp graph size minimap keyboard viewport bounds padding corner',
+    test: 'catalog.spec.ts#density-and-minimap'
   })
 })
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
