@@ -786,6 +786,36 @@ targets.push({
     test: 'catalog.spec.ts#geo-frame'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/connection-workbench.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'connection-workbench--verify-ports',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Validate and commit accessible connection edits',
+    description:
+      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and diagram handles.',
+    search:
+      'editing port capacity controller connection accessible keyboard programmatic read only handles history',
+    test: 'catalog.spec.ts#connection-workbench'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/pointer-policy.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'pointer-policy--inspect-gestures',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Inspect pointer capture, drag and region proposals',
+    description:
+      'Map native pointer events into the public controller, then inspect drag lifecycle, wheel and region policy, proposals and group limits.',
+    search:
+      'interactions native pointer input capture touch wheel drag callback group controlled region proposal',
+    test: 'catalog.spec.ts#pointer-policy'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

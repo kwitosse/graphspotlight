@@ -1137,6 +1137,76 @@ test('standalone port editing example exposes real editing and copyable source',
   ).toBeVisible()
 })
 
+test('connection workbench commits a valid connection and rejects full and protected ports', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=connection-workbench--verify-ports&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await expect(report).toContainText('fromJack')
+  await page
+    .getByRole('button', { name: 'Try the occupied primary port' })
+    .click()
+  await expect(report).toContainText('"rejected": "capacity"')
+  await page
+    .getByRole('button', { name: 'Try editing the protected link' })
+    .click()
+  await expect(report).toContainText('"rejected": "read-only"')
+  await page
+    .getByRole('button', { name: 'Start and cancel a connection' })
+    .click()
+  await expect(report).toContainText('"reason": "api"')
+  await page
+    .getByRole('button', { name: 'Connect spare uplink to backup' })
+    .click()
+  await expect(report).toContainText('"committed": "create"')
+  await expect(report).toContainText('backup-connection')
+  await expect(report).toContainText('Fallback service')
+  await page
+    .getByRole('button', { name: 'Preview moving the backup link' })
+    .click()
+  await expect(report).toContainText('"movingEnd": "target"')
+  await expect(report).toContainText('Alternate input')
+  await page
+    .getByRole('button', { name: 'Select backup for diagram tools' })
+    .click()
+  await expect(report).toContainText('"kind": "resize"')
+})
+
+test('pointer policy uses native coordinates, drag events and controlled region proposals', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=pointer-policy--inspect-gestures&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  const host = page.getByRole('region', { name: 'Pointer policy graph' })
+  const box = await host.boundingBox()
+  if (!box) throw new Error('The pointer-policy graph is unavailable.')
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  const gateway = { x: middle.x - 92, y: middle.y }
+  await page.mouse.move(gateway.x, gateway.y)
+  await page.mouse.down()
+  await page.mouse.move(gateway.x + 24, gateway.y + 16, { steps: 4 })
+  await page.mouse.up()
+  await expect(report).toContainText('"phase": "completed"')
+  await expect(report).toContainText('"service": "ingress"')
+  await page.keyboard.down('Shift')
+  try {
+    await page.mouse.move(middle.x - 150, middle.y - 65)
+    await page.mouse.down()
+    await page.mouse.move(middle.x + 145, middle.y + 65, { steps: 4 })
+    await page.mouse.up()
+  } finally {
+    await page.keyboard.up('Shift')
+  }
+  await expect(report).toContainText('"phase": "proposed"')
+  await expect(report).toContainText('"proposalSent": true')
+  await page.mouse.dblclick(box.x + 35, box.y + 35)
+  await expect(report).toContainText('"zoom": 1.35')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {
