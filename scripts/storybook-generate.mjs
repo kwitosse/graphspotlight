@@ -1016,6 +1016,26 @@ targets.push({
     test: 'viewport-readout.spec.ts#viewport-readout'
   })
 })
+for (const [binding, filename] of [
+  ['React', 'react-event-bridge.tsx'],
+  ['Vue', 'vue-event-bridge.ts']
+]) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + filename,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: 'binding-events--' + binding.toLowerCase() + '-events',
+      kind: 'recipe',
+      task: 'integration',
+      title: 'Inspect graph events and host controls in ' + binding,
+      description:
+        'Read native node and edge events with application data, compare drag events, and update the graph through the public binding reference.',
+      search:
+        'binding pointer graph context menu hover click long press drag canvas selection viewport render renderer layout focus position memory',
+      test: 'binding-events.spec.ts#' + binding.toLowerCase() + '-events'
+    })
+  })
+}
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
