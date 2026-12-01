@@ -320,13 +320,25 @@ export function configureLayout(
         edges: snapshot.edges
       }
     if (!(error instanceof DagConstraintError)) throw error
+    const report = structuredClone({
+      kind: error.kind,
+      message: error.message,
+      nodes: error.nodeKeys,
+      edges: error.edgeKeys
+    })
+    const received = new DagConstraintError(
+      report.kind,
+      report.message,
+      report.nodes,
+      report.edges
+    )
     return {
       result: null,
       report: {
-        status: error.kind,
-        message: error.message,
-        nodeKeys: error.nodeKeys,
-        edgeKeys: error.edgeKeys
+        status: received.kind,
+        message: received.message,
+        nodeKeys: received.nodeKeys,
+        edgeKeys: received.edgeKeys
       },
       edges: snapshot.edges
     }

@@ -259,11 +259,23 @@ export function mountPresentationTimeline(
       })
     } catch (error) {
       if (!(error instanceof GraphStyleEvaluationError)) throw error
-      paint('rejected color rule', {
-        ruleId: error.ruleId,
-        itemType: error.itemType,
-        itemId: error.itemId,
+      const transfer = structuredClone({
+        context: {
+          ruleId: error.ruleId,
+          itemType: error.itemType,
+          itemId: error.itemId
+        },
         message: error.message
+      })
+      const received = new GraphStyleEvaluationError(
+        transfer.message,
+        transfer.context
+      )
+      paint('rejected color rule', {
+        ruleId: received.ruleId,
+        itemType: received.itemType,
+        itemId: received.itemId,
+        message: received.message
       })
     }
   }

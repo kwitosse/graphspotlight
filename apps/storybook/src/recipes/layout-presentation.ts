@@ -1,6 +1,7 @@
 import {
   createGraphEngine,
   GraphLayoutOwnershipError,
+  type GraphAnimationOptions,
   type GraphAnimationHandle,
   type GraphAnimationScheduler,
   type GraphEngineLayoutRun,
@@ -193,16 +194,21 @@ export function mountLayoutPresentation(
         }
       }
     } catch (error) {
-      report(
-        action,
-        error instanceof GraphLayoutOwnershipError
-          ? {
-              error: error.name,
-              expected: error.expected,
-              current: error.current
-            }
-          : { error: error instanceof Error ? error.message : String(error) }
-      )
+      if (error instanceof GraphLayoutOwnershipError) {
+        const { expected, current } = structuredClone({
+          expected: error.expected,
+          current: error.current
+        })
+        const diagnostic = new GraphLayoutOwnershipError(expected, current)
+        report(action, {
+          error: diagnostic.name,
+          expected: diagnostic.expected,
+          current: diagnostic.current
+        })
+      } else
+        report(action, {
+          error: error instanceof Error ? error.message : String(error)
+        })
     }
   }
 
@@ -217,9 +223,9 @@ export function mountLayoutPresentation(
       report(action)
       return
     }
-    const settings = {
+    const settings: GraphAnimationOptions = {
       durationMs: 100,
-      easing: 'linear' as const,
+      easing: 'linear',
       scheduler: time.scheduler,
       reducedMotion: action === 'reduced motion'
     }

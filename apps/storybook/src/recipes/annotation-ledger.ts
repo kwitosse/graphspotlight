@@ -252,13 +252,21 @@ export function mountAnnotationLedger(
       })
     } catch (error) {
       if (!(error instanceof GraphAnnotationPublicationError)) throw error
-      inspect({
-        committedRevision: error.committedRevision,
+      const record = structuredClone({
+        revision: error.committedRevision,
         failures: error.errors.map((failure: unknown) =>
           failure instanceof Error ? failure.message : String(failure)
-        ),
+        )
+      })
+      const received = new GraphAnnotationPublicationError(
+        record.revision,
+        record.failures
+      )
+      inspect({
+        committedRevision: received.committedRevision,
+        failures: received.errors,
         committedDespiteObserverFailure:
-          registry.getState().revision === error.committedRevision
+          registry.getState().revision === received.committedRevision
       })
     } finally {
       unsubscribe()

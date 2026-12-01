@@ -269,17 +269,27 @@ export function mountSavedServiceView(
         })
       }
     } catch (error) {
-      report(
-        action,
-        error instanceof SavedViewRestoreError
-          ? {
-              error: error.message,
-              phase: error.phase,
-              published: error.appliedPhases,
-              cause: String(error.cause)
-            }
-          : { error: error instanceof Error ? error.message : String(error) }
-      )
+      if (error instanceof SavedViewRestoreError) {
+        const diagnostic = structuredClone({
+          phase: error.phase,
+          phases: error.appliedPhases,
+          cause: String(error.cause)
+        })
+        const received = new SavedViewRestoreError(
+          diagnostic.phase,
+          diagnostic.phases,
+          diagnostic.cause
+        )
+        report(action, {
+          error: received.message,
+          phase: received.phase,
+          published: received.appliedPhases,
+          cause: String(received.cause)
+        })
+      } else
+        report(action, {
+          error: error instanceof Error ? error.message : String(error)
+        })
     }
   }
   report('ready')

@@ -275,7 +275,11 @@ export async function insertAudit(limited: boolean) {
     }
   } catch (error) {
     if (!(error instanceof LocalInsertionFailure)) throw error
-    return { report: inspectInsertion(error.report) }
+    const received = new LocalInsertionFailure(structuredClone(error.report))
+    return {
+      report: inspectInsertion(received.report),
+      message: received.message
+    }
   } finally {
     insertion?.cancel()
     insertion?.dispose()
@@ -316,10 +320,21 @@ export async function validateLayoutDiagnostics(reject: boolean) {
     }
   } catch (error) {
     if (!(error instanceof ForceAccessorError)) throw error
-    accessor = {
+    const report = structuredClone({
       itemKey: error.itemKey,
       accessor: error.accessor,
-      message: error.message
+      cause:
+        error.cause instanceof Error ? error.cause.message : String(error.cause)
+    })
+    const received = new ForceAccessorError(
+      report.accessor,
+      report.itemKey,
+      report.cause
+    )
+    accessor = {
+      itemKey: received.itemKey,
+      accessor: received.accessor,
+      message: received.message
     }
   }
   let pipeline
@@ -334,10 +349,21 @@ export async function validateLayoutDiagnostics(reject: boolean) {
     }))
   } catch (error) {
     if (!(error instanceof LayoutPipelineFailure)) throw error
-    pipeline = {
+    const report = structuredClone({
       stage: error.stage,
       completed: error.completed,
-      message: error.message
+      cause:
+        error.cause instanceof Error ? error.cause.message : String(error.cause)
+    })
+    const received = new LayoutPipelineFailure(
+      report.stage,
+      report.completed,
+      report.cause
+    )
+    pipeline = {
+      stage: received.stage,
+      completed: received.completed,
+      message: received.message
     }
   }
   const simulation = createForceSimulation({ seed: 10 })

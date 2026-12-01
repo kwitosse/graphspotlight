@@ -259,10 +259,13 @@ export async function inspectLayoutStability(
       }
     } catch (error) {
       if (!(error instanceof StableIncrementalFailure) || !limited) throw error
+      const received = new StableIncrementalFailure(
+        structuredClone(error.report)
+      )
       return {
         name: retained.name,
-        diagnostics: readStable(error.report),
-        message: error.message
+        diagnostics: readStable(received.report),
+        message: received.message
       }
     } finally {
       retained.dispose()

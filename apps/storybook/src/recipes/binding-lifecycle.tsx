@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import {
+  createGraphExploration,
+  type ExplorationItem,
+  type ExplorationTarget,
+  type GraphExploration,
+  type GraphResultListRow,
+  type GraphResultListState
+} from '@graphspotlight/interactions'
 import { effectScope, nextTick, ref } from 'vue'
 import type { GraphSnapshot } from '@graphspotlight/core'
 import {
@@ -9,13 +17,19 @@ import {
 } from '@graphspotlight/engine'
 import {
   createReactEdgeOverlayLayer,
+  createReactHtmlNodeLayer,
+  GraphResultList,
+  type GraphResultListProps,
+  type ReactEdgeOverlayVisual,
+  type ReactHtmlNodeLayerOptions,
   reactPackageInfo,
   useGraphExtension as useReactExtension,
   useGraphSelector as useReactSelector
 } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
-  type EdgeOverlayContext
+  type EdgeOverlayContext,
+  type GraphLayer
 } from '@graphspotlight/renderer'
 import {
   resolveInteractionOptions,
@@ -95,8 +109,51 @@ function TrafficOverlay({
   )
 }
 
+function searchRow(item: ExplorationItem): GraphResultListRow {
+  return {
+    key: item.key,
+    target: item.target,
+    label: item.label,
+    description: item.focused
+      ? 'Focused on graph'
+      : item.target.type === 'edge'
+        ? 'Service link'
+        : 'Service node',
+    available: item.visible,
+    unavailableReason: item.hiddenReason
+  }
+}
+
+function orderedRow({
+  key,
+  label,
+  target,
+  description,
+  ...status
+}: GraphResultListRow) {
+  return { key, label, target, description, ...status }
+}
+
+const trafficBadge: ReactEdgeOverlayVisual = {
+  kind: 'html',
+  component: TrafficOverlay,
+  anchor: 0.45,
+  interactive: true
+}
+
+type CardAction = 'show cards' | 'move API' | 'rename API'
+
 export function InspectBindingLifecycle() {
   const host = useRef<HTMLDivElement>(null)
+  const explore = useRef<GraphExploration>()
+  const workWithCards = useRef<(action: CardAction) => void>()
+  const [resultState, setResults] = useState<GraphResultListState>({
+    status: 'idle',
+    message: 'Search the service graph.',
+    rows: []
+  })
+  const [focused, setFocused] = useState('')
+  const [cardReport, setCardReport] = useState('')
   const [engine, setEngine] = useState<GraphEngine | null>(null)
   const [enabled, setEnabled] = useState(false)
   const [reactPhase, setReactPhase] = useState('disabled')
@@ -116,6 +173,58 @@ export function InspectBindingLifecycle() {
     const renderer = new CanvasGraphRenderer()
     const mounted = createGraphEngine({ renderer, graph })
     mounted.mount(target)
+    const explorer = createGraphExploration(mounted)
+    explore.current = explorer
+    const renderRows = () => {
+      const state = explorer.getState()
+      setResults({
+        status: state.stale ? 'stale' : state.visibleCount ? 'ready' : 'empty',
+        message: state.announcement,
+        rows: state.items.map((item) => orderedRow(searchRow(item)))
+      })
+    }
+    const stopResults = explorer.subscribe(renderRows)
+    let paints = 0
+    const cardText = (node: {
+      label?: string
+      attributes: Readonly<Record<string, unknown>>
+    }) =>
+      typeof node.attributes.cardLabel === 'string'
+        ? node.attributes.cardLabel
+        : node.label
+    const cardOptions: ReactHtmlNodeLayerOptions = {
+      id: 'react-service-cards',
+      measurements: mounted,
+      shouldRender: (node) => node.id === 'api',
+      estimatedSize: { width: 76, height: 24 },
+      maxCardSize: { width: 180, height: 64 },
+      createRoot(element) {
+        const root = createRoot(element)
+        return {
+          render: (children) => root.render(children),
+          unmount: () => queueMicrotask(() => root.unmount())
+        }
+      },
+      getCardRenderKey: ({ node }) => cardText(node),
+      renderCard({ node }) {
+        paints++
+        return <strong>{cardText(node)}</strong>
+      }
+    }
+    const cardLayer: GraphLayer = createReactHtmlNodeLayer(cardOptions)
+    const cards = renderer.addLayer(cardLayer, { enabled: false })
+    workWithCards.current = (action) => {
+      const previous = paints
+      if (action === 'show cards') cards.enable()
+      if (action === 'move API')
+        mounted.store.updateNodePosition('api', { x: -82, y: 0 })
+      if (action === 'rename API')
+        mounted.store.updateNodeAttributes('api', { cardLabel: 'Gateway API' })
+      mounted.render()
+      setCardReport(
+        action + ' · ' + String(paints - previous) + ' card renders'
+      )
+    }
     const handle = renderer.addLayer(
       createReactEdgeOverlayLayer({
         id: 'react-request-badge',
@@ -126,12 +235,7 @@ export function InspectBindingLifecycle() {
             unmount: () => queueMicrotask(() => root.unmount())
           }
         },
-        overlay: {
-          kind: 'html',
-          component: TrafficOverlay,
-          anchor: 0.45,
-          interactive: true
-        },
+        overlay: trafficBadge,
         override: (edge) =>
           edge.id === 'traffic' && !overlayPolicy.current ? null : undefined,
         focusFallback: () => target
@@ -140,11 +244,33 @@ export function InspectBindingLifecycle() {
     mounted.render()
     setEngine(mounted)
     return () => {
+      workWithCards.current = undefined
+      explore.current = undefined
+      stopResults()
+      explorer.destroy()
+      cards.dispose()
       handle.dispose()
       mounted.destroy()
     }
   }, [])
 
+  const resultList: GraphResultListProps = {
+    className: 'catalog-traffic-results',
+    label: 'Traffic search results',
+    state: resultState,
+    onActivate(target: ExplorationTarget) {
+      if (!explore.current?.focus(target) || !engine) return
+      engine.render()
+      const hit = engine.pickFocused()
+      setFocused(
+        hit?.type === 'node'
+          ? String(hit.nodeId)
+          : hit?.type === 'edge'
+            ? String(hit.edgeId)
+            : ''
+      )
+    }
+  }
   return (
     <>
       <h2>React</h2>
@@ -190,6 +316,41 @@ export function InspectBindingLifecycle() {
       <p role="status" aria-label="React binding readout">
         {selected.count} services · {reactPhase}
       </p>
+      <details>
+        <summary>Inspect a result and its companion card</summary>
+        <label>
+          Search traffic graph{' '}
+          <input
+            type="search"
+            onChange={(event) => explore.current?.setQuery(event.target.value)}
+          />
+        </label>
+        <GraphResultList {...resultList} />
+        <p aria-label="Focused graph owner">{focused}</p>
+        <div className="catalog-controls">
+          <button
+            type="button"
+            onClick={() => workWithCards.current?.('show cards')}
+          >
+            Show the API card
+          </button>
+          <button
+            type="button"
+            onClick={() => workWithCards.current?.('move API')}
+          >
+            Move API without changing its card
+          </button>
+          <button
+            type="button"
+            onClick={() => workWithCards.current?.('rename API')}
+          >
+            Change API card label
+          </button>
+        </div>
+        <p role="status" aria-label="Card render report">
+          {cardReport}
+        </p>
+      </details>
       <VueLifecycle />
     </>
   )

@@ -533,10 +533,18 @@ export function mountGeoFrame(
           return { rejected: false }
         } catch (error) {
           if (!(error instanceof GeoAdapterError)) throw error
+          const diagnostic = structuredClone({
+            kind: error.kind,
+            message: error.message
+          })
+          const received = new GeoAdapterError(
+            diagnostic.kind,
+            diagnostic.message
+          )
           return {
             rejected: true,
-            kind: error.kind,
-            message: error.message,
+            kind: received.kind,
+            message: received.message,
             previous
           }
         } finally {
@@ -563,7 +571,15 @@ export function mountGeoFrame(
             )
           } catch (error) {
             if (!(error instanceof GeoAnchorError)) throw error
-            return { kind: error.kind, message: error.message }
+            const diagnostic = structuredClone({
+              kind: error.kind,
+              message: error.message
+            })
+            const received = new GeoAnchorError(
+              diagnostic.kind,
+              diagnostic.message
+            )
+            return { kind: received.kind, message: received.message }
           }
         }
       )
@@ -575,7 +591,15 @@ export function mountGeoFrame(
           return parseGeoSavedState({ ...payload, version: 2 })
         } catch (error) {
           if (!(error instanceof GeoSavedStateError)) throw error
-          return { kind: error.kind, message: error.message }
+          const diagnostic = structuredClone({
+            kind: error.kind,
+            message: error.message
+          })
+          const received = new GeoSavedStateError(
+            diagnostic.kind,
+            diagnostic.message
+          )
+          return { kind: received.kind, message: received.message }
         }
       })
     },
