@@ -4,6 +4,8 @@ import {
 } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
+  createCanvasImageCache,
+  createCanvasImageVisual,
   createViewport,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
@@ -19,7 +21,18 @@ import {
 import {
   createMinimapModel,
   createMinimapPlugin,
+  minimapToWorld,
+  worldToMinimap,
+  type MinimapAppearance,
+  type MinimapNode,
+  type MinimapNodeShape,
+  type MinimapNodeStyle,
+  type MinimapNodeVisual,
+  type MinimapPalette,
+  type MinimapPlugin,
+  type ResolvedMinimapModel,
   type MinimapLayerRegistrar,
+  type MinimapModel,
   type MinimapModelOptions,
   type MinimapPluginOptions,
   type MinimapRectangle
@@ -137,6 +150,42 @@ export function mountDensity(
   }
 }
 
+function readMinimapNode({
+  id,
+  key,
+  x,
+  y,
+  width,
+  height,
+  shape,
+  fill,
+  opacity
+}: MinimapNode) {
+  const resolved: MinimapNodeShape = shape
+  return { id, key, x, y, width, height, shape: resolved, fill, opacity }
+}
+
+function firstPoint(model: MinimapModel) {
+  const first = model.nodes[0]
+  return first ? minimapToWorld(model, first) : null
+}
+
+export type MinimapMode = 'dots' | 'graph' | 'custom'
+
+const accessiblePalette: MinimapPalette = {
+  panelBackground: '#f7f6ff',
+  panelText: '#27334c',
+  panelBorder: '#5d728d',
+  buttonBackground: '#dde7fa',
+  buttonText: '#203252',
+  buttonBorder: '#455d7a',
+  background: '#dcebf4',
+  nodeFill: '#236d64',
+  edgeStroke: '#4d6077',
+  viewportFill: '#223de020',
+  viewportStroke: '#203da5'
+}
+
 function inspectRect(rectangle: MinimapRectangle | null) {
   if (!rectangle) return null
   const { x, y, width, height } = rectangle
@@ -165,12 +214,37 @@ export function mountMinimap(
     corner: 'top-left',
     container: panel,
     label: 'Service overview',
-    renderer: { addLayer: (layer) => registrar.addLayer(layer) }
+    renderer: { addLayer: (layer) => registrar.addLayer(layer) },
+    appearance: { palette: accessiblePalette }
   }
   const engine = engineFor(renderer)
-  const extension = installGraphExtension(engine, createMinimapPlugin(options))
+  const plugin: MinimapPlugin = createMinimapPlugin(options)
+  const extension = installGraphExtension(engine, plugin)
+  const resource = createCanvasImageCache()
+  const localImage = host.ownerDocument.createElement('canvas')
+  localImage.width = 24
+  localImage.height = 24
+  const icon = localImage.getContext('2d')
+  if (!icon) throw new Error('The overview icon needs Canvas 2D.')
+  icon.fillStyle = '#e3ad43'
+  icon.fillRect(0, 0, 24, 24)
+  icon.fillStyle = '#172d42'
+  icon.fillRect(6, 6, 12, 12)
+  const asset = resource.acquire(localImage.toDataURL('image/png'))
+  const mapImage: MinimapNodeVisual = createCanvasImageVisual(asset, {
+    width: 24,
+    height: 24
+  })
+  let theme: MinimapMode = 'dots'
+  let alert = false
+  let visualCalls = 0
+  const resolver = (id: string | number): MinimapNodeStyle | null =>
+    id === 'd'
+      ? { fill: alert ? '#a04031' : '#125564', shape: 'diamond' }
+      : null
   function dispose() {
     extension.dispose()
+    resource.dispose()
     engine.destroy()
   }
   try {
@@ -182,13 +256,48 @@ export function mountMinimap(
   }
   return {
     dispose,
+    setAppearance(mode: MinimapMode) {
+      theme = mode
+      const appearance: MinimapAppearance = {
+        palette: accessiblePalette,
+        nodeMode: mode === 'dots' ? 'dots' : 'graph',
+        minNodeSize: 5,
+        nodeStyle: mode === 'dots' ? undefined : (node) => resolver(node.id),
+        nodeVisual:
+          mode === 'custom'
+            ? (node) => {
+                visualCalls++
+                return node.id === 'a' ? mapImage : null
+              }
+            : undefined,
+        minCustomNodeSize: 8,
+        imageAssets: mode === 'custom' ? [asset] : []
+      }
+      plugin.setAppearance(appearance)
+    },
+    toggleAlert() {
+      alert = !alert
+      plugin.invalidate()
+    },
     read() {
       engine.render()
       const frame = renderer.capturedStoryFrame
       if (!frame) return null
-      const model = createMinimapModel(frame, modelOptions)
+      const model: ResolvedMinimapModel = createMinimapModel(
+        frame,
+        modelOptions
+      )
+      const worldPoint = firstPoint(model)
+      const roundTrip = worldPoint && worldToMinimap(model, worldPoint)
       return {
         height: model.height,
+        theme,
+        alert,
+        visualCalls,
+        indicator: inspectRect(model.viewportIndicator),
+        viewportOutside: model.viewportOutside,
+        nodes: model.nodes.map(readMinimapNode),
+        roundTrip,
         selection: inspectRect(model.viewportRect),
         center: frame.viewport.center
       }

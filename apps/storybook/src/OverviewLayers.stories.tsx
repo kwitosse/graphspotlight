@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
-import { mountDensity, mountMinimap } from './recipes/overview-layers'
+import {
+  mountDensity,
+  mountMinimap,
+  type MinimapMode
+} from './recipes/overview-layers'
 import source from './recipes/overview-layers?raw'
 
 export default {
@@ -20,6 +24,7 @@ export const DensityAndMinimap = {
     const panel = useRef<HTMLDivElement>(null)
     const densityCanvas = useRef<HTMLCanvasElement>(null)
     const minimap = useRef<ReturnType<typeof mountMinimap>>()
+    const appearance = useRef<MinimapMode>('dots')
     useEffect(() => {
       if (!host.current) return
       if (kind === 'density') {
@@ -37,6 +42,7 @@ export const DensityAndMinimap = {
         external ? (panel.current ?? undefined) : undefined
       )
       minimap.current = mounted
+      mounted.setAppearance(appearance.current)
       setResult(JSON.stringify(mounted.read(), null, 2))
       return () => {
         minimap.current = undefined
@@ -89,6 +95,30 @@ export const DensityAndMinimap = {
               />{' '}
               Use a separate minimap panel
             </label>
+            <label>
+              Map appearance
+              <select
+                defaultValue={appearance.current}
+                onChange={(event) => {
+                  appearance.current = event.target.value as MinimapMode
+                  minimap.current?.setAppearance(appearance.current)
+                  setResult(JSON.stringify(minimap.current?.read(), null, 2))
+                }}
+              >
+                <option value="dots">Points</option>
+                <option value="graph">Graph bodies</option>
+                <option value="custom">Local icon</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                minimap.current?.toggleAlert()
+                setResult(JSON.stringify(minimap.current?.read(), null, 2))
+              }}
+            >
+              Toggle service warning
+            </button>
             <button
               type="button"
               onClick={() =>

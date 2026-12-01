@@ -598,6 +598,37 @@ test('density and minimap expose derived geometry and real input', async ({
   })
   await expect(panel.locator('[data-graphora-minimap]')).toBeVisible()
   await expect(status).toContainText('"height": 112')
+  const appearance = page.getByRole('combobox', { name: 'Map appearance' })
+  await appearance.selectOption('graph')
+  await expect(status).toContainText('"theme": "graph"')
+  const readMap = async () => JSON.parse((await status.textContent()) || '{}')
+  const model = await readMap()
+  const target = model.nodes.find(({ id }: { id: string }) => id === 'd')
+  expect(target).toMatchObject({
+    width: expect.any(Number),
+    height: expect.any(Number),
+    opacity: 1
+  })
+  expect(model.roundTrip.x).toBeCloseTo(model.nodes[0].x)
+  const sample = () =>
+    navigation.evaluate(
+      (element, point) => {
+        const canvas = element as HTMLCanvasElement
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('Expected a drawing surface.')
+        return Array.from(
+          context.getImageData(Math.round(point.x), Math.round(point.y), 1, 1)
+            .data
+        )
+      },
+      { x: target.x, y: target.y }
+    )
+  const originalPaint = await sample()
+  await page.getByRole('button', { name: 'Toggle service warning' }).click()
+  await expect.poll(sample).not.toEqual(originalPaint)
+  await appearance.selectOption('custom')
+  await expect(status).toContainText('"theme": "custom"')
+  expect((await readMap()).visualCalls).toBeGreaterThan(0)
   const before = (await status.textContent()) ?? ''
   await navigation.press('ArrowRight')
   await page.getByRole('button', { name: 'Read viewport' }).click()
