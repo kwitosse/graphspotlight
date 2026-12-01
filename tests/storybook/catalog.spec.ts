@@ -626,6 +626,34 @@ test('the API index displays type-only accepted values separately from runtime s
   ).toHaveCount(0)
 })
 
+test('camera and region apply the visible selection bounds and budget', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=camera-region--bound-camera-and-pick&viewMode=story'
+  )
+  const result = page.locator('pre[role=status]')
+  const surface = page.getByRole('region', {
+    name: 'Service selection surface'
+  })
+  await page.getByRole('button', { name: 'Query left half' }).click()
+  await expect(result).toContainText('"api"')
+  await expect(result).toContainText('"nodeMatch": "center"')
+  await expect(surface.locator('[data-graphora-region]')).toBeVisible()
+  await page.getByLabel('Limit to one selection ID').check()
+  await page.getByRole('button', { name: 'Query left half' }).click()
+  await expect(result).toContainText(/result-budget|selection-budget/)
+  await surface.press('Escape')
+  await expect(result).toContainText('"operation": "escape"')
+  await expect(surface.locator('[data-graphora-region]')).toBeHidden()
+  await page.getByRole('button', { name: 'Fit left region' }).click()
+  await expect(result).toContainText('"operation": "fit left region"')
+  await page.getByRole('button', { name: 'Constrain camera' }).click()
+  await expect(result).toContainText('"zoom": 2')
+  await page.getByRole('button', { name: 'Pan near right edge' }).click()
+  await expect(result).toContainText('"operation": "edge pan"')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

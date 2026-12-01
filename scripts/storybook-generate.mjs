@@ -557,6 +557,21 @@ targets.push({
     test: 'catalog.spec.ts#edge-presentation'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/camera-region.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'camera-region--bound-camera-and-pick',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Constrain the camera and select a bounded region',
+    description:
+      'Drive a real camera and select nodes by visible geometry with a bounded, pointer-transparent overlay.',
+    search:
+      'camera viewport pan extent bounds region selection overlay lasso fit escape',
+    test: 'catalog.spec.ts#camera-region'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

@@ -19,9 +19,11 @@ const location = (base, node) =>
   path.relative(base, node.getSourceFile().fileName) + ':' + node.getStart()
 const byId = (a, b) => a.id.localeCompare(b.id, 'en')
 const isPrivate = (node) =>
+  (node.name !== undefined && ts.isPrivateIdentifier(node.name)) ||
   (ts.getCombinedModifierFlags(node) &
     (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)) !==
-    0 || ts.getJSDocTags(node).some((tag) => tag.tagName.text === 'internal')
+    0 ||
+  ts.getJSDocTags(node).some((tag) => tag.tagName.text === 'internal')
 
 export function inventory(base = root) {
   const packages = []

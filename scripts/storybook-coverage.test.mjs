@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { publicTypeValues } from './storybook-type-values.mjs'
+import { inventory } from './storybook-inventory.mjs'
 import {
   artifactErrors,
   compareInventory,
@@ -200,4 +201,34 @@ test('type values fail when a published literal is missing or a value was never 
       }),
     /Values differ/
   )
+})
+
+test('the public inventory retains class operations and ignores emitted JavaScript private markers', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'catalog-private-field-'))
+  try {
+    const owner = path.join(directory, 'packages', 'sample')
+    await mkdir(path.join(owner, 'dist'), { recursive: true })
+    await mkdir(path.join(directory, 'examples'))
+    await writeFile(
+      path.join(directory, 'examples', 'manifest.json'),
+      '{"examples":[]}'
+    )
+    await writeFile(
+      path.join(owner, 'package.json'),
+      JSON.stringify({
+        name: '@graphspotlight/sample',
+        exports: { '.': { types: './dist/index.d.ts' } }
+      })
+    )
+    await writeFile(
+      path.join(owner, 'dist', 'index.d.ts'),
+      'export declare class Sample { #private; private legacy; run(): void }'
+    )
+    assert.deepEqual(
+      inventory(directory).symbols.map(({ id }) => id),
+      ['@graphspotlight/sample#Sample', '@graphspotlight/sample#Sample.run']
+    )
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
 })
