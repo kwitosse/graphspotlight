@@ -377,7 +377,7 @@ for (const width of [320, 390, 1440])
       await page.getByLabel('Appearance', { exact: true }).focus()
       await page.keyboard.press('Tab')
       await expect(
-        page.getByRole('link', { name: 'Graphora', exact: true })
+        page.getByRole('link', { name: 'GraphSpotlight', exact: true })
       ).toBeFocused()
       const search = page.getByLabel('Find a component', { exact: true })
       await search.focus()
@@ -502,7 +502,7 @@ test('Commerce reference scene preserves Orders while Payments has keyboard focu
           .getImageData(0, 0, element.width, element.height).data
         let pixels = 0
         for (let i = 0; i < data.length; i += 4) {
-          if (data[i] === 173 && data[i + 1] === 87 && data[i + 2] === 0)
+          if (data[i] === 173 && data[i + 1] === 73 && data[i + 2] === 12)
             pixels++
         }
         return pixels
