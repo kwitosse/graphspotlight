@@ -149,7 +149,9 @@ describe('node drag interactions', () => {
       selectedEdgeIds: [],
       focusedNodeId: null,
       focusedEdgeId: null,
-      draggingNodeId: null
+      draggingNodeId: null,
+      highlightedNodeIds: [],
+      highlightedEdgeIds: []
     })
 
     expect(interaction).toMatchObject({

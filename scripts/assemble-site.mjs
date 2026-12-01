@@ -36,6 +36,9 @@ await cp(examplesBuild, output, {
     )
 })
 await cp(firstGraphBuild, output, { recursive: true })
+await cp(path.join(root, 'dist/storybook'), path.join(output, 'storybook'), {
+  recursive: true
+})
 await cp(docsBuild, path.join(output, 'docs'), {
   recursive: true
 })
@@ -149,6 +152,15 @@ for (const framework of ['vanilla', 'react']) {
 }
 // Publish the supporting source files linked from guides and examples.
 for (const sourcePath of [
+  'examples/angular/basic/src/main.ts',
+  'examples/svelte/basic/src/App.svelte',
+  'examples/svelte/basic/src/demo-bindings.ts',
+  'examples/vue/standalone-2.7/main.ts',
+  'examples/vanilla/edge-editing/src/main.ts',
+  'examples/vanilla/edge-editing/src/style.css',
+  'examples/shared/dependency-flow-session.ts',
+  'examples/shared/layout-update-demo.ts',
+  'examples/shared/local-group-demo.ts',
   'examples/shared/product-appearance.ts',
   'examples/shared/product-paint.ts',
   'examples/shared/product-renderer.ts',
@@ -223,6 +235,7 @@ async function copyDocumentationSources(directory, relative = '') {
     if (
       entryRelative === '.vitepress' ||
       entryRelative === 'evidence' ||
+      entryRelative === 'task-plans' ||
       entryRelative === path.join('api', 'reference')
     ) {
       continue

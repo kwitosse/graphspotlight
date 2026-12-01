@@ -63,6 +63,9 @@ describe('engine clustering helpers', () => {
         team: cluster.id,
         members: cluster.nodes.length
       }),
+      clusterEdgeAttributes: (group) => ({
+        sourceLinkCount: group.edges.length
+      }),
       clusterEdgeLabel: (group) => `${group.edges.length} relationship(s)`
     })
 
@@ -91,7 +94,8 @@ describe('engine clustering helpers', () => {
       }
     })
     expect(clustered.edges).toHaveLength(2)
-    expect(clustered.edges[0]).toMatchObject({
+    expect(clustered.edges?.[0]?.attributes?.sourceLinkCount).toBe(2)
+    expect(clustered.edges?.[0]).toMatchObject({
       source: 'cluster:alpha',
       target: 'cluster:beta',
       label: '2 relationship(s)',
@@ -103,7 +107,7 @@ describe('engine clustering helpers', () => {
         }
       }
     })
-    expect(clustered.edges[1]).toMatchObject({
+    expect(clustered.edges?.[1]).toMatchObject({
       source: 'cluster:beta',
       target: 'loose',
       attributes: {

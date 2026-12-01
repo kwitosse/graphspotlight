@@ -20,7 +20,7 @@ function expectGraphError(
 
     const graphError = error as GraphError
     expect(graphError.issues.map((issue) => issue.code)).toEqual(
-      expect.arrayContaining(expectedCodes)
+      expect.arrayContaining([...expectedCodes])
     )
 
     return graphError

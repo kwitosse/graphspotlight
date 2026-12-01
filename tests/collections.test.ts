@@ -51,18 +51,33 @@ describe('runtime collections', () => {
       nodes: [{ id: 'a', data }],
       edges: [{ id: 'loop', source: 'a', target: 'a', data }]
     })
-    for (const collection of [store.nodes(), store.edges()]) {
-      for (const value of [
-        collection,
-        collection.toArray(),
-        collection.ids(),
-        collection.keys(),
-        collection.map((item) => item.id)
-      ]) {
-        expect(Object.isFrozen(value)).toBe(true)
-      }
-      expect(collection.toArray()[0]?.data).toBe(data)
+    const nodes = store.nodes()
+    const edges = store.edges()
+    for (const value of [
+      nodes,
+      edges,
+      nodes.toArray(),
+      edges.toArray(),
+      nodes.ids(),
+      edges.ids(),
+      nodes.keys(),
+      edges.keys(),
+      nodes.map((node) => node.id),
+      edges.map((edge) => edge.id)
+    ]) {
+      expect(Object.isFrozen(value)).toBe(true)
     }
+    const visits: Array<[string, unknown, number]> = []
+    nodes.forEach((node, index) => visits.push(['node', node.id, index]))
+    edges.forEach((edge, index) => visits.push(['edge', edge.id, index]))
+    expect(visits).toEqual([
+      ['node', 'a', 0],
+      ['edge', 'loop', 0]
+    ])
+    expect(nodes.toArray()[0]?.data).toBe(data)
+    expect(edges.toArray()[0]?.data).toBe(data)
+    expect(edges.keys()).toEqual(['loop'])
+    expect(edges.map((edge) => edge.source)).toEqual(['a'])
   })
 
   it('retains keys across deletion and re-addition, but never enrolls unrelated additions', () => {

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createGraphEngine,
   type GraphEngine,
+  type GraphEngineOptions,
   type GraphEngineRenderScheduler
 } from '@graphspotlight/engine'
 import type {
@@ -11,6 +12,10 @@ import type {
 } from '@graphspotlight/renderer'
 
 const host = { clientWidth: 400, clientHeight: 300 } as HTMLElement
+
+function createFrameEngine(options: GraphEngineOptions) {
+  return createGraphEngine({ resizeObserverFactory: null, ...options })
+}
 function clock() {
   let next = 0
   const callbacks = new Map<number, (time?: number) => void>()
@@ -64,7 +69,7 @@ describe('single host renderer-frame scheduling', () => {
         return scheduled.scheduler.schedule(callback)
       }
     }
-    const engine = createGraphEngine({
+    const engine = createFrameEngine({
       renderer: target,
       renderScheduler: scheduler
     })
@@ -99,7 +104,7 @@ describe('single host renderer-frame scheduling', () => {
         return scheduled.scheduler.schedule(callback)
       }
     }
-    const engine = createGraphEngine({
+    const engine = createFrameEngine({
       renderer: target,
       renderScheduler: scheduler
     })
@@ -115,7 +120,7 @@ describe('single host renderer-frame scheduling', () => {
     const scheduled = clock()
     let active = true
     const target = renderer({ needsFrame: () => active, onError: vi.fn() })
-    const engine = createGraphEngine({
+    const engine = createFrameEngine({
       graph: { nodes: [{ id: 'a' }] },
       renderer: target,
       renderScheduler: scheduled.scheduler
@@ -151,7 +156,7 @@ describe('single host renderer-frame scheduling', () => {
   it('retains the exact static render signature and schedules zero continuations without capability', () => {
     const scheduled = clock(),
       target = renderer()
-    const engine = createGraphEngine({
+    const engine = createFrameEngine({
       renderer: target,
       renderScheduler: scheduled.scheduler
     })
@@ -170,7 +175,7 @@ describe('single host renderer-frame scheduling', () => {
           throw failure
         })
       const target = renderer({ needsFrame: () => demand as boolean, onError })
-      const engine = createGraphEngine({
+      const engine = createFrameEngine({
         renderer: target,
         renderScheduler: scheduled.scheduler
       })
@@ -198,7 +203,7 @@ describe('single host renderer-frame scheduling', () => {
   ])('rejects malformed frame capabilities %j', (frame) => {
     const scheduled = clock(),
       target = { ...renderer(), frame } as unknown as GraphRenderer
-    const engine = createGraphEngine({
+    const engine = createFrameEngine({
       renderer: target,
       renderScheduler: scheduled.scheduler
     })
@@ -214,7 +219,7 @@ describe('single host renderer-frame scheduling', () => {
         throw new Error('hook failed')
       })
     const target = renderer({ needsFrame: () => true, onError })
-    const engine = createGraphEngine({
+    const engine = createFrameEngine({
       renderer: target,
       renderScheduler: {
         schedule(callback) {
@@ -239,7 +244,7 @@ describe('single host renderer-frame scheduling', () => {
       throw new Error('secondary')
     })
     const target = renderer({ needsFrame: () => true, onError })
-    const engine: GraphEngine = createGraphEngine({
+    const engine: GraphEngine = createFrameEngine({
       renderer: target,
       renderScheduler: scheduled.scheduler
     })
@@ -270,7 +275,7 @@ describe('single host renderer-frame scheduling', () => {
         scheduled.scheduler.cancel(handle)
       }
     }
-    const engine: GraphEngine = createGraphEngine({
+    const engine: GraphEngine = createFrameEngine({
       renderer: target,
       renderScheduler: scheduler
     })
@@ -291,7 +296,7 @@ describe('single host renderer-frame scheduling', () => {
   })
   it('still unmounts the renderer if cancelling a pending frame throws', () => {
     const target = renderer({ needsFrame: () => true, onError() {} })
-    const engine = createGraphEngine({
+    const engine = createFrameEngine({
       renderer: target,
       renderScheduler: {
         schedule: () => 1,

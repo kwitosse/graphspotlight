@@ -1,0 +1,95 @@
+import { expect, test } from '@playwright/test'
+
+test('DOM input ownership defers live refresh, preserves drag and passes overlay wheel', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=dom-source-ownership--handle-refresh&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  const surface = page.getByRole('region', {
+    name: 'DOM input ownership graph'
+  })
+  const action = (name: string) => page.getByRole('button', { name }).click()
+  const data = async () => JSON.parse((await report.textContent()) ?? '{}')
+  await action('Read overlay input policy')
+  expect(await data()).toMatchObject({
+    targetPolicy: { pointer: false, wheel: true }
+  })
+  const before = await data()
+  const bounds = await surface.boundingBox()
+  if (!bounds) throw new Error('The graph surface is not visible.')
+  const nodeX = bounds.x + before.screenPoint.x
+  const nodeY = bounds.y + before.screenPoint.y
+  await page.mouse.move(nodeX, nodeY)
+  await page.mouse.down()
+  await expect(surface).toBeFocused()
+  await page.mouse.move(nodeX + 50, nodeY + 15, { steps: 5 })
+  await page.keyboard.press('u')
+  await expect(report).toContainText('"updateResult": "deferred"')
+  expect(await data()).toMatchObject({ label: 'Gateway', dragging: 'gateway' })
+  await page.mouse.move(nodeX + 65, nodeY + 20)
+  await page.mouse.up()
+  await expect(report).toContainText('"label": "Gateway r1"')
+  const after = await data()
+  expect(after.position.x).toBeCloseTo(before.position.x + 65, 0)
+  expect(after.position.y).toBeCloseTo(before.position.y + 20, 0)
+
+  const overlay = page.getByRole('button', { name: 'Overlay control' })
+  await overlay.click()
+  await expect(report).toContainText('"activity": "overlay activation"')
+  await expect(overlay).toBeFocused()
+  await page.keyboard.press('Escape')
+  expect(await data()).toMatchObject({ escapeOwnedByGraph: false })
+  await overlay.hover()
+  await page.mouse.wheel(0, -100)
+  await expect.poll(async () => (await data()).viewport.zoom).toBeGreaterThan(1)
+
+  await action('Reset the camera')
+  await expect.poll(async () => (await data()).viewport.zoom).toBe(1)
+  await surface
+    .locator('canvas')
+    .first()
+    .dblclick({
+      position: { x: bounds.width / 2, y: bounds.height - 45 }
+    })
+  await expect
+    .poll(async () => (await data()).zoomPhases.at(-1))
+    .toMatchObject({ phase: 'completed', zoom: 1.5 })
+
+  const canvas = surface.locator('canvas').first()
+  const panPoint = { x: bounds.width / 2 + 110, y: bounds.height - 45 }
+  await canvas.hover({ position: panPoint })
+  const panBounds = await canvas.boundingBox()
+  if (!panBounds) throw new Error('The canvas is not visible.')
+  await page.mouse.down({ button: 'middle' })
+  await expect(surface).toBeFocused()
+  await page.mouse.move(
+    panBounds.x + panPoint.x + 40,
+    panBounds.y + panPoint.y - 5,
+    { steps: 4 }
+  )
+  await page.keyboard.press('Escape')
+  expect(await data()).toMatchObject({ escapeOwnedByGraph: true })
+  const pointer = Number((await data()).activity.replace('capture ', ''))
+  expect(Number.isSafeInteger(pointer)).toBe(true)
+  await surface.evaluate(
+    (element, id) => element.releasePointerCapture(id),
+    pointer
+  )
+  await page.mouse.move(
+    panBounds.x + panPoint.x + 42,
+    panBounds.y + panPoint.y - 5
+  )
+  await expect(report).toContainText('"panEnded": "lost-pointer-capture"')
+  await page.mouse.up({ button: 'middle' })
+
+  await action('Replace the graph')
+  expect(await data()).toMatchObject({
+    updateResult: 'applied',
+    position: { x: -75, y: 0 }
+  })
+  await action('Detach input')
+  await action('Refresh and preserve')
+  expect(await data()).toMatchObject({ updateResult: 'disposed' })
+})

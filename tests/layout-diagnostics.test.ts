@@ -312,6 +312,7 @@ describe('bounded read-only layout diagnostics', () => {
       ...input,
       geometry: { ...input.geometry!, labels: [label] }
     }
+    expect(diagnoseLayout(withLabel).labelCoverage.observedPlaced).toBe(0)
     expect(diagnoseLayout(withLabel).labelCoverage).toMatchObject({
       status: 'conflicting',
       ratio: 0,

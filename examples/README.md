@@ -63,10 +63,9 @@ Current tag groups:
 When adding an example, include at least one tag from the product area it proves
 so gallery filters and future docs can map examples back to backlog categories.
 
-Storybook remains deferred until the React component surface or visual
-component fixtures justify it. ADR `0031` keeps this Vite gallery and
-`examples/manifest.json` as the source of truth for future docs-site catalog
-rendering, source links, preview links, build scripts, and browser QA flags.
+The task-based Storybook shares those public demo links and adds executable
+API contracts. See [the catalog contributor guide](../docs/contributing.md#maintain-the-storybook-catalog)
+when changing a public API or capability tag.
 
 ## Getting-started tutorials
 

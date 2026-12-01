@@ -1,0 +1,202 @@
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  attachGraphInput,
+  isGraphGestureEscape,
+  isGraphInputTarget,
+  isGraphWheelTarget,
+  type GraphDomInputHandle,
+  type GraphDomInputOptions,
+  type GraphSourceUpdatePolicy,
+  type GraphSourceUpdateResult
+} from '@graphspotlight/interactions'
+import {
+  CanvasGraphRenderer,
+  worldToScreen,
+  type HtmlGraphLayer
+} from '@graphspotlight/renderer'
+import type { RawGraph } from '@graphspotlight/core'
+
+export type DomSourceAction =
+  'read' | 'preserve' | 'replace' | 'detach' | 'attach' | 'reset camera'
+
+const initialGraph: RawGraph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway', position: { x: -75, y: 0 } },
+    { id: 'storage', label: 'Storage', position: { x: 86, y: 0 } }
+  ],
+  edges: [{ id: 'send', source: 'gateway', target: 'storage' }]
+}
+
+export function mountDomSourceOwnership(
+  host: HTMLElement,
+  publish: (value: unknown) => void
+) {
+  const renderer = new CanvasGraphRenderer()
+  const engine = createGraphEngine({ graph: initialGraph, renderer })
+  let activity = 'ready'
+  let updateResult: GraphSourceUpdateResult | undefined
+  let dragStatus: string | undefined
+  let panEnded: string | undefined
+  let targetPolicy: { pointer: boolean; wheel: boolean } | undefined
+  let escapeOwnedByGraph: boolean | undefined
+  let refreshes = 0
+  const zoomPhases: { phase: string; zoom: number }[] = []
+  let layerControl: HTMLButtonElement | undefined
+
+  function report() {
+    const node = engine.store.getNode('gateway')
+    const viewport = engine.getViewport()
+    const state = engine.getInteractionState()
+    publish({
+      activity,
+      updateResult,
+      refreshes,
+      viewport,
+      position: node?.position,
+      screenPoint: node?.position && worldToScreen(viewport, node.position),
+      label: node?.label,
+      dragging: state.draggingNodeId,
+      dragStatus,
+      panEnded,
+      targetPolicy,
+      escapeOwnedByGraph,
+      focused: host.ownerDocument.activeElement === host,
+      zoomPhases: zoomPhases.slice(-4)
+    })
+  }
+
+  const layer: HtmlGraphLayer = {
+    id: 'activity-controls',
+    type: 'html',
+    coordinates: 'screen',
+    input: 'exclusive',
+    wheel: 'graph',
+    mount(root) {
+      root.style.pointerEvents = 'none'
+      const button = root.ownerDocument.createElement('button')
+      button.type = 'button'
+      button.textContent = 'Overlay control'
+      Object.assign(button.style, {
+        position: 'absolute',
+        top: '8px',
+        right: '8px',
+        pointerEvents: 'auto'
+      })
+      button.addEventListener('click', () => {
+        activity = 'overlay activation'
+        report()
+      })
+      root.append(button)
+      layerControl = button
+    }
+  }
+  renderer.addLayer(layer)
+  engine.mount(host)
+
+  const getOptions = (): GraphDomInputOptions => ({
+    initialGraph,
+    focusOnPointerDown: true,
+    onDeferredGraphUpdateError(error) {
+      activity = error instanceof Error ? error.message : String(error)
+      report()
+    },
+    policy: {
+      dragGraphUpdate: 'defer',
+      dragCancelBehavior: 'restore',
+      modifiedClickSelection: 'toggle',
+      wheelZoomDuringGesture: true,
+      pinchZoomSensitivity: 0.006,
+      middleButtonPan: true,
+      doubleClickZoom: 1.5,
+      doubleClickZoomDurationMs: 80,
+      doubleClickZoomGraphUpdates: 'continue'
+    },
+    onCapture(pointerId, captured) {
+      activity = captured ? 'capture ' + pointerId : 'release ' + pointerId
+      report()
+    },
+    onDragLifecycle({ phase }) {
+      dragStatus = phase
+      report()
+    },
+    onPanCancel(reason) {
+      panEnded = reason
+      report()
+    },
+    onViewportChange: report,
+    onDoubleClickZoomLifecycle({ phase, viewport }) {
+      zoomPhases.push({ phase, zoom: viewport.zoom })
+      report()
+    }
+  })
+  let detach: GraphDomInputHandle | undefined
+  let retired: GraphDomInputHandle | undefined
+  function attach() {
+    detach = attachGraphInput(host, engine, renderer, getOptions())
+    report()
+  }
+  function refresh(policy: GraphSourceUpdatePolicy) {
+    const handle = detach ?? retired
+    if (!handle) return
+    refreshes++
+    activity = policy + ' graph data'
+    updateResult = handle.updateGraph(
+      {
+        ...initialGraph,
+        nodes: initialGraph.nodes.map((node) =>
+          node.id === 'gateway'
+            ? { ...node, label: 'Gateway r' + refreshes }
+            : node
+        )
+      },
+      policy
+    )
+    report()
+  }
+  const observeKey = (event: KeyboardEvent) => {
+    if (event.key === 'u' && event.target === host) {
+      event.preventDefault()
+      refresh('preserve')
+    }
+    if (event.key === 'Escape') {
+      escapeOwnedByGraph = isGraphGestureEscape(event)
+      report()
+    }
+  }
+  host.addEventListener('keydown', observeKey, true)
+  const unsubscribe = engine.on('graph:loaded', () => {
+    activity = 'graph data published'
+    report()
+  })
+  attach()
+  return {
+    update(action: DomSourceAction) {
+      if (action === 'preserve' || action === 'replace') {
+        refresh(action)
+        return
+      }
+      activity = action
+      if (action === 'read') {
+        targetPolicy = {
+          pointer: isGraphInputTarget(host, layerControl ?? null),
+          wheel: isGraphWheelTarget(host, layerControl ?? null)
+        }
+      } else if (action === 'detach' && detach) {
+        retired = detach
+        detach()
+        detach = undefined
+      } else if (action === 'attach' && !detach) attach()
+      else if (action === 'reset camera') {
+        detach?.controller.cancelGesture('reset')
+        engine.setViewport({ center: { x: 0, y: 0 }, zoom: 1 })
+      }
+      report()
+    },
+    destroy() {
+      detach?.()
+      unsubscribe()
+      host.removeEventListener('keydown', observeKey, true)
+      engine.destroy()
+    }
+  }
+}

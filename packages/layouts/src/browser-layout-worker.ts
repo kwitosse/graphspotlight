@@ -404,9 +404,9 @@ export class BrowserWorkerLayoutTransport<
   }
 }
 
-export type BrowserWorkerLayout<N = unknown, E = unknown> = WorkerLayout<
-  N,
-  E
+export type BrowserWorkerLayout<N = unknown, E = unknown> = Pick<
+  WorkerLayout<N, E>,
+  keyof WorkerLayout<N, E>
 > & {
   readonly transport: BrowserWorkerLayoutTransport<N, E>
 }
@@ -420,7 +420,10 @@ export function createBrowserWorkerLayout<N = unknown, E = unknown>(
   options: BrowserWorkerLayoutOptions<N, E>
 ): BrowserWorkerLayout<N, E> {
   const transport = new BrowserWorkerLayoutTransport<N, E>(options)
-  const layout = createWorkerLayout<N, E>({
+  const layout: Pick<
+    WorkerLayout<N, E>,
+    keyof WorkerLayout<N, E>
+  > = createWorkerLayout<N, E>({
     name: options.name ?? 'custom-worker',
     timeoutMs: options.timeoutMs,
     capabilities: transport.capabilities,

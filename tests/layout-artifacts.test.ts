@@ -256,13 +256,14 @@ describe('layout artifact stages', () => {
   it('rejects duplicate artifacts and zero-length self-loops', () => {
     const engine = makeEngine()
     const result = staged(engine)
-    if (result.edgeRoutes?.mode !== 'replace') throw new Error('fixture')
+    const edgeRoutes = result.edgeRoutes
+    if (edgeRoutes?.mode !== 'replace') throw new Error('fixture')
     expect(() =>
       engine.applyLayoutResult({
         ...result,
         edgeRoutes: {
           mode: 'replace',
-          items: [result.edgeRoutes.items[0], result.edgeRoutes.items[0]]
+          items: [edgeRoutes.items[0], edgeRoutes.items[0]]
         }
       })
     ).toThrow(/Duplicate/)

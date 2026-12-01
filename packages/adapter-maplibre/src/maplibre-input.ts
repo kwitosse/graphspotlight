@@ -47,6 +47,7 @@ const callbackKeys = [
   'onNodeClick',
   'onEdgeClick',
   'onCanvasClick',
+  'onClusterClick',
   'onSelectionChange',
   'onHoverChange',
   'onFocusChange',

@@ -31,6 +31,7 @@ describe('@graphspotlight/layout-webgl', () => {
     const packed = packForceInput(input, layout.options)
     expect(packed.width).toBe(2)
     expect(packed.edgeCount).toBe(3)
+    expect(packed.neighborRows).toBe(1)
     // Explicit positions are kept; missing ones follow the CPU fallback circle.
     expect([packed.state[12], packed.state[13]]).toEqual([5, 7])
     const radius = Math.hypot(packed.state[0], packed.state[1])

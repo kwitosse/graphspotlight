@@ -184,7 +184,12 @@ export function attachLocalGroupDemo(
     )
   )
   const backgrounds = renderer.addLayer(
-    createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
+    createGroupBackgroundLayer({
+      id: 'local-group-boundaries',
+      snapshot: () => engine.viewSnapshot(),
+      fill: '#dbeafe',
+      stroke: '#4f6c96'
+    })
   )
   const stopFit = observeDemoFit(surface, engine, () => ({
     minX: -250,

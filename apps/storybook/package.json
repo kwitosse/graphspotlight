@@ -1,0 +1,43 @@
+{
+  "name": "@graphspotlight/storybook-catalog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-open --no-version-updates --host 127.0.0.1 -p 6006",
+    "build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build --output-dir ../../dist/storybook",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@graphspotlight/adapter-csv": "workspace:*",
+    "@graphspotlight/adapter-gexf": "workspace:*",
+    "@graphspotlight/adapter-graphml": "workspace:*",
+    "@graphspotlight/adapter-graphology": "workspace:*",
+    "@graphspotlight/adapter-maplibre": "workspace:*",
+    "@graphspotlight/analytics": "workspace:*",
+    "@graphspotlight/angular": "workspace:*",
+    "@graphspotlight/core": "workspace:*",
+    "@graphspotlight/editing": "workspace:*",
+    "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/export-browser": "workspace:*",
+    "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/layer-density": "workspace:*",
+    "@graphspotlight/layer-minimap": "workspace:*",
+    "@graphspotlight/layout-elk": "workspace:*",
+    "@graphspotlight/layout-webgl": "workspace:*",
+    "@graphspotlight/layouts": "workspace:*",
+    "@graphspotlight/react": "workspace:*",
+    "@graphspotlight/renderer": "workspace:*",
+    "@graphspotlight/renderer-webgl": "workspace:*",
+    "@graphspotlight/spatial": "workspace:*",
+    "@graphspotlight/svelte": "workspace:*",
+    "@graphspotlight/vue": "workspace:*",
+    "@storybook/react-vite": "10.6.9",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "storybook": "10.6.9",
+    "typescript": "5.9.3",
+    "vite": "5.4.21"
+  }
+}

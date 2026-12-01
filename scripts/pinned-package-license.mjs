@@ -8,8 +8,14 @@ const manifestHash =
 const licenseHash =
   '1e605499213e06118cc81abc00b32bbb33ead185d9b0e190f2662588e8806f02'
 
-/** One reviewed upstream omission, not a generic SPDX-to-license generator. */
+/** Verify exact upstream bytes for published tarballs that omit their license. */
 export async function pinnedPackageLicense(manifest, manifestBytes) {
+  if (
+    manifest.name === 'storybook' ||
+    manifest.name.startsWith('@storybook/')
+  ) {
+    return storybookLicense(manifest, manifestBytes)
+  }
   if (
     manifest.name !== '@docsearch/css' ||
     manifest.version !== '3.8.2' ||
@@ -36,6 +42,27 @@ export async function pinnedPackageLicense(manifest, manifestBytes) {
     name: 'upstream/algolia-docsearch-v3.8.2/LICENSE',
     bytes,
     sha256: licenseHash,
+    provenance
+  }
+}
+
+export async function storybookLicense(manifest, manifestBytes) {
+  if (manifest.version !== '10.6.9' || manifest.license !== 'MIT') return null
+  const root = new URL(
+    '../third-party-licenses/storybook-10.6.9/',
+    import.meta.url
+  )
+  const provenance = JSON.parse(
+    await readFile(new URL('provenance.json', root), 'utf8')
+  )
+  if (provenance.packages[manifest.name] !== sha256(manifestBytes)) return null
+  const bytes = await readFile(new URL('LICENSE', root))
+  if (sha256(bytes) !== provenance.sha256)
+    throw new Error('Pinned Storybook license integrity mismatch.')
+  return {
+    name: 'upstream/storybook/LICENSE',
+    bytes,
+    sha256: provenance.sha256,
     provenance
   }
 }

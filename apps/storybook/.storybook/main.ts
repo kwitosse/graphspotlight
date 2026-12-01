@@ -1,0 +1,46 @@
+import { readFile } from 'node:fs/promises'
+import { URL } from 'node:url'
+import type { StorybookConfig } from '@storybook/react-vite'
+import { bundleNotices } from '../../../scripts/bundle-notices.mjs'
+
+const config: StorybookConfig = {
+  framework: '@storybook/react-vite',
+  stories: ['../src/**/*.stories.tsx', '../.generated/*.stories.tsx'],
+  core: { disableTelemetry: true, disableWhatsNewNotifications: true },
+  typescript: { reactDocgen: false },
+  async viteFinal(config, { configType }) {
+    const plugins = [...(config.plugins ?? []), bundleNotices()]
+    if (configType === 'DEVELOPMENT') {
+      const coverage = new URL('../.generated/coverage.json', import.meta.url)
+      plugins.push({
+        name: 'graphspotlight-storybook-dev-coverage',
+        configureServer(server) {
+          server.middlewares.use(
+            '/coverage.json',
+            (_request, response, next) => {
+              void readFile(coverage).then((content) => {
+                response.setHeader(
+                  'Content-Type',
+                  'application/json; charset=utf-8'
+                )
+                response.end(content)
+              }, next)
+            }
+          )
+        }
+      })
+    }
+    return {
+      ...config,
+      build: { ...config.build, sourcemap: false },
+      plugins,
+      worker: { plugins: () => [bundleNotices({ worker: true })] },
+      resolve: { ...config.resolve, dedupe: ['react', 'react-dom'] },
+      ...(configType === 'DEVELOPMENT'
+        ? { server: { ...config.server, fs: { strict: true } } }
+        : {})
+    }
+  }
+}
+
+export default config

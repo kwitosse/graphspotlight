@@ -51,6 +51,7 @@ export function isPublicHtml(file) {
   return (
     file === 'index.html' ||
     file === 'gallery/index.html' ||
+    file === 'storybook/index.html' ||
     /^docs\/[a-zA-Z0-9_./-]+\.html$/.test(file) ||
     /^(?:vanilla|react|vue|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
       file
@@ -60,7 +61,8 @@ export function isPublicHtml(file) {
 
 export function isSitemapRoute(file) {
   if (!isPublicHtml(file)) return false
-  if (file === 'gallery/index.html') return true
+  if (file === 'gallery/index.html' || file === 'storybook/index.html')
+    return true
   if (!file.startsWith('docs/')) return false
   const relative = file.slice(5)
   return (

@@ -112,7 +112,7 @@ describe('diagram tools lifecycle', () => {
     const handle = installGraphExtension(engine, tools)
     expect(listeners.get('dblclick')).toBe(1)
     expect(tools.getHandles()).toEqual([])
-    expect(() => createDiagramTools({ ...({} as never) })).toThrow('addLayer')
+    expect(() => createDiagramTools({} as never)).toThrow('addLayer')
     handle.disable()
     expect([...listeners.values()].every((count) => count === 0)).toBe(true)
     expect(disposed).toBe(true)

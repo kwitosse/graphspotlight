@@ -180,7 +180,7 @@ describe('layout geometry runtime', () => {
     const smallTop = small.position!.y - 16 - 8
 
     expect(smallTop - largeBottom).toBeCloseTo(30)
-    expect(application?.bounds.height).toBeCloseTo(96 + 16 + 30 + 32 + 16)
+    expect(application?.bounds?.height).toBeCloseTo(96 + 16 + 30 + 32 + 16)
     expect(engine.getLayoutGeometry()?.provenance.graphVersion).toBe(
       application?.appliedVersion
     )

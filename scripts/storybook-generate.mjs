@@ -1,0 +1,1229 @@
+import { log } from 'node:console'
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+import { execFileSync } from 'node:child_process'
+import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
+import { exportName, readCases } from './storybook-contract-cases.mjs'
+
+import { connectPublicReferences } from './storybook-references.mjs'
+import { publicTypeValues } from './storybook-type-values.mjs'
+import { covered } from './storybook-coverage.mjs'
+
+const targets = []
+const tasks = {
+  data: 'Create and update graphs',
+  explore: 'Find and explore',
+  edit: 'Navigate and edit',
+  visuals: 'Style nodes and edges',
+  layout: 'Arrange and present',
+  integration: 'Import, export and integrate',
+  scale: 'Operate at scale'
+}
+const demoTasks = {
+  'first-graph': 'data',
+  explore: 'explore',
+  edit: 'edit',
+  'layout-styling': 'visuals',
+  'large-graphs': 'scale'
+}
+const generated = path.join(catalog, '.generated')
+const configuration = path.join(catalog, 'coverage')
+const sourceInventory = inventory()
+const publicEntries = new Set(sourceInventory.entries.map(({ id }) => id))
+const storyIds = new Set()
+const stories = []
+const claim = (story) => {
+  assert.ok(!storyIds.has(story.id), 'Duplicate story ' + story.id)
+  storyIds.add(story.id)
+  stories.push(story)
+  return story
+}
+const write = (filename, content) =>
+  writeFileSync(path.join(generated, filename), content)
+const literal = JSON.stringify
+
+rmSync(generated, { recursive: true, force: true })
+mkdirSync(generated, { recursive: true })
+
+function defineStories(meta, lines, filename, component, importLines = []) {
+  write(
+    filename,
+    [
+      'import ' + component + " from '../src/" + component.slice(2, -2) + "'",
+      ...importLines,
+      'export default { title: ' +
+        literal(meta.title) +
+        ', id: ' +
+        literal(meta.id) +
+        ' }',
+      ...lines,
+      ''
+    ].join('\n')
+  )
+}
+
+const demos = new Map()
+const aliases = {
+  'vanilla-waterpipe': 'Kanten edges stroke pipe utilization capacity',
+  'vanilla-network-topology': 'SVG vector image cache device icon',
+  'performance-medium-graph': 'large graph dense graph performance',
+  'vanilla-exploration': 'search search results filter visibility keyboard list'
+}
+const checkedDemoSources = new Set([
+  'angular-basic',
+  'performance-medium-graph',
+  'react-callbacks',
+  'vanilla-bounded-traversal',
+  'vanilla-edge-editing',
+  'vanilla-elk-layout',
+  'vanilla-exploration',
+  'vanilla-gexf',
+  'vanilla-graphml',
+  'vanilla-interaction',
+  'vanilla-investigation-story',
+  'vanilla-node-shapes',
+  'vanilla-obstacle-routing',
+  'vanilla-spatial',
+  'vue-basic'
+])
+const demoSource = [
+  ...sourceInventory.demos.map((demo) => ({
+    ...demo,
+    task: demoTasks[demo.task] ?? 'integration'
+  })),
+  ...sourceInventory.standaloneDemos
+]
+for (const [task, label] of Object.entries(tasks)) {
+  const meta = { title: label + '/Live examples', id: task + '-demos' }
+  const definitions = demoSource
+    .filter((demo) => demo.task === task)
+    .map((demo) => {
+      assert.match(demo.id, /^[a-z][a-z0-9-]+$/)
+      assert.match(demo.previewPath, /^\.\.\/[a-z0-9/-]+\/index\.html$/)
+      assert.match(
+        demo.sourcePath,
+        /^examples\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\/)+[A-Za-z0-9_.-]+$/
+      )
+      assert.ok(readFileSync(path.join(root, demo.sourcePath)).length > 0)
+      const id = meta.id + '--' + demo.id
+      demos.set(demo.id, id)
+      const story = claim({
+        id,
+        kind: 'demo',
+        title: demo.title,
+        task,
+        test: 'static-demo-preview',
+        description: demo.description,
+        search: [
+          demo.section,
+          demo.id,
+          ...demo.features,
+          aliases[demo.id] ?? ''
+        ].join(' '),
+        links: [
+          demo.previewPath,
+          '../source/' + demo.sourcePath,
+          demo.guidePath ?? '../docs/examples/'
+        ]
+      })
+      if (demo.id === 'svelte-basic') {
+        const relative = 'examples/svelte/basic/src/demo-bindings.ts'
+        story.links.push('../source/' + relative)
+        targets.push({
+          relative,
+          story,
+          verifyTypeEvidence: true,
+          typedExample: true
+        })
+      } else if (demo.id !== 'react-explorer') {
+        const typedExample = checkedDemoSources.has(demo.id)
+        targets.push({
+          relative: demo.sourcePath,
+          story,
+          verifyTypeEvidence: typedExample,
+          typedExample
+        })
+      }
+      const supporting = {
+        'vanilla-geographic-infrastructure':
+          'examples/geo-maplibre/shared/app.ts',
+        'react-geographic-infrastructure':
+          'examples/geo-maplibre/shared/app.ts',
+        'vanilla-dependency-flow': 'examples/shared/dependency-flow-session.ts',
+        'react-dependency-flow': 'examples/shared/dependency-flow-session.ts',
+        'vanilla-layout-updates': 'examples/shared/layout-update-demo.ts',
+        'react-layout-updates': 'examples/shared/layout-update-demo.ts',
+        'vanilla-local-groups': 'examples/shared/local-group-demo.ts',
+        'react-local-groups': 'examples/shared/local-group-demo.ts',
+        'vanilla-layout-lab': 'examples/vanilla/layout-lab/src/recipe.ts',
+        'vanilla-data-roundtrip':
+          'examples/vanilla/data-roundtrip/src/graphology-demo.ts'
+      }[demo.id]
+      if (supporting) {
+        const typedExample = [
+          'examples/shared/dependency-flow-session.ts',
+          'examples/shared/layout-update-demo.ts',
+          'examples/shared/local-group-demo.ts'
+        ].includes(supporting)
+        if (typedExample) story.links.push('../source/' + supporting)
+        targets.push({
+          relative: supporting,
+          story,
+          verifyTypeEvidence: typedExample,
+          typedExample
+        })
+      }
+      const props = {
+        id: demo.id,
+        title: demo.title,
+        description: demo.description,
+        task: demo.task,
+        section: demo.section,
+        prompt: demo.prompt,
+        guidePath: demo.guidePath,
+        sourcePath: demo.sourcePath,
+        preview: demo.previewPath,
+        features: demo.features
+      }
+      return (
+        'export const ' +
+        exportName(demo.id) +
+        ' = { name: ' +
+        literal(demo.title) +
+        ', parameters: { __id: ' +
+        literal(id) +
+        ' }, render: () => <DemoStory demo={' +
+        literal(props) +
+        '} /> }'
+      )
+    })
+  if (definitions.length)
+    defineStories(
+      meta,
+      definitions,
+      task + '-demos.stories.tsx',
+      '{ DemoStory }'
+    )
+}
+
+// These fixtures require the absence of a document in the Node unit suite.
+const nodeOnlyCases = new Set([
+  'contract-renderer-webgl--graphspotlight-renderer-webgl-keeps-canvas-as-the-default-and-degrades-without-a-document',
+  'contract-layout-webgl--graphspotlight-layout-webgl-falls-back-to-the-cpu-force-layout-without-a-document-and-reports-why',
+  'contract-layout-webgl--graphspotlight-layout-webgl-can-refuse-the-fallback-and-honours-abort-signals'
+])
+const reviewedFixtures = readJson(path.join(configuration, 'fixtures.json'))
+for (const [name, task] of Object.entries(reviewedFixtures)) {
+  assert.match(name, /^[a-z][a-z0-9-]*$/)
+  assert.ok(tasks[task], name + ': unrecognized task')
+  const relative = 'tests/' + name + '.test.ts'
+  const source = readFileSync(path.join(root, relative), 'utf8')
+  const fixture = readCases(relative, source, publicEntries)
+  const meta = {
+    title: tasks[task] + '/' + name.replaceAll('-', ' '),
+    id: 'contract-' + name
+  }
+  write(name + '.cases.ts', fixture.module)
+  const definitions = fixture.cases.map(
+    (
+      {
+        id: caseId,
+        title: caseTitle,
+        displayTitle: title,
+        parameterized,
+        start,
+        end
+      },
+      index
+    ) => {
+      const id = meta.id + '--' + caseId
+      if (nodeOnlyCases.has(id)) return ''
+      const story = claim({
+        id,
+        kind: 'contract',
+        task,
+        title,
+        description: name.replaceAll('-', ' ') + ' · synthetic fixture',
+        search: fixture.apis.join(' '),
+        test: relative + '#' + caseId
+      })
+      targets.push({ relative, story, start, end, fixtureAssertions: true })
+      return (
+        'export const ' +
+        exportName(caseId) +
+        ' = { name: ' +
+        literal(title) +
+        ', parameters: { __id: ' +
+        literal(id) +
+        ' }, render: () => <ContractStory title={' +
+        literal(title) +
+        '} caseTitle={' +
+        literal(caseTitle) +
+        '} parameterized={' +
+        literal(parameterized) +
+        '} suite={' +
+        literal(meta.title) +
+        '} source={source} apis={' +
+        literal(fixture.apis) +
+        '} index={' +
+        index +
+        '} load={load} /> }'
+      )
+    }
+  )
+  defineStories(meta, definitions, name + '.stories.tsx', '{ ContractStory }', [
+    "import { load } from './" + name + ".cases'",
+    "import source from '../../../" + relative + "?raw'"
+  ])
+}
+
+const recipes = [
+  [
+    'validate-and-serialize-graph',
+    'data',
+    'Validate and serialize graph JSON',
+    'Edit JSON, inspect validation issues and serialize a normalized snapshot.',
+    'graph-json',
+    'JSON validation data input serialization duplicate IDs'
+  ],
+  [
+    'browser-worker-layout',
+    'layout',
+    'Compare Worker and CPU force layout',
+    'Arrange the same seeded graph on a browser Worker and on the CPU.',
+    'worker-layout',
+    'worker cancellation force layout seed'
+  ],
+  [
+    'web-gl-fallback',
+    'scale',
+    'Render with WebGL and Canvas fallback',
+    'Read the painting backend and reproduce the Canvas fallback.',
+    'webgl-renderer',
+    'GPU WebGL2 Canvas fallback large graph'
+  ]
+]
+for (const [id, task, title, description, file, search] of recipes) {
+  const story = claim({
+    id: 'recipes--' + id,
+    kind: 'recipe',
+    task,
+    title,
+    description,
+    search,
+    test: 'catalog.spec.ts#public-api-playgrounds'
+  })
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    verifyTypeEvidence: true,
+    story
+  })
+}
+
+const features = readJson(path.join(configuration, 'features.json'))
+const revision =
+  process.env.GRAPHORA_REVISION ??
+  execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: root,
+    encoding: 'utf8'
+  }).trim()
+assert.match(revision, /^(?:local|[a-f0-9]{40})$/)
+const existingFeatures = new Set(sourceInventory.features)
+for (const [feature, demo] of Object.entries(features)) {
+  assert.ok(existingFeatures.has(feature), 'Unknown feature ' + feature)
+  assert.ok(demos.has(demo), 'Unknown demo ' + demo)
+  assert.ok(
+    demoSource.find((entry) => entry.id === demo).features.includes(feature),
+    feature + ' is not a tag of ' + demo
+  )
+}
+
+const spatial = claim({
+  id: 'spatial-react--controlled-selection',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Control selection in a spatial React graph',
+  description: 'Read back the React selection from the spatial renderer.',
+  search: 'React binding spatial 3D controlled selection XYZ',
+  test: 'catalog.spec.ts#public-api-playgrounds'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/spatial-react.tsx',
+  verifyTypeEvidence: true,
+  story: spatial
+})
+
+const headless = claim({
+  id: 'headless-export--validate-before-launching',
+  kind: 'recipe',
+  task: 'integration',
+  title: 'Validate a Node.js export request before launch',
+  description:
+    'Compare the results from the Node.js export package for invalid and cancelled inputs.',
+  search: 'node chromium export validation limits abort offline PDF SVG PNG',
+  test: 'catalog.spec.ts#public-api-playgrounds'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/export-request-validation.ts',
+  verifyTypeEvidence: true,
+  story: headless
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/export-job.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'headless-export--verified-formats',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Export PNG, SVG and PDF from Node.js',
+    description:
+      'Run a bounded selection export in a real installed Node.js consumer with a local Chromium executable and inspect result metadata.',
+    search:
+      'node export headless chromium image png svg pdf paper metadata phases offline',
+    test: 'storybook:consumer:check#headless-formats'
+  })
+})
+const forceFallback = claim({
+  id: 'force-fallback--gpu-node-budget',
+  kind: 'recipe',
+  task: 'scale',
+  title: 'Choose a fallback for the GPU force layout',
+  description:
+    'Compare CPU placement and an explicit error once the GPU node budget is reached.',
+  search: 'WebGL GPU force layout SDK maxNodes fallback CPU',
+  test: 'catalog.spec.ts#public-api-playgrounds'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/force-fallback.ts',
+  verifyTypeEvidence: true,
+  story: forceFallback
+})
+for (const [format, title, description] of [
+  [
+    'graphml',
+    'Roundtrip typed GraphML data',
+    'Read exact integer values, schema defaults and mixed directions with a bounded parser.'
+  ],
+  [
+    'gexf',
+    'Roundtrip static GEXF metadata',
+    'Inspect generated edge IDs, typed data and exchange-only edge metadata.'
+  ]
+]) {
+  const story = claim({
+    id: 'xml-exchange--' + format,
+    kind: 'recipe',
+    task: 'integration',
+    title,
+    description,
+    search:
+      format +
+      ' XML import export roundtrip parse schema limit normalized canonical',
+    test: 'catalog.spec.ts#xml-exchange',
+    links: ['../docs/guides/' + format + '-exchange.html']
+  })
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + format + '-exchange.ts',
+    story,
+    verifyTypeEvidence: true
+  })
+}
+const xmlBudgets = claim({
+  id: 'xml-budgets--compare-input-limits',
+  kind: 'recipe',
+  task: 'integration',
+  title: 'Compare GraphML and GEXF input limits',
+  description:
+    'Lower each parser budget and compare the terminal diagnostic and truncation between the two SDK adapters.',
+  search:
+    'XML GraphML GEXF parser limits budgets diagnostics maxBytes maxElements',
+  test: 'catalog.spec.ts#xml-input-budgets',
+  links: [
+    '../docs/guides/graphml-exchange.html',
+    '../docs/guides/gexf-exchange.html'
+  ]
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/xml-limits.ts',
+  story: xmlBudgets,
+  verifyTypeEvidence: true
+})
+const csvDiagnostics = claim({
+  id: 'csv-diagnostics--inspect-import',
+  kind: 'recipe',
+  task: 'integration',
+  title: 'Inspect CSV edge import and diagnostics',
+  description:
+    'Inspect edge direction, retained scalar columns, and row-level validation for CSV graph import.',
+  search: 'CSV columns edge directions physical line INVALID_EDGE CSV_SYNTAX',
+  test: 'catalog.spec.ts#csv-import-diagnostics'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/csv-diagnostics.ts',
+  story: csvDiagnostics,
+  verifyTypeEvidence: true
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/csv-table-options.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'csv-diagnostics--table-options',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Compare CSV delimiter and parser limits',
+    description:
+      'Apply delimiter, input size, row, column and diagnostic limits to CSV tables.',
+    search: 'csv delimiter maxCharacters maxRows maxColumns maxIssues',
+    test: 'catalog.spec.ts#exchange-configuration'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/exchange-package-metadata.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'exchange-package-metadata--compare-exports',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Read metadata exported by the exchange adapters',
+    description:
+      'Read the installed package names, areas and declared dependencies from the public adapter modules.',
+    search:
+      'package name dependencies exchange adapters CSV GraphML GEXF Graphology',
+    test: 'catalog.spec.ts#exchange-configuration'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/graphology-contracts.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graphology-contracts--walk-through',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Map, adopt and export a Graphology snapshot',
+    description:
+      'Map Graphology attributes, inspect versioned pull results, and reimport a detached export into Graphology.',
+    search:
+      'Graphology map node edge attributes snapshots export pull bridge detached rejection',
+    test: 'catalog.spec.ts#graphology-mapping-pull-export'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/spatial-camera.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'spatial-react--controlled-camera',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Inspect spatial camera, styling and wheel policy',
+    description:
+      'Read the initial and controlled camera, render custom Canvas styles and compare plain and modifier wheel events.',
+    search:
+      'Spatial React camera props yaw wheel with-modifier theme nodeRadius nodeColor',
+    test: 'catalog.spec.ts#spatial-camera-and-canvas'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/overview-layers.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'overview-layers--density-and-minimap',
+    kind: 'recipe',
+    task: 'scale',
+    title: 'Inspect density cells and navigate a minimap',
+    description:
+      'Draw capped and weighted density cells, compare activation thresholds, and steer the graph through a mounted minimap.',
+    search:
+      'density cell opacity color ramp graph size minimap keyboard viewport bounds padding corner',
+    test: 'catalog.spec.ts#density-and-minimap'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/service-analysis.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'service-analysis--paths-flow-and-change',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Compare weighted routes, capacity and source changes',
+    description:
+      'Compare loopless routes and capacity cuts, apply work budgets, and see which source records were replaced.',
+    search:
+      'network weighted routes path search capacity flow minimum cut source changes adjacency indexes',
+    test: 'catalog.spec.ts#service-network-analysis'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/edge-presentation.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edge-presentation--crossings-and-markers',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect edge crossings, markers and label anchors',
+    description:
+      'Draw crossing bridges in a real Canvas and compare path, marker, label anchor and budget diagnostics.',
+    search:
+      'renderer crossings edge markers dashed line SVG labels overlay bridge geometry',
+    test: 'catalog.spec.ts#edge-presentation'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/camera-region.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'camera-region--bound-camera-and-pick',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Constrain the camera and select a bounded region',
+    description:
+      'Drive a real camera and select nodes by visible geometry with a bounded, pointer-transparent overlay.',
+    search:
+      'camera viewport pan extent bounds region selection overlay lasso fit escape',
+    test: 'catalog.spec.ts#camera-region'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-workbench.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-workbench--algorithms-and-diagnostics',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Inspect layout defaults, repair, insertion and diagnostics',
+    description:
+      'Compare layout defaults, geometry reports, fixed positions, budget rejection and simulation diagnostics.',
+    search:
+      'force grid hierarchical local insertion overlap repair simulation budgets diagnostics provenance',
+    test: 'catalog.spec.ts#layout-workbench'
+  })
+})
+const workerProtocol = claim({
+  id: 'worker-protocol--ownership-and-wire',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Inspect a layout Worker exchange and ownership',
+  description:
+    'Inspect the public DTO, verify Worker cancellation, and compare shared and per-run Worker ownership.',
+  search:
+    'layout Worker shared scoped incremental force protocol structured clone Worker DTO cancellation',
+  test: 'catalog.spec.ts#layout-worker-exchange'
+})
+for (const file of [
+  'worker-protocol-demo',
+  'layout-wire-worker',
+  'layout-force-wire-worker'
+]) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    verifyTypeEvidence: true,
+    story: workerProtocol
+  })
+}
+const elkArrangement = claim({
+  id: 'elk-arrangement--inspect-exchange',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Inspect measured ELK graph and edge-route exchange',
+  description:
+    'Compare measured node-box requests and returned edge sections from a real ELK Worker, including unsupported requests.',
+  search: 'ELK measured boxes edge routing model order preflight Worker JSON',
+  test: 'catalog.spec.ts#measured-elk'
+})
+for (const file of ['elk-arrangement', 'elk-arrangement-worker']) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    verifyTypeEvidence: true,
+    story: elkArrangement
+  })
+}
+targets.push({
+  relative: 'apps/storybook/src/recipes/semantic-publishing.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'semantic-publishing--inspect-provenance',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Verify projected and aggregated edge provenance',
+    description:
+      'Identify the shortest authorized witness or each contribution to combined billing traffic. Reject invalid replacement configurations with the published view intact.',
+    search:
+      'view projection edge aggregation source witness adjacency limits traffic',
+    test: 'catalog.spec.ts#semantic-publication'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/annotation-ledger.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'annotation-ledger--edit-and-inspect',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Edit, restore and audit graph annotations',
+    description:
+      'Use the native editor and Canvas annotation layer, round-trip saved notes and inspect measured placements, rejected coordinates and observer failures.',
+    search:
+      'annotation editor world anchor screen offset label text geometry committed observer warning saved notes',
+    test: 'catalog.spec.ts#annotation-ledger'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/binding-lifecycle.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'binding-lifecycle--compare-ownership',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Inspect React and Vue binding ownership',
+    description:
+      'Exercise React and Vue extension lifetimes, selector equality, mounted React edge overlays and Vue interaction policy.',
+    search:
+      'react vue composable hook extension selector equality ownership react edge overlay vue input options',
+    test: 'catalog.spec.ts#binding-lifecycle'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/palette-history.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'palette-history--edit-with-keyboard',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Add services from a palette and undo safely',
+    description:
+      'Add a service by keyboard or pointer, inspect node dimensions, undo through the public history binding and compare Canvas label hit metadata.',
+    search:
+      'node palette history keyboard undo redo editing placement pointer label hit geometry',
+    test: 'catalog.spec.ts#palette-history'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/geo-preflight.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'geo-preflight--check-map-configuration',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Validate geographic source data before attaching a map',
+    description:
+      'Resolve explicit WGS84 anchors, inspect Mercator exclusions and reject invalid cluster configuration before acquiring host resources.',
+    search:
+      'maplibre geographic anchors options errors projection Mercator clustering resources limits',
+    test: 'catalog.spec.ts#geo-preflight'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/presentation-timeline.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'presentation-timeline--sample-and-export',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Step through edge flow and native color transitions',
+    description:
+      'Drive a real Canvas frame scheduler, inspect flow and color transition reports and export the current selection with explicit bitmap and SVG limits.',
+    search:
+      'renderer edge flow style transitions native color paint scheduler viewport capture bitmap SVG budgets',
+    test: 'catalog.spec.ts#presentation-timeline'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-settings.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-settings--compare-arrangements',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Configure measurable graph arrangements',
+    description:
+      'Compare Grid, Circular, Hierarchical, Tree, Radial, Concentric and constrained DAG settings with real positions and diagnostics.',
+    search:
+      'layouts grid center circular angle fixed radial metric tree rooted measured geometry rings rank components packing',
+    test: 'catalog.spec.ts#layout-settings'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-journal.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'engine-journal--inspect-lifecycle',
+    kind: 'recipe',
+    task: 'scale',
+    title: 'Read bounded engine diagnostics and lifecycle events',
+    description:
+      'Inspect a bounded journal of real render, view and layout events, including cancellation, staleness and callback errors.',
+    search:
+      'engine lifecycle diagnostics timing retained report render scheduler layout cancel pending stale error',
+    test: 'catalog.spec.ts#engine-journal'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/spatial-survey.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'spatial-survey--inspect-depth-and-export',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare measured spatial coordinates and named floors',
+    description:
+      'Compare coordinate provenance, layer exclusions, projection depth ordering, hit stacks and PNG export metadata through a mounted spatial renderer.',
+    search:
+      'spatial 3d orthographic perspective coordinate floor layers picking ray export metadata',
+    test: 'catalog.spec.ts#spatial-survey'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/service-records.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'service-records--inspect-updates',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Reconcile service records and inspect graph events',
+    description:
+      'Map business records, run graph reconciliation and store mutations, and inspect typed selectors, published event payloads and rejected data.',
+    search:
+      'graph store raw records reconciliation upsert replace graph selectors event callbacks positional updates',
+    test: 'catalog.spec.ts#service-records'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-stability.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-stability--check-constraints',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Retain layout anchors and inspect routed results',
+    description:
+      'Compare measured, bounded incremental positioning with a retained hierarchy and reused obstacle routes.',
+    search:
+      'stable incremental position drift layout limits hierarchy baseline rank obstacle route geometry',
+    test: 'catalog.spec.ts#layout-stability'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/geo-frame.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'geo-frame--pick-and-capture',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Pick and export a geographic graph frame',
+    description:
+      'Attach a real geographic adapter to a locally drawn Mercator host, pick a node, move the camera and export a bounded composite PNG.',
+    search:
+      'map adapter Mercator projection camera pick composite map PNG attribution raster readiness budgets',
+    test: 'catalog.spec.ts#geo-frame'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/connection-workbench.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'connection-workbench--verify-ports',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Validate and commit accessible connection edits',
+    description:
+      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and diagram handles.',
+    search:
+      'editing port capacity controller connection accessible keyboard programmatic read only handles history',
+    test: 'catalog.spec.ts#connection-workbench'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/pointer-policy.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'pointer-policy--inspect-gestures',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Inspect pointer capture, drag and region proposals',
+    description:
+      'Map native pointer events into the public controller, then inspect drag lifecycle, wheel and region policy, proposals and group limits.',
+    search:
+      'interactions native pointer input capture touch wheel drag callback group controlled region proposal',
+    test: 'catalog.spec.ts#pointer-policy'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/portable-visuals.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'portable-visuals--inspect-image-and-svg',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect image fallback, retry and safe SVG export',
+    description:
+      'Decode and share local image assets, inspect the actual fallback and compare native SVG paint with embedded raster output.',
+    search:
+      'renderer image asset cache origin clean fallback PNG SVG primitives retry export budgets',
+    test: 'catalog.spec.ts#portable-visuals'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-presentation.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-presentation--layout-transaction',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Preview, apply and animate layout changes',
+    description:
+      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step.',
+    search:
+      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation',
+    test: 'layout-presentation.spec.ts#layout-presentation'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/webgl-inspection.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'webgl-inspection--inspect-surface',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect WebGL picking, fallback and export',
+    description:
+      'Mount the public WebGL renderer, draw and pick nodes and labels with a real snapshot, inspect geometry and Canvas fallback, and capture portable graph frames.',
+    search:
+      'webgl renderer public lifecycle fallback canvas edge dash resize pickLabel PNG SVG color geometry buffers',
+    test: 'webgl-inspection.spec.ts#webgl-inspection'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/saved-service-view.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'saved-service-view--restore-service-bookmark',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Save and restore service views with codecs',
+    description:
+      'Serialize a protocol aggregate or a projected dependency path, restore the associated filter and selection, and diagnose an unmet codec or presentation failure.',
+    search:
+      'saved view bookmark JSON codec serialize restore filter projection edge aggregation presentation camera clamp',
+    test: 'saved-service-view.spec.ts#saved-service-view'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/analysis-freshness.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'analysis-freshness--investigate-dependencies',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Track analysis results across filtering and edits',
+    description:
+      'Compare visible- and source-scope investigations and queries, inspect reduction work and query limits, and distinguish filter changes from an actual topology edit.',
+    search:
+      'analytics investigate query budget source visible stale filtering weighted path reduction what if topology freshness',
+    test: 'analysis-freshness.spec.ts#analysis-freshness'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/measured-node-cards.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'measured-node-cards--measure-and-dispose',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Measure HTML node cards and release their geometry',
+    description:
+      'Resize and virtualize real HTML service cards over Canvas, retain measured geometry across zoom, and inspect cleanup and bitmap omission.',
+    search:
+      'HTML node card resize observer cleanup invalidate content epoch DOM overlay viewport zoom Canvas fallback measurement ownership',
+    test: 'measured-node-cards.spec.ts#measured-cards'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/store-publications.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'store-publications--replay-inventory',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Trace store publications from inventory records',
+    description:
+      'Construct a public store from business records, inspect typed mutation events and comparisons, place locally loaded neighbors, and pass indexed adjacency to a layout.',
+    search:
+      'graph store load clear node edge events records mapper normalized keys error neighbor request placement graph comparison layouts adjacency',
+    test: 'store-publications.spec.ts#store-publications'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/scaled-edge-art.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'scaled-edge-art--capture-custom-stroke',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Scale a custom edge for detail and export',
+    description:
+      'Paint and pick a custom edge with detail hysteresis, invalidate a palette from the host, and compare fallback diagnostics at a fixed SVG and PNG scale.',
+    search:
+      'CanvasEdgeVisual simplified SVG path line width dynamic palette invalidate fallback export raster scale level of detail hysteresis',
+    test: 'scaled-edge-art.spec.ts#scaled-edge-art'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/dom-source-ownership.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'dom-source-ownership--handle-refresh',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Refresh a graph during DOM pointer capture',
+    description:
+      'Retain a native node drag across a deferred data refresh and inspect focus, the overlay wheel policy, background zoom and cancelled pan.',
+    search:
+      'native DOM pointer ownership capture graph update defer preserve replace wheel overlay pinch focus double click zoom keyboard Escape',
+    test: 'dom-source-ownership.spec.ts#DOM-input-ownership'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/subgraph-edit-history.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'subgraph-edit-history--replay-clipboard',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Copy graph records and undo a paste transaction',
+    description:
+      'Serialize a clipboard, reject foreign and external data, remap the internal edge, and inspect real undo and redo publications.',
+    search:
+      'clipboard copy paste subgraph JSON format version offset edge ID history entry undo redo clear transaction',
+    test: 'subgraph-edit-history.spec.ts#subgraph-editing'
+  })
+})
+const forcePreview = claim({
+  id: 'force-preview--step-and-commit-worker',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Step and commit a persistent Worker simulation',
+  description:
+    'Run real force ticks in a Worker, compare the presentation and canonical graph, commit or discard, and observe a bounded lost reply.',
+  search:
+    'worker force simulation preview commit fixed controlled nodes typed protocol message numerical convergence max ticks timeout dispose',
+  test: 'force-preview.spec.ts#force-simulation'
+})
+for (const module of ['force-preview', 'force-preview-worker'])
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + module + '.ts',
+    verifyTypeEvidence: true,
+    story: forcePreview
+  })
+targets.push({
+  relative: 'apps/storybook/src/recipes/viewport-readout.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'viewport-readout--frame-measured-graph',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Frame painted nodes and track camera changes',
+    description:
+      'Compare node and measured label extents and construct application-owned camera event records from real fits, pans and anchored zoom.',
+    search:
+      'viewport events fit bounds zoom anchor asymmetric padding scene extents measured label application journal',
+    test: 'viewport-readout.spec.ts#viewport-readout'
+  })
+})
+for (const [binding, filename] of [
+  ['React', 'react-event-bridge.tsx'],
+  ['Vue', 'vue-event-bridge.ts']
+]) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + filename,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: 'binding-events--' + binding.toLowerCase() + '-events',
+      kind: 'recipe',
+      task: 'integration',
+      title: 'Inspect graph events and host controls in ' + binding,
+      description:
+        'Read native node and edge events with application data, compare drag events, and update the graph through the public binding reference.',
+      search:
+        'binding pointer graph context menu hover click long press drag canvas selection viewport render renderer layout focus position memory',
+      test: 'binding-events.spec.ts#' + binding.toLowerCase() + '-events'
+    })
+  })
+}
+targets.push({
+  relative: 'apps/storybook/src/recipes/placement-queue.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'placement-queue--place-within-budget',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Place added services within a bounded queue',
+    description:
+      'Measure an added worker inside a region and inspect queued layout publications, listener recovery, cancellation and resource limits.',
+    search:
+      'incremental layout updates queue placement limits job revision source version cancel stale observer error region measure insertion',
+    test: 'placement-queue.spec.ts#placement-queue'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/host-source-bridge.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'host-source-bridge--publish-latest-source',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Publish a source refresh through a custom input bridge',
+    description:
+      'Wire a native input surface to source update ownership, preserve a dragged node, inspect the compatibility scope, and reject stale or unpreparable updates.',
+    search:
+      'custom framework binding source graph update pointer capture released deferred publication snapshot preserve stale discard pending load focus options',
+    test: 'host-source-bridge.spec.ts#host-source-bridge'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/rendered-footprints.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'rendered-footprints--measure-canvas',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Measure Canvas bodies, markers and label placement',
+    description:
+      'Compare drawing and selection footprints, measured label positions and start markers, and frame the resulting extents.',
+    search:
+      'renderer custom drawing bounds selection rectangle label geometry placement obstacle measured metrics marker fit viewport theme',
+    test: 'rendered-footprints.spec.ts#rendered-footprints'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/group-repair.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-repair--repair-measured-group',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Repair a measured group without moving its fixed card',
+    description:
+      'Open a measured group, cancel queued layout, grow a fixed body and inspect route-only repair and source provenance.',
+    search:
+      'bounded group layout reopen preserved release pins cancel job repair measurements route artifact label provenance source group collapsed',
+    test: 'group-repair.spec.ts#group-repair'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/shared-corridors.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'shared-corridors--pick-bundled-traffic',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Trace traffic through a shared corridor',
+    description:
+      'Trace the painted trunk to its directed source links and compare qualified routes against node and minimum-member limits.',
+    search:
+      'edge bundling corridor shared routing picking direction source references minimum length node budget fallback individual',
+    test: 'shared-corridors.spec.ts#shared-corridors'
+  })
+})
+const typeEvidence = connectPublicReferences(sourceInventory, targets)
+const canonicalEvidence = new Map()
+for (const row of sourceInventory.symbols) {
+  const proof = typeEvidence.get(row.id)
+  if (row.canonical && proof && !canonicalEvidence.has(row.canonical))
+    canonicalEvidence.set(row.canonical, { id: row.id, proof })
+}
+const storiesById = new Map(stories.map((story) => [story.id, story]))
+for (const row of sourceInventory.symbols) {
+  const matching = canonicalEvidence.get(row.canonical)
+  if (!matching || typeEvidence.has(row.id)) continue
+  const { id, proof } = matching
+  const target = storiesById.get(proof.story)
+  if (!target.references.includes(row.id)) {
+    target.references = [...target.references, row.id].sort()
+    target.search += ' ' + row.id
+  }
+  typeEvidence.set(row.id, { ...proof, mode: 'type', through: id })
+}
+const references = new Map()
+for (const story of stories)
+  for (const ref of story.references ?? []) {
+    if (!references.has(ref)) references.set(ref, [])
+    references.get(ref).push(story.id)
+  }
+const { rows: typeValues, source: typeChecks } = publicTypeValues(
+  sourceInventory,
+  readJson(path.join(configuration, 'type-values.json'))
+)
+write('public-type-values.ts', typeChecks)
+const map = {
+  version: 1,
+  revision,
+  packages: sourceInventory.packages,
+  entries: sourceInventory.entries,
+  contracts: sourceInventory.symbols.map(
+    ({ id, entry, kind, category, signature, canonical }) => ({
+      id,
+      entry,
+      kind,
+      category: category ?? kind,
+      canonical,
+      signature,
+      stories: references.get(id) ?? [],
+      evidence: typeEvidence.get(id),
+      typeValues: typeValues.get(id)
+    })
+  ),
+  features: sourceInventory.features.map((id) => ({
+    id,
+    story: demos.get(features[id]) ?? null
+  })),
+  demos: sourceInventory.demos.map(({ id }) => ({ id, story: demos.get(id) })),
+  standaloneDemos: sourceInventory.standaloneDemos.map(
+    ({ id, previewPath, sourcePath }) => ({
+      id,
+      previewPath,
+      sourcePath,
+      story: demos.get(id)
+    })
+  ),
+  stories
+}
+write('coverage.json', JSON.stringify(map, null, 2) + '\n')
+write(
+  'index-data.json',
+  JSON.stringify({
+    groups: Object.entries(tasks).map(([task, name]) => ({
+      name,
+      stories: stories
+        .filter((story) => story.task === task)
+        .map(({ id, title, description, search, kind }) => ({
+          id,
+          title,
+          description,
+          search,
+          kind
+        }))
+    }))
+  }) + '\n'
+)
+
+const missing = map.contracts.filter((contract) => !covered(contract))
+log(
+  'Storybook inventory at ' +
+    revision.slice(0, 12) +
+    ': ' +
+    map.packages.length +
+    ' packages, ' +
+    map.entries.length +
+    ' entry points, ' +
+    map.contracts.length +
+    ' contract rows, ' +
+    map.features.length +
+    ' feature tags, ' +
+    map.demos.length +
+    ' demo links, ' +
+    stories.length +
+    ' scenarios; ' +
+    missing.length +
+    ' API contracts still lack evidence.'
+)

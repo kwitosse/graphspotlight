@@ -61,7 +61,7 @@ describe('isolated Graphology snapshots and explicit adoption', () => {
       targetCommitted: false
     })
     expect(
-      source.eventNames().filter((name) => name !== 'newListener')
+      source.eventNames().filter((name) => String(name) !== 'newListener')
     ).toHaveLength(0)
     setup.mockRestore()
     rejected.dispose()
@@ -397,7 +397,7 @@ describe('isolated Graphology snapshots and explicit adoption', () => {
     expect(() => graphSnapshotToGraphology(collision.snapshot())).toThrow(
       'Reserved'
     )
-    const store = createGraphStore({
+    const store = createGraphStore<unknown>({
       nodes: [
         { id: 1, data: () => {} },
         { id: 2, data: new Map() }

@@ -321,9 +321,9 @@ describe('explicit bounded renderer report inspection', () => {
     const target = {
       ...renderer(),
       getLabelPlacements() {
-        nested.push(
-          engine.getDiagnostics({ rendererReports: true }).renderer.status
-        )
+        const report = engine.getDiagnostics({ rendererReports: true }).renderer
+        if (report.status === 'reentrant') nested.push(report.status)
+        else nested.push('unexpected status')
         return labelReport()
       }
     }
@@ -350,7 +350,7 @@ describe('explicit bounded renderer report inspection', () => {
       }
       const engine = createGraphEngine({ renderer: target })
       const result = engine.getDiagnostics({ rendererReports: true })
-      expect(result.renderer.status).toBe('superseded')
+      expect(result.renderer).toMatchObject({ status: 'superseded' })
       expect(next).not.toHaveBeenCalled()
       expect(result.runtime.destroyed).toBe(action === 'destroy')
       engine.destroy()

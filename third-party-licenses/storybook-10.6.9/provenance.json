@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/storybookjs/storybook",
+  "commit": "deb929b1e1a943a37da82946fa11b42b983d704e",
+  "filename": "LICENSE",
+  "sha256": "bc90586179d44dcb313a9a289d687a2f26226303b2066bd21dbefd2378e894e5",
+  "packages": {
+    "storybook": "1dbb220f624b3d5511722d153bd44ca1d5c30e31c4282ca15d1a9afaf0adfbfb",
+    "@storybook/react": "a33bf438b89f6968b8350632f402f68365b3d1b0b399f7fd2dd2f00fe8ad9ccc",
+    "@storybook/react-dom-shim": "10fe7812db749ee78d58fc91a077c0505590acac79a227df110b13626adc58e8",
+    "@storybook/react-vite": "b8de203bf8869b5a2914195c8f7b3ee98c4b5376a5260231eaa30eaf038c12c2",
+    "@storybook/builder-vite": "65afa86c1574f39ff2f7c658c667db6c738b3d8bee024412eda46648c0aa3c27"
+  }
+}

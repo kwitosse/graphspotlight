@@ -151,6 +151,9 @@ onUnmounted(() => {
       <a class="product-demo-link" href="/gallery/" target="_self"
         >Demo gallery</a
       >
+      <a class="product-demo-link" href="/storybook/" target="_self"
+        >Storybook</a
+      >
     </template>
     <template #nav-screen-content-after>
       <a
@@ -166,6 +169,12 @@ onUnmounted(() => {
       >
         Demo gallery
       </a>
+      <a
+        class="product-demo-link product-demo-link-mobile"
+        href="/storybook/"
+        target="_self"
+        >Storybook</a
+      >
     </template>
   </Layout>
 </template>
