@@ -8,6 +8,7 @@ import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
 import { exportName, readCases } from './storybook-contract-cases.mjs'
 
 import { connectPublicReferences } from './storybook-references.mjs'
+import { publicTypeValues } from './storybook-type-values.mjs'
 
 const targets = []
 const tasks = {
@@ -526,27 +527,82 @@ targets.push({
     test: 'catalog.spec.ts#density-and-minimap'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/service-analysis.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'service-analysis--paths-flow-and-change',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Compare weighted routes, capacity and source changes',
+    description:
+      'Compare loopless routes and capacity cuts, apply work budgets, and see which source records were replaced.',
+    search:
+      'network weighted routes path search capacity flow minimum cut source changes adjacency indexes',
+    test: 'catalog.spec.ts#service-network-analysis'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/edge-presentation.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edge-presentation--crossings-and-markers',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect edge crossings, markers and label anchors',
+    description:
+      'Draw crossing bridges in a real Canvas and compare path, marker, label anchor and budget diagnostics.',
+    search:
+      'renderer crossings edge markers dashed line SVG labels overlay bridge geometry',
+    test: 'catalog.spec.ts#edge-presentation'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
+const canonicalEvidence = new Map()
+for (const row of sourceInventory.symbols) {
+  const proof = typeEvidence.get(row.id)
+  if (row.canonical && proof && !canonicalEvidence.has(row.canonical))
+    canonicalEvidence.set(row.canonical, { id: row.id, proof })
+}
+const storiesById = new Map(stories.map((story) => [story.id, story]))
+for (const row of sourceInventory.symbols) {
+  const matching = canonicalEvidence.get(row.canonical)
+  if (!matching || typeEvidence.has(row.id)) continue
+  const { id, proof } = matching
+  const target = storiesById.get(proof.story)
+  if (!target.references.includes(row.id)) {
+    target.references = [...target.references, row.id].sort()
+    target.search += ' ' + row.id
+  }
+  typeEvidence.set(row.id, { ...proof, mode: 'type', through: id })
+}
 const references = new Map()
 for (const story of stories)
   for (const ref of story.references ?? []) {
     if (!references.has(ref)) references.set(ref, [])
     references.get(ref).push(story.id)
   }
+const { rows: typeValues, source: typeChecks } = publicTypeValues(
+  sourceInventory,
+  readJson(path.join(configuration, 'type-values.json'))
+)
+write('public-type-values.ts', typeChecks)
 const map = {
   version: 1,
   revision,
   packages: sourceInventory.packages,
   entries: sourceInventory.entries,
   contracts: sourceInventory.symbols.map(
-    ({ id, entry, kind, category, signature }) => ({
+    ({ id, entry, kind, category, signature, canonical }) => ({
       id,
       entry,
       kind,
       category: category ?? kind,
+      canonical,
       signature,
       stories: references.get(id) ?? [],
-      evidence: typeEvidence.get(id)
+      evidence: typeEvidence.get(id),
+      typeValues: typeValues.get(id)
     })
   ),
   features: sourceInventory.features.map((id) => ({
@@ -575,7 +631,9 @@ write(
   }) + '\n'
 )
 
-const missing = map.contracts.filter((contract) => !contract.stories.length)
+const missing = map.contracts.filter(
+  (contract) => !contract.stories.length && !contract.typeValues
+)
 log(
   'Storybook inventory at ' +
     revision.slice(0, 12) +
@@ -593,5 +651,5 @@ log(
     stories.length +
     ' scenarios; ' +
     missing.length +
-    ' API rows still need behavior evidence.'
+    ' API contracts still lack evidence.'
 )

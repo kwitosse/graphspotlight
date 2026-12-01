@@ -27,6 +27,7 @@ export function inventory(base = root) {
   const packages = []
   const entries = []
   const symbols = []
+  const typeOrigins = new Map()
   const pkgRoot = path.join(base, 'packages')
 
   for (const directory of readdirSync(pkgRoot, { withFileTypes: true })) {
@@ -117,11 +118,18 @@ export function inventory(base = root) {
             )
           })
           .join('\n')
-        symbols.push({
+        const typeOnly = !(target.flags & ts.SymbolFlags.Value)
+        if (typeOnly && !typeOrigins.has(target)) typeOrigins.set(target, [])
+        const originRows = typeOnly ? typeOrigins.get(target) : undefined
+        const addContract = (row) => {
+          symbols.push(row)
+          originRows?.push(row)
+        }
+        addContract({
           id,
           entry: entry.id,
           name: exposed.name,
-          kind: target.flags & ts.SymbolFlags.Value ? 'value' : 'type',
+          kind: typeOnly ? 'type' : 'value',
           description: ts.displayPartsToString(
             target.getDocumentationComment(checker)
           ),
@@ -144,7 +152,7 @@ export function inventory(base = root) {
         }
         for (const [name, lines] of members) {
           const declaration = lines.map((node) => node.getText()).join('\n')
-          symbols.push({
+          addContract({
             id: id + '.' + name,
             entry: entry.id,
             name: exposed.name + '.' + name,
@@ -165,6 +173,24 @@ export function inventory(base = root) {
           })
         }
       }
+    }
+  }
+
+  for (const rows of typeOrigins.values()) {
+    const contracts = new Map()
+    for (const row of rows) {
+      const identity = JSON.stringify([
+        row.kind,
+        row.signature,
+        [...row.locations].sort()
+      ])
+      if (!contracts.has(identity)) contracts.set(identity, [])
+      contracts.get(identity).push(row)
+    }
+    for (const group of contracts.values()) {
+      if (group.length < 2) continue
+      const canonical = group.sort(byId)[0].id
+      for (const row of group) row.canonical = canonical
     }
   }
 

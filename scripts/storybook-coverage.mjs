@@ -3,7 +3,27 @@ import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
-import { inventory, root } from './storybook-inventory.mjs'
+import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
+import { publicTypeValues } from './storybook-type-values.mjs'
+
+function covered({ kind, stories, typeValues }) {
+  return stories.length > 0 || (kind === 'type' && Boolean(typeValues))
+}
+
+export function typeValueErrors(contracts, expected) {
+  const errors = []
+  for (const row of contracts) {
+    const proof = expected.get(row.id)
+    if (typeof row.typeValues === 'undefined' && !proof) continue
+    if (
+      row.kind !== 'type' ||
+      !proof ||
+      JSON.stringify(row.typeValues) !== JSON.stringify(proof)
+    )
+      errors.push('Invalid published type values for ' + row.id)
+  }
+  return errors
+}
 
 export function coverageErrors(map, index) {
   const errors = []
@@ -19,8 +39,9 @@ export function coverageErrors(map, index) {
   for (const required of ['start--find-a-feature', 'api-index--browse-exports'])
     if (indexed[required]?.type !== 'story')
       errors.push('Missing catalog index story ' + required)
-  for (const { id, stories: destinations } of map.contracts) {
-    if (!destinations.length) errors.push('Missing public contract ' + id)
+  for (const row of map.contracts) {
+    const { id, stories: destinations } = row
+    if (!covered(row)) errors.push('Missing public contract ' + id)
     for (const destination of destinations) {
       if (!stories.get(destination)?.references?.includes(id))
         errors.push('Invalid contract mapping ' + id + ' → ' + destination)
@@ -51,7 +72,7 @@ export function compareInventory(current, built) {
       'public contract',
       current.symbols,
       built.contracts,
-      ({ signature }) => signature
+      ({ signature, canonical }) => JSON.stringify([signature, canonical])
     ],
     [
       'feature',
@@ -79,11 +100,13 @@ export function compareInventory(current, built) {
 export async function typeEvidenceErrors(map, workspace = root) {
   const errors = []
   const sources = new Map()
+  const byId = new Map(map.contracts.map((row) => [row.id, row]))
   for (const item of map.contracts) {
     const proof = item.evidence
     if (proof === undefined) continue
     if (
       !proof ||
+      !['type', 'runtime'].includes(proof.mode) ||
       !item.stories.includes(proof.story) ||
       typeof proof.source !== 'string' ||
       !/^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(proof.source) ||
@@ -94,6 +117,22 @@ export async function typeEvidenceErrors(map, workspace = root) {
     ) {
       errors.push('Invalid type evidence for ' + item.id)
       continue
+    }
+    if (proof.through !== undefined) {
+      const original = byId.get(proof.through)
+      if (
+        proof.mode !== 'type' ||
+        item.id === proof.through ||
+        !item.canonical ||
+        original?.canonical !== item.canonical ||
+        original.signature !== item.signature ||
+        !original.evidence ||
+        original.evidence.through !== undefined ||
+        ['story', 'source', 'line', 'code'].some(
+          (key) => original.evidence[key] !== proof[key]
+        )
+      )
+        errors.push('Invalid canonical type evidence for ' + item.id)
     }
     if (!sources.has(proof.source)) {
       const text = await readFile(
@@ -163,7 +202,13 @@ async function run() {
       value.trim()
     )
   ])
-  const errors = compareInventory(inventory(), map).concat(
+  const current = inventory()
+  const typeValues = publicTypeValues(
+    current,
+    readJson(path.join(catalog, 'coverage/type-values.json'))
+  )
+  const errors = compareInventory(current, map).concat(
+    typeValueErrors(map.contracts, typeValues.rows),
     coverageErrors(map, index),
     await typeEvidenceErrors(map),
     await artifactErrors(directory, map)
@@ -185,7 +230,7 @@ async function run() {
     ],
     [
       'Public declaration contracts',
-      map.contracts.filter(({ stories }) => stories.length).length,
+      map.contracts.filter(covered).length,
       map.contracts.length
     ],
     [
@@ -207,7 +252,7 @@ async function run() {
   ]
   const remaining = map.entries.map(({ id: entry }) => {
     const rows = map.contracts.filter(
-      (item) => item.entry === entry && !item.stories.length
+      (item) => item.entry === entry && !covered(item)
     )
     return {
       entry,
@@ -227,11 +272,7 @@ async function run() {
   })
   const perEntry = map.entries.map(({ id }) => {
     const rows = map.contracts.filter(({ entry }) => entry === id)
-    return [
-      id,
-      rows.filter(({ stories }) => stories.length).length,
-      rows.length
-    ]
+    return [id, rows.filter(covered).length, rows.length]
   })
   const summary =
     [

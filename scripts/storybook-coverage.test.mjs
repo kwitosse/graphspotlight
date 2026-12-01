@@ -3,11 +3,13 @@ import test from 'node:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { publicTypeValues } from './storybook-type-values.mjs'
 import {
   artifactErrors,
   compareInventory,
   coverageErrors,
-  typeEvidenceErrors
+  typeEvidenceErrors,
+  typeValueErrors
 } from './storybook-coverage.mjs'
 
 function complete() {
@@ -107,8 +109,28 @@ test('published type evidence requires the linked scenario and the exact visible
     await mkdir(path.dirname(path.join(directory, source)), { recursive: true })
     await writeFile(path.join(directory, source), '// Example\n' + code + '\n')
     const [row] = map.contracts
-    row.evidence = { story: row.stories[0], source, line: 2, code }
+    row.evidence = {
+      story: row.stories[0],
+      source,
+      line: 2,
+      code,
+      mode: 'runtime'
+    }
     assert.deepEqual(await typeEvidenceErrors(map, directory), [])
+    row.canonical = row.id
+    row.signature = 'verified typing'
+    const alias = {
+      ...row,
+      id: 'same-typed-contract',
+      evidence: { ...row.evidence, mode: 'type', through: row.id }
+    }
+    map.contracts.push(alias)
+    assert.deepEqual(await typeEvidenceErrors(map, directory), [])
+    alias.signature = 'different typing'
+    assert.deepEqual(await typeEvidenceErrors(map, directory), [
+      'Invalid canonical type evidence for ' + alias.id
+    ])
+    map.contracts.pop()
     row.evidence.line = 1
     assert.deepEqual(await typeEvidenceErrors(map, directory), [
       'Stale type evidence source for ' + row.id
@@ -120,4 +142,62 @@ test('published type evidence requires the linked scenario and the exact visible
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
+})
+
+test('an API value cannot substitute a typing reference for behavior', () => {
+  const { map, index } = complete()
+  const [row] = map.contracts
+  row.kind = 'value'
+  row.stories = []
+  row.typeValues = {
+    example: 'const values = ["item"]',
+    cases: [['item', 'An actual public value.']]
+  }
+  assert.deepEqual(coverageErrors(map, index), [
+    'Missing public contract ' + row.id
+  ])
+  const expected = new Map([[row.id, row.typeValues]])
+  assert.deepEqual(typeValueErrors(map.contracts, expected), [
+    'Invalid published type values for ' + row.id
+  ])
+  row.kind = 'type'
+  assert.deepEqual(typeValueErrors(map.contracts, expected), [])
+  row.typeValues = { ...row.typeValues, cases: [] }
+  assert.deepEqual(typeValueErrors(map.contracts, expected), [
+    'Invalid published type values for ' + row.id
+  ])
+})
+
+test('type values fail when a published literal is missing or a value was never declared', () => {
+  const id = '@graphspotlight/renderer#RenderMode'
+  const inventory = {
+    symbols: [
+      {
+        id,
+        kind: 'type',
+        name: 'RenderMode',
+        entry: '@graphspotlight/renderer',
+        declaration: 'export type RenderMode = "synchronous" | "scheduled"'
+      }
+    ]
+  }
+  const cases = [
+    ['synchronous', 'Render as part of the update.'],
+    ['scheduled', 'Delegate to the render scheduler.']
+  ]
+  assert.equal(
+    publicTypeValues(inventory, { [id]: cases }).rows.get(id).cases.length,
+    2
+  )
+  assert.throws(
+    () => publicTypeValues(inventory, { [id]: cases.slice(1) }),
+    /Values differ/
+  )
+  assert.throws(
+    () =>
+      publicTypeValues(inventory, {
+        [id]: [...cases, ['deferred', 'Defer the frame to the future.']]
+      }),
+    /Values differ/
+  )
 })

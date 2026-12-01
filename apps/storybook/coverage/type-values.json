@@ -1,0 +1,163 @@
+{
+  "@graphspotlight/analytics#AnalysisStatus": [
+    ["converged", "The iterative analysis reached its convergence criterion."],
+    ["iterations", "The iteration budget was reached before convergence."],
+    ["edges", "The edge-work budget was reached before convergence."]
+  ],
+  "@graphspotlight/core#AttributeUpdateMode": [
+    ["merge", "Apply the patch alongside existing attributes."],
+    ["replace", "Use the supplied attributes as the full replacement."]
+  ],
+  "@graphspotlight/core#GraphComparisonStatus": [
+    ["added", "The record appears only in the incoming snapshot."],
+    ["removed", "The record appears only in the previous snapshot."],
+    ["changed", "The matching record differs under the comparison policy."],
+    ["unchanged", "The matching record is equal under the comparison policy."]
+  ],
+  "@graphspotlight/core#GraphNodeChangeField": [
+    ["label", "The displayed source label differs."],
+    ["data", "The application-owned node data differs."],
+    ["attributes", "The source attribute record differs."]
+  ],
+  "@graphspotlight/editing#EdgeEditingGesture": [
+    ["reconnect", "Move one endpoint of an existing edge."],
+    ["create", "Draw a new edge between endpoints."]
+  ],
+  "@graphspotlight/editing#EdgeEnd": [
+    ["source", "The originating endpoint of the edge."],
+    ["target", "The destination endpoint of the edge."]
+  ],
+  "@graphspotlight/editing#PortDirection": [
+    ["in", "The port accepts connections that end here."],
+    ["out", "The port accepts connections that start here."],
+    ["both", "The port may be used at either end of a connection."]
+  ],
+  "@graphspotlight/editing#PortSide": [
+    ["top", "The port is positioned on the top edge of its node."],
+    ["right", "The port is positioned on the right edge of its node."],
+    ["bottom", "The port is positioned on the bottom edge of its node."],
+    ["left", "The port is positioned on the left edge of its node."]
+  ],
+  "@graphspotlight/engine#GraphEngineRenderMode": [
+    [
+      "scheduled",
+      "Schedule rendering through the configured render scheduler."
+    ],
+    ["immediate", "Render as part of the operation that invalidates the scene."]
+  ],
+  "@graphspotlight/engine#SemanticGroupOverride": [
+    [
+      "expanded",
+      "Keep the group expanded through the automatic zoom thresholds."
+    ],
+    [
+      "collapsed",
+      "Keep the group collapsed through the automatic zoom thresholds."
+    ],
+    ["auto", "Let the semantic zoom policy decide the group's state."]
+  ],
+  "@graphspotlight/engine#SemanticZoomMode": [
+    ["overview", "The current zoom uses the overview representation."],
+    ["detail", "The current zoom uses the detailed representation."]
+  ],
+  "@graphspotlight/export-browser#GraphExportFormat": [
+    ["png", "Request an image rendered as a PNG file."],
+    ["svg", "Request an SVG document for the graph."],
+    ["pdf", "Request a PDF document for the graph."]
+  ],
+  "@graphspotlight/interactions#LassoMode": [
+    ["rectangle", "Use the drag extent as a rectangle."],
+    ["polygon", "Use sampled pointer positions as a polygon."]
+  ],
+  "@graphspotlight/interactions#RegionNodeMatch": [
+    ["center", "Match nodes whose center lies inside the region."],
+    ["touching", "Match rendered node bounds that touch the region."],
+    [
+      "contained",
+      "Require the applicable rendered bounds to be inside the region."
+    ]
+  ],
+  "@graphspotlight/interactions#RegionSelectionOperation": [
+    ["replace", "Make the region result the full selection."],
+    ["add", "Add region results to the current selection."],
+    ["subtract", "Remove region results from the current selection."],
+    ["toggle", "Invert selection membership for region results."]
+  ],
+  "@graphspotlight/layout-elk#ElkLayoutDirection": [
+    ["TB", "Arrange layers from top to bottom."],
+    ["BT", "Arrange layers from bottom to top."],
+    ["LR", "Arrange layers from left to right."],
+    ["RL", "Arrange layers from right to left."]
+  ],
+  "@graphspotlight/layout-elk#ElkLayoutModelOrder": [
+    ["none", "Use no model-order preference."],
+    [
+      "nodes-and-edges",
+      "Supply input node and edge order as a model-order preference."
+    ]
+  ],
+  "@graphspotlight/layout-webgl#WebGLForceBackend": [
+    ["webgl", "The force layout used the WebGL compute path."],
+    ["cpu", "The force layout used the CPU path."]
+  ],
+  "@graphspotlight/layouts#CircularLayoutDirection": [
+    ["clockwise", "Place nodes clockwise around the circle."],
+    ["counterclockwise", "Place nodes counterclockwise around the circle."]
+  ],
+  "@graphspotlight/layouts#LayoutArtifactRequest": [
+    ["ignore", "Do not request layout artifacts."],
+    ["if-supported", "Request artifacts if the selected layout supports them."],
+    ["required", "Require artifacts from the selected layout."]
+  ],
+  "@graphspotlight/layouts#LayoutLabelOwnerType": [
+    ["node", "The label is owned by a node."],
+    ["edge", "The label is owned by an edge."]
+  ],
+  "@graphspotlight/layouts#TreeLayoutDirection": [
+    ["TB", "Orient the tree from top to bottom."],
+    ["BT", "Orient the tree from bottom to top."],
+    ["LR", "Orient the tree from left to right."],
+    ["RL", "Orient the tree from right to left."]
+  ],
+  "@graphspotlight/renderer-webgl#GraphRendererPreference": [
+    ["canvas", "Request the Canvas renderer."],
+    ["webgl", "Prefer the WebGL rendering path."],
+    ["auto", "Let capability detection choose the rendering path."]
+  ],
+  "@graphspotlight/renderer#CanvasLayerOrder": [
+    ["background", "Draw behind the main graph content."],
+    ["underlay", "Draw the layer underneath the node presentation."],
+    ["decoration", "Draw a decoration over graph content."],
+    ["overlay", "Draw above the lower layer groups."]
+  ],
+  "@graphspotlight/renderer#EdgeLabelPathPosition": [
+    ["source", "Look for a label anchor near the visible source end."],
+    [
+      "center",
+      "Look for a label anchor around the middle of the rendered path."
+    ],
+    ["target", "Look for a label anchor near the visible target end."]
+  ],
+  "@graphspotlight/renderer#GraphLayerCoordinates": [
+    ["screen", "Read layer positions in viewport CSS pixels."],
+    ["world", "Read layer positions in graph world coordinates."]
+  ],
+  "@graphspotlight/renderer#ViewportChangeReason": [
+    ["set", "The application supplied a viewport update."],
+    ["pan", "Camera pan produced the viewport update."],
+    ["zoom", "Camera zoom produced the viewport update."],
+    ["fit", "Fitting graph geometry produced the viewport update."]
+  ],
+  "@graphspotlight/spatial#SpatialLabelMode": [
+    ["auto", "Use the renderer's automatic label policy."],
+    ["all", "Show all eligible spatial node labels."],
+    ["selection", "Use the selection-focused spatial label policy."]
+  ],
+  "@graphspotlight/spatial#SpatialWheelMode": [
+    ["always", "Zoom whenever wheel input occurs over the spatial canvas."],
+    [
+      "with-modifier",
+      "Zoom only with Control or Command; plain wheel input stays with the page."
+    ]
+  ]
+}

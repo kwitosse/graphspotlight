@@ -1,0 +1,412 @@
+import {
+  BUILT_IN_EDGE_SHAPES,
+  DEFAULT_INTERACTION_RENDER_STATE,
+  DEFAULT_RENDER_THEME,
+  MAX_EDGE_MARKER_SIZE,
+  MAX_STROKE_DASH_ENTRIES,
+  MIN_STROKE_DASH_CYCLE,
+  createViewport,
+  edgeCrossingContains,
+  edgeMarkerContains,
+  edgePathToSvgPath,
+  estimateLabelTextMetrics,
+  isBuiltInEdgeShape,
+  isBuiltInNodeShape,
+  normalizeEdgeCrossingOptions,
+  normalizeEdgeMarker,
+  normalizeStrokeDash,
+  pathAnchorOnPathCandidates,
+  rendererPackageInfo,
+  resolveEdgeCrossings,
+  resolveEdgeDash,
+  resolveEdgeGeometries,
+  resolveEdgeMarkerGeometries,
+  traceEdgeCrossingDisplay,
+  type EdgeCrossingBounds,
+  type EdgeCrossingBridge,
+  type EdgeCrossingContext,
+  type EdgeCrossingDisplay,
+  type EdgeCrossingOptions,
+  type EdgeCrossingReport,
+  type EdgeMarkerGeometry,
+  type EdgeMarkerPrimitive,
+  type EdgePathGeometry,
+  type RenderEdge,
+  type RenderLabel,
+  type RenderNode,
+  type RenderSnapshot,
+  type ScreenPoint
+} from '@graphspotlight/renderer'
+
+const viewport = createViewport({ width: 400, height: 300 })
+const coordinates = {
+  api: { x: -150, y: 0 },
+  db: { x: 150, y: 0 },
+  worker: { x: 0, y: -110 },
+  cache: { x: 0, y: 110 }
+}
+type Service = keyof typeof coordinates
+
+function buildNode(id: Service, input: unknown): RenderNode {
+  const shape = isBuiltInNodeShape(input) ? input : 'circle'
+  return {
+    id,
+    key: id,
+    position: coordinates[id],
+    size: { width: 24, height: 24 },
+    radius: 12,
+    attributes: {},
+    needsLayout: false,
+    style: { ...DEFAULT_RENDER_THEME.node, shape }
+  }
+}
+
+function buildLink(
+  id: string,
+  from: Service,
+  to: Service,
+  input: unknown,
+  gap: boolean
+): RenderEdge {
+  const shape = isBuiltInEdgeShape(input) ? input : 'line'
+  const dash = normalizeStrokeDash(gap ? [10, 4] : [])
+  return {
+    id,
+    key: id,
+    sourceId: from,
+    sourceKey: from,
+    targetId: to,
+    targetKey: to,
+    sourcePoint: coordinates[from],
+    targetPoint: coordinates[to],
+    directed: true,
+    attributes: {},
+    style: {
+      ...DEFAULT_RENDER_THEME.edge,
+      shape,
+      strokeWidth: 2,
+      strokeDash: dash,
+      strokeDashOffset: -2,
+      endMarker: normalizeEdgeMarker({
+        shape: gap ? 'diamond' : 'triangle',
+        size: 11
+      })
+    }
+  }
+}
+
+function limitsLabel() {
+  let invalidDash = ''
+  try {
+    normalizeStrokeDash(
+      Array.from({ length: MAX_STROKE_DASH_ENTRIES + 1 }, () => 1)
+    )
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+    invalidDash = error.message
+  }
+  return {
+    supportedShapes: BUILT_IN_EDGE_SHAPES,
+    maxMarkerSize: MAX_EDGE_MARKER_SIZE,
+    minDashCycle: MIN_STROKE_DASH_CYCLE,
+    invalidDash
+  }
+}
+
+function inspectBounds({ minX, minY, maxX, maxY }: EdgeCrossingBounds) {
+  return { minX, minY, maxX, maxY }
+}
+
+function inspectBridge(bridge: EdgeCrossingBridge) {
+  const {
+    edgeId,
+    edgeKey,
+    crossedEdgeId,
+    crossedEdgeKey,
+    position,
+    distance,
+    startDistance,
+    endDistance,
+    source,
+    target,
+    center,
+    radius,
+    startAngle,
+    endAngle,
+    bounds
+  } = bridge
+  return {
+    edgeId,
+    edgeKey,
+    crossedEdgeId,
+    crossedEdgeKey,
+    position,
+    distance,
+    startDistance,
+    endDistance,
+    source,
+    target,
+    center,
+    radius,
+    startAngle,
+    endAngle,
+    bounds: inspectBounds(bounds)
+  }
+}
+
+function inspectDisplay({
+  edgeIndex,
+  edgeId,
+  edgeKey,
+  parts,
+  bridges,
+  bounds,
+  haloColor,
+  haloWidth
+}: EdgeCrossingDisplay) {
+  return {
+    edgeIndex,
+    edgeId,
+    edgeKey,
+    parts: parts.map((part) =>
+      part.kind === 'bridge' ? inspectBridge(part.bridge) : part.points
+    ),
+    bridges: bridges.length,
+    bounds: inspectBounds(bounds),
+    haloColor,
+    haloWidth
+  }
+}
+
+function inspectCrossings(report: EdgeCrossingReport) {
+  const {
+    status,
+    complete,
+    sourceVersion,
+    view,
+    viewport,
+    processedNodes,
+    processedEdges,
+    inputPoints,
+    segments,
+    checks,
+    detectedCrossings,
+    excludedCustomEdges,
+    omissions,
+    ignored,
+    displays,
+    bridges,
+    approximationError
+  } = report
+  return {
+    status,
+    complete,
+    sourceVersion,
+    view,
+    zoom: viewport.zoom,
+    processedNodes,
+    processedEdges,
+    inputPoints,
+    segments,
+    checks,
+    detectedCrossings,
+    excludedCustomEdges,
+    omissions,
+    ignored: {
+      endpoints: ignored.endpoints,
+      nodes: ignored.nodes,
+      markers: ignored.markers,
+      duplicates: ignored.duplicates,
+      transparentEdges: ignored.transparentEdges
+    },
+    displays: displays.map(inspectDisplay),
+    bridges: bridges.map(inspectBridge),
+    approximationError
+  }
+}
+
+function inspectMarker(marker: EdgeMarkerGeometry) {
+  const { endpoint, shape, tip, bounds, kind } = marker
+  return {
+    endpoint,
+    shape,
+    tip,
+    bounds,
+    kind,
+    tipHit: edgeMarkerContains(marker, tip)
+  }
+}
+
+export type CrossingCase = 'bridged' | 'limited' | 'minimum zoom' | 'off'
+
+export function preparePresentation(mode: CrossingCase, dashed: boolean) {
+  const nodes = [
+    buildNode('api', 'rounded-rect'),
+    buildNode('db', 'circle'),
+    buildNode('worker', 'diamond'),
+    buildNode('cache', 'unknown host value')
+  ]
+  const edges = [
+    buildLink('horizontal', 'api', 'db', 'line', dashed),
+    buildLink('vertical', 'worker', 'cache', 'line', dashed)
+  ]
+  const snapshot: RenderSnapshot = {
+    nodes,
+    edges,
+    labels: [],
+    viewport,
+    sourceVersion: 1,
+    view: { id: 'services', version: 1 },
+    theme: DEFAULT_RENDER_THEME,
+    interaction: DEFAULT_INTERACTION_RENDER_STATE
+  }
+  const geometry = resolveEdgeGeometries(snapshot)
+  const markers = new Map(
+    edges.map((edge) => [
+      edge.key,
+      resolveEdgeMarkerGeometries(edge, geometry.get(edge.key)!)
+    ])
+  )
+  const policy: EdgeCrossingOptions = {
+    enabled: mode !== 'off',
+    radius: 12,
+    haloWidth: 2,
+    haloColor: '#ffffff',
+    minZoom: mode === 'minimum zoom' ? 2 : 0.5,
+    maxNodes: 4,
+    maxEdges: mode === 'limited' ? 1 : 2,
+    maxInputPointsPerEdge: 32,
+    maxInputPoints: 64,
+    maxSegmentsPerEdge: 32,
+    maxSegments: 64,
+    maxChecks: 24,
+    maxBridges: 2,
+    maxBridgesPerEdge: 1
+  }
+  const normalized = normalizeEdgeCrossingOptions(policy)
+  const crossingContext: EdgeCrossingContext = {
+    markers,
+    excludedEdgeKeys: new Set(),
+    nodeBounds: []
+  }
+  const crossings = resolveEdgeCrossings(
+    snapshot,
+    geometry,
+    normalized,
+    crossingContext
+  )
+  const paths = edges.map((edge) => {
+    const path = geometry.get(edge.key)!
+    const points = path.kind === 'line' ? [path.source, path.target] : []
+    const label: RenderLabel = {
+      id: 'request',
+      ownerType: 'edge',
+      ownerId: edge.id,
+      ownerKey: edge.key,
+      text: 'request',
+      position: { x: 0, y: 0 },
+      style: DEFAULT_RENDER_THEME.label
+    }
+    const estimated = estimateLabelTextMetrics(label.text, label)
+    return {
+      id: edge.id,
+      svg: edgePathToSvgPath(path),
+      dash: resolveEdgeDash(edge.style),
+      anchors: pathAnchorOnPathCandidates(
+        points,
+        { width: estimated.width, height: label.style.fontSize },
+        { position: 'source', distance: 14 }
+      ),
+      markers: (markers.get(edge.key) ?? []).map(inspectMarker)
+    }
+  })
+  return {
+    snapshot,
+    geometry,
+    crossings,
+    summaries: {
+      package: rendererPackageInfo,
+      nodeShapes: nodes.map((node) => node.style.shape),
+      paths,
+      policy: normalized,
+      bounds: limitsLabel(),
+      crossings: inspectCrossings(crossings)
+    }
+  }
+}
+
+function traceGeometry(
+  context: CanvasRenderingContext2D,
+  path: EdgePathGeometry
+) {
+  context.stroke(new Path2D(edgePathToSvgPath(path)))
+}
+
+function paintMarker(
+  context: CanvasRenderingContext2D,
+  marker: EdgeMarkerPrimitive
+) {
+  context.setLineDash([])
+  context.beginPath()
+  switch (marker.kind) {
+    case 'circle':
+      context.arc(
+        marker.center.x,
+        marker.center.y,
+        marker.radius,
+        0,
+        Math.PI * 2
+      )
+      context.fill()
+      return
+    case 'segment':
+      context.moveTo(marker.source.x, marker.source.y)
+      context.lineTo(marker.target.x, marker.target.y)
+      context.lineWidth = marker.strokeWidth
+      context.stroke()
+      return
+    case 'polygon':
+      for (const [index, point] of marker.points.entries())
+        if (index === 0) context.moveTo(point.x, point.y)
+        else context.lineTo(point.x, point.y)
+      context.closePath()
+      context.fill()
+  }
+}
+
+export function paintPresentation(
+  canvas: HTMLCanvasElement,
+  result: ReturnType<typeof preparePresentation>
+) {
+  const context = canvas.getContext('2d')
+  if (!context) return
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  for (const edge of result.snapshot.edges) {
+    const path = result.geometry.get(edge.key)!
+    const display = result.crossings.displays.find(
+      (value) => value.edgeKey === edge.key
+    )
+    const { dash, offset } = resolveEdgeDash(edge.style)
+    context.setLineDash([...dash])
+    context.lineDashOffset = offset
+    context.lineWidth = edge.style.strokeWidth
+    context.strokeStyle = '#176e62'
+    if (display) {
+      context.beginPath()
+      traceEdgeCrossingDisplay(context, display)
+      context.stroke()
+    } else traceGeometry(context, path)
+    context.fillStyle = context.strokeStyle
+    for (const marker of resolveEdgeMarkerGeometries(edge, path))
+      paintMarker(context, marker)
+  }
+}
+
+export function presentationHit(
+  result: ReturnType<typeof preparePresentation>,
+  point: ScreenPoint
+) {
+  return result.crossings.displays.some((display) =>
+    edgeCrossingContains(display, point, 2)
+  )
+}

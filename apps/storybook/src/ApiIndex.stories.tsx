@@ -9,7 +9,15 @@ interface Index {
     entry: string
     kind: string
     stories: string[]
-    evidence?: { story: string; source: string; line: number; code: string }
+    typeValues?: { example: string; cases: [string, string][] }
+    evidence?: {
+      story: string
+      source: string
+      line: number
+      code: string
+      mode: 'type' | 'runtime'
+      through?: string
+    }
   }[]
   stories: { id: string; title: string }[]
 }
@@ -110,6 +118,19 @@ export const BrowseExports = {
                       {titles.get(row.evidence.story)}
                     </a>
                     <br />
+                    <small>
+                      {row.evidence.mode === 'runtime'
+                        ? 'Runtime example'
+                        : 'Type-checked usage'}
+                    </small>
+                    {row.evidence.through && (
+                      <small>
+                        {' '}
+                        · Same declaration as{' '}
+                        <code>{row.evidence.through}</code>
+                      </small>
+                    )}
+                    <br />
                     <code>{row.evidence.code}</code>
                     <br />
                     <small>
@@ -127,7 +148,27 @@ export const BrowseExports = {
                       </a>
                     </li>
                   ))}
-                {row.stories.length === 0 && (
+                {row.typeValues && (
+                  <li>
+                    <details>
+                      <summary>Type-checked values</summary>
+                      <dl>
+                        {row.typeValues.cases.map(([value, meaning]) => (
+                          <div key={value}>
+                            <dt>
+                              <code>{value}</code>
+                            </dt>
+                            <dd>{meaning}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <pre>
+                        <code>{row.typeValues.example}</code>
+                      </pre>
+                    </details>
+                  </li>
+                )}
+                {row.stories.length === 0 && !row.typeValues && (
                   <li>
                     <a href="../docs/api/reference/index.html" target="_top">
                       Read the declaration reference

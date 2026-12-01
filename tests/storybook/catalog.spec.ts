@@ -548,6 +548,84 @@ test('density and minimap expose derived geometry and real input', async ({
   await expect(navigation).toBeVisible()
 })
 
+test('service network analysis preserves parallel edges, budgets and the minimum cut', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=service-analysis--paths-flow-and-change&viewMode=story'
+  )
+  const result = page.locator('pre[role=status]')
+  const operation = page.getByRole('combobox', { name: 'Operation' })
+  await expect(result).toContainText('parallel')
+  await expect(result).toContainText('"totalWeight": 3')
+  await page.getByLabel('Traverse directed edges backwards').check()
+  await expect(result).toContainText('"totalWeight": 12')
+  await page.getByLabel('Limit edge visits').check()
+  await expect(result).toContainText('"status": "edges"')
+  await operation.selectOption('flow')
+  await expect(result).toContainText('"value": 5')
+  await expect(result).toContainText('"minimumCut": {')
+  await page.getByLabel('Treat every edge as undirected').check()
+  await expect(result).toContainText('"value": 12')
+  await page.getByLabel('Limit edge visits').check()
+  await expect(result).toContainText('"minimumCut": null')
+  await operation.selectOption('compare')
+  await expect(result).toContainText('"changed": false')
+  await page.getByLabel('Replace node data and rewire an edge').check()
+  await expect(result).toContainText('"changed": true')
+  await expect(result).toContainText(/"changedNodes":\s*\[\s*"api"/)
+  await expect(result).toContainText(/"changedEdges":\s*\[\s*"read"/)
+})
+
+test('edge presentation traces crossing arcs and reports marker, SVG and budget results', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=edge-presentation--crossings-and-markers&viewMode=story'
+  )
+  const result = page.locator('pre[role=status]')
+  await expect(result).toContainText('"status": "complete"')
+  await expect(result).toContainText('"crossedEdgeId": "horizontal"')
+  await expect(result).toContainText('"tipHit": true')
+  await expect(result).toContainText('"svg": "M ')
+  const canvas = page.getByLabel('Crossing service links')
+  const bridge = JSON.parse((await result.textContent()) ?? '').crossings
+    .bridges[0]
+  await canvas.click({ position: bridge.source })
+  await expect(page.getByText('Bridge hit', { exact: true })).toBeVisible()
+  await page.getByLabel('Dashes with diamond marker').check()
+  await expect(result).toContainText('"shape": "diamond"')
+  await expect(result).toContainText('"offset": 12')
+  const selector = page.getByRole('combobox', { name: 'Crossing policy' })
+  await selector.selectOption('limited')
+  await expect(result).toContainText('"status": "partial"')
+  await selector.selectOption('minimum zoom')
+  await expect(result).toContainText('"status": "below-zoom"')
+})
+
+test('the API index displays type-only accepted values separately from runtime stories', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=api-index--browse-exports&viewMode=story'
+  )
+  await page
+    .getByRole('searchbox', { name: 'Public symbol or member' })
+    .fill('GraphEngineRenderMode')
+  await page.getByText('Type-checked values', { exact: true }).click()
+  await expect(
+    page.getByText(
+      'Schedule rendering through the configured render scheduler.'
+    )
+  ).toBeVisible()
+  await expect(
+    page.getByText(/as const satisfies readonly GraphEngineRenderMode/)
+  ).toBeVisible()
+  await expect(
+    page.getByText('Read the declaration reference', { exact: true })
+  ).toHaveCount(0)
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

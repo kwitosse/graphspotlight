@@ -5,6 +5,15 @@ import { root } from './storybook-inventory.mjs'
 const siteKey = (node) =>
   path.relative(root, node.getSourceFile().fileName) + ':' + node.getStart()
 
+function usageMode(node) {
+  for (let cursor = node; cursor; cursor = cursor.parent) {
+    if (ts.isTypeNode(cursor) || ts.isInterfaceDeclaration(cursor))
+      return 'type'
+    if (ts.isStatement(cursor)) break
+  }
+  return 'runtime'
+}
+
 /** Resolve references through the built declaration entrypoints, without text matching. */
 export function connectPublicReferences(inventory, targets) {
   const file = (relative) => path.resolve(root, relative)
@@ -62,10 +71,17 @@ export function connectPublicReferences(inventory, targets) {
         .map(({ moduleSpecifier }) => moduleSpecifier.text)
     )
     const visited = new Set()
+    const lines = verifyTypeEvidence ? source.text.split(/\r?\n/) : []
 
     function use(id, node) {
       references.add(id)
-      if (!verifyTypeEvidence || !node || evidence.has(id)) return
+      if (!verifyTypeEvidence || !node) return
+      const mode = usageMode(node)
+      if (
+        evidence.get(id)?.mode === 'runtime' ||
+        (mode === 'type' && evidence.has(id))
+      )
+        return
       const { line } = source.getLineAndCharacterOfPosition(
         node.getStart(source)
       )
@@ -73,7 +89,8 @@ export function connectPublicReferences(inventory, targets) {
         story: story.id,
         source: relative,
         line: line + 1,
-        code: source.text.split(/\r?\n/)[line].trim()
+        code: lines[line].trim(),
+        mode
       })
     }
 
