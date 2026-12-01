@@ -63,6 +63,53 @@ function mountWithObserver(
 }
 
 describe('engine container resize', () => {
+  it('disconnects a partially registered observer before a mount retry', () => {
+    const { container, renderer } = flowContainer({ minHeight: 400, other: 0 })
+    const observing = new Set<number>()
+    const failure = new Error('observation failed after registration')
+    let attempt = 0
+    const engine = createGraphEngine({
+      renderer,
+      renderScheduler: { schedule: () => 1, cancel: () => undefined },
+      resizeObserverFactory: () => {
+        const id = ++attempt
+        return {
+          observe() {
+            observing.add(id)
+            if (id === 1) throw failure
+          },
+          disconnect() {
+            observing.delete(id)
+          }
+        }
+      }
+    })
+
+    expect(() => engine.mount(container)).toThrow(failure)
+    expect([...observing]).toEqual([])
+    engine.mount(container)
+    expect([...observing]).toEqual([2])
+    engine.destroy()
+    expect([...observing]).toEqual([])
+  })
+
+  it('disconnects the observer when observe destroys the engine', () => {
+    const { container, renderer } = flowContainer({ minHeight: 400, other: 0 })
+    const disconnect = vi.fn()
+    const engine = createGraphEngine({
+      renderer,
+      resizeObserverFactory: () => ({
+        observe() {
+          engine.destroy()
+        },
+        disconnect
+      })
+    })
+
+    engine.mount(container)
+    expect(disconnect).toHaveBeenCalledOnce()
+  })
+
   it('does not grow a min-height container that also holds in-flow content', () => {
     // An embedded editor (22 px) sits in flow next to the canvas.
     const grown = flowContainer({ minHeight: 560, other: 22 })

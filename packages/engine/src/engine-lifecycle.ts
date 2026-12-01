@@ -192,8 +192,19 @@ export function observeContainer<NodeData, EdgeData>(
     return
   }
 
-  observer.observe(container)
   runtime.resizeObserver = observer
+  try {
+    observer.observe(container)
+  } catch (error) {
+    if (runtime.resizeObserver === observer) {
+      try {
+        disconnectResizeObserver(runtime)
+      } catch {
+        // Preserve the registration error when cleanup also fails.
+      }
+    }
+    throw error
+  }
 }
 
 export function resizeToContainer<NodeData, EdgeData>(
