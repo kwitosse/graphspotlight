@@ -63,7 +63,7 @@
     "test:e2e:deployment:built": "GRAPHORA_SKIP_BUILD=1 playwright test --config playwright.deployment.config.ts",
     "test:e2e:headed": "playwright test --headed",
     "typecheck": "tsc -b --pretty false && node scripts/typecheck-examples-cli.mjs",
-    "site:build": "pnpm examples:build && pnpm docs:build && pnpm storybook:build:compiled && pnpm test:recovery:unit && node scripts/assemble-site.mjs && pnpm site:check",
+    "site:build": "pnpm examples:build && node scripts/check-vue27-consumer.mjs --build-preview && pnpm docs:build && pnpm storybook:build:compiled && pnpm test:recovery:unit && node scripts/assemble-site.mjs && pnpm site:check",
     "site:check": "node --test scripts/site-metadata.test.mjs scripts/source-viewer.test.mjs && node scripts/check-site.mjs",
     "examples:build:explorer": "vite build examples/react/explorer --config examples/react/vite.config.ts --outDir ../../../dist/examples/react/explorer --emptyOutDir --base ./",
     "examples:build:node-shapes": "vite build examples/vanilla/node-shapes --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/node-shapes --emptyOutDir --base ./",

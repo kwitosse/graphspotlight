@@ -104,7 +104,7 @@ for (const [task, label] of Object.entries(tasks)) {
       assert.match(demo.previewPath, /^\.\.\/[a-z0-9/-]+\/index\.html$/)
       assert.match(
         demo.sourcePath,
-        /^examples\/(?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_.-]+$/
+        /^examples\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\/)+[A-Za-z0-9_.-]+$/
       )
       assert.ok(readFileSync(path.join(root, demo.sourcePath)).length > 0)
       const id = meta.id + '--' + demo.id

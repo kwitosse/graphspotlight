@@ -38,6 +38,25 @@ const standaloneDemos = [
     features: ['svelte binding', 'lifecycle']
   },
   {
+    id: 'vue-standalone-27',
+    title: 'Use the standalone SDK in Vue 2.7',
+    section: 'vue',
+    task: 'integration',
+    description:
+      'Use Engine, Canvas and DOM input under Vue 2.7.16. The official Vue binding requires Vue 3.3 or later.',
+    prompt:
+      'Select a node, update the graph, change the camera, then unmount and remount the Canvas.',
+    previewPath: '../vue/standalone-2-7/index.html',
+    sourcePath: 'examples/vue/standalone-2.7/main.ts',
+    guidePath: '/docs/concepts/vue.html',
+    features: [
+      'Vue 2.7',
+      'standalone SDK',
+      'graph lifecycle',
+      'Canvas and DOM input'
+    ]
+  },
+  {
     id: 'vanilla-edge-editing',
     title: 'Edit network connections and ports',
     section: 'vanilla',

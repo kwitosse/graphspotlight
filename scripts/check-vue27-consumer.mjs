@@ -1,16 +1,22 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import process from 'node:process'
 import { chromium, expect } from '@playwright/test'
-import { preview } from 'vite'
+import { build, preview } from 'vite'
+import { bundleNotices } from './bundle-notices.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const example = path.join(root, 'examples/vue/standalone-2.7')
 const sdkPackages = ['core', 'engine', 'interactions', 'layouts', 'renderer']
+const buildPreview = process.argv[2] === '--build-preview'
+if (process.argv.length !== (buildPreview ? 3 : 2))
+  throw new Error(
+    'Usage: node scripts/check-vue27-consumer.mjs [--build-preview]'
+  )
 const run = (command, args, cwd = root) =>
   execFileSync(command, args, {
     cwd,
@@ -131,12 +137,15 @@ async function checkBrowser(consumer) {
   }
 }
 
-const work = await mkdtemp(path.join(tmpdir(), 'graphspotlight-vue27-check-'))
+// Vite and Rollup must use the same canonical root, including macOS /var.
+const work = await realpath(
+  await mkdtemp(path.join(tmpdir(), 'graphspotlight-vue27-check-'))
+)
 try {
   const tarballs = path.join(work, 'sdk')
   const consumer = path.join(work, 'consumer')
   await mkdir(tarballs)
-  run('pnpm', ['build'])
+  if (!buildPreview) run('pnpm', ['build'])
   for (const name of sdkPackages)
     run(
       'pnpm',
@@ -180,11 +189,27 @@ try {
       /(?:^|\/)node_modules\/(?:react|react-dom|@graphspotlight\/(?:react|vue))$/
     )
 
-  run('npm', ['run', 'build'], consumer)
-  await checkBrowser(consumer)
-  process.stdout.write(
-    'Packed Vue 2.7.16 consumer passed selection, source updates, viewport changes, Canvas reuse and 25 listener-clean remounts.\n'
-  )
+  if (buildPreview) {
+    run('npm', ['run', 'typecheck'], consumer)
+    await build({
+      root: consumer,
+      configFile: false,
+      base: './',
+      publicDir: false,
+      plugins: [bundleNotices()],
+      build: {
+        outDir: path.join(root, 'dist/examples/vue/standalone-2-7'),
+        emptyOutDir: true,
+        sourcemap: false
+      }
+    })
+  } else {
+    run('npm', ['run', 'build'], consumer)
+    await checkBrowser(consumer)
+    process.stdout.write(
+      'Packed Vue 2.7.16 consumer passed selection, source updates, viewport changes, Canvas reuse and 25 listener-clean remounts.\n'
+    )
+  }
 } finally {
   await rm(work, { recursive: true, force: true })
 }

@@ -207,6 +207,7 @@ await checkResource('favicon.svg')
 
 await checkHtml('index.html')
 await checkHtml('gallery/index.html')
+await checkHtml('vue/standalone-2-7/index.html')
 await checkHtml('storybook/index.html')
 await checkHtml('storybook/iframe.html')
 await checkResource('storybook/index.json')

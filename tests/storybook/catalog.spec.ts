@@ -193,6 +193,57 @@ for (let shard = 0; shard < shardCount; shard++) {
   )
 }
 
+test('the packed Vue 2.7 example selects, updates and remounts its canvas', async ({
+  page,
+  baseURL
+}) => {
+  const errors: string[] = []
+  const external: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.route('**/*', (route) => {
+    const url = route.request().url()
+    if (new URL(url).origin === baseURL) return route.continue()
+    external.push(url)
+    return route.abort()
+  })
+  await page.goto(
+    '/storybook/iframe.html?id=integration-demos--vue-standalone-27&viewMode=story'
+  )
+  await expect(
+    page.getByRole('heading', { name: 'Use the standalone SDK in Vue 2.7' })
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Read source' })).toHaveAttribute(
+    'href',
+    '../source/examples/vue/standalone-2.7/main.ts.html'
+  )
+  await page.getByRole('button', { name: 'Run example' }).click()
+  const example = page.frameLocator('iframe.catalog-frame')
+  const canvas = example
+    .getByRole('img', { name: 'Relationship graph' })
+    .locator('canvas')
+  await expect(canvas).toHaveCount(1)
+  const bounds = await canvas.boundingBox()
+  if (!bounds) throw new Error('Expected the mounted Vue 2.7 canvas')
+  await canvas.click({
+    position: { x: bounds.width / 2 - 100, y: bounds.height / 2 }
+  })
+  await expect(example.getByLabel('Selection', { exact: true })).toHaveText(
+    'source'
+  )
+  await example.getByRole('button', { name: 'Update graph' }).click()
+  await example.getByRole('button', { name: 'Wider view' }).click()
+  await expect(
+    example.getByRole('button', { name: 'Closer view' })
+  ).toBeVisible()
+  await expect(canvas).toHaveCount(1)
+  await example.getByRole('button', { name: 'Unmount graph' }).click()
+  await expect(canvas).toHaveCount(0)
+  await example.getByRole('button', { name: 'Mount graph' }).click()
+  await expect(canvas).toHaveCount(1)
+  expect(errors).toEqual([])
+  expect(external).toEqual([])
+})
+
 test('real binding bundles mount in their Storybook frames', async ({
   page
 }) => {

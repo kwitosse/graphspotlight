@@ -155,6 +155,7 @@ for (const sourcePath of [
   'examples/angular/basic/src/main.ts',
   'examples/svelte/basic/src/App.svelte',
   'examples/svelte/basic/src/demo-bindings.ts',
+  'examples/vue/standalone-2.7/main.ts',
   'examples/vanilla/edge-editing/src/main.ts',
   'examples/vanilla/edge-editing/src/style.css',
   'examples/shared/dependency-flow-session.ts',

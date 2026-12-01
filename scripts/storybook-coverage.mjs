@@ -232,7 +232,9 @@ export async function artifactErrors(directory, map) {
   for (const { id, previewPath, sourcePath } of map.standaloneDemos ?? []) {
     if (
       !/^\.\.\/[a-z0-9/-]+\/index\.html$/.test(previewPath) ||
-      !/^examples\/(?:[a-z0-9-]+\/)+[A-Za-z0-9_.-]+$/.test(sourcePath)
+      !/^examples\/(?:[a-z0-9-]+(?:\.[a-z0-9-]+)?\/)+[A-Za-z0-9_.-]+$/.test(
+        sourcePath
+      )
     ) {
       errors.push('Invalid standalone demo resource ' + id)
       continue
