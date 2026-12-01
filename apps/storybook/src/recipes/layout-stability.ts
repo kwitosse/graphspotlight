@@ -7,6 +7,9 @@ import {
   StableHierarchyLayout,
   StableIncrementalFailure,
   StableIncrementalLayout,
+  type ConstrainedDagLayoutOptions,
+  type HierarchyStabilityOptions,
+  type LayoutRevision,
   type StableIncrementalReport
 } from '@graphspotlight/layouts'
 
@@ -77,9 +80,10 @@ export async function inspectLayoutStability(
   const before = engine.viewSnapshot()
   const context = document.createElement('canvas').getContext('2d')
   if (!context) throw new Error('The layout needs Canvas text measurements.')
+  const styleRevision: LayoutRevision = 'equipment-v1'
   const geometry = engine.createLayoutGeometry({
     padding: { top: 4, right: 6, bottom: 4, left: 6 },
-    styleRevision: 'equipment-v1',
+    styleRevision,
     metricsRevision: 'labels-v1',
     measureLabels(label) {
       context.font = label.style.fontSize + 'px ' + label.style.fontFamily
@@ -97,13 +101,23 @@ export async function inspectLayoutStability(
       if (!diagnostics)
         throw new Error('The initial hierarchy did not publish ranks.')
       const baseline = captureHierarchyBaseline(before, diagnostics)
-      const layout = new StableHierarchyLayout({
+      const stability: HierarchyStabilityOptions = {
         baseline,
-        rankPolicy: limited ? 'prefer' : 'exact',
+        rankPolicy: limited ? 'prefer' : 'exact'
+      }
+      const options: ConstrainedDagLayoutOptions = {
         rankSpacing: limited ? 115 : 160,
-        direction: limited ? 'LR' : 'TB'
+        direction: limited ? 'LR' : 'TB',
+        stability
+      }
+      const layout = new StableHierarchyLayout({
+        ...stability,
+        rankSpacing: options.rankSpacing,
+        direction: options.direction
       })
       const result = layout.run(before, { geometry })
+      const constrained = new ConstrainedDagLayout(options)
+      const beforeCleanup = constrained.run(before, { geometry })
       return {
         name: layout.name,
         geometry: layout.capabilities.nodeGeometry,
@@ -115,6 +129,8 @@ export async function inspectLayoutStability(
           }
         },
         next: layout.getDiagnostics()?.ranks,
+        constrainedRanks: constrained.getDiagnostics()?.ranks,
+        constrainedPositions: beforeCleanup.positions.length,
         positions: result.positions
       }
     }
