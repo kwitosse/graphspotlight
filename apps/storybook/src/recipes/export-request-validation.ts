@@ -12,7 +12,8 @@ export async function inspectExportRequest(mode: 'invalid' | 'aborted') {
   const request: GraphExportRequest = {
     graphJson:
       mode === 'invalid' ? '{"nodes":false}' : '{"nodes":[{"id":"gateway"}]}',
-    formats: ['svg']
+    formats: ['svg'],
+    layout: 'circular'
   }
   const phases: string[] = []
   try {
