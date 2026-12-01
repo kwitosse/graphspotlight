@@ -108,9 +108,22 @@ export async function typeEvidenceErrors(map, workspace = root) {
   const errors = []
   const sources = new Map()
   const byId = new Map(map.contracts.map((row) => [row.id, row]))
+  const stories = new Map(map.stories.map((row) => [row.id, row]))
   for (const item of map.contracts) {
     const proof = item.evidence
     if (proof === undefined) continue
+    const scenario = proof && stories.get(proof.story)
+    const allowedSource =
+      typeof proof?.source === 'string' &&
+      (proof.assertion === true
+        ? /^tests\/[a-z0-9-]+\.test\.ts$/.test(proof.source) &&
+          scenario?.kind === 'contract' &&
+          typeof scenario.test === 'string' &&
+          scenario.test.startsWith(proof.source + '#')
+        : proof.assertion === undefined &&
+          /^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(
+            proof.source
+          ))
     if (
       !proof ||
       !['type', 'runtime'].includes(proof.mode) ||
@@ -118,8 +131,7 @@ export async function typeEvidenceErrors(map, workspace = root) {
         (item.kind === 'value' ||
           (item.category === 'method' && proof.through === undefined))) ||
       !item.stories.includes(proof.story) ||
-      typeof proof.source !== 'string' ||
-      !/^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(proof.source) ||
+      !allowedSource ||
       !Number.isSafeInteger(proof.line) ||
       proof.line < 1 ||
       typeof proof.code !== 'string' ||
@@ -138,7 +150,7 @@ export async function typeEvidenceErrors(map, workspace = root) {
         original.signature !== item.signature ||
         !original.evidence ||
         original.evidence.through !== undefined ||
-        ['story', 'source', 'line', 'code'].some(
+        ['story', 'source', 'line', 'code', 'assertion'].some(
           (key) => original.evidence[key] !== proof[key]
         )
       )

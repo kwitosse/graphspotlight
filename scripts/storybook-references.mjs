@@ -1,6 +1,7 @@
 import path from 'node:path'
 import ts from 'typescript'
 import { root } from './storybook-inventory.mjs'
+import { visitAssertedMembers } from './storybook-assertion-evidence.mjs'
 
 function usageMode(node) {
   for (let cursor = node; cursor; cursor = cursor.parent) {
@@ -40,7 +41,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
   const byId = new Map(
     inventory.symbols.map((contract) => [contract.id, contract])
   )
-  const typedSources = new Set()
+  const diagnosticsBySource = new Map()
   const evidence = new Map()
   const byDeclaration = new Map()
   for (const contract of inventory.symbols) {
@@ -50,21 +51,31 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
     }
   }
 
-  for (const { relative, story, start, end, verifyTypeEvidence } of targets) {
+  for (const {
+    relative,
+    story,
+    start,
+    end,
+    verifyTypeEvidence,
+    fixtureAssertions
+  } of targets) {
     const source = program.getSourceFile(file(relative))
     if (!source) throw new Error('Cannot inspect ' + relative)
-    if (verifyTypeEvidence && !typedSources.has(source)) {
-      const errors = program.getSemanticDiagnostics(source)
-      if (errors.length)
-        throw new Error(
-          ts.formatDiagnosticsWithColorAndContext(errors, {
-            getCanonicalFileName: (fileName) => fileName,
-            getCurrentDirectory: () => workspace,
-            getNewLine: () => '\n'
-          })
-        )
-      typedSources.add(source)
-    }
+    if (
+      (verifyTypeEvidence || fixtureAssertions) &&
+      !diagnosticsBySource.has(source)
+    )
+      diagnosticsBySource.set(source, program.getSemanticDiagnostics(source))
+    const errors = diagnosticsBySource.get(source)
+    if (verifyTypeEvidence && errors.length)
+      throw new Error(
+        ts.formatDiagnosticsWithColorAndContext(errors, {
+          getCanonicalFileName: (fileName) => fileName,
+          getCurrentDirectory: () => workspace,
+          getNewLine: () => '\n'
+        })
+      )
+    const checkedAssertions = fixtureAssertions && errors?.length === 0
     const references = new Set(story.references)
     const importedEntries = new Set(
       source.statements
@@ -72,20 +83,22 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         .map(({ moduleSpecifier }) => moduleSpecifier.text)
     )
     const visited = new Set()
-    const lines = verifyTypeEvidence ? source.text.split(/\r?\n/) : []
+    const lines =
+      verifyTypeEvidence || checkedAssertions ? source.text.split(/\r?\n/) : []
 
-    function use(id, node) {
+    function use(id, node, assertion) {
       const contract = byId.get(id)
       if (!contract) return
       const mode = node && contract.kind !== 'type' ? usageMode(node) : 'type'
+      const record = verifyTypeEvidence || assertion
       if (
-        verifyTypeEvidence &&
+        record &&
         mode === 'type' &&
         (contract.kind === 'value' || contract.category === 'method')
       )
         return
       references.add(id)
-      if (!verifyTypeEvidence || !node) return
+      if (!record || !node) return
       if (
         evidence.get(id)?.mode === 'runtime' ||
         (mode === 'type' && evidence.has(id))
@@ -99,14 +112,24 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         source: relative,
         line: line + 1,
         code: lines[line].trim(),
-        mode
+        mode,
+        ...(assertion && { assertion: true })
       })
     }
 
-    function useDeclaration(declaration, at, memberUse = false) {
+    function useDeclaration(
+      declaration,
+      at,
+      memberUse = false,
+      assertion = false
+    ) {
       const declared = byDeclaration.get(siteKey(declaration)) ?? []
       let matches = declared.filter(({ entry }) => importedEntries.has(entry))
-      if (matches.length === 0 && verifyTypeEvidence && memberUse) {
+      if (
+        matches.length === 0 &&
+        (verifyTypeEvidence || assertion) &&
+        memberUse
+      ) {
         const [first] = declared
         if (
           first?.kind === 'member' &&
@@ -120,7 +143,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         }
       }
       for (const contract of matches) {
-        use(contract.id, at)
+        use(contract.id, at, assertion)
         if (contract.kind === 'member') {
           const owner = contract.id.slice(
             0,
@@ -130,12 +153,12 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
             byId.get(owner)?.kind === 'type' ||
             importedEntries.has(contract.entry)
           )
-            use(owner, at)
+            use(owner, at, assertion)
         }
       }
     }
 
-    function add(symbol, at, memberUse = false) {
+    function add(symbol, at, memberUse = false, assertion = false) {
       if (!symbol) return
       if (symbol.flags & ts.SymbolFlags.Alias) {
         const imported = symbol.declarations?.find(ts.isImportSpecifier)
@@ -153,7 +176,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       const alreadyVisited = visited.has(symbol)
       visited.add(symbol)
       for (const node of symbol.declarations ?? []) {
-        useDeclaration(node, at, memberUse)
+        useDeclaration(node, at, memberUse, assertion)
         // A local helper used by the case may call a public SDK method.
         if (
           !alreadyVisited &&
@@ -171,6 +194,14 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           useDeclaration(declaration, node)
       }
       if (ts.isCallExpression(node)) {
+        if (
+          checkedAssertions &&
+          node.getStart(source) >= start &&
+          node.getEnd() <= end
+        )
+          visitAssertedMembers(checker, node, (member, at) =>
+            add(member, at, true, true)
+          )
         const declaration = checker.getResolvedSignature(node)?.declaration
         if (
           declaration &&
@@ -217,7 +248,10 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           parent.name === node &&
           ts.isObjectLiteralExpression(parent.parent)
         ) {
-          const contextual = checker.getContextualType(parent.parent)
+          const declared = checker.getContextualType(parent.parent)
+          // Optional nested settings are checked as their defined branch once
+          // the caller supplies an object.
+          const contextual = declared && checker.getNonNullableType(declared)
           add(contextual?.aliasSymbol ?? contextual?.symbol, node)
           add(
             contextual && checker.getPropertyOfType(contextual, node.text),

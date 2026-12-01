@@ -1018,6 +1018,20 @@ test('spatial survey compares coordinate provenance, depth picking and PNG metad
   await expect(report).toContainText('"graphVersionUnchanged": true')
 })
 
+test('API index traces a property result to a verified browser assertion', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=api-index--browse-exports&viewMode=story'
+  )
+  const search = page.getByRole('searchbox')
+  await search.fill('DegreeMetrics.outDegree')
+  await expect(
+    page.getByText('Verified runtime assertion', { exact: true })
+  ).toBeVisible()
+  await expect(page.getByText(/tests\/analytics.test.ts:\d+/)).toBeVisible()
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

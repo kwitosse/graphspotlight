@@ -256,7 +256,7 @@ for (const [name, task] of Object.entries(reviewedFixtures)) {
         search: fixture.apis.join(' '),
         test: relative + '#' + caseId
       })
-      targets.push({ relative, story, start, end })
+      targets.push({ relative, story, start, end, fixtureAssertions: true })
       return (
         'export const ' +
         exportName(caseId) +

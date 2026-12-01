@@ -268,6 +268,8 @@ test('type evidence identifies actual public members and shorthand values withou
       [
         "import type { Notice } from '../../contracts/dist/index.js'",
         'export declare function getNotice(): Notice',
+        'export interface Retry { attempts?: number; strategy?: string }',
+        'export declare function configure(options: { retry?: Retry }): void',
         'export declare const packageName: string',
         'export declare function unused(): never'
       ].join('\n')
@@ -275,7 +277,7 @@ test('type evidence identifies actual public members and shorthand values withou
     await writeFile(
       path.join(workspace, src),
       [
-        "import { getNotice, packageName, unused } from '@graphspotlight/sample'",
+        "import { configure, getNotice, packageName, unused } from '@graphspotlight/sample'",
         'const notice = getNotice()',
         'export const verified = { packageName, signal: notice["signal"] }',
         'export const currentMode = notice.mode',
@@ -283,7 +285,8 @@ test('type evidence identifies actual public members and shorthand values withou
         'const local = { ignored: 42 }',
         'export const structuralLookalike = local.ignored',
         'export type NoObservedBehavior = typeof unused',
-        'export type NoActualCall = typeof notice.release'
+        'export type NoActualCall = typeof notice.release',
+        'configure({ retry: { attempts: 3 } })'
       ].join('\n')
     )
     const story = { id: 'sample--read-notice', references: [], search: '' }
@@ -303,6 +306,9 @@ test('type evidence identifies actual public members and shorthand values withou
       member + '.mode',
       member + '.release',
       member + '.signal',
+      item + '#Retry',
+      item + '#Retry.attempts',
+      item + '#configure',
       item + '#getNotice',
       item + '#packageName'
     ])
@@ -310,8 +316,119 @@ test('type evidence identifies actual public members and shorthand values withou
     assert.equal(evidence.get(member + '.signal').mode, 'runtime')
     assert.equal(evidence.get(member + '.release').line, 5)
     assert.equal(evidence.get(item + '#packageName').line, 3)
+    assert.equal(
+      evidence.get(item + '#Retry.attempts').code,
+      'configure({ retry: { attempts: 3 } })'
+    )
+    assert.equal(evidence.has(item + '#Retry.strategy'), false)
     assert.equal(evidence.has(member + '.ignored'), false)
     assert.equal(evidence.has(item + '#unused'), false)
+  } finally {
+    await rm(workspace, { recursive: true, force: true })
+  }
+})
+
+test('only positive, typed assertions in the selected public case prove inspected fields', async () => {
+  const workspace = await mkdtemp(
+    path.join(tmpdir(), 'catalog-assertion-evidence-')
+  )
+  const relative = 'tests/sample.test.ts'
+  const owner = '@graphspotlight/sample'
+  const report = owner + '#Report'
+  const detail = owner + '#Entry'
+  const scenario = {
+    id: 'contract-sample--inspect',
+    kind: 'contract',
+    test: relative + '#inspect',
+    references: [],
+    search: ''
+  }
+  try {
+    for (const directory of [
+      'examples',
+      'tests',
+      'packages/sample/dist',
+      'node_modules/vitest'
+    ])
+      await mkdir(path.join(workspace, directory), { recursive: true })
+    await writeFile(
+      path.join(workspace, 'examples/manifest.json'),
+      '{"examples":[]}'
+    )
+    await writeFile(
+      path.join(workspace, 'node_modules/vitest/package.json'),
+      '{"types":"index.d.ts"}'
+    )
+    await writeFile(
+      path.join(workspace, 'node_modules/vitest/index.d.ts'),
+      [
+        'interface Match { toMatchObject(expected: unknown): void; not: Match }',
+        'export declare function expect(value: unknown): Match'
+      ].join('\n')
+    )
+    await writeFile(
+      path.join(workspace, 'packages/sample/package.json'),
+      JSON.stringify({
+        name: owner,
+        exports: { '.': { types: './dist/index.d.ts' } }
+      })
+    )
+    await writeFile(
+      path.join(workspace, 'packages/sample/dist/index.d.ts'),
+      [
+        'export interface Entry { label: string; ignored: string }',
+        'export interface Report { entries: readonly Entry[]; checks: number; negative: string; dummy: boolean }',
+        'export declare function getReport(): Report'
+      ].join('\n')
+    )
+    const source = [
+      "import { expect } from 'vitest'",
+      "import { getReport } from '@graphspotlight/sample'",
+      'const report = getReport()',
+      'expect(report).toMatchObject({ entries: [{ label: "visible" }], checks: "invalid expected type" })',
+      'expect(report).not.toMatchObject({ negative: "hidden" })',
+      'const unrelated = { missing: 1, ignored: "local" }',
+      'expect(unrelated).toMatchObject({ ignored: "local", missing: 1 })',
+      'function assertLocally(value: unknown) { return { toMatchObject(expected: unknown) { return [value, expected] } } }',
+      'assertLocally(report).toMatchObject({ dummy: true })',
+      'expect(report).toMatchObject({ checks: 8 })'
+    ].join('\n')
+    await writeFile(path.join(workspace, relative), source)
+    const evidence = connectPublicReferences(
+      inventory(workspace),
+      [
+        {
+          relative,
+          story: scenario,
+          fixtureAssertions: true,
+          start: 0,
+          end: source.lastIndexOf('\n')
+        }
+      ],
+      workspace
+    )
+    assert.equal(evidence.get(report + '.entries').assertion, true)
+    assert.equal(evidence.get(detail + '.label').line, 4)
+    for (const id of [
+      report + '.checks',
+      report + '.negative',
+      report + '.dummy',
+      detail + '.ignored'
+    ])
+      assert.equal(evidence.has(id), false, id)
+    const relevant = {
+      id: detail + '.label',
+      kind: 'member',
+      category: 'property',
+      stories: [scenario.id],
+      evidence: evidence.get(detail + '.label')
+    }
+    const map = { stories: [scenario], contracts: [relevant] }
+    assert.deepEqual(await typeEvidenceErrors(map, workspace), [])
+    scenario.test = 'tests/unrelated.test.ts#inspect'
+    assert.deepEqual(await typeEvidenceErrors(map, workspace), [
+      'Invalid type evidence for ' + relevant.id
+    ])
   } finally {
     await rm(workspace, { recursive: true, force: true })
   }
