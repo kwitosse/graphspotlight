@@ -59,6 +59,7 @@ import {
   type GraphContextMenuEvent as InteractionContextMenuEvent,
   type GraphInputDragEvent,
   type GraphInputDragLifecycleEvent,
+  type GraphInputDoubleClickZoomEvent,
   type GraphInputPolicy,
   type GraphPointerInput,
   type GraphRegionEvent,
@@ -192,6 +193,10 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /** Reports double-click zoom start, completion or cancellation. */
+  readonly onDoubleClickZoomLifecycle?: (
+    event: GraphInputDoubleClickZoomEvent
+  ) => void
   /** Reports why a captured pan was cancelled. */
   readonly onPanCancel?: (reason: string) => void
   readonly onSelectionChange?: (
@@ -280,6 +285,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   middleButtonPan: false,
   doubleClickZoom: false,
   doubleClickZoomDurationMs: 0,
+  doubleClickZoomGraphUpdates: 'cancel',
   edgeAutoPan: false,
   touch: true,
   touchOwnership: 'graph',
@@ -904,6 +910,9 @@ function createRuntimeInput<N, E>(
     },
     onViewportChange: (viewport) =>
       latestProps(runtime).onViewportChange?.(viewport),
+    get onDoubleClickZoomLifecycle() {
+      return latestProps(runtime).onDoubleClickZoomLifecycle
+    },
     onPanCancel: (reason) => latestProps(runtime).onPanCancel?.(reason),
     onHoverChange: (pick) => updateRuntimeHover(runtime, pick),
     onClick(pick, input) {

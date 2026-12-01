@@ -46,13 +46,17 @@ function setup(policy: GraphInputPolicy = {}) {
     renderer,
     viewport: createViewport({ width: 400, height: 300 })
   })
-  const onClick = vi.fn(),
+  const onViewportChange = vi.fn(),
+    onDoubleClickZoomLifecycle = vi.fn(),
+    onClick = vi.fn(),
     onSelectionChange = vi.fn(),
     onDragLifecycle = vi.fn(),
     onRegionChange = vi.fn()
   const controller = createGraphInputController(engine, renderer, {
     policy,
     onClick,
+    onViewportChange,
+    onDoubleClickZoomLifecycle,
     onSelectionChange,
     selectionControlled: false,
     onDragLifecycle,
@@ -75,6 +79,8 @@ function setup(policy: GraphInputPolicy = {}) {
     source,
     input,
     onClick,
+    onViewportChange,
+    onDoubleClickZoomLifecycle,
     onSelectionChange,
     onDragLifecycle,
     onRegionChange
@@ -328,6 +334,85 @@ describe('private pilot SDK regressions', () => {
     t.controller.pointerMove(t.input(280, 250, { shiftKey: true }))
     expect(t.controller.wheel({ x: 280, y: 250 }, -100)).toBe(false)
     t.controller.dispose()
+  })
+
+  it.each(['cancel', 'continue'] as const)(
+    'reports animated double click start and one terminal event after a graph update, policy %s',
+    async (graphUpdates) => {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'performance']
+      })
+      try {
+        const t = setup({
+          doubleClickZoom: 2,
+          doubleClickZoomDurationMs: 100,
+          ...(graphUpdates === 'continue'
+            ? { doubleClickZoomGraphUpdates: graphUpdates }
+            : {})
+        })
+        expect(t.controller.doubleClick({ x: 225, y: 200 })).toBe(true)
+        expect(
+          t.onDoubleClickZoomLifecycle.mock.calls.map(([e]) => [
+            e.phase,
+            e.viewport.zoom
+          ])
+        ).toEqual([['started', 1]])
+        expect(t.onViewportChange).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(35)
+        const mid = t.engine.getViewport().zoom
+        expect(mid).toBeGreaterThan(1)
+        t.source.updateGraph({
+          ...t.initial,
+          nodes: t.initial.nodes.map((node) => ({ ...node, data: { v: 2 } }))
+        })
+        await vi.advanceTimersByTimeAsync(150)
+        const phases = t.onDoubleClickZoomLifecycle.mock.calls.map(([e]) => [
+          e.phase,
+          e.viewport.zoom
+        ])
+        expect(phases).toEqual([
+          ['started', 1],
+          graphUpdates === 'continue' ? ['completed', 2] : ['cancelled', mid]
+        ])
+        expect(t.onViewportChange).toHaveBeenCalledTimes(
+          graphUpdates === 'continue' ? 1 : 0
+        )
+      } finally {
+        vi.useRealTimers()
+      }
+    }
+  )
+
+  it('reports start and end for a reduced motion double click', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    try {
+      const t = setup({ doubleClickZoom: 2, doubleClickZoomDurationMs: 100 })
+      t.controller.doubleClick({ x: 225, y: 200 })
+      await Promise.resolve()
+      expect(
+        t.onDoubleClickZoomLifecycle.mock.calls.map(([e]) => [
+          e.phase,
+          e.viewport.zoom
+        ])
+      ).toEqual([
+        ['started', 1],
+        ['completed', 2]
+      ])
+      expect(t.onViewportChange).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('reports a single cancellation on disposal and does not report viewport change', async () => {
+    const t = setup({ doubleClickZoom: 2, doubleClickZoomDurationMs: 100 })
+    t.controller.doubleClick({ x: 225, y: 200 })
+    t.controller.dispose()
+    await Promise.resolve()
+    expect(
+      t.onDoubleClickZoomLifecycle.mock.calls.map(([e]) => e.phase)
+    ).toEqual(['started', 'cancelled'])
+    expect(t.onViewportChange).not.toHaveBeenCalled()
   })
 
   it('resolves keyboard focus independent of pointer hit-testing', () => {

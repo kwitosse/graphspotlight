@@ -82,6 +82,8 @@ export interface GraphInputPolicy {
   readonly doubleClickZoom?: false | number
   /** Camera animation duration for a background double click. Default 0. */
   readonly doubleClickZoomDurationMs?: number
+  /** Whether graph updates cancel an animated double-click zoom. Default 'cancel'. */
+  readonly doubleClickZoomGraphUpdates?: 'cancel' | 'continue'
   readonly touch?: boolean
   readonly touchOwnership?: 'graph' | 'page'
   readonly dragThresholdPx?: number
@@ -114,7 +116,10 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   setViewport(viewport: ViewportState): unknown
   animateViewport?(
     target: Pick<ViewportState, 'center' | 'zoom'>,
-    options: { readonly durationMs: number }
+    options: {
+      readonly durationMs: number
+      readonly graphUpdates?: 'cancel' | 'continue'
+    }
   ): {
     cancel(): void
     readonly finished: Promise<{ readonly status: 'completed' | 'cancelled' }>
@@ -149,6 +154,12 @@ export type GraphInputDragLifecycleEvent<N = unknown> =
       | { readonly phase: 'cancelled'; readonly reason: string }
     )
 
+/** Lifecycle of a double-click zoom that requests a viewport change. */
+export interface GraphInputDoubleClickZoomEvent {
+  readonly phase: 'started' | 'completed' | 'cancelled'
+  readonly viewport: ViewportState
+}
+
 export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly policy?: GraphInputPolicy | (() => GraphInputPolicy)
   readonly onCapture?: (pointerId: number, captured: boolean) => void
@@ -168,6 +179,10 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onRegionChange?: (event: GraphRegionEvent) => void
   readonly onHoverChange?: (pick: PickResult<N, E> | null) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /** Reports the start and terminal state without changing onViewportChange timing. */
+  readonly onDoubleClickZoomLifecycle?: (
+    event: GraphInputDoubleClickZoomEvent
+  ) => void
   /** Reports a cancelled, captured pan once after its input has been released. */
   readonly onPanCancel?: (reason: string) => void
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
@@ -316,8 +331,33 @@ export function createGraphInputController<N, E>(
       previous.center.y !== next.center.y
     )
   }
-  let zoomAnimation:
-    ReturnType<NonNullable<GraphInputHost<N, E>['animateViewport']>> | undefined
+  type ZoomTransition = {
+    from: ViewportState
+    observe?: GraphInputControllerOptions<N, E>['onDoubleClickZoomLifecycle']
+    animation?: ReturnType<NonNullable<GraphInputHost<N, E>['animateViewport']>>
+    settled: boolean
+  }
+  let zoomTransition: ZoomTransition | undefined
+  const settleZoom = (
+    transition: ZoomTransition,
+    phase: 'completed' | 'cancelled',
+    viewport: ViewportState
+  ): void => {
+    if (transition.settled) return
+    transition.settled = true
+    if (zoomTransition === transition) zoomTransition = undefined
+    transition.observe?.({ phase, viewport })
+  }
+  const cancelZoom = (hostDestroyed = false): void => {
+    const transition = zoomTransition
+    if (!transition) return
+    const viewport = hostDestroyed ? transition.from : host.getViewport()
+    try {
+      if (!hostDestroyed) transition.animation?.cancel()
+    } finally {
+      settleZoom(transition, 'cancelled', viewport)
+    }
+  }
   let hoverLabel: LabelHit | undefined
   const policy = (): Required<GraphInputPolicy> => {
     const source =
@@ -341,6 +381,7 @@ export function createGraphInputController<N, E>(
       middleButtonPan: false,
       doubleClickZoom: false as false | number,
       doubleClickZoomDurationMs: 0,
+      doubleClickZoomGraphUpdates: 'cancel' as 'cancel' | 'continue',
       touch: true,
       touchOwnership: 'graph' as const,
       dragThresholdPx: 4,
@@ -360,6 +401,8 @@ export function createGraphInputController<N, E>(
     result.doubleClickZoom = source.doubleClickZoom ?? false
     result.wheelLineHeightPx = source.wheelLineHeightPx ?? 16
     result.doubleClickZoomDurationMs = source.doubleClickZoomDurationMs ?? 0
+    result.doubleClickZoomGraphUpdates =
+      source.doubleClickZoomGraphUpdates ?? 'cancel'
     if (
       ![result.wheelZoomSensitivity, result.pinchZoomSensitivity].every(
         (sensitivity) => Number.isFinite(sensitivity) && sensitivity > 0
@@ -371,6 +414,7 @@ export function createGraphInputController<N, E>(
       result.wheelLineHeightPx <= 0 ||
       !Number.isFinite(result.doubleClickZoomDurationMs) ||
       result.doubleClickZoomDurationMs < 0 ||
+      !['cancel', 'continue'].includes(result.doubleClickZoomGraphUpdates) ||
       typeof result.middleButtonPan !== 'boolean' ||
       typeof result.wheelZoomDuringGesture !== 'boolean'
     )
@@ -1876,33 +1920,57 @@ export function createGraphInputController<N, E>(
       if (!p.zoom || p.doubleClickZoom === false) return false
       const target = pick(point)
       if (target?.type === 'node' || target?.type === 'edge') return false
+      cancelZoom()
+      if (disposed || pointers.size > 0) return true
       const current = host.getViewport()
       const zoom =
         current.zoom * (shift ? 1 / p.doubleClickZoom : p.doubleClickZoom)
       const next = zoomAt(current, point, zoom)
-      if (
-        p.doubleClickZoomDurationMs > 0 &&
-        host.animateViewport &&
-        viewportChanged(next)
-      ) {
-        const animation = host.animateViewport(next, {
-          durationMs: p.doubleClickZoomDurationMs
-        })
-        zoomAnimation = animation
-        void animation.finished.then(
-          ({ status }) => {
-            if (zoomAnimation !== animation) return
-            zoomAnimation = undefined
-            if (!disposed && status === 'completed')
-              options.onViewportChange?.(host.getViewport())
-          },
-          () => {
-            if (zoomAnimation === animation) zoomAnimation = undefined
-          }
-        )
-      } else {
+      if (!viewportChanged(next)) {
         host.setViewport(next)
         options.onViewportChange?.(host.getViewport())
+        return true
+      }
+      const transition: ZoomTransition = {
+        from: current,
+        observe: options.onDoubleClickZoomLifecycle,
+        settled: false
+      }
+      zoomTransition = transition
+      try {
+        transition.observe?.({ phase: 'started', viewport: current })
+        if (zoomTransition !== transition || disposed) return true
+        if (p.doubleClickZoomDurationMs > 0 && host.animateViewport) {
+          const animation = host.animateViewport(next, {
+            durationMs: p.doubleClickZoomDurationMs,
+            ...(p.doubleClickZoomGraphUpdates === 'continue'
+              ? { graphUpdates: 'continue' as const }
+              : {})
+          })
+          transition.animation = animation
+          void animation.finished.then(
+            ({ status }) => {
+              if (transition.settled) return
+              const applied = host.getViewport()
+              settleZoom(transition, status, applied)
+              if (!disposed && !zoomTransition && status === 'completed')
+                options.onViewportChange?.(applied)
+            },
+            () => {
+              if (!transition.settled)
+                settleZoom(transition, 'cancelled', host.getViewport())
+            }
+          )
+        } else {
+          host.setViewport(next)
+          if (zoomTransition !== transition || disposed) return true
+          const applied = host.getViewport()
+          settleZoom(transition, 'completed', applied)
+          if (!disposed && !zoomTransition) options.onViewportChange?.(applied)
+        }
+      } catch (error) {
+        if (!transition.settled) settleZoom(transition, 'cancelled', current)
+        throw error
       }
       return true
     },
@@ -1911,8 +1979,7 @@ export function createGraphInputController<N, E>(
       disposed = true
       try {
         endWheelMotion()
-        if (!hostDestroyed) zoomAnimation?.cancel()
-        zoomAnimation = undefined
+        cancelZoom(hostDestroyed)
       } finally {
         cancel('disposed', !hostDestroyed)
       }
