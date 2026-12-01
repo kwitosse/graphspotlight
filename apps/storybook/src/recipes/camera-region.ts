@@ -13,6 +13,12 @@ import {
   startLasso,
   updateLasso,
   type GraphRegionEvent,
+  type HighlightSource,
+  type LassoPointerId,
+  type RegionSelectionHits,
+  type SelectionTarget,
+  type SelectionStateUpdate,
+  selectItem,
   type RegionNodeMatch,
   type RegionSelectionOperation,
   type RegionSelectionPolicy
@@ -29,6 +35,11 @@ import {
   resolveGraphRegionLimits,
   type EdgeAutoPanOptions,
   type GraphRegionCaptureData,
+  type GraphRegionCaptureOptions,
+  type GraphRegionCaptureStart,
+  type GraphRegionProposal,
+  type GraphRegionSelection,
+  type ResolvedGraphRegionLimits,
   type GraphRegionLimits,
   type ScreenPoint,
   type ViewportState,
@@ -54,6 +65,21 @@ function readViewport({
   return { width, height, center, zoom, minZoom, maxZoom }
 }
 
+function summarizeHits({ nodeIds, edgeIds, checks }: RegionSelectionHits) {
+  return { nodeIds, edgeIds, checks }
+}
+
+function selectionIds({
+  selectedNodeIds,
+  selectedEdgeIds
+}: GraphRegionSelection) {
+  return { selectedNodeIds, selectedEdgeIds }
+}
+
+function liveProposal({ kind, proposalId }: GraphRegionProposal) {
+  return { kind, proposalId }
+}
+
 function readCapture({
   viewport,
   selection,
@@ -64,7 +90,7 @@ function readCapture({
 }: GraphRegionCaptureData) {
   return {
     viewport: readViewport(viewport),
-    selection,
+    selection: selectionIds(selection),
     nodes: nodes.map(({ id, key, point, bounds, kind }) => ({
       id,
       key,
@@ -201,7 +227,8 @@ export function mountCameraRegion(
     end: ScreenPoint,
     operation: RegionSelectionOperation,
     nodeMatch: RegionNodeMatch,
-    shortage: boolean
+    shortage: boolean,
+    retireProposal = false
   ) {
     autopan.stop()
     const viewport = engine.getViewport()
@@ -213,24 +240,31 @@ export function mountCameraRegion(
       maxChecks: 400,
       maxSurfaceDimension: 1400
     }
-    const limits = resolveGraphRegionLimits(budgets)
+    const limits: ResolvedGraphRegionLimits = resolveGraphRegionLimits(budgets)
     const constraints: RegionSelectionPolicy = {
       shape: 'rectangle',
       activation: 'background',
       startOnElement: true,
       operation,
       nodeMatch,
+      nodeBounds: 'visual',
       nodes: true,
       edges: 'both-endpoints',
       limits
     }
     const policy = resolveRegionSelectionPolicy(constraints)
+    const origin: LassoPointerId = 'left-side-query'
     const started = startLasso({
+      pointerId: origin,
       screenPoint: start,
       viewport,
       mode: policy.shape
     })
-    const { state } = updateLasso(started.state, { screenPoint: end, viewport })
+    const { state } = updateLasso(started.state, {
+      pointerId: origin,
+      screenPoint: end,
+      viewport
+    })
     const regionId = ++gestureId
     const update: GraphRegionEvent = {
       regionId,
@@ -239,27 +273,65 @@ export function mountCameraRegion(
       viewport
     }
     overlay.update(update)
-    const opened = engine.captureRegionSelection({
+    const request: GraphRegionCaptureOptions = {
       includeNodeBounds: true,
       includeOffscreen: true,
+      nodeBounds: policy.nodeBounds,
       limits
-    })
+    }
+    const opened: GraphRegionCaptureStart =
+      engine.captureRegionSelection(request)
     if (!opened.ok) {
       onReport({ operation, reason: opened.reason })
       return
     }
     const capture = opened.context
+    let invalidated: string | undefined
+    const unobserve = capture.onInvalidated((reason) => {
+      invalidated = reason
+    })
     try {
       const data = capture.getData()
       if (!data || !capture.isCurrent())
-        throw new Error('Region scope expired.')
-      const base = createSelectionState({ selectedNodeIds: ['store'] })
+        throw new RegionSelectionError(
+          'scope-expired',
+          'The selection no longer owns its geometry.'
+        )
+      const anchor: SelectionTarget = { type: 'node', nodeId: 'store' }
+      const base = selectItem(createSelectionState(), anchor).state
       const hits = queryRegionSelection(state, data, policy)
-      const update = applyRegionSelection(base, hits, policy)
+      const update: SelectionStateUpdate = applyRegionSelection(
+        base,
+        hits,
+        policy
+      )
+      const proposal = capture.prepareProposal(regionId)
+      if (!proposal || !proposal.isCurrent())
+        throw new RegionSelectionError(
+          'scope-expired',
+          'The selection can no longer be published.'
+        )
+      if (retireProposal) {
+        const before = engine.getInteractionState().selectedNodeIds
+        engine.store.addNode({ id: 'new-' + regionId, label: 'New source' })
+        const current = proposal.isCurrent()
+        onReport({
+          operation: 'retire selection',
+          proposal: liveProposal(proposal),
+          retainedGeometry: capture.getData() !== null,
+          current,
+          invalidated,
+          unchangedSelection:
+            before.join(',') ===
+            engine.getInteractionState().selectedNodeIds.join(',')
+        })
+        return
+      }
+      const source: HighlightSource = 'programmatic'
       const highlight = highlightExplicitTargets({
         highlightedNodeIds: update.state.selectedNodeIds,
         highlightedEdgeIds: update.state.selectedEdgeIds,
-        source: 'programmatic'
+        source
       })
       engine.setInteractionState({
         ...update.state,
@@ -270,8 +342,10 @@ export function mountCameraRegion(
         package: interactionsPackageInfo,
         policy,
         data: readCapture(data),
-        hits,
+        hits: summarizeHits(hits),
+        proposal: liveProposal(proposal),
         changed: update.changed,
+        previousSelection: update.previousState.selectedNodeIds,
         selected: update.state,
         highlight
       })
@@ -280,6 +354,7 @@ export function mountCameraRegion(
       onReport({ operation, code: error.code, message: error.message })
     } finally {
       capture.end('example complete')
+      unobserve()
     }
   }
 

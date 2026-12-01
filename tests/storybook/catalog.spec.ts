@@ -1090,6 +1090,37 @@ test('engine journal records layout and view outcomes and respects report prefer
   await expect(report).toContainText('"observedEvents": 0')
 })
 
+test('engine journal isolates observer errors and records recoverable paint failures', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=engine-journal--inspect-lifecycle&viewMode=story'
+  )
+  const status = page.getByRole('status')
+  const data = async () => JSON.parse((await status.textContent()) || '{}')
+  await expect(status).toContainText('mounted graph')
+  await page
+    .getByRole('button', { name: 'Test paint and observer failure' })
+    .click()
+  await expect(status).toContainText('paint failed after observer isolation')
+  const failed = await data()
+  expect(failed.observations).toContainEqual({
+    event: 'render:before',
+    error: 'The application journal listener failed.'
+  })
+  expect(failed.lifecycle).toContainEqual({
+    event: 'render:error',
+    error: 'The application paint source became unavailable.'
+  })
+  expect(failed.scheduled).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Recover graph paint' }).click()
+  await expect(status).toContainText('paint recovered')
+  const recovered = await data()
+  expect(recovered.resized).toBeGreaterThan(0)
+  expect(recovered.lifecycle.at(-1)).toMatchObject({ event: 'render:after' })
+  expect(recovered.publisher.renderer.status).toBe('inspected')
+})
+
 test('spatial survey compares coordinate provenance, depth picking and PNG metadata', async ({
   page
 }) => {

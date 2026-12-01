@@ -104,6 +104,24 @@ export const BoundCameraAndPick = {
           >
             Query left half
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              const active = workbench.current
+              if (!active) return
+              const { width, height } = active.viewport()
+              active.selectionRegion(
+                { x: 0, y: 0 },
+                { x: width / 2, y: height },
+                operation,
+                nodeMatch,
+                false,
+                true
+              )
+            }}
+          >
+            Retire a proposal on source change
+          </button>
         </div>
         <div
           ref={host}

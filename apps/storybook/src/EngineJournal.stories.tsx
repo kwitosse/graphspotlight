@@ -82,6 +82,15 @@ export const InspectLifecycle = {
           </button>
         </div>
         <div className="catalog-controls">
+          <button type="button" onClick={() => journal.current?.testRenderer()}>
+            Test paint and observer failure
+          </button>
+          <button
+            type="button"
+            onClick={() => journal.current?.recoverRenderer()}
+          >
+            Recover graph paint
+          </button>
           <label>
             <input
               type="checkbox"
