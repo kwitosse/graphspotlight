@@ -3,6 +3,12 @@ import {
   createMapLibreAdapter,
   GeoAdapterError,
   type GeoAdapterState,
+  type GeoCompositeExportCapability,
+  type GeoCompositeExportOptions,
+  type GeoInputCallbacks,
+  type GeoInputResultOptions,
+  type GeoInputTarget,
+  type GeoPointerEvent,
   type GeoMapEvent,
   type GeoPresentationRevision,
   type MapLibreHost
@@ -30,9 +36,25 @@ function surveyMap(container: HTMLElement) {
   const center = { lng: 10, lat: 53.5 }
   let zoom = 7
   let pending: number | undefined
-  const events = new Map<GeoMapEvent, Set<() => void>>()
-  const emit = (type: GeoMapEvent) =>
-    events.get(type)?.forEach((listener) => listener())
+  const events = new Map<GeoMapEvent, Set<(payload?: unknown) => void>>()
+  const emit = (type: GeoMapEvent, payload?: unknown) =>
+    events.get(type)?.forEach((listener) => listener(payload))
+  const abort = new AbortController()
+  for (const type of ['click', 'mousemove'] as const)
+    canvas.addEventListener(
+      type,
+      (originalEvent) => {
+        const bounds = canvas.getBoundingClientRect()
+        emit(type, {
+          point: {
+            x: originalEvent.clientX - bounds.left,
+            y: originalEvent.clientY - bounds.top
+          },
+          originalEvent
+        })
+      },
+      { signal: abort.signal }
+    )
   const project = ({ lng, lat }: { lng: number; lat: number }) => {
     const from = mapPoint(center.lng, center.lat)
     const to = mapPoint(lng, lat)
@@ -131,12 +153,20 @@ function surveyMap(container: HTMLElement) {
     },
     easeTo(options) {
       move(options.center[0], options.center[1], options.zoom ?? zoom)
+    },
+    jumpTo(options) {
+      move(options.center[0], options.center[1], options.zoom)
+    },
+    stop() {
+      if (pending !== undefined) view.cancelAnimationFrame(pending)
+      pending = undefined
     }
   }
   repaint()
   return {
     host,
     close() {
+      abort.abort()
       if (pending !== undefined) view.cancelAnimationFrame(pending)
       events.clear()
       canvas.remove()
@@ -218,7 +248,11 @@ export function mountGeoFrame(
 ) {
   const map = surveyMap(stage)
   const graphHost = stage.ownerDocument.createElement('div')
-  Object.assign(graphHost.style, { position: 'absolute', inset: '0' })
+  Object.assign(graphHost.style, {
+    position: 'absolute',
+    inset: '0',
+    pointerEvents: 'none'
+  })
   stage.append(graphHost)
   const adapter = createMapLibreAdapter({
     binding: { id: 'survey-positions', read: (node) => node.attributes.site }
@@ -251,11 +285,18 @@ export function mountGeoFrame(
   let active = true
   let action = 'attached'
   let result: unknown
+  let mapInput: unknown
+  let mapFocus: unknown
+  let mapHover: unknown
   const inspect = (state = adapter.getState()) => {
     if (!active) return
-    const capability = adapter.getCompositeExportCapability()
+    const capability: GeoCompositeExportCapability =
+      adapter.getCompositeExportCapability()
     publish({
       action,
+      mapInput,
+      mapFocus,
+      mapHover,
       state: readState(state),
       camera: { center: map.host.getCenter(), zoom: map.host.getZoom() },
       exportCapability:
@@ -272,6 +313,42 @@ export function mountGeoFrame(
   const stop = adapter.subscribe(inspect)
   engine.mount(graphHost)
   engine.render()
+  function pointer(kind: string, event: GeoPointerEvent, extra?: unknown) {
+    const { screenPoint, worldPoint, viewport, nativeEvent, label, geo } = event
+    mapInput = {
+      kind,
+      screenPoint,
+      worldPoint,
+      zoom: viewport.zoom,
+      event: nativeEvent.type,
+      label: label?.text,
+      geographic: geo?.lngLat,
+      cluster: geo?.cluster?.id,
+      extra
+    }
+    inspect()
+  }
+  const callbacks: GeoInputCallbacks = {
+    onNodeClick: (event) => pointer('node', event, { nodeId: event.nodeId }),
+    onEdgeClick: (event) => pointer('edge', event, { edgeId: event.edgeId }),
+    onCanvasClick: (event) => pointer('canvas', event),
+    onClusterClick: (event) => {
+      const { bounds, memberKeys, count } = event.cluster
+      pointer('cluster', event, { bounds, memberKeys, count })
+    },
+    onFocusChange(target) {
+      mapFocus = target
+      inspect()
+    },
+    onHoverChange(target) {
+      mapHover = target
+      inspect()
+    }
+  }
+  const input = adapter.attachInput({
+    surface: graphHost,
+    callbacks: () => callbacks
+  })
   inspect()
   function assess(label: string, probe: () => unknown) {
     action = label
@@ -315,16 +392,72 @@ export function mountGeoFrame(
         )
       )
     },
+    readInputTargets() {
+      assess('read input targets', () => {
+        const gateway = adapter.projectGeo({ longitude: 9.4, latitude: 53.55 })
+        const storage = adapter.projectGeo({ longitude: 10.7, latitude: 53.48 })
+        const cluster = adapter.getState().clusters[0]
+        return {
+          gateway,
+          edge: {
+            x: (gateway.x + storage.x) / 2,
+            y: (gateway.y + storage.y) / 2
+          },
+          background: { x: 24, y: 225 },
+          cluster: cluster && adapter.projectGeo(cluster.anchor)
+        }
+      })
+    },
+    inspectResults() {
+      assess('bounded geographic results', () => {
+        const query: GeoInputResultOptions = {
+          query: 'Traffic',
+          edgeText: (edge) =>
+            edge.id === 'traffic' ? 'Traffic from gateway' : '',
+          maxCandidates: 12,
+          maxRows: 4,
+          maxQueryUnits: 40,
+          maxLabelUnits: 64,
+          maxTextUnits: 200
+        }
+        return input.getResults(query)
+      })
+    },
+    focusInput() {
+      const target: GeoInputTarget = { type: 'node', nodeId: 'storage' }
+      input.focus(target)
+      assess('focused geographic result', () => target)
+    },
+    cluster() {
+      assess('cluster surveyed points', () => {
+        const center = map.host.getCenter()
+        map.host.stop?.()
+        map.host.jumpTo?.({
+          center: [center.lng, center.lat],
+          zoom: 6,
+          padding: { top: 0, right: 0, bottom: 0, left: 0 }
+        })
+        adapter.setClustering({ radiusPx: 150, minPoints: 2, spiderfyMax: 0 })
+        adapter.refresh()
+        engine.render()
+      })
+    },
     setEnabled(on: boolean) {
       assess(on ? 'enabled' : 'disabled', () =>
         on ? owned.enable() : owned.disable()
       )
     },
-    async capture(tight: boolean) {
+    async capture(tight: boolean, explicitAttribution = false) {
       action = 'capture requested'
       try {
+        const credits: Pick<
+          GeoCompositeExportOptions,
+          'attribution' | 'additionalAttribution'
+        > = explicitAttribution
+          ? { attribution: ['Local survey and public service graph'] }
+          : { additionalAttribution: ['Service survey'] }
         const composite = await adapter.exportComposite({
-          additionalAttribution: ['Service survey'],
+          ...credits,
           maxDimension: tight ? 16 : 1600,
           maxPixels: 1000000,
           timeoutMs: 1500,
@@ -372,6 +505,7 @@ export function mountGeoFrame(
       active = false
       signal.abort()
       stop()
+      input.dispose()
       owned.dispose()
       engine.destroy()
       adapter.dispose()

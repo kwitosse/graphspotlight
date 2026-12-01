@@ -41,6 +41,24 @@ export const PickAndCapture = {
           <button type="button" onClick={() => controls.current?.fit()}>
             Fit survey bounds
           </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.readInputTargets()}
+          >
+            Read clickable targets
+          </button>
+          <button type="button" onClick={() => controls.current?.focusInput()}>
+            Focus result in the overlay
+          </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.inspectResults()}
+          >
+            Search geographic results
+          </button>
+          <button type="button" onClick={() => controls.current?.cluster()}>
+            Cluster surveyed points
+          </button>
           <label>
             <input
               type="checkbox"
@@ -56,6 +74,12 @@ export const PickAndCapture = {
             onClick={() => void controls.current?.capture(false)}
           >
             Capture geographic PNG
+          </button>
+          <button
+            type="button"
+            onClick={() => void controls.current?.capture(false, true)}
+          >
+            Capture with explicit credit
           </button>
           <button
             type="button"
