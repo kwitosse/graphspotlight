@@ -149,10 +149,12 @@ async function main(): Promise<void> {
       height: container.clientHeight
     }),
     theme: {
-      backgroundColor: '#f8fafc',
+      backgroundColor: readable ? '#f6f5ef' : '#f8fafc',
       node: { radius: 4, strokeWidth: 0.6 },
       edge: { strokeWidth: 0.6 },
-      label: { fontSize: 9 }
+      label: readable
+        ? { fontSize: 12, fontWeight: '600', fill: '#203832' }
+        : { fontSize: 9 }
     },
     interactionStyles: {
       selection: { node: { stroke: '#f59e0b', strokeWidth: 3 } }

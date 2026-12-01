@@ -269,7 +269,13 @@ async function main(): Promise<void> {
   )
   const minimap = installGraphExtension(
     engine,
-    createMinimapPlugin({ renderer, label: 'Dependency overview' }),
+    createMinimapPlugin({
+      renderer,
+      label: 'Dependency overview',
+      width: 142,
+      height: 94,
+      margin: 12
+    }),
     { enabled: false }
   )
   const groupControls = document.createElement('div')

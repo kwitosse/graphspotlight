@@ -42,7 +42,7 @@ export const pipePalette = {
 } as const
 
 const pipeWidth = 14
-const channelWidth = 11
+const channelWidth = 10
 const selectedWidth = pipeWidth + 5
 
 export const waterpipe = createCanvasEdgeStrokeVisual<unknown, LinkData>(

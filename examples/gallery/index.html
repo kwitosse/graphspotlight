@@ -61,25 +61,24 @@
 
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">JavaScript graph library · Private preview</p>
-          <h1 id="hero-title">Follow a <span>dependency.</span></h1>
-          <p class="hero-lede">
-            Inspect a service map, try a layout, or bring your own data. Each
-            example opens with its guide and source.
-          </p>
-          <div class="hero-actions" role="group" aria-label="Primary actions">
-            <a class="button button-primary" href="#examples"
-              >Browse examples</a
-            >
-            <a
-              class="button button-secondary"
-              href="../react/explorer/index.html"
-              >Explore dependencies</a
-            >
+          <h1 id="hero-title">Follow a <em>dependency.</em></h1>
+          <div class="hero-intro">
+            <p class="hero-lede">
+              A TypeScript library for interactive graphs. Select a service in
+              this checkout network to trace its calls.
+            </p>
+            <div class="hero-actions" role="group" aria-label="Primary actions">
+              <a
+                class="button button-primary"
+                href="../react/explorer/index.html"
+                >Explore dependencies</a
+              >
+              <a class="button button-secondary" href="#examples">Browse examples</a>
+              <a class="button button-secondary" href="../docs/getting-started/"
+                >Build your first graph</a
+              >
+            </div>
           </div>
-          <p class="preview-note">
-            <a href="../docs/getting-started/">Build your first graph</a>
-          </p>
         </div>
 
         <aside
@@ -90,19 +89,35 @@
             <span>Commerce service map</span>
             <span id="runtime-status" role="status">loading graph</span>
           </div>
-          <div id="hero-graph" class="hero-graph" data-ready="false">
-            <div id="hero-fallback" class="hero-fallback">
-              <p>
-                The interactive sample is starting. If it takes a while or does
-                not appear, you can still explore the demos and guides.
-              </p>
-              <a href="../react/explorer/index.html"
-                >Explore the dependency demo</a
-              >
-              <a href="../docs/getting-started/"
-                >Read the getting started guide</a
-              >
+          <div class="map-workspace">
+            <div id="hero-graph" class="hero-graph" data-ready="false">
+              <div id="hero-fallback" class="hero-fallback">
+                <p>
+                  The interactive sample is starting. If it takes a while or
+                  does not appear, you can still explore the demos and guides.
+                </p>
+                <a href="../react/explorer/index.html"
+                  >Explore the dependency demo</a
+                >
+                <a href="../docs/getting-started/"
+                  >Read the getting started guide</a
+                >
+              </div>
             </div>
+            <section class="service-inspector" aria-label="Service details">
+              <label for="service-picker">Inspect a service</label>
+              <select id="service-picker" disabled>
+                <option value="">All services</option>
+              </select>
+              <div id="service-detail" aria-live="polite">
+                <h2>Commerce network</h2>
+                <p>
+                  Seven services carry a request from the storefront to
+                  fulfillment.
+                </p>
+              </div>
+              <button id="map-fit" type="button" disabled>Fit map</button>
+            </section>
           </div>
           <details class="hero-items">
             <summary>Explore sample services and connections as text</summary>
