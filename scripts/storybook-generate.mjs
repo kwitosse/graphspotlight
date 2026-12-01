@@ -572,6 +572,60 @@ targets.push({
     test: 'catalog.spec.ts#camera-region'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-workbench.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-workbench--algorithms-and-diagnostics',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Inspect layout defaults, repair, insertion and diagnostics',
+    description:
+      'Compare layout defaults, geometry reports, fixed positions, budget rejection and simulation diagnostics.',
+    search:
+      'force grid hierarchical local insertion overlap repair simulation budgets diagnostics provenance',
+    test: 'catalog.spec.ts#layout-workbench'
+  })
+})
+const workerProtocol = claim({
+  id: 'worker-protocol--ownership-and-wire',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Inspect a layout Worker exchange and ownership',
+  description:
+    'Inspect the public DTO, verify Worker cancellation, and compare shared and per-run Worker ownership.',
+  search:
+    'layout Worker shared scoped incremental force protocol structured clone Worker DTO cancellation',
+  test: 'catalog.spec.ts#layout-worker-exchange'
+})
+for (const file of [
+  'worker-protocol-demo',
+  'layout-wire-worker',
+  'layout-force-wire-worker'
+]) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    verifyTypeEvidence: true,
+    story: workerProtocol
+  })
+}
+const elkArrangement = claim({
+  id: 'elk-arrangement--inspect-exchange',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Inspect measured ELK graph and edge-route exchange',
+  description:
+    'Compare measured node-box requests and returned edge sections from a real ELK Worker, including unsupported requests.',
+  search: 'ELK measured boxes edge routing model order preflight Worker JSON',
+  test: 'catalog.spec.ts#measured-elk'
+})
+for (const file of ['elk-arrangement', 'elk-arrangement-worker']) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    verifyTypeEvidence: true,
+    story: elkArrangement
+  })
+}
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

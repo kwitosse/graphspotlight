@@ -654,6 +654,87 @@ test('camera and region apply the visible selection bounds and budget', async ({
   await expect(result).toContainText('"operation": "edge pan"')
 })
 
+test('layout workbench runs measured repair, insertion and rejection cases', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=layout-workbench--algorithms-and-diagnostics&viewMode=story'
+  )
+  const operation = page.getByRole('combobox', { name: 'Layout operation' })
+  const result = page.locator('pre[role=status]')
+  const failure = page.getByLabel('Test the failure boundary')
+  await expect(result).toContainText('"deterministic": true')
+  await expect(result).toContainText('"iterations": 120')
+  await operation.selectOption('repair')
+  await expect(result).toContainText('"status": "separated"')
+  await failure.check()
+  await expect(result).toContainText('"status": "work-limit"')
+  await operation.selectOption('insert')
+  await expect(result).toContainText('"status": "inserted"')
+  await failure.check()
+  await expect(result).toContainText('"status": "limited"')
+  await operation.selectOption('diagnostics')
+  await expect(result).toContainText('"validated": "Valid simulation frame"')
+  await failure.check()
+  await expect(result).toContainText('Invalid simulation frame metadata')
+  await expect(result).toContainText('"accessor": "nodeCharge"')
+  await expect(result).toContainText('Layout pipeline')
+})
+
+test('layout Worker exchange verifies typed DTO, cancellation and ownership', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=worker-protocol--ownership-and-wire&viewMode=story'
+  )
+  const workerRoute = page.getByRole('combobox', { name: 'Worker route' })
+  const result = page.locator('pre[role=status]')
+  await expect(result).toContainText('"type": "result"')
+  await expect(result).toContainText('"invalidTagAccepted": false')
+  await expect(result).toContainText('"group": "primary"')
+  await expect(result).not.toContainText('Example team')
+  await page.getByLabel('Cancel before layout').check()
+  await expect(result).toContainText('"type": "cancelled"')
+  await workerRoute.selectOption('transport')
+  await expect(result).toContainText('"workersAfterRun": 0')
+  await expect(result).toContainText(/cancell?ed/i)
+  await page.getByLabel('Use shared Worker').check()
+  await expect(result).toContainText('"workersAfterRun": 1')
+  await workerRoute.selectOption('layouts')
+  await expect(result).toContainText('incrementally add audit')
+  await page.getByLabel('Use custom force Worker').check()
+  await expect(result).toContainText('"abortSignal": true')
+  await expect(result).toContainText('"audit"')
+})
+
+test('measured ELK returns real JSON sections and rejects unsupported constraints before posting', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=elk-arrangement--inspect-exchange&viewMode=story'
+  )
+  const result = page.locator('pre[role=status]')
+  await expect(result).toContainText('"preflight": "supported"')
+  await expect(result).toContainText('"elk.direction": "DOWN"')
+  await expect(result).toContainText('"sections": [')
+  await expect(result).toContainText('"sent": 1')
+  await expect(result).toContainText('"listening": 0')
+  await page.getByLabel('Horizontal polyline routes').check()
+  await expect(result).toContainText('"elk.direction": "RIGHT"')
+  await expect(result).toContainText('"elk.edgeRouting": "POLYLINE"')
+  await expect(result).toContainText('NODES_AND_EDGES')
+  await page.getByLabel('Request exact pins, ports and compound nodes').check()
+  await expect(result).toContainText('"preflight": "unsupported"')
+  await expect(result).toContainText('"sent": 0')
+  for (const issue of [
+    'fixed-nodes',
+    'unknown-fixed-node',
+    'ports',
+    'compound'
+  ])
+    await expect(result).toContainText('"code": "' + issue + '"')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {
