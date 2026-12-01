@@ -1051,6 +1051,21 @@ targets.push({
     test: 'placement-queue.spec.ts#placement-queue'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/host-source-bridge.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'host-source-bridge--publish-latest-source',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Publish a source refresh through a custom input bridge',
+    description:
+      'Wire a native input surface to source update ownership, preserve a dragged node, inspect the compatibility scope, and reject stale or unpreparable updates.',
+    search:
+      'custom framework binding source graph update pointer capture released deferred publication snapshot preserve stale discard pending load focus options',
+    test: 'host-source-bridge.spec.ts#host-source-bridge'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
