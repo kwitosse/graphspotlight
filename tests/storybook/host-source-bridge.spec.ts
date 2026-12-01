@@ -23,8 +23,62 @@ test('host-source-bridge publishes only an owned refresh after native capture', 
       steps: 3
     })
   }
+  const first = (await read()).point
+  const middle = { x: first.x + 65, y: first.y }
+  const background = { x: 24, y: 226 }
+  await surface.hover({ position: first })
+  await expect
+    .poll(async () => (await read()).tooltip)
+    .toMatchObject({
+      type: 'node:tooltip',
+      owner: 'Platform',
+      trigger: 'hover',
+      showDelayMs: 35,
+      hideDelayMs: 75
+    })
+  await surface.click({ position: first })
+  expect((await read()).clicked).toMatchObject({
+    type: 'node:clicked',
+    owner: 'Platform',
+    zoom: 1
+  })
+  await surface.hover({ position: middle })
+  await expect
+    .poll(async () => (await read()).tooltip)
+    .toMatchObject({ type: 'edge:tooltip', channel: 'backup' })
+  await surface.click({ position: middle })
+  expect((await read()).clicked).toMatchObject({
+    type: 'edge:clicked',
+    channel: 'backup',
+    id: 'writes'
+  })
+  await surface.click({ position: middle, button: 'right' })
+  expect((await read()).context).toMatchObject({
+    type: 'edge:context-menu',
+    channel: 'backup'
+  })
+  await surface.click({ position: first, button: 'right' })
+  expect((await read()).context).toMatchObject({
+    type: 'node:context-menu',
+    owner: 'Platform'
+  })
+  await surface.hover({ position: background })
+  await expect
+    .poll(async () => (await read()).tooltip)
+    .toMatchObject({ type: 'canvas:tooltip' })
   await startDrag(true)
+  await page.keyboard.press('Shift+u')
+  expect((await read()).updateResult).toBeUndefined()
   await page.keyboard.press('u')
+  expect((await read()).keyboardEvent).toMatchObject({
+    command: 'queue',
+    key: 'u',
+    alt: false,
+    ctrl: false,
+    meta: false,
+    shift: false,
+    prevented: true
+  })
   await expect(report).toContainText('"updateResult": "deferred"')
   expect(await read()).toMatchObject({
     published: 0,

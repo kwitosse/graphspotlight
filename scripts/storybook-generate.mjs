@@ -1081,6 +1081,21 @@ targets.push({
     test: 'rendered-footprints.spec.ts#rendered-footprints'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/group-repair.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-repair--repair-measured-group',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Repair a measured group without moving its fixed card',
+    description:
+      'Open a measured group, cancel queued layout, grow a fixed body and inspect route-only repair and source provenance.',
+    search:
+      'bounded group layout reopen preserved release pins cancel job repair measurements route artifact label provenance source group collapsed',
+    test: 'group-repair.spec.ts#group-repair'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
