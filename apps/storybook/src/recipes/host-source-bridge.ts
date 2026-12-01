@@ -1,10 +1,23 @@
 import type { RawGraph } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
+  clickEventFromPick,
+  contextMenuEventFromPick,
   createGraphInputController,
   createGraphSourceUpdates,
   handleGraphPointerDown,
   isGraphInputTarget,
+  hoverTargetFromPick,
+  matchKeyboardShortcut,
+  tooltipEventFromPick,
+  type CanvasTooltipEvent,
+  type EdgeClickEvent,
+  type GraphClickEvent,
+  type GraphTooltipEvent,
+  type HoverTarget,
+  type KeyboardInput,
+  type KeyboardShortcut,
+  type TooltipEventBase,
   type GraphInputDragLifecycleEvent,
   type GraphInputHost,
   type GraphPointerInput,
@@ -16,7 +29,22 @@ import {
 import { CanvasGraphRenderer, worldToScreen } from '@graphspotlight/renderer'
 
 type Service = { owner: string }
-type Graph = RawGraph<Service>
+type Connection = { channel: string }
+type Graph = RawGraph<Service, Connection>
+const keyboard: KeyboardShortcut[] = [
+  {
+    key: 'u',
+    command: 'queue',
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    preventDefault: true
+  },
+  { key: 'x', command: 'discard', preventDefault: true },
+  { key: 'i', command: 'invalidate', preventDefault: true },
+  { key: 'e', command: 'reject', preventDefault: true }
+]
 
 const base: Graph = {
   nodes: [
@@ -33,14 +61,21 @@ const base: Graph = {
       data: { owner: 'Data' }
     }
   ],
-  edges: [{ id: 'writes', source: 'edge', target: 'store' }]
+  edges: [
+    {
+      id: 'writes',
+      source: 'edge',
+      target: 'store',
+      data: { channel: 'backup' }
+    }
+  ]
 }
 
 export function mountSourceBridge(
   surface: HTMLElement,
   publish: (value: unknown) => void
 ) {
-  const renderer = new CanvasGraphRenderer<Service>()
+  const renderer = new CanvasGraphRenderer<Service, Connection>()
   const engine = createGraphEngine({ graph: base, renderer })
   const lifetime = new AbortController()
   let pending: Graph | undefined
@@ -55,9 +90,75 @@ export function mountSourceBridge(
   let compatibility:
     { edge: boolean; store: boolean; link: boolean } | undefined
   let lifecycle: unknown
-  let bridge: GraphSourceUpdates<Service, unknown>
+  let hover: HoverTarget | null
+  let tooltip: unknown
+  let clicked: unknown
+  let context: unknown
+  let keyboardEvent: unknown
+  let timer: number | undefined
+  let visibleTooltip: GraphTooltipEvent<Service, Connection> | undefined
+  const view = surface.ownerDocument.defaultView
+  if (!view) throw new Error('The graph needs a browser window.')
+  const window: Window = view
 
-  const sourceHost: GraphSourceUpdateHost<Service> & GraphInputHost<Service> = {
+  function clickDetails(event: GraphClickEvent<Service, Connection>) {
+    if (event.type === 'edge:clicked') {
+      const edge: EdgeClickEvent<Connection> = event
+      return {
+        type: edge.type,
+        id: edge.edgeId,
+        channel: edge.edge.data?.channel,
+        zoom: edge.viewport.zoom
+      }
+    }
+    return {
+      type: event.type,
+      zoom: event.viewport.zoom,
+      owner: event.type === 'node:clicked' ? event.node.data?.owner : undefined
+    }
+  }
+  function tooltipTiming({
+    showDelayMs,
+    hideDelayMs,
+    trigger
+  }: TooltipEventBase) {
+    return { showDelayMs, hideDelayMs, trigger }
+  }
+  function tooltipDetails(event: GraphTooltipEvent<Service, Connection>) {
+    const timing = tooltipTiming(event)
+    if (event.type === 'node:tooltip')
+      return { type: event.type, owner: event.node.data?.owner, ...timing }
+    if (event.type === 'edge:tooltip')
+      return { type: event.type, channel: event.edge.data?.channel, ...timing }
+    const canvas: CanvasTooltipEvent = event
+    return { type: canvas.type, ...timing }
+  }
+  function queueTooltip(event: PointerEvent) {
+    if (event.buttons) return
+    const viewport = sourceHost.getViewport()
+    const picked = sourceHost.pick?.(toInput(event).point)
+    if (picked === undefined) return
+    const next = hoverTargetFromPick(picked)
+    const unchanged = JSON.stringify(hover) === JSON.stringify(next)
+    if (unchanged) return
+    hover = next
+    const candidate = tooltipEventFromPick(picked, viewport, {
+      trigger: 'hover',
+      showDelayMs: 35,
+      hideDelayMs: 75
+    })
+    window.clearTimeout(timer)
+    if (candidate)
+      timer = window.setTimeout(() => {
+        visibleTooltip = candidate
+        tooltip = tooltipDetails(candidate)
+        report()
+      }, candidate.showDelayMs)
+  }
+  let bridge: GraphSourceUpdates<Service, Connection>
+
+  const sourceHost: GraphSourceUpdateHost<Service, Connection> &
+    GraphInputHost<Service, Connection> = {
     snapshot: () => engine.snapshot(),
     loadGraph(graph) {
       path = 'full replacement'
@@ -90,6 +191,11 @@ export function mountSourceBridge(
       compatibility,
       capture,
       lifecycle,
+      hover,
+      tooltip,
+      clicked,
+      context,
+      keyboardEvent,
       graphVersion: graph.version,
       position: edge?.position,
       owner: edge?.data?.owner,
@@ -102,7 +208,7 @@ export function mountSourceBridge(
     })
   }
 
-  const options: GraphSourceUpdateOptions<Service> = {
+  const options: GraphSourceUpdateOptions<Service, Connection> = {
     initialGraph: base,
     isCurrent: (graph) => graph === pending && !invalidated,
     preparePreservedGraph(graph, current) {
@@ -150,7 +256,11 @@ export function mountSourceBridge(
       }
       report()
     },
-    onClick: report
+    onClick(pick) {
+      const event = clickEventFromPick(pick, sourceHost.getViewport())
+      clicked = event && clickDetails(event)
+      report()
+    }
   })
   bridge = createGraphSourceUpdates(sourceHost, input, options)
   const off = engine.on('graph:loaded', ({ version }) => {
@@ -188,9 +298,23 @@ export function mountSourceBridge(
   }
   surface.addEventListener('pointerdown', down, listeners)
   surface.addEventListener(
+    'pointerleave',
+    () => {
+      window.clearTimeout(timer)
+      hover = null
+      timer = window.setTimeout(() => {
+        visibleTooltip = undefined
+        tooltip = null
+        report()
+      }, visibleTooltip?.hideDelayMs ?? 0)
+    },
+    listeners
+  )
+  surface.addEventListener(
     'pointermove',
     (event) => {
       input.pointerMove(toInput(event))
+      queueTooltip(event)
       report()
     },
     listeners
@@ -226,12 +350,71 @@ export function mountSourceBridge(
     report()
   }
   surface.addEventListener(
+    'contextmenu',
+    (event) => {
+      const bounds = surface.getBoundingClientRect()
+      const hit = sourceHost.pick?.({
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top
+      })
+      const request = contextMenuEventFromPick(hit, sourceHost.getViewport(), {
+        trigger: 'pointer'
+      })
+      if (!request) return
+      event.preventDefault()
+      context = {
+        type: request.type,
+        owner:
+          request.type === 'node:context-menu'
+            ? request.node.data?.owner
+            : undefined,
+        channel:
+          request.type === 'edge:context-menu'
+            ? request.edge.data?.channel
+            : undefined
+      }
+      report()
+    },
+    listeners
+  )
+  surface.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'u') revise('Platform r' + ++refresh)
-      if (event.key === 'e') revise('Unavailable')
-      if (event.key === 'x') bridge.discardPending()
-      if (event.key === 'i') invalidated = true
+      const {
+        key,
+        altKey,
+        ctrlKey,
+        metaKey,
+        shiftKey,
+        defaultPrevented,
+        isComposing
+      } = event
+      const keyInput: KeyboardInput = {
+        key,
+        altKey,
+        ctrlKey,
+        metaKey,
+        shiftKey,
+        defaultPrevented,
+        isComposing
+      }
+      const command = matchKeyboardShortcut(keyInput, keyboard)
+      if (!command) return
+      if (command.preventDefault) event.preventDefault()
+      keyboardEvent = {
+        command: command.command,
+        key: command.key,
+        alt: command.altKey,
+        ctrl: command.ctrlKey,
+        meta: command.metaKey,
+        shift: command.shiftKey,
+        prevented: event.defaultPrevented
+      }
+      if (command.command === 'queue') revise('Platform r' + ++refresh)
+      if (command.command === 'reject') revise('Unavailable')
+      if (command.command === 'discard') bridge.discardPending()
+      if (command.command === 'invalidate') invalidated = true
+      report()
     },
     listeners
   )
@@ -250,6 +433,7 @@ export function mountSourceBridge(
       revise('Retired')
     },
     close() {
+      window.clearTimeout(timer)
       lifetime.abort()
       off()
       bridge.dispose()
