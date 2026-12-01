@@ -2,6 +2,7 @@ import {
   parseGraphMl,
   serializeGraphMl,
   type GraphMlExportResult,
+  type GraphMlFailure,
   type GraphMlOptions,
   type GraphMlParseResult,
   type GraphMlScalar,
@@ -75,19 +76,20 @@ export function inspectGraphMl(input: string, maxNodes?: number) {
   }
 }
 
-function describeGraphMlFailure(
-  result: GraphMlParseResult | GraphMlExportResult
-) {
-  return result.issues.map(
-    ({ code, message, severity, line, column, itemId, keyId }) => ({
-      code,
-      message,
-      severity,
-      line,
-      column,
-      itemId,
-      keyId,
-      issuesTruncated: result.issuesTruncated
-    })
-  )
+function describeGraphMlFailure(result: GraphMlFailure) {
+  return {
+    ok: result.ok,
+    issuesTruncated: result.issuesTruncated,
+    issues: result.issues.map(
+      ({ code, message, severity, line, column, itemId, keyId }) => ({
+        code,
+        message,
+        severity,
+        line,
+        column,
+        itemId,
+        keyId
+      })
+    )
+  }
 }

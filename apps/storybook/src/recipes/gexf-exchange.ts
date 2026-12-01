@@ -2,6 +2,7 @@ import {
   parseGexf,
   serializeGexf,
   type GexfExportResult,
+  type GexfFailure,
   type GexfOptions,
   type GexfParseResult,
   type GexfScalar,
@@ -77,13 +78,16 @@ export function inspectGexf(input: string, maxNodes?: number) {
   }
 }
 
-function describeGexfFailure(result: GexfParseResult | GexfExportResult) {
-  return result.issues.map(({ code, message, severity, itemId, keyId }) => ({
-    code,
-    message,
-    severity,
-    itemId,
-    keyId,
-    issuesTruncated: result.issuesTruncated
-  }))
+function describeGexfFailure(result: GexfFailure) {
+  return {
+    ok: result.ok,
+    issuesTruncated: result.issuesTruncated,
+    issues: result.issues.map(({ code, message, severity, itemId, keyId }) => ({
+      code,
+      message,
+      severity,
+      itemId,
+      keyId
+    }))
+  }
 }

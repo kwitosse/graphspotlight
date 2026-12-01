@@ -347,6 +347,8 @@ for (const [format, label] of [
       await page.getByLabel('Limit to one node').check()
       await run.click()
       await expect(result).toContainText(label.toUpperCase() + '_LIMIT')
+      await expect(result).toContainText('"ok": false')
+      await expect(result).toContainText('"issuesTruncated": false')
       await expect(canonical).toHaveCount(0)
       await page.getByRole('button', { name: 'Reset', exact: true }).click()
       await expect(page.getByLabel('Limit to one node')).not.toBeChecked()
