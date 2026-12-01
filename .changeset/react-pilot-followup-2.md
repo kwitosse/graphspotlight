@@ -1,9 +1,9 @@
 ---
-"@graphspotlight/engine": patch
-"@graphspotlight/interactions": patch
-"@graphspotlight/react": patch
-"@graphspotlight/renderer": patch
-"@graphspotlight/vue": patch
+'@graphspotlight/engine': patch
+'@graphspotlight/interactions': patch
+'@graphspotlight/react': patch
+'@graphspotlight/renderer': patch
+'@graphspotlight/vue': patch
 ---
 
 Preserve camera animations on unchanged sizes; protect held node and edge
