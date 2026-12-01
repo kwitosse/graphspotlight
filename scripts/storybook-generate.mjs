@@ -847,6 +847,21 @@ targets.push({
     test: 'catalog.spec.ts#portable-visuals'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-presentation.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-presentation--layout-transaction',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Preview, apply and animate layout changes',
+    description:
+      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step.',
+    search:
+      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation',
+    test: 'layout-presentation.spec.ts#layout-presentation'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
