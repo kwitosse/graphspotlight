@@ -1001,6 +1001,21 @@ for (const module of ['force-preview', 'force-preview-worker'])
     verifyTypeEvidence: true,
     story: forcePreview
   })
+targets.push({
+  relative: 'apps/storybook/src/recipes/viewport-readout.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'viewport-readout--frame-measured-graph',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Frame painted nodes and track camera changes',
+    description:
+      'Compare node and measured label extents and construct application-owned camera event records from real fits, pans and anchored zoom.',
+    search:
+      'viewport events fit bounds zoom anchor asymmetric padding scene extents measured label application journal',
+    test: 'viewport-readout.spec.ts#viewport-readout'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
