@@ -160,7 +160,7 @@ test('a direct gallery visit uses the catalog before requesting the hero module'
   expect(heroRequests).toEqual([])
 
   await search.blur()
-  await page.locator('#hero-graph').scrollIntoViewIfNeeded()
+  await page.keyboard.press('Home')
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'
