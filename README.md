@@ -1,4 +1,9 @@
-# GraphSpotlight
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/lockup-dark.svg" />
+    <img src="docs/public/brand/lockup-light.svg" alt="GraphSpotlight" width="320" />
+  </picture>
+</h1>
 
 TypeScript toolkit for drawing and interacting with graphs. Render node-link
 diagrams on Canvas, arrange nodes with built-in layouts, and connect selection
