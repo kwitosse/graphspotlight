@@ -49,7 +49,7 @@ class Element extends EventTarget {
     fillRect: vi.fn(() =>
       this.paints.push({ op: 'fillRect', color: this.context.fillStyle })
     ),
-    strokeRect: vi.fn((..._args: unknown[]) =>
+    strokeRect: vi.fn<(...args: unknown[]) => void>(() =>
       this.paints.push({
         op: 'strokeRect',
         color: this.context.strokeStyle,
