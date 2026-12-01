@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { SpatialProjection } from '@graphspotlight/spatial'
 import { Chrome, Source } from './Chrome'
 import { mountSpatialSurvey } from './recipes/spatial-survey'
 import source from './recipes/spatial-survey?raw'
@@ -14,6 +15,10 @@ export const InspectDepthAndExport = {
     const host = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountSpatialSurvey>>()
     const [report, setReport] = useState<unknown>()
+    const [savedCamera, setSavedCamera] = useState(false)
+    const [released, setReleased] = useState(false)
+    const [projection, setProjection] =
+      useState<SpatialProjection>('orthographic')
     useEffect(() => {
       if (!host.current) return
       const spatial = mountSpatialSurvey(host.current, setReport)
@@ -30,7 +35,8 @@ export const InspectDepthAndExport = {
           Change the source binding and compare exclusions, depth order and
           picking. Read export capabilities for the current projection.
         </p>
-        <div className="catalog-controls">
+        <fieldset className="catalog-controls" disabled={released}>
+          <legend>Interactive projection</legend>
           <label>
             Coordinates{' '}
             <select
@@ -47,13 +53,15 @@ export const InspectDepthAndExport = {
           <label>
             Projection{' '}
             <select
-              onChange={(event) =>
-                controls.current?.changeProjection(
+              value={projection}
+              onChange={(event) => {
+                const next =
                   event.target.value === 'perspective'
                     ? 'perspective'
                     : 'orthographic'
-                )
-              }
+                controls.current?.changeProjection(next)
+                setProjection(next)
+              }}
             >
               <option value="orthographic">Orthographic</option>
               <option value="perspective">Perspective</option>
@@ -77,7 +85,41 @@ export const InspectDepthAndExport = {
           >
             Capture spatial PNG
           </button>
-        </div>
+          <button
+            type="button"
+            onClick={() => {
+              controls.current?.saveCamera()
+              setSavedCamera(true)
+            }}
+          >
+            Save camera bookmark
+          </button>
+          <button
+            type="button"
+            disabled={!savedCamera}
+            onClick={() => {
+              const restored = controls.current?.restoreCamera()
+              if (restored) setProjection(restored)
+            }}
+          >
+            Restore camera bookmark
+          </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.tryBrokenBookmark()}
+          >
+            Read malformed bookmark
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              controls.current?.releaseResources()
+              setReleased(true)
+            }}
+          >
+            Release projection
+          </button>
+        </fieldset>
         <div ref={host} className="catalog-preview catalog-canvas" />
         <pre role="status" tabIndex={0}>
           {JSON.stringify(report, null, 2)}

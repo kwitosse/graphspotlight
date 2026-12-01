@@ -1,14 +1,18 @@
 import { createGraphStore, type GraphId } from '@graphspotlight/core'
 import {
+  applySpatialViewState,
   attributeCoordinates,
+  captureSpatialViewState,
   createSpatialRenderer,
   createSpatialSceneSource,
   darkSpatialTheme,
   describeSpatialNode,
+  parseSpatialViewState,
   pickSpatialNode,
   pickSpatialNodes,
   projectPoint,
   projectScene,
+  serializeSpatialViewState,
   type LayerSpatialBinding,
   type SpatialCapabilities,
   type SpatialExportMetadata,
@@ -17,6 +21,9 @@ import {
   type SpatialProjection,
   type SpatialScene,
   type SpatialSceneNode,
+  type SpatialTheme,
+  type SpatialViewport,
+  type SpatialViewStateResult,
   type XyzSpatialBinding
 } from '@graphspotlight/spatial'
 
@@ -254,9 +261,16 @@ export function mountSpatialSurvey(
   let hover: string | undefined
   let lastFrame: ReturnType<typeof readFrame> | undefined
   let changes = 0
-  const theme = {
+  let bookmark: string | undefined
+  const theme: SpatialTheme = {
     ...darkSpatialTheme,
     background: '#19213a',
+    node: '#7de3c0',
+    edge: '#9fadd0',
+    label: '#f4f2ff',
+    labelHalo: 'rgba(20, 28, 50, 0.94)',
+    selection: '#e8b520',
+    hover: '#ffc1b1',
     plane: '#6c678e',
     planeLabel: '#c9c3ee',
     axisX: '#f2a478',
@@ -280,7 +294,7 @@ export function mountSpatialSurvey(
     dropLines: true,
     nodeRadius: radius,
     nodeColor(node) {
-      return node.layerId === 'upper' ? '#c1a1ff' : '#7de3c0'
+      return node.layerId === 'upper' ? '#c1a1ff' : theme.node
     },
     fallbackText: 'Canvas 2D is needed for the equipment projection.',
     wheel: 'with-modifier',
@@ -301,7 +315,7 @@ export function mountSpatialSurvey(
 
   const inspectPicking = () => {
     const scene = renderer.getScene()
-    const viewport = renderer.getViewport()
+    const viewport: SpatialViewport = renderer.getViewport()
     const camera = renderer.getCamera()
     const projected = projectScene(scene, camera, viewport, {
       nodeRadius: radius,
@@ -336,6 +350,8 @@ export function mountSpatialSurvey(
     })
     return {
       depth: projected.depthRange,
+      sceneKind: projected.scene.kind,
+      viewport: { width: viewport.width, height: viewport.height },
       renderOrder: projected.nodes.map(
         ({ node, x, y, depth, radius, visible }) => ({
           id: node.id,
@@ -377,6 +393,12 @@ export function mountSpatialSurvey(
     publish({
       action,
       binding: source.getBinding().kind,
+      surface: {
+        canvasAttached: Boolean(renderer.canvas?.isConnected),
+        viewport: renderer.getViewport(),
+        rendererDisposed: renderer.disposed,
+        sourceDisposed: source.disposed
+      },
       updates: changes,
       graphVersionUnchanged: graph.getVersion() === initialVersion,
       scene: readScene(source.getScene()),
@@ -390,6 +412,24 @@ export function mountSpatialSurvey(
       result
     })
   }
+  function applyBookmark(input: string) {
+    const checked: SpatialViewStateResult = parseSpatialViewState(input)
+    if (!checked.ok) {
+      inspect('invalid camera bookmark', {
+        reason: checked.reason,
+        message: checked.message
+      })
+      return
+    }
+    const result = applySpatialViewState(renderer, checked.state)
+    inspect('restored camera bookmark', {
+      camera: result.camera,
+      selection: result.selection,
+      sceneKindChanged: result.sceneKindChanged,
+      projection: renderer.getCamera().projection
+    })
+  }
+
   inspect('survey loaded')
   return {
     async chooseBinding(kind: 'xyz' | 'layers') {
@@ -426,7 +466,32 @@ export function mountSpatialSurvey(
         metadata: readMetadata(metadata)
       })
     },
+    saveCamera() {
+      bookmark = serializeSpatialViewState(captureSpatialViewState(renderer))
+      inspect('saved camera bookmark', { bytes: bookmark.length })
+    },
+    restoreCamera() {
+      if (bookmark === undefined) return undefined
+      applyBookmark(bookmark)
+      return renderer.getCamera().projection
+    },
+    tryBrokenBookmark() {
+      applyBookmark('{')
+    },
+    releaseResources() {
+      stop()
+      renderer.dispose()
+      source.dispose()
+      active = false
+      publish({
+        action: 'released projection',
+        rendererDisposed: renderer.disposed,
+        sourceDisposed: source.disposed,
+        canvasAttached: Boolean(renderer.canvas?.isConnected)
+      })
+    },
     destroy() {
+      if (!active) return
       active = false
       stop()
       renderer.dispose()
