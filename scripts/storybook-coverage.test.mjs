@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { publicTypeValues } from './storybook-type-values.mjs'
+import { connectPublicReferences } from './storybook-references.mjs'
 import { inventory } from './storybook-inventory.mjs'
 import {
   artifactErrors,
@@ -230,5 +231,88 @@ test('the public inventory retains class operations and ignores emitted JavaScri
     )
   } finally {
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('type evidence identifies actual public members and shorthand values without guessing from structural names', async () => {
+  const workspace = await mkdtemp(
+    path.join(tmpdir(), 'catalog-inferred-field-')
+  )
+  const src = 'scenario.ts'
+  const member = '@graphspotlight/contracts#Notice'
+  const item = '@graphspotlight/sample'
+  try {
+    await mkdir(path.join(workspace, 'examples'))
+    await writeFile(
+      path.join(workspace, 'examples', 'manifest.json'),
+      '{"examples":[]}'
+    )
+    async function pack(name, declaration, entry = 'index') {
+      const owner = path.join(workspace, 'packages', name)
+      await mkdir(path.join(owner, 'dist'), { recursive: true })
+      await writeFile(
+        path.join(owner, 'package.json'),
+        JSON.stringify({
+          name: '@graphspotlight/' + name,
+          exports: { '.': { types: './dist/' + entry + '.d.ts' } }
+        })
+      )
+      await writeFile(path.join(owner, 'dist', entry + '.d.ts'), declaration)
+    }
+    await pack(
+      'contracts',
+      'export interface Notice { signal: string; mode: string; ignored: string; release(): void }'
+    )
+    await pack(
+      'sample',
+      [
+        "import type { Notice } from '../../contracts/dist/index.js'",
+        'export declare function getNotice(): Notice',
+        'export declare const packageName: string',
+        'export declare function unused(): never'
+      ].join('\n')
+    )
+    await writeFile(
+      path.join(workspace, src),
+      [
+        "import { getNotice, packageName, unused } from '@graphspotlight/sample'",
+        'const notice = getNotice()',
+        'export const verified = { packageName, signal: notice["signal"] }',
+        'export const currentMode = notice.mode',
+        'notice.release()',
+        'const local = { ignored: 42 }',
+        'export const structuralLookalike = local.ignored',
+        'export type NoObservedBehavior = typeof unused',
+        'export type NoActualCall = typeof notice.release'
+      ].join('\n')
+    )
+    const story = { id: 'sample--read-notice', references: [], search: '' }
+    const evidence = connectPublicReferences(
+      inventory(workspace),
+      [
+        {
+          relative: src,
+          story,
+          verifyTypeEvidence: true
+        }
+      ],
+      workspace
+    )
+    assert.deepEqual(story.references, [
+      member,
+      member + '.mode',
+      member + '.release',
+      member + '.signal',
+      item + '#getNotice',
+      item + '#packageName'
+    ])
+    assert.equal(evidence.get(member).mode, 'type')
+    assert.equal(evidence.get(member + '.signal').mode, 'runtime')
+    assert.equal(evidence.get(member + '.release').line, 5)
+    assert.equal(evidence.get(item + '#packageName').line, 3)
+    assert.equal(evidence.has(member + '.ignored'), false)
+    assert.equal(evidence.has(item + '#unused'), false)
+  } finally {
+    await rm(workspace, { recursive: true, force: true })
   }
 })

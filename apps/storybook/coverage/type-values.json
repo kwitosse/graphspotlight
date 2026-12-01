@@ -1,12 +1,125 @@
 {
+  "@graphspotlight/adapter-maplibre#GeoAnchorReason": [
+    [
+      "anchor-absent",
+      "The application accessor returned no geographic anchor."
+    ],
+    ["longitude-missing", "The anchor has no longitude data field."],
+    ["latitude-missing", "The anchor has no latitude data field."],
+    ["shape", "The supplied anchor is not a supported coordinate record."],
+    [
+      "coordinate-accessor",
+      "A coordinate is exposed through an accessor instead of a data property."
+    ],
+    ["number", "A coordinate is not a finite number."],
+    [
+      "wgs84-range",
+      "A coordinate is outside the supported WGS84 degree range."
+    ],
+    [
+      "mapper-threw",
+      "The application's anchor accessor threw while reading this node."
+    ],
+    [
+      "mercator-latitude",
+      "The latitude is valid geographically but outside the supported Mercator range."
+    ],
+    [
+      "endpoint-anchor",
+      "The edge is omitted because one of its endpoints has no supported anchor."
+    ]
+  ],
+  "@graphspotlight/adapter-maplibre/maplibre#GeoCompositeExportUnavailableReason": [
+    [
+      "disabled",
+      "The geographic adapter is disabled when capture is requested."
+    ],
+    ["disposed", "The geographic adapter has released its host resources."],
+    [
+      "not-ready",
+      "There is no current geographic frame available for capture."
+    ],
+    [
+      "context-lost",
+      "The basemap drawing context cannot currently provide pixels."
+    ],
+    ["missing-tiles", "Required basemap tiles are still missing."],
+    [
+      "no-2d-canvas",
+      "The host cannot create the Canvas 2D surface used to composite the image."
+    ]
+  ],
+  "@graphspotlight/adapter-maplibre/maplibre#GeoMapEvent": [
+    ["click", "The application-owned map received an activation."],
+    ["mousemove", "The pointer moved over the map surface."],
+    ["mouseout", "The pointer left the map surface."],
+    ["touchcancel", "The browser interrupted an active touch interaction."],
+    ["move", "The map camera changed during navigation."],
+    ["movestart", "A camera movement began on the map."],
+    ["moveend", "The current map camera movement ended."],
+    ["resize", "The map surface changed dimensions."],
+    ["render", "The map rendered a frame that may receive a graph overlay."],
+    ["idle", "The host completed its current movement and render work."],
+    ["styledata", "The map published a style data update."],
+    ["sourcedata", "A source used by the map published a data update."],
+    ["styledataloading", "The host started loading map style data."],
+    ["style.load", "The map finished loading its current style."],
+    ["webglcontextlost", "The underlying WebGL context was lost."],
+    [
+      "webglcontextrestored",
+      "The underlying WebGL context became available again."
+    ],
+    [
+      "projectiontransition",
+      "The host is changing how geographic coordinates are projected."
+    ],
+    ["terrain", "The host terrain configuration changed."],
+    ["remove", "The application-owned map was removed."],
+    ["error", "The host reported a map or source error."]
+  ],
   "@graphspotlight/analytics#AnalysisStatus": [
     ["converged", "The iterative analysis reached its convergence criterion."],
     ["iterations", "The iteration budget was reached before convergence."],
     ["edges", "The edge-work budget was reached before convergence."]
   ],
+  "@graphspotlight/analytics#TransitiveReductionStatus": [
+    [
+      "reduced",
+      "The directed acyclic graph was processed and redundant relationships identified."
+    ],
+    [
+      "cyclic",
+      "A directed cycle prevents this DAG reduction from being applied."
+    ],
+    ["self-loop", "The input contains a connection from a node to itself."],
+    ["undirected", "The input contains an undirected relationship."],
+    ["nodes", "The input exceeds the configured limit on source nodes."],
+    ["work", "The search reached its configured limit on reduction work."]
+  ],
   "@graphspotlight/core#AttributeUpdateMode": [
     ["merge", "Apply the patch alongside existing attributes."],
     ["replace", "Use the supplied attributes as the full replacement."]
+  ],
+  "@graphspotlight/core#GraphBatchReason": [
+    ["node:add", "A node was added to the store."],
+    ["node:remove", "A node was removed from the store."],
+    ["node:update", "Data, attributes or label on an existing node changed."],
+    ["edge:add", "An edge was added to the store."],
+    ["edge:remove", "An edge was removed from the store."],
+    ["edge:update", "An existing edge record changed."],
+    ["position:update", "The store published a change to node positions."]
+  ],
+  "@graphspotlight/core#GraphChangedReason": [
+    ["load", "A graph load replaced the prior source contents."],
+    ["clear", "The graph store cleared its source contents."],
+    ["node:add", "A direct node addition changed source contents."],
+    ["node:remove", "A direct node removal changed source contents."],
+    ["node:update", "A direct change updated a node record."],
+    ["edge:add", "A direct edge addition changed source contents."],
+    ["edge:remove", "A direct edge removal changed source contents."],
+    ["edge:update", "A direct change updated an edge record."],
+    ["position:update", "A position update changed the graph geometry."],
+    ["batch", "A batch published its source changes together."]
   ],
   "@graphspotlight/core#GraphComparisonStatus": [
     ["added", "The record appears only in the incoming snapshot."],
@@ -18,6 +131,43 @@
     ["label", "The displayed source label differs."],
     ["data", "The application-owned node data differs."],
     ["attributes", "The source attribute record differs."]
+  ],
+  "@graphspotlight/editing#ConnectionRejectionReason": [
+    ["missing-edge", "The edge requested for editing no longer exists."],
+    ["missing-node", "A required endpoint node could not be found."],
+    ["missing-port", "A requested endpoint port could not be found."],
+    ["port-required", "The endpoint policy requires a port to be selected."],
+    [
+      "direction",
+      "The endpoint direction cannot participate in this connection."
+    ],
+    ["capacity", "An endpoint port has reached its allowed connection count."],
+    ["self-loop", "The configured policy disallows this self-connection."],
+    [
+      "duplicate",
+      "The configured policy disallows an equivalent existing edge."
+    ],
+    ["unchanged", "The proposed edit would leave the edge unchanged."],
+    ["read-only", "An endpoint or edge is read-only under the editing policy."],
+    ["rejected", "Application validation rejected the proposed connection."],
+    ["stale", "The graph changed before the proposed edit could be applied."]
+  ],
+  "@graphspotlight/editing#DiagramToolKind": [
+    ["resize", "Resize the body of a graph node."],
+    ["bend-move", "Move a bend on an edited edge path."],
+    ["bend-add", "Insert a new bend on an edited edge path."],
+    ["bend-remove", "Remove a bend from an edited edge path."],
+    ["label", "Edit the text of a node or edge label."]
+  ],
+  "@graphspotlight/editing#EdgeEditingCancelReason": [
+    ["escape", "The user pressed Escape during the edit gesture."],
+    ["pointer-cancel", "The browser cancelled the active pointer gesture."],
+    ["empty-target", "The gesture ended without a target."],
+    ["invalid-target", "The target did not satisfy connection validation."],
+    ["declined", "The proposed connection was declined."],
+    ["stale", "Source state changed during the editing session."],
+    ["disabled", "The editing controller was disabled during the gesture."],
+    ["api", "Application code explicitly cancelled the gesture."]
   ],
   "@graphspotlight/editing#EdgeEditingGesture": [
     ["reconnect", "Move one endpoint of an existing edge."],
@@ -45,6 +195,77 @@
     ],
     ["immediate", "Render as part of the operation that invalidates the scene."]
   ],
+  "@graphspotlight/engine#GraphEngineRenderReason": [
+    ["mount", "The engine was mounted into its host."],
+    ["graph", "Source graph data changed."],
+    ["viewport", "The visible camera or viewport changed."],
+    ["resize", "The engine received new viewport dimensions."],
+    ["interaction", "Interaction presentation state changed."],
+    ["layout", "A layout update invalidated the rendered geometry."],
+    ["view", "The published graph view changed."],
+    ["manual", "Application code explicitly requested rendering."],
+    ["renderer-frame", "The renderer requested another presentation frame."]
+  ],
+  "@graphspotlight/engine#GraphLayoutPreviewStatus": [
+    ["computing", "A candidate layout is being computed."],
+    ["preview", "A candidate is visible for inspection before committing it."],
+    ["applying", "The engine began applying the selected candidate."],
+    ["applied", "The candidate was applied to the graph."],
+    ["discarded", "The candidate was discarded without applying it."],
+    [
+      "stale",
+      "The candidate no longer matches the source or view it was computed for."
+    ],
+    ["error", "The preview could not be produced or applied."],
+    ["restored", "The engine restored the previous layout state."]
+  ],
+  "@graphspotlight/engine#GraphSimulationStatus": [
+    ["starting", "The engine is preparing a simulation session."],
+    ["running", "The simulation is producing or applying intermediate frames."],
+    ["paused", "The session was paused and can be resumed."],
+    ["stopped", "The session was explicitly stopped."],
+    ["stabilized", "The simulation met its convergence condition."],
+    [
+      "cancelled",
+      "The session was cancelled, for example when replaced by newer work."
+    ],
+    ["error", "The session failed while creating or applying a frame."]
+  ],
+  "@graphspotlight/engine#GraphViewRefreshReason": [
+    ["source", "Source data or associated view geometry triggered evaluation."],
+    ["filters", "A change to view configuration triggered evaluation."],
+    [
+      "refresh",
+      "Application code explicitly requested another view evaluation."
+    ]
+  ],
+  "@graphspotlight/engine#LayoutUpdateStatus": [
+    ["idle", "The policy has no active layout update."],
+    ["pending", "The policy queued an update for later processing."],
+    ["running", "The scheduled layout update is executing."],
+    ["applied", "The update committed a new arrangement."],
+    ["no-op", "No position change was needed for the update."],
+    ["limited", "The update reached a configured work or size limit."],
+    ["conflict", "The policy could not satisfy the layout constraints."],
+    ["stale", "The result no longer matches the current graph or view."],
+    ["cancelled", "The pending or running update was cancelled."],
+    ["error", "The update encountered an unexpected error."],
+    ["disabled", "The update policy is installed but disabled."],
+    ["disposed", "The policy has released its subscriptions and resources."]
+  ],
+  "@graphspotlight/engine#SavedViewRestorePhase": [
+    [
+      "presentation-prepare",
+      "Prepare the optional presentation before applying saved state."
+    ],
+    ["presentation-begin", "Begin the optional presentation transaction."],
+    ["positions", "Restore saved source node positions."],
+    ["configuration", "Restore the saved view configuration."],
+    ["synthetic-positions", "Restore positions for synthetic view nodes."],
+    ["interaction", "Restore saved selection and focus state."],
+    ["camera", "Apply the saved viewport camera."],
+    ["presentation", "Complete the optional presentation restore."]
+  ],
   "@graphspotlight/engine#SemanticGroupOverride": [
     [
       "expanded",
@@ -65,9 +286,49 @@
     ["svg", "Request an SVG document for the graph."],
     ["pdf", "Request a PDF document for the graph."]
   ],
+  "@graphspotlight/export-browser#GraphExportPhase": [
+    ["launching", "Acquire the Chromium runtime used for artifact export."],
+    ["connecting", "Connect to the headless execution environment."],
+    ["rendering", "Render the requested graph and layout."],
+    ["printing", "Encode the requested export artifact."],
+    ["complete", "The export artifact is ready."]
+  ],
+  "@graphspotlight/interactions#ContextMenuTrigger": [
+    ["pointer", "A pointer gesture requested the context menu."],
+    ["keyboard", "A keyboard gesture requested the context menu."],
+    ["programmatic", "Application code requested the context menu explicitly."]
+  ],
+  "@graphspotlight/interactions#GraphKeyboardCommand": [
+    ["clearSelection", "Clear the currently selected graph targets."],
+    ["clearFocus", "Clear the current graph focus target."],
+    ["clearHighlight", "Remove the current graph highlight."],
+    ["fitSelected", "Fit the camera around selected graph items."],
+    ["fitFocused", "Fit the camera around the focused graph item."],
+    ["focusNextNode", "Move focus to the next node in navigation order."],
+    [
+      "focusPreviousNode",
+      "Move focus to the previous node in navigation order."
+    ],
+    [
+      "toggleFocusedSelection",
+      "Toggle selection of the currently focused target."
+    ]
+  ],
   "@graphspotlight/interactions#LassoMode": [
     ["rectangle", "Use the drag extent as a rectangle."],
     ["polygon", "Use sampled pointer positions as a polygon."]
+  ],
+  "@graphspotlight/interactions#LassoSelectionMode": [
+    ["replace", "Use the latest region as the new selection."],
+    ["add", "Add the targets matched by the region to the selection."],
+    ["toggle", "Invert selection for targets matched by the region."],
+    ["subtract", "Remove targets matched by the region from the selection."]
+  ],
+  "@graphspotlight/interactions#NeighborhoodHighlightMode": [
+    ["direct", "Highlight the target's immediate graph neighbors."],
+    ["inbound", "Follow relationships toward the target."],
+    ["outbound", "Follow relationships away from the target."],
+    ["all", "Follow relationships in both directions."]
   ],
   "@graphspotlight/interactions#RegionNodeMatch": [
     ["center", "Match nodes whose center lies inside the region."],
@@ -82,6 +343,15 @@
     ["add", "Add region results to the current selection."],
     ["subtract", "Remove region results from the current selection."],
     ["toggle", "Invert selection membership for region results."]
+  ],
+  "@graphspotlight/interactions#TooltipTrigger": [
+    ["hover", "Pointer hover revealed the tooltip."],
+    ["focus", "Focus entering a graph target revealed the tooltip."],
+    ["click", "Activation of a graph target revealed the tooltip."],
+    [
+      "programmatic",
+      "The application explicitly requested tooltip presentation."
+    ]
   ],
   "@graphspotlight/layout-elk#ElkLayoutDirection": [
     ["TB", "Arrange layers from top to bottom."],
@@ -100,6 +370,28 @@
     ["webgl", "The force layout used the WebGL compute path."],
     ["cpu", "The force layout used the CPU path."]
   ],
+  "@graphspotlight/layout-webgl#WebGLForceFallbackReason": [
+    [
+      "no-document",
+      "No browser document is available to create a GPU surface."
+    ],
+    ["webgl-unavailable", "The host cannot acquire a WebGL2 context."],
+    [
+      "float-render-targets-unavailable",
+      "The GPU context cannot supply the float render targets required by this layout."
+    ],
+    ["graph-too-large", "The graph exceeds the configured GPU node budget."],
+    ["trivial-graph", "The graph is too small to require GPU simulation."],
+    [
+      "initialization-failed",
+      "The GPU layout could not acquire the necessary rendering resources."
+    ],
+    ["context-lost", "The active WebGL context was lost during computation."],
+    [
+      "non-finite-result",
+      "The computed GPU positions contained a non-finite number."
+    ]
+  ],
   "@graphspotlight/layouts#CircularLayoutDirection": [
     ["clockwise", "Place nodes clockwise around the circle."],
     ["counterclockwise", "Place nodes counterclockwise around the circle."]
@@ -109,9 +401,65 @@
     ["if-supported", "Request artifacts if the selected layout supports them."],
     ["required", "Require artifacts from the selected layout."]
   ],
+  "@graphspotlight/layouts#LayoutDiagnosticStatus": [
+    ["satisfied", "The inspected result meets the diagnostic rule."],
+    [
+      "conflicting",
+      "The rule found a concrete conflict in the inspected result."
+    ],
+    [
+      "unsupported",
+      "The supplied layout or artifact cannot provide the requested diagnostic."
+    ],
+    ["unknown", "The available evidence was insufficient to resolve the rule."]
+  ],
   "@graphspotlight/layouts#LayoutLabelOwnerType": [
     ["node", "The label is owned by a node."],
     ["edge", "The label is owned by an edge."]
+  ],
+  "@graphspotlight/layouts#LocalInsertionStatus": [
+    ["unrun", "No insertion result has been reported yet."],
+    ["inserted", "The requested nodes were positioned successfully."],
+    [
+      "space-created",
+      "The repair moved eligible nodes to make room for insertion."
+    ],
+    ["no-op", "The insertion required no reported position change."],
+    ["conflict", "The operation could not satisfy the placement constraints."],
+    ["limited", "A configured insertion budget prevented completion."],
+    ["cancelled", "The insertion was cancelled before completion."],
+    ["error", "The insertion encountered an unexpected failure."]
+  ],
+  "@graphspotlight/layouts#MeasuredNoOverlapStatus": [
+    ["separated", "The measured bodies have no reported remaining overlaps."],
+    [
+      "residual-overlap",
+      "One or more measured bodies still overlap after repair."
+    ],
+    ["work-limit", "The overlap check or repair exhausted its work budget."]
+  ],
+  "@graphspotlight/layouts#PipelineConstraintKind": [
+    ["fixed", "A stage is expected to keep designated nodes fixed."],
+    ["movable", "A stage is expected to move only eligible nodes."],
+    [
+      "regions",
+      "A stage is expected to respect spatial membership constraints."
+    ],
+    ["ranks", "A stage is expected to respect rank constraints."]
+  ],
+  "@graphspotlight/layouts#RadialTraversal": [
+    [
+      "undirected",
+      "Build radial rings while traversing edges in either direction."
+    ],
+    [
+      "outgoing",
+      "Build radial rings by following outgoing edges from each node."
+    ],
+    [
+      "incoming",
+      "Build radial rings by following incoming edges from each node."
+    ]
   ],
   "@graphspotlight/layouts#TreeLayoutDirection": [
     ["TB", "Orient the tree from top to bottom."],
@@ -119,16 +467,62 @@
     ["LR", "Orient the tree from left to right."],
     ["RL", "Orient the tree from right to left."]
   ],
-  "@graphspotlight/renderer-webgl#GraphRendererPreference": [
-    ["canvas", "Request the Canvas renderer."],
-    ["webgl", "Prefer the WebGL rendering path."],
-    ["auto", "Let capability detection choose the rendering path."]
+  "@graphspotlight/layouts#TreeTraversal": [
+    ["outgoing", "Treat an outgoing edge as a path toward a child."],
+    ["incoming", "Treat an incoming edge as a path toward a child."],
+    ["undirected", "Traverse both directions when constructing the tree."]
+  ],
+  "@graphspotlight/react#GraphUpdatePolicy": [
+    ["relayout", "Run the configured layout again for an updated graph."],
+    [
+      "preserve",
+      "Preserve existing node positions when reconciling changed graph data."
+    ]
+  ],
+  "@graphspotlight/renderer#BuiltInEdgeShape": [
+    ["line", "Use a straight built-in edge path where topology permits."],
+    ["curve", "Use a curved built-in edge path."]
+  ],
+  "@graphspotlight/renderer#BuiltInNodeShape": [
+    ["circle", "Draw a circular node around its position."],
+    ["square", "Draw a square body around the node's position."],
+    ["diamond", "Draw a diamond-shaped node body."],
+    ["rounded-rect", "Draw a rectangular node body with rounded corners."]
+  ],
+  "@graphspotlight/renderer#CanvasIconKind": [
+    ["server", "Draw the built-in server icon."],
+    ["document", "Draw the built-in document icon."],
+    [
+      "image",
+      "Draw an image asset supplied through the renderer's asset contract."
+    ]
   ],
   "@graphspotlight/renderer#CanvasLayerOrder": [
     ["background", "Draw behind the main graph content."],
     ["underlay", "Draw the layer underneath the node presentation."],
     ["decoration", "Draw a decoration over graph content."],
     ["overlay", "Draw above the lower layer groups."]
+  ],
+  "@graphspotlight/renderer#EdgeCrossingOmission": [
+    ["nodes", "The graph exceeded the node limit for crossing analysis."],
+    ["edges", "The graph exceeded the edge limit for crossing analysis."],
+    ["input-points", "Input edge points exhausted the geometry budget."],
+    [
+      "edge-segments",
+      "An individual edge exhausted its allocated segment budget."
+    ],
+    ["segments", "The scene exhausted the total segment budget."],
+    ["checks", "The scene exhausted its candidate intersection checks."],
+    ["bridges", "The scene exceeded the total bridge limit."],
+    ["edge-bridges", "An individual edge exceeded its allowed bridge count."],
+    ["geometry", "The edge geometry could not produce a supported bridge."],
+    ["halo", "The crossing conflicts with the configured clearance halo."],
+    [
+      "wide-stroke",
+      "The rendered stroke is too wide for the available bridge geometry."
+    ],
+    ["overlap", "A proposed crossing bridge overlaps an existing interval."],
+    ["curvature", "The local path curvature prevented a bridge."]
   ],
   "@graphspotlight/renderer#EdgeLabelPathPosition": [
     ["source", "Look for a label anchor near the visible source end."],
@@ -138,15 +532,120 @@
     ],
     ["target", "Look for a label anchor near the visible target end."]
   ],
+  "@graphspotlight/renderer#EdgeLabelPathSide": [
+    ["left", "Offset label placement to the left of the path direction."],
+    ["right", "Offset label placement to the right of the path direction."],
+    ["auto", "Let the renderer choose the label offset side."]
+  ],
+  "@graphspotlight/renderer#EdgeMarkerShape": [
+    ["none", "Omit the marker at this end of the edge."],
+    ["triangle", "Draw a filled triangular edge marker."],
+    ["circle", "Draw a circular edge marker."],
+    ["diamond", "Draw a diamond-shaped edge marker."],
+    ["bar", "Draw a transverse bar marker."]
+  ],
+  "@graphspotlight/renderer#GraphAnnotationStatus": [
+    [
+      "visible",
+      "The anchor and measured annotation are available in the current viewport."
+    ],
+    [
+      "owner-missing",
+      "The source owner referenced by the annotation could not be found."
+    ],
+    [
+      "owner-hidden",
+      "The source owner exists but is absent from the current view."
+    ],
+    [
+      "stale-source",
+      "The rendered frame no longer matches the supplied source view."
+    ],
+    [
+      "invalid-geometry",
+      "The annotation could not be placed from the available render geometry."
+    ],
+    ["offscreen", "The resolved annotation lies outside the visible viewport."]
+  ],
+  "@graphspotlight/renderer#GraphImageExportType": [
+    ["image/png", "Encode a lossless PNG image."],
+    ["image/jpeg", "Request a JPEG image from the Canvas encoder."],
+    ["image/webp", "Request a WebP image where the Canvas encoder supports it."]
+  ],
   "@graphspotlight/renderer#GraphLayerCoordinates": [
     ["screen", "Read layer positions in viewport CSS pixels."],
     ["world", "Read layer positions in graph world coordinates."]
+  ],
+  "@graphspotlight/renderer#RenderItemKind": [
+    ["node", "The presentation item belongs to a graph node."],
+    ["edge", "The presentation item belongs to a graph edge."]
+  ],
+  "@graphspotlight/renderer#StyleTransitionChannel": [
+    ["node.fill", "Interpolate the fill paint of a node."],
+    ["node.stroke", "Interpolate the stroke paint of a node."],
+    ["edge.stroke", "Interpolate the stroke paint of an edge."]
   ],
   "@graphspotlight/renderer#ViewportChangeReason": [
     ["set", "The application supplied a viewport update."],
     ["pan", "Camera pan produced the viewport update."],
     ["zoom", "Camera zoom produced the viewport update."],
     ["fit", "Fitting graph geometry produced the viewport update."]
+  ],
+  "@graphspotlight/renderer-webgl#GraphRendererBackend": [
+    ["webgl", "The renderer paints supported graph geometry using WebGL2."],
+    ["canvas", "The renderer paints this graph using Canvas 2D."]
+  ],
+  "@graphspotlight/renderer-webgl#GraphRendererPreference": [
+    ["canvas", "Request the Canvas renderer."],
+    ["webgl", "Prefer the WebGL rendering path."],
+    ["auto", "Let capability detection choose the rendering path."]
+  ],
+  "@graphspotlight/renderer-webgl#WebGLCapabilitySupport": [
+    ["gpu", "The WebGL backend paints this capability using WebGL2."],
+    [
+      "canvas-pass",
+      "A shared Canvas path handles this capability while the GPU backend remains active."
+    ],
+    [
+      "canvas-fallback",
+      "The feature requires Canvas frame fallback or is offered only by the Canvas renderer."
+    ]
+  ],
+  "@graphspotlight/spatial#SpatialCoordinateProvenance": [
+    [
+      "source-coordinates",
+      "The coordinate came from the explicit source coordinate accessor."
+    ],
+    [
+      "graph-position",
+      "The coordinate came from the existing graph layout position."
+    ],
+    [
+      "layer-index",
+      "Depth was derived from an explicit layer's position in the layer list."
+    ]
+  ],
+  "@graphspotlight/spatial#SpatialExclusionReason": [
+    [
+      "missing-coordinates",
+      "The coordinate binding supplied no spatial position."
+    ],
+    [
+      "invalid-coordinates",
+      "The coordinate binding returned an invalid position."
+    ],
+    [
+      "missing-layer",
+      "The layer accessor did not supply a layer for this node."
+    ],
+    [
+      "unknown-layer",
+      "The layer accessor returned an ID absent from the layer configuration."
+    ],
+    [
+      "missing-graph-position",
+      "The node has no graph position from which to derive its horizontal coordinates."
+    ]
   ],
   "@graphspotlight/spatial#SpatialLabelMode": [
     ["auto", "Use the renderer's automatic label policy."],
@@ -158,6 +657,13 @@
     [
       "with-modifier",
       "Zoom only with Control or Command; plain wheel input stays with the page."
+    ]
+  ],
+  "@graphspotlight/vue#GraphUpdatePolicy": [
+    ["relayout", "Run the configured layout again for an updated graph."],
+    [
+      "preserve",
+      "Preserve existing node positions when reconciling changed graph data."
     ]
   ]
 }

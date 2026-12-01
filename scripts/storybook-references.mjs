@@ -2,9 +2,6 @@ import path from 'node:path'
 import ts from 'typescript'
 import { root } from './storybook-inventory.mjs'
 
-const siteKey = (node) =>
-  path.relative(root, node.getSourceFile().fileName) + ':' + node.getStart()
-
 function usageMode(node) {
   for (let cursor = node; cursor; cursor = cursor.parent) {
     if (ts.isTypeNode(cursor) || ts.isInterfaceDeclaration(cursor))
@@ -15,8 +12,12 @@ function usageMode(node) {
 }
 
 /** Resolve references through the built declaration entrypoints, without text matching. */
-export function connectPublicReferences(inventory, targets) {
-  const file = (relative) => path.resolve(root, relative)
+export function connectPublicReferences(inventory, targets, workspace = root) {
+  const file = (relative) => path.resolve(workspace, relative)
+  const siteKey = (node) =>
+    path.relative(workspace, node.getSourceFile().fileName) +
+    ':' +
+    node.getStart()
   const program = ts.createProgram(
     [...new Set(targets.map(({ relative }) => file(relative)))],
     {
@@ -58,7 +59,7 @@ export function connectPublicReferences(inventory, targets) {
         throw new Error(
           ts.formatDiagnosticsWithColorAndContext(errors, {
             getCanonicalFileName: (fileName) => fileName,
-            getCurrentDirectory: () => root,
+            getCurrentDirectory: () => workspace,
             getNewLine: () => '\n'
           })
         )
@@ -74,9 +75,17 @@ export function connectPublicReferences(inventory, targets) {
     const lines = verifyTypeEvidence ? source.text.split(/\r?\n/) : []
 
     function use(id, node) {
+      const contract = byId.get(id)
+      if (!contract) return
+      const mode = node && contract.kind !== 'type' ? usageMode(node) : 'type'
+      if (
+        verifyTypeEvidence &&
+        mode === 'type' &&
+        (contract.kind === 'value' || contract.category === 'method')
+      )
+        return
       references.add(id)
       if (!verifyTypeEvidence || !node) return
-      const mode = usageMode(node)
       if (
         evidence.get(id)?.mode === 'runtime' ||
         (mode === 'type' && evidence.has(id))
@@ -94,16 +103,39 @@ export function connectPublicReferences(inventory, targets) {
       })
     }
 
-    function useDeclaration(declaration, at) {
-      for (const contract of byDeclaration.get(siteKey(declaration)) ?? []) {
-        if (!importedEntries.has(contract.entry)) continue
+    function useDeclaration(declaration, at, memberUse = false) {
+      const declared = byDeclaration.get(siteKey(declaration)) ?? []
+      let matches = declared.filter(({ entry }) => importedEntries.has(entry))
+      if (matches.length === 0 && verifyTypeEvidence && memberUse) {
+        const [first] = declared
+        if (
+          first?.kind === 'member' &&
+          (declared.length === 1 ||
+            (first.canonical &&
+              declared.every((row) => row.canonical === first.canonical)))
+        ) {
+          // A typed returned value or callback argument can expose a public
+          // member from another package without an explicit import of its type.
+          matches = [first]
+        }
+      }
+      for (const contract of matches) {
         use(contract.id, at)
-        if (contract.kind === 'member')
-          use(contract.id.slice(0, contract.id.lastIndexOf('.')), at)
+        if (contract.kind === 'member') {
+          const owner = contract.id.slice(
+            0,
+            contract.id.indexOf('.', contract.id.lastIndexOf('#') + 1)
+          )
+          if (
+            byId.get(owner)?.kind === 'type' ||
+            importedEntries.has(contract.entry)
+          )
+            use(owner, at)
+        }
       }
     }
 
-    function add(symbol, at) {
+    function add(symbol, at, memberUse = false) {
       if (!symbol) return
       if (symbol.flags & ts.SymbolFlags.Alias) {
         const imported = symbol.declarations?.find(ts.isImportSpecifier)
@@ -121,7 +153,7 @@ export function connectPublicReferences(inventory, targets) {
       const alreadyVisited = visited.has(symbol)
       visited.add(symbol)
       for (const node of symbol.declarations ?? []) {
-        useDeclaration(node, at)
+        useDeclaration(node, at, memberUse)
         // A local helper used by the case may call a public SDK method.
         if (
           !alreadyVisited &&
@@ -138,9 +170,45 @@ export function connectPublicReferences(inventory, targets) {
         if (declaration && ts.isConstructorDeclaration(declaration))
           useDeclaration(declaration, node)
       }
+      if (ts.isCallExpression(node)) {
+        const declaration = checker.getResolvedSignature(node)?.declaration
+        if (
+          declaration &&
+          (ts.isMethodDeclaration(declaration) ||
+            ts.isMethodSignature(declaration) ||
+            ts.isCallSignatureDeclaration(declaration))
+        )
+          useDeclaration(declaration, node, true)
+      }
       if (ts.isIdentifier(node) || ts.isStringLiteral(node)) {
-        add(checker.getSymbolAtLocation(node), node)
         const parent = node.parent
+        const propertyAccess =
+          parent &&
+          ts.isPropertyAccessExpression(parent) &&
+          parent.name === node
+        add(checker.getSymbolAtLocation(node), node, propertyAccess)
+        if (
+          parent &&
+          ts.isElementAccessExpression(parent) &&
+          parent.argumentExpression === node &&
+          ts.isStringLiteral(node)
+        )
+          add(
+            checker.getPropertyOfType(
+              checker.getNonNullableType(
+                checker.getTypeAtLocation(parent.expression)
+              ),
+              node.text
+            ),
+            node,
+            true
+          )
+        if (
+          parent &&
+          ts.isShorthandPropertyAssignment(parent) &&
+          parent.name === node
+        )
+          add(checker.getShorthandAssignmentValueSymbol(parent), node)
         if (
           parent &&
           (ts.isPropertyAssignment(parent) ||
@@ -153,7 +221,8 @@ export function connectPublicReferences(inventory, targets) {
           add(contextual?.aliasSymbol ?? contextual?.symbol, node)
           add(
             contextual && checker.getPropertyOfType(contextual, node.text),
-            node
+            node,
+            true
           )
         }
         if (
@@ -164,12 +233,12 @@ export function connectPublicReferences(inventory, targets) {
           ts.isObjectBindingPattern(parent.parent)
         ) {
           const input = checker.getTypeAtLocation(parent.parent)
-          add(checker.getPropertyOfType(input, node.text), node)
+          add(checker.getPropertyOfType(input, node.text), node, true)
         }
         if (parent && ts.isJsxAttribute(parent) && parent.name === node) {
           const props = checker.getContextualType(parent.parent)
           add(props?.aliasSymbol ?? props?.symbol, node)
-          add(props && checker.getPropertyOfType(props, node.text), node)
+          add(props && checker.getPropertyOfType(props, node.text), node, true)
         }
       }
       ts.forEachChild(node, inspect)

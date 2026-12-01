@@ -7,7 +7,14 @@ import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 
 function covered({ kind, stories, typeValues }) {
-  return stories.length > 0 || (kind === 'type' && Boolean(typeValues))
+  return (
+    stories.length > 0 ||
+    (kind === 'type' &&
+      typeof typeValues?.example === 'string' &&
+      typeValues.example.trim().length > 0 &&
+      Array.isArray(typeValues.cases) &&
+      typeValues.cases.length > 0)
+  )
 }
 
 export function typeValueErrors(contracts, expected) {
@@ -107,6 +114,9 @@ export async function typeEvidenceErrors(map, workspace = root) {
     if (
       !proof ||
       !['type', 'runtime'].includes(proof.mode) ||
+      (proof.mode === 'type' &&
+        (item.kind === 'value' ||
+          (item.category === 'method' && proof.through === undefined))) ||
       !item.stories.includes(proof.story) ||
       typeof proof.source !== 'string' ||
       !/^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(proof.source) ||
