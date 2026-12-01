@@ -59,6 +59,17 @@ export function paintProductStrokes<N, E>(
   }
   return {
     ...snapshot,
+    labels: snapshot.labels.map((label) => {
+      const fill =
+        label.style.fill === initial.muted
+          ? paint.muted
+          : label.style.fill === initial.text
+            ? paint.text
+            : label.style.fill
+      return fill === label.style.fill
+        ? label
+        : { ...label, style: { ...label.style, fill } }
+    }),
     nodes: snapshot.nodes.map(recolor),
     edges: snapshot.edges.map(recolor)
   }

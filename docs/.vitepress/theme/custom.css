@@ -6,7 +6,7 @@
   --vp-c-brand-3: var(--product-accent);
   --vp-c-brand-soft: var(--product-active);
   --vp-c-bg: var(--product-page);
-  --vp-c-bg-alt: var(--product-active);
+  --vp-c-bg-alt: var(--product-page);
   --vp-c-bg-elv: var(--product-surface);
   --vp-c-bg-soft: var(--product-surface);
   --vp-c-text-1: var(--product-text);
@@ -54,15 +54,12 @@
 }
 
 .VPNavBarTitle .title::before {
-  width: 17px;
-  height: 17px;
-  border: 5px solid currentcolor;
-  border-radius: 50%;
-  margin-right: 13px;
-  box-shadow:
-    17px 0 0 -5px var(--vp-c-brand-1),
-    8px 14px 0 -5px #16a34a;
   content: '';
+  width: 28px;
+  height: 22px;
+  margin-right: 10px;
+  background: var(--product-mark);
+  flex-shrink: 0;
 }
 
 .VPHomeHero.has-image .container {
@@ -176,6 +173,24 @@
 
 .vp-doc :is(h1, h2, h3) {
   letter-spacing: -0.025em;
+}
+
+.vp-doc h1,
+.vp-doc h2 {
+  font-family: var(--product-display);
+  font-weight: 400;
+  text-wrap: balance;
+}
+.vp-doc h1 {
+  font-size: clamp(36px, 4.2vw, 54px);
+  line-height: 1.07;
+}
+.vp-doc h2 {
+  font-size: 30px;
+  line-height: 1.18;
+}
+.vp-doc :is(p, li) {
+  line-height: 1.72;
 }
 
 .vp-doc a:focus-visible,

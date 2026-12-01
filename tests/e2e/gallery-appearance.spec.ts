@@ -18,7 +18,7 @@ async function paint(page: Page, retained?: Record<string, number[]>) {
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
       const palette: Record<string, number[]> = {}
       let retainedFills = true
-      for (const color of ['49,44,133', '22,163,74']) {
+      for (const color of ['188,97,60', '41,118,104']) {
         const matches = (i: number) =>
           `${data[i]},${data[i + 1]},${data[i + 2]}` === color
         if (references) {
@@ -84,7 +84,7 @@ test('appearance retains the real hero and catalog state across live changes', a
     const after = await paint(page, before.palette)
     expect(after.retainedFills).toBe(true)
     expect(after.corner).toEqual(
-      mode === 'dark' ? [23, 29, 41, 255] : [244, 244, 241, 255]
+      mode === 'dark' ? [23, 29, 41, 255] : [246, 245, 239, 255]
     )
   }
   await page.getByRole('button', { name: 'Reset filters' }).click()
@@ -273,14 +273,12 @@ async function heroPaintBounds(page: Page) {
         graph: graph.toJSON(),
         header: header.toJSON(),
         footer: footer.toJSON(),
-        helpers: [
-          ...document.querySelectorAll(
-            '.runtime-pipeline dt, .runtime-pipeline dd'
-          )
-        ].map((element) => ({
-          text: element.textContent!.trim(),
-          bounds: element.getBoundingClientRect().toJSON()
-        })),
+        helpers: [...document.querySelectorAll('.runtime-pipeline span')].map(
+          (element) => ({
+            text: element.textContent!.trim(),
+            bounds: element.getBoundingClientRect().toJSON()
+          })
+        ),
         usable: {
           left: Math.max(graph.left, rect.left, hero.left + 1),
           right: Math.min(graph.right, rect.right, hero.right - 1),
@@ -344,12 +342,8 @@ test('native modes retain readable responsive navigation and keyboard focus', as
         paintBounds.footer.top + 0.5
       )
       expect(paintBounds.helpers.map((helper) => helper.text)).toEqual([
-        'Find',
-        'a service',
-        'Trace',
-        'dependencies',
-        'Reframe',
-        'with layouts'
+        'Synthetic service network',
+        '7 services · 7 connections'
       ])
       for (const helper of paintBounds.helpers) {
         expect(helper.bounds.top, helper.text).toBeGreaterThanOrEqual(
@@ -505,14 +499,14 @@ test('the live hero remains selectable and appearance listeners clean up', async
       .getImageData(0, 0, node.width, node.height).data
     for (let i = 0; i < data.length; i += 4) {
       const fill = (offset: number) =>
-        data[offset] === 49 &&
-        data[offset + 1] === 44 &&
-        data[offset + 2] === 133
-      // Solid node interior; purple edges share the semantic color but are thin.
+        data[offset] === 188 &&
+        data[offset + 1] === 97 &&
+        data[offset + 2] === 60
+      // Sample an interior patch clear of the checkout symbol.
       if (
         fill(i) &&
-        [-4, 0, 4].every((dy) =>
-          [-4, 0, 4].every((dx) => fill(i + (dy * node.width + dx) * 4))
+        [-2, 0, 2].every((dy) =>
+          [-2, 0, 2].every((dx) => fill(i + (dy * node.width + dx) * 4))
         )
       ) {
         return {
@@ -521,9 +515,9 @@ test('the live hero remains selectable and appearance listeners clean up', async
         }
       }
     }
-    throw new Error('Actual API/Payments node fill is absent')
+    throw new Error('Checkout fill is absent')
   })
-  const selectionPixels = (color = [49, 44, 133]) =>
+  const selectionPixels = (color = [27, 98, 84]) =>
     canvas.evaluate((node: HTMLCanvasElement, [r, g, b]) => {
       const data = node
         .getContext('2d')!
@@ -537,11 +531,15 @@ test('the live hero remains selectable and appearance listeners clean up', async
   await canvas.click({ position: point })
   await page.mouse.move(0, 0)
   await expect.poll(() => selectionPixels()).toBeGreaterThan(unselected + 100)
+  await expect(page.getByLabel('Inspect a service')).toHaveValue('checkout')
+  await expect(page.locator('#service-detail')).toContainText(
+    'Orders · Inventory · Payments'
+  )
   const selected = (await selectionPixels()) - unselected
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
   // Outline antialiasing changes at its boundary against the new background.
   await expect
-    .poll(() => selectionPixels([181, 169, 255]))
+    .poll(() => selectionPixels([145, 223, 198]))
     .toBeGreaterThan(selected * 0.8)
   expect(
     await page.evaluate(

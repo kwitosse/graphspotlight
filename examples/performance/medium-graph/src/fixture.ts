@@ -118,7 +118,9 @@ export function createPerformanceGraph(
         ...edge.attributes,
         [GRAPHORA_STYLE_ATTRIBUTE]: {
           ...style,
-          strokeWidth: edge.data?.kind === 'ring' ? 1.05 : 0.85
+          stroke: edge.data?.kind === 'ring' ? '#436a60' : '#687d74',
+          opacity: edge.data?.kind === 'ring' ? 0.72 : 0.44,
+          strokeWidth: edge.data?.kind === 'ring' ? 1.25 : 0.9
         }
       }
     }

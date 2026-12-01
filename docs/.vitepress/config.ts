@@ -37,7 +37,7 @@ export default defineConfig({
   srcExclude: ['api/reference/**'],
   head: [
     ['script', {}, appearanceHead('docs')],
-    ['meta', { name: 'theme-color', content: '#f4f4f1' }],
+    ['meta', { name: 'theme-color', content: '#f6f5ef' }],
     ['meta', { name: 'color-scheme', content: 'light dark' }]
   ],
   markdown: {

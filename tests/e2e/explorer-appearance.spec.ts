@@ -196,7 +196,7 @@ test('investigation, path, table and type-filter state survive System OS changes
           Array.from(element.getContext('2d')!.getImageData(0, 0, 1, 1).data)
         )
       )
-      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [244, 244, 241, 255])
+      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [246, 245, 239, 255])
   }
 })
 
@@ -441,7 +441,7 @@ for (const mode of ['light', 'dark'])
           Array.from(element.getContext('2d')!.getImageData(0, 0, 1, 1).data)
         )
       )
-      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [244, 244, 241, 255])
+      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [246, 245, 239, 255])
     if (evidence)
       await page.screenshot({
         path: `${evidence}/1440-${mode}-highlight-hover.png`,
