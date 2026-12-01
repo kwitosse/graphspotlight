@@ -297,14 +297,6 @@ button:focus-visible {
   border-top: 1px solid var(--color-rule);
   color: var(--color-muted);
 }
-.journey-link {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.proof-grid,
-.feature-columns,
 .docs-list {
   display: grid;
   gap: var(--space-4);

@@ -28,9 +28,9 @@ service. The seven original symbols distinguish its supporting services.
 Keep labels at a readable screen size during zoom and omit symbols once the node
 radius falls below 8 screen pixels. Fit the rendered extent, including labels.
 In dense examples, use the existing placement policy and suppress low-priority
-edge labels at overview zoom. Waterpipe keeps its direction markers and 19 px dashed selection contour. Its
-10 px utilization channel sits inside a 14 px casing. Fill thickness expresses
-utilization throughout the routed length.
+edge labels at overview zoom. Waterpipe keeps its direction markers and its
+19 px dashed selection contour. Its 11 px utilization channel sits inside a
+14 px casing. Fill thickness expresses utilization throughout the routed length.
 
 The map is stationary until input. Respect reduced motion for scrolling.
 Use actual Canvas, native controls and the text companion for the same graph.
