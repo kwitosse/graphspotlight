@@ -110,6 +110,172 @@ describe('engine container resize', () => {
     expect(disconnect).toHaveBeenCalledOnce()
   })
 
+  it('retires an observer returned by a factory that destroyed its mount', () => {
+    const { container, renderer } = flowContainer({ minHeight: 400, other: 0 })
+    const observe = vi.fn()
+    const disconnect = vi.fn()
+    const engine = createGraphEngine({
+      renderer,
+      resizeObserverFactory: () => {
+        engine.destroy()
+        return { observe, disconnect }
+      }
+    })
+
+    engine.mount(container)
+    expect(observe).not.toHaveBeenCalled()
+    expect(disconnect).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the successor observation when the factory remounts the engine', () => {
+    const first = flowContainer({ minHeight: 100, other: 0 })
+    const second = flowContainer({ minHeight: 400, other: 0 })
+    const retired = { observe: vi.fn(), disconnect: vi.fn() }
+    const successor = { observe: vi.fn(), disconnect: vi.fn() }
+    const callbacks: Array<(size: ViewportSize) => void> = []
+    const engine = createGraphEngine({
+      renderer: first.renderer,
+      resizeObserverFactory: (notify) => {
+        callbacks.push(notify)
+        if (callbacks.length > 1) return successor
+        engine.mount(second.container)
+        return retired
+      }
+    })
+
+    engine.mount(first.container)
+    expect(retired.observe).not.toHaveBeenCalled()
+    expect(retired.disconnect).toHaveBeenCalledOnce()
+    expect(successor.observe).toHaveBeenCalledWith(second.container)
+    expect(successor.disconnect).not.toHaveBeenCalled()
+    callbacks[0]({ width: 100, height: 100 })
+    expect(engine.getViewport().width).toBe(640)
+    callbacks[1]({ width: 800, height: 500 })
+    expect(engine.getViewport().width).toBe(800)
+    engine.destroy()
+    expect(successor.disconnect).toHaveBeenCalledOnce()
+  })
+
+  it('drops callbacks queued before unmount or a new mount', () => {
+    const { container, renderer } = flowContainer({ minHeight: 400, other: 0 })
+    const callbacks: Array<(size: ViewportSize) => void> = []
+    const engine = createGraphEngine({
+      renderer,
+      resizeObserverFactory: (notify) => {
+        callbacks.push(notify)
+        return { observe: vi.fn(), disconnect: vi.fn() }
+      }
+    })
+
+    engine.mount(container)
+    engine.unmount()
+    vi.mocked(renderer.resize).mockClear()
+    callbacks[0]({ width: 100, height: 100 })
+    expect(renderer.resize).not.toHaveBeenCalled()
+    engine.mount(container)
+    vi.mocked(renderer.resize).mockClear()
+    callbacks[0]({ width: 100, height: 100 })
+    expect(renderer.resize).not.toHaveBeenCalled()
+    callbacks[1]({ width: 800, height: 500 })
+    expect(renderer.resize).toHaveBeenCalledWith({ width: 800, height: 500 })
+    engine.destroy()
+  })
+
+  it('does not compensate old-host growth after resize remounts the engine', () => {
+    const oldHost = flowContainer({ minHeight: 100, other: 0 })
+    const newHost = flowContainer({ minHeight: 400, other: 0 })
+    const resize = vi.mocked(oldHost.renderer.resize)
+    const updateFlow = resize.getMockImplementation()!
+    let refreshOld: (size: ViewportSize) => void
+    const engine = createGraphEngine({
+      renderer: oldHost.renderer,
+      resizeObserverFactory: (notify) => {
+        refreshOld ??= notify
+        return { observe: vi.fn(), disconnect: vi.fn() }
+      }
+    })
+
+    engine.mount(oldHost.container)
+    resize.mockImplementationOnce((size) => {
+      updateFlow(size)
+      engine.mount(newHost.container)
+    })
+    refreshOld!({ width: 900, height: 600 })
+    expect(engine.getViewport()).toMatchObject({ width: 640, height: 400 })
+    engine.destroy()
+  })
+
+  it('releases a renderer if its mount callback unmounts the engine', () => {
+    const { container, renderer } = flowContainer({ minHeight: 400, other: 0 })
+    const factory = vi.fn(() => null)
+    const engine = createGraphEngine({
+      renderer,
+      resizeObserverFactory: factory
+    })
+    vi.mocked(renderer.mount).mockImplementation(() => engine.unmount())
+
+    engine.mount(container)
+    expect(renderer.unmount).toHaveBeenCalledOnce()
+    expect(renderer.resize).not.toHaveBeenCalled()
+    expect(factory).not.toHaveBeenCalled()
+    engine.destroy()
+  })
+
+  it.each([false, true])(
+    'detaches a renderer when its mount callback destroys the engine (destroy=%s)',
+    (hasDestroy) => {
+      const { container, renderer } = flowContainer({
+        minHeight: 400,
+        other: 0
+      })
+      const calls: string[] = []
+      const engine = createGraphEngine({
+        renderer: {
+          ...renderer,
+          mount() {
+            calls.push('mount')
+            engine.destroy()
+          },
+          unmount() {
+            calls.push('unmount')
+          },
+          destroy: hasDestroy
+            ? () => {
+                calls.push('destroy')
+              }
+            : undefined
+        },
+        resizeObserverFactory: null
+      })
+
+      engine.mount(container)
+      engine.destroy()
+      expect(calls).toEqual(
+        hasDestroy ? ['mount', 'unmount', 'destroy'] : ['mount', 'unmount']
+      )
+    }
+  )
+
+  it('keeps the successor size if measuring its predecessor remounts the engine', () => {
+    const { renderer, container: successor } = flowContainer({
+      minHeight: 400,
+      other: 0
+    })
+    const predecessor = {
+      get clientWidth() {
+        engine.mount(successor)
+        return 100
+      },
+      clientHeight: 100
+    } as HTMLElement
+    const engine = createGraphEngine({ renderer, resizeObserverFactory: null })
+
+    engine.mount(predecessor)
+    expect(engine.getViewport()).toMatchObject({ width: 640, height: 400 })
+    expect(renderer.resize).toHaveBeenCalledOnce()
+    engine.destroy()
+  })
+
   it('does not grow a min-height container that also holds in-flow content', () => {
     // An embedded editor (22 px) sits in flow next to the canvas.
     const grown = flowContainer({ minHeight: 560, other: 22 })

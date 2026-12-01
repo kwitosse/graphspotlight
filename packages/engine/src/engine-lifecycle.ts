@@ -17,6 +17,12 @@ import type { ViewportSize } from '@graphspotlight/renderer'
 import type { GraphEngineResizeObserver } from './engine-options.js'
 import { RenderRecordCache } from './render-record-cache.js'
 
+export interface EngineMount {
+  observer: GraphEngineResizeObserver | null
+  registeringObserver: boolean
+  observing: boolean
+}
+
 export function mount<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   container: HTMLElement
@@ -25,14 +31,34 @@ export function mount<NodeData, EdgeData>(
 
   if (runtime.mounted) {
     runtime.engine.unmount()
+    if (runtime.destroyed || runtime.mountOwner !== null) return
   }
+  const owner: EngineMount = {
+    observer: null,
+    registeringObserver: false,
+    observing: false
+  }
+  runtime.mountOwner = owner
   runtime.regionBlocked = false
 
-  runtime.renderer?.mount(container)
+  try {
+    runtime.renderer?.mount(container)
+  } catch (error) {
+    if (runtime.mountOwner === owner) runtime.mountOwner = null
+    throw error
+  }
+  if (runtime.mountOwner !== owner) {
+    if (!runtime.destroyed && runtime.mountOwner === null)
+      runtime.renderer?.unmount()
+    return
+  }
   runtime.mounted = true
-  resizeRenderer(runtime, readContainerSize(container, runtime.viewport))
-  observeContainer(runtime, container)
-  scheduleRenderIfMounted(runtime, 'mount')
+  const size = readContainerSize(container, runtime.viewport)
+  if (runtime.mountOwner !== owner) return
+  resizeRenderer(runtime, size)
+  if (runtime.mountOwner !== owner) return
+  observeContainer(runtime, owner, container)
+  if (runtime.mountOwner === owner) scheduleRenderIfMounted(runtime, 'mount')
 }
 
 export function unmount<NodeData, EdgeData>(
@@ -40,6 +66,8 @@ export function unmount<NodeData, EdgeData>(
 ): void {
   runtime.regionBlocked = true
   const wasMounted = runtime.mounted
+  const owner = runtime.mountOwner
+  runtime.mountOwner = null
   runtime.mounted = false
   runtime.nodeDragSequence++
   const errors: unknown[] = []
@@ -63,9 +91,13 @@ export function unmount<NodeData, EdgeData>(
   }
 
   for (const cleanup of [
-    () => cancelPendingRender(runtime),
-    () => disconnectResizeObserver(runtime),
-    () => runtime.renderer?.unmount()
+    () => {
+      if (runtime.mountOwner === null) cancelPendingRender(runtime)
+    },
+    () => disconnectResizeObserver(runtime, owner),
+    () => {
+      if (runtime.mountOwner === null) runtime.renderer?.unmount()
+    }
   ])
     try {
       cleanup()
@@ -118,6 +150,8 @@ export function destroy<NodeData, EdgeData>(
   runtime.cleanups.clear()
 
   const wasMounted = runtime.mounted
+  const owner = runtime.mountOwner
+  runtime.mountOwner = null
   runtime.mounted = false
   try {
     cancelPendingRender(runtime)
@@ -126,11 +160,11 @@ export function destroy<NodeData, EdgeData>(
   }
   runtime.deferredRenderReasons.clear()
   try {
-    disconnectResizeObserver(runtime)
+    disconnectResizeObserver(runtime, owner)
   } catch (error) {
     errors.push(error)
   }
-  if (wasMounted) {
+  if (wasMounted || owner !== null) {
     try {
       runtime.renderer?.unmount()
     } catch (error) {
@@ -174,48 +208,49 @@ export function trackCleanup<NodeData, EdgeData>(
   return unsubscribe
 }
 
-export function observeContainer<NodeData, EdgeData>(
+function observeContainer<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
+  owner: EngineMount,
   container: HTMLElement
 ): void {
-  disconnectResizeObserver(runtime)
-
-  const observer = runtime.resizeObserverFactory?.((size) => {
-    if (runtime.destroyed || !runtime.mounted) {
-      return
-    }
-
-    resizeToContainer(runtime, container, size)
-  })
-
-  if (observer === null || observer === undefined) {
-    return
-  }
-
-  runtime.resizeObserver = observer
+  if (runtime.resizeObserverFactory === null) return
+  owner.observing = true
+  owner.registeringObserver = true
+  const isCurrent = () =>
+    runtime.mountOwner === owner &&
+    owner.observing &&
+    runtime.mounted &&
+    !runtime.destroyed
   try {
-    observer.observe(container)
+    owner.observer = runtime.resizeObserverFactory((size) => {
+      if (isCurrent()) resizeToContainer(runtime, container, size, isCurrent)
+    })
+    if (isCurrent()) owner.observer?.observe(container)
   } catch (error) {
-    if (runtime.resizeObserver === observer) {
-      try {
-        disconnectResizeObserver(runtime)
-      } catch {
-        // Preserve the registration error when cleanup also fails.
-      }
+    owner.registeringObserver = false
+    try {
+      disconnectResizeObserver(runtime, owner)
+    } catch {
+      // Keep the original registration error if cleanup also fails.
     }
     throw error
   }
+  owner.registeringObserver = false
+  if (!isCurrent() || owner.observer === null)
+    disconnectResizeObserver(runtime, owner)
 }
 
-export function resizeToContainer<NodeData, EdgeData>(
+function resizeToContainer<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   container: HTMLElement,
-  size: ViewportSize
+  size: ViewportSize,
+  isCurrent: () => boolean
 ): void {
   const beforeWidth = container.clientWidth
   const beforeHeight = container.clientHeight
+  if (!isCurrent()) return
   runtime.engine.resize(size)
-  if (runtime.destroyed || !runtime.mounted) return
+  if (!isCurrent()) return
 
   const grownWidth = container.clientWidth - beforeWidth
   const grownHeight = container.clientHeight - beforeHeight
@@ -225,15 +260,21 @@ export function resizeToContainer<NodeData, EdgeData>(
     width: grownWidth > 0.5 ? size.width - grownWidth : size.width,
     height: grownHeight > 0.5 ? size.height - grownHeight : size.height
   }
-  if (isUsableViewportSize(fitted)) runtime.engine.resize(fitted)
+  if (isCurrent() && isUsableViewportSize(fitted)) runtime.engine.resize(fitted)
 }
 
-export function disconnectResizeObserver<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
+function disconnectResizeObserver<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  owner: EngineMount | null
 ): void {
-  const observer = runtime.resizeObserver
-  runtime.resizeObserver = null
-  observer?.disconnect()
+  if (owner === null) return
+  owner.observing = false
+  // Registration can still add its observation after a reentrant teardown.
+  // Let the registering call release it as soon as it returns.
+  if (owner.registeringObserver) return
+  const observer = owner.observer
+  owner.observer = null
+  if (observer !== runtime.mountOwner?.observer) observer?.disconnect()
 }
 
 export function createDefaultResizeObserver(

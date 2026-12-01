@@ -1,3 +1,4 @@
+import type { EngineMount } from './engine-lifecycle.js'
 import type { GraphEngine } from './graph-engine.js'
 import type {
   GraphRenderer,
@@ -15,8 +16,7 @@ import type {
 import type {
   GraphEngineLayout,
   GraphEngineRenderScheduler,
-  GraphEngineResizeObserverFactory,
-  GraphEngineResizeObserver
+  GraphEngineResizeObserverFactory
 } from './engine-options.js'
 import type {
   GraphEngineLifecycleObserverErrorHandler,
@@ -167,7 +167,7 @@ export class EngineState<NodeData, EdgeData> {
 
   readonly deferredRenderReasons = new Set<GraphEngineRenderReason>()
 
-  resizeObserver: GraphEngineResizeObserver | null = null
+  mountOwner: EngineMount | null = null
 
   renderSuppressionDepth = 0
 
