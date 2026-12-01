@@ -239,4 +239,11 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   await page.getByRole('button', { name: 'Select Gateway' }).click()
   await page.getByRole('button', { name: 'Read renderer selection' }).click()
   await expect(page.getByRole('status')).toHaveText('Gateway')
+
+  await page.goto(
+    '/storybook/iframe.html?id=headless-export--validate-before-launching&viewMode=story'
+  )
+  await expect(page.getByRole('status')).toContainText('INVALID_INPUT')
+  await page.getByLabel('Request').selectOption('aborted')
+  await expect(page.getByRole('status')).toContainText('ABORTED')
 })

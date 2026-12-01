@@ -1,4 +1,6 @@
 import { cp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { transform } from 'esbuild'
+import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { storybookLicense } from './pinned-package-license.mjs'
@@ -30,3 +32,34 @@ for (const entry of ['index.html', 'iframe.html']) {
     .replace(/<title>[^<]*<\/title>/, '<title>GraphSpotlight Storybook</title>')
   await writeFile(filename, html)
 }
+
+const exportFixture = path.join(
+  catalog,
+  '.generated/export-request-validation.mjs'
+)
+const exportSource = await readFile(
+  path.join(catalog, 'src/recipes/export-request-validation.ts'),
+  'utf8'
+)
+const { code: nodeSnippet } = await transform(exportSource, {
+  loader: 'ts',
+  format: 'esm',
+  target: 'node22'
+})
+await writeFile(exportFixture, nodeSnippet)
+const { inspectExportRequest } = await import(pathToFileURL(exportFixture))
+const invalid = await inspectExportRequest('invalid')
+const aborted = await inspectExportRequest('aborted')
+if (
+  invalid.code !== 'INVALID_INPUT' ||
+  aborted.code !== 'ABORTED' ||
+  invalid.phases.length ||
+  aborted.phases.length
+)
+  throw new Error(
+    'Unexpected result from the installed Node.js export package.'
+  )
+await writeFile(
+  path.join(output, 'export-request.json'),
+  JSON.stringify({ invalid, aborted }, null, 2) + '\n'
+)

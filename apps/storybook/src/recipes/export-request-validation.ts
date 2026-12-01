@@ -1,0 +1,34 @@
+import {
+  GRAPH_EXPORT_LIMITS,
+  GraphExportJobError,
+  runGraphExportJob,
+  type GraphExportRequest
+} from '@graphspotlight/export-browser'
+
+/** Both examples stop before a Chromium process can start. Run in Node.js. */
+export async function inspectExportRequest(mode: 'invalid' | 'aborted') {
+  const controller = new AbortController()
+  if (mode === 'aborted') controller.abort()
+  const request: GraphExportRequest = {
+    graphJson:
+      mode === 'invalid' ? '{"nodes":false}' : '{"nodes":[{"id":"gateway"}]}',
+    formats: ['svg']
+  }
+  const phases: string[] = []
+  try {
+    await runGraphExportJob(request, {
+      signal: controller.signal,
+      onPhase: (phase) => {
+        phases.push(phase)
+      }
+    })
+    throw new Error('Expected export to stop before launch.')
+  } catch (error) {
+    if (!(error instanceof GraphExportJobError)) throw error
+    return {
+      code: error.code,
+      phases,
+      inputByteLimit: GRAPH_EXPORT_LIMITS.inputBytes
+    }
+  }
+}

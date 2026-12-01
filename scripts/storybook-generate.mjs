@@ -349,6 +349,20 @@ targets.push({
   story: spatial
 })
 
+const headless = claim({
+  id: 'headless-export--validate-before-launching',
+  kind: 'recipe',
+  task: 'integration',
+  title: 'Validate a Node.js export request before launch',
+  description:
+    'Compare the results from the Node.js export package for invalid and cancelled inputs.',
+  search: 'node chromium export validation limits abort offline PDF SVG PNG',
+  test: 'catalog.spec.ts#public-api-playgrounds'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/export-request-validation.ts',
+  story: headless
+})
 connectPublicReferences(sourceInventory, targets)
 const references = new Map()
 for (const story of stories)
