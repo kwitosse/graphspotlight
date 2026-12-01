@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Chrome, Source } from './Chrome'
-import { arrangeOverBudget } from './recipes/force-fallback'
+import {
+  arrangeOverBudget,
+  arrangeWithinBudget
+} from './recipes/force-fallback'
 import source from './recipes/force-fallback?raw'
 
 export default { title: 'Operate at scale/Force layout', id: 'force-fallback' }
@@ -8,13 +11,17 @@ export default { title: 'Operate at scale/Force layout', id: 'force-fallback' }
 export const GpuNodeBudget = {
   name: 'Choose a fallback for the GPU force layout',
   render: function ChooseFallback() {
+    const [useGpuBudget, setUseGpuBudget] = useState(false)
     const [fallback, setFallback] = useState<'cpu' | 'error'>('cpu')
     const [message, setMessage] = useState('')
     const [running, setRunning] = useState(false)
     const run = async () => {
       setRunning(true)
       try {
-        setMessage(JSON.stringify(await arrangeOverBudget(fallback), null, 2))
+        const result = useGpuBudget
+          ? await arrangeWithinBudget(document, fallback)
+          : await arrangeOverBudget(fallback)
+        setMessage(JSON.stringify(result, null, 2))
       } catch (error) {
         setMessage(error instanceof Error ? error.message : String(error))
       } finally {
@@ -26,9 +33,19 @@ export const GpuNodeBudget = {
         <h1>Choose a fallback for the GPU force layout</h1>
         <p>
           The graph has three services and the GPU budget is two. Compare CPU
-          placement with the explicit error mode.
+          placement with the explicit error mode, or allow all three nodes and
+          inspect the backend timings.
         </p>
         <div className="catalog-controls">
+          <label>
+            <input
+              type="checkbox"
+              checked={useGpuBudget}
+              disabled={running}
+              onChange={(event) => setUseGpuBudget(event.target.checked)}
+            />{' '}
+            Allow all three services
+          </label>
           <label>
             Fallback{' '}
             <select
@@ -54,6 +71,7 @@ export const GpuNodeBudget = {
             type="button"
             disabled={running}
             onClick={() => {
+              setUseGpuBudget(false)
               setFallback('cpu')
               setMessage('')
             }}
