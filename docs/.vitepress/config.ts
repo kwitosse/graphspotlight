@@ -34,7 +34,7 @@ export default defineConfig({
     /(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
     /source\//
   ],
-  srcExclude: ['api/reference/**'],
+  srcExclude: ['api/reference/**', 'task-plans/**'],
   head: [
     ['script', {}, appearanceHead('docs')],
     ['meta', { name: 'theme-color', content: '#f6f5ef' }],

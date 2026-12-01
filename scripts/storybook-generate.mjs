@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+import { execFileSync } from 'node:child_process'
+import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
+import { exportName, readCases, slug } from './storybook-contract-cases.mjs'
+
+import { connectPublicReferences } from './storybook-references.mjs'
+
+const targets = []
+const tasks = {
+  data: 'Create and update graphs',
+  explore: 'Find and explore',
+  edit: 'Navigate and edit',
+  visuals: 'Style nodes and edges',
+  layout: 'Arrange and present',
+  integration: 'Import, export and integrate',
+  scale: 'Operate at scale'
+}
+const demoTasks = {
+  'first-graph': 'data',
+  explore: 'explore',
+  edit: 'edit',
+  'layout-styling': 'visuals',
+  'large-graphs': 'scale'
+}
+const generated = path.join(catalog, '.generated')
+const configuration = path.join(catalog, 'coverage')
+const sourceInventory = inventory()
+const publicEntries = new Set(sourceInventory.entries.map(({ id }) => id))
+const symbols = new Map(
+  sourceInventory.symbols.map((symbol) => [symbol.id, symbol])
+)
+const storyIds = new Set()
+const stories = []
+const claim = (story) => {
+  assert.ok(!storyIds.has(story.id), 'Duplicate story ' + story.id)
+  storyIds.add(story.id)
+  stories.push(story)
+  return story
+}
+const write = (filename, content) =>
+  writeFileSync(path.join(generated, filename), content)
+const literal = JSON.stringify
+
+rmSync(generated, { recursive: true, force: true })
+mkdirSync(generated, { recursive: true })
+
+function defineStories(meta, lines, filename, component, importLines = []) {
+  write(
+    filename,
+    [
+      'import ' + component + " from '../src/" + component.slice(2, -2) + "'",
+      ...importLines,
+      'export default ' + literal(meta),
+      ...lines,
+      ''
+    ].join('\n')
+  )
+}
+
+const demos = new Map()
+const extraDemos = [
+  {
+    id: 'angular-basic',
+    title: 'Angular binding lifecycle',
+    section: 'angular',
+    task: 'integration',
+    description:
+      'Change selection and remount the published Angular graph component.',
+    prompt:
+      'Select a node, add a service, then remount and check the new graph.',
+    previewPath: '../angular/basic/index.html',
+    sourcePath: 'examples/angular/basic/src/main.ts',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: ['angular binding', 'lifecycle']
+  },
+  {
+    id: 'svelte-basic',
+    title: 'Svelte binding lifecycle',
+    section: 'svelte',
+    task: 'integration',
+    description:
+      'Change controlled selection in the published Svelte graph component.',
+    prompt:
+      'Select a node, add a service, then remount and check the new graph.',
+    previewPath: '../svelte/basic/index.html',
+    sourcePath: 'examples/svelte/basic/src/main.ts',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: ['svelte binding', 'lifecycle']
+  }
+]
+const aliases = {
+  'vanilla-waterpipe': 'Kanten edges stroke pipe utilization capacity',
+  'vanilla-network-topology': 'SVG vector image cache device icon',
+  'performance-medium-graph': 'large graph dense graph performance',
+  'vanilla-exploration': 'search search results filter visibility keyboard list'
+}
+const demoSource = [
+  ...sourceInventory.demos.map((demo) => ({
+    ...demo,
+    task: demoTasks[demo.task] ?? 'integration'
+  })),
+  ...extraDemos
+]
+for (const [task, label] of Object.entries(tasks)) {
+  const meta = { title: label + '/Live examples', id: task + '-demos' }
+  const definitions = demoSource
+    .filter((demo) => demo.task === task)
+    .map((demo) => {
+      assert.match(demo.id, /^[a-z][a-z0-9-]+$/)
+      assert.match(demo.previewPath, /^\.\.\/[a-z0-9/-]+\/index\.html$/)
+      assert.match(demo.sourcePath, /^examples\/[a-z0-9/_.-]+$/)
+      assert.ok(readFileSync(path.join(root, demo.sourcePath)).length > 0)
+      const id = meta.id + '--' + demo.id
+      demos.set(demo.id, id)
+      const story = claim({
+        id,
+        kind: 'demo',
+        title: demo.title,
+        task,
+        test: 'static-demo-preview',
+        description: demo.description,
+        search: [
+          demo.section,
+          demo.id,
+          ...demo.features,
+          aliases[demo.id] ?? ''
+        ].join(' '),
+        links: [
+          demo.previewPath,
+          '../source/' + demo.sourcePath,
+          demo.guidePath ?? '../docs/examples/'
+        ]
+      })
+      if (demo.id !== 'react-explorer')
+        targets.push({ relative: demo.sourcePath, story })
+      const props = {
+        id: demo.id,
+        title: demo.title,
+        description: demo.description,
+        task: demo.task,
+        section: demo.section,
+        prompt: demo.prompt,
+        guidePath: demo.guidePath,
+        sourcePath: demo.sourcePath,
+        preview: demo.previewPath,
+        features: demo.features
+      }
+      return (
+        'export const ' +
+        exportName(demo.id) +
+        ' = { name: ' +
+        literal(demo.title) +
+        ', render: () => <DemoStory demo={' +
+        literal(props) +
+        '} /> }'
+      )
+    })
+  if (definitions.length)
+    defineStories(
+      meta,
+      definitions,
+      task + '-demos.stories.tsx',
+      '{ DemoStory }'
+    )
+}
+
+const reviewedFixtures = readJson(path.join(configuration, 'fixtures.json'))
+for (const [name, task] of Object.entries(reviewedFixtures)) {
+  assert.match(name, /^[a-z][a-z0-9-]*$/)
+  assert.ok(tasks[task], name + ': unrecognized task')
+  const relative = 'tests/' + name + '.test.ts'
+  const source = readFileSync(path.join(root, relative), 'utf8')
+  const fixture = readCases(relative, source, publicEntries)
+  const meta = {
+    title: tasks[task] + '/' + name.replaceAll('-', ' '),
+    id: 'contract-' + name
+  }
+  write(name + '.cases.ts', fixture.module)
+  const definitions = fixture.cases.map(
+    ({ id: caseId, title, body, start, end }, index) => {
+      const id = meta.id + '--' + caseId
+      const exact = fixture.imported
+        .filter(({ localName }) =>
+          new RegExp('\\b' + localName + '\\b').test(body)
+        )
+        .map(({ entry, publicName }) => entry + '#' + publicName)
+      const story = claim({
+        id,
+        kind: 'contract',
+        task,
+        title,
+        description: name.replaceAll('-', ' ') + ' · synthetic fixture',
+        search: [...fixture.apis, ...exact].join(' '),
+        test: relative + '#' + caseId,
+        references: exact.filter((ref) => symbols.has(ref))
+      })
+      targets.push({ relative, story, start, end })
+      return (
+        'export const ' +
+        exportName(caseId) +
+        ' = { name: ' +
+        literal(title) +
+        ', render: () => <ContractStory title={' +
+        literal(title) +
+        '} suite={' +
+        literal(meta.title) +
+        '} source={source} apis={' +
+        literal(fixture.apis) +
+        '} index={' +
+        index +
+        '} load={load} /> }'
+      )
+    }
+  )
+  defineStories(meta, definitions, name + '.stories.tsx', '{ ContractStory }', [
+    "import { load } from './" + name + ".cases'",
+    "import source from '../../../" + relative + "?raw'"
+  ])
+}
+
+const features = readJson(path.join(configuration, 'features.json'))
+const revision =
+  process.env.GRAPHORA_REVISION ??
+  execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: root,
+    encoding: 'utf8'
+  }).trim()
+assert.match(revision, /^(?:local|[a-f0-9]{40})$/)
+const existingFeatures = new Set(sourceInventory.features)
+for (const [feature, demo] of Object.entries(features)) {
+  assert.ok(existingFeatures.has(feature), 'Unknown feature ' + feature)
+  assert.ok(demos.has(demo), 'Unknown demo ' + demo)
+  assert.ok(
+    demoSource.find((entry) => entry.id === demo).features.includes(feature),
+    feature + ' is not a tag of ' + demo
+  )
+}
+
+connectPublicReferences(sourceInventory, targets)
+const references = new Map()
+for (const story of stories)
+  for (const ref of story.references ?? []) {
+    if (!references.has(ref)) references.set(ref, [])
+    references.get(ref).push(story.id)
+  }
+const map = {
+  version: 1,
+  revision,
+  packages: sourceInventory.packages,
+  entries: sourceInventory.entries,
+  contracts: sourceInventory.symbols.map(({ id, entry, kind, signature }) => ({
+    id,
+    entry,
+    kind,
+    signature,
+    stories: references.get(id) ?? []
+  })),
+  features: sourceInventory.features.map((id) => ({
+    id,
+    story: demos.get(features[id]) ?? null
+  })),
+  demos: sourceInventory.demos.map(({ id }) => ({ id, story: demos.get(id) })),
+  stories
+}
+write('coverage.json', JSON.stringify(map, null, 2) + '\n')
+write(
+  'index-data.json',
+  JSON.stringify({
+    groups: Object.entries(tasks).map(([task, name]) => ({
+      name,
+      stories: stories
+        .filter((story) => story.task === task)
+        .map(({ id, title, description, search, kind }) => ({
+          id,
+          title,
+          description,
+          search,
+          kind
+        }))
+    }))
+  }) + '\n'
+)
+
+const missing = map.contracts.filter((contract) => !contract.stories.length)
+console.log(
+  'Storybook inventory at ' +
+    revision.slice(0, 12) +
+    ': ' +
+    map.packages.length +
+    ' packages, ' +
+    map.entries.length +
+    ' entry points, ' +
+    map.contracts.length +
+    ' contract rows, ' +
+    map.features.length +
+    ' feature tags, ' +
+    map.demos.length +
+    ' demo links, ' +
+    stories.length +
+    ' scenarios; ' +
+    missing.length +
+    ' API rows still need behavior evidence.'
+)

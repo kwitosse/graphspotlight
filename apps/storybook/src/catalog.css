@@ -1,0 +1,162 @@
+html,
+body {
+  color: var(--product-text);
+  background: var(--product-page);
+  font-family: var(--product-font);
+  margin: 0;
+  color-scheme: light;
+}
+html[data-graphora-theme='dark'] {
+  color-scheme: dark;
+}
+.catalog-shell {
+  max-width: 76rem;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  line-height: 1.55;
+}
+.catalog-nav,
+.catalog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: center;
+}
+.catalog-nav {
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--product-line);
+}
+.catalog-nav a:first-child {
+  margin-inline-end: auto;
+  font-weight: 650;
+}
+.catalog-shell :is(h1, h2, h3) {
+  font-family: var(--product-display);
+  line-height: 1.1;
+  font-weight: 500;
+}
+.catalog-shell h1 {
+  font-size: clamp(2.3rem, 7vw, 4.9rem);
+  letter-spacing: -0.045em;
+  margin: 0.5em 0 0.25em;
+}
+.catalog-shell h2 {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+}
+.catalog-shell p {
+  max-width: 67ch;
+}
+.catalog-shell a {
+  color: var(--product-accent);
+  text-underline-offset: 0.2em;
+}
+.catalog-shell
+  :is(a, button, input, select, summary, iframe, pre):focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 3px;
+}
+.catalog-shell :is(button, input, select) {
+  color: inherit;
+  background: var(--product-surface);
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+  font: inherit;
+}
+.catalog-shell :is(button, select) {
+  min-height: 2.45rem;
+  padding: 0.35rem 0.75rem;
+}
+.catalog-shell button:not(:disabled),
+.catalog-shell summary {
+  cursor: pointer;
+}
+.catalog-shell button[data-primary] {
+  background: var(--product-accent);
+  color: var(--product-on-accent);
+  border-color: var(--product-accent);
+  font-weight: 600;
+}
+.catalog-shell label {
+  display: block;
+  font-weight: 600;
+}
+.catalog-shell input[type='search'] {
+  width: min(100%, 40rem);
+  box-sizing: border-box;
+  padding: 0.65rem 0.8rem;
+  margin-block: 0.45rem;
+}
+.catalog-shell .muted {
+  color: var(--product-muted);
+}
+.catalog-shell .result {
+  padding: 0.8rem 1rem;
+  border-inline-start: 0.2rem solid var(--product-accent);
+  background: var(--product-active);
+  overflow-wrap: anywhere;
+}
+.catalog-shell [role='alert'] {
+  color: var(--product-error);
+}
+.catalog-shell pre {
+  padding: 0.9rem;
+  overflow: auto;
+  max-height: 28rem;
+  background: var(--product-surface);
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+  white-space: pre;
+}
+.catalog-shell code {
+  font-family: var(--product-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.catalog-preview {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+  min-width: 0;
+  background: var(--product-surface);
+}
+.catalog-frame {
+  display: block;
+  height: clamp(28rem, 70vh, 56rem);
+}
+.catalog-canvas {
+  min-height: 15rem;
+  height: clamp(15rem, 45vh, 26rem);
+  position: relative;
+}
+.catalog-index {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.catalog-index li {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr);
+  gap: 0.5rem 1.5rem;
+  border-block-start: 1px solid var(--product-line);
+  padding-block: 0.65rem;
+}
+.catalog-index li > * {
+  min-width: 0;
+}
+.catalog-shell details {
+  margin-block: 1rem;
+}
+.catalog-shell summary {
+  font-weight: 600;
+}
+@media (max-width: 38rem) {
+  .catalog-index li {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+  .catalog-nav a:first-child {
+    width: 100%;
+  }
+}

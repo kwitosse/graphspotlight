@@ -13,3 +13,4 @@ docs/evidence/
 
 # Private SHA256 review archives preserve original measurement bytes.
 review-artifacts/
+apps/storybook/.generated/

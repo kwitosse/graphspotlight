@@ -54,6 +54,21 @@ Generated API pages come from the public package entrypoints and documentation
 comments. Update those sources, then run `pnpm docs:api`; do not hand-edit the
 reference HTML.
 
+## Maintain the Storybook catalog
+
+Public capabilities, options, events and interactions need an executable
+Storybook scenario or a verified change to an existing scenario. Include
+copyable code using public entry points, a synthetic fixture, an observable
+result and a regression test. Update the mapping when you add a gallery
+feature tag. Keep existing story IDs addressable when moving or renaming
+stories.
+
+Run `pnpm storybook` to work with the catalog locally. Run
+`pnpm site:build`, `pnpm storybook:smoke` and `pnpm storybook:coverage`
+to verify the assembled `/storybook/` route and public declaration coverage.
+The PR check attaches an inventory, the unresolved rows and the built story
+index. Use the gallery for complete example applications.
+
 ## Website and demo appearance
 
 The home page, gallery, example shell and documentation share the product

@@ -202,6 +202,10 @@ await checkResource('favicon.svg')
 
 await checkHtml('index.html')
 await checkHtml('gallery/index.html')
+await checkHtml('storybook/index.html')
+await checkHtml('storybook/iframe.html')
+await checkResource('storybook/index.json')
+await checkResource('storybook/coverage.json')
 const docsHome = await read('docs/index.html')
 assert.match(docsHome, /href="\/docs\/assets\//, 'Docs assets must use /docs/.')
 assert.match(

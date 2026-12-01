@@ -1,0 +1,173 @@
+import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import process from 'node:process'
+import { root } from './storybook-inventory.mjs'
+
+export function coverageErrors(map, index) {
+  const errors = []
+  const indexed = index.entries ?? {}
+  const stories = new Map()
+  for (const row of map.stories) {
+    if (!row.id || !row.test || !row.title || stories.has(row.id))
+      errors.push('Invalid story row ' + row.id)
+    stories.set(row.id, row)
+    if (indexed[row.id]?.type !== 'story')
+      errors.push('Missing Storybook index entry ' + row.id)
+  }
+  if (indexed['start--find-a-feature']?.type !== 'story')
+    errors.push('Missing catalog landing story')
+  for (const { id, stories: destinations } of map.contracts) {
+    if (!destinations.length) errors.push('Missing public contract ' + id)
+    for (const destination of destinations) {
+      if (!stories.get(destination)?.references?.includes(id))
+        errors.push('Invalid contract mapping ' + id + ' → ' + destination)
+    }
+  }
+  for (const [key, rows] of [
+    ['feature', map.features],
+    ['demo', map.demos]
+  ]) {
+    for (const { id, story } of rows) {
+      if (!story || !stories.has(story))
+        errors.push('Missing ' + key + ' cross-reference ' + id)
+    }
+  }
+  return errors
+}
+
+export async function artifactErrors(directory, map) {
+  const errors = []
+  const mustExist = async (relative) => {
+    try {
+      await access(path.join(directory, relative))
+    } catch {
+      errors.push('Missing artifact resource ' + relative)
+    }
+  }
+  const index = await readFile(
+    path.join(directory, 'index.html'),
+    'utf8'
+  ).catch(() => '')
+  const preview = await readFile(
+    path.join(directory, 'iframe.html'),
+    'utf8'
+  ).catch(() => '')
+  for (const [name, html] of [
+    ['index.html', index],
+    ['iframe.html', preview]
+  ]) {
+    if (!html) errors.push('Missing Storybook ' + name)
+    const attributes = [
+      ...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|mjs|css))["']/g)
+    ]
+    if (!attributes.length) errors.push('No local scripts or styles in ' + name)
+    for (const [, relative] of attributes) {
+      if (/^(?:[a-z]+:|\/)/i.test(relative))
+        errors.push('Non-relative Storybook asset ' + relative)
+      else await mustExist(relative)
+    }
+  }
+  for (const file of await readdir(directory, { recursive: true })) {
+    if (
+      /(?:\.map$|task-plans|review-artifacts|(?:^|\/)\.env(?:\.|$))/.test(file)
+    )
+      errors.push('Unexpected public file ' + file)
+  }
+  await mustExist('THIRD_PARTY_NOTICES.txt')
+  await mustExist('GRAPHORA-LICENSE.txt')
+  if (!map.revision || !/^(?:local|[a-f0-9]{40})$/.test(map.revision))
+    errors.push('Invalid coverage revision')
+  return errors
+}
+
+async function run() {
+  const directory = path.join(root, 'dist/site/storybook')
+  const siteOutput = path.dirname(directory)
+  const [map, index, revision] = await Promise.all([
+    readFile(path.join(directory, 'coverage.json'), 'utf8').then(JSON.parse),
+    readFile(path.join(directory, 'index.json'), 'utf8').then(JSON.parse),
+    readFile(path.join(siteOutput, 'revision.txt'), 'utf8').then((value) =>
+      value.trim()
+    )
+  ])
+  const errors = coverageErrors(map, index).concat(
+    await artifactErrors(directory, map)
+  )
+  if (map.revision !== revision)
+    errors.push('Site and Storybook revision differ')
+
+  const entryCoverage = map.entries.filter((entry) =>
+    map.contracts.some(
+      (contract) => contract.entry === entry.id && contract.stories.length
+    )
+  ).length
+  const coverage = [
+    ['Published packages', map.packages.length, map.packages.length],
+    [
+      'Entry points with behavioral evidence',
+      entryCoverage,
+      map.entries.length
+    ],
+    [
+      'Public declaration contracts',
+      map.contracts.filter(({ stories }) => stories.length).length,
+      map.contracts.length
+    ],
+    [
+      'Product feature tags',
+      map.features.filter(({ story }) => story).length,
+      map.features.length
+    ],
+    [
+      'Demo cross-references',
+      map.demos.filter(({ story }) => story).length,
+      map.demos.length
+    ],
+    [
+      'Live and executable scenarios in the Storybook index',
+      map.stories.filter(({ id }) => index.entries[id]?.type === 'story')
+        .length,
+      map.stories.length
+    ]
+  ]
+  const summary =
+    [
+      '## Storybook coverage',
+      '',
+      'Revision `' + revision + '`',
+      '',
+      '| Denominator | Mapped | Total |',
+      '| --- | ---: | ---: |',
+      ...coverage.map(
+        ([name, mapped, total]) =>
+          '| ' + name + ' | ' + mapped + ' | ' + total + ' |'
+      ),
+      '',
+      errors.length + ' missing or invalid mappings and resources.',
+      '',
+      ...(errors.length
+        ? [
+            '<details><summary>First 35 failures</summary>',
+            '',
+            ...errors.slice(0, 35).map((error) => '- ' + error),
+            '',
+            '</details>'
+          ]
+        : [])
+    ].join('\n') + '\n'
+  const output = path.join(root, 'dist/storybook-evidence')
+  await mkdir(output, { recursive: true })
+  await writeFile(path.join(output, 'coverage.md'), summary)
+  await writeFile(
+    path.join(output, 'uncovered.json'),
+    JSON.stringify(errors, null, 2) + '\n'
+  )
+  if (process.env.GITHUB_STEP_SUMMARY)
+    await writeFile(process.env.GITHUB_STEP_SUMMARY, summary, { flag: 'a' })
+  console.log(summary)
+  if (errors.length) process.exitCode = 1
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await run()
