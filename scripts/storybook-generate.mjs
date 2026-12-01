@@ -937,6 +937,21 @@ targets.push({
     test: 'store-publications.spec.ts#store-publications'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/dom-source-ownership.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'dom-source-ownership--handle-refresh',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Refresh a graph during DOM pointer capture',
+    description:
+      'Retain a native node drag across a deferred data refresh and inspect focus, the overlay wheel policy, background zoom and cancelled pan.',
+    search:
+      'native DOM pointer ownership capture graph update defer preserve replace wheel overlay pinch focus double click zoom keyboard Escape',
+    test: 'dom-source-ownership.spec.ts#DOM-input-ownership'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
