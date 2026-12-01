@@ -1,3 +1,4 @@
+/* global URL, console, document, process, scrollTo, scrollY, window */
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
