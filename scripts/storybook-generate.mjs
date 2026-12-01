@@ -324,6 +324,7 @@ for (const [id, task, title, description, file, search] of recipes) {
   })
   targets.push({
     relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    verifyTypeEvidence: file === 'webgl-renderer',
     story
   })
 }
@@ -357,6 +358,7 @@ const spatial = claim({
 })
 targets.push({
   relative: 'apps/storybook/src/recipes/spatial-react.tsx',
+  verifyTypeEvidence: true,
   story: spatial
 })
 
@@ -386,6 +388,7 @@ const forceFallback = claim({
 })
 targets.push({
   relative: 'apps/storybook/src/recipes/force-fallback.ts',
+  verifyTypeEvidence: true,
   story: forceFallback
 })
 for (const [format, title, description] of [
@@ -626,6 +629,81 @@ for (const file of ['elk-arrangement', 'elk-arrangement-worker']) {
     story: elkArrangement
   })
 }
+targets.push({
+  relative: 'apps/storybook/src/recipes/semantic-publishing.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'semantic-publishing--inspect-provenance',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Verify projected and aggregated edge provenance',
+    description:
+      'Identify the shortest authorized witness or each contribution to combined billing traffic. Reject invalid replacement configurations with the published view intact.',
+    search:
+      'view projection edge aggregation source witness adjacency limits traffic',
+    test: 'catalog.spec.ts#semantic-publication'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/annotation-ledger.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'annotation-ledger--edit-and-inspect',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Edit, restore and audit graph annotations',
+    description:
+      'Use the native editor and Canvas annotation layer, round-trip saved notes and inspect measured placements, rejected coordinates and observer failures.',
+    search:
+      'annotation editor world anchor screen offset label text geometry committed observer warning saved notes',
+    test: 'catalog.spec.ts#annotation-ledger'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/binding-lifecycle.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'binding-lifecycle--compare-ownership',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Inspect React and Vue binding ownership',
+    description:
+      'Exercise React and Vue extension lifetimes, selector equality, mounted React edge overlays and Vue interaction policy.',
+    search:
+      'react vue composable hook extension selector equality ownership react edge overlay vue input options',
+    test: 'catalog.spec.ts#binding-lifecycle'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/palette-history.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'palette-history--edit-with-keyboard',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Add services from a palette and undo safely',
+    description:
+      'Add a service by keyboard or pointer, inspect node dimensions, undo through the public history binding and compare Canvas label hit metadata.',
+    search:
+      'node palette history keyboard undo redo editing placement pointer label hit geometry',
+    test: 'catalog.spec.ts#palette-history'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/geo-preflight.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'geo-preflight--check-map-configuration',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Validate geographic source data before attaching a map',
+    description:
+      'Resolve explicit WGS84 anchors, inspect Mercator exclusions and reject invalid cluster configuration before acquiring host resources.',
+    search:
+      'maplibre geographic anchors options errors projection Mercator clustering resources limits',
+    test: 'catalog.spec.ts#geo-preflight'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

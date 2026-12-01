@@ -1,6 +1,8 @@
 import { createGraphStore } from '@graphspotlight/core'
 import {
   createWebGLForceLayout,
+  DEFAULT_WEBGL_FORCE_MAX_NODES,
+  layoutWebGLPackageName,
   type WebGLForceLayoutOptions
 } from '@graphspotlight/layout-webgl'
 
@@ -21,5 +23,12 @@ export async function arrangeOverBudget(
     fallback
   })
   const scene = await layout.run(store.snapshot())
-  return { positions: scene.positions, report: layout.getLastReport() }
+  const frame = layout.getLastReport()
+  return {
+    positions: scene.positions,
+    report: frame,
+    sourcePackage: layoutWebGLPackageName,
+    defaultNodeBudget: DEFAULT_WEBGL_FORCE_MAX_NODES,
+    nodeCount: store.snapshot().nodes.length
+  }
 }

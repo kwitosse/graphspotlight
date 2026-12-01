@@ -1,19 +1,49 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
+  createGraphRenderer,
   WebGLGraphRenderer,
   WEBGL_RENDERER_CAPABILITIES,
   isWebGL2Available,
+  rendererWebGLPackageDependencies,
+  rendererWebGLPackageInfo,
+  rendererWebGLPackageName,
+  type GraphRendererPreference,
   type WebGLFrameReport
 } from '@graphspotlight/renderer-webgl'
 
+export type RendererReadout =
+  WebGLFrameReport | { backend: 'canvas'; direct: true }
+
+function inspectFrame({
+  backend,
+  fallbackReason,
+  nodeInstances,
+  edgeVertices,
+  labels,
+  reusedBuffers
+}: WebGLFrameReport): WebGLFrameReport {
+  return {
+    backend,
+    fallbackReason,
+    nodeInstances,
+    edgeVertices,
+    labels,
+    reusedBuffers
+  }
+}
+
 export function mountRenderer(
   host: HTMLDivElement,
+  preference: GraphRendererPreference,
   forceFallback: boolean,
-  onFrame: (report: WebGLFrameReport) => void
+  onFrame: (report: RendererReadout) => void
 ) {
-  const renderer = new WebGLGraphRenderer({
+  const renderer = createGraphRenderer({
+    renderer: preference,
+    pixelRatio: () => 1,
+    labels: { mode: 'automatic', showEdgeLabels: true },
     disableWebGL: forceFallback,
-    onBackendChange: onFrame
+    onBackendChange: (frame) => onFrame(inspectFrame(frame))
   })
   const engine = createGraphEngine({
     renderer,
@@ -29,15 +59,26 @@ export function mountRenderer(
     engine.mount(host)
     engine.fitToView({ padding: 24 })
     engine.render()
-    const report = renderer.getFrameReport()
-    if (report) onFrame(report)
+    if (renderer instanceof WebGLGraphRenderer) {
+      const report = renderer.getFrameReport()
+      if (report) onFrame(inspectFrame(report))
+    } else {
+      onFrame({ backend: 'canvas', direct: true })
+    }
   } catch (error) {
     engine.destroy()
     throw error
   }
   return {
-    capabilities: WEBGL_RENDERER_CAPABILITIES,
-    webglAvailable: isWebGL2Available(),
+    capabilities: WEBGL_RENDERER_CAPABILITIES.map(
+      ({ feature, support, note }) => ({ feature, support, note })
+    ),
+    webglAvailable: isWebGL2Available(host.ownerDocument),
+    module: {
+      importPath: rendererWebGLPackageName,
+      category: rendererWebGLPackageInfo.area,
+      dependencies: rendererWebGLPackageDependencies
+    },
     destroy: () => engine.destroy()
   }
 }

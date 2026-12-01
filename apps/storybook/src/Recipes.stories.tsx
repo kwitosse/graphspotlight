@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
-import type { WebGLFrameReport } from '@graphspotlight/renderer-webgl'
+import type { GraphRendererPreference } from '@graphspotlight/renderer-webgl'
 import { graphJsonPresets, inspectGraphJson } from './recipes/graph-json'
 import parseSource from './recipes/graph-json?raw'
 import { arrangeServices } from './recipes/worker-layout'
 import workerSource from './recipes/worker-layout?raw'
-import { mountRenderer } from './recipes/webgl-renderer'
+import { mountRenderer, type RendererReadout } from './recipes/webgl-renderer'
 import webglSource from './recipes/webgl-renderer?raw'
 
 export default {
@@ -169,8 +169,12 @@ export const BrowserWorkerLayout = {
 export const WebGlFallback = {
   name: 'Render with WebGL and Canvas fallback',
   render: function WebGl() {
-    const [report, setReport] = useState<WebGLFrameReport>()
+    const [report, setReport] = useState<RendererReadout>()
     const [fallback, setFallback] = useState(false)
+    const [preference, setPreference] =
+      useState<GraphRendererPreference>('webgl')
+    const [details, setDetails] =
+      useState<Omit<ReturnType<typeof mountRenderer>, 'destroy'>>()
     const [generation, setGeneration] = useState(0)
     const [error, setError] = useState('')
     const host = useRef<HTMLDivElement>(null)
@@ -178,12 +182,18 @@ export const WebGlFallback = {
       if (!host.current) return
       try {
         setError('')
-        const mounted = mountRenderer(host.current, fallback, setReport)
-        return mounted.destroy
+        const { destroy, ...readout } = mountRenderer(
+          host.current,
+          preference,
+          fallback,
+          setReport
+        )
+        setDetails(readout)
+        return destroy
       } catch (failure) {
         setError(String(failure))
       }
-    }, [fallback, generation])
+    }, [preference, fallback, generation])
     return (
       <Chrome>
         <h1>Render with WebGL and Canvas fallback</h1>
@@ -192,6 +202,22 @@ export const WebGlFallback = {
           fallback on any supported browser.
         </p>
         <div className="catalog-controls">
+          <label>
+            Renderer preference{' '}
+            <select
+              value={preference}
+              onChange={(event) => {
+                const option = event.target.value
+                setPreference(
+                  option === 'auto' || option === 'canvas' ? option : 'webgl'
+                )
+              }}
+            >
+              <option value="webgl">WebGL with Canvas fallback</option>
+              <option value="canvas">Canvas</option>
+              <option value="auto">Auto detect</option>
+            </select>
+          </label>
           <label>
             <input
               type="checkbox"
@@ -204,6 +230,7 @@ export const WebGlFallback = {
             type="button"
             onClick={() => {
               setFallback(false)
+              setPreference('webgl')
               setGeneration(generation + 1)
             }}
           >
@@ -221,9 +248,19 @@ export const WebGlFallback = {
         <p className="result" role="status" data-backend={report?.backend}>
           {report
             ? report.backend +
-              (report.fallbackReason ? ' · ' + report.fallbackReason : '')
+              ('fallbackReason' in report && report.fallbackReason
+                ? ' · ' + report.fallbackReason
+                : '')
             : 'Waiting for a frame.'}
         </p>
+        {report && details && (
+          <details>
+            <summary>Backend report and capability matrix</summary>
+            <pre aria-label="Backend report" tabIndex={0}>
+              {JSON.stringify({ frame: report, ...details }, null, 2)}
+            </pre>
+          </details>
+        )}
         <Source source={webglSource} />
       </Chrome>
     )

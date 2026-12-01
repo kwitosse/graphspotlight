@@ -86,7 +86,8 @@ await withPackedConsumer(
     extraDependencies: [
       { name: 'graphology' },
       { name: 'graphology-types' },
-      { name: 'elkjs' }
+      { name: 'elkjs' },
+      { name: 'vue' }
     ]
   }
 )

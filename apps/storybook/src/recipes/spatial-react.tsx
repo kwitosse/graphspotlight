@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { createGraphStore, type GraphId } from '@graphspotlight/core'
 import {
   attributeCoordinates,
+  validateSpatialBinding,
   type SpatialBinding,
   type SpatialRenderer
 } from '@graphspotlight/spatial'
@@ -38,9 +39,27 @@ export function InspectSpatialSelection() {
   const renderer = useRef<SpatialRenderer | null>(null)
   const [selection, setSelection] = useState<GraphId | null>(null)
   const [readback, setReadback] = useState('No item read')
+  const validate = (removeUnits: boolean) => {
+    if (binding.kind !== 'xyz') return
+    try {
+      validateSpatialBinding({
+        ...binding,
+        units: removeUnits ? '' : binding.units
+      })
+      setReadback('XYZ binding accepted in ' + binding.units)
+    } catch (error) {
+      setReadback(error instanceof Error ? error.message : String(error))
+    }
+  }
   return (
     <>
       <div className="catalog-controls">
+        <button type="button" onClick={() => validate(false)}>
+          Validate coordinate units
+        </button>
+        <button type="button" onClick={() => validate(true)}>
+          Try missing coordinate units
+        </button>
         <button type="button" onClick={() => setSelection('gateway')}>
           Select Gateway
         </button>

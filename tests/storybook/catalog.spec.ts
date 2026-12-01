@@ -253,6 +253,12 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
     'canvas'
   )
   await expect(page.getByRole('status')).toContainText('webgl-unavailable')
+  await page.getByText('Backend report and capability matrix').click()
+  const backendReport = page.getByLabel('Backend report')
+  await expect(backendReport).toContainText('@graphspotlight/renderer-webgl')
+  await expect(backendReport).toContainText('dashed edges')
+  await page.getByLabel('Renderer preference').selectOption('canvas')
+  await expect(page.getByRole('status')).toHaveText('canvas')
 
   await page.goto(
     '/storybook/iframe.html?id=spatial-react--controlled-selection&viewMode=story'
@@ -260,6 +266,12 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   await page.getByRole('button', { name: 'Select Gateway' }).click()
   await page.getByRole('button', { name: 'Read renderer selection' }).click()
   await expect(page.getByRole('status')).toHaveText('Gateway')
+  await page.getByRole('button', { name: 'Validate coordinate units' }).click()
+  await expect(page.getByRole('status')).toHaveText('XYZ binding accepted in m')
+  await page
+    .getByRole('button', { name: 'Try missing coordinate units' })
+    .click()
+  await expect(page.getByRole('status')).toContainText('needs non-empty units')
 
   await page.goto(
     '/storybook/iframe.html?id=headless-export--validate-before-launching&viewMode=story'
@@ -733,6 +745,146 @@ test('measured ELK returns real JSON sections and rejects unsupported constraint
     'compound'
   ])
     await expect(result).toContainText('"code": "' + issue + '"')
+})
+
+test('semantic publication proves witnesses, contribution weights and rejected replacements', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=semantic-publishing--inspect-provenance&viewMode=story'
+  )
+  const report = page.locator('pre[role=status]')
+  await expect(report).toContainText('"exactProjectedEdgeFound": true')
+  await expect(report).toContainText('"one-shortest-path"')
+  await expect(report).toContainText('"from-queue"')
+  await page.getByLabel('Try an invalid replacement').check()
+  await expect(report).toContainText('GraphViewProjectionError')
+  await expect(report).toContainText('"retainedPublishedView": true')
+  await page.getByLabel('View edges').selectOption('aggregation')
+  await expect(report).toContainText('"sum": 40')
+  await expect(report).toContainText('"weight": 29')
+  await expect(report).toContainText('GraphViewAggregationError')
+  await expect(report).toContainText('"field": "weight"')
+  await expect(report).toContainText('"sourceUnaffected": true')
+})
+
+test('annotation ledger edits text, navigates owners and distinguishes rejection from committed observer failure', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=annotation-ledger--edit-and-inspect&viewMode=story'
+  )
+  const report = page.getByRole('status', { name: 'Annotation audit' })
+  await expect(report).toContainText('"owner-missing"')
+  await expect(report).toContainText('"offscreen"')
+  await page.getByRole('button', { name: 'Edit annotation review' }).click()
+  await page
+    .getByRole('textbox', { name: 'Annotation text: review' })
+    .fill('Read the billing queue')
+  await page
+    .getByRole('button', { name: 'Save annotation', exact: true })
+    .click()
+  await expect(report).toContainText('Read the billing queue')
+  await page.getByRole('button', { name: 'Show annotation anchor' }).click()
+  await expect(report).toContainText('"selected": "review"')
+  await page.getByRole('button', { name: 'Restore saved notes' }).click()
+  await expect(report).toContainText('"savedSchema": 1')
+  await page
+    .getByRole('button', { name: 'Reject distant world anchor' })
+    .click()
+  await expect(report).toContainText('"ceiling": 100000000')
+  await expect(report).toContainText('"retainedRevision": true')
+  await page
+    .getByRole('button', { name: 'Reject excessive screen offset' })
+    .click()
+  await expect(report).toContainText('"ceiling": 10000')
+  await page
+    .getByRole('button', { name: 'Save with a failing observer' })
+    .click()
+  await expect(report).toContainText('Downstream digest failed')
+  await expect(report).toContainText('"committedDespiteObserverFailure": true')
+})
+
+test('binding lifecycle mounts a React edge overlay and toggles real React and Vue extensions', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=binding-lifecycle--compare-ownership&viewMode=story'
+  )
+  const react = page.getByRole('status', { name: 'React binding readout' })
+  const vue = page.getByRole('status', { name: 'Vue binding readout' })
+  const overlay = page.getByRole('button', { name: 'Inspect traffic overlay' })
+  await expect(react).toContainText('2 services · disabled')
+  await expect(vue).toContainText('2 services · disabled')
+  await overlay.click()
+  await expect(
+    page.getByRole('button', { name: /Daily requests.*1 link/ })
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Hide traffic overlay' }).click()
+  await expect(
+    page.getByRole('button', { name: /Daily requests.*1 link/ })
+  ).toHaveCount(0)
+  await page.getByLabel('Enable React extension').check()
+  await expect(react).toContainText('active')
+  await page.getByRole('button', { name: 'Add monitored service' }).click()
+  await expect(react).toContainText('3 services · observed edit')
+  await page.getByLabel('Enable React extension').uncheck()
+  await expect(react).toContainText('cleaned up')
+  await page.getByLabel('Enable Vue extension').check()
+  await expect(vue).toContainText('active · enabled')
+  await page.getByRole('button', { name: 'Add Vue service' }).click()
+  await expect(vue).toContainText('3 services · observed edit')
+  await page.getByLabel('Enable Vue extension').uncheck()
+  await expect(vue).toContainText('cleaned up')
+  const policy = page.getByLabel('Resolved Vue interaction policy')
+  await expect(policy).toContainText('"pan": true')
+  await page.getByLabel('Allow Vue interaction policy').uncheck()
+  await expect(policy).toContainText('"pan": false')
+})
+
+test('palette history handles keyboard placement and undo, and compares real label hits', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=palette-history--edit-with-keyboard&viewMode=story'
+  )
+  const result = page.getByRole('status')
+  const graph = page.getByRole('region', { name: 'Editable service graph' })
+  await page
+    .getByRole('button', { name: 'Place monitoring relay' })
+    .press('Enter')
+  await expect(result).toContainText('added relay')
+  await expect(result).toContainText('"halfExtent"')
+  await graph.press('Control+z')
+  await expect(result).toContainText('"action": "undo"')
+  await expect(result).not.toContainText('"id": "relay"')
+  await graph.press('Control+Shift+z')
+  await expect(result).toContainText('"action": "redo"')
+  await expect(result).toContainText('"id": "relay"')
+  await page
+    .getByRole('button', { name: 'Rename and compare gateway label' })
+    .click()
+  await expect(result).toContainText('"unchangedHit": true')
+  await expect(result).toContainText('"changedHit": false')
+  await expect(result).toContainText('Primary gateway')
+})
+
+test('geo preflight uses published anchor diagnostics and rejects invalid options without a host map', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=geo-preflight--check-map-configuration&viewMode=story'
+  )
+  const result = page.getByRole('status')
+  await expect(result).toContainText(
+    '@graphspotlight/adapter-maplibre/maplibre'
+  )
+  await expect(result).toContainText('mercator-latitude')
+  await expect(result).toContainText('"status": "detached"')
+  await expect(result).toContainText('"mapListeners": 0')
+  await page.getByLabel('Try a negative cluster radius').check()
+  await expect(result).toContainText('"name": "GeoAdapterError"')
+  await expect(result).toContainText('"kind": "options"')
 })
 
 test('leaving the performance demo safely cancels a pending layout', async ({
