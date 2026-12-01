@@ -16,6 +16,29 @@ function usageMode(node) {
   return 'runtime'
 }
 
+function vueProps(checker, source) {
+  for (const node of source.statements) {
+    if (
+      !ts.isImportDeclaration(node) ||
+      node.moduleSpecifier.text !== '@graphspotlight/vue'
+    )
+      continue
+    const named = node.importClause?.namedBindings
+    if (!named || !ts.isNamedImports(named)) continue
+    const binding = named.elements.find(
+      (element) => (element.propertyName ?? element.name).text === 'Graph'
+    )
+    if (binding) {
+      const [constructor] = checker
+        .getTypeAtLocation(binding.name)
+        .getConstructSignatures()
+      const instance = constructor?.getReturnType()
+      const props = instance && checker.getPropertyOfType(instance, '$props')
+      if (props) return checker.getTypeOfSymbolAtLocation(props, binding)
+    }
+  }
+}
+
 /** Resolve references through the built declaration entrypoints, without text matching. */
 export function connectPublicReferences(inventory, targets, workspace = root) {
   const file = (relative) => path.resolve(workspace, relative)
@@ -86,6 +109,17 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       source.statements
         .filter(ts.isImportDeclaration)
         .map(({ moduleSpecifier }) => moduleSpecifier.text)
+    )
+    const props = vueProps(checker, source)
+    const componentBindings = new Map(
+      props
+        ? inventory.symbols
+            .filter((row) => row.componentProp)
+            .map((row) => [
+              checker.getPropertyOfType(props, row.componentProp),
+              row.id
+            ])
+        : []
     )
     const visited = new Set()
     const checkedDependencies = new Set()
@@ -171,12 +205,16 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       assertion = false
     ) {
       const declared = (byDeclaration.get(siteKey(declaration)) ?? []).filter(
-        ({ conditions }) =>
-          !conditions?.length ||
-          (at &&
-            conditions.every(
-              ({ name, value }) => selectedDiscriminant(at, name) === value
-            ))
+        ({ conditions, overload }) =>
+          (!overload ||
+            (at &&
+              ts.isCallExpression(at) &&
+              checker.getResolvedSignature(at)?.declaration === declaration)) &&
+          (!conditions?.length ||
+            (at &&
+              conditions.every(
+                ({ name, value }) => selectedDiscriminant(at, name) === value
+              )))
       )
       let matches = declared.filter(({ entry }) => importedEntries.has(entry))
       if (
@@ -322,6 +360,21 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
             true
           )
         if (
+          ts.isStringLiteral(node) &&
+          ts.isLiteralTypeNode(parent) &&
+          ts.isIndexedAccessTypeNode(parent.parent) &&
+          parent.parent.indexType === parent
+        )
+          add(
+            checkedProperty(
+              checker,
+              checker.getTypeFromTypeNode(parent.parent.objectType),
+              node.text
+            ),
+            node,
+            true
+          )
+        if (
           parent &&
           ts.isShorthandPropertyAssignment(parent) &&
           parent.name === node
@@ -335,13 +388,27 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           parent.name === node &&
           ts.isObjectLiteralExpression(parent.parent)
         ) {
-          const declared = checker.getContextualType(parent.parent)
+          const literal = parent.parent
+          const declared = checker.getContextualType(literal)
+          const nonNullable = declared && checker.getNonNullableType(declared)
+          const candidates = nonNullable?.isUnion()
+            ? nonNullable.types.filter((candidate) =>
+                checker.isTypeAssignableTo(
+                  checker.getTypeAtLocation(literal),
+                  candidate
+                )
+              )
+            : []
           const contextual =
-            declared && objectContractType(checker, declared, parent.parent)
+            candidates.length === 1
+              ? candidates[0]
+              : declared && objectContractType(checker, declared, literal)
           add(contextual?.aliasSymbol ?? contextual?.symbol, node)
           const property =
             contextual && checkedProperty(checker, contextual, node.text)
           add(property, node, true)
+          const componentContract = property && componentBindings.get(property)
+          if (componentContract) use(componentContract, node)
           if (contextual && !property) {
             const actual = checker.getTypeAtLocation(parent.parent)
             const objects = (

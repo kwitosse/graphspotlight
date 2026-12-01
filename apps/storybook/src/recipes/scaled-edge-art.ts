@@ -3,6 +3,7 @@ import {
   CanvasGraphRenderer,
   createCanvasEdgeStrokeVisual,
   exportGraphImage,
+  resolveDisplayDetail,
   traceEdgePath,
   type CanvasEdgeVisual,
   type CanvasEdgeVisualContext,
@@ -188,6 +189,16 @@ export function mountScaledEdgeArt(
       x: viewport.width / 2,
       y: viewport.height / 2
     })
+    const detail = engine.getDisplayDetail()
+    const moving = resolveDisplayDetail(
+      { ...detail, reduceDuringMotion: true },
+      {
+        zoom: viewport.zoom,
+        visibleNodeCount: engine.viewSnapshot().nodes.length,
+        visibleEdgeCount: engine.viewSnapshot().edges.length,
+        moving: true
+      }
+    )
     publish({
       action,
       zoom: viewport.zoom,
@@ -197,7 +208,11 @@ export function mountScaledEdgeArt(
       reducedPaints,
       accent,
       sourceVersionSeen,
-      policy: engine.getDisplayDetail(),
+      policy: detail,
+      stationaryLabels: moving.stationaryLabels && {
+        edgeLabels: moving.stationaryLabels.edgeLabels,
+        nodeLabels: moving.stationaryLabels.nodeLabels
+      },
       details
     })
   }

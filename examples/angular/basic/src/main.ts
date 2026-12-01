@@ -49,6 +49,7 @@ const initial: RawGraph = {
     <output aria-label="Angular ownership">{{ ownership() }}</output>
     <output aria-label="Graph event">{{ graphEventType() }}</output>
     <output aria-label="Viewport zoom">{{ zoom() }}</output>
+    <output aria-label="Disposed layout count">{{ disposedLayouts() }}</output>
     <output aria-label="Selection">{{ selected() }}</output>
     @if (error()) {
       <p role="alert">{{ error() }}</p>
@@ -71,8 +72,21 @@ class Example {
   readonly zoom = signal('1.00')
   readonly inputSummary = signal('')
   readonly ownership = signal('')
-  readonly createLayout = () =>
-    createBrowserWorkerForceLayout({ iterations: 12 })
+  readonly disposedLayouts = signal(0)
+  readonly createLayout: NonNullable<
+    ReturnType<GraphComponent['createLayout']>
+  > = () => {
+    const layout = createBrowserWorkerForceLayout({ iterations: 12 })
+    return {
+      name: layout.name,
+      capabilities: layout.capabilities,
+      run: (graph, context) => layout.run(graph, context),
+      dispose: () => {
+        layout.dispose()
+        this.disposedLayouts.update((count) => count + 1)
+      }
+    }
+  }
 
   constructor() {
     afterNextRender(() => this.mount())

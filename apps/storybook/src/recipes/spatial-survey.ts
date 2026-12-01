@@ -12,6 +12,7 @@ import {
   pickSpatialNodes,
   projectPoint,
   projectScene,
+  screenRay,
   serializeSpatialViewState,
   type LayerSpatialBinding,
   type SpatialCapabilities,
@@ -343,13 +344,24 @@ export function mountSpatialSurvey(
       key,
       label: node.label,
       worldPoint,
-      screenPoint,
+      screenPoint: { x: screenPoint.x, y: screenPoint.y },
       depth,
       distance,
       ray: { origin: ray.origin, direction: ray.direction }
     })
     return {
-      depth: projected.depthRange,
+      depth: projected.depthRange && {
+        near: projected.depthRange.near,
+        far: projected.depthRange.far
+      },
+      rendererProjection: {
+        x: point.x,
+        y: point.y,
+        depth: point.depth,
+        visible: point.visible,
+        clipped: !point.inViewport
+      },
+      cursorRay: screenRay(frame, { x: point.x, y: point.y }),
       sceneKind: projected.scene.kind,
       viewport: { width: viewport.width, height: viewport.height },
       renderOrder: projected.nodes.map(
@@ -380,8 +392,10 @@ export function mountSpatialSurvey(
       },
       foremost: foremost && reportHit(foremost),
       stack: pickSpatialNodes(projected, point).map(reportHit),
-      drawnStack: renderer.pickAll(point).map(({ id }) => id),
-      selectedHit: renderer.pick(point)?.id
+      drawnStack: renderer
+        .pickAll({ x: point.x, y: point.y })
+        .map(({ id }) => id),
+      selectedHit: renderer.pick({ x: point.x, y: point.y })?.id
     }
   }
   function describe(node: SpatialSceneNode | null) {

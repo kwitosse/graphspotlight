@@ -3,7 +3,15 @@ import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import { Graph, type GraphProps } from '@graphspotlight/svelte'
 
 export const DemoGraph = Graph
-const createLayout = () => createBrowserWorkerForceLayout({ iterations: 12 })
+const createLayout: NonNullable<GraphProps['createLayout']> = () => {
+  const layout = createBrowserWorkerForceLayout({ iterations: 12 })
+  return {
+    name: layout.name,
+    capabilities: layout.capabilities,
+    run: (graph, context) => layout.run(graph, context),
+    dispose: () => layout.dispose()
+  }
+}
 
 type Callbacks = Pick<
   GraphProps,

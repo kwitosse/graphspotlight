@@ -229,13 +229,25 @@ export function inspectGraphologyExport(projectAttributes: boolean) {
   const firstNodeAttributes: GraphologyExportAttributes =
     output.nodes[0].attributes
   const firstCapacity: GraphologyExportValue = firstNodeAttributes.capacity
-  const consumer = new MultiGraph(output.options)
+  const consumer = new MultiGraph({
+    type: output.options.type,
+    multi: output.options.multi,
+    allowSelfLoops: output.options.allowSelfLoops
+  })
   consumer.import(output)
   return {
     serialized: {
       attributes: output.attributes,
-      nodes: output.nodes,
-      edges: output.edges
+      nodes: output.nodes.map(({ key, attributes }) => ({ key, attributes })),
+      edges: output.edges.map(
+        ({ key, source, target, attributes, undirected }) => ({
+          key,
+          source,
+          target,
+          attributes,
+          undirected
+        })
+      )
     },
     firstCapacity,
     downstream: {
@@ -243,6 +255,11 @@ export function inspectGraphologyExport(projectAttributes: boolean) {
       edges: consumer.size,
       directed: !consumer.isUndirected('request')
     },
-    report: result.report
+    report: {
+      ...result.report,
+      edges: result.report.edges,
+      nodes: result.report.nodes,
+      numericEdgeKeys: result.report.numericEdgeKeys
+    }
   }
 }

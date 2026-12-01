@@ -300,6 +300,7 @@ export function mountMinimap(
         indicator: inspectRect(model.viewportIndicator),
         viewportOutside: model.viewportOutside,
         nodes: model.nodes.map(readMinimapNode),
+        edges: model.edges.map(({ id, key }) => ({ id, key })),
         roundTrip,
         selection: inspectRect(model.viewportRect),
         center: frame.viewport.center

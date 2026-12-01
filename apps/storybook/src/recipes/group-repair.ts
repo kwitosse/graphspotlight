@@ -202,6 +202,9 @@ export function mountGroupRepair(
       routeRepair: artifact && {
         name: repair.name,
         measures: repair.capabilities.nodeGeometry,
+        canAbort: repair.capabilities.abortSignal,
+        supportsRoutes: repair.capabilities.edgeRoutes,
+        labels: repair.capabilities.labelPlacements,
         referenceZoom: artifact.referenceZoom,
         routes: engine.getLayoutArtifacts().edgeRoutes?.length,
         fallbackEdges: artifact.fallbackEdgeKeys

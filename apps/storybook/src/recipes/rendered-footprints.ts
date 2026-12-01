@@ -82,7 +82,15 @@ function extentSummary({
   halfHeight,
   labelBelow
 }: SceneExtentItem) {
-  return { center, width: 2 * halfWidth, height: 2 * halfHeight, labelBelow }
+  return {
+    center,
+    width: 2 * halfWidth,
+    height: 2 * halfHeight,
+    labelBelow: labelBelow && {
+      width: labelBelow.width,
+      height: labelBelow.height
+    }
+  }
 }
 
 function pickedNodeLabel(node: NodePickResult) {
@@ -302,12 +310,18 @@ export function mountFootprintInspector(
       markers,
       startMarker: edge.style.startMarker?.shape,
       parallelEdges: snapshot.theme.parallelEdges,
-      drawingBounds,
+      drawingBounds: drawingBounds && {
+        minX: drawingBounds.minX,
+        minY: drawingBounds.minY,
+        maxX: drawingBounds.maxX,
+        maxY: drawingBounds.maxY
+      },
       selectionBounds,
       measuredBody: snapshot.nodes[1].boundary,
       pickedLabel: pick && {
         text: pick.type === 'node' ? pickedNodeLabel(pick) : pick.label.text,
-        center: pick.label.screenCenter
+        center: pick.label.screenCenter,
+        horizontalBounds: [pick.label.bounds.left, pick.label.bounds.right]
       },
       labelRight: right,
       placement: placement.placements.map(

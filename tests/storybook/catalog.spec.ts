@@ -241,6 +241,10 @@ test('real binding bundles mount in their Storybook frames', async ({
         )
       await example.getByRole('button', { name: 'Unmount graph' }).click()
       await expect(example.locator('canvas')).toHaveCount(0)
+      if (id === 'angular-basic')
+        await expect(example.getByLabel('Disposed layout count')).toHaveText(
+          /^[1-9][0-9]*$/
+        )
       await example.getByRole('button', { name: 'Mount graph' }).click()
       await expect(example.locator('canvas').first()).toBeVisible()
     }
@@ -833,6 +837,11 @@ test('layout Worker exchange verifies typed DTO, cancellation and ownership', as
   const owned = JSON.parse((await result.textContent()) || '{}')
   expect(owned.result.cancelledRuns).toEqual([1])
   expect(owned.result.positions).toHaveLength(2)
+  await workerRoute.selectOption('message-error')
+  await expect(result).toContainText('"received": "messageerror"')
+  await expect(result).toContainText(
+    'Browser Worker layout returned an unreadable message.'
+  )
 })
 
 test('measured ELK returns real JSON sections and rejects unsupported constraints before posting', async ({
@@ -950,11 +959,15 @@ test('binding lifecycle mounts a React edge overlay and toggles real React and V
   await expect(
     page.getByRole('button', { name: /Daily requests.*1 link/ })
   ).toBeVisible()
-  await page.getByLabel('SVG traffic marker', { exact: true }).check()
+  await page
+    .getByRole('checkbox', { name: 'SVG traffic marker', exact: true })
+    .check()
   await expect(
     page.locator('svg text[aria-label="SVG traffic marker"]')
   ).toBeVisible()
-  await page.getByLabel('SVG traffic marker', { exact: true }).uncheck()
+  await page
+    .getByRole('checkbox', { name: 'SVG traffic marker', exact: true })
+    .uncheck()
   await page.getByRole('button', { name: 'Hide traffic overlay' }).click()
   await expect(
     page.getByRole('button', { name: /Daily requests.*1 link/ })
@@ -1392,7 +1405,9 @@ test('portable visuals shares a retry and distinguishes omitted and raster SVG e
   await expect(report).toContainText('"dashedVectorRetained": true')
   await page.getByRole('button', { name: 'Capture hybrid SVG' }).click()
   await expect(report).toContainText('"containsRasterImages": true')
-  await page.getByLabel('SVG link annotation', { exact: true }).check()
+  await page
+    .getByRole('checkbox', { name: 'SVG link annotation', exact: true })
+    .check()
   await expect(
     page.locator('svg text[aria-label="SVG link annotation"]')
   ).toBeVisible()

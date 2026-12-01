@@ -138,8 +138,16 @@ describe('measured tree and forest layout', () => {
     expect(
       layout
         .getDiagnostics()!
-        .components[0].levels.map((level) => level.nodeKeys)
-    ).toEqual([['d'], ['b'], ['a', 'e'], ['c']])
+        .components[0].levels.map((level) => ({
+          depth: level.depth,
+          nodeKeys: level.nodeKeys
+        }))
+    ).toEqual([
+      { depth: 0, nodeKeys: ['d'] },
+      { depth: 1, nodeKeys: ['b'] },
+      { depth: 2, nodeKeys: ['a', 'e'] },
+      { depth: 3, nodeKeys: ['c'] }
+    ])
     const reversed = {
       ...snapshot,
       nodes: [...snapshot.nodes].reverse(),

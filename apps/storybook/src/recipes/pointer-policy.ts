@@ -171,7 +171,10 @@ export function mountPointerPolicy(
     setInteractionState: (state) => engine.setInteractionState(state),
     canDragNode: (id) => engine.canDragNode(id),
     pick: (point) => engine.pick(point),
-    store: engine.store,
+    store: {
+      updateNodePosition: (id, point) =>
+        engine.store.updateNodePosition(id, point)
+    },
     captureRegionSelection: (options) =>
       native.captureRegionSelection?.(options) ?? {
         ok: false,
@@ -214,102 +217,122 @@ export function mountPointerPolicy(
   }
   if (native.animateViewport) {
     interactive.animateViewport = (target, options) => {
-      announce('camera animation', options)
-      return native.animateViewport!(target, options)
+      announce('camera animation', {
+        durationMs: options.durationMs,
+        graphUpdates: options.graphUpdates
+      })
+      const animation = native.animateViewport!(target, options)
+      void animation.finished.then((result) =>
+        announce('camera settled', result.status)
+      )
+      return { cancel: () => animation.cancel(), finished: animation.finished }
     }
   }
-  const controller = createGraphInputController(interactive, renderer, {
-    policy: (): GraphInputPolicy => ({
-      hover: true,
-      click: true,
-      selection: true,
-      drag: true,
-      dragGraphUpdate: 'cancel',
-      pan: true,
-      zoom: true,
-      dragThresholdPx: 5,
-      longPressMs: 260,
-      modifiedClickSelection: 'toggle',
-      wheelZoomSensitivity: 0.005,
-      wheelZoomDuringGesture: true,
-      wheelLineHeightPx: 18,
-      pinchZoomSensitivity: 0.01,
-      middleButtonPan: true,
-      doubleClickZoom: 1.35,
-      doubleClickZoomDurationMs: 80,
-      doubleClickZoomGraphUpdates: 'continue',
-      edgeAutoPan: { edgeZonePx: 20, speedPxPerSecond: 100 },
-      dragSelectedNodes: true,
-      maxDragNodes: constrained ? 1 : 6,
-      maxDragSelectionIds: 6,
-      maxDragViewNodes: 24,
-      touch: true,
-      touchOwnership: 'graph',
-      regionSelection: regionPolicy
-    }),
-    onCapture(pointerId, captured) {
-      if (captured) host.setPointerCapture(pointerId)
-      else if (host.hasPointerCapture(pointerId))
-        host.releasePointerCapture(pointerId)
-      announce('capture', { pointerId, captured })
-    },
-    onClick(pick, input) {
-      announce('click', { kind: pick?.type, input: readableInput(input) })
-    },
-    onHoverChange(pick) {
-      announce('hover', { kind: pick?.type ?? 'none' })
-    },
-    onViewportChange(viewport) {
-      announce('viewport callback', {
-        zoom: viewport.zoom,
-        center: viewport.center
-      })
-    },
-    onDragStart(event) {
-      announce('drag start', movement(event))
-    },
-    onDrag(event) {
-      announce('drag move', movement(event))
-    },
-    onDragEnd(event) {
-      announce('drag end', movement(event))
-    },
-    onDragLifecycle(event) {
-      announce('drag lifecycle', {
-        phase: event.phase,
-        reason: event.phase === 'cancelled' ? event.reason : undefined,
-        zoom: event.viewport.zoom,
-        move: movement(event)
-      })
-    },
-    onDragGroupReject(reason) {
-      announce('group rejected', { reason })
-    },
-    onPanCancel(reason) {
-      announce('pan cancelled', { reason })
-    },
-    onLongPress(pick, input) {
-      announce('long press', { kind: pick?.type, input: readableInput(input) })
-    },
-    selectionControlled: true,
-    onSelectionChange(selection, proposal) {
-      announce('selection callback', { selection, proposal })
-    },
-    onRegionChange(event) {
-      overlay.update(event)
-      announce('region', {
-        id: event.regionId,
-        phase: event.phase,
-        checks: event.checks,
-        nodeHits: event.nodeHits,
-        edgeHits: event.edgeHits,
-        proposal: event.proposal,
-        proposalSent: event.proposalSent,
-        selection: event.selection,
-        outcome: event.selectionOutcome
-      })
+  const controller = createGraphInputController(
+    interactive,
+    { pick: (point) => renderer.pick(point) },
+    {
+      policy: (): GraphInputPolicy => ({
+        hover: true,
+        click: true,
+        selection: true,
+        drag: true,
+        dragGraphUpdate: 'cancel',
+        pan: true,
+        zoom: true,
+        dragThresholdPx: 5,
+        longPressMs: 260,
+        modifiedClickSelection: 'toggle',
+        wheelZoomSensitivity: 0.005,
+        wheelZoomDuringGesture: true,
+        wheelLineHeightPx: 18,
+        pinchZoomSensitivity: 0.01,
+        middleButtonPan: true,
+        doubleClickZoom: 1.35,
+        doubleClickZoomDurationMs: 80,
+        doubleClickZoomGraphUpdates: 'continue',
+        edgeAutoPan: { edgeZonePx: 20, speedPxPerSecond: 100 },
+        dragSelectedNodes: true,
+        maxDragNodes: constrained ? 1 : 6,
+        maxDragSelectionIds: 6,
+        maxDragViewNodes: 24,
+        touch: true,
+        touchOwnership: 'graph',
+        regionSelection: regionPolicy
+      }),
+      onCapture(pointerId, captured) {
+        if (captured) host.setPointerCapture(pointerId)
+        else if (host.hasPointerCapture(pointerId))
+          host.releasePointerCapture(pointerId)
+        announce('capture', { pointerId, captured })
+      },
+      onClick(pick, input) {
+        announce('click', { kind: pick?.type, input: readableInput(input) })
+      },
+      onHoverChange(pick) {
+        announce('hover', { kind: pick?.type ?? 'none' })
+      },
+      onViewportChange(viewport) {
+        announce('viewport callback', {
+          zoom: viewport.zoom,
+          center: viewport.center
+        })
+      },
+      onDragStart(event) {
+        announce('drag start', movement(event))
+      },
+      onDrag(event) {
+        announce('drag move', movement(event))
+      },
+      onDragEnd(event) {
+        announce('drag end', movement(event))
+      },
+      onDragLifecycle(event) {
+        announce('drag lifecycle', {
+          phase: event.phase,
+          reason: event.phase === 'cancelled' ? event.reason : undefined,
+          zoom: event.viewport.zoom,
+          move: movement(event)
+        })
+      },
+      onDragGroupReject(reason) {
+        announce('group rejected', { reason })
+      },
+      onPanCancel(reason) {
+        announce('pan cancelled', { reason })
+      },
+      onLongPress(pick, input) {
+        announce('long press', {
+          kind: pick?.type,
+          input: readableInput(input)
+        })
+      },
+      selectionControlled: true,
+      onSelectionChange(selection, proposal) {
+        announce('selection callback', {
+          selection: {
+            selectedNodeIds: selection.selectedNodeIds,
+            selectedEdgeIds: selection.selectedEdgeIds
+          },
+          proposal
+        })
+      },
+      onRegionChange(event) {
+        overlay.update(event)
+        announce('region', {
+          id: event.regionId,
+          phase: event.phase,
+          checks: event.checks,
+          nodeHits: event.nodeHits,
+          edgeHits: event.edgeHits,
+          proposal: event.proposal,
+          proposalSent: event.proposalSent,
+          selection: event.selection,
+          outcome: event.selectionOutcome
+        })
+      }
     }
-  })
+  )
 
   const options = { signal: new AbortController() }
   const listenerOptions = { signal: options.signal.signal }
@@ -381,7 +404,12 @@ export function mountPointerPolicy(
   host.addEventListener(
     'wheel',
     (event) => {
-      if (controller.wheel(point(event), event.deltaY, event.ctrlKey))
+      if (
+        controller.wheel(point(event), event.deltaY, event.ctrlKey, {
+          mode: event.deltaMode,
+          pageHeight: host.clientHeight
+        })
+      )
         event.preventDefault()
     },
     { ...listenerOptions, passive: false }
@@ -411,7 +439,7 @@ export function mountPointerPolicy(
     destroy() {
       active = false
       options.signal.abort()
-      controller.dispose()
+      controller.dispose({ hostDestroyed: false })
       overlay.dispose()
       engine.destroy()
     }

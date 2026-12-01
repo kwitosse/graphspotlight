@@ -33,4 +33,12 @@ export const layout = createGridLayout<Service, Dependency>({
   columns: 2,
   cellWidth: 150
 })
-export type BindingAction = 'viewport' | 'layout' | 'selection' | 'clear'
+export type BindingAction =
+  | 'viewport'
+  | 'layout'
+  | 'selection'
+  | 'clear'
+  | 'vue controlled'
+  | 'vue constrain'
+  | 'vue invalid'
+  | 'vue restore'

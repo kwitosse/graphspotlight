@@ -54,14 +54,25 @@ export function mountMeasuredNodeCards(
   let unchangedUpdates = 0
   const measurements: HtmlNodeMeasurementHost = {
     getNodeMeasurements: () => engine.getNodeMeasurements(),
+
     updateNodeMeasurements(rows, options) {
-      const accepted = engine.updateNodeMeasurements(rows, options)
+      const validated = rows.map(({ id, width, height }) => ({
+        id,
+        width,
+        height
+      }))
+      const accepted = engine.updateNodeMeasurements(validated, {
+        owner: options?.owner,
+        claim: options?.claim,
+        expectedSourceVersion: options?.expectedSourceVersion,
+        expectedView: options?.expectedView
+      })
       if (accepted) measurementsAccepted++
       return accepted
     },
     clearNodeMeasurements(ids, options) {
       clears += ids?.length ?? 0
-      return engine.clearNodeMeasurements(ids, options)
+      return engine.clearNodeMeasurements(ids, { owner: options?.owner })
     }
   }
 
@@ -145,7 +156,9 @@ export function mountMeasuredNodeCards(
       publish({
         action,
         mounted: host.querySelectorAll('strong').length,
-        measurements: measurements.getNodeMeasurements(),
+        measurements: measurements
+          .getNodeMeasurements()
+          .map(({ id, width, height }) => ({ id, width, height })),
         cleanups,
         abortedEpochs,
         observerStarts,

@@ -68,6 +68,14 @@ export async function inspectExportFormats(
   return {
     phases,
     limits: {
+      nestingDepth: GRAPH_EXPORT_LIMITS.depth,
+      imageDimension: GRAPH_EXPORT_LIMITS.dimension,
+      nodes: GRAPH_EXPORT_LIMITS.nodes,
+      edges: GRAPH_EXPORT_LIMITS.edges,
+      formatBytes: GRAPH_EXPORT_LIMITS.fileBytes,
+      labelUnits: GRAPH_EXPORT_LIMITS.labelUnits,
+      labelUnitsEach: GRAPH_EXPORT_LIMITS.labelUnitsEach,
+      svgBytes: GRAPH_EXPORT_LIMITS.svgBytes,
       imagePixels: GRAPH_EXPORT_LIMITS.pixels,
       vectorElements: GRAPH_EXPORT_LIMITS.svgElements,
       totalBytes: GRAPH_EXPORT_LIMITS.totalBytes,

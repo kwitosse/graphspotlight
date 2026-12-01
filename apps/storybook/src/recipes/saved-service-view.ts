@@ -140,7 +140,7 @@ export function mountSavedServiceView(
     presentationCodec: {
       id: 'canvas-opacity-v1',
       capture: () => ({ opacity: Number(host.style.opacity || '1') }),
-      prepare(config) {
+      prepare(config, { state }) {
         const opacity = getSetting(config, 'opacity')
         return {
           begin() {},
@@ -148,7 +148,7 @@ export function mountSavedServiceView(
             if (broken || typeof opacity !== 'number')
               throw new Error('The Canvas appearance could not be restored.')
             host.style.opacity = String(opacity)
-            return { opacity }
+            return { opacity, capturedLayoutId: state.layoutId }
           },
           dispose() {
             disposals++
@@ -159,8 +159,11 @@ export function mountSavedServiceView(
   }
   const record = () => {
     const snapshot = engine.viewSnapshot()
+    const configuration = engine.getViewConfiguration()
     return {
       nodes: snapshot.nodes.map(({ id }) => id),
+      routeProjection: configuration.projection?.id,
+      routeAggregation: configuration.edgeAggregation?.id,
       edgeWitnesses: snapshot.provenance.edges.map((entry) => {
         if (entry.kind === 'projection')
           return {
@@ -207,7 +210,11 @@ export function mountSavedServiceView(
           config: saved.edgeAggregation.config
         },
         presentation: saved.presentation?.codecId,
-        layoutId: saved.layoutId
+        layoutId: saved.layoutId,
+        focused: {
+          nodeId: saved.interaction.focusedNodeId,
+          edgeId: saved.interaction.focusedEdgeId
+        }
       },
       result
     })
@@ -234,7 +241,11 @@ export function mountSavedServiceView(
             viaNodeIds: ['proxy'],
             edgeIds: ['first', 'second', 'last']
           })
-        engine.setInteractionState({ selectedNodeIds: ['edge'] })
+        engine.setInteractionState({
+          selectedNodeIds: ['edge'],
+          focusedNodeId: 'edge',
+          focusedEdgeId: null
+        })
         host.style.opacity = '0.85'
         saved = parseSavedView(
           JSON.stringify(captureSavedView(engine, options))

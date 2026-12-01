@@ -202,6 +202,41 @@ export async function readWireExchange(
   }
 }
 
+export async function readUnreadableWorkerReply(signal: AbortSignal) {
+  const worker = createWorker()
+  const port: BrowserWorkerLike = worker
+  let received = ''
+  port.addEventListener('message', () => {
+    received = 'message'
+  })
+  port.addEventListener('error', () => {
+    received = 'error'
+  })
+  port.addEventListener('messageerror', (event) => {
+    received = event.type
+  })
+  const transport = new BrowserWorkerForceLayoutTransport({
+    workerFactory: () => port,
+    timeoutMs: 2000
+  })
+  try {
+    const result = transport.run({
+      snapshot,
+      runId: 13,
+      layoutName: 'force',
+      context: { signal }
+    })
+    worker.dispatchEvent(new MessageEvent('messageerror'))
+    await result
+    throw new Error('Expected the unreadable reply to reject layout.')
+  } catch (error) {
+    if (!(error instanceof Error)) throw error
+    return { received, rejection: error.message }
+  } finally {
+    transport.dispose()
+  }
+}
+
 export async function readWorkerOwnership(
   shared: boolean,
   signal: AbortSignal

@@ -126,6 +126,12 @@ export async function runElkArrangement(
     { type: 'module' }
   )
   const activity = { sent: 0, listening: 0 }
+  type AddListener = Parameters<ElkWorkerPort['addEventListener']>[1]
+  type RemovedEvent = Parameters<
+    Parameters<ElkWorkerPort['removeEventListener']>[1]
+  >[0]
+  const byListener = new Map<AddListener, (event: MessageEvent) => void>()
+
   const port: ElkWorkerPort = {
     postMessage(message) {
       activity.sent++
@@ -133,11 +139,18 @@ export async function runElkArrangement(
     },
     addEventListener(type, listener) {
       activity.listening++
-      worker.addEventListener(type, listener)
+      const forward = (event: MessageEvent) => {
+        const reply: RemovedEvent['data'] = event.data
+        listener({ data: reply })
+      }
+      byListener.set(listener, forward)
+      worker.addEventListener(type, forward)
     },
     removeEventListener(type, listener) {
       activity.listening--
-      worker.removeEventListener(type, listener)
+      const forward = byListener.get(listener)
+      if (forward) worker.removeEventListener(type, forward)
+      byListener.delete(listener)
     }
   }
   const workerEngine = createElkWorkerEngine(port)
@@ -173,13 +186,15 @@ export async function runElkArrangement(
   try {
     signal.throwIfAborted()
     const layout = new ElkLayout(options)
-    const request = layout.createElkGraph(
-      snapshot,
-      geometry.nodes.map(({ size, padding }) => ({
+    type Box = NonNullable<Parameters<ElkLayout['createElkGraph']>[1]>[number]
+    const boxes = geometry.nodes.map(({ size, padding }) => {
+      const box: Box = {
         width: size.width + padding.left + padding.right,
         height: size.height + padding.top + padding.bottom
-      }))
-    )
+      }
+      return box
+    })
+    const request = layout.createElkGraph(snapshot, boxes)
     const placed = await layout.run(snapshot, {
       signal,
       geometry,
@@ -188,7 +203,12 @@ export async function runElkArrangement(
     result = {
       layout: layout.name,
       options: readOptions(layout.options),
-      capabilities: layout.capabilities,
+      capabilities: {
+        abortSignal: layout.capabilities.abortSignal,
+        nodeGeometry: layout.capabilities.nodeGeometry,
+        edgeRoutes: layout.capabilities.edgeRoutes,
+        labelPlacements: layout.capabilities.labelPlacements
+      },
       request: graph(request),
       reply: reply ? graph(reply) : null,
       positions: placed.positions,
@@ -209,7 +229,11 @@ export async function runElkArrangement(
     ...result,
     preflight: preflight.status,
     packageName: layoutElkPackageName,
-    support: elkLayoutSupport,
+    support: {
+      algorithm: elkLayoutSupport.algorithm,
+      supported: elkLayoutSupport.supported,
+      unsupported: elkLayoutSupport.unsupported
+    },
     activity
   }
 }

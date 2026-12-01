@@ -43,7 +43,11 @@ function overview({
     individualEdgeCount,
     individualEdgeKeys,
     individualKeysTruncated,
-    metrics
+    metrics: {
+      ...metrics,
+      routedLength: metrics.routedLength,
+      sharedCorridorLength: metrics.sharedCorridorLength
+    }
   }
 }
 function hit({ bundle, distance }: EdgeBundlePick) {

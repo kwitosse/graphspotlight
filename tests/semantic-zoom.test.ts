@@ -231,6 +231,11 @@ describe('semantic zoom controller', () => {
       ])
     })
     controller.setManualStates([{ groupId: 'g', state: 'collapsed' }])
+    expect(
+      controller
+        .getState()
+        .manualOverrides.map(({ groupId, state }) => [groupId, state])
+    ).toContainEqual(['g', 'collapsed'])
     const failed = controller.getState()
     expect(failed.status).toBe('error')
     expect(failed.error).toBeInstanceOf(Error)

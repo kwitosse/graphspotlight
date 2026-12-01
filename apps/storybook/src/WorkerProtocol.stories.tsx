@@ -3,6 +3,7 @@ import { Chrome, Source } from './Chrome'
 import {
   readWireExchange,
   readWorkerOwnership,
+  readUnreadableWorkerReply,
   runOwnedLayout,
   runAdditionalWorkers
 } from './recipes/worker-protocol-demo'
@@ -33,7 +34,9 @@ export const OwnershipAndWire = {
             ? readWorkerOwnership(option, signal)
             : mode === 'owned'
               ? runOwnedLayout(signal)
-              : runAdditionalWorkers(option, signal)
+              : mode === 'message-error'
+                ? readUnreadableWorkerReply(signal)
+                : runAdditionalWorkers(option, signal)
       void work.then(
         (value) => {
           if (!signal.aborted) setResult(JSON.stringify(value, null, 2))
@@ -67,9 +70,10 @@ export const OwnershipAndWire = {
             <option value="transport">Transport ownership</option>
             <option value="layouts">Layout adapters</option>
             <option value="owned">Application-owned layout</option>
+            <option value="message-error">Unreadable Worker message</option>
           </select>
         </label>
-        {mode !== 'owned' && (
+        {mode !== 'owned' && mode !== 'message-error' && (
           <label>
             <input
               type="checkbox"

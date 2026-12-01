@@ -25,12 +25,15 @@ test('geographic input handles native local map clicks, bounded results and clus
     .toMatchObject({
       kind: 'node',
       event: 'click',
-      extra: { nodeId: 'gateway' }
+      extra: { nodeId: 'gateway', data: 'Port operations' }
     })
   await canvas.click({ position: points.edge })
   await expect
     .poll(async () => (await data()).mapInput)
-    .toMatchObject({ kind: 'edge', extra: { edgeId: 'traffic' } })
+    .toMatchObject({
+      kind: 'edge',
+      extra: { edgeId: 'traffic', data: 'Hourly transfer' }
+    })
   await canvas.click({ position: points.background })
   await expect
     .poll(async () => (await data()).mapInput)

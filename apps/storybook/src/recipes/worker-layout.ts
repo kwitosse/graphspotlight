@@ -25,6 +25,7 @@ export async function arrangeServices(
   })
   const cancel = () => {
     engine.cancelPositionWork()
+    worker?.cancel()
   }
   signal.addEventListener('abort', cancel, { once: true })
   try {

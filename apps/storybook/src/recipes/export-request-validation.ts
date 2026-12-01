@@ -12,7 +12,13 @@ export async function inspectExportRequest(mode: 'invalid' | 'aborted') {
     controller.abort(
       new GraphExportJobError(
         'ABORTED',
-        'The caller withdrew this export request.'
+        'The caller withdrew this export request.',
+        {
+          cause: new Error('The export filter changed while queued.'),
+          cleanupErrors: [
+            new Error('The dimmed preview observer was already disposed.')
+          ]
+        }
       )
     )
   }
@@ -40,6 +46,14 @@ export async function inspectExportRequest(mode: 'invalid' | 'aborted') {
         controller.signal.reason instanceof GraphExportJobError
           ? controller.signal.reason.message
           : undefined,
+      callerCause:
+        controller.signal.reason?.cause instanceof Error
+          ? controller.signal.reason.cause.message
+          : undefined,
+      callerCleanupIssues:
+        controller.signal.reason instanceof GraphExportJobError
+          ? controller.signal.reason.cleanupErrors.length
+          : 0,
       phases,
       inputByteLimit: GRAPH_EXPORT_LIMITS.inputBytes
     }

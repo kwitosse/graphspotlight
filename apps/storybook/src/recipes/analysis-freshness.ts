@@ -24,7 +24,11 @@ function investigationRow({
   label,
   description
 }: GraphInvestigationRow) {
-  return { key, origin, target, label, description }
+  const destination =
+    target.type === 'edge'
+      ? { type: target.type, edgeId: target.edgeId }
+      : { type: target.type, nodeId: target.nodeId }
+  return { key, origin, target: destination, label, description }
 }
 
 export function inspectAnalysisFreshness(mode: AnalysisCase) {
@@ -199,7 +203,11 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
         displayMessage: display.message,
         highlightedNodes: display.highlightedNodeIds,
         highlightedEdges: display.highlightedEdgeIds,
-        projectedRows: display.rows.map(investigationRow),
+        projectedRows: display.rows.map((row) => ({
+          ...investigationRow(row),
+          available: row.available,
+          unavailableReason: row.unavailableReason
+        })),
         status: display.status,
         staleReason: display.staleReason
       },
@@ -210,7 +218,10 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
         capturedNodes: query.visible.nodes.length,
         currentMessage: projectedQuery.message,
         currentReason: projectedQuery.staleReason,
-        matches: query.matches
+        matches: query.matches.map((match) => ({
+          ...match,
+          nodeIds: match.nodeIds
+        }))
       },
       reduction: {
         work: reduction.work,

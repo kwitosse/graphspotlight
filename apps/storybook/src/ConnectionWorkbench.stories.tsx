@@ -46,6 +46,12 @@ export const VerifyPorts = {
           <button type="button" onClick={() => controls.current?.readOnly()}>
             Try editing the protected link
           </button>
+          <button
+            type="button"
+            onClick={() => void controls.current?.tryDeletingProtectedLink()}
+          >
+            Try deleting the protected link
+          </button>
           <button type="button" onClick={() => controls.current?.cancel()}>
             Start and cancel a connection
           </button>

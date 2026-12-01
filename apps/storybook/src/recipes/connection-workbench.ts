@@ -46,16 +46,14 @@ const sourcePorts: readonly PortDefinition[] = [
 ]
 
 function describeCandidate(candidate: ConnectionCandidate) {
-  const port = (
-    endpoint: ConnectionCandidate['source'] | ConnectionCandidate['target']
-  ) =>
-    endpoint.port && {
-      id: endpoint.port.id,
-      side: endpoint.port.side,
-      offset: endpoint.port.offset,
-      direction: endpoint.port.direction,
-      capacity: endpoint.port.maxConnections,
-      label: endpoint.port.label
+  const port = (value: ConnectionCandidate['source']['port']) =>
+    value && {
+      id: value.id,
+      side: value.side,
+      offset: value.offset,
+      direction: value.direction,
+      capacity: value.maxConnections,
+      label: value.label
     }
   return {
     kind: candidate.kind,
@@ -65,12 +63,12 @@ function describeCandidate(candidate: ConnectionCandidate) {
     source: {
       id: candidate.source.nodeId,
       label: candidate.source.node.label,
-      port: port(candidate.source)
+      port: port(candidate.source.port)
     },
     target: {
       id: candidate.target.nodeId,
       label: candidate.target.node.label,
-      port: port(candidate.target)
+      port: port(candidate.target.port)
     }
   }
 }
@@ -206,6 +204,7 @@ export function mountConnectionWorkbench(
   engine.mount(host)
   const history = createEditHistory(engine.store)
   let result: unknown
+  let connectionAccepted: boolean | undefined
   let verdict: unknown
   const transitions: EdgeEditingState[] = []
   let diagramEvent: unknown
@@ -263,6 +262,7 @@ export function mountConnectionWorkbench(
     installAnchors: false,
     showPorts: true,
     minimumHandleZoom: 0.4,
+    gestures: { create: true, delete: true },
     handleRadius: 5,
     hitRadius: 12,
     snapRadius: 18,
@@ -350,6 +350,7 @@ export function mountConnectionWorkbench(
       diagramEvent,
       state: editing.getState(),
       transitions,
+      connectionAccepted,
       validation: verdict,
       result
     })
@@ -364,6 +365,7 @@ export function mountConnectionWorkbench(
         inspect()
         return
       }
+      connectionAccepted = started.ok
       const chosen = started.session.chooseTarget({
         nodeId: target,
         portId: 'in'
@@ -457,6 +459,12 @@ export function mountConnectionWorkbench(
     cancelDiagramEdit() {
       const cancelled = diagram.cancel()
       result = { cancelledLabel: cancelled }
+      inspect()
+    },
+    async tryDeletingProtectedLink() {
+      const rejected = await editing.deleteEdges(['primary-link'])
+      if (!rejected.ok)
+        result = { deleted: rejected.ok, reason: rejected.reason }
       inspect()
     },
     selectBackupLink() {

@@ -10,7 +10,7 @@ import {
 } from '@graphspotlight/adapter-gexf'
 
 export const gexfSample = `<gexf xmlns="http://gexf.net/1.3" version="1.3">
-  <meta lastmodifieddate="2026-12-01"><creator>Service catalog</creator></meta>
+  <meta lastmodifieddate="2026-12-01"><creator>Service catalog</creator><description>Service dependencies</description><keywords>gateway,orders</keywords></meta>
   <graph defaultedgetype="directed">
     <attributes class="node">
       <attribute id="requests" title="Requests" type="long">
@@ -67,7 +67,12 @@ export function inspectGexf(input: string, maxNodes?: number) {
                 dataEntries: output.report.dataEntries
               }
             : undefined,
-          meta: source.document.meta,
+          meta: source.document.meta && {
+            creator: source.document.meta.creator,
+            description: source.document.meta.description,
+            keywords: source.document.meta.keywords,
+            lastmodifieddate: source.document.meta.lastmodifieddate
+          },
           nodes: source.document.graph.nodes,
           edges: source.document.graph.edges,
           attributes: source.document.attributes.map(
@@ -86,7 +91,9 @@ export function inspectGexf(input: string, maxNodes?: number) {
           edgeMetadata: Object.entries(source.document.edgeMetadata).map(
             ([id, { kind, weight }]) => ({ id, kind, weight })
           ),
-          generatedEdgeIds: source.report.generatedEdgeIds,
+          generatedEdgeIds: source.report.generatedEdgeIds.map(
+            ({ id, ordinal }) => ({ id, ordinal })
+          ),
           dataEntries: source.report.dataEntries,
           normalizedTokens: source.report.normalizedTokens,
           normalizedNumericIds: source.report.normalizedNumericIds

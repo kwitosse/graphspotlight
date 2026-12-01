@@ -73,6 +73,7 @@ function drag(event: GraphNodeDragEvent<Service>) {
   }
 }
 
+const serviceTheme = { node: { fill: '#35559d', stroke: '#20335d' } }
 const duplicateService = {
   ...services,
   nodes: [...services.nodes, services.nodes[0]]
@@ -110,7 +111,7 @@ export function ReactEventBridge({
     layoutOptions: { fitToView: false },
     viewport: useFactory ? viewportAtMount : undefined,
     defaultViewport: viewportAtMount,
-    theme: { node: { fill: '#35559d', stroke: '#20335d' } },
+    theme: serviceTheme,
     defaultSelection: initialSelection,
     rendererFactory: useFactory ? createRenderer : undefined,
     role: 'group',

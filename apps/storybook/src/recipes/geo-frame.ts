@@ -50,6 +50,8 @@ function surveyMap(container: HTMLElement) {
     throw new Error('The geographic fixture needs a Canvas 2D surface.')
   const center = { lng: 10, lat: 53.5 }
   let zoom = 7
+  let warnedCameraIntent: boolean | undefined
+  let lastDuration: number | undefined
   let padding = { top: 0, right: 0, bottom: 0, left: 0 }
   let pending: number | undefined
   const events = new Map<GeoMapEvent, Set<(payload?: unknown) => void>>()
@@ -141,7 +143,17 @@ function surveyMap(container: HTMLElement) {
     getTerrain: () => null,
     getRenderWorldCopies: () => false,
     getPixelRatio: () => 1,
-    getPadding: () => ({ ...padding }),
+    getPadding() {
+      const logicalPadding: ReturnType<
+        NonNullable<MapLibreHost['getPadding']>
+      > = {
+        top: padding.top,
+        right: padding.right,
+        bottom: padding.bottom,
+        left: padding.left
+      }
+      return logicalPadding
+    },
     triggerRepaint: repaint,
     isStyleLoaded: () => true,
     areTilesLoaded: () => true,
@@ -149,7 +161,14 @@ function surveyMap(container: HTMLElement) {
     getStyle: () => ({
       sources: { survey: { attribution: 'Synthetic local map' } }
     }),
-    project,
+    project({ lng, lat }) {
+      const position = project({ lng, lat })
+      const local: ReturnType<MapLibreHost['project']> = {
+        x: position.x,
+        y: position.y
+      }
+      return local
+    },
     unproject([x, y]) {
       const from = mapPoint(center.lng, center.lat)
       const scale = 256 * 2 ** zoom
@@ -168,9 +187,11 @@ function surveyMap(container: HTMLElement) {
       )
     },
     easeTo(options) {
+      lastDuration = options.duration
       move(options.center[0], options.center[1], options.zoom ?? zoom)
     },
     jumpTo(options, event) {
+      warnedCameraIntent = Boolean(event?.graphoraGeoModeIntent)
       padding = { ...options.padding }
       move(options.center[0], options.center[1], options.zoom, event)
     },
@@ -182,6 +203,10 @@ function surveyMap(container: HTMLElement) {
   repaint()
   return {
     host,
+    cameraCommand: () => ({
+      duration: lastDuration,
+      restoredMode: warnedCameraIntent
+    }),
     close() {
       abort.abort()
       if (pending !== undefined) view.cancelAnimationFrame(pending)
@@ -243,7 +268,10 @@ function readState(state: GeoAdapterState) {
     status,
     reason,
     revision: readRevision(revision),
-    anchors: anchors?.report,
+    anchors: anchors && {
+      ...anchors.report,
+      identityUnits: anchors.report.identityUnits
+    },
     omissions: omissions.map(({ ownerType, id, key, reason }) => ({
       ownerType,
       id,
@@ -291,6 +319,7 @@ export function mountGeoFrame(
         {
           id: 'gateway',
           label: 'Gateway',
+          data: 'Port operations',
           position: { x: -60, y: 0 },
           attributes: { site: { longitude: 9.4, latitude: 53.55 } }
         },
@@ -303,7 +332,12 @@ export function mountGeoFrame(
         { id: 'pending', label: 'Unsurveyed' }
       ],
       edges: [
-        { id: 'traffic', source: 'gateway', target: 'storage' },
+        {
+          id: 'traffic',
+          source: 'gateway',
+          target: 'storage',
+          data: 'Hourly transfer'
+        },
         { id: 'pending-link', source: 'gateway', target: 'pending' }
       ]
     },
@@ -334,7 +368,11 @@ export function mountGeoFrame(
       mapSelection,
       mapError,
       state: readState(state),
-      camera: { center: map.host.getCenter(), zoom: map.host.getZoom() },
+      camera: {
+        center: map.host.getCenter(),
+        zoom: map.host.getZoom(),
+        command: map.cameraCommand()
+      },
       exportCapability:
         capability.status === 'available'
           ? { status: capability.status, scope: capability.scope }
@@ -382,12 +420,23 @@ export function mountGeoFrame(
     inspect()
   }
   const callbacks: GeoInputCallbacks = {
-    onNodeClick: (event) => pointer('node', event, { nodeId: event.nodeId }),
-    onEdgeClick: (event) => pointer('edge', event, { edgeId: event.edgeId }),
+    onNodeClick: (event) =>
+      pointer('node', event, { nodeId: event.nodeId, data: event.data }),
+    onEdgeClick: (event) =>
+      pointer('edge', event, { edgeId: event.edgeId, data: event.data }),
     onCanvasClick: (event) => pointer('canvas', event),
     onClusterClick: (event) => {
       const { bounds, memberKeys, count } = event.cluster
-      pointer('cluster', event, { bounds, memberKeys, count })
+      pointer('cluster', event, {
+        bounds: {
+          west: bounds.west,
+          east: bounds.east,
+          south: bounds.south,
+          north: bounds.north
+        },
+        memberKeys,
+        count
+      })
     },
     onActivate(target, origin) {
       mapActivation = { target, origin }
@@ -469,7 +518,11 @@ export function mountGeoFrame(
       assess('fit survey bounds', () =>
         adapter.fitGeoBounds(
           { west: 9.2, east: 11.1, south: 53.3, north: 53.8 },
-          { padding: 20, maxZoom: 7, duration: 0 }
+          {
+            padding: { top: 20, right: 20, bottom: 20, left: 20 },
+            maxZoom: 7,
+            duration: 0
+          }
         )
       )
     },
@@ -617,10 +670,15 @@ export function mountGeoFrame(
           })
           const received = new GeoAdapterError(
             diagnostic.kind,
-            diagnostic.message
+            diagnostic.message,
+            { cause: error }
           )
           return {
             rejected: true,
+            cause:
+              received.cause instanceof Error
+                ? received.cause.message
+                : undefined,
             kind: received.kind,
             message: received.message,
             previous
@@ -762,7 +820,11 @@ export function mountGeoFrame(
           attribution,
           pixelRatio,
           revision: readRevision(revision),
-          camera,
+          camera: {
+            longitude: camera.longitude,
+            latitude: camera.latitude,
+            zoom: camera.zoom
+          },
           omittedLayerIds,
           assetFallbacks,
           measuredWait: Number.isFinite(waitMs)

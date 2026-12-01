@@ -301,7 +301,7 @@ test('a new alias option and discriminant require their own checked story eviden
     const declaration = path.join(ws, 'packages/sample/dist/index.d.ts')
     await writeFile(
       declaration,
-      'export type Options = { color?: string } & ({ kind: "line" | "polyline"; width: number } | { kind: "text"; op: "body"; font: string } | Readonly<{ kind: "text"; op: "title"; font: string }>)'
+      'export type Options = { color?: string; runtime?: Readonly<{ pending?: number }> } & ({ kind: "line" | "polyline"; width: number } | { kind: "text"; op: "body"; font: string } | Readonly<{ kind: "text"; op: "title"; font: string }>)'
     )
     await writeFile(
       path.join(ws, 'scene.ts'),
@@ -339,7 +339,9 @@ test('a new alias option and discriminant require their own checked story eviden
         'Missing public contract ' + id + '.[op=title].font',
         'Missing public contract ' + id + '.[op=title].kind',
         'Missing public contract ' + id + '.[op=title].op',
-        'Missing public contract ' + id + '.color'
+        'Missing public contract ' + id + '.color',
+        'Missing public contract ' + id + '.runtime',
+        'Missing public contract ' + id + '.runtime.pending'
       ]
     )
   } finally {
@@ -431,6 +433,7 @@ test('type evidence identifies actual public members and shorthand values withou
       item + '#Retry',
       item + '#Retry.attempts',
       item + '#configure',
+      item + '#configure.(options).retry',
       item + '#getNotice',
       item + '#packageName',
       item + '#readMode',
@@ -444,6 +447,7 @@ test('type evidence identifies actual public members and shorthand values withou
       evidence.get(item + '#Retry.attempts').code,
       'configure({ retry: { attempts: 3 } })'
     )
+    assert.equal(evidence.get(item + '#configure.(options).retry').line, 10)
     assert.equal(evidence.get(item + '#LocalMode.interval').line, 11)
     assert.equal(evidence.has(item + '#RemoteMode.interval'), false)
     assert.equal(evidence.has(item + '#Retry.strategy'), false)

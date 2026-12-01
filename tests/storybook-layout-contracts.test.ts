@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { createGraphStore } from '@graphspotlight/core'
 import {
   createForceSimulation,
+  createConcentricLayout,
+  createConstrainedDagLayout,
+  createHierarchicalLayout,
+  createLocalInsertionLayout,
+  createObstacleRouter,
+  createRadialLayout,
+  createStableHierarchyLayout,
+  createStableIncrementalLayout,
+  createTreeLayout,
+  createGridLayout,
+  LayoutPipeline,
+  DEFAULT_LOCAL_INSERTION_LIMITS,
+  DEFAULT_STABLE_INCREMENTAL_LIMITS,
   createIncrementalLayout,
   type LayoutGeometrySnapshot
 } from '@graphspotlight/layouts'
@@ -67,5 +80,73 @@ describe('measure and reconfigure layout sessions', () => {
     } finally {
       layout.dispose()
     }
+  })
+  it('checks which layout kernels accept measurements and emit routing artifacts', () => {
+    expect(createConcentricLayout().capabilities).toMatchObject({
+      nodeGeometry: 'optional',
+      edgeRoutes: false,
+      labelPlacements: false
+    })
+    expect(createConstrainedDagLayout().capabilities).toMatchObject({
+      nodeGeometry: 'optional',
+      edgeRoutes: false,
+      labelPlacements: false
+    })
+    expect(createHierarchicalLayout().capabilities).toMatchObject({
+      nodeGeometry: 'optional',
+      edgeRoutes: false,
+      labelPlacements: false
+    })
+    expect(createRadialLayout().capabilities).toMatchObject({
+      nodeGeometry: 'optional',
+      edgeRoutes: false,
+      labelPlacements: false
+    })
+    expect(createTreeLayout().capabilities).toMatchObject({
+      nodeGeometry: 'optional',
+      edgeRoutes: false,
+      labelPlacements: false
+    })
+    expect(createStableHierarchyLayout().capabilities).toMatchObject({
+      edgeRoutes: false,
+      labelPlacements: false
+    })
+    expect(createObstacleRouter().capabilities).toMatchObject({
+      nodeGeometry: 'required',
+      labelPlacements: false
+    })
+    const pipeline = new LayoutPipeline({
+      positions: { layout: createGridLayout() }
+    })
+    expect(pipeline.capabilities).toMatchObject({
+      nodeGeometry: 'optional',
+      edgeRoutes: false,
+      labelPlacements: false
+    })
+    const incremental = createIncrementalLayout()
+    expect(incremental.capabilities.nodeGeometry).toBe('optional')
+    incremental.dispose()
+    const stable = createStableIncrementalLayout()
+    expect(stable.capabilities.nodeGeometry).toBe('optional')
+    const insertion = createLocalInsertionLayout({ addedNodeKeys: ['queued'] })
+    expect(insertion.capabilities.abortSignal).toBe(true)
+  })
+
+  it('checks the default work limits before choosing an incremental layout', () => {
+    expect(DEFAULT_LOCAL_INSERTION_LIMITS).toMatchObject({
+      edges: 6000,
+      movableNodes: 256,
+      components: 256,
+      candidatesPerComponent: 129,
+      candidates: 1024,
+      repairRounds: 8,
+      pairChecks: 100000,
+      stationaryPairChecks: 4096
+    })
+    expect(DEFAULT_STABLE_INCREMENTAL_LIMITS).toEqual({
+      nodes: 2000,
+      edges: 6000,
+      movableNodes: 256
+    })
   })
 })

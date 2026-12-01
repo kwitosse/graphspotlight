@@ -74,7 +74,7 @@ await withPackedConsumer(
           "assert.equal(output.backend, 'cpu'); assert.ok(output.positions.every(({position}) => Number.isFinite(position?.x) && Number.isFinite(position?.y)));\n" +
           "controller.abort(); await assert.rejects(arrangeServices('cpu', controller.signal), { name: 'AbortError' });\n" +
           "assert.equal((await inspectExportRequest('invalid')).code, 'INVALID_INPUT');\n" +
-          "const aborted = await inspectExportRequest('aborted'); assert.equal(aborted.code, 'ABORTED'); assert.equal(aborted.callerReason, 'The caller withdrew this export request.');\n" +
+          "const aborted = await inspectExportRequest('aborted'); assert.equal(aborted.code, 'ABORTED'); assert.equal(aborted.callerReason, 'The caller withdrew this export request.'); assert.equal(aborted.callerCause, 'The export filter changed while queued.'); assert.equal(aborted.callerCleanupIssues, 1);\n" +
           "assert.equal((await arrangeOverBudget('cpu')).report.fallbackReason, 'graph-too-large');\n" +
           "assert.ok(inspectGraphMl(graphMlSample).ok); assert.equal(inspectGraphMl(graphMlSample, 1).status.issues[0].code, 'GRAPHML_LIMIT');\n" +
           "assert.ok(inspectGexf(gexfSample).ok); assert.equal(inspectGexf(gexfSample, 1).status.issues[0].code, 'GEXF_LIMIT');\n" +
@@ -83,6 +83,7 @@ await withPackedConsumer(
           "assert.equal(inspectSemanticPublication('aggregation', true).rejection.diagnostic.field, 'weight');\n" +
           "assert.equal(inspectGeoPreflight(false).adapter.status, 'detached'); assert.equal(inspectGeoPreflight(true).rejection.kind, 'options');\n" +
           'const exportProof = await inspectExportFormats(chromium.executablePath());\n' +
+          'assert.ok(Object.values(exportProof.limits).every((value) => Number.isSafeInteger(value) && value > 0));\n' +
           "assert.deepEqual(exportProof.phases, ['launching', 'connecting', 'rendering', 'printing', 'complete']);\n" +
           "assert.equal(exportProof.manifest.networkRequests, 0); assert.equal(exportProof.manifest.png.scope, 'selection'); assert.equal(exportProof.manifest.png.pixelRatio, 2); assert.equal(exportProof.manifest.svg.empty, false);\n" +
           "assert.equal(exportProof.manifest.pdf.widthMm, 150); assert.equal(exportProof.manifest.pdf.heightMm, 105); assert.equal(exportProof.manifest.pdf.pagination, 'single-page-fit');\n" +

@@ -149,9 +149,22 @@ function journal({
     droppedTimings,
     clockErrors,
     pendingTimings,
-    source: state?.source,
-    view: state?.view,
-    runtime: state?.runtime,
+    source: state?.source && {
+      version: state.source.version,
+      nodeCount: state.source.nodeCount,
+      edgeCount: state.source.edgeCount
+    },
+    view: state?.view && {
+      status: state.view.status,
+      sourceVersion: state.view.sourceVersion,
+      viewVersion: state.view.viewVersion,
+      nodeCount: state.view.nodeCount,
+      edgeCount: state.view.edgeCount
+    },
+    runtime: state && {
+      ...state.runtime,
+      animation: state.runtime.animation
+    },
     extensions: state?.extensions,
     renderer: rendererReport(state?.renderer),
     entries: entries.map(({ sequence, type, sourceVersion, durationMs }) => ({

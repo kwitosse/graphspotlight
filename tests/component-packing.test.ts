@@ -63,6 +63,7 @@ describe('component packing', () => {
       status: 'packed',
       componentCount: 3
     })
+    expect(packed.diagnostics.movedComponents).toBeGreaterThan(0)
     expect(packed.components.map((item) => item.nodeKeys)).toEqual([
       ['a', 'b'],
       ['c', 'd'],

@@ -226,3 +226,73 @@ for (const framework of ['React', 'Vue']) {
     }
   )
 }
+
+test('Vue reports controlled camera and selection, region gestures, and failure recovery', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=binding-events--vue-events&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  const canvas = page
+    .getByRole('region', { name: 'Vue graph input canvas' })
+    .locator('canvas')
+    .first()
+  const act = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  const log = async (): Promise<EventRecord[]> =>
+    JSON.parse((await report.textContent()) ?? '[]')
+  const latest = async (kind: string) =>
+    (await log()).reverse().find((event) => event.kind === kind)?.result
+  await expect(canvas).toBeVisible()
+  await act('Control Vue selection and camera')
+  await expect.poll(() => latest('viewport changed')).toBe(1.1)
+  await act('Try duplicate Vue input')
+  await expect
+    .poll(() => latest('graph input error'))
+    .toEqual(expect.any(String))
+  await expect(canvas).toBeVisible()
+  await act('Restore Vue input')
+  await act('Zoom the graph to 125%')
+  await expect
+    .poll(() => latest('inspect viewport'))
+    .toMatchObject({ viewport: { zoom: 1.25 } })
+  const { points } = (await latest('inspect viewport')) as GraphReadout
+  const start = points.find(({ id }) => id === 'edge')?.point
+  await canvas.scrollIntoViewIfNeeded()
+  const bounds = await canvas.boundingBox()
+  if (!bounds || !start) throw new Error('Expected visible service geometry')
+  await act('Limit Vue group dragging')
+  const visibleBounds = await canvas.boundingBox()
+  if (!visibleBounds) throw new Error('Expected visible canvas')
+  await page.mouse.move(visibleBounds.x + start.x, visibleBounds.y + start.y)
+  await page.mouse.down()
+  await page.mouse.move(
+    visibleBounds.x + start.x + 24,
+    visibleBounds.y + start.y + 10,
+    { steps: 4 }
+  )
+  await page.mouse.up()
+  await expect
+    .poll(() => latest('drag group rejected'))
+    .toEqual(expect.any(String))
+  await canvas.scrollIntoViewIfNeeded()
+  const frame = await canvas.boundingBox()
+  if (!frame) throw new Error('Expected visible region surface')
+  await page.keyboard.down('Shift')
+  await page.mouse.move(frame.x + 25, frame.y + 25)
+  await page.mouse.down()
+  await page.mouse.move(
+    frame.x + frame.width - 30,
+    frame.y + frame.height - 30,
+    { steps: 8 }
+  )
+  await page.mouse.up()
+  await page.keyboard.up('Shift')
+  await expect
+    .poll(async () =>
+      (await log()).some(({ kind }) => kind.startsWith('region '))
+    )
+    .toBe(true)
+  await expect.poll(() => latest('selection update')).toEqual(expect.any(Array))
+})

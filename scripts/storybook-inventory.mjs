@@ -71,11 +71,22 @@ const isPrivate = (node) =>
   ts.getJSDocTags(node).some((tag) => tag.tagName.text === 'internal')
 
 function unwrapShape(node) {
-  if (ts.isParenthesizedTypeNode(node)) return unwrapShape(node.type)
+  if (
+    ts.isParenthesizedTypeNode(node) ||
+    (ts.isTypeOperatorNode(node) &&
+      node.operator === ts.SyntaxKind.ReadonlyKeyword)
+  )
+    return unwrapShape(node.type)
   if (
     ts.isTypeReferenceNode(node) &&
     ts.isIdentifier(node.typeName) &&
-    node.typeName.text === 'Readonly' &&
+    ['Readonly', 'Promise'].includes(node.typeName.text) &&
+    node.typeArguments?.length === 1
+  )
+    return unwrapShape(node.typeArguments[0])
+  if (
+    ts.isImportTypeNode(node) &&
+    node.qualifier?.getText() === 'InputSignal' &&
     node.typeArguments?.length === 1
   )
     return unwrapShape(node.typeArguments[0])
@@ -130,40 +141,129 @@ function literalDiscriminants(literal, alternatives) {
   return []
 }
 
-function* aliasMembers(node, branch = '', conditions = []) {
+function memberName(member) {
+  return ts.isConstructorDeclaration(member)
+    ? 'new'
+    : (member.name?.getText() ?? ts.SyntaxKind[member.kind])
+}
+
+function* signatureFields(node, prefix) {
+  for (const param of node.parameters ?? []) {
+    if (param.type)
+      yield* shapeFields(param.type, prefix + '(' + param.name.getText() + ').')
+  }
+  if (node.type) yield* shapeFields(node.type, prefix + 'result.')
+}
+
+function* memberFields(owner, branch, conditions, sharedBranch) {
+  for (const member of owner.members) {
+    if (isPrivate(member)) continue
+    yield [branch, member, conditions]
+    if (sharedBranch === null) continue
+    const prefix = sharedBranch + memberName(member) + '.'
+    if (member.parameters) yield* signatureFields(member, prefix)
+    else if (member.type) yield* shapeFields(member.type, prefix)
+  }
+}
+
+function* shapeFields(
+  node,
+  branch = '',
+  conditions = [],
+  sharedBranch = branch
+) {
   const shape = unwrapShape(node)
   if (ts.isTypeLiteralNode(shape)) {
-    for (const member of shape.members) yield [branch, member, conditions]
+    yield* memberFields(shape, branch, conditions, sharedBranch)
   } else if (ts.isIntersectionTypeNode(shape)) {
     for (const type of shape.types)
-      yield* aliasMembers(type, branch, conditions)
+      yield* shapeFields(type, branch, conditions, sharedBranch)
   } else if (ts.isUnionTypeNode(shape)) {
-    for (const [index, type] of shape.types.entries()) {
-      const variants = literalDiscriminants(type, shape.types)
+    const alternatives = shape.types.filter(
+      (type) =>
+        !(
+          (ts.isLiteralTypeNode(type) &&
+            type.literal.kind === ts.SyntaxKind.NullKeyword) ||
+          type.kind === ts.SyntaxKind.UndefinedKeyword
+        )
+    )
+    if (alternatives.length === 1) {
+      yield* shapeFields(alternatives[0], branch, conditions, sharedBranch)
+      return
+    }
+    for (const [index, type] of alternatives.entries()) {
+      const variants = literalDiscriminants(type, alternatives)
       if (!variants.length)
-        yield* aliasMembers(
+        yield* shapeFields(
           type,
           branch + '[variant=' + (index + 1) + '].',
           conditions
         )
-      for (const variant of variants) {
+      for (const [offset, variant] of variants.entries()) {
         const id = '[' + variant.name + '=' + variant.value + '].'
-        const narrowed =
-          variants.length > 1 ? [...conditions, variant] : conditions
-        yield* aliasMembers(type, branch + id, narrowed)
+        const multiple = variants.length > 1
+        const narrowed = multiple ? [...conditions, variant] : conditions
+        const childBranch = !multiple
+          ? branch + id
+          : offset === 0
+            ? branch +
+              '[' +
+              variant.name +
+              '=' +
+              variants.map(({ value }) => value).join('|') +
+              '].'
+            : null
+        yield* shapeFields(type, branch + id, narrowed, childBranch)
       }
     }
+  } else if (
+    ts.isTypeReferenceNode(shape) &&
+    shape.typeName.getText() === 'ReadonlyMap' &&
+    shape.typeArguments?.length === 2
+  ) {
+    yield* shapeFields(shape.typeArguments[1], branch + 'values[].')
+  } else if (ts.isArrayTypeNode(shape)) {
+    yield* shapeFields(shape.elementType, branch.replace(/\.$/, '') + '[].')
+  } else if (ts.isFunctionTypeNode(shape)) {
+    yield* signatureFields(shape, branch)
   }
 }
 
 function* publicMembers(declaration) {
-  if (ts.isTypeAliasDeclaration(declaration)) {
-    yield* aliasMembers(declaration.type)
-  } else if (
+  if (
     ts.isClassDeclaration(declaration) ||
     ts.isInterfaceDeclaration(declaration)
-  ) {
-    for (const member of declaration.members) yield ['', member, []]
+  )
+    yield* memberFields(declaration, '', [], '')
+  else if (ts.isFunctionDeclaration(declaration))
+    yield* signatureFields(declaration, '')
+  else if (declaration.type) yield* shapeFields(declaration.type)
+}
+
+function* vueComponentMembers(declaration) {
+  const component = declaration.type
+  const props = component?.typeArguments?.[0]?.typeArguments?.[0]
+  const events = component?.typeArguments?.[7]
+  if (
+    !component ||
+    !ts.isImportTypeNode(component) ||
+    component.qualifier?.getText() !== 'DefineComponent' ||
+    !props ||
+    !ts.isTypeLiteralNode(props) ||
+    !events ||
+    !ts.isTypeLiteralNode(events)
+  )
+    throw new Error('Review the published Vue Graph props and events')
+  for (const member of props.members)
+    yield ['props.', member, [], member.name.text]
+  for (const member of events.members) {
+    const event = member.name.text
+    yield [
+      'events.',
+      member,
+      [],
+      'on' + event[0].toUpperCase() + event.slice(1)
+    ]
   }
 }
 
@@ -283,18 +383,20 @@ export function inventory(base = root) {
         })
         const members = new Map()
         for (const node of declarations) {
-          for (const [branch, member, conditions] of publicMembers(node)) {
+          const shapes =
+            id === '@graphspotlight/vue#Graph'
+              ? vueComponentMembers(node)
+              : publicMembers(node)
+          for (const [branch, member, conditions, componentProp] of shapes) {
             if (isPrivate(member)) continue
             const name =
-              branch +
-              (ts.isConstructorDeclaration(member)
-                ? 'new'
-                : (member.name?.getText() ?? ts.SyntaxKind[member.kind]))
-            if (!members.has(name)) members.set(name, { lines: [], conditions })
+              branch + (componentProp ? member.name.text : memberName(member))
+            if (!members.has(name))
+              members.set(name, { lines: [], conditions, componentProp })
             members.get(name).lines.push(member)
           }
         }
-        for (const [name, { lines, conditions }] of members) {
+        for (const [name, { lines, conditions, componentProp }] of members) {
           const declaration = lines.map((node) => node.getText()).join('\n')
           addContract({
             id: id + '.' + name,
@@ -312,10 +414,42 @@ export function inventory(base = root) {
               : 'property',
             description: '',
             conditions,
+            componentProp,
             declaration,
             signature: hash(declaration),
             locations: lines.map((node) => location(base, node))
           })
+          if (lines.length > 1) {
+            const selectors = lines.map((node) => {
+              const type = node.parameters?.[0]?.type
+              return type &&
+                ts.isLiteralTypeNode(type) &&
+                ts.isStringLiteral(type.literal)
+                ? type.literal.text
+                : undefined
+            })
+            if (
+              selectors.every(Boolean) &&
+              new Set(selectors).size === lines.length
+            ) {
+              for (const [offset, node] of lines.entries()) {
+                const variant = name + '[' + selectors[offset] + ']'
+                const declaration = node.getText()
+                addContract({
+                  id: id + '.' + variant,
+                  entry: entry.id,
+                  name: exposed.name + '.' + variant,
+                  kind: 'member',
+                  category: 'method',
+                  overload: true,
+                  description: '',
+                  declaration,
+                  signature: hash(declaration),
+                  locations: [location(base, node)]
+                })
+              }
+            }
+          }
         }
       }
     }
@@ -327,6 +461,7 @@ export function inventory(base = root) {
       const identity = JSON.stringify([
         row.kind,
         row.conditions,
+        row.overload,
         row.signature,
         [...row.locations].sort()
       ])

@@ -287,6 +287,12 @@ describe('engine edge anchors', () => {
 describe('connection validation', () => {
   it('enforces direction, capacity, duplicates, self-loops and required ports', () => {
     const store = createGraphStore(fixture())
+    expect(
+      countPortConnections(store, 'b', 'in-a', undefined, {
+        edgeKey: 'ab',
+        end: 'target'
+      })
+    ).toBe(0)
     const reconnect = (
       nodeId: string,
       portId?: string,
@@ -408,8 +414,13 @@ describe('atomic edge edit plans', () => {
       'update-edge-endpoints'
     ])
     const before = store.getVersion()
-    const committed = commitEdgeEdit(store, planned.plan)
-    expect(committed).toMatchObject({ ok: true })
+    const committed = commitEdgeEdit(store, planned.plan, {
+      batchId: 'verified reconnect'
+    })
+    expect(committed).toMatchObject({
+      ok: true,
+      result: { batchId: 'verified reconnect' }
+    })
     expect(store.getVersion()).toBe(before + 1)
     const edge = store.getEdge('ab')!
     expect([edge.source, edge.target]).toEqual(['a', 'c'])

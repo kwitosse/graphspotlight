@@ -314,7 +314,7 @@ for (const [id, task, title, description, file, search] of recipes) {
   })
   targets.push({
     relative: 'apps/storybook/src/recipes/' + file + '.ts',
-    verifyTypeEvidence: file === 'webgl-renderer',
+    verifyTypeEvidence: true,
     story
   })
 }

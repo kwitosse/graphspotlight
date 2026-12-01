@@ -8,6 +8,7 @@ import {
   CanvasGraphRenderer,
   exportGraphSvg,
   type EdgeFlowOptions,
+  type EdgeFlowSourceContext,
   type EdgeFlowReport,
   type GraphImageExportOptions,
   type GraphRenderer,
@@ -183,10 +184,25 @@ export function mountPresentationTimeline(
   const options: EdgeFlowOptions = {
     enabled: true,
     activeEdgeIds: ['traffic'],
-    sourceContext: () => ({
-      source: engine.snapshot(),
-      view: engine.viewSnapshot()
-    }),
+    sourceContext: (): EdgeFlowSourceContext => {
+      const current = engine.viewSnapshot()
+      return {
+        source: engine.snapshot(),
+        view: {
+          sourceVersion: current.sourceVersion,
+          view: current.view,
+          provenance: {
+            edges: current.provenance.edges.map(
+              ({ kind, visibleKey, sourceEdgeKeys }) => ({
+                kind,
+                visibleKey,
+                sourceEdgeKeys
+              })
+            )
+          }
+        }
+      }
+    },
     speed: 72,
     dotRadius: 4,
     spacing: 36,
@@ -271,10 +287,11 @@ export function mountPresentationTimeline(
         },
         message: error.message
       })
-      const received = new GraphStyleEvaluationError(
-        transfer.message,
-        transfer.context
-      )
+      const received = new GraphStyleEvaluationError(transfer.message, {
+        itemId: transfer.context.itemId,
+        itemType: transfer.context.itemType,
+        ruleId: transfer.context.ruleId
+      })
       paint('rejected color rule', {
         ruleId: received.ruleId,
         itemType: received.itemType,

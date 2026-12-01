@@ -26,6 +26,12 @@ const initialSelection: GraphSelectionInput = { selectedNodeIds: ['store'] }
 const createRenderer: GraphRendererFactory<Service, Dependency> = () =>
   new CanvasGraphRenderer({ labels: { mode: 'placement', pickable: true } })
 
+const theme = { node: { fill: '#354e83', stroke: '#22385f' } }
+const interactionStyles = { selection: { node: { strokeWidth: 3 } } }
+const highlight = { highlightedNodeIds: ['edge'] }
+const defaultViewport = { zoom: 1, center: { x: 0, y: 0 } }
+const invalid = { ...services, nodes: [...services.nodes, services.nodes[0]] }
+
 function pointer(event: GraphPointerEventBase) {
   const { label, nativeEvent, screenPoint, viewport, worldPoint } = event
   return {
@@ -53,6 +59,11 @@ export function mountVueEventBridge(
   publish: (kind: string, result?: unknown) => void
 ) {
   const surface = shallowRef<GraphInstance>()
+  const data = shallowRef(services)
+  const selection = shallowRef<GraphSelectionInput>()
+  const viewport = shallowRef<typeof defaultViewport>()
+  const constrain = shallowRef(false)
+
   const inspect = (reference: GraphExpose) => {
     const viewport = reference.getViewport()
     const state = reference.getSelection()
@@ -70,10 +81,18 @@ export function mountVueEventBridge(
   }
   const app = createApp({
     setup() {
-      return () =>
-        h(Graph, {
+      return () => {
+        const props: InstanceType<typeof Graph>['$props'] = {
           ref: surface,
-          graph: services,
+          graph: data.value,
+          graphUpdatePolicy: 'preserve',
+          theme,
+          interactionStyles,
+          highlight,
+          viewport: viewport.value,
+          defaultViewport,
+          selection: selection.value,
+          fitToViewOnLayout: false,
           layout,
           layoutOptions: { fitToView: false },
           defaultSelection: initialSelection,
@@ -82,12 +101,28 @@ export function mountVueEventBridge(
           style: { width: '100%', height: '100%' },
           interactive: {
             dragSelectedNodes: true,
-            maxDragNodes: 2,
-            longPressMs: 200
+            maxDragNodes: constrain.value ? 1 : 2,
+            longPressMs: 200,
+            regionSelection: { activation: 'shift', shape: 'rectangle' }
           },
           onReady: (reference: GraphExpose) =>
             publish('ready', inspect(reference)),
           onGraphEvent: (event) => publish('graph event', event.type),
+          onViewportChange: (view) => publish('viewport changed', view.zoom),
+          onSelectionChange: (value) =>
+            publish('selection changed', value.selectedNodeIds),
+          'onUpdate:selection': (value) => {
+            if (selection.value) selection.value = value
+            publish('selection update', value.selectedNodeIds)
+          },
+          onRegionChange: (event) =>
+            publish('region ' + event.phase, event.nodeHits),
+          onDragGroupReject: (reason) => publish('drag group rejected', reason),
+          onError: (error) =>
+            publish(
+              'graph input error',
+              error instanceof Error ? error.message : String(error)
+            ),
           onHoverChange: (target: GraphHoverTarget | null) =>
             publish('hover', target),
           onCanvasClick: (event: GraphCanvasClickEvent) =>
@@ -115,12 +150,28 @@ export function mountVueEventBridge(
               target: event.target?.type,
               ...pointer(event)
             })
-        })
+        }
+        return h(Graph, props)
+      }
     }
   })
   app.mount(host)
   return {
     async update(command: BindingAction) {
+      if (command === 'vue controlled') {
+        selection.value = { selectedNodeIds: ['edge'] }
+        viewport.value = { zoom: 1.1, center: { x: 0, y: 0 } }
+        return
+      }
+      if (command === 'vue constrain') {
+        selection.value = { selectedNodeIds: ['edge', 'store'] }
+        constrain.value = true
+        return
+      }
+      if (command === 'vue invalid' || command === 'vue restore') {
+        data.value = command === 'vue invalid' ? invalid : services
+        return
+      }
       const reference: GraphExpose | undefined = surface.value
       if (!reference) return
       if (command === 'viewport')

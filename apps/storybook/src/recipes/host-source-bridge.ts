@@ -272,7 +272,21 @@ export function mountSourceBridge(
     }
   })
   const bridge: GraphSourceUpdates<Service, Connection> =
-    createGraphSourceUpdates(sourceHost, input, options)
+    createGraphSourceUpdates(
+      sourceHost,
+      {
+        ...input,
+        deferGraphUpdate(change) {
+          return input.deferGraphUpdate({
+            node: change.node,
+            edge: change.edge,
+            nodeRemoved: change.nodeRemoved,
+            edgeRemoved: change.edgeRemoved
+          })
+        }
+      },
+      options
+    )
   const off = engine.on('graph:loaded', ({ version }) => {
     compatibility = {
       edge: engine.isGraphInputRefreshCompatible(version, ['edge']),

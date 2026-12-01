@@ -65,6 +65,34 @@ function BindingEventInspector({ framework }: { framework: 'React' | 'Vue' }) {
         <button type="button" onClick={() => setEvents([])}>
           Clear event log
         </button>
+        {framework === 'Vue' && (
+          <>
+            <button
+              type="button"
+              onClick={() => void control.current?.('vue controlled')}
+            >
+              Control Vue selection and camera
+            </button>
+            <button
+              type="button"
+              onClick={() => void control.current?.('vue constrain')}
+            >
+              Limit Vue group dragging
+            </button>
+            <button
+              type="button"
+              onClick={() => void control.current?.('vue invalid')}
+            >
+              Try duplicate Vue input
+            </button>
+            <button
+              type="button"
+              onClick={() => void control.current?.('vue restore')}
+            >
+              Restore Vue input
+            </button>
+          </>
+        )}
         {framework === 'React' && (
           <button
             type="button"
