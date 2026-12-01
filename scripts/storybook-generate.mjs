@@ -937,6 +937,23 @@ targets.push({
     test: 'store-publications.spec.ts#store-publications'
   })
 })
+const forcePreview = claim({
+  id: 'force-preview--step-and-commit-worker',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Step and commit a persistent Worker simulation',
+  description:
+    'Run real force ticks in a Worker, compare the presentation and canonical graph, commit or discard, and observe a bounded lost reply.',
+  search:
+    'worker force simulation preview commit fixed controlled nodes typed protocol message numerical convergence max ticks timeout dispose',
+  test: 'force-preview.spec.ts#force-simulation'
+})
+for (const module of ['force-preview', 'force-preview-worker'])
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + module + '.ts',
+    verifyTypeEvidence: true,
+    story: forcePreview
+  })
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
