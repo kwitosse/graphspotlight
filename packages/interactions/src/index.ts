@@ -148,7 +148,16 @@ export type {
   FitNodeInput
 } from './pan-zoom.js'
 
-export { attachGraphInput } from './dom.js'
+export { attachGraphInput, handleGraphPointerDown } from './dom.js'
+export type { GraphDomInputHandle, GraphDomInputOptions } from './dom.js'
+export { createGraphSourceUpdates } from './graph-source-updates.js'
+export type {
+  GraphSourceUpdateHost,
+  GraphSourceUpdateOptions,
+  GraphSourceUpdatePolicy,
+  GraphSourceUpdateResult,
+  GraphSourceUpdates
+} from './graph-source-updates.js'
 export { attachGraphResultList } from './result-list.js'
 export type {
   GraphResultListRow,
@@ -156,7 +165,11 @@ export type {
   GraphResultListOptions,
   GraphResultListHandle
 } from './result-list.js'
-export { isGraphInputTarget, isGraphGestureEscape } from './dom.js'
+export {
+  isGraphInputTarget,
+  isGraphWheelTarget,
+  isGraphGestureEscape
+} from './dom.js'
 export {
   resolveRegionSelectionPolicy,
   queryRegionSelection,
@@ -180,7 +193,8 @@ export type {
   GraphInputController,
   GraphInputControllerOptions,
   GraphInputDragEvent,
-  GraphInputDragLifecycleEvent
+  GraphInputDragLifecycleEvent,
+  GraphInputDoubleClickZoomEvent
 } from './pointer-controller.js'
 export type { GraphInputHost } from './dom.js'
 

@@ -30,6 +30,7 @@ import {
   hoverTargetFromPick,
   isGraphGestureEscape,
   isGraphInputTarget,
+  isGraphWheelTarget,
   selectionToInteractionRenderState,
   updateHoverFromPick,
   type GraphInputController,
@@ -150,12 +151,18 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   selection: true,
   modifiedClickSelection: false,
   drag: true,
+  dragCancelBehavior: 'keep',
+  dragGraphUpdate: 'cancel',
   pan: true,
   zoom: true,
   wheelZoomSensitivity: 0.002,
+  wheelZoomDuringGesture: false,
+  wheelLineHeightPx: 16,
   pinchZoomSensitivity: 0.002,
   middleButtonPan: false,
   doubleClickZoom: false,
+  doubleClickZoomDurationMs: 0,
+  doubleClickZoomGraphUpdates: 'cancel',
   edgeAutoPan: false,
   touch: true,
   touchOwnership: 'graph',
@@ -501,14 +508,17 @@ export const Graph = defineComponent({
           'wheel',
           (event) => {
             const wheel = event as WheelEvent
-            if (!isGraphInputTarget(surface, wheel.target)) return
-            const unit =
-              wheel.deltaMode === 1
-                ? 16
-                : wheel.deltaMode === 2
-                  ? surface.clientHeight
-                  : 1
-            if (input.wheel(point(wheel), wheel.deltaY * unit, wheel.ctrlKey))
+            if (
+              wheel.defaultPrevented ||
+              !isGraphWheelTarget(surface, wheel.target)
+            )
+              return
+            if (
+              input.wheel(point(wheel), wheel.deltaY, wheel.ctrlKey, {
+                mode: wheel.deltaMode,
+                pageHeight: surface.clientHeight
+              })
+            )
               event.preventDefault()
           },
           { passive: false }

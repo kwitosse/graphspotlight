@@ -60,6 +60,8 @@ export interface HtmlGraphLayer<
 > extends LayerBase {
   readonly type: 'html'
   readonly input?: 'pass-through' | 'exclusive'
+  /** Hand wheel to the graph while leaving other native controls exclusive. */
+  readonly wheel?: 'exclusive' | 'graph'
   mount(
     root: HTMLElement,
     context: GraphLayerMountContext<NodeData, EdgeData>
@@ -151,7 +153,9 @@ export class CanvasLayerRuntime<N, E> {
       layer.type === 'html' &&
       (typeof layer.mount !== 'function' ||
         (layer.input !== undefined &&
-          !['pass-through', 'exclusive'].includes(layer.input)))
+          !['pass-through', 'exclusive'].includes(layer.input)) ||
+        (layer.wheel !== undefined &&
+          !['exclusive', 'graph'].includes(layer.wheel)))
     )
       throw new TypeError('Invalid HTML layer.')
     if (options.enabled !== undefined && typeof options.enabled !== 'boolean')
@@ -425,6 +429,8 @@ export class CanvasLayerRuntime<N, E> {
         const root = host.ownerDocument.createElement('div')
         session.root = root
         root.setAttribute('data-graphora-layer', entry.handle.id)
+        if (layer.wheel === 'graph')
+          root.setAttribute('data-graphora-wheel', 'graph')
         root.style.position = 'absolute'
         root.style.left = '0px'
         root.style.top = '0px'
@@ -435,6 +441,7 @@ export class CanvasLayerRuntime<N, E> {
         if (layer.input === 'exclusive') {
           const stop = (event: Event) => event.stopPropagation()
           for (const name of inputEvents) {
+            if (name === 'wheel' && layer.wheel === 'graph') continue
             root.addEventListener(name, stop)
             onCleanup(() => root.removeEventListener(name, stop))
           }

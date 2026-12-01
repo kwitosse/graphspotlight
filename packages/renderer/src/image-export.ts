@@ -30,6 +30,12 @@ export function resolveImageExportOptions(
     !['fallback', 'error'].includes(assets)
   )
     throw new Error('Unknown image export scope or asset policy.')
+  if (options.scale !== undefined) {
+    if (scope === 'viewport')
+      throw new TypeError('Image scale requires graph or selection scope.')
+    if (!Number.isFinite(options.scale) || options.scale <= 0)
+      throw new RangeError('Image scale must be finite and positive.')
+  }
   if (
     !Number.isFinite(pixelRatio) ||
     pixelRatio <= 0 ||

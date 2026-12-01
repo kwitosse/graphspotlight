@@ -497,3 +497,15 @@ tables. Pause/Hidden/Reduced Motion release frame demand. PNG/SVG export one
 frozen phase without replacing live report/clock state. See
 [activity flow](../../docs/concepts/edge-flow.md) for work limits and the opt-in
 export example (`examples/vanilla/image-export/`).
+
+For a bitmap of the graph or selection independent of the live camera, pass
+`{ scope: 'graph', scale: 1, pixelRatio: 2 }` to `exportGraphImage()`.
+`scale` is a positive, finite world-to-CSS scale (as for SVG), and
+`pixelRatio` controls bitmap density. The offscreen export does not move the
+camera or emit camera updates. The existing allocation ceilings still apply;
+viewport export is unchanged and does not accept a detached scale.
+
+An HTML layer with `input: 'exclusive'` can set `wheel: 'graph'` to allow
+graph zoom over its controls without sharing pointer or keyboard input.
+Leave it unset for normal exclusive behavior, especially when the layer's
+contents need to scroll or handle the wheel themselves.

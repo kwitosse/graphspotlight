@@ -637,6 +637,77 @@ describe('Graph React wrapper', () => {
     }
   )
 
+  it('rebases preserve comparisons and drops a queued group refresh on a direct source load', async () => {
+    const graph = {
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 200, y: 0 } },
+        { id: 'c', position: { x: 0, y: 100 } }
+      ]
+    }
+    const onNodeDragLifecycle = vi.fn()
+    const onGraphEvent = vi.fn()
+    const props = {
+      graph,
+      graphUpdatePolicy: 'preserve' as const,
+      interactive: { dragSelectedNodes: true },
+      defaultSelection: { selectedNodeIds: ['a', 'b'] },
+      onGraphEvent,
+      onNodeDragLifecycle
+    }
+    const mounted = await mountGraph(props)
+    const engine = mounted.ready().getEngine()!
+    const update = async (next: typeof graph) => {
+      await act(async () =>
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            ...props,
+            graph: next,
+            rendererFactory: mounted.rendererFactory
+          })
+        )
+      )
+    }
+    const withLabel = (label: string) => ({
+      nodes: [graph.nodes[0], { ...graph.nodes[1], label }, graph.nodes[2]]
+    })
+    await act(async () => {
+      engine.loadGraph(withLabel('Direct B'))
+    })
+    await update({ ...graph })
+    expect(engine.store.getNode('b')?.label).toBeUndefined()
+    const div = mounted.root.root.findByType('div')
+    const event = (x: number) => pointerEvent(mounted.container, { x, y: 0 })
+    vi.mocked(mounted.renderer.pick).mockImplementation(nodePick)
+    await act(async () => {
+      div.props.onPointerDown(event(0))
+      div.props.onPointerMove(event(20))
+    })
+    expect(engine.store.getNode('a')?.position?.x).toBe(20)
+    expect(engine.store.getNode('b')?.position?.x).toBe(220)
+    await update({
+      nodes: [
+        graph.nodes[0],
+        graph.nodes[1],
+        { ...graph.nodes[2], label: 'Queued' }
+      ]
+    })
+    expect(engine.store.getNode('c')?.label).toBeUndefined()
+    await act(async () => {
+      engine.loadGraph(withLabel('New source owner'))
+    })
+    await act(async () => div.props.onPointerUp(event(20)))
+    expect(engine.store.getNode('b')?.label).toBe('New source owner')
+    expect(engine.store.getNode('c')?.label).toBeUndefined()
+    expect(
+      onGraphEvent.mock.calls.filter(([event]) => event.type === 'graph:loaded')
+    ).toHaveLength(3)
+    expect(
+      onNodeDragLifecycle.mock.calls.map(([event]) => event.phase)
+    ).toEqual(['started', 'cancelled'])
+    await act(async () => mounted.root.unmount())
+  })
+
   it('retains camera and selection on parent rerender and preserve-mode theme change', async () => {
     const graph = {
       nodes: [{ id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } }]

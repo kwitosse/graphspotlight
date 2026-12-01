@@ -20,8 +20,6 @@ export {
 
 import {
   corePackageName,
-  compareGraphSourceContents,
-  createGraphStore,
   type GraphEvent,
   type GraphId,
   type PackageInfo,
@@ -40,8 +38,12 @@ import {
 } from '@graphspotlight/engine'
 import {
   createGraphInputController,
+  createGraphSourceUpdates,
+  type GraphSourceUpdates,
   contextMenuEventFromPick,
   isGraphInputTarget,
+  isGraphWheelTarget,
+  handleGraphPointerDown,
   isGraphGestureEscape,
   clickEventFromPick,
   clearSelection,
@@ -57,6 +59,7 @@ import {
   type GraphContextMenuEvent as InteractionContextMenuEvent,
   type GraphInputDragEvent,
   type GraphInputDragLifecycleEvent,
+  type GraphInputDoubleClickZoomEvent,
   type GraphInputPolicy,
   type GraphPointerInput,
   type GraphRegionEvent,
@@ -190,6 +193,10 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /** Reports double-click zoom start, completion or cancellation. */
+  readonly onDoubleClickZoomLifecycle?: (
+    event: GraphInputDoubleClickZoomEvent
+  ) => void
   /** Reports why a captured pan was cancelled. */
   readonly onPanCancel?: (reason: string) => void
   readonly onSelectionChange?: (
@@ -256,7 +263,7 @@ interface Runtime<NodeData, EdgeData> {
     readonly point: WorldPoint
   }
   input: GraphInputController
-  pendingGraphUpdate?: () => void
+  sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
 }
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
@@ -267,12 +274,18 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   selection: true,
   modifiedClickSelection: false,
   drag: true,
+  dragCancelBehavior: 'keep',
+  dragGraphUpdate: 'cancel',
   pan: true,
   zoom: true,
   wheelZoomSensitivity: 0.002,
+  wheelZoomDuringGesture: false,
+  wheelLineHeightPx: 16,
   pinchZoomSensitivity: 0.002,
   middleButtonPan: false,
   doubleClickZoom: false,
+  doubleClickZoomDurationMs: 0,
+  doubleClickZoomGraphUpdates: 'cancel',
   edgeAutoPan: false,
   touch: true,
   touchOwnership: 'graph',
@@ -393,13 +406,26 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     runtimeRef.current = runtime
     graphRuntimeProps.set(runtime, latestPropsRef.current)
     runtime.input = createRuntimeInput(runtime, container)
+    runtime.sourceUpdates = createGraphSourceUpdates(engine, runtime.input, {
+      initialGraph: props.graph,
+      isCurrent: (graph) =>
+        runtime.active && latestProps(runtime).graph === graph,
+      preparePreservedGraph(graph, live) {
+        positionMemory.capture(live)
+        return positionMemory.prepare(graph)
+      },
+      onPublished: (graph) => {
+        lastGraphRef.current = graph
+      },
+      onDeferredError: (error) => handleError(error, latestProps(runtime))
+    })
     lastGraphRef.current = props.graph
     const removeWheel = listenRuntimeWheel(runtime.input, container)
 
     function retireRuntime(hostDestroyed: boolean) {
       if (!runtime.active) return
       runtime.active = false
-      runtime.pendingGraphUpdate = undefined
+      runtime.sourceUpdates?.dispose()
       if (runtimeRef.current === runtime) {
         if (!hostDestroyed) {
           retiredSelectionRef.current = {
@@ -490,72 +516,18 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const runtime = runtimeRef.current
 
     if (runtime === null) return
-    runtime.pendingGraphUpdate = undefined
-    const previous = lastGraphRef.current
-    if (previous === props.graph) return
-
+    if (lastGraphRef.current === props.graph) {
+      runtime.sourceUpdates?.discardPending()
+      return
+    }
     try {
-      if (props.graphUpdatePolicy !== 'preserve' || previous === null) {
-        lastGraphRef.current = props.graph
-        runtime.input.pointerCancel(undefined, 'graph-updated')
-        runtime.engine.loadGraph(props.graph)
-        void runLayoutForProps(runtime, latestPropsRef.current)
-        return
-      }
-
-      const before = createGraphStore(previous)
-      const after = createGraphStore(props.graph)
-      const changes = compareGraphSourceContents(
-        before.snapshot(),
-        after.snapshot()
+      const preserve = props.graphUpdatePolicy === 'preserve'
+      const updated = runtime.sourceUpdates?.updateGraph(
+        props.graph,
+        preserve ? 'preserve' : 'replace'
       )
-      if (!changes.changed) {
-        lastGraphRef.current = props.graph
-        return
-      }
-
-      const nodeChanged = (id: GraphId) => changes.nodeKeys.has(String(id))
-      const apply = (retain: readonly GraphId[]) => {
-        if (!runtime.active || latestProps(runtime).graph !== props.graph)
-          return
-        const snapshot = runtime.engine.snapshot()
-        const positions = new Map(
-          retain.map((id) => [
-            String(id),
-            runtime.engine.store.getNode(id)?.position
-          ])
-        )
-        const incoming = positions.size
-          ? {
-              ...props.graph,
-              nodes: props.graph.nodes.map((node) => {
-                const position = positions.get(String(node.id))
-                return position ? { ...node, position } : node
-              })
-            }
-          : props.graph
-        runtime.positionMemory.capture(snapshot)
-        const prepared = runtime.positionMemory.prepare(incoming)
-        lastGraphRef.current = props.graph
-        runtime.engine.loadGraph(prepared)
-      }
-      const edgeChanged = (id: GraphId) => {
-        const prior = before.getEdge(id)
-        return (
-          changes.edgeKeys.has(String(id)) ||
-          (prior !== undefined &&
-            (nodeChanged(prior.source) || nodeChanged(prior.target)))
-        )
-      }
-      const deferred = runtime.input.deferGraphUpdate({
-        node: nodeChanged,
-        edge: edgeChanged
-      })
-      if (deferred !== null) runtime.pendingGraphUpdate = () => apply(deferred)
-      else {
-        const dragging = runtime.engine.getInteractionState().draggingNodeId
-        apply(dragging !== null && !nodeChanged(dragging) ? [dragging] : [])
-      }
+      if (!preserve && updated === 'applied')
+        void runLayoutForProps(runtime, latestPropsRef.current)
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
@@ -621,19 +593,15 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     metaKey: event.metaKey
   })
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    const surface = event.currentTarget
-    // macOS uses Control-click as a secondary click, including when the
-    // browser reports a primary button before dispatching contextmenu.
-    if (
-      event.pointerType === 'mouse' &&
-      event.ctrlKey &&
-      surface.ownerDocument.defaultView?.navigator.platform.startsWith('Mac')
+    const input = runtimeRef.current?.input
+    if (!input) return
+    handleGraphPointerDown(
+      event.currentTarget,
+      input,
+      pointerInput(event),
+      () => event.preventDefault(),
+      props.focusOnPointerDown
     )
-      return
-    if (!runtimeRef.current?.input.pointerDown(pointerInput(event))) return
-    event.preventDefault()
-    if (props.focusOnPointerDown !== false)
-      surface.focus({ preventScroll: true })
   }
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (runtimeRef.current?.input.pointerMove(pointerInput(event)))
@@ -882,20 +850,15 @@ function listenRuntimeWheel(
   surface: HTMLDivElement
 ): () => void {
   const wheel = (event: WheelEvent) => {
-    if (!isGraphInputTarget(surface, event.target)) return
+    if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
+      return
     const bounds = surface.getBoundingClientRect()
-    const delta =
-      event.deltaY *
-      (event.deltaMode === 1
-        ? 16
-        : event.deltaMode === 2
-          ? surface.clientHeight
-          : 1)
     if (
       input.wheel(
         { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-        delta,
-        event.ctrlKey
+        event.deltaY,
+        event.ctrlKey,
+        { mode: event.deltaMode, pageHeight: surface.clientHeight }
       )
     )
       event.preventDefault()
@@ -942,21 +905,14 @@ function createRuntimeInput<N, E>(
       else {
         if (!container.hasPointerCapture || container.hasPointerCapture(id))
           container.releasePointerCapture?.(id)
-        const update = runtime.pendingGraphUpdate
-        if (update)
-          queueMicrotask(() => {
-            if (runtime.pendingGraphUpdate !== update) return
-            runtime.pendingGraphUpdate = undefined
-            try {
-              update()
-            } catch (error) {
-              handleError(error, latestProps(runtime))
-            }
-          })
+        runtime.sourceUpdates?.captureReleased()
       }
     },
     onViewportChange: (viewport) =>
       latestProps(runtime).onViewportChange?.(viewport),
+    get onDoubleClickZoomLifecycle() {
+      return latestProps(runtime).onDoubleClickZoomLifecycle
+    },
     onPanCancel: (reason) => latestProps(runtime).onPanCancel?.(reason),
     onHoverChange: (pick) => updateRuntimeHover(runtime, pick),
     onClick(pick, input) {
@@ -1093,8 +1049,10 @@ function dispatchContextMenu<N, E>(
     point ?? (anchor ? worldToScreen(viewport, anchor.point) : fallback)
   const inside =
     at.x >= 0 && at.y >= 0 && at.x < viewport.width && at.y < viewport.height
-  let picked = point || (anchor && inside) ? runtime.engine.pick(at) : null
-  if (!point) {
+  const focused = point ? null : runtime.engine.pickFocused()
+  let picked =
+    focused ?? (point || (anchor && inside) ? runtime.engine.pick(at) : null)
+  if (!point && !focused) {
     const matchesAnchor =
       (picked?.type === 'node' &&
         anchor?.type === 'node' &&
