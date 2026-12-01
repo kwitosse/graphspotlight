@@ -31,7 +31,9 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <a class="skip-link" href="#example-search">Skip to example search</a>
+    <a class="skip-link" href="#example-search" tabindex="0"
+      >Skip to example search</a
+    >
     <main id="top" class="site-shell">
       <header class="site-nav">
         <a class="brand" href="#top" aria-label="GraphSpotlight home">
@@ -73,7 +75,9 @@
                 href="../react/explorer/index.html"
                 >Explore dependencies</a
               >
-              <a class="button button-secondary" href="#examples">Browse examples</a>
+              <a class="button button-secondary" href="#examples"
+                >Browse examples</a
+              >
               <a class="button button-secondary" href="../docs/getting-started/"
                 >Build your first graph</a
               >
@@ -160,6 +164,13 @@
           <p>
             <span id="example-count"><!-- gallery-count --></span> examples
           </p>
+          <label
+            >Browse by task
+            <select id="example-task" disabled>
+              <option value="">All tasks</option>
+              <!-- gallery-taskOptions -->
+            </select>
+          </label>
         </div>
 
         <div class="catalog-tools" role="search" aria-label="Filter examples">
@@ -213,7 +224,7 @@
         >
           <p class="empty-state" hidden>
             No examples match these filters. Try a shorter search, choose
-            another platform or feature, or reset filters.
+            another task, platform or feature, or reset filters.
           </p>
           <!-- gallery-rows -->
         </div>

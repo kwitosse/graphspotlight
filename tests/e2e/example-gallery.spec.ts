@@ -31,6 +31,30 @@ test('a shared React saved views link keeps its original three examples', async 
   ])
 })
 
+test('task groups filter independently of the platform and restore on Back', async ({
+  page
+}) => {
+  await page.goto('/gallery/?section=react#examples')
+  const task = page.getByLabel('Browse by task')
+  await task.selectOption('first-graph')
+  await expect(page).toHaveURL(/section=react&task=first-graph#examples$/)
+  await expect(page.locator('.example-section:visible h3')).toHaveText(
+    'First graph'
+  )
+  const cards = page.locator('#examples-list [data-example-id]')
+  await expect(cards).toHaveCount(4)
+  await expect(
+    page.locator('[data-example-id="react-first-graph"]')
+  ).toBeVisible()
+  await page.reload()
+  await expect(task).toHaveValue('first-graph')
+  await task.selectOption('large-graphs')
+  await expect(cards).toHaveCount(0)
+  await page.goBack()
+  await expect(task).toHaveValue('first-graph')
+  await expect(cards).toHaveCount(4)
+})
+
 test('combines search, platform and feature, with reset and history', async ({
   page
 }) => {
