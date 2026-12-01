@@ -259,3 +259,37 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
     'GPU force layout unavailable'
   )
 })
+
+test('leaving the performance demo safely cancels a pending layout', async ({
+  page
+}) => {
+  const workerAsset =
+    /\/performance\/medium-graph\/assets\/force-worker-[^/]+\.js$/
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  let allowWorkerToClose = () => {}
+  const waitBeforeStarting = new Promise<void>((resolve) => {
+    allowWorkerToClose = resolve
+  })
+  await page.route(workerAsset, async (route) => {
+    await waitBeforeStarting
+    await route.abort().catch(() => {})
+  })
+  try {
+    await page.goto(
+      '/storybook/iframe.html?id=scale-demos--performance-medium-graph&viewMode=story'
+    )
+    const workerRequest = page.waitForRequest(workerAsset)
+    await page.getByRole('button', { name: 'Run example' }).click()
+    await workerRequest
+    await page.goto(
+      '/storybook/iframe.html?id=start--find-a-feature&viewMode=story'
+    )
+    await expect(
+      page.getByRole('heading', { name: 'Find a feature' })
+    ).toBeVisible()
+    expect(errors).toEqual([])
+  } finally {
+    allowWorkerToClose()
+  }
+})
