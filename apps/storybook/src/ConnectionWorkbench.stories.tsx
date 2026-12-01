@@ -52,6 +52,12 @@ export const VerifyPorts = {
           >
             Try deleting the protected link
           </button>
+          <button
+            type="button"
+            onClick={() => void controls.current?.declineDeletion()}
+          >
+            Decline deleting the backup link
+          </button>
           <button type="button" onClick={() => controls.current?.cancel()}>
             Start and cancel a connection
           </button>

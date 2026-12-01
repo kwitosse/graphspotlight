@@ -288,7 +288,7 @@ describe('connection validation', () => {
   it('enforces direction, capacity, duplicates, self-loops and required ports', () => {
     const store = createGraphStore(fixture())
     expect(
-      countPortConnections(store, 'b', 'in-a', undefined, {
+      countPortConnections(store, createPortModel(), 'b', 'in-a', {
         edgeKey: 'ab',
         end: 'target'
       })

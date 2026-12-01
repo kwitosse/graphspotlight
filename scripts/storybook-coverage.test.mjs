@@ -390,13 +390,15 @@ test('type evidence identifies actual public members and shorthand values withou
         'export declare function setMode(config: LocalMode | RemoteMode): void',
         'export declare function readMode(): LocalMode | RemoteMode',
         'export declare const packageName: string',
+        'export interface Socket { on(type: "message"): void; on(type: "error"): void }',
+        'export declare const socket: Socket',
         'export declare function unused(): never'
       ].join('\n')
     )
     await writeFile(
       path.join(workspace, src),
       [
-        "import { configure, getNotice, packageName, readMode, setMode, unused } from '@graphspotlight/sample'",
+        "import { configure, getNotice, packageName, readMode, setMode, socket, unused } from '@graphspotlight/sample'",
         'const notice = getNotice()',
         'export const verified = { packageName, signal: notice["signal"] }',
         'export const currentMode = notice.mode',
@@ -407,7 +409,8 @@ test('type evidence identifies actual public members and shorthand values withou
         'export type NoActualCall = typeof notice.release',
         'configure({ retry: { attempts: 3 } })',
         'setMode({ kind: "local", interval: 4 })',
-        'export const ambiguousMode = readMode().interval'
+        'export const ambiguousMode = readMode().interval',
+        'socket.on("message")'
       ].join('\n')
     )
     const story = { id: 'sample--read-notice', references: [], search: '' }
@@ -432,12 +435,16 @@ test('type evidence identifies actual public members and shorthand values withou
       item + '#LocalMode.kind',
       item + '#Retry',
       item + '#Retry.attempts',
+      item + '#Socket',
+      item + '#Socket.on',
+      item + '#Socket.on[message]',
       item + '#configure',
       item + '#configure.(options).retry',
       item + '#getNotice',
       item + '#packageName',
       item + '#readMode',
-      item + '#setMode'
+      item + '#setMode',
+      item + '#socket'
     ])
     assert.equal(evidence.get(member).mode, 'type')
     assert.equal(evidence.get(member + '.signal').mode, 'runtime')
@@ -449,6 +456,7 @@ test('type evidence identifies actual public members and shorthand values withou
     )
     assert.equal(evidence.get(item + '#configure.(options).retry').line, 10)
     assert.equal(evidence.get(item + '#LocalMode.interval').line, 11)
+    assert.equal(evidence.has(item + '#Socket.on[error]'), false)
     assert.equal(evidence.has(item + '#RemoteMode.interval'), false)
     assert.equal(evidence.has(item + '#Retry.strategy'), false)
     assert.equal(evidence.has(member + '.ignored'), false)

@@ -193,11 +193,15 @@ export function mountPresentationTimeline(
           view: current.view,
           provenance: {
             edges: current.provenance.edges.map(
-              ({ kind, visibleKey, sourceEdgeKeys }) => ({
-                kind,
-                visibleKey,
-                sourceEdgeKeys
-              })
+              ({ kind, visibleKey, sourceEdgeKeys }) => {
+                const provenance: EdgeFlowSourceContext['view']['provenance']['edges'][number] =
+                  {
+                    kind,
+                    visibleKey,
+                    sourceEdgeKeys
+                  }
+                return provenance
+              }
             )
           }
         }

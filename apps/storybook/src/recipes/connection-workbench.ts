@@ -291,7 +291,9 @@ export function mountConnectionWorkbench(
         }
       }
     },
-    confirm: ({ operations }) => operations.length > 0,
+    confirm: ({ operations }) =>
+      operations.length > 0 &&
+      !operations.some(({ type }) => type === 'remove-edge'),
     onStateChange(state) {
       transitions.push(inspectEditingState(state))
       if (transitions.length > 8) transitions.shift()
@@ -465,6 +467,12 @@ export function mountConnectionWorkbench(
       const rejected = await editing.deleteEdges(['primary-link'])
       if (!rejected.ok)
         result = { deleted: rejected.ok, reason: rejected.reason }
+      inspect()
+    },
+    async declineDeletion() {
+      const decision = await editing.deleteEdges(['backup-connection'])
+      if (!decision.ok && !('message' in decision))
+        result = { deleted: decision.ok, reason: decision.reason }
       inspect()
     },
     selectBackupLink() {
