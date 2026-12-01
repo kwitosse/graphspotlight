@@ -109,3 +109,42 @@ node layer. Use the framework-independent presenters from
 share the same engine.
 
 Runnable example: [Vue graph binding](../../vue/basic/index.html).
+
+## Vue 2.7 with the standalone SDK
+
+Vue 2.7.16 apps can use the public graph engine, Canvas renderer and DOM input
+adapter directly. The `@graphspotlight/vue` binding declares Vue `>=3.3`.
+
+The example in `examples/vue/standalone-2.7/` uses Vue render functions. Its
+`mounted` hook creates the engine and attaches input. It keeps those objects
+outside Vue's reactive data and stores the displayed selection in reactive
+state. When the source changes, the example calls `updateGraph(nextGraph)` on the
+DOM input handle.
+Camera controls call `engine.setViewport`, and `beforeDestroy` detaches input
+before destroying the engine.
+
+### Install and run the example
+
+Use Node.js 22.13+ and npm. Copy the example outside the SDK workspace and pass
+the directory containing `core`, `engine`, `interactions`, `layouts` and
+`renderer` tarballs from the same SDK build.
+
+```sh
+consumer_dir="$(mktemp -d)"
+cp -R examples/vue/standalone-2.7/. "$consumer_dir"
+cd "$consumer_dir"
+node install-sdk.mjs /absolute/path/to/sdk-tarballs
+npm install --strict-peer-deps --ignore-scripts
+npm run build
+npm run dev
+```
+
+Click a node to select it. **Update graph** changes the target label, **Wider
+view** zooms out, and **Unmount graph** removes the Canvas and detaches input.
+
+From an installed SDK checkout, run `pnpm exec playwright install chromium`
+once, then `node scripts/check-vue27-consumer.mjs`. The check builds and packs
+the five SDK packages, installs them with Vue 2.7.16 in a fresh npm project,
+and checks browser selection, source and viewport changes, and 25
+unmount/remount cycles. It verifies that React and the GraphSpotlight
+framework bindings are absent from the consumer.
