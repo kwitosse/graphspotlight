@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   parseCsvGraph,
@@ -406,6 +407,85 @@ describe('atomic CSV graph mapping', () => {
         { code: 'CSV_MAPPING', line: 1, column: 'missing' }
       ]
     })
+  })
+
+  it('suggests explicit semicolon configuration for the starter fixtures', () => {
+    const input: CsvGraphInput = {
+      nodes: {
+        text: readFileSync(
+          new URL(
+            './fixtures/starter-tasks/semicolon-nodes.csv',
+            import.meta.url
+          ),
+          'utf8'
+        ),
+        columns: { id: 'id', label: 'label' }
+      },
+      edges: {
+        text: readFileSync(
+          new URL(
+            './fixtures/starter-tasks/semicolon-edges.csv',
+            import.meta.url
+          ),
+          'utf8'
+        ),
+        columns: { id: 'id', source: 'source', target: 'target' }
+      }
+    }
+
+    const result = parseCsvGraph(input)
+    if (result.ok) throw new Error('Expected a mapping failure')
+    expect(result).not.toHaveProperty('graph')
+    expect(result.issues).toHaveLength(5)
+    for (const issue of result.issues) {
+      expect(issue.message).toContain('pass { delimiter: ";" }')
+    }
+    expect(parseCsvGraph(input, { delimiter: ';' }).ok).toBe(true)
+  })
+
+  it.each(['\t', '|'])(
+    'suggests the delimiter %j without retrying',
+    (delimiter) => {
+      const input = {
+        nodes: {
+          text: `id${delimiter}label\na${delimiter}API`,
+          columns: { id: 'id' }
+        }
+      }
+      const result = parseCsvGraph(input)
+      if (result.ok) throw new Error('Expected a mapping failure')
+      expect(result.issues).toEqual([
+        {
+          code: 'CSV_MAPPING',
+          message: `Mapped column "id" is absent from the header. The header has a single column. If the delimiter is ${JSON.stringify(delimiter)}, pass { delimiter: ${JSON.stringify(delimiter)} }.`,
+          table: 'nodes',
+          line: 1,
+          column: 'id',
+          field: 'columns.id'
+        }
+      ])
+      expect(parseCsvGraph(input, { delimiter }).ok).toBe(true)
+    }
+  )
+
+  it.each(['name\nAPI', 'name|alias,label\napi,API'])(
+    'keeps the absent-column message when %j gives no delimiter evidence',
+    (text) => {
+      expect(
+        parseCsvGraph({ nodes: { text, columns: { id: 'id' } } })
+      ).toMatchObject({
+        ok: false,
+        issues: [{ message: 'Mapped column "id" is absent from the header.' }]
+      })
+    }
+  )
+
+  it('retains a single column containing a delimiter candidate when mapped explicitly', () => {
+    expect(
+      parseCsvGraph({
+        nodes: { text: '"name|alias"\nAPI', columns: { id: 'name|alias' } }
+      })
+    ).toMatchObject({ ok: true, graph: { nodes: [{ id: 'API' }] } })
   })
 
   it('retains the core generated-ID collision error without inventing an original row', () => {

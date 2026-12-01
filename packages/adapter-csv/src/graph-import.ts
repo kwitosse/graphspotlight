@@ -37,6 +37,13 @@ function mapping(
     })
     return mapped
   }
+  const likelyDelimiter =
+    table.columns.length === 1
+      ? table.columns[0]?.match(/[;\t|]/)?.[0]
+      : undefined
+  const delimiterHint = likelyDelimiter
+    ? ` The header has a single column. If the delimiter is ${JSON.stringify(likelyDelimiter)}, pass { delimiter: ${JSON.stringify(likelyDelimiter)} }.`
+    : ''
   for (const field of [...required, ...optional]) {
     const column = columns[field]
     if (column === undefined && optional.includes(field)) continue
@@ -51,7 +58,7 @@ function mapping(
     } else if (!table.columns.includes(column)) {
       issues.add({
         code: 'CSV_MAPPING',
-        message: `Mapped column ${JSON.stringify(column)} is absent from the header.`,
+        message: `Mapped column ${JSON.stringify(column)} is absent from the header.${delimiterHint}`,
         table: kind,
         line: table.headerLine,
         column,
