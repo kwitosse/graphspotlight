@@ -58,6 +58,9 @@ export const EditAndInspect = {
           >
             Reject excessive screen offset
           </button>
+          <button type="button" onClick={() => active.current?.removeRetired()}>
+            Remove the retiring service note
+          </button>
           <button type="button" onClick={() => active.current?.failObserver()}>
             Save with a failing observer
           </button>

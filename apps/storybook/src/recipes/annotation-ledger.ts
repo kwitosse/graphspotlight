@@ -11,6 +11,9 @@ import {
   parseGraphAnnotations,
   resolveGraphAnnotations,
   type GraphAnnotation,
+  type GraphAnnotationAnchor,
+  type GraphAnnotationProvenance,
+  type GraphAnnotationView,
   type GraphAnnotationLimits,
   type GraphAnnotationMeasure,
   type GraphAnnotationStyle,
@@ -20,8 +23,10 @@ import {
 
 class CanvasWithInspection extends CanvasGraphRenderer {
   latest?: RenderSnapshot
+  timeMs?: number
   override render(snapshot: RenderSnapshot, frame?: GraphRenderFrame) {
     this.latest = snapshot
+    this.timeMs = frame?.timeMs
     super.render(snapshot, frame)
   }
 }
@@ -94,7 +99,7 @@ export function mountAnnotationLedger(
   }
   const context = () => ({
     source: engine.snapshot(),
-    view: engine.viewSnapshot()
+    view: engine.viewSnapshot() satisfies GraphAnnotationView
   })
   const layer = createGraphAnnotationLayer({
     id: 'service-ledger',
@@ -110,14 +115,33 @@ export function mountAnnotationLedger(
     engine.render()
     if (!renderer.latest) return
     const state = registry.getState()
+    const input = context()
     const result = resolveGraphAnnotations(
       renderer.latest,
-      context(),
+      input,
       state,
       measureText,
       style
     )
+    const view: GraphAnnotationView = input.view
+    const origin = ({
+      kind,
+      visibleKey,
+      sourceNodeKeys,
+      sourceEdgeKeys
+    }: GraphAnnotationProvenance) => ({
+      kind,
+      visibleKey,
+      sourceNodeKeys,
+      sourceEdgeKeys
+    })
     onReport({
+      ownerView: { version: view.sourceVersion, name: view.view?.id },
+      provenance: {
+        nodes: view.provenance.nodes.map(origin),
+        edges: view.provenance.edges.map(origin)
+      },
+      timeMs: renderer.timeMs,
       revision: result.revision,
       sourceVersion: result.sourceVersion,
       view: result.view,
@@ -153,7 +177,7 @@ export function mountAnnotationLedger(
   const stopEditor = attachGraphAnnotationEditor(editor, registry, {
     label: 'Incident annotation editor',
     onNavigate(note) {
-      const anchor = note.anchor
+      const anchor: GraphAnnotationAnchor = note.anchor
       if (anchor.type === 'world')
         engine.setViewport({ center: anchor.position })
       if (anchor.type === 'node') {
@@ -245,6 +269,14 @@ export function mountAnnotationLedger(
     roundTrip,
     rejectLimit,
     failObserver,
+    removeRetired() {
+      const removed = registry.remove('ownership')
+      inspect({
+        deleted: 'ownership',
+        removed,
+        retained: registry.getState().annotations.length
+      })
+    },
     dispose() {
       active = false
       stopInspection()

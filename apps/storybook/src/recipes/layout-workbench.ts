@@ -19,6 +19,7 @@ import {
   DEFAULT_NO_OVERLAP_MINIMUM_DISTANCE,
   DEFAULT_STABLE_INCREMENTAL_LIMITS,
   ForceAccessorError,
+  ForceLayout,
   LayoutPipelineFailure,
   LocalInsertionFailure,
   LocalInsertionLayout,
@@ -42,6 +43,7 @@ import {
   type LocalInsertionOptions,
   type LocalInsertionReport,
   type MeasuredNoOverlapDiagnostics,
+  type ResolvedForceLayoutOptions,
   type SimulationFrame
 } from '@graphspotlight/layouts'
 
@@ -63,8 +65,28 @@ function coordinates(result: LayoutResult) {
   return { positions, bounds, edgeRoutes, labelPlacements }
 }
 
+function forceOptions({
+  iterations,
+  center,
+  linkDistance,
+  chargeStrength,
+  centerStrength,
+  collisionRadius,
+  seed
+}: ResolvedForceLayoutOptions) {
+  return {
+    iterations,
+    center,
+    linkDistance,
+    chargeStrength,
+    centerStrength,
+    collisionRadius,
+    seed
+  }
+}
+
 export function compareDefaultLayouts() {
-  const force = createForceLayout()
+  const force = new ForceLayout()
   const grid = createGridLayout()
   const layered = createHierarchicalLayout()
   const forceDefaults = {
@@ -91,7 +113,7 @@ export function compareDefaultLayouts() {
   return {
     package: layoutsPackageInfo,
     force: {
-      options: force.options,
+      options: forceOptions(force.options),
       deterministic:
         JSON.stringify(original) === JSON.stringify(withSameOptions),
       ...coordinates(original)
@@ -271,7 +293,7 @@ function frameView({
 }
 
 export async function validateLayoutDiagnostics(reject: boolean) {
-  const force = createForceLayout({
+  const force = new ForceLayout({
     accessors: {
       nodeCharge: (node, topology) =>
         reject && node.key === 'gateway' ? Number.NaN : -60 - topology.degree,
@@ -288,7 +310,10 @@ export async function validateLayoutDiagnostics(reject: boolean) {
   })
   let accessor
   try {
-    accessor = coordinates(force.run(snapshot))
+    accessor = {
+      ...coordinates(force.run(snapshot)),
+      capabilities: force.capabilities
+    }
   } catch (error) {
     if (!(error instanceof ForceAccessorError)) throw error
     accessor = {

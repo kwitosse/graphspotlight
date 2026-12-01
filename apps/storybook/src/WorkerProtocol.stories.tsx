@@ -3,6 +3,7 @@ import { Chrome, Source } from './Chrome'
 import {
   readWireExchange,
   readWorkerOwnership,
+  runOwnedLayout,
   runAdditionalWorkers
 } from './recipes/worker-protocol-demo'
 import source from './recipes/worker-protocol-demo?raw'
@@ -29,7 +30,9 @@ export const OwnershipAndWire = {
           ? readWireExchange(option, signal)
           : mode === 'transport'
             ? readWorkerOwnership(option, signal)
-            : runAdditionalWorkers(option, signal)
+            : mode === 'owned'
+              ? runOwnedLayout(signal)
+              : runAdditionalWorkers(option, signal)
       void work.then(
         (value) => {
           if (!signal.aborted) setResult(JSON.stringify(value, null, 2))
@@ -61,20 +64,23 @@ export const OwnershipAndWire = {
             <option value="wire">Versioned protocol</option>
             <option value="transport">Transport ownership</option>
             <option value="layouts">Layout adapters</option>
+            <option value="owned">Application-owned layout</option>
           </select>
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={option}
-            onChange={(event) => setOption(event.target.checked)}
-          />{' '}
-          {mode === 'wire'
-            ? 'Cancel before layout'
-            : mode === 'transport'
-              ? 'Use shared Worker'
-              : 'Use custom force Worker'}
-        </label>
+        {mode !== 'owned' && (
+          <label>
+            <input
+              type="checkbox"
+              checked={option}
+              onChange={(event) => setOption(event.target.checked)}
+            />{' '}
+            {mode === 'wire'
+              ? 'Cancel before layout'
+              : mode === 'transport'
+                ? 'Use shared Worker'
+                : 'Use custom force Worker'}
+          </label>
+        )}
         <pre role="status" tabIndex={0}>
           {result}
         </pre>
