@@ -224,6 +224,13 @@ export function resize<NodeData, EdgeData>(
   size: ViewportSize
 ): ViewportState {
   assertActive(runtime)
+  // ResizeObserver first reports the current size even when it did not change.
+  if (
+    size.width === runtime.viewport.width &&
+    size.height === runtime.viewport.height
+  )
+    return runtime.viewport
+
   runtime.viewportGeneration++
   runtime.animation?.cancel()
 
