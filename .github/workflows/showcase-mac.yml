@@ -1,0 +1,49 @@
+name: Showcase site on the Mac runner
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Build and smoke-test trusted main
+    # Select the workflow from main and pin checkout to that dispatch's commit.
+    # PR verification runs separately on GitHub-hosted runners.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'kwitosse/graphspotlight'
+    runs-on: [self-hosted, Linux, ARM64, graphspotlight-showcase-mac]
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - name: Install pinned pnpm in runner temp
+        run: |
+          test "$(node -p 'process.platform + "/" + process.arch')" = linux/arm64
+          pnpm_prefix="$(mktemp -d "$RUNNER_TEMP/showcase-pnpm.XXXXXX")"
+          npm install --prefix "$pnpm_prefix" --no-audit --no-fund --no-save pnpm@11.7.0
+          printf '%s\n' "$pnpm_prefix/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Build the static site
+        env:
+          EXPECTED_SHOWCASE_SHA: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHOWCASE_SHA"
+          test "$(pnpm --version)" = 11.7.0
+          pnpm install --frozen-lockfile
+          pnpm --dir examples/geo-maplibre install --frozen-lockfile
+          pnpm site:build
+          test "$(cat dist/site/revision.txt)" = "$EXPECTED_SHOWCASE_SHA"
+      - name: Install Chromium in the Playwright cache
+        run: pnpm exec playwright install chromium
+      - name: Smoke-test the built site and Storybook
+        run: |
+          pnpm test:e2e:deployment:built
+          if test -f dist/site/storybook/index.json; then
+            pnpm storybook:smoke --project chromium --grep 'navigation and search|real binding|public API playgrounds'
+          fi
