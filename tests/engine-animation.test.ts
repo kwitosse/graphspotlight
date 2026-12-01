@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { createGraphStore, snapshotToRawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   groupViewNodeId,
@@ -183,6 +184,35 @@ describe('engine layout and camera animation', () => {
       expect(resize).toHaveBeenLastCalledWith({ width: 601, height: 400 })
       expect(engine.getViewport()).toMatchObject({ width: 601, height: 400 })
       expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  )
+
+  it.each([true, false])(
+    'publishes an edge identity source change during camera motion (generated=%s)',
+    async (generated) => {
+      const implicit = {
+        nodes: graph.nodes,
+        edges: [{ source: 'a', target: 'b' }]
+      }
+      const explicit = snapshotToRawGraph(createGraphStore(implicit).snapshot())
+      const initial = generated ? implicit : explicit
+      const incoming = generated ? explicit : implicit
+      const engine = createGraphEngine({ graph: initial })
+      const previous = engine.snapshot()
+      const animation = engine.animateViewport(
+        { zoom: 2 },
+        { durationMs: 100, scheduler: clock().scheduler }
+      )
+
+      expect(engine.loadGraph({ ...initial }).version).toBe(previous.version)
+      expect(engine.loadGraph(incoming).version).toBe(previous.version + 1)
+      expect(engine.snapshot().edges[0]).toMatchObject({
+        id: previous.edges[0].id,
+        key: previous.edges[0].key,
+        generatedId: !generated
+      })
+      expect(await animation.finished).toMatchObject({ status: 'cancelled' })
       engine.destroy()
     }
   )

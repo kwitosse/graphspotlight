@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
+import { snapshotToRawGraph } from '@graphspotlight/core'
 
 import {
   Graph,
@@ -506,6 +507,74 @@ describe('Graph React wrapper', () => {
       { id: 'next' }
     ])
   })
+
+  it.each(['edge', 'node'])(
+    'publishes explicit edge identity while a %s gesture is active in preserve mode',
+    async (target) => {
+      const graph = {
+        nodes: [
+          { id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } },
+          { id: 'b', data: { label: 'Beta' }, position: { x: 40, y: 20 } }
+        ],
+        edges: [{ source: 'a', target: 'b' }]
+      }
+      const onEdgeClick = vi.fn()
+      const onNodeDragEnd = vi.fn()
+      const props = {
+        graphUpdatePolicy: 'preserve' as const,
+        onEdgeClick,
+        onNodeDragEnd
+      }
+      const mounted = await mountGraph({ ...props, graph })
+      const engine = mounted.ready().getEngine()!
+      engine.render()
+      const edge = vi.mocked(mounted.renderer.render).mock.lastCall![0].edges[0]
+      const explicit = snapshotToRawGraph(engine.snapshot())
+      const point = { x: 0, y: 0 }
+      const moved = { x: 40, y: 20 }
+      const div = mounted.root.root.findByType('div')
+      vi.mocked(mounted.renderer.pick).mockReturnValue(
+        target === 'node'
+          ? nodePick(point)
+          : {
+              type: 'edge',
+              edgeId: edge.id,
+              edge,
+              screenPoint: point,
+              worldPoint: point,
+              distance: 0
+            }
+      )
+
+      await act(async () => {
+        div.props.onPointerDown(pointerEvent(mounted.container, point))
+        if (target === 'node')
+          div.props.onPointerMove(pointerEvent(mounted.container, moved))
+      })
+      await act(async () => {
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            ...props,
+            graph: explicit,
+            rendererFactory: mounted.rendererFactory
+          })
+        )
+      })
+      await act(async () => {
+        div.props.onPointerUp(
+          pointerEvent(mounted.container, target === 'node' ? moved : point)
+        )
+      })
+
+      expect(engine.snapshot().edges[0]).toMatchObject({
+        id: edge.id,
+        generatedId: false
+      })
+      expect(onEdgeClick).not.toHaveBeenCalled()
+      expect(onNodeDragEnd).toHaveBeenCalledTimes(target === 'node' ? 1 : 0)
+      await act(async () => mounted.root.unmount())
+    }
+  )
 
   it('preserves dragged positions, hidden nodes, and viewport across graph updates', async () => {
     const graph = {

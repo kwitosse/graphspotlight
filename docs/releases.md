@@ -82,7 +82,11 @@ Publishing is a separate maintainer step. The inactive template
 `release/publish-npm.workflow.yml` repeats the same rehearsal in GitHub Actions
 and, only when its `confirm` input reads `publish <version>`, publishes the
 tarballs with npm provenance through trusted publishing (OIDC, no stored npm
-token) under the `alpha` dist-tag. Activating it requires npm rights for the
+token) under the `alpha` dist-tag. The publish run requires the candidate SHA-256
+from the reviewed dry run, which binds every package to its archive. A retry with
+the same tarballs skips versions
+whose registry integrity already matches the candidate, stops before publishing
+if an existing version differs, and verifies all package hashes at the end. Activating it requires npm rights for the
 scope, a trusted-publisher entry on npmjs.com and a protected `npm-release`
 environment; until then, no workflow in this repository can publish.
 
