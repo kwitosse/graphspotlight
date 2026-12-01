@@ -16,7 +16,7 @@ interface Index {
       line: number
       code: string
       mode: 'type' | 'runtime'
-      assertion?: true
+      fixture?: true
       through?: string
     }
   }[]
@@ -121,8 +121,8 @@ export const BrowseExports = {
                     <br />
                     <small>
                       {row.evidence.mode === 'runtime'
-                        ? row.evidence.assertion
-                          ? 'Verified runtime assertion'
+                        ? row.evidence.fixture
+                          ? 'Checked executable fixture'
                           : 'Runtime example'
                         : 'Type-checked usage'}
                     </small>

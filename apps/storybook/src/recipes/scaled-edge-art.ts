@@ -2,6 +2,7 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createCanvasEdgeStrokeVisual,
+  exportGraphImage,
   traceEdgePath,
   type CanvasEdgeVisual,
   type CanvasEdgeVisualContext,
@@ -38,8 +39,68 @@ function safeStroke(
       strokeWidth: 10,
       fill: 'none',
       strokeLineCap: 'round'
+    },
+    { type: 'rect', x: -68, y: -12, width: 22, height: 24, rx: 4 },
+    { type: 'circle', cx: -36, cy: 0, r: 4 },
+    { type: 'ellipse', cx: -18, cy: 0, rx: 7, ry: 3, fill: color },
+    { type: 'line', x1: -5, y1: -8, x2: -5, y2: 8, stroke: color },
+    {
+      type: 'polygon',
+      points: [
+        [3, -6],
+        [11, 0],
+        [3, 6]
+      ],
+      fill: color
+    },
+    {
+      type: 'polyline',
+      points: [
+        [18, -6],
+        [26, 0],
+        [18, 6]
+      ],
+      stroke: color
+    },
+    {
+      type: 'text',
+      x: 44,
+      y: 13,
+      text: 'דרך',
+      fontSize: 10,
+      fontFamily: 'sans-serif',
+      textAnchor: 'end',
+      direction: 'rtl'
+    },
+    {
+      type: 'image',
+      x: 49,
+      y: -9,
+      width: 18,
+      height: 18,
+      href: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='
     }
   ]
+}
+
+function inspectSvg(source: string) {
+  const svg = new DOMParser().parseFromString(source, 'image/svg+xml')
+  const attr = (selector: string, attribute: string) =>
+    svg.querySelector(selector)?.getAttribute(attribute)
+  return {
+    rectRadius: attr('rect[rx="4"]', 'rx'),
+    circleRadius: attr('circle[r="4"]', 'r'),
+    ellipseYRadius: attr('ellipse[rx="7"]', 'ry'),
+    lineEnd: attr('line[x1="-5"]', 'y2'),
+    polygonPoints: attr('polygon[points^="3,"]', 'points'),
+    polylinePoints: attr('polyline[points^="18,"]', 'points'),
+    pathGeometry: attr('path[stroke-width="10"]', 'd'),
+    textDirection: attr('text[text-anchor="end"]', 'direction'),
+    embeddedImage: attr('image[href^="data:image/png"]', 'href')?.startsWith(
+      'data:image/png;'
+    ),
+    imageWidth: attr('use[href^="#graphora-raster"]', 'width')
+  }
 }
 
 export function mountScaledEdgeArt(
@@ -162,13 +223,17 @@ export function mountScaledEdgeArt(
         case 'capture': {
           const options = { scope: 'graph', padding: 12, scale: 1.6 } as const
           const svg = boundary.exportSvg?.(options)
-          const raster = renderer.exportImage({ ...options, pixelRatio: 1 })
+          const raster = exportGraphImage(renderer, {
+            ...options,
+            pixelRatio: 1
+          })
           const status = full.exportStatus?.()
           render(action, {
             activeStatus: status?.status,
             svgStroke: svg?.svg.includes(fallback ? '#826a43' : accent),
             svgWidth: svg?.width,
             svgScale: svg?.scale,
+            svgPrimitives: svg && inspectSvg(svg.svg),
             pngWidth: raster.width,
             pngFallback: raster.assetFallbacks?.find(
               (asset) => asset.ownerId === 'ship'

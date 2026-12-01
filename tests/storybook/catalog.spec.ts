@@ -221,6 +221,13 @@ test('real binding bundles mount in their Storybook frames', async ({
       await expect(example.getByLabel('Viewport zoom')).toHaveText(
         /^[0-9]+\.[0-9]{3}$/
       )
+      await example
+        .getByRole('button', { name: 'Submit duplicate node' })
+        .click()
+      await expect(example.getByRole('alert')).toContainText(/duplicate/i)
+      await expect(example.locator('canvas').first()).toBeVisible()
+      await example.getByRole('button', { name: 'Restore graph' }).click()
+      await expect(example.getByRole('alert')).toHaveCount(0)
     }
     if (id !== 'react-callbacks') {
       const add = id === 'vue-basic' ? 'Add audit service' : 'Add queue'

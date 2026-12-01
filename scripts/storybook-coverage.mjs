@@ -6,9 +6,9 @@ import process from 'node:process'
 import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 
-function covered({ kind, stories, typeValues }) {
+export function covered({ kind, stories, typeValues, evidence }) {
   return (
-    stories.length > 0 ||
+    (evidence !== undefined && stories.includes(evidence?.story)) ||
     (kind === 'type' &&
       typeof typeValues?.example === 'string' &&
       typeValues.example.trim().length > 0 &&
@@ -122,21 +122,23 @@ export async function typeEvidenceErrors(map, workspace = root) {
     const scenario = proof && stories.get(proof.story)
     const allowedSource =
       typeof proof?.source === 'string' &&
-      (proof.assertion === true && proof.example === undefined
+      (proof.fixture === true && proof.example === undefined
         ? /^tests\/[a-z0-9-]+\.test\.ts$/.test(proof.source) &&
           scenario?.kind === 'contract' &&
           typeof scenario.test === 'string' &&
           scenario.test.startsWith(proof.source + '#')
-        : proof.example === true && proof.assertion === undefined
+        : proof.example === true && proof.fixture === undefined
           ? (/^examples\/vanilla\/[a-z0-9-]+\/src\/[a-z0-9-]+\.ts$/.test(
               proof.source
             ) ||
               (proof.source === 'examples/angular/basic/src/main.ts' &&
-                proof.story === 'integration-demos--angular-basic')) &&
+                proof.story === 'integration-demos--angular-basic') ||
+              (proof.source === 'examples/svelte/basic/src/demo-bindings.ts' &&
+                proof.story === 'integration-demos--svelte-basic')) &&
             scenario?.kind === 'demo' &&
             Array.isArray(scenario.links) &&
             scenario.links.includes('../source/' + proof.source)
-          : proof.assertion === undefined &&
+          : proof.fixture === undefined &&
             proof.example === undefined &&
             /^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(
               proof.source
@@ -167,7 +169,7 @@ export async function typeEvidenceErrors(map, workspace = root) {
         original.signature !== item.signature ||
         !original.evidence ||
         original.evidence.through !== undefined ||
-        ['story', 'source', 'line', 'code', 'assertion', 'example'].some(
+        ['story', 'source', 'line', 'code', 'fixture', 'example'].some(
           (key) => original.evidence[key] !== proof[key]
         )
       )
@@ -268,7 +270,8 @@ async function run() {
 
   const entryCoverage = map.entries.filter((entry) =>
     map.contracts.some(
-      (contract) => contract.entry === entry.id && contract.stories.length
+      (contract) =>
+        contract.entry === entry.id && contract.evidence?.mode === 'runtime'
     )
   ).length
   const coverage = [

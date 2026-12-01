@@ -70,6 +70,61 @@ const isPrivate = (node) =>
     0 ||
   ts.getJSDocTags(node).some((tag) => tag.tagName.text === 'internal')
 
+function literalDiscriminant(literal) {
+  for (const key of [
+    'kind',
+    'type',
+    'status',
+    'ok',
+    'state',
+    'format',
+    'mode'
+  ]) {
+    const field = literal.members.find(
+      (member) =>
+        ts.isPropertySignature(member) &&
+        !member.questionToken &&
+        member.name.getText() === key &&
+        member.type &&
+        ts.isLiteralTypeNode(member.type)
+    )
+    if (field) {
+      const value = field.type.literal
+      return (
+        key + '=' + (ts.isStringLiteral(value) ? value.text : value.getText())
+      )
+    }
+  }
+}
+
+function* aliasMembers(node, branch = '') {
+  if (ts.isTypeLiteralNode(node)) {
+    for (const member of node.members) yield [branch, member]
+  } else if (ts.isParenthesizedTypeNode(node)) {
+    yield* aliasMembers(node.type, branch)
+  } else if (ts.isIntersectionTypeNode(node)) {
+    for (const type of node.types) yield* aliasMembers(type, branch)
+  } else if (ts.isUnionTypeNode(node)) {
+    for (const [index, type] of node.types.entries()) {
+      const id =
+        (ts.isTypeLiteralNode(type) && literalDiscriminant(type)) ||
+        'variant=' + (index + 1)
+      yield* aliasMembers(type, branch + '[' + id + '].')
+    }
+  }
+}
+
+function* publicMembers(declaration) {
+  if (ts.isTypeAliasDeclaration(declaration)) {
+    yield* aliasMembers(declaration.type)
+  } else if (
+    ts.isClassDeclaration(declaration) ||
+    ts.isInterfaceDeclaration(declaration)
+  ) {
+    for (const member of declaration.members) yield ['', member]
+  }
+}
+
 export function inventory(base = root) {
   const packages = []
   const entries = []
@@ -186,13 +241,13 @@ export function inventory(base = root) {
         })
         const members = new Map()
         for (const node of declarations) {
-          if (!ts.isClassDeclaration(node) && !ts.isInterfaceDeclaration(node))
-            continue
-          for (const member of node.members) {
+          for (const [branch, member] of publicMembers(node)) {
             if (isPrivate(member)) continue
-            const name = ts.isConstructorDeclaration(member)
-              ? 'new'
-              : (member.name?.getText() ?? ts.SyntaxKind[member.kind])
+            const name =
+              branch +
+              (ts.isConstructorDeclaration(member)
+                ? 'new'
+                : (member.name?.getText() ?? ts.SyntaxKind[member.kind]))
             if (!members.has(name)) members.set(name, [])
             members.get(name).push(member)
           }

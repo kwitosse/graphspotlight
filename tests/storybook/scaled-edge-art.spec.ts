@@ -28,7 +28,23 @@ test('scaled edge art switches paint with hysteresis and exports at fixed scale'
   const colored = await data()
   expect(colored).toMatchObject({
     accent: '#c25a36',
-    details: { activeStatus: 'ready', svgStroke: true, svgScale: 1.6 }
+    details: {
+      activeStatus: 'ready',
+      svgStroke: true,
+      svgScale: 1.6,
+      svgPrimitives: {
+        rectRadius: '4',
+        circleRadius: '4',
+        ellipseYRadius: '3',
+        lineEnd: '8',
+        polygonPoints: '3,-6 11,0 3,6',
+        polylinePoints: '18,-6 26,0 18,6',
+        pathGeometry: expect.stringMatching(/^M/),
+        textDirection: 'rtl',
+        embeddedImage: true,
+        imageWidth: '18'
+      }
+    }
   })
   expect(colored.details.pngWidth).toBeGreaterThan(250)
   await act('Toggle the offline paint')

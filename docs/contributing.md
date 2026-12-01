@@ -63,11 +63,28 @@ result and a regression test. Update the mapping when you add a gallery
 feature tag. Keep existing story IDs addressable when moving or renaming
 stories.
 
-Run `pnpm storybook` to work with the catalog locally. Run
-`pnpm site:build`, `pnpm storybook:smoke` and `pnpm storybook:coverage`
-to verify the assembled `/storybook/` route and public declaration coverage.
-The PR check attaches an inventory, the unresolved rows and the built story
-index. Use the gallery for complete example applications.
+Install the dependencies, including those for the geographic demos, and start
+the complete local preview from the repository root.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
+pnpm storybook
+```
+
+Open [the catalog at localhost](http://127.0.0.1:6006/storybook/). This command
+builds and serves the same site as CI, including API search, embedded examples,
+the documentation and the source links. Start `pnpm storybook:preview` to
+serve an existing build.
+
+Use `pnpm storybook:dev` and open
+[the Storybook development server](http://127.0.0.1:6006/) for hot reloading
+while editing a story. Its API index uses the generated coverage map. Demo
+previews, guides and source links require the complete site preview.
+
+Run `pnpm storybook:smoke` and `pnpm storybook:coverage` against the assembled
+site. The PR check attaches the inventory, unresolved rows and built story
+index.
 
 ## Website and demo appearance
 

@@ -37,11 +37,20 @@ function complete() {
 
 test('a complete published mapping passes', () => {
   const { map, index } = complete()
+  map.contracts[0].evidence = { story: map.stories[0].id }
   assert.deepEqual(coverageErrors(map, index), [])
+})
+
+test('a story association without checked source evidence cannot cover an API', () => {
+  const { map, index } = complete()
+  assert.deepEqual(coverageErrors(map, index), [
+    'Missing public contract @graphspotlight/core#createGraphStore'
+  ])
 })
 
 test('unmapped API exports or new feature tags fail coverage', () => {
   const { map, index } = complete()
+  map.contracts[0].evidence = { story: map.stories[0].id }
   map.contracts.push({ id: '@graphspotlight/core#newAPI', stories: [] })
   map.features.push({ id: 'new-feature', story: null })
   assert.deepEqual(coverageErrors(map, index), [
@@ -56,7 +65,7 @@ test('broken story IDs or empty mappings fail coverage', () => {
   map.contracts[0].stories[0] = 'graphs--typo'
   map.stories[0].test = ''
   const errors = coverageErrors(map, index)
-  assert.equal(errors.length, 3)
+  assert.equal(errors.length, 4)
   assert.ok(errors.some((error) => error.includes('graphs--typo')))
 })
 
@@ -272,6 +281,66 @@ test('the public inventory retains class operations and ignores emitted JavaScri
   }
 })
 
+test('a new alias option and discriminant require their own checked story evidence', async () => {
+  const ws = await mkdtemp(path.join(tmpdir(), 'catalog-alias-coverage-'))
+  const id = '@graphspotlight/sample#Options'
+  const story = {
+    id: 'graphs--store',
+    test: 'sample',
+    title: 'Sample',
+    search: ''
+  }
+  try {
+    await mkdir(path.join(ws, 'examples'), { recursive: true })
+    await mkdir(path.join(ws, 'packages/sample/dist'), { recursive: true })
+    await writeFile(path.join(ws, 'examples/manifest.json'), '{"examples":[]}')
+    await writeFile(
+      path.join(ws, 'packages/sample/package.json'),
+      '{"name":"@graphspotlight/sample","exports":{".":{"types":"./dist/index.d.ts"}}}'
+    )
+    const declaration = path.join(ws, 'packages/sample/dist/index.d.ts')
+    await writeFile(
+      declaration,
+      'export type Options = { color?: string } & ({ kind: "line"; width: number } | { kind: "text"; font: string })'
+    )
+    await writeFile(
+      path.join(ws, 'scene.ts'),
+      [
+        "import type { Options } from '@graphspotlight/sample'",
+        'export const visible: Options = { kind: "line", width: 40 }'
+      ].join('\n')
+    )
+    const publicApi = inventory(ws)
+    const proof = connectPublicReferences(
+      publicApi,
+      [{ relative: 'scene.ts', story, verifyTypeEvidence: true }],
+      ws
+    )
+    const { map, index } = complete()
+    map.stories = [story]
+    map.contracts = publicApi.symbols.map((row) => ({
+      ...row,
+      stories: story.references.includes(row.id) ? [story.id] : [],
+      evidence: proof.get(row.id)
+    }))
+    // Existing parent and line branch evidence cannot satisfy either addition.
+    assert.ok(proof.has(id))
+    assert.ok(proof.has(id + '.[kind=line].width'))
+    assert.deepEqual(
+      coverageErrors(map, index).filter((error) =>
+        error.startsWith('Missing public contract')
+      ),
+      [
+        'Missing public contract ' + id + '.[kind=text].font',
+        'Missing public contract ' + id + '.[kind=text].kind',
+        'Missing public contract ' + id + '.color'
+      ]
+    )
+  } finally {
+    await rm(ws, { recursive: true, force: true })
+  }
+})
+
 test('type evidence identifies actual public members and shorthand values without guessing from structural names', async () => {
   const workspace = await mkdtemp(
     path.join(tmpdir(), 'catalog-inferred-field-')
@@ -458,7 +527,7 @@ test('only positive, typed assertions in the selected public case prove inspecte
       ],
       workspace
     )
-    assert.equal(evidence.get(report + '.entries').assertion, true)
+    assert.equal(evidence.get(report + '.entries').fixture, true)
     assert.equal(evidence.get(detail + '.label').line, 4)
     for (const id of [
       report + '.checks',

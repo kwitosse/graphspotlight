@@ -9,6 +9,7 @@ import { exportName, readCases } from './storybook-contract-cases.mjs'
 
 import { connectPublicReferences } from './storybook-references.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
+import { covered } from './storybook-coverage.mjs'
 
 const targets = []
 const tasks = {
@@ -111,31 +112,14 @@ for (const [task, label] of Object.entries(tasks)) {
         ]
       })
       if (demo.id === 'svelte-basic') {
-        const source = readFileSync(path.join(root, demo.sourcePath), 'utf8')
-        assert.match(
-          source,
-          /import \{ Graph \} from '@graphspotlight\/svelte'/
-        )
-        const tag = source.match(/<Graph\s+([\s\S]+?)\/>/)?.[1] ?? ''
-        assert.ok(tag, 'Expected a mounted Svelte Graph binding')
-        story.references = [
-          '@graphspotlight/svelte#Graph',
-          '@graphspotlight/svelte#GraphProps'
-        ]
-        for (const prop of [
-          'graph',
-          'createLayout',
-          'ariaLabel',
-          'ongraphEvent',
-          'onviewportChange',
-          'onready',
-          'onselectionChange',
-          'onerror'
-        ]) {
-          assert.ok(tag.includes(prop), 'Missing installed Svelte prop ' + prop)
-          story.references.push('@graphspotlight/svelte#GraphProps.' + prop)
-        }
-        story.search += ' ' + story.references.join(' ')
+        const relative = 'examples/svelte/basic/src/demo-bindings.ts'
+        story.links.push('../source/' + relative)
+        targets.push({
+          relative,
+          story,
+          verifyTypeEvidence: true,
+          typedExample: true
+        })
       } else if (demo.id !== 'react-explorer') {
         const typedExample = ['angular-basic', 'vanilla-edge-editing'].includes(
           demo.id
@@ -1193,9 +1177,7 @@ write(
   }) + '\n'
 )
 
-const missing = map.contracts.filter(
-  (contract) => !contract.stories.length && !contract.typeValues
-)
+const missing = map.contracts.filter((contract) => !covered(contract))
 log(
   'Storybook inventory at ' +
     revision.slice(0, 12) +

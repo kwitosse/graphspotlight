@@ -80,7 +80,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           getNewLine: () => '\n'
         })
       )
-    const checkedAssertions = fixtureAssertions && errors?.length === 0
+    const checkedFixture = fixtureAssertions && errors?.length === 0
     const references = new Set(story.references)
     const importedEntries = new Set(
       source.statements
@@ -89,13 +89,18 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
     )
     const visited = new Set()
     const lines =
-      verifyTypeEvidence || checkedAssertions ? source.text.split(/\r?\n/) : []
+      verifyTypeEvidence || checkedFixture ? source.text.split(/\r?\n/) : []
 
-    function use(id, node, assertion) {
+    function use(id, node) {
       const contract = byId.get(id)
       if (!contract) return
       const mode = node && contract.kind !== 'type' ? usageMode(node) : 'type'
-      const record = verifyTypeEvidence || assertion
+      const inFixture =
+        checkedFixture &&
+        node &&
+        node.getStart(source) >= start &&
+        node.getEnd() <= end
+      const record = verifyTypeEvidence || inFixture
       if (
         record &&
         mode === 'type' &&
@@ -118,7 +123,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         line: line + 1,
         code: lines[line].trim(),
         mode,
-        ...(assertion && { assertion: true }),
+        ...(inFixture && { fixture: true }),
         ...(typedExample && { example: true })
       })
     }
@@ -149,7 +154,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         }
       }
       for (const contract of matches) {
-        use(contract.id, at, assertion)
+        use(contract.id, at)
         if (contract.kind === 'member') {
           const owner = contract.id.slice(
             0,
@@ -159,7 +164,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
             byId.get(owner)?.kind === 'type' ||
             importedEntries.has(contract.entry)
           )
-            use(owner, at, assertion)
+            use(owner, at)
         }
       }
     }
@@ -201,7 +206,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       }
       if (ts.isCallExpression(node)) {
         if (
-          checkedAssertions &&
+          checkedFixture &&
           node.getStart(source) >= start &&
           node.getEnd() <= end
         )
