@@ -19,13 +19,14 @@ export const CrossingsAndMarkers = {
     const [mode, setMode] = useState<CrossingCase>('bridged')
     const [dashed, setDashed] = useState(false)
     const [hit, setHit] = useState(false)
+    const [trace, setTrace] = useState<ReturnType<typeof paintPresentation>>()
     const canvas = useRef<HTMLCanvasElement>(null)
     const result = useMemo(
       () => preparePresentation(mode, dashed),
       [mode, dashed]
     )
     useEffect(() => {
-      if (canvas.current) paintPresentation(canvas.current, result)
+      if (canvas.current) setTrace(paintPresentation(canvas.current, result))
     }, [result])
     return (
       <Chrome>
@@ -76,7 +77,7 @@ export const CrossingsAndMarkers = {
           {hit ? 'Bridge hit' : 'Click near the bridge to check hit testing.'}
         </p>
         <pre role="status" tabIndex={0}>
-          {JSON.stringify(result.summaries, null, 2)}
+          {JSON.stringify({ ...result.summaries, canvasTrace: trace }, null, 2)}
         </pre>
         <Source source={source} />
       </Chrome>

@@ -26,6 +26,8 @@ import {
   type EdgeCrossingBridge,
   type EdgeCrossingContext,
   type EdgeCrossingDisplay,
+  type EdgeCrossingDisplayPart,
+  type EdgeCrossingPathSink,
   type EdgeCrossingOptions,
   type EdgeCrossingReport,
   type EdgeMarkerGeometry,
@@ -35,6 +37,7 @@ import {
   type RenderLabel,
   type RenderNode,
   type RenderSnapshot,
+  type ResolvedEdgeCrossingOptions,
   type ScreenPoint
 } from '@graphspotlight/renderer'
 
@@ -154,6 +157,10 @@ function inspectBridge(bridge: EdgeCrossingBridge) {
   }
 }
 
+function inspectPart(part: EdgeCrossingDisplayPart) {
+  return part.kind === 'bridge' ? inspectBridge(part.bridge) : part.points
+}
+
 function inspectDisplay({
   edgeIndex,
   edgeId,
@@ -168,9 +175,7 @@ function inspectDisplay({
     edgeIndex,
     edgeId,
     edgeKey,
-    parts: parts.map((part) =>
-      part.kind === 'bridge' ? inspectBridge(part.bridge) : part.points
-    ),
+    parts: parts.map(inspectPart),
     bridges: bridges.length,
     bounds: inspectBounds(bounds),
     haloColor,
@@ -283,7 +288,8 @@ export function preparePresentation(mode: CrossingCase, dashed: boolean) {
     maxBridges: 2,
     maxBridgesPerEdge: 1
   }
-  const normalized = normalizeEdgeCrossingOptions(policy)
+  const normalized: ResolvedEdgeCrossingOptions =
+    normalizeEdgeCrossingOptions(policy)
   const crossingContext: EdgeCrossingContext = {
     markers,
     excludedEdgeKeys: new Set(),
@@ -329,6 +335,7 @@ export function preparePresentation(mode: CrossingCase, dashed: boolean) {
       nodeShapes: nodes.map((node) => node.style.shape),
       paths,
       policy: normalized,
+      bridgePaint: normalized.haloColor,
       bounds: limitsLabel(),
       crossings: inspectCrossings(crossings)
     }
@@ -380,6 +387,22 @@ export function paintPresentation(
 ) {
   const context = canvas.getContext('2d')
   if (!context) return
+  const trace = { moves: 0, lines: 0, arcs: 0 }
+  const canvasSink: EdgeCrossingPathSink = context
+  const monitored: EdgeCrossingPathSink = {
+    moveTo(x, y) {
+      trace.moves++
+      canvasSink.moveTo(x, y)
+    },
+    lineTo(x, y) {
+      trace.lines++
+      canvasSink.lineTo(x, y)
+    },
+    arc(x, y, radius, start, end, backwards) {
+      trace.arcs++
+      canvasSink.arc(x, y, radius, start, end, backwards)
+    }
+  }
   context.clearRect(0, 0, canvas.width, canvas.height)
   for (const edge of result.snapshot.edges) {
     const path = result.geometry.get(edge.key)!
@@ -393,13 +416,14 @@ export function paintPresentation(
     context.strokeStyle = '#176e62'
     if (display) {
       context.beginPath()
-      traceEdgeCrossingDisplay(context, display)
+      traceEdgeCrossingDisplay(monitored, display)
       context.stroke()
     } else traceGeometry(context, path)
     context.fillStyle = context.strokeStyle
     for (const marker of resolveEdgeMarkerGeometries(edge, path))
       paintMarker(context, marker)
   }
+  return trace
 }
 
 export function presentationHit(

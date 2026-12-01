@@ -15,7 +15,9 @@ const controls: [FootprintAction, string][] = [
   ['inspect', 'Measure current geometry'],
   ['obstacle', 'Move a label around an obstacle'],
   ['hide edge labels', 'Hide edge labels in the placement report'],
-  ['fit', 'Fit bodies and measured label extents']
+  ['fit', 'Fit bodies and measured label extents'],
+  ['ports', 'Route through service ports'],
+  ['scaled export', 'Compare PNG export scales']
 ]
 
 export const MeasureCanvas = {

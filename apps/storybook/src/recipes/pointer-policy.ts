@@ -1,4 +1,11 @@
-import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  createGraphEngine,
+  type GraphNodeDragGroupMember,
+  type GraphNodeDragGroupMove,
+  type GraphNodeDragGroupOptions,
+  type GraphNodeDragGroupStart,
+  type GraphNodeDragGroupState
+} from '@graphspotlight/engine'
 import {
   createGraphInputController,
   createGraphRegionOverlay,
@@ -6,6 +13,8 @@ import {
   isGraphInputTarget,
   resolveRegionSelectionPolicy,
   type GraphInputDragEvent,
+  type GraphInputHost,
+  type GraphInputPolicy,
   type GraphPointerInput
 } from '@graphspotlight/interactions'
 import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
@@ -41,6 +50,20 @@ function readableInput(input: GraphPointerInput) {
   }
 }
 
+type Service = { service: string }
+
+function groupMember({
+  id,
+  initialPosition,
+  position
+}: GraphNodeDragGroupMember) {
+  return { id, initialPosition, position }
+}
+
+function groupState({ members, delta, reason }: GraphNodeDragGroupState) {
+  return { members: members.map(groupMember), delta, reason }
+}
+
 function movement({
   nodeId,
   data,
@@ -64,7 +87,7 @@ export function mountPointerPolicy(
   display: (value: unknown) => void
 ) {
   host.style.touchAction = 'none'
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new CanvasGraphRenderer<Service>()
   const engine = createGraphEngine({
     renderer,
     graph: {
@@ -140,21 +163,81 @@ export function mountPointerPolicy(
     })
   }
 
-  const controller = createGraphInputController(engine, renderer, {
-    policy: () => ({
+  const native: GraphInputHost<Service> = engine
+  const interactive: GraphInputHost<Service> = {
+    getViewport: () => engine.getViewport(),
+    setViewport: (viewport) => engine.setViewport(viewport),
+    getInteractionState: () => engine.getInteractionState(),
+    setInteractionState: (state) => engine.setInteractionState(state),
+    canDragNode: (id) => engine.canDragNode(id),
+    pick: (point) => engine.pick(point),
+    store: engine.store,
+    captureRegionSelection: (options) =>
+      native.captureRegionSelection?.(options) ?? {
+        ok: false,
+        reason: 'unavailable'
+      },
+    startNodeDragGroup(
+      options: GraphNodeDragGroupOptions
+    ): GraphNodeDragGroupStart {
+      const { maxDragNodes, maxDragSelectionIds, maxDragViewNodes } = options
+      const result = engine.startNodeDragGroup(options)
+      if (!result.ok) return result
+      const { session } = result
+      const off = session.onEnd((state) => {
+        off()
+        announce('group ended', groupState(state))
+      })
+      announce('group accepted', {
+        maxDragNodes,
+        maxDragSelectionIds,
+        maxDragViewNodes
+      })
+      return {
+        ok: true,
+        session: {
+          ...session,
+          move(delta) {
+            const moved: GraphNodeDragGroupMove = session.move(delta)
+            announce('group moved', groupState(moved.state))
+            return moved
+          }
+        }
+      }
+    }
+  }
+  if (native.animateViewport) {
+    const animate = native.animateViewport.bind(engine)
+    Object.assign(interactive, {
+      animateViewport: (
+        target: Parameters<typeof animate>[0],
+        options: Parameters<typeof animate>[1]
+      ) => {
+        announce('camera animation', options)
+        return native.animateViewport!(target, options)
+      }
+    })
+  }
+  const controller = createGraphInputController(interactive, renderer, {
+    policy: (): GraphInputPolicy => ({
       hover: true,
       click: true,
       selection: true,
       drag: true,
+      dragGraphUpdate: 'cancel',
       pan: true,
       zoom: true,
       dragThresholdPx: 5,
       longPressMs: 260,
       modifiedClickSelection: 'toggle',
       wheelZoomSensitivity: 0.005,
+      wheelZoomDuringGesture: true,
+      wheelLineHeightPx: 18,
       pinchZoomSensitivity: 0.01,
       middleButtonPan: true,
       doubleClickZoom: 1.35,
+      doubleClickZoomDurationMs: 80,
+      doubleClickZoomGraphUpdates: 'continue',
       edgeAutoPan: { edgeZonePx: 20, speedPxPerSecond: 100 },
       dragSelectedNodes: true,
       maxDragNodes: constrained ? 1 : 6,

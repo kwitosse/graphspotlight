@@ -211,6 +211,7 @@ export function configureLayout(
           traversal: details?.traversal,
           direction: details?.direction,
           pointNodes: details?.pointNodeKeys,
+          fixed: details?.fixedNodeKeys,
           references: details?.referenceEdgeKeys,
           components: details?.components.map(
             ({ nodeKeys, rootKeys, levels }) => ({ nodeKeys, rootKeys, levels })

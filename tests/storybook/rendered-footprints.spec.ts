@@ -46,4 +46,28 @@ test('rendered-footprints compares visible body and label geometry', async ({
   )
   await action('Fit bodies and measured label extents')
   expect((await read()).viewport.zoom).toBeGreaterThan(base.viewport.zoom)
+  await action('Route through service ports')
+  const routing = await read()
+  expect(routing.bends).toEqual([
+    { x: -10, y: 54 },
+    { x: 20, y: 54 }
+  ])
+  expect(routing.targetAnchor).toEqual({ x: 38, y: 12 })
+  expect(routing.additionalLabels).toContainEqual({
+    id: 'port-note',
+    ownerType: 'edge',
+    ownerId: 'writes',
+    status: 'visible'
+  })
+  expect(routing.additionalLabels).toContainEqual({
+    id: 'upstream-note',
+    ownerType: 'node',
+    ownerId: 'missing-source',
+    status: 'owner-missing'
+  })
+  await action('Compare PNG export scales')
+  const exports = (await read()).exports
+  expect(exports[0]).toMatchObject({ scale: 1, type: 'image/png' })
+  expect(exports[1]).toMatchObject({ scale: 2, type: 'image/png' })
+  expect(exports[1].width).toBeGreaterThan(exports[0].width)
 })
