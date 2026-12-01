@@ -342,6 +342,41 @@
       ]
     },
     {
+      "id": "react-minimap-appearance",
+      "title": "Minimap Appearance",
+      "section": "react",
+      "task": "layout-styling",
+      "description": "Compare points, resolved node shapes and custom Canvas visuals in light and dark themes.",
+      "features": [
+        "canvas-renderer",
+        "custom-layers",
+        "html-overlay",
+        "node-dragging",
+        "scoped-extensions",
+        "react-wrapper"
+      ],
+      "path": "examples/react/minimap-appearance",
+      "sourcePath": "examples/react/minimap-appearance/src/main.tsx",
+      "previewPath": "../react/minimap-appearance/index.html",
+      "buildScript": "examples:build:minimap-appearance",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/minimap.html",
+      "prompt": "Switch node modes and toggle the dark theme. Drag a service and watch the overview follow.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Five fictional services with four dependencies and a bundled node image."
+      },
+      "apiLinks": [
+        {
+          "label": "Minimap",
+          "path": "/docs/api/reference/modules/_graphspotlight_layer-minimap.html"
+        }
+      ]
+    },
+    {
       "id": "react-layout-updates",
       "title": "Layout Updates with Thin React",
       "section": "react",

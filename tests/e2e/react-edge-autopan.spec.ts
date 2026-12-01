@@ -63,14 +63,35 @@ test('a region can start over a node and remain active during camera auto-pan, t
       screen: { x: number; y: number }
     }[]
   ).find(({ id }) => id === 'plan')!.screen
+  const transitions = await surface.evaluateHandle((element) => {
+    const phases: (string | null)[] = []
+    const observer = new MutationObserver((records) => {
+      phases.push(...records.map(({ oldValue }) => oldValue))
+      phases.push(element.getAttribute('data-region-phase'))
+    })
+    observer.observe(element, {
+      attributes: true,
+      attributeFilter: ['data-region-phase'],
+      attributeOldValue: true
+    })
+    return { phases, observer }
+  })
   await page.keyboard.down('Shift')
   await page.mouse.move(box.x + plan.x, box.y + plan.y)
   await page.mouse.down()
-  await expect(surface).toHaveAttribute('data-region-phase', 'started')
+  // A Shift press on an element stays a possible click until the drag crosses
+  // the threshold. One move can then publish both started and updated.
+  await expect(surface).not.toHaveAttribute('data-region-phase', /.+/)
   await page.mouse.move(box.x + box.width - 6, box.y + plan.y + 25)
   await page.keyboard.up('Shift')
   await expect.poll(center).toBeGreaterThan(initial + 50)
   await expect(surface).toHaveAttribute('data-region-phase', 'updated')
+  const phases = await transitions.evaluate(({ phases, observer }) => {
+    observer.disconnect()
+    return phases
+  })
+  expect(phases).toContain('started')
+  expect(phases.indexOf('started')).toBeLessThan(phases.indexOf('updated'))
   await expect(page.getByLabel('Drag lifecycle')).toHaveText('Ready')
   await page.keyboard.press('Escape')
   await expect(surface).toHaveAttribute('data-region-phase', 'cancelled')

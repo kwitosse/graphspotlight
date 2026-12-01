@@ -30,7 +30,12 @@ drag. Graph-bound or minimap-size changes end the current drag safely.
 Disable, dispose and engine destruction release DOM/listeners/pointer capture.
 HTML-layer lifecycle also cleans up across unmount/remount. The widget is
 excluded from main Canvas image export through the existing omitted-layer list.
-Rich labels, custom routes and HTML visuals are simplified to node points and
-straight edge segments. The pure coordinate model can power application-owned
-overview rendering instead. No viewport resizing, lasso or graph editing occurs
-inside this minimap.
+The overview defaults to points and straight edges. Set the plugin's
+`appearance` at creation or call `setAppearance` to change colors, show
+resolved graph shapes, or use custom node Canvas visuals above a pixel threshold.
+See the [React appearance example](../../react/minimap-appearance/index.html)
+and the [package reference](../api/reference/modules/_graphspotlight_layer-minimap.html).
+The pure coordinate model includes projected size, shape and fill and can power
+application-owned overview rendering. Labels, HTML visuals, and custom edge
+routes are omitted. No viewport resizing, lasso or graph editing occurs inside
+this minimap.
