@@ -11,7 +11,6 @@
   "examples/vanilla/custom-styles/tsconfig.json",
   "examples/vanilla/exploration/tsconfig.json",
   "examples/vanilla/composable-filters/tsconfig.json",
-  "examples/react/minimap-appearance/tsconfig.json",
   "examples/vanilla/node-shapes/tsconfig.json",
   "examples/vanilla/data-roundtrip/tsconfig.json",
   "examples/react/html-nodes/tsconfig.json",
@@ -53,5 +52,6 @@
   "examples/angular/basic/tsconfig.json",
   "examples/performance/renderer-comparison/tsconfig.json",
   "examples/performance/layout-comparison/tsconfig.json",
-  "examples/performance/neighborhood-view/tsconfig.json"
+  "examples/performance/neighborhood-view/tsconfig.json",
+  "examples/react/minimap-appearance/tsconfig.json"
 ]
