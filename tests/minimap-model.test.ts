@@ -103,6 +103,58 @@ describe('minimap coordinate model', () => {
     expect(model.nodes).toHaveLength(1)
     expect(model.edges).toHaveLength(0)
   })
+  it('projects measured geometry and resolved appearance as immutable cloneable values', () => {
+    const model = createMinimapModel(
+      {
+        ...snapshot,
+        nodes: [
+          {
+            ...snapshot.nodes[0],
+            size: { width: 12, height: 6 },
+            style: {
+              ...snapshot.nodes[0].style,
+              shape: 'diamond',
+              fill: '#8c2060',
+              opacity: 0.7
+            }
+          },
+          {
+            ...snapshot.nodes[1],
+            boundary: 'rectangle',
+            size: { width: 8, height: 4 }
+          }
+        ]
+      },
+      {
+        width: 180,
+        height: 120,
+        padding: 10,
+        bounds: {
+          minX: 0,
+          minY: 0,
+          maxX: 200,
+          maxY: 200,
+          width: 200,
+          height: 200
+        }
+      }
+    )
+    expect(model.nodes[0]).toMatchObject({
+      width: 6,
+      height: 3,
+      shape: 'diamond',
+      fill: '#8c2060',
+      opacity: 0.7
+    })
+    expect(model.nodes[1]).toMatchObject({
+      width: 4,
+      height: 2,
+      shape: 'rectangle'
+    })
+    expect(Object.isFrozen(model.nodes)).toBe(true)
+    expect(Object.isFrozen(model.nodes[0])).toBe(true)
+    expect(structuredClone(model)).toEqual(model)
+  })
   it('handles empty/single-node/degenerate graphs without a zero or infinite scale', () => {
     const empty = createMinimapModel({ ...snapshot, nodes: [], edges: [] })
     expect(empty.empty).toBe(true)

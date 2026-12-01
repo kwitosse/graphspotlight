@@ -31,6 +31,7 @@ export default defineConfig({
         'browser.js'
       ),
       '@graphspotlight/layouts': packageEntry('layouts'),
+      '@graphspotlight/layer-minimap': packageEntry('layer-minimap'),
       '@graphspotlight/react': packageEntry('react'),
       '@graphspotlight/renderer': packageEntry('renderer')
     }

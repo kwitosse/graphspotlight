@@ -11,6 +11,7 @@
   "examples/vanilla/custom-styles/tsconfig.json",
   "examples/vanilla/exploration/tsconfig.json",
   "examples/vanilla/composable-filters/tsconfig.json",
+  "examples/react/minimap-appearance/tsconfig.json",
   "examples/vanilla/node-shapes/tsconfig.json",
   "examples/vanilla/data-roundtrip/tsconfig.json",
   "examples/react/html-nodes/tsconfig.json",

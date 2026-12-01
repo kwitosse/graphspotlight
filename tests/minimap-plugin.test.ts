@@ -4,8 +4,16 @@ import {
   installGraphExtension,
   type GraphEngineRenderer
 } from '@graphspotlight/engine'
-import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
-import { createViewport } from '@graphspotlight/renderer'
+import {
+  createMinimapPlugin,
+  type MinimapAppearance
+} from '@graphspotlight/layer-minimap'
+import {
+  createCanvasImageCache,
+  createCanvasImageVisual,
+  createViewport,
+  type LoadedCanvasImage
+} from '@graphspotlight/renderer'
 import { CanvasLayerRuntime } from '../packages/renderer/src/layers.js'
 
 class Element extends EventTarget {
@@ -21,17 +29,47 @@ class Element extends EventTarget {
   clientWidth = 600
   clientHeight = 400
   private captures = new Set<number>()
+  readonly paints: { op: string; color: string; lineWidth?: number }[] = []
   readonly context = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 0,
+    save: vi.fn(),
+    restore: vi.fn(),
+    transform: vi.fn(),
+    rect: vi.fn<(...args: unknown[]) => void>(),
+    ellipse: vi.fn<(...args: unknown[]) => void>(),
+    roundRect: vi.fn(),
+    closePath: vi.fn(),
+    clip: vi.fn(),
+    drawImage: vi.fn<(...args: unknown[]) => void>(),
+
     setTransform: vi.fn(),
     clearRect: vi.fn(),
-    fillRect: vi.fn(),
-    strokeRect: vi.fn(),
+    fillRect: vi.fn(() =>
+      this.paints.push({ op: 'fillRect', color: this.context.fillStyle })
+    ),
+    strokeRect: vi.fn((..._args: unknown[]) =>
+      this.paints.push({
+        op: 'strokeRect',
+        color: this.context.strokeStyle,
+        lineWidth: this.context.lineWidth
+      })
+    ),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
     lineTo: vi.fn(),
-    stroke: vi.fn(),
-    arc: vi.fn(),
-    fill: vi.fn()
+    stroke: vi.fn(() =>
+      this.paints.push({
+        op: 'stroke',
+        color: this.context.strokeStyle,
+        lineWidth: this.context.lineWidth
+      })
+    ),
+    arc: vi.fn<(...args: unknown[]) => void>(),
+    fill: vi.fn(() =>
+      this.paints.push({ op: 'fill', color: this.context.fillStyle })
+    )
   }
   constructor(
     readonly tagName: string,
@@ -103,10 +141,11 @@ function dispatch(
   target.dispatchEvent(event)
   return event
 }
-function setup(external = false) {
+function setup(external = false, appearance?: MinimapAppearance) {
   const document = new DocumentMock(),
     host = document.createElement('div')
-  const runtime = new CanvasLayerRuntime(vi.fn())
+  const invalidated = vi.fn()
+  const runtime = new CanvasLayerRuntime(invalidated)
   const externalContainer = external
     ? document.createElement('aside')
     : undefined
@@ -128,6 +167,7 @@ function setup(external = false) {
     },
     pick: () => null
   }
+  let frame: (() => void) | undefined
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -144,11 +184,20 @@ function setup(external = false) {
       maxZoom: 20
     }),
     resizeObserverFactory: null,
-    renderScheduler: { schedule: () => 1, cancel: () => {} }
+    renderScheduler: {
+      schedule: (next) => {
+        frame = next
+        return 1
+      },
+      cancel: () => {
+        frame = undefined
+      }
+    }
   })
   const plugin = createMinimapPlugin({
     renderer: { addLayer: (layer) => runtime.add(layer) },
     label: 'Dependency overview',
+    appearance,
     container: externalContainer as unknown as HTMLElement | undefined
   })
   const handle = installGraphExtension(engine, plugin)
@@ -158,9 +207,201 @@ function setup(external = false) {
     all(externalContainer ?? host).find(
       (element) => element.tagName === 'canvas'
     )!
-  return { engine, handle, host, canvas, runtime, externalContainer, preserved }
+  return {
+    engine,
+    handle,
+    host,
+    canvas,
+    runtime,
+    externalContainer,
+    preserved,
+    plugin,
+    invalidated,
+    flushFrame: () => {
+      const next = frame
+      frame = undefined
+      next?.()
+    }
+  }
 }
 describe('scoped minimap plugin', () => {
+  it('retains the default point size, colors and edge/viewport widths', () => {
+    const { engine, canvas } = setup()
+    const surface = canvas()
+    expect(surface.context.arc.mock.calls).toEqual(
+      Array.from({ length: 4 }, () => [
+        expect.any(Number),
+        70,
+        2.5,
+        0,
+        Math.PI * 2
+      ])
+    )
+    expect(surface.paints.slice(-6)).toEqual([
+      { op: 'fillRect', color: '#f8fafc' },
+      { op: 'stroke', color: '#94a3b8', lineWidth: 1 },
+      { op: 'fill', color: '#0f766e' },
+      { op: 'fill', color: '#0f766e' },
+      { op: 'fillRect', color: 'rgba(37,99,235,0.12)' },
+      { op: 'strokeRect', color: '#1d4ed8', lineWidth: 2 }
+    ])
+    expect(surface.parent?.style.cssText).toContain(
+      'background:#fff;color:#172033'
+    )
+    engine.destroy()
+  })
+
+  it('switches and resets panel, button and canvas colors on the same layer', () => {
+    const { engine, plugin, invalidated, canvas } = setup()
+    const surface = canvas()
+    const palette = {
+      panelBackground: '#111111',
+      panelBorder: '#222222',
+      panelText: '#ededed',
+      buttonBackground: '#333333',
+      buttonBorder: '#444444',
+      buttonText: '#ffffff',
+      background: '#101820',
+      nodeFill: '#00ffaa',
+      edgeStroke: '#ffaa00',
+      viewportFill: '#22334444',
+      viewportStroke: '#4080ff'
+    }
+    invalidated.mockClear()
+    plugin.setAppearance({ palette })
+    expect(invalidated).toHaveBeenCalledTimes(1)
+    engine.render()
+    expect(canvas()).toBe(surface)
+    expect(surface.parent?.style).toMatchObject({
+      backgroundColor: palette.panelBackground,
+      color: palette.panelText,
+      borderColor: palette.panelBorder
+    })
+    expect(
+      all(surface.parent!).find(({ tagName }) => tagName === 'button')?.style
+    ).toMatchObject({
+      backgroundColor: palette.buttonBackground,
+      color: palette.buttonText,
+      borderColor: palette.buttonBorder
+    })
+    expect(surface.paints.slice(-6).map(({ color }) => color)).toEqual([
+      palette.background,
+      palette.edgeStroke,
+      palette.nodeFill,
+      palette.nodeFill,
+      palette.viewportFill,
+      palette.viewportStroke
+    ])
+    plugin.setAppearance({})
+    engine.render()
+    expect(canvas()).toBe(surface)
+    expect(surface.parent?.style.backgroundColor).toBe('#fff')
+    expect(surface.paints.slice(-6)[0].color).toBe('#f8fafc')
+    engine.destroy()
+  })
+
+  it('paints minimum-sized graph shapes and reuses content on camera-only movement', () => {
+    const nodeStyle = vi.fn((node: { id: unknown }) =>
+      node.id === 'a' ? { fill: '#aa2288', shape: 'rectangle' as const } : null
+    )
+    const { engine, canvas, flushFrame } = setup(false, {
+      nodeMode: 'graph',
+      minNodeSize: 26,
+      nodeStyle
+    })
+    const surface = canvas()
+    const bitmap = surface.context.drawImage.mock.calls.at(-1)?.[0] as Element
+    expect(bitmap.context.rect).toHaveBeenCalledWith(
+      expect.any(Number),
+      57,
+      26,
+      26
+    )
+    expect(bitmap.context.ellipse).toHaveBeenCalledWith(
+      expect.any(Number),
+      70,
+      13,
+      13,
+      0,
+      0,
+      Math.PI * 2
+    )
+    expect(bitmap.paints).toContainEqual({ op: 'fill', color: '#aa2288' })
+    expect(nodeStyle).toHaveBeenCalledTimes(2)
+    const previousViewport = surface.context.strokeRect.mock.calls.at(-1)
+    engine.setViewport({ center: { x: 20, y: 0 } })
+    flushFrame()
+    expect(nodeStyle).toHaveBeenCalledTimes(2)
+    expect(surface.context.strokeRect.mock.calls.at(-1)).not.toEqual(
+      previousViewport
+    )
+    const previousBody = bitmap.context.rect.mock.calls.at(-1)
+    engine.updateNodePosition('a', { x: -100, y: 40 })
+    engine.render()
+    expect(nodeStyle).toHaveBeenCalledTimes(4)
+    expect(bitmap.context.rect.mock.calls.at(-1)).not.toEqual(previousBody)
+    engine.destroy()
+  })
+
+  it('uses the measured threshold and redraws on image failure/success only while mounted', async () => {
+    type Load = {
+      resolve: (asset: LoadedCanvasImage) => void
+      reject: (error: Error) => void
+    }
+    const loads = new Map<string, Load>()
+    const cache = createCanvasImageCache({
+      load: (url) =>
+        new Promise((resolve, reject) => loads.set(url, { resolve, reject }))
+    })
+    const good = cache.acquire('/good.png'),
+      bad = cache.acquire('/bad.png')
+    const visual = createCanvasImageVisual(good, { width: 8, height: 8 })
+    const nodeVisual = vi.fn(() => visual)
+    const { engine, plugin, handle, canvas, invalidated } = setup(false, {
+      nodeVisual,
+      minCustomNodeSize: 100,
+      minNodeSize: 100,
+      imageAssets: [good, bad, good]
+    })
+    const surface = canvas()
+    expect(nodeVisual).not.toHaveBeenCalled()
+    plugin.setAppearance({
+      nodeVisual,
+      minCustomNodeSize: 0,
+      imageAssets: [good, bad, good]
+    })
+    engine.render()
+    const bitmap = surface.context.drawImage.mock.calls.at(-1)?.[0] as Element
+    expect(nodeVisual).toHaveBeenCalledTimes(2)
+    expect(bitmap.context.drawImage).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(loads.size).toBe(2))
+    invalidated.mockClear()
+    loads.get('/bad.png')!.reject(new Error('bad image'))
+    await vi.waitFor(() => expect(bad.getState().status).toBe('error'))
+    expect(invalidated).toHaveBeenCalledTimes(1)
+    engine.render()
+    expect(nodeVisual).toHaveBeenCalledTimes(4)
+    expect(bitmap.context.drawImage).not.toHaveBeenCalled()
+    invalidated.mockClear()
+    loads.get('/good.png')!.resolve({
+      source: {} as CanvasImageSource,
+      width: 8,
+      height: 8,
+      exportReady: true
+    })
+    await vi.waitFor(() => expect(good.getState().status).toBe('ready'))
+    expect(invalidated).toHaveBeenCalledTimes(1)
+    engine.render()
+    expect(bitmap.context.drawImage).toHaveBeenCalledTimes(2)
+    handle.disable()
+    invalidated.mockClear()
+    bad.retry()
+    plugin.invalidate()
+    expect(invalidated).not.toHaveBeenCalled()
+    expect(good.getState().status).toBe('ready')
+    engine.destroy()
+    cache.dispose()
+  })
   it('cleans unmount/remount sessions and records the HTML export omission', () => {
     const { engine, handle, canvas, runtime } = setup(),
       first = canvas()
