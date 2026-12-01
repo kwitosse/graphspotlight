@@ -114,10 +114,10 @@ function ExchangeStory({ format }: { format: keyof typeof display }) {
 }
 
 export const Graphml = {
-  name: display.graphml.title,
+  name: 'Roundtrip typed GraphML data',
   render: () => <ExchangeStory key="graphml" format="graphml" />
 }
 export const Gexf = {
-  name: display.gexf.title,
+  name: 'Roundtrip static GEXF metadata',
   render: () => <ExchangeStory key="gexf" format="gexf" />
 }

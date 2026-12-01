@@ -88,8 +88,13 @@ function session(test: ReturnType<typeof setup>, extra = {}) {
   return result.session
 }
 describe('bounded selected source-node drag', () => {
-  for (const enabled of [false, true]) {
-    it(`keeps clicks separate from the ${enabled ? 'group' : 'single'} lifecycle and completes once`, () => {
+  const modes = [
+    ['single', false],
+    ['group', true]
+  ] as const
+  it.each(modes)(
+    'keeps clicks separate from the %s lifecycle and completes once',
+    (_mode, enabled) => {
       const onDragLifecycle = vi.fn(),
         onDragStart = vi.fn()
       const test = setup({ onDragLifecycle, onDragStart }, enabled)
@@ -117,40 +122,46 @@ describe('bounded selected source-node drag', () => {
         previousPosition: { x: 0, y: 0 }
       })
       test.cleanup()
-    })
+    }
+  )
 
-    it.each([
-      'graph-updated',
-      'escape',
-      'pointer-cancel',
-      'lost-pointer-capture',
-      'disposed'
-    ] as const)(
-      `reports one %s terminal event for a ${enabled ? 'group' : 'single'} drag`,
-      (reason) => {
-        const onDragLifecycle = vi.fn()
-        const test = setup({ onDragLifecycle }, enabled)
-        test.controller.pointerDown(pointer(200))
-        test.controller.pointerMove(pointer(240))
-        if (reason === 'disposed') test.controller.dispose()
-        else if (reason === 'escape')
-          expect(test.controller.cancelGesture(reason)).toBe(true)
-        else test.controller.pointerCancel(1, reason)
-        test.controller.pointerUp(pointer(250))
-        test.controller.pointerCancel(1)
-        expect(
-          onDragLifecycle.mock.calls.map(([event]) => event.phase)
-        ).toEqual(['started', 'cancelled'])
-        expect(onDragLifecycle.mock.calls[1][0]).toMatchObject({
-          reason,
-          position: { x: 20, y: 0 }
-        })
-        expect(test.capture).toHaveBeenLastCalledWith(1, false)
-        expect(test.click).not.toHaveBeenCalled()
-        test.cleanup()
-      }
+  const reasons = [
+    'graph-updated',
+    'escape',
+    'pointer-cancel',
+    'lost-pointer-capture',
+    'disposed'
+  ] as const
+  it.each(
+    modes.flatMap(([mode, enabled]) =>
+      reasons.map((reason) => [mode, reason, enabled] as const)
     )
-  }
+  )(
+    'reports one terminal event for a %s drag cancelled by %s',
+    (_mode, reason, enabled) => {
+      const onDragLifecycle = vi.fn()
+      const test = setup({ onDragLifecycle }, enabled)
+      test.controller.pointerDown(pointer(200))
+      test.controller.pointerMove(pointer(240))
+      if (reason === 'disposed') test.controller.dispose()
+      else if (reason === 'escape')
+        expect(test.controller.cancelGesture(reason)).toBe(true)
+      else test.controller.pointerCancel(1, reason)
+      test.controller.pointerUp(pointer(250))
+      test.controller.pointerCancel(1)
+      expect(onDragLifecycle.mock.calls.map(([event]) => event.phase)).toEqual([
+        'started',
+        'cancelled'
+      ])
+      expect(onDragLifecycle.mock.calls[1][0]).toMatchObject({
+        reason,
+        position: { x: 20, y: 0 }
+      })
+      expect(test.capture).toHaveBeenLastCalledWith(1, false)
+      expect(test.click).not.toHaveBeenCalled()
+      test.cleanup()
+    }
+  )
 
   it('reports cancellation if the start observer retires its own drag before the initial move', () => {
     const onDragLifecycle = vi.fn((event) => {

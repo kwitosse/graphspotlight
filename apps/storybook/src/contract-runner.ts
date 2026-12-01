@@ -18,11 +18,19 @@ export function collectCases(
     describe: (title: string, register: () => void) => void
     it: RegisterCase
     test: RegisterCase
-  }) => void
+  }) => void,
+  restore?: () => void
 ): ContractCase[] {
   const cases: ContractCase[] = []
+  const afterRun = (run: ContractCase['run']) => async () => {
+    try {
+      await run()
+    } finally {
+      restore?.()
+    }
+  }
   const it = (title: string, run: ContractCase['run']) => {
-    cases.push({ title, run })
+    cases.push({ title, run: afterRun(run) })
   }
   it.each =
     <Row>(rows: readonly Row[]) =>
@@ -38,7 +46,7 @@ export function collectCases(
               ? row[0]
               : 'Fixture ' + (index + 1)
         const args = (tuples ? row : [row]) as Arguments<Row>
-        return { label, run: () => run(...args) }
+        return { label, run: afterRun(() => run(...args)) }
       })
       cases.push({
         title,

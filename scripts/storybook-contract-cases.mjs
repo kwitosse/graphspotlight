@@ -44,11 +44,57 @@ export function readCases(filename, text, publicEntries) {
   assert.ok(apis.length, filename + ': no SDK imports')
   for (const name of apis)
     assert.ok(publicEntries.has(name), filename + ': nonpublic import ' + name)
-  assert.doesNotMatch(
-    text,
-    /\bvi\.(?!fn\()|\b(?:it|test)\.(?!each(?:[<(]))|\bdescribe\.|import\(|\b(?:process|fetch|XMLHttpRequest|WebSocket)\b/,
-    filename + ': fixture requires an unsupported runtime dependency'
-  )
+  const mocks = new Set()
+  function validateRuntime(node) {
+    if (ts.isImportTypeNode(node)) {
+      assert.ok(
+        ts.isLiteralTypeNode(node.argument) &&
+          ts.isStringLiteral(node.argument.literal) &&
+          publicEntries.has(node.argument.literal.text),
+        filename + ': nonpublic type import'
+      )
+    }
+    if (ts.isCallExpression(node)) {
+      assert.notEqual(
+        node.expression.kind,
+        ts.SyntaxKind.ImportKeyword,
+        filename + ': dynamic import'
+      )
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'vi'
+    ) {
+      const name = node.name.text
+      assert.ok(
+        ['fn', 'spyOn', 'mocked'].includes(name),
+        filename + ': unsupported mock ' + name
+      )
+      mocks.add(name)
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      ['it', 'test', 'describe'].includes(node.expression.text) &&
+      bindings.includes(node.expression.text)
+    ) {
+      assert.ok(
+        node.expression.text !== 'describe' && node.name.text === 'each',
+        filename + ': unsupported case registration ' + node.name.text
+      )
+    }
+    if (ts.isIdentifier(node)) {
+      assert.ok(
+        !['process', 'fetch', 'XMLHttpRequest', 'WebSocket'].includes(
+          node.text
+        ),
+        filename + ': fixture requires an unsupported runtime dependency'
+      )
+    }
+    ts.forEachChild(node, validateRuntime)
+  }
+  validateRuntime(source)
 
   const cases = []
   const titles = new Set()
@@ -112,9 +158,9 @@ export function readCases(filename, text, publicEntries) {
   const harness = bindings
     .filter((name) => !['expect', 'vi'].includes(name))
     .join(', ')
-  const testImports = bindings.flatMap((name) =>
-    name === 'vi' ? ['fn'] : name === 'expect' ? [name] : []
-  )
+  const testImports = [...mocks]
+  if (bindings.includes('expect')) testImports.push('expect')
+  if (mocks.has('spyOn')) testImports.push('restoreAllMocks')
   const module = [
     ...imports
       .filter((node) => node !== vitest)
@@ -123,10 +169,10 @@ export function readCases(filename, text, publicEntries) {
       ? 'import { ' + testImports.join(', ') + " } from 'storybook/test'"
       : '',
     "import { collectCases } from '../src/contract-runner'",
-    bindings.includes('vi') ? 'const vi = { fn }' : '',
+    mocks.size ? 'const vi = { ' + [...mocks].join(', ') + ' }' : '',
     'export const load = () => collectCases(({ ' + harness + ' }) => {',
     fixture,
-    '})'
+    mocks.has('spyOn') ? '}, restoreAllMocks)' : '})'
   ].join('\n')
 
   return { cases, apis, module }

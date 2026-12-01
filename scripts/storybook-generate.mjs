@@ -211,9 +211,11 @@ for (const [task, label] of Object.entries(tasks)) {
     )
 }
 
-// This fixture tests the absence of a document in the Node unit suite.
+// These fixtures require the absence of a document in the Node unit suite.
 const nodeOnlyCases = new Set([
-  'contract-renderer-webgl--graphspotlight-renderer-webgl-keeps-canvas-as-the-default-and-degrades-without-a-document'
+  'contract-renderer-webgl--graphspotlight-renderer-webgl-keeps-canvas-as-the-default-and-degrades-without-a-document',
+  'contract-layout-webgl--graphspotlight-layout-webgl-falls-back-to-the-cpu-force-layout-without-a-document-and-reports-why',
+  'contract-layout-webgl--graphspotlight-layout-webgl-can-refuse-the-fallback-and-honours-abort-signals'
 ])
 const reviewedFixtures = readJson(path.join(configuration, 'fixtures.json'))
 for (const [name, task] of Object.entries(reviewedFixtures)) {
@@ -403,7 +405,8 @@ for (const [format, title, description] of [
     search:
       format +
       ' XML import export roundtrip parse schema limit normalized canonical',
-    test: 'catalog.spec.ts#xml-exchange'
+    test: 'catalog.spec.ts#xml-exchange',
+    links: ['../docs/guides/' + format + '-exchange.html']
   })
   targets.push({
     relative: 'apps/storybook/src/recipes/' + format + '-exchange.ts',

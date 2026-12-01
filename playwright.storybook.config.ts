@@ -6,7 +6,8 @@ export default defineConfig({
   testDir: './tests/storybook',
   timeout: 60_000,
   expect: { timeout: 12_000 },
-  workers: 3,
+  fullyParallel: true,
+  workers: 2,
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
