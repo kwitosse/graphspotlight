@@ -41,6 +41,11 @@ export const FindAFeature = {
           Run a GraphSpotlight example, check its behavior, and copy the public
           API code.
         </p>
+        <p>
+          <a href="./?path=/story/api-index--browse-exports" target="_top">
+            Browse public API exports
+          </a>
+        </p>
         <label htmlFor="catalog-search">Search by task, feature or API</label>
         <input
           id="catalog-search"
@@ -57,6 +62,7 @@ export const FindAFeature = {
           >
             <option value="all">All features</option>
             <option value="contract">Executable contracts</option>
+            <option value="recipe">API playgrounds</option>
             <option value="demo">Live examples</option>
           </select>
         </label>
@@ -69,7 +75,7 @@ export const FindAFeature = {
             <ul className="catalog-index">
               {group.stories.map((story) => (
                 <li key={story.id}>
-                  <a href={'?path=/story/' + story.id} target="_top">
+                  <a href={'./?path=/story/' + story.id} target="_top">
                     {story.title}
                   </a>
                   <span className="muted">{story.description}</span>

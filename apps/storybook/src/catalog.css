@@ -87,6 +87,22 @@ html[data-graphora-theme='dark'] {
   padding: 0.65rem 0.8rem;
   margin-block: 0.45rem;
 }
+.catalog-shell textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  color: inherit;
+  background: var(--product-surface);
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+  font: 0.9rem var(--product-mono);
+  padding: 0.65rem;
+  margin-block: 0.45rem 1rem;
+}
+.catalog-shell textarea:focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 3px;
+}
 .catalog-shell .muted {
   color: var(--product-muted);
 }
@@ -159,4 +175,10 @@ html[data-graphora-theme='dark'] {
   .catalog-nav a:first-child {
     width: 100%;
   }
+}
+
+.catalog-index li li {
+  display: list-item;
+  border: 0;
+  padding: 0.1rem 0;
 }

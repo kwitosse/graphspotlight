@@ -46,7 +46,7 @@ export function readCases(filename, text, publicEntries) {
     assert.ok(publicEntries.has(name), filename + ': nonpublic import ' + name)
   assert.doesNotMatch(
     text,
-    /\bvi\.(?!fn\()|\b(?:it|test|describe)\.|import\(|\b(?:process|fetch|XMLHttpRequest|WebSocket)\b/,
+    /\bvi\.(?!fn\()|\b(?:it|test)\.(?!each(?:[<(]))|\bdescribe\.|import\(|\b(?:process|fetch|XMLHttpRequest|WebSocket)\b/,
     filename + ': fixture requires an unsupported runtime dependency'
   )
 
@@ -66,10 +66,19 @@ export function readCases(filename, text, publicEntries) {
       visit(body, [...suites, title.text])
       return
     }
+    const registration = ts.isCallExpression(node) ? node.expression : undefined
+    const each =
+      registration &&
+      ts.isCallExpression(registration) &&
+      ts.isPropertyAccessExpression(registration.expression) &&
+      registration.expression.name.text === 'each' &&
+      ts.isIdentifier(registration.expression.expression) &&
+      ['it', 'test'].includes(registration.expression.expression.text)
     if (
       ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      ['it', 'test'].includes(node.expression.text)
+      (each ||
+        (ts.isIdentifier(node.expression) &&
+          ['it', 'test'].includes(node.expression.text)))
     ) {
       const [title, body] = node.arguments
       assert.ok(
@@ -83,7 +92,10 @@ export function readCases(filename, text, publicEntries) {
       cases.push({
         id,
         title: title.text,
-        body: body.getText(source),
+        displayTitle: each
+          ? title.text.replace(/%[sdifjoO#]|\$[\w.]+/g, 'fixture')
+          : title.text,
+        parameterized: Boolean(each),
         start: body.getStart(source),
         end: body.getEnd()
       })
@@ -117,17 +129,5 @@ export function readCases(filename, text, publicEntries) {
     '})'
   ].join('\n')
 
-  const imported = imports
-    .filter((node) => node !== vitest)
-    .flatMap((node) => {
-      const names = node.importClause?.namedBindings
-      return names && ts.isNamedImports(names)
-        ? names.elements.map((item) => ({
-            entry: node.moduleSpecifier.text,
-            publicName: (item.propertyName ?? item.name).text,
-            localName: item.name.text
-          }))
-        : []
-    })
-  return { cases, apis, imported, module }
+  return { cases, apis, module }
 }

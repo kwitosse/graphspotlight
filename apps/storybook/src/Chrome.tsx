@@ -38,7 +38,7 @@ export function Chrome({ children }: { children: ReactNode }) {
   return (
     <main className="catalog-shell">
       <nav className="catalog-nav" aria-label="GraphSpotlight">
-        <a href="?path=/story/start--find-a-feature" target="_top">
+        <a href="./?path=/story/start--find-a-feature" target="_top">
           GraphSpotlight Storybook
         </a>
         <a href="../gallery/#examples" target="_top">

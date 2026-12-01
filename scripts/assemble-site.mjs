@@ -153,7 +153,7 @@ for (const framework of ['vanilla', 'react']) {
 // Publish the supporting source files linked from guides and examples.
 for (const sourcePath of [
   'examples/angular/basic/src/main.ts',
-  'examples/svelte/basic/src/main.ts',
+  'examples/svelte/basic/src/App.svelte',
   'examples/shared/product-appearance.ts',
   'examples/shared/product-paint.ts',
   'examples/shared/product-renderer.ts',

@@ -3,7 +3,11 @@ import test from 'node:test'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { artifactErrors, coverageErrors } from './storybook-coverage.mjs'
+import {
+  artifactErrors,
+  compareInventory,
+  coverageErrors
+} from './storybook-coverage.mjs'
 
 function complete() {
   const id = 'graphs--store'
@@ -19,7 +23,8 @@ function complete() {
     index: {
       entries: {
         [id]: { type: 'story' },
-        'start--find-a-feature': { type: 'story' }
+        'start--find-a-feature': { type: 'story' },
+        'api-index--browse-exports': { type: 'story' }
       }
     }
   }
@@ -67,4 +72,27 @@ test('published HTML referencing a missing asset fails', async () => {
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
+})
+
+test('an SDK change after assembly invalidates the built public inventory', () => {
+  const built = {
+    entries: [],
+    contracts: [{ id: 'old', signature: 'before' }],
+    features: [],
+    demos: []
+  }
+  const current = {
+    entries: [],
+    symbols: [
+      { id: 'old', signature: 'after' },
+      { id: 'new', signature: 'new' }
+    ],
+    features: ['new-feature'],
+    demos: []
+  }
+  assert.deepEqual(compareInventory(current, built), [
+    'Changed public contract after the site build: old',
+    'Missing from built public contract inventory: new',
+    'Missing from built feature inventory: new-feature'
+  ])
 })

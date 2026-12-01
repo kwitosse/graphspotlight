@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 interface PublishedStory {
   id: string
   title: string
-  kind: 'contract' | 'demo'
+  kind: 'contract' | 'demo' | 'recipe'
   links?: string[]
 }
 const { stories } = JSON.parse(
@@ -51,15 +51,23 @@ test('public navigation and search, direct links, reload and appearance', async 
   ).toBeVisible()
   await search.fill('shortestPath')
   await expect(
-    frame.getByRole('link', { name: /shortest paths/ })
+    frame.getByRole('link', { name: /returns unweighted shortest paths/ })
   ).toBeVisible()
-  await frame.getByRole('link', { name: /shortest paths/ }).press('Enter')
+  await frame
+    .getByRole('link', { name: /returns unweighted shortest paths/ })
+    .press('Enter')
   await expect(
-    frame.getByRole('heading', { level: 1, name: /shortest paths/ })
+    frame.getByRole('heading', {
+      level: 1,
+      name: /returns unweighted shortest paths/
+    })
   ).toBeVisible()
   await page.reload()
   await expect(
-    frame.getByRole('heading', { level: 1, name: /shortest paths/ })
+    frame.getByRole('heading', {
+      level: 1,
+      name: /returns unweighted shortest paths/
+    })
   ).toBeVisible()
   await frame.getByLabel('Appearance').selectOption('dark')
   await expect(frame.locator('html')).toHaveAttribute(
@@ -81,6 +89,14 @@ test('public navigation and search, direct links, reload and appearance', async 
     'data-result',
     'idle'
   )
+  await frame.getByRole('link', { name: 'GraphSpotlight Storybook' }).click()
+  await frame.getByRole('link', { name: 'Browse public API exports' }).click()
+  await frame
+    .getByRole('searchbox', { name: 'Public symbol or member' })
+    .fill('createGraphStore')
+  await expect(
+    frame.getByText('createGraphStore', { exact: true })
+  ).toBeVisible()
   await frame.getByRole('link', { name: 'Docs', exact: true }).click()
   await expect(page).toHaveURL('/docs/')
   expect(errors).toEqual([])
@@ -128,6 +144,12 @@ for (let shard = 0; shard < shardCount; shard++) {
               story.id
             ).toHaveAttribute('data-result', 'pass')
           } else {
+            if (story.kind === 'demo') {
+              await page.getByRole('button', { name: 'Run example' }).click()
+              const example = page.frameLocator('iframe.catalog-frame')
+              await expect(example.locator('body')).toBeVisible()
+              await expect(example.locator('body')).not.toBeEmpty()
+            }
             for (const link of story.links ?? []) {
               const url = new URL(link, baseURL + '/storybook/')
               expect(url.origin).toBe(baseURL)
@@ -159,7 +181,62 @@ test('real binding bundles mount in their Storybook frames', async ({
     await page.getByRole('button', { name: 'Run example' }).click()
     const example = page.frameLocator('iframe.catalog-frame')
     await expect(example.locator('canvas').first(), id).toBeVisible()
+    if (id !== 'react-callbacks') {
+      const add = id === 'vue-basic' ? 'Add audit service' : 'Add queue'
+      await example.getByRole('button', { name: add }).click()
+      if (id === 'vue-basic')
+        await expect(example.locator('#vue-status')).toHaveAttribute(
+          'data-nodes',
+          '5'
+        )
+      await example.getByRole('button', { name: 'Unmount graph' }).click()
+      await expect(example.locator('canvas')).toHaveCount(0)
+      await example.getByRole('button', { name: 'Mount graph' }).click()
+      await expect(example.locator('canvas').first()).toBeVisible()
+    }
     await page.getByRole('button', { name: 'Reset example' }).click()
     await expect(example.locator('canvas').first(), id).toBeVisible()
   }
+})
+
+test('public API playgrounds show JSON errors, worker output and the canvas fallback', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=recipes--validate-and-serialize-graph&viewMode=story'
+  )
+  await page.getByRole('button', { name: 'Validate graph' }).click()
+  await expect(page.getByText('2 nodes and 1 edges')).toBeVisible()
+  await page.getByLabel('Preset').selectOption('Missing edge target')
+  await page.getByRole('button', { name: 'Validate graph' }).click()
+  await expect(page.getByRole('status')).toHaveText('MISSING_EDGE_TARGET')
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await expect(page.getByLabel('Preset')).toHaveValue('Valid')
+
+  await page.goto(
+    '/storybook/iframe.html?id=recipes--browser-worker-layout&viewMode=story'
+  )
+  await page.getByRole('button', { name: 'Arrange services' }).click()
+  await expect(page.getByRole('status')).toContainText('"backend": "worker"')
+  await expect(page.getByRole('status')).toContainText('"positions"')
+  await page.getByLabel('Layout backend').selectOption('cpu')
+  await page.getByRole('button', { name: 'Arrange services' }).click()
+  await expect(page.getByRole('status')).toContainText('"backend": "cpu"')
+
+  await page.goto(
+    '/storybook/iframe.html?id=recipes--web-gl-fallback&viewMode=story'
+  )
+  await page.getByLabel('Disable WebGL').check()
+  await expect(page.locator('[data-backend]')).toHaveAttribute(
+    'data-backend',
+    'canvas'
+  )
+  await expect(page.getByRole('status')).toContainText('webgl-unavailable')
+
+  await page.goto(
+    '/storybook/iframe.html?id=spatial-react--controlled-selection&viewMode=story'
+  )
+  await page.getByRole('button', { name: 'Select Gateway' }).click()
+  await page.getByRole('button', { name: 'Read renderer selection' }).click()
+  await expect(page.getByRole('status')).toHaveText('Gateway')
 })

@@ -4,6 +4,8 @@ import type { ContractCase } from './contract-runner'
 
 interface Props {
   title: string
+  caseTitle: string
+  parameterized: boolean
   suite: string
   source: string
   apis: string[]
@@ -13,6 +15,8 @@ interface Props {
 
 export function ContractStory({
   title,
+  caseTitle,
+  parameterized,
   suite,
   source,
   apis,
@@ -25,15 +29,27 @@ export function ContractStory({
     message: string
   }>()
   const [running, setRunning] = useState(false)
+  const [variant, setVariant] = useState('all')
+  const [labels] = useState(() =>
+    parameterized
+      ? (load()[index]?.variants?.map((row) => row.label) ?? [])
+      : []
+  )
 
   const run = async () => {
     setRunning(true)
     setResult(undefined)
     try {
       const test = load()[index]
-      if (!test || test.title !== title)
+      if (!test || test.title !== caseTitle)
         throw new Error('Contract case does not match the story.')
-      await test.run()
+      if (variant === 'all') await test.run()
+      else {
+        const selected = test.variants?.[Number(variant)]
+        if (!selected)
+          throw new Error('The selected fixture could not be found.')
+        await selected.run()
+      }
       setResult({
         status: 'pass',
         message: 'All assertions passed for this fixture.'
@@ -57,6 +73,26 @@ export function ContractStory({
         in the example.
       </p>
       <div className="catalog-controls">
+        {labels.length > 1 && (
+          <label>
+            Input variation{' '}
+            <select
+              disabled={running}
+              value={variant}
+              onChange={(event) => {
+                setResult(undefined)
+                setVariant(event.target.value)
+              }}
+            >
+              <option value="all">All fixtures</option>
+              {labels.map((label, index) => (
+                <option key={index} value={index}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           aria-controls={id}
           type="button"
@@ -68,8 +104,11 @@ export function ContractStory({
         </button>
         <button
           type="button"
-          disabled={running || !result}
-          onClick={() => setResult(undefined)}
+          disabled={running || (!result && variant === 'all')}
+          onClick={() => {
+            setResult(undefined)
+            setVariant('all')
+          }}
         >
           Reset result
         </button>

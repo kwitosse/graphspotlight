@@ -2,7 +2,7 @@ import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
-import { root } from './storybook-inventory.mjs'
+import { inventory, root } from './storybook-inventory.mjs'
 
 export function coverageErrors(map, index) {
   const errors = []
@@ -15,8 +15,9 @@ export function coverageErrors(map, index) {
     if (indexed[row.id]?.type !== 'story')
       errors.push('Missing Storybook index entry ' + row.id)
   }
-  if (indexed['start--find-a-feature']?.type !== 'story')
-    errors.push('Missing catalog landing story')
+  for (const required of ['start--find-a-feature', 'api-index--browse-exports'])
+    if (indexed[required]?.type !== 'story')
+      errors.push('Missing catalog index story ' + required)
   for (const { id, stories: destinations } of map.contracts) {
     if (!destinations.length) errors.push('Missing public contract ' + id)
     for (const destination of destinations) {
@@ -32,6 +33,44 @@ export function coverageErrors(map, index) {
       if (!story || !stories.has(story))
         errors.push('Missing ' + key + ' cross-reference ' + id)
     }
+  }
+  return errors
+}
+
+export function compareInventory(current, built) {
+  const errors = []
+  const scopes = [
+    [
+      'entry point',
+      current.entries,
+      built.entries,
+      ({ conditions }) => JSON.stringify(conditions)
+    ],
+    [
+      'public contract',
+      current.symbols,
+      built.contracts,
+      ({ signature }) => signature
+    ],
+    [
+      'feature',
+      current.features.map((id) => ({ id })),
+      built.features,
+      () => 'present'
+    ],
+    ['demo', current.demos, built.demos, () => 'present']
+  ]
+  for (const [label, latest, previous, signature] of scopes) {
+    const before = new Map(previous.map((row) => [row.id, signature(row)]))
+    for (const row of latest) {
+      if (!before.has(row.id))
+        errors.push('Missing from built ' + label + ' inventory: ' + row.id)
+      else if (before.get(row.id) !== signature(row))
+        errors.push('Changed ' + label + ' after the site build: ' + row.id)
+      before.delete(row.id)
+    }
+    for (const id of before.keys())
+      errors.push('Removed ' + label + ' remains in built inventory: ' + id)
   }
   return errors
 }
@@ -91,7 +130,8 @@ async function run() {
       value.trim()
     )
   ])
-  const errors = coverageErrors(map, index).concat(
+  const errors = compareInventory(inventory(), map).concat(
+    coverageErrors(map, index),
     await artifactErrors(directory, map)
   )
   if (map.revision !== revision)
@@ -131,6 +171,14 @@ async function run() {
       map.stories.length
     ]
   ]
+  const perEntry = map.entries.map(({ id }) => {
+    const rows = map.contracts.filter(({ entry }) => entry === id)
+    return [
+      id,
+      rows.filter(({ stories }) => stories.length).length,
+      rows.length
+    ]
+  })
   const summary =
     [
       '## Storybook coverage',
@@ -145,6 +193,16 @@ async function run() {
       ),
       '',
       errors.length + ' missing or invalid mappings and resources.',
+      '',
+      '<details><summary>Coverage by public entry point</summary>',
+      '',
+      '| Entry point | Mapped | Total |',
+      '| --- | ---: | ---: |',
+      ...perEntry.map(
+        ([id, count, total]) => '| ' + id + ' | ' + count + ' | ' + total + ' |'
+      ),
+      '',
+      '</details>',
       '',
       ...(errors.length
         ? [

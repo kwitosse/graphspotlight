@@ -125,6 +125,7 @@
     "storybook": "pnpm build && node scripts/storybook-generate.mjs && pnpm --filter @graphspotlight/storybook-catalog dev",
     "storybook:build": "pnpm build && pnpm storybook:build:compiled",
     "storybook:build:compiled": "node scripts/storybook-generate.mjs && pnpm --filter @graphspotlight/storybook-catalog typecheck && pnpm --filter @graphspotlight/storybook-catalog build && node scripts/storybook-artifact.mjs",
+    "storybook:consumer:check": "node scripts/storybook-packed-consumer.mjs",
     "storybook:coverage": "node --test scripts/storybook-coverage.test.mjs && node scripts/storybook-coverage.mjs",
     "storybook:smoke": "playwright test --config playwright.storybook.config.ts",
     "storybook:test": "pnpm storybook:smoke"

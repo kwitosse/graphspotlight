@@ -29,9 +29,6 @@ const generated = path.join(catalog, '.generated')
 const configuration = path.join(catalog, 'coverage')
 const sourceInventory = inventory()
 const publicEntries = new Set(sourceInventory.entries.map(({ id }) => id))
-const symbols = new Map(
-  sourceInventory.symbols.map((symbol) => [symbol.id, symbol])
-)
 const storyIds = new Set()
 const stories = []
 const claim = (story) => {
@@ -53,7 +50,11 @@ function defineStories(meta, lines, filename, component, importLines = []) {
     [
       'import ' + component + " from '../src/" + component.slice(2, -2) + "'",
       ...importLines,
-      'export default ' + literal(meta),
+      'export default { title: ' +
+        literal(meta.title) +
+        ', id: ' +
+        literal(meta.id) +
+        ' }',
       ...lines,
       ''
     ].join('\n')
@@ -86,7 +87,7 @@ const extraDemos = [
     prompt:
       'Select a node, add a service, then remount and check the new graph.',
     previewPath: '../svelte/basic/index.html',
-    sourcePath: 'examples/svelte/basic/src/main.ts',
+    sourcePath: 'examples/svelte/basic/src/App.svelte',
     guidePath: '/docs/concepts/svelte-angular.html',
     features: ['svelte binding', 'lifecycle']
   }
@@ -111,7 +112,10 @@ for (const [task, label] of Object.entries(tasks)) {
     .map((demo) => {
       assert.match(demo.id, /^[a-z][a-z0-9-]+$/)
       assert.match(demo.previewPath, /^\.\.\/[a-z0-9/-]+\/index\.html$/)
-      assert.match(demo.sourcePath, /^examples\/[a-z0-9/_.-]+$/)
+      assert.match(
+        demo.sourcePath,
+        /^examples\/(?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_.-]+$/
+      )
       assert.ok(readFileSync(path.join(root, demo.sourcePath)).length > 0)
       const id = meta.id + '--' + demo.id
       demos.set(demo.id, id)
@@ -134,8 +138,45 @@ for (const [task, label] of Object.entries(tasks)) {
           demo.guidePath ?? '../docs/examples/'
         ]
       })
-      if (demo.id !== 'react-explorer')
+      if (demo.id === 'svelte-basic') {
+        const source = readFileSync(path.join(root, demo.sourcePath), 'utf8')
+        assert.match(
+          source,
+          /import \{ Graph \} from '@graphspotlight\/svelte'/
+        )
+        const tag = source.match(/<Graph\s+([\s\S]+?)\/>/)?.[1] ?? ''
+        assert.ok(tag, 'Expected a mounted Svelte Graph binding')
+        story.references = [
+          '@graphspotlight/svelte#Graph',
+          '@graphspotlight/svelte#GraphProps'
+        ]
+        for (const prop of [
+          'graph',
+          'createLayout',
+          'onready',
+          'onselectionChange',
+          'onerror'
+        ]) {
+          assert.ok(tag.includes(prop), 'Missing installed Svelte prop ' + prop)
+          story.references.push('@graphspotlight/svelte#GraphProps.' + prop)
+        }
+        story.search += ' ' + story.references.join(' ')
+      } else if (demo.id !== 'react-explorer')
         targets.push({ relative: demo.sourcePath, story })
+      const supporting = {
+        'vanilla-geographic-infrastructure':
+          'examples/geo-maplibre/shared/app.ts',
+        'react-geographic-infrastructure':
+          'examples/geo-maplibre/shared/app.ts',
+        'vanilla-layout-updates': 'examples/shared/layout-update-demo.ts',
+        'react-layout-updates': 'examples/shared/layout-update-demo.ts',
+        'vanilla-local-groups': 'examples/shared/local-group-demo.ts',
+        'react-local-groups': 'examples/shared/local-group-demo.ts',
+        'vanilla-layout-lab': 'examples/vanilla/layout-lab/src/recipe.ts',
+        'vanilla-data-roundtrip':
+          'examples/vanilla/data-roundtrip/src/graphology-demo.ts'
+      }[demo.id]
+      if (supporting) targets.push({ relative: supporting, story })
       const props = {
         id: demo.id,
         title: demo.title,
@@ -153,7 +194,9 @@ for (const [task, label] of Object.entries(tasks)) {
         exportName(demo.id) +
         ' = { name: ' +
         literal(demo.title) +
-        ', render: () => <DemoStory demo={' +
+        ', parameters: { __id: ' +
+        literal(id) +
+        ' }, render: () => <DemoStory demo={' +
         literal(props) +
         '} /> }'
       )
@@ -180,22 +223,26 @@ for (const [name, task] of Object.entries(reviewedFixtures)) {
   }
   write(name + '.cases.ts', fixture.module)
   const definitions = fixture.cases.map(
-    ({ id: caseId, title, body, start, end }, index) => {
+    (
+      {
+        id: caseId,
+        title: caseTitle,
+        displayTitle: title,
+        parameterized,
+        start,
+        end
+      },
+      index
+    ) => {
       const id = meta.id + '--' + caseId
-      const exact = fixture.imported
-        .filter(({ localName }) =>
-          new RegExp('\\b' + localName + '\\b').test(body)
-        )
-        .map(({ entry, publicName }) => entry + '#' + publicName)
       const story = claim({
         id,
         kind: 'contract',
         task,
         title,
         description: name.replaceAll('-', ' ') + ' · synthetic fixture',
-        search: [...fixture.apis, ...exact].join(' '),
-        test: relative + '#' + caseId,
-        references: exact.filter((ref) => symbols.has(ref))
+        search: fixture.apis.join(' '),
+        test: relative + '#' + caseId
       })
       targets.push({ relative, story, start, end })
       return (
@@ -203,8 +250,14 @@ for (const [name, task] of Object.entries(reviewedFixtures)) {
         exportName(caseId) +
         ' = { name: ' +
         literal(title) +
-        ', render: () => <ContractStory title={' +
+        ', parameters: { __id: ' +
+        literal(id) +
+        ' }, render: () => <ContractStory title={' +
         literal(title) +
+        '} caseTitle={' +
+        literal(caseTitle) +
+        '} parameterized={' +
+        literal(parameterized) +
         '} suite={' +
         literal(meta.title) +
         '} source={source} apis={' +
@@ -219,6 +272,48 @@ for (const [name, task] of Object.entries(reviewedFixtures)) {
     "import { load } from './" + name + ".cases'",
     "import source from '../../../" + relative + "?raw'"
   ])
+}
+
+const recipes = [
+  [
+    'validate-and-serialize-graph',
+    'data',
+    'Validate and serialize graph JSON',
+    'Edit JSON, inspect validation issues and serialize a normalized snapshot.',
+    'graph-json',
+    'JSON validation data input serialization duplicate IDs'
+  ],
+  [
+    'browser-worker-layout',
+    'layout',
+    'Compare Worker and CPU force layout',
+    'Arrange the same seeded graph on a browser Worker and on the CPU.',
+    'worker-layout',
+    'worker cancellation force layout seed'
+  ],
+  [
+    'web-gl-fallback',
+    'scale',
+    'Render with WebGL and Canvas fallback',
+    'Read the painting backend and reproduce the Canvas fallback.',
+    'webgl-renderer',
+    'GPU WebGL2 Canvas fallback large graph'
+  ]
+]
+for (const [id, task, title, description, file, search] of recipes) {
+  const story = claim({
+    id: 'recipes--' + id,
+    kind: 'recipe',
+    task,
+    title,
+    description,
+    search,
+    test: 'catalog.spec.ts#public-api-playgrounds'
+  })
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    story
+  })
 }
 
 const features = readJson(path.join(configuration, 'features.json'))
@@ -238,6 +333,20 @@ for (const [feature, demo] of Object.entries(features)) {
     feature + ' is not a tag of ' + demo
   )
 }
+
+const spatial = claim({
+  id: 'spatial-react--controlled-selection',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Control selection in a spatial React graph',
+  description: 'Read back the React selection from the spatial renderer.',
+  search: 'React binding spatial 3D controlled selection XYZ',
+  test: 'catalog.spec.ts#public-api-playgrounds'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/spatial-react.tsx',
+  story: spatial
+})
 
 connectPublicReferences(sourceInventory, targets)
 const references = new Map()

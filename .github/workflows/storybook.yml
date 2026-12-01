@@ -22,7 +22,7 @@ jobs:
       - run: pnpm site:build
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm storybook:smoke
-      - run: pnpm consumer:first-graph:check
+      - run: pnpm storybook:consumer:check
       - if: ${{ !cancelled() }}
         run: pnpm storybook:coverage
       - if: ${{ !cancelled() }}

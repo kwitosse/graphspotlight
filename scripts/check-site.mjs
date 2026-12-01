@@ -104,7 +104,12 @@ async function checkHtml(relative) {
     )
     assert.match(html, /rel="icon"[^>]+href="\/favicon.svg"/)
   }
-  const links = [...html.matchAll(/(?:src|href)=(?:"([^"]+)"|'([^']+)')/g)]
+  // The Storybook preview embeds recovery HTML as a JavaScript template.
+  // Compare public href/src attributes without treating those strings as URLs.
+  const markup = route.startsWith('storybook/')
+    ? html.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/gi, '$1$2')
+    : html
+  const links = [...markup.matchAll(/(?:src|href)=(?:"([^"]+)"|'([^']+)')/g)]
   const checkLink = async (match) => {
     const target = match[1] ?? match[2]
     if (
