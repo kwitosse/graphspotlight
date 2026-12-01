@@ -704,6 +704,21 @@ targets.push({
     test: 'catalog.spec.ts#geo-preflight'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/presentation-timeline.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'presentation-timeline--sample-and-export',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Step through edge flow and native color transitions',
+    description:
+      'Drive a real Canvas frame scheduler, inspect flow and color transition reports and export the current selection with explicit bitmap and SVG limits.',
+    search:
+      'renderer edge flow style transitions native color paint scheduler viewport capture bitmap SVG budgets',
+    test: 'catalog.spec.ts#presentation-timeline'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

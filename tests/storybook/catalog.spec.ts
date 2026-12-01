@@ -648,6 +648,15 @@ test('camera and region apply the visible selection bounds and budget', async ({
   const surface = page.getByRole('region', {
     name: 'Service selection surface'
   })
+  const canvas = surface.locator('canvas').first()
+  await expect(canvas).toBeVisible()
+  const box = await canvas.boundingBox()
+  if (!box) throw new Error('Service selection surface is unavailable.')
+  await page.mouse.move(box.x + 5, box.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 5)
+  await page.mouse.up()
+  await expect(surface.locator('[data-graphora-region]')).toBeVisible()
   await page.getByRole('button', { name: 'Query left half' }).click()
   await expect(result).toContainText('"api"')
   await expect(result).toContainText('"nodeMatch": "center"')
@@ -885,6 +894,35 @@ test('geo preflight uses published anchor diagnostics and rejects invalid option
   await page.getByLabel('Try a negative cluster radius').check()
   await expect(result).toContainText('"name": "GeoAdapterError"')
   await expect(result).toContainText('"kind": "options"')
+})
+
+test('presentation timeline samples colors and flow, pauses motion and proves export bounds', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(
+    '/storybook/iframe.html?id=presentation-timeline--sample-and-export&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await expect(report).toContainText('"action": "initial frame"')
+  await expect(report).toContainText('"edgeId": "traffic"')
+  await page.getByRole('button', { name: 'Apply maintenance colors' }).click()
+  await page.getByRole('button', { name: 'Advance 125 ms' }).click()
+  await expect(report).toContainText('"status": "transitioning"')
+  await expect(report).toContainText('"progress": 0.25')
+  await page.getByLabel('Pause traffic flow').check()
+  await expect(report).toContainText('"pauseReason": "app-paused"')
+  await page.getByRole('button', { name: 'Finish color transition' }).click()
+  await expect(report).toContainText('"action": "finished colors"')
+  await expect(report).not.toContainText('"status": "transitioning"')
+  await page.getByRole('button', { name: 'Reject a failed color rule' }).click()
+  await expect(report).toContainText('"ruleId": "invalid-metric"')
+  await page.getByRole('button', { name: 'Export current selection' }).click()
+  await expect(report).toContainText('"type": "image/svg+xml"')
+  await expect(report).toContainText('"pixelRatio": 2')
+  await expect(report).toContainText('"scope": "selection"')
+  await page.getByRole('button', { name: 'Test bitmap size limit' }).click()
+  await expect(report).toContainText('"action": "rejected export"')
 })
 
 test('leaving the performance demo safely cancels a pending layout', async ({
