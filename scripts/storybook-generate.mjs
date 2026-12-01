@@ -954,6 +954,36 @@ targets.push({
     test: 'scaled-edge-art.spec.ts#scaled-edge-art'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/dom-source-ownership.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'dom-source-ownership--handle-refresh',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Refresh a graph during DOM pointer capture',
+    description:
+      'Retain a native node drag across a deferred data refresh and inspect focus, the overlay wheel policy, background zoom and cancelled pan.',
+    search:
+      'native DOM pointer ownership capture graph update defer preserve replace wheel overlay pinch focus double click zoom keyboard Escape',
+    test: 'dom-source-ownership.spec.ts#DOM-input-ownership'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/subgraph-edit-history.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'subgraph-edit-history--replay-clipboard',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Copy graph records and undo a paste transaction',
+    description:
+      'Serialize a clipboard, reject foreign and external data, remap the internal edge, and inspect real undo and redo publications.',
+    search:
+      'clipboard copy paste subgraph JSON format version offset edge ID history entry undo redo clear transaction',
+    test: 'subgraph-edit-history.spec.ts#subgraph-editing'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
