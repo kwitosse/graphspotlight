@@ -359,6 +359,7 @@ for (const [format, label] of [
       const result = page.locator('.result')
       await run.click()
       await expect(result).toHaveText(label + ' roundtrip completed')
+      await expect(page.getByText(/"exported":/).first()).toBeVisible()
       await expect(
         page.getByText(/"9223372036854775807"/).first()
       ).toBeVisible()
@@ -693,6 +694,15 @@ test('edge presentation traces crossing arcs and reports marker, SVG and budget 
   await page.getByLabel('Dashes with diamond marker').check()
   await expect(result).toContainText('"shape": "diamond"')
   await expect(result).toContainText('"offset": 12')
+  const report = JSON.parse((await result.textContent()) ?? '{}')
+  expect(
+    report.routeVariants.map(
+      ({ path }: { path: { kind: string } }) => path.kind
+    )
+  ).toEqual(['line', 'quadratic', 'polyline', 'loop'])
+  expect(
+    report.markerVariants.map(({ kind }: { kind: string }) => kind)
+  ).toEqual(['circle', 'segment'])
   const selector = page.getByRole('combobox', { name: 'Crossing policy' })
   await selector.selectOption('limited')
   await expect(result).toContainText('"status": "partial"')
@@ -799,6 +809,10 @@ test('layout Worker exchange verifies typed DTO, cancellation and ownership', as
   await expect(result).toContainText('"invalidTagAccepted": false')
   await expect(result).toContainText('"group": "primary"')
   await expect(result).not.toContainText('Example team')
+  await page.getByLabel('Request unsupported edge routes').check()
+  await expect(result).toContainText('"type": "error"')
+  await expect(result).toContainText('does not compute artifacts')
+  await page.getByLabel('Request unsupported edge routes').uncheck()
   await page.getByLabel('Cancel before layout').check()
   await expect(result).toContainText('"type": "cancelled"')
   await workerRoute.selectOption('transport')

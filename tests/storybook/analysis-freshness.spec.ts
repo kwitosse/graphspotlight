@@ -29,6 +29,33 @@ test('analysis freshness compares hidden nodes, query limits and stale topology'
       target: { type: 'node', nodeId: 'relay' }
     })
   )
+  expect(visible.comparisons).toEqual([
+    expect.objectContaining({
+      kind: 'k-shortest-paths',
+      message: expect.stringContaining('2 loopless routes')
+    }),
+    expect.objectContaining({
+      kind: 'maximum-flow',
+      message: expect.stringContaining('Maximum flow 6')
+    }),
+    expect.objectContaining({
+      kind: 'cycles',
+      message: expect.stringContaining('No dependency cycles')
+    }),
+    expect.objectContaining({
+      kind: 'critical-connections',
+      message: expect.stringContaining('1 bridges')
+    }),
+    expect.objectContaining({
+      kind: 'communities',
+      nodeIds: expect.arrayContaining(['relay'])
+    }),
+    expect.objectContaining({
+      kind: 'ranking',
+      nodeIds: expect.arrayContaining(['store'])
+    })
+  ])
+  expect(visible.compositeMatches).toHaveLength(3)
   expect(visible.reduction.work).toBeGreaterThan(0)
   const source = await run('source')
   expect(source.investigation).toMatchObject({

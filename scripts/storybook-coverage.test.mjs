@@ -301,7 +301,7 @@ test('a new alias option and discriminant require their own checked story eviden
     const declaration = path.join(ws, 'packages/sample/dist/index.d.ts')
     await writeFile(
       declaration,
-      'export type Options = { color?: string } & ({ kind: "line"; width: number } | { kind: "text"; font: string })'
+      'export type Options = { color?: string } & ({ kind: "line" | "polyline"; width: number } | { kind: "text"; op: "body"; font: string } | Readonly<{ kind: "text"; op: "title"; font: string }>)'
     )
     await writeFile(
       path.join(ws, 'scene.ts'),
@@ -331,8 +331,14 @@ test('a new alias option and discriminant require their own checked story eviden
         error.startsWith('Missing public contract')
       ),
       [
-        'Missing public contract ' + id + '.[kind=text].font',
-        'Missing public contract ' + id + '.[kind=text].kind',
+        'Missing public contract ' + id + '.[kind=polyline].kind',
+        'Missing public contract ' + id + '.[kind=polyline].width',
+        'Missing public contract ' + id + '.[op=body].font',
+        'Missing public contract ' + id + '.[op=body].kind',
+        'Missing public contract ' + id + '.[op=body].op',
+        'Missing public contract ' + id + '.[op=title].font',
+        'Missing public contract ' + id + '.[op=title].kind',
+        'Missing public contract ' + id + '.[op=title].op',
         'Missing public contract ' + id + '.color'
       ]
     )
@@ -504,7 +510,8 @@ test('only positive, typed assertions in the selected public case prove inspecte
     const source = [
       "import { expect } from 'vitest'",
       "import { getReport } from '@graphspotlight/sample'",
-      'const report = getReport()',
+      'function localReport() { return getReport() }',
+      'const report = localReport()',
       'expect(report).toMatchObject({ entries: [{ label: "visible" }], checks: "invalid expected type" })',
       'expect(report).not.toMatchObject({ negative: "hidden" })',
       'const unrelated = { missing: 1, ignored: "local" }',
@@ -528,7 +535,7 @@ test('only positive, typed assertions in the selected public case prove inspecte
       workspace
     )
     assert.equal(evidence.get(report + '.entries').fixture, true)
-    assert.equal(evidence.get(detail + '.label').line, 4)
+    assert.equal(evidence.get(detail + '.label').line, 5)
     for (const id of [
       report + '.checks',
       report + '.negative',

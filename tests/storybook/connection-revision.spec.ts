@@ -14,6 +14,35 @@ test('connection revision rejects a busy gesture and stale plan, and cancels lab
   await expect(report).toContainText('"committed": "create"')
   await action('Try a stale reconnection')
   await expect(report).toContainText('"rejected": "stale"')
+  await action('Preview moving the backup link')
+  await expect(report).toContainText('"allowed": true')
+  await action('Show backup link endpoints')
+  const beforePointer = JSON.parse((await report.textContent()) || '{}')
+  const endpoint = beforePointer.endpoints.find(
+    (handle: { edgeId: string; end: string }) =>
+      handle.edgeId === 'backup-connection' && handle.end === 'target'
+  )
+  const port = beforePointer.ports.find(
+    (handle: { nodeId: string; portId: string }) =>
+      handle.nodeId === 'primary' && handle.portId === 'alternate'
+  )
+  const region = page.getByRole('region', {
+    name: 'Editable network connections'
+  })
+  const bounds = await region.boundingBox()
+  expect(endpoint && port && bounds).toBeTruthy()
+  await page.mouse.move(
+    bounds!.x + endpoint.point.x,
+    bounds!.y + endpoint.point.y
+  )
+  await page.mouse.down()
+  await page.mouse.move(bounds!.x + port.point.x, bounds!.y + port.point.y, {
+    steps: 6
+  })
+  await page.mouse.up()
+  await expect(report).toContainText('"status": "dragging"')
+  await expect(report).toContainText('"status": "confirming"')
+  await expect(report).toContainText('"committed": "reconnect"')
   await action('Rename backup')
   await expect(page.getByRole('textbox')).toBeVisible()
   await page.getByRole('textbox').fill('Uncommitted rename')

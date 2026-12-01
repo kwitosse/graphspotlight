@@ -57,6 +57,12 @@ export const VerifyPorts = {
           </button>
           <button
             type="button"
+            onClick={() => controls.current?.selectBackupLink()}
+          >
+            Show backup link endpoints
+          </button>
+          <button
+            type="button"
             onClick={() => controls.current?.selectBackup()}
           >
             Select backup for diagram tools

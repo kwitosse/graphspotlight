@@ -59,6 +59,21 @@ export const PickAndCapture = {
           <button type="button" onClick={() => controls.current?.cluster()}>
             Cluster surveyed points
           </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.activateInput()}
+          >
+            Activate storage result
+          </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.activateInput(true)}
+          >
+            Test selection callback error
+          </button>
+          <button type="button" onClick={() => controls.current?.fitCluster()}>
+            Fit cluster members
+          </button>
           <label>
             <input
               type="checkbox"

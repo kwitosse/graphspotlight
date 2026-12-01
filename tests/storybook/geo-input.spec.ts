@@ -42,6 +42,13 @@ test('geographic input handles native local map clicks, bounded results and clus
   await action('Search geographic results')
   await expect(report).toContainText('bounded geographic results')
   await expect(report).toContainText('traffic')
+  await expect(report).toContainText('Gateway')
+  await action('Activate storage result')
+  expect((await data()).mapActivation).toMatchObject({
+    target: { type: 'node', nodeId: 'storage' },
+    origin: 'companion'
+  })
+  expect((await data()).mapSelection.selectedNodeIds).toEqual(['storage'])
 
   await action('Cluster surveyed points')
   await expect
@@ -50,6 +57,8 @@ test('geographic input handles native local map clicks, bounded results and clus
       expect.objectContaining({
         count: 2,
         memberKeys: ['gateway', 'storage'],
+        members: ['gateway', 'storage'],
+        spiderfied: false,
         bounds: expect.objectContaining({ west: 9.4, east: 10.7 })
       })
     ])
@@ -64,11 +73,16 @@ test('geographic input handles native local map clicks, bounded results and clus
       extra: { count: 2, memberKeys: ['gateway', 'storage'] }
     })
 
+  await action('Fit cluster members')
+  await expect(report).toContainText('"action": "fit cluster members"')
   await action('Capture with explicit credit')
   await expect(report).toContainText('"action": "captured composite"')
+  expect((await data()).result.png).toBe(true)
   expect((await data()).result.attribution).toEqual([
     'Local survey and public service graph'
   ])
+  await action('Test selection callback error')
+  await expect(report).toContainText('Geographic input callback failed.')
 })
 
 test('geographic bookmarks preserve scope and retire obsolete work', async ({
@@ -135,7 +149,8 @@ test('geographic bookmarks preserve scope and retire obsolete work', async ({
   expect((await data()).result).toEqual(
     expect.arrayContaining([
       { key: 'storage', location: [10.7, 53.48] },
-      { key: 'pending', reason: 'anchor-absent' }
+      { key: 'pending', reason: 'anchor-absent', status: 'missing' },
+      { key: 'polar', latitude: 89, reason: 'mercator-latitude' }
     ])
   )
   await expect.poll(async () => (await data()).state.status).toBe('ready')

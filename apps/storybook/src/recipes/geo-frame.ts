@@ -1,3 +1,5 @@
+import { createGraphStore } from '@graphspotlight/core'
+import { createSelectionState } from '@graphspotlight/interactions'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   resolveGeoAnchors,
@@ -252,7 +254,15 @@ function readState(state: GeoAdapterState) {
     omissionsTruncated,
     paintedFrames,
     initialRepaints,
-    clusters,
+    clusters: clusters.map((cluster) => ({
+      id: cluster.id,
+      count: cluster.count,
+      members: cluster.members,
+      memberKeys: cluster.memberKeys,
+      spiderfied: cluster.spiderfied,
+      anchor: cluster.anchor,
+      bounds: cluster.bounds
+    })),
     resources
   }
 }
@@ -307,6 +317,10 @@ export function mountGeoFrame(
   let mapInput: unknown
   let mapFocus: unknown
   let mapHover: unknown
+  let mapActivation: unknown
+  let mapSelection = createSelectionState()
+  let mapError: string | undefined
+  let failSelection = false
   const inspect = (state = adapter.getState()) => {
     if (!active) return
     const capability: GeoCompositeExportCapability =
@@ -316,6 +330,9 @@ export function mountGeoFrame(
       mapInput,
       mapFocus,
       mapHover,
+      mapActivation,
+      mapSelection,
+      mapError,
       state: readState(state),
       camera: { center: map.host.getCenter(), zoom: map.host.getZoom() },
       exportCapability:
@@ -372,6 +389,18 @@ export function mountGeoFrame(
       const { bounds, memberKeys, count } = event.cluster
       pointer('cluster', event, { bounds, memberKeys, count })
     },
+    onActivate(target, origin) {
+      mapActivation = { target, origin }
+      inspect()
+    },
+    onSelectionChange(selection) {
+      mapSelection = selection
+      inspect()
+    },
+    onError(error) {
+      mapError = error.message
+      inspect()
+    },
     onFocusChange(target) {
       mapFocus = target
       inspect()
@@ -383,7 +412,11 @@ export function mountGeoFrame(
   }
   const input = adapter.attachInput({
     surface: graphHost,
-    callbacks: () => callbacks
+    callbacks: () => callbacks,
+    selection() {
+      if (failSelection) throw new Error('Example selection reader failed.')
+      return mapSelection
+    }
   })
   inspect()
   function assess(label: string, probe: () => unknown) {
@@ -447,7 +480,8 @@ export function mountGeoFrame(
     inspectResults() {
       assess('bounded geographic results', () => {
         const query: GeoInputResultOptions = {
-          query: 'Traffic',
+          query: 'Gateway',
+          nodeText: (node) => (node.id === 'gateway' ? 'Gateway intake' : ''),
           edgeText: (edge) =>
             edge.id === 'traffic' ? 'Traffic from gateway' : '',
           maxCandidates: 12,
@@ -464,6 +498,35 @@ export function mountGeoFrame(
       input.focus(target)
       assess('focused geographic result', () => target)
     },
+    activateInput(simulateFailure = false) {
+      action = simulateFailure
+        ? 'selection callback failed'
+        : 'activated result'
+      failSelection = simulateFailure
+      try {
+        input.activate(
+          { type: 'node', nodeId: 'storage' },
+          {
+            selection: 'replace',
+            origin: 'companion'
+          }
+        )
+      } catch (error) {
+        if (!simulateFailure) throw error
+      } finally {
+        failSelection = false
+        if (simulateFailure) input.enable()
+      }
+      inspect()
+    },
+    fitCluster() {
+      assess('fit cluster members', () => {
+        const cluster = adapter.getState().clusters[0]
+        if (!cluster) return null
+        adapter.fitGeoCluster(cluster.id, { duration: 0, maxZoom: 8 })
+        return { members: cluster.members }
+      })
+    },
     cluster() {
       assess('cluster surveyed points', () => {
         const center = map.host.getCenter()
@@ -479,7 +542,10 @@ export function mountGeoFrame(
       })
     },
     setMode(next: 'topology' | 'geo') {
-      assess('show ' + next, () => modeResult(mode.setMode(next)))
+      assess('show ' + next, () => {
+        const changed = mode.setMode(next)
+        return { ...modeResult(changed), activeMode: mode.getMode() }
+      })
     },
     resetCamera() {
       assess('reset geographic camera', () => modeResult(mode.resetGeo()))
@@ -564,10 +630,36 @@ export function mountGeoFrame(
             const admitted = resolveGeoAnchors(engine.snapshot(), binding, {
               limits
             })
-            return admitted.nodes.map((item: GeoAnchorOutcome) =>
-              item.status === 'valid'
-                ? { key: item.key, location: [item.longitude, item.latitude] }
-                : { key: item.key, reason: item.reason }
+            const polarSource = createGraphStore({
+              nodes: [
+                {
+                  id: 'polar',
+                  attributes: { site: { longitude: 0, latitude: 89 } }
+                }
+              ]
+            }).snapshot()
+            const polar = resolveGeoAnchors(polarSource, binding).nodes
+            return [...admitted.nodes, ...polar].map(
+              (item: GeoAnchorOutcome) => {
+                if (item.status === 'valid')
+                  return {
+                    key: item.key,
+                    location: [item.longitude, item.latitude]
+                  }
+                if (item.status === 'unsupported-projection')
+                  return {
+                    key: item.key,
+                    latitude: item.latitude,
+                    reason: item.reason
+                  }
+                if (item.status === 'missing')
+                  return {
+                    key: item.key,
+                    status: item.status,
+                    reason: item.reason
+                  }
+                return { key: item.key, reason: item.reason }
+              }
             )
           } catch (error) {
             if (!(error instanceof GeoAnchorError)) throw error
@@ -627,6 +719,7 @@ export function mountGeoFrame(
         const {
           type,
           kind,
+          dataUrl,
           width,
           height,
           displayWidth,
@@ -642,6 +735,7 @@ export function mountGeoFrame(
         result = {
           type,
           kind,
+          png: dataUrl.startsWith('data:image/png;base64,'),
           width,
           height,
           displayWidth,

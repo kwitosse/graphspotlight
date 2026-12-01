@@ -85,8 +85,11 @@ describe('display detail policy', () => {
       { visibleNodeCount: -1 },
       { visibleEdgeCount: 0.5 },
       { moving: 1 }
-    ])
-      expect(() => resolveDisplayDetail({}, { ...context, ...patch })).toThrow()
+    ]) {
+      const invalidContext = { ...context, ...patch }
+      // @ts-expect-error Verify invalid moving values supplied by JavaScript callers.
+      expect(() => resolveDisplayDetail({}, invalidContext)).toThrow()
+    }
   })
   it('restores independent steady hysteresis after motion and respects explicit modes', () => {
     const options = { mode: 'auto' as const }

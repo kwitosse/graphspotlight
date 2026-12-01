@@ -33,6 +33,7 @@ import {
   type EdgeMarkerGeometry,
   type EdgeMarkerPrimitive,
   type EdgePathGeometry,
+  type EdgeStyleInput,
   type RenderEdge,
   type RenderLabel,
   type RenderNode,
@@ -158,7 +159,9 @@ function inspectBridge(bridge: EdgeCrossingBridge) {
 }
 
 function inspectPart(part: EdgeCrossingDisplayPart) {
-  return part.kind === 'bridge' ? inspectBridge(part.bridge) : part.points
+  return part.kind === 'bridge'
+    ? { kind: part.kind, bridge: inspectBridge(part.bridge) }
+    : { kind: part.kind, points: part.points }
 }
 
 function inspectDisplay({
@@ -231,15 +234,114 @@ function inspectCrossings(report: EdgeCrossingReport) {
 }
 
 function inspectMarker(marker: EdgeMarkerGeometry) {
-  const { endpoint, shape, tip, bounds, kind } = marker
-  return {
+  const { endpoint, shape, tip, bounds } = marker
+  const common = {
     endpoint,
     shape,
     tip,
     bounds,
-    kind,
     tipHit: edgeMarkerContains(marker, tip)
   }
+  switch (marker.kind) {
+    case 'circle':
+      return { ...common, kind: marker.kind, radius: marker.radius }
+    case 'segment':
+      return { ...common, kind: marker.kind, width: marker.strokeWidth }
+    case 'polygon':
+      return { ...common, kind: marker.kind, sides: marker.points.length }
+  }
+}
+
+function inspectGeometry(path: EdgePathGeometry) {
+  switch (path.kind) {
+    case 'line':
+      return { kind: path.kind, arrowFrom: path.arrowFrom }
+    case 'quadratic':
+      return { kind: path.kind, arrowFrom: path.arrowFrom, label: path.label }
+    case 'polyline':
+      return {
+        kind: path.kind,
+        source: path.source,
+        target: path.target,
+        arrowFrom: path.arrowFrom,
+        label: path.label
+      }
+    case 'loop':
+      return {
+        kind: path.kind,
+        arrowFrom: path.arrowFrom,
+        label: path.label,
+        target: path.target,
+        counterclockwise: path.counterclockwise
+      }
+  }
+}
+
+function compareRoutes(snapshot: RenderSnapshot, original: RenderEdge) {
+  const examples: RenderEdge[] = [
+    original,
+    {
+      ...original,
+      key: 'curve',
+      sourceId: 'db',
+      sourceKey: 'db',
+      sourcePoint: coordinates.db,
+      targetId: 'worker',
+      targetKey: 'worker',
+      targetPoint: coordinates.worker,
+      style: { ...original.style, shape: 'curve' }
+    },
+    {
+      ...original,
+      key: 'routed',
+      targetId: 'cache',
+      targetKey: 'cache',
+      targetPoint: coordinates.cache,
+      sourceAnchor: { x: -138, y: 4 },
+      targetAnchor: { x: -4, y: 98 },
+      route: [
+        { x: -138, y: 4 },
+        { x: -90, y: 90 },
+        { x: -4, y: 98 }
+      ]
+    },
+    {
+      ...original,
+      key: 'loop',
+      targetId: 'api',
+      targetKey: 'api',
+      targetPoint: coordinates.api
+    }
+  ]
+  const routes = resolveEdgeGeometries({ ...snapshot, edges: examples })
+  return examples.flatMap((edge) => {
+    const path = routes.get(edge.key)
+    return path
+      ? [
+          {
+            path: inspectGeometry(path),
+            assignedAnchors: [edge.sourceAnchor, edge.targetAnchor],
+            svg: edgePathToSvgPath(path)
+          }
+        ]
+      : []
+  })
+}
+
+function compareMarkers(edge: RenderEdge, geometry: EdgePathGeometry) {
+  const circle = {
+    endMarker: { shape: 'circle', size: 12 }
+  } satisfies EdgeStyleInput
+  const bar = { endMarker: { shape: 'bar', size: 12 } } satisfies EdgeStyleInput
+  return [circle, bar].flatMap(({ endMarker }) =>
+    resolveEdgeMarkerGeometries(
+      {
+        ...edge,
+        style: { ...edge.style, endMarker: normalizeEdgeMarker(endMarker) }
+      },
+      geometry
+    ).map(inspectMarker)
+  )
 }
 
 export type CrossingCase = 'bridged' | 'limited' | 'minimum zoom' | 'off'
@@ -334,6 +436,8 @@ export function preparePresentation(mode: CrossingCase, dashed: boolean) {
       package: rendererPackageInfo,
       nodeShapes: nodes.map((node) => node.style.shape),
       paths,
+      routeVariants: compareRoutes(snapshot, edges[0]),
+      markerVariants: compareMarkers(edges[0], geometry.get(edges[0].key)!),
       policy: normalized,
       bridgePaint: normalized.haloColor,
       bounds: limitsLabel(),

@@ -423,6 +423,7 @@ export function mountSpatialSurvey(
     }
     const result = applySpatialViewState(renderer, checked.state)
     inspect('restored camera bookmark', {
+      valid: checked.ok,
       camera: result.camera,
       selection: result.selection,
       sceneKindChanged: result.sceneKindChanged,

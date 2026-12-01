@@ -6,6 +6,7 @@ import {
   projectGraphQuery,
   queryGraph,
   reduceTransitiveEdges,
+  type GraphInvestigationRequest,
   type GraphInvestigationRow,
   type GraphQueryBudget,
   type GraphQueryCondition,
@@ -30,9 +31,15 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
   const engine = createGraphEngine({
     graph: {
       nodes: [
-        { id: 'entry', attributes: { layer: 'client' } },
-        { id: 'relay', attributes: { layer: 'service' } },
-        { id: 'store', attributes: { layer: 'storage' } },
+        {
+          id: 'entry',
+          attributes: { layer: 'client', priority: 2, service: 'http' }
+        },
+        {
+          id: 'relay',
+          attributes: { layer: 'service', priority: 5, service: 'http' }
+        },
+        { id: 'store', attributes: { layer: 'storage', priority: 4 } },
         { id: 'audit', attributes: { layer: 'storage' } }
       ],
       edges: [
@@ -74,6 +81,39 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
       scope,
       options: { weight: (edge) => edge.data?.latency ?? 1 }
     })
+    const work: readonly GraphInvestigationRequest<{ latency: number }>[] = [
+      {
+        kind: 'k-shortest-paths',
+        scope,
+        source: 'entry',
+        target: 'store',
+        options: { k: 2, weight: (edge) => edge.data?.latency ?? 1 }
+      },
+      {
+        kind: 'maximum-flow',
+        scope,
+        source: 'entry',
+        target: 'store',
+        options: { capacity: () => 3, projection: 'directed' }
+      },
+      { kind: 'cycles', scope },
+      { kind: 'critical-connections', scope, projection: 'undirected' },
+      {
+        kind: 'communities',
+        scope,
+        containingNode: 'relay',
+        options: { projection: 'undirected', seed: 24 }
+      },
+      { kind: 'ranking', scope, topK: 2, options: { damping: 0.8 } }
+    ]
+    const comparisons = work.map((request) => {
+      const { kind, message, nodeIds } = investigateGraph(
+        source,
+        visible,
+        request
+      )
+      return { kind, message, nodeIds }
+    })
     const token: GraphQueryScalar = 'storage'
     const where: GraphQueryCondition = {
       kind: 'attribute',
@@ -93,11 +133,35 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
       { version: 1, scope, where, hops: null },
       budget
     )
+    const compositeWhere: GraphQueryCondition = {
+      kind: 'or',
+      conditions: [
+        {
+          kind: 'and',
+          conditions: [
+            {
+              kind: 'attribute',
+              field: 'service',
+              op: 'contains',
+              value: 'http'
+            },
+            { kind: 'attribute', field: 'priority', op: 'gte', value: 4 }
+          ]
+        },
+        { kind: 'attribute', field: 'service', op: 'missing' }
+      ]
+    }
+    const compositeQuery = queryGraph(source, visible, {
+      version: 1,
+      scope,
+      where: compositeWhere,
+      hops: null
+    })
     const reduction = reduceTransitiveEdges(source)
     const scenario = analyzeWhatIf(
       source,
       { hypothesis: 'Relay offline', removedNodeIds: ['relay'] },
-      { roots: ['entry'] }
+      { roots: ['entry'], direction: 'out' }
     )
     if (mode === 'stale') engine.store.removeEdge('commit')
     else
@@ -121,14 +185,21 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
     )
     return {
       mode,
+      comparisons,
+      compositeMatches: compositeQuery.matches,
       investigation: {
         kind: investigation.kind,
+        scope: investigation.scope,
+        edgeIds: investigation.edgeIds,
         sourceVersion: investigation.sourceVersion,
         capturedMembership: JSON.parse(investigation.membership),
         message: investigation.message,
         details: investigation.details,
         rows: investigation.rows.map(investigationRow),
         displayMessage: display.message,
+        highlightedNodes: display.highlightedNodeIds,
+        highlightedEdges: display.highlightedEdgeIds,
+        projectedRows: display.rows.map(investigationRow),
         status: display.status,
         staleReason: display.staleReason
       },
@@ -148,6 +219,10 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
       hypothetical: {
         topology: JSON.parse(scenario.topology),
         freshness: getWhatIfStaleness(scenario, later),
+        direction: scenario.direction,
+        hypothesis: scenario.hypothesis,
+        roots: scenario.roots,
+        removedEdges: scenario.removedEdgeIds,
         lost: scenario.lostNodeIds,
         rerouted: scenario.reroutedNodeIds
       }

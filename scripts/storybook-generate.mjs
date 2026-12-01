@@ -71,6 +71,23 @@ const aliases = {
   'performance-medium-graph': 'large graph dense graph performance',
   'vanilla-exploration': 'search search results filter visibility keyboard list'
 }
+const checkedDemoSources = new Set([
+  'angular-basic',
+  'performance-medium-graph',
+  'react-callbacks',
+  'vanilla-bounded-traversal',
+  'vanilla-edge-editing',
+  'vanilla-elk-layout',
+  'vanilla-exploration',
+  'vanilla-gexf',
+  'vanilla-graphml',
+  'vanilla-interaction',
+  'vanilla-investigation-story',
+  'vanilla-node-shapes',
+  'vanilla-obstacle-routing',
+  'vanilla-spatial',
+  'vue-basic'
+])
 const demoSource = [
   ...sourceInventory.demos.map((demo) => ({
     ...demo,
@@ -121,9 +138,7 @@ for (const [task, label] of Object.entries(tasks)) {
           typedExample: true
         })
       } else if (demo.id !== 'react-explorer') {
-        const typedExample = ['angular-basic', 'vanilla-edge-editing'].includes(
-          demo.id
-        )
+        const typedExample = checkedDemoSources.has(demo.id)
         targets.push({
           relative: demo.sourcePath,
           story,

@@ -236,19 +236,19 @@ describe('additional presentation labels', () => {
     engine.destroy()
   })
   it('invalidates pending geometry-dependent layout even without installed geometry', async () => {
-    let complete!: (value: { positions: readonly [] }) => void
+    let complete!: (value: { positions: readonly []; bounds: null }) => void
     const layout = {
       name: 'pending',
       capabilities: { nodeGeometry: 'optional' as const },
       run: () =>
-        new Promise<{ positions: readonly [] }>((resolve) => {
+        new Promise<{ positions: readonly []; bounds: null }>((resolve) => {
           complete = resolve
         })
     }
     const { engine } = harness({ layout })
     const run = engine.runLayout()
     engine.setAdditionalLabels([])
-    complete({ positions: [] })
+    complete({ positions: [], bounds: null })
     await expect(run).rejects.toThrow('layout geometry change')
     engine.destroy()
   })

@@ -50,6 +50,25 @@ export function inspectGraphMl(input: string, maxNodes?: number) {
       ? {
           graphId: source.document.graphId,
           edgeDefault: source.document.edgeDefault,
+          parsed: {
+            ok: source.ok,
+            issues: source.issues.map(({ code, message }) => ({
+              code,
+              message
+            })),
+            issuesTruncated: source.issuesTruncated
+          },
+          exported: output?.ok
+            ? {
+                ok: output.ok,
+                issues: output.issues.map(({ code, message }) => ({
+                  code,
+                  message
+                })),
+                issuesTruncated: output.issuesTruncated,
+                dataEntries: output.report.dataEntries
+              }
+            : undefined,
           graphData: source.document.graphData,
           nodes: source.document.graph.nodes,
           edges: source.document.graph.edges,

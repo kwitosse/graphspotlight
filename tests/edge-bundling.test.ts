@@ -7,6 +7,8 @@ import {
   freezeRenderSnapshot,
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
+  type GraphRenderFrame,
+  type GraphRenderer,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -66,7 +68,7 @@ function spyRenderer() {
     destroy: vi.fn(),
     resize: vi.fn(),
     render: vi.fn(),
-    pick: vi.fn(() => null),
+    pick: vi.fn<GraphRenderer['pick']>(() => null),
     setInvalidationHandler: vi.fn(),
     exportImage: vi.fn(() => ({
       dataUrl: 'data:image/png;base64,x',
@@ -295,23 +297,23 @@ describe('renderer capability adapter', () => {
   it('forwards presentation context on every render even when route geometry is cached', () => {
     const calls: Array<{
       snapshot: RenderSnapshot
-      context?: { moving: boolean }
+      context?: GraphRenderFrame
     }> = []
     const base = {
       ...spyRenderer(),
-      render(snapshot: RenderSnapshot, context?: { moving: boolean }) {
+      render(snapshot: RenderSnapshot, context?: GraphRenderFrame) {
         calls.push({ snapshot, context })
       }
     }
     const adapter = createEdgeBundlingRenderer(base, options),
       snapshot = freezeRenderSnapshot(fixture())
     adapter.mount({} as HTMLElement)
-    adapter.render(snapshot, { moving: true })
-    adapter.render(snapshot, { moving: false })
+    adapter.render(snapshot, { timeMs: 16 })
+    adapter.render(snapshot, { timeMs: 32 })
     expect(calls[0].snapshot).toBe(calls[1].snapshot)
-    expect(calls.map((call) => call.context?.moving)).toEqual([true, false])
+    expect(calls.map((call) => call.context?.timeMs)).toEqual([16, 32])
     adapter.setEdgeBundling({ enabled: false })
-    expect(calls.at(-1)?.context).toEqual({ moving: false })
+    expect(calls.at(-1)?.context).toEqual({ timeMs: 32 })
     expect(() => createEdgeBundlingRenderer(base)).toThrow('only one')
     expect(() => createEdgeBundlingRenderer(adapter)).toThrow('only one')
     adapter.destroy()

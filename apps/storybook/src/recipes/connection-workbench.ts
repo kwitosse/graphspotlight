@@ -13,6 +13,7 @@ import {
   type EdgeConnectionFailure,
   type EdgeConnectionStart,
   type EdgeEditCommitResult,
+  type EdgeEditingState,
   type EdgeEditPlan,
   type EdgeEditPlanResult,
   type PortDefinition
@@ -82,6 +83,34 @@ function describePlan(plan: EdgeEditPlan) {
     changes: plan.operations.map(({ type }) => type),
     candidate: plan.candidate && describeCandidate(plan.candidate)
   }
+}
+
+function inspectEditingState(state: EdgeEditingState): EdgeEditingState {
+  if (state.status === 'dragging') {
+    return {
+      status: state.status,
+      gesture: state.gesture,
+      edgeId: state.edgeId,
+      end: state.end,
+      fixed: state.fixed,
+      pointer: state.pointer,
+      target: state.target,
+      validation: state.validation
+    }
+  }
+  if (state.status === 'confirming') {
+    return {
+      status: state.status,
+      gesture: state.gesture,
+      edgeId: state.edgeId,
+      end: state.end,
+      fixed: state.fixed,
+      pointer: state.pointer,
+      target: state.target,
+      validation: state.validation
+    }
+  }
+  return state
 }
 
 export function mountConnectionWorkbench(
@@ -178,7 +207,7 @@ export function mountConnectionWorkbench(
   const history = createEditHistory(engine.store)
   let result: unknown
   let verdict: unknown
-  let latest: unknown
+  const transitions: EdgeEditingState[] = []
   let diagramEvent: unknown
 
   const validate: ConnectionValidator<ServiceData> = (candidate) => {
@@ -262,8 +291,10 @@ export function mountConnectionWorkbench(
         }
       }
     },
+    confirm: ({ operations }) => operations.length > 0,
     onStateChange(state) {
-      latest = state
+      transitions.push(inspectEditingState(state))
+      if (transitions.length > 8) transitions.shift()
     },
     onEdit({ kind, plan, result: mutation }) {
       result = {
@@ -313,8 +344,12 @@ export function mountConnectionWorkbench(
           index,
           point
         })),
+      endpoints: editing
+        .getEndpointHandles()
+        .map(({ edgeId, end, point }) => ({ edgeId, end, point })),
       diagramEvent,
-      state: latest ?? editing.getState(),
+      state: editing.getState(),
+      transitions,
       validation: verdict,
       result
     })
@@ -339,7 +374,7 @@ export function mountConnectionWorkbench(
         inspect()
         return
       }
-      result = describePlan(chosen.plan)
+      result = { allowed: chosen.ok, ...describePlan(chosen.plan) }
       const committed = await started.session.confirm()
       if (!committed.ok) result = committed
       inspect()
@@ -365,19 +400,29 @@ export function mountConnectionWorkbench(
       inspect()
     },
     previewReconnection() {
-      const check: ConnectionValidation<ServiceData> = validateConnection(
+      const draft: EdgeConnectionStart = {
+        kind: 'reconnect',
+        edgeId: 'backup-connection',
+        end: 'target'
+      }
+      const target = { nodeId: 'primary', portId: 'alternate' }
+      const check = validateConnection(
         engine.store,
-        {
-          kind: 'reconnect',
-          edgeId: 'backup-connection',
-          end: 'target',
-          to: { nodeId: 'primary', portId: 'alternate' }
-        },
+        { ...draft, to: target },
         rules
       )
-      result = check.ok
-        ? describeCandidate(check.candidate)
-        : { rejected: check.reason, message: check.message }
+      if (!check.ok) result = { rejected: check.reason, message: check.message }
+      else {
+        const attempt = editing.startConnection(draft)
+        if (!attempt.ok) result = rejected(attempt)
+        else {
+          const planned = attempt.session.chooseTarget(target)
+          attempt.session.cancel()
+          result = planned.ok
+            ? { allowed: check.ok, ...describeCandidate(check.candidate) }
+            : { rejected: planned.reason, message: planned.message }
+        }
+      }
       inspect()
     },
     rejectConcurrentConnection() {
@@ -412,6 +457,10 @@ export function mountConnectionWorkbench(
     cancelDiagramEdit() {
       const cancelled = diagram.cancel()
       result = { cancelledLabel: cancelled }
+      inspect()
+    },
+    selectBackupLink() {
+      engine.setInteractionState({ selectedEdgeIds: ['backup-connection'] })
       inspect()
     },
     selectBackup() {

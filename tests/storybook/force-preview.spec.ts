@@ -25,6 +25,13 @@ test('force simulation steps a real Worker, commits once and closes on timeout',
       { type: 'frame', sequence: 1 }
     ]
   })
+  expect(preview.events).toEqual([
+    expect.objectContaining({
+      type: 'simulation:started',
+      runId: expect.any(Number)
+    }),
+    expect.objectContaining({ type: 'simulation:progress', sequence: 1 })
+  ])
   expect(preview.sourceVersion).toBe(preview.canonicalVersion)
   expect(preview.nodes[1].position).not.toEqual(
     preview.previewPositions[1].position
@@ -39,6 +46,16 @@ test('force simulation steps a real Worker, commits once and closes on timeout',
   await action('Advance four ticks')
   await expect(report).toContainText('"action": "step"')
   expect(await data()).toMatchObject({ progress: { sequence: 2, tick: 8 } })
+  const before = await data()
+  await action('Reheat and advance')
+  await expect(report).toContainText('"action": "reheat"')
+  expect((await data()).progress.alpha).toBeGreaterThan(before.progress.alpha)
+  await action('Resume for one frame')
+  await expect(report).toContainText('"action": "resume"')
+  expect(await data()).toMatchObject({
+    status: 'paused',
+    progress: { sequence: 4 }
+  })
   await action('Commit preview')
   await expect(report).toContainText('"action": "commit"')
   const committed = await data()
@@ -50,6 +67,10 @@ test('force simulation steps a real Worker, commits once and closes on timeout',
     },
     terminated: 1,
     releasedListeners: 3
+  })
+  expect(committed.events.at(-1)).toMatchObject({
+    type: 'simulation:terminal',
+    terminalStatus: 'stopped'
   })
   await action('Preview four ticks')
   await expect(report).toContainText('"action": "preview"')

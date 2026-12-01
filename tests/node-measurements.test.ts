@@ -217,10 +217,11 @@ describe('engine-owned measured rectangle bodies', () => {
   })
 
   it('automatically supplies measured geometry to capable layouts and stales pending jobs on resize', async () => {
-    let resolve!: (result: never) => void
-    const run = vi.fn(
+    type Result = Awaited<ReturnType<GraphEngineLayout['run']>>
+    let resolve!: (result: Result) => void
+    const run = vi.fn<GraphEngineLayout['run']>(
       () =>
-        new Promise<never>((yes) => {
+        new Promise<Result>((yes) => {
           resolve = yes
         })
     )
@@ -239,7 +240,7 @@ describe('engine-owned measured rectangle bodies', () => {
     })
     engine.updateNodeMeasurements([{ id: 'a', width: 120, height: 50 }])
     await rejected
-    resolve({ positions: [], bounds: null } as never)
+    resolve({ positions: [], bounds: null })
     await Promise.resolve()
     engine.destroy()
   })

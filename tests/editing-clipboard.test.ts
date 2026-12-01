@@ -43,7 +43,7 @@ describe('subgraph clipboard', () => {
   it('copies internal edges, drops external ones and pastes with fresh ids', () => {
     const store = createGraphStore(fixture())
     const copied = copySubgraph(store, ['a', 'b', 'a'])
-    expect(copied.ok).toBe(true)
+    expect(copied).toMatchObject({ ok: true })
     if (!copied.ok) return
     expect(copied.clipboard.nodes.map((node) => node.id)).toEqual(['a', 'b'])
     expect(copied.clipboard.edges.map((edge) => edge.id)).toEqual(['ab'])

@@ -48,6 +48,25 @@ export function inspectGexf(input: string, maxNodes?: number) {
     document: source.ok
       ? {
           edgeDefault: source.document.edgeDefault,
+          parsed: {
+            ok: source.ok,
+            issues: source.issues.map(({ code, message }) => ({
+              code,
+              message
+            })),
+            issuesTruncated: source.issuesTruncated
+          },
+          exported: output?.ok
+            ? {
+                ok: output.ok,
+                issues: output.issues.map(({ code, message }) => ({
+                  code,
+                  message
+                })),
+                issuesTruncated: output.issuesTruncated,
+                dataEntries: output.report.dataEntries
+              }
+            : undefined,
           meta: source.document.meta,
           nodes: source.document.graph.nodes,
           edges: source.document.graph.edges,

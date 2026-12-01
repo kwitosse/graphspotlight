@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-open --host 127.0.0.1 -p 6006",
+    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-open --no-version-updates --host 127.0.0.1 -p 6006",
     "build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build --output-dir ../../dist/storybook",
     "typecheck": "tsc --noEmit"
   },

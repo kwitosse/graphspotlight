@@ -113,7 +113,7 @@ describe('engine expand/collapse helpers', () => {
       }
     })
     expect(collapsed.edges).toHaveLength(3)
-    expect(collapsed.edges[0]).toMatchObject({
+    expect(collapsed.edges?.[0]).toMatchObject({
       source: 'collapsed:backend',
       target: 'ui',
       label: '1 visible link(s)',
@@ -125,7 +125,7 @@ describe('engine expand/collapse helpers', () => {
         }
       }
     })
-    expect(collapsed.edges[1]).toMatchObject({
+    expect(collapsed.edges?.[1]).toMatchObject({
       source: 'collapsed:backend',
       target: 'panel',
       attributes: {
@@ -136,7 +136,7 @@ describe('engine expand/collapse helpers', () => {
         }
       }
     })
-    expect(collapsed.edges[2]).toMatchObject({
+    expect(collapsed.edges?.[2]).toMatchObject({
       id: 'panel-docs',
       source: 'panel',
       target: 'docs'

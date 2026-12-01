@@ -70,46 +70,88 @@ const isPrivate = (node) =>
     0 ||
   ts.getJSDocTags(node).some((tag) => tag.tagName.text === 'internal')
 
-function literalDiscriminant(literal) {
-  for (const key of [
+function unwrapShape(node) {
+  if (ts.isParenthesizedTypeNode(node)) return unwrapShape(node.type)
+  if (
+    ts.isTypeReferenceNode(node) &&
+    ts.isIdentifier(node.typeName) &&
+    node.typeName.text === 'Readonly' &&
+    node.typeArguments?.length === 1
+  )
+    return unwrapShape(node.typeArguments[0])
+  return node
+}
+
+function literalChoices(shape, name) {
+  const literal = unwrapShape(shape)
+  if (!ts.isTypeLiteralNode(literal)) return []
+  const field = literal.members.find(
+    (member) =>
+      ts.isPropertySignature(member) &&
+      !member.questionToken &&
+      member.name.getText() === name &&
+      member.type
+  )
+  if (!field) return []
+  const choices = ts.isUnionTypeNode(field.type)
+    ? field.type.types
+    : [field.type]
+  return choices.every(ts.isLiteralTypeNode)
+    ? choices.map(({ literal }) =>
+        ts.isStringLiteral(literal) ? literal.text : literal.getText()
+      )
+    : []
+}
+
+function literalDiscriminants(literal, alternatives) {
+  for (const name of [
     'kind',
     'type',
     'status',
     'ok',
     'state',
     'format',
-    'mode'
+    'mode',
+    'op',
+    'phase',
+    'action'
   ]) {
-    const field = literal.members.find(
-      (member) =>
-        ts.isPropertySignature(member) &&
-        !member.questionToken &&
-        member.name.getText() === key &&
-        member.type &&
-        ts.isLiteralTypeNode(member.type)
-    )
-    if (field) {
-      const value = field.type.literal
-      return (
-        key + '=' + (ts.isStringLiteral(value) ? value.text : value.getText())
+    const values = literalChoices(literal, name)
+    if (
+      values.length &&
+      alternatives.every(
+        (shape) =>
+          shape === literal ||
+          literalChoices(shape, name).every((value) => !values.includes(value))
       )
-    }
+    )
+      return values.map((value) => ({ name, value }))
   }
+  return []
 }
 
-function* aliasMembers(node, branch = '') {
-  if (ts.isTypeLiteralNode(node)) {
-    for (const member of node.members) yield [branch, member]
-  } else if (ts.isParenthesizedTypeNode(node)) {
-    yield* aliasMembers(node.type, branch)
-  } else if (ts.isIntersectionTypeNode(node)) {
-    for (const type of node.types) yield* aliasMembers(type, branch)
-  } else if (ts.isUnionTypeNode(node)) {
-    for (const [index, type] of node.types.entries()) {
-      const id =
-        (ts.isTypeLiteralNode(type) && literalDiscriminant(type)) ||
-        'variant=' + (index + 1)
-      yield* aliasMembers(type, branch + '[' + id + '].')
+function* aliasMembers(node, branch = '', conditions = []) {
+  const shape = unwrapShape(node)
+  if (ts.isTypeLiteralNode(shape)) {
+    for (const member of shape.members) yield [branch, member, conditions]
+  } else if (ts.isIntersectionTypeNode(shape)) {
+    for (const type of shape.types)
+      yield* aliasMembers(type, branch, conditions)
+  } else if (ts.isUnionTypeNode(shape)) {
+    for (const [index, type] of shape.types.entries()) {
+      const variants = literalDiscriminants(type, shape.types)
+      if (!variants.length)
+        yield* aliasMembers(
+          type,
+          branch + '[variant=' + (index + 1) + '].',
+          conditions
+        )
+      for (const variant of variants) {
+        const id = '[' + variant.name + '=' + variant.value + '].'
+        const narrowed =
+          variants.length > 1 ? [...conditions, variant] : conditions
+        yield* aliasMembers(type, branch + id, narrowed)
+      }
     }
   }
 }
@@ -121,7 +163,7 @@ function* publicMembers(declaration) {
     ts.isClassDeclaration(declaration) ||
     ts.isInterfaceDeclaration(declaration)
   ) {
-    for (const member of declaration.members) yield ['', member]
+    for (const member of declaration.members) yield ['', member, []]
   }
 }
 
@@ -241,18 +283,18 @@ export function inventory(base = root) {
         })
         const members = new Map()
         for (const node of declarations) {
-          for (const [branch, member] of publicMembers(node)) {
+          for (const [branch, member, conditions] of publicMembers(node)) {
             if (isPrivate(member)) continue
             const name =
               branch +
               (ts.isConstructorDeclaration(member)
                 ? 'new'
                 : (member.name?.getText() ?? ts.SyntaxKind[member.kind]))
-            if (!members.has(name)) members.set(name, [])
-            members.get(name).push(member)
+            if (!members.has(name)) members.set(name, { lines: [], conditions })
+            members.get(name).lines.push(member)
           }
         }
-        for (const [name, lines] of members) {
+        for (const [name, { lines, conditions }] of members) {
           const declaration = lines.map((node) => node.getText()).join('\n')
           addContract({
             id: id + '.' + name,
@@ -269,6 +311,7 @@ export function inventory(base = root) {
               ? 'method'
               : 'property',
             description: '',
+            conditions,
             declaration,
             signature: hash(declaration),
             locations: lines.map((node) => location(base, node))
@@ -283,6 +326,7 @@ export function inventory(base = root) {
     for (const row of rows) {
       const identity = JSON.stringify([
         row.kind,
+        row.conditions,
         row.signature,
         [...row.locations].sort()
       ])

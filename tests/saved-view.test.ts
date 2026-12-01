@@ -14,7 +14,7 @@ import {
 
 const fixture = () =>
   createGraphEngine({
-    store: createGraphStore({
+    store: createGraphStore<unknown>({
       nodes: [
         {
           id: 1,

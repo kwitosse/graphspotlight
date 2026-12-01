@@ -137,13 +137,35 @@ function receive(
   })
 }
 
+function reportReply(reply: LayoutWorkerResponseMessage) {
+  switch (reply.type) {
+    case 'result':
+      return {
+        protocol: reply.protocol,
+        type: reply.type,
+        runId: reply.runId,
+        positions: reply.result.positions
+      }
+    case 'error':
+      return {
+        protocol: reply.protocol,
+        type: reply.type,
+        runId: reply.runId,
+        message: reply.message
+      }
+    case 'cancelled':
+      return { protocol: reply.protocol, type: reply.type, runId: reply.runId }
+  }
+}
+
 export async function readWireExchange(
   cancelled: boolean,
-  signal: AbortSignal
+  signal: AbortSignal,
+  requireRoutes = false
 ) {
   const input: LayoutWorkerInput = createLayoutWorkerInput(
     snapshot,
-    { output },
+    { output: requireRoutes ? { ...output, edgeRoutes: 'required' } : output },
     fieldOptions
   )
   const request: LayoutWorkerRunMessage = {
@@ -165,7 +187,7 @@ export async function readWireExchange(
     const reply = await receive(worker, request, signal, cancel)
     const reconstructed = createLayoutInputFromWorkerDto(input.snapshot)
     return {
-      reply,
+      reply: reportReply(reply),
       invalidTagAccepted: isLayoutWorkerResponse({
         ...reply,
         protocol: 'other'

@@ -20,6 +20,7 @@ export const OwnershipAndWire = {
   render: function WorkerProtocol() {
     const [mode, setMode] = useState('wire')
     const [option, setOption] = useState(false)
+    const [requireRoutes, setRequireRoutes] = useState(false)
     const [result, setResult] = useState('')
     useEffect(() => {
       const controller = new AbortController()
@@ -27,7 +28,7 @@ export const OwnershipAndWire = {
       setResult('Starting a module Worker…')
       const work =
         mode === 'wire'
-          ? readWireExchange(option, signal)
+          ? readWireExchange(option, signal, requireRoutes)
           : mode === 'transport'
             ? readWorkerOwnership(option, signal)
             : mode === 'owned'
@@ -44,7 +45,7 @@ export const OwnershipAndWire = {
       return () => {
         controller.abort()
       }
-    }, [mode, option])
+    }, [mode, option, requireRoutes])
     return (
       <Chrome>
         <h1>Inspect a layout Worker exchange and ownership</h1>
@@ -59,6 +60,7 @@ export const OwnershipAndWire = {
             onChange={(event) => {
               setMode(event.target.value)
               setOption(false)
+              setRequireRoutes(false)
             }}
           >
             <option value="wire">Versioned protocol</option>
@@ -79,6 +81,17 @@ export const OwnershipAndWire = {
               : mode === 'transport'
                 ? 'Use shared Worker'
                 : 'Use custom force Worker'}
+          </label>
+        )}
+        {mode === 'wire' && (
+          <label>
+            <input
+              type="checkbox"
+              checked={requireRoutes}
+              disabled={option}
+              onChange={(event) => setRequireRoutes(event.target.checked)}
+            />{' '}
+            Request unsupported edge routes
           </label>
         )}
         <pre role="status" tabIndex={0}>

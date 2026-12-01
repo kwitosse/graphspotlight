@@ -5,6 +5,7 @@ import {
   serializeRawGraph,
   snapshotToRawGraph,
   type GraphEvent,
+  type GraphAttributeValue,
   type RawGraph
 } from '@graphspotlight/core'
 import {
@@ -31,10 +32,11 @@ import {
   planReconnect,
   portPosition,
   validateConnection,
-  type EdgeEditProposal
+  type EdgeEditProposal,
+  type PortOwner
 } from '@graphspotlight/editing'
 
-const ports = [
+const ports: readonly GraphAttributeValue[] = [
   { id: 'in-a', side: 'left', offset: 0.25, direction: 'in' },
   {
     id: 'in-b',
@@ -76,7 +78,7 @@ function fixture(): RawGraph {
 describe('port model', () => {
   it('reads valid ports with defaults and skips malformed or duplicate entries', () => {
     const model = createPortModel()
-    const node = {
+    const node: PortOwner = {
       id: 'n',
       attributes: {
         ports: [
@@ -205,6 +207,7 @@ describe('engine edge anchors', () => {
     expect(ab.targetAnchor).toEqual({ x: 180, y: -10 })
     const geometry = resolveEdgeGeometries(latest()).get(ab.key)!
     expect(geometry.kind).toBe('polyline')
+    if (geometry.kind !== 'polyline') throw new Error('Expected port stubs')
     const screen = (x: number, y: number) => ({
       x: x - 100 + 200,
       y: y - 75 + 150
@@ -212,11 +215,10 @@ describe('engine edge anchors', () => {
     expect(geometry.source).toEqual(screen(20, 0))
     expect(geometry.target).toEqual(screen(180, -10))
     // The stub leaves the port along the side normal.
-    if (geometry.kind === 'polyline')
-      expect(geometry.points[1]).toEqual({
-        ...screen(20, 0),
-        x: screen(20, 0).x + 14
-      })
+    expect(geometry.points[1]).toEqual({
+      ...screen(20, 0),
+      x: screen(20, 0).x + 14
+    })
     // Picking follows the anchored path (near the target port, off-center).
     const hit = engine.pick(screen(170, -10))
     expect(hit).toMatchObject({ type: 'edge', edgeId: 'ab' })
@@ -407,7 +409,7 @@ describe('atomic edge edit plans', () => {
     ])
     const before = store.getVersion()
     const committed = commitEdgeEdit(store, planned.plan)
-    expect(committed.ok).toBe(true)
+    expect(committed).toMatchObject({ ok: true })
     expect(store.getVersion()).toBe(before + 1)
     const edge = store.getEdge('ab')!
     expect([edge.source, edge.target]).toEqual(['a', 'c'])

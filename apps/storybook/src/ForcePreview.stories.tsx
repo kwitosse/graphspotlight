@@ -12,6 +12,8 @@ export default {
 const controls: [PreviewAction, string][] = [
   ['preview', 'Preview four ticks'],
   ['step', 'Advance four ticks'],
+  ['reheat', 'Reheat and advance'],
+  ['resume', 'Resume for one frame'],
   ['commit', 'Commit preview'],
   ['discard', 'Discard preview'],
   ['test timeout', 'Test a missing worker reply']
@@ -38,7 +40,7 @@ export const StepAndCommitWorker = {
       setBusy(true)
       try {
         await simulation.current?.update(action)
-        setAvailable(action === 'preview' || action === 'step')
+        setAvailable(['preview', 'step', 'reheat', 'resume'].includes(action))
       } finally {
         setBusy(false)
       }
@@ -58,7 +60,10 @@ export const StepAndCommitWorker = {
               type="button"
               disabled={
                 busy ||
-                (!available && ['step', 'commit', 'discard'].includes(action))
+                (!available &&
+                  ['step', 'reheat', 'resume', 'commit', 'discard'].includes(
+                    action
+                  ))
               }
               onClick={() => void update(action)}
             >

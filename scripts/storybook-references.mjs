@@ -88,6 +88,12 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         .map(({ moduleSpecifier }) => moduleSpecifier.text)
     )
     const visited = new Set()
+    const checkedDependencies = new Set()
+    let checkingDependency = false
+    const inCase = (node) =>
+      node && node.getStart(source) >= start && node.getEnd() <= end
+    const fixtureAt = (node) =>
+      checkedFixture && (checkingDependency || inCase(node))
     const lines =
       verifyTypeEvidence || checkedFixture ? source.text.split(/\r?\n/) : []
 
@@ -95,11 +101,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       const contract = byId.get(id)
       if (!contract) return
       const mode = node && contract.kind !== 'type' ? usageMode(node) : 'type'
-      const inFixture =
-        checkedFixture &&
-        node &&
-        node.getStart(source) >= start &&
-        node.getEnd() <= end
+      const inFixture = fixtureAt(node)
       const record = verifyTypeEvidence || inFixture
       if (
         record &&
@@ -128,17 +130,58 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       })
     }
 
+    function selectedDiscriminant(at, key) {
+      const parent = at.parent
+      let choice
+      if (
+        ts.isPropertyAssignment(parent) &&
+        ts.isObjectLiteralExpression(parent.parent)
+      ) {
+        const field = parent.parent.properties.find(
+          (item) =>
+            ts.isPropertyAssignment(item) &&
+            (ts.isIdentifier(item.name) || ts.isStringLiteral(item.name)) &&
+            item.name.text === key
+        )
+        if (field) choice = checker.getTypeAtLocation(field.initializer)
+      } else if (ts.isPropertyAccessExpression(parent)) {
+        if (parent.name.text === key) choice = checker.getTypeAtLocation(parent)
+        else {
+          const binding = checker.getPropertyOfType(
+            checker.getTypeAtLocation(parent.expression),
+            key
+          )
+          if (binding)
+            choice = checker.getTypeOfSymbolAtLocation(binding, parent)
+        }
+      }
+      if (choice?.isStringLiteral() || choice?.isNumberLiteral())
+        return String(choice.value)
+      if (
+        choice &&
+        choice.flags & (ts.TypeFlags.BooleanLiteral | ts.TypeFlags.Null)
+      )
+        return checker.typeToString(choice)
+    }
+
     function useDeclaration(
       declaration,
       at,
       memberUse = false,
       assertion = false
     ) {
-      const declared = byDeclaration.get(siteKey(declaration)) ?? []
+      const declared = (byDeclaration.get(siteKey(declaration)) ?? []).filter(
+        ({ conditions }) =>
+          !conditions?.length ||
+          (at &&
+            conditions.every(
+              ({ name, value }) => selectedDiscriminant(at, name) === value
+            ))
+      )
       let matches = declared.filter(({ entry }) => importedEntries.has(entry))
       if (
         matches.length === 0 &&
-        (verifyTypeEvidence || assertion) &&
+        (verifyTypeEvidence || fixtureAt(at) || assertion) &&
         memberUse
       ) {
         const [first] = declared
@@ -190,15 +233,39 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         useDeclaration(node, at, memberUse, assertion)
         // A local helper used by the case may call a public SDK method.
         if (
-          !alreadyVisited &&
           node.getSourceFile() === source &&
           (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node))
-        )
-          ts.forEachChild(node, inspect)
+        ) {
+          const callable =
+            ts.isFunctionDeclaration(node) ||
+            (node.initializer &&
+              (ts.isArrowFunction(node.initializer) ||
+                ts.isFunctionExpression(node.initializer)))
+          const directCall =
+            (ts.isCallExpression(at.parent) || ts.isNewExpression(at.parent)) &&
+            at.parent.expression === at
+          const checked =
+            fixtureAt(at) &&
+            usageMode(at) === 'runtime' &&
+            (!callable || directCall)
+          if (checked && !checkedDependencies.has(node)) {
+            checkedDependencies.add(node)
+            const enclosing = checkingDependency
+            checkingDependency = true
+            try {
+              ts.forEachChild(node, inspect)
+            } finally {
+              checkingDependency = enclosing
+            }
+          } else if (!alreadyVisited && !checkingDependency) {
+            ts.forEachChild(node, inspect)
+          }
+        }
       }
     }
 
     function inspect(node) {
+      if (fixtureAt(node) && ts.isFunctionDeclaration(node)) return
       if (ts.isNewExpression(node)) {
         const declaration = checker.getResolvedSignature(node)?.declaration
         if (declaration && ts.isConstructorDeclaration(declaration))
@@ -272,11 +339,28 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           const contextual =
             declared && objectContractType(checker, declared, parent.parent)
           add(contextual?.aliasSymbol ?? contextual?.symbol, node)
-          add(
-            contextual && checkedProperty(checker, contextual, node.text),
-            node,
-            true
-          )
+          const property =
+            contextual && checkedProperty(checker, contextual, node.text)
+          add(property, node, true)
+          if (contextual && !property) {
+            const actual = checker.getTypeAtLocation(parent.parent)
+            const objects = (
+              contextual.isUnion() ? contextual.types : [contextual]
+            ).filter((candidate) =>
+              checker.isTypeAssignableTo(actual, candidate)
+            )
+            const signatures = objects.map(
+              (candidate) =>
+                checker.getIndexInfoOfType(candidate, ts.IndexKind.String)
+                  ?.declaration
+            )
+            const [signature] = signatures
+            if (
+              signature &&
+              signatures.every((candidate) => candidate === signature)
+            )
+              useDeclaration(signature, node, true)
+          }
         }
         if (
           parent &&

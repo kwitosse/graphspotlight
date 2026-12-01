@@ -19,7 +19,13 @@ import {
 } from '@graphspotlight/renderer'
 
 export type PreviewAction =
-  'preview' | 'step' | 'commit' | 'discard' | 'test timeout'
+  | 'preview'
+  | 'step'
+  | 'reheat'
+  | 'resume'
+  | 'commit'
+  | 'discard'
+  | 'test timeout'
 
 class ObservedForceRenderer extends CanvasGraphRenderer {
   visible?: RenderSnapshot
@@ -58,7 +64,7 @@ export function mountForcePreview(
   let openedHealthChannel = false
   let running = true
   let packets: { type: string; sequence: number }[] = []
-  let lastEvent: GraphEngineSimulationEvent | undefined
+  let events: unknown[] = []
   let action: PreviewAction | 'ready' = 'ready'
   let dropStep = false
 
@@ -92,11 +98,7 @@ export function mountForcePreview(
       nodes: engine
         .snapshot()
         .nodes.map((node) => ({ id: node.id, position: node.position })),
-      events: lastEvent && {
-        type: lastEvent.type,
-        runId: lastEvent.runId,
-        simulation: lastEvent.simulationName
-      },
+      events,
       openedHealthChannel,
       packets,
       terminated,
@@ -105,7 +107,34 @@ export function mountForcePreview(
   }
 
   const record = (event: GraphEngineSimulationEvent) => {
-    lastEvent = event
+    switch (event.type) {
+      case 'simulation:started':
+        events.push({
+          type: event.type,
+          runId: event.runId,
+          simulationName: event.simulationName,
+          snapshotVersion: event.snapshotVersion
+        })
+        break
+      case 'simulation:progress':
+        events.push({
+          type: event.type,
+          runId: event.runId,
+          simulationName: event.simulationName,
+          snapshotVersion: event.snapshotVersion,
+          sequence: event.progress.sequence
+        })
+        break
+      case 'simulation:terminal':
+        events.push({
+          type: event.type,
+          runId: event.runId,
+          simulationName: event.simulationName,
+          snapshotVersion: event.snapshotVersion,
+          terminalStatus: event.result.status
+        })
+        break
+    }
   }
   const off = [
     engine.onLifecycle('simulation:started', record),
@@ -136,8 +165,12 @@ export function mountForcePreview(
       const socket: SimulationWorkerLike = {
         postMessage(raw) {
           const message = raw as ForceSimulationWorkerRequest
-          packets.push({ type: message.type, sequence: message.sequence })
-          if (message.type === 'step' && dropStep) return
+          if (message.type === 'step') {
+            packets.push({ type: message.type, sequence: message.sequence })
+            if (dropStep) return
+          } else {
+            packets.push({ type: message.type, sequence: message.sequence })
+          }
           worker.postMessage(message)
         },
         addEventListener: worker.addEventListener.bind(worker),
@@ -172,6 +205,7 @@ export function mountForcePreview(
     if (next === 'preview' || next === 'test timeout') {
       handle?.dispose()
       packets = []
+      events = []
       initial = undefined
       result = undefined
       sourceVersion = engine.snapshot().version
@@ -189,6 +223,23 @@ export function mountForcePreview(
       if (next === 'test timeout') result = await handle.finished
     } else if (next === 'step') {
       await handle?.step()
+    } else if (next === 'reheat' && handle) {
+      handle.reheat(0.85)
+      await handle.step()
+    } else if (next === 'resume' && handle) {
+      const resumed = handle
+      await new Promise<void>((resolve) => {
+        const stop = engine.onLifecycle('simulation:progress', () => {
+          resumed.pause()
+          stop()
+          resolve()
+        })
+        resumed.resume()
+        void resumed.finished.then(() => {
+          stop()
+          resolve()
+        })
+      })
     } else if (handle) {
       if (next === 'commit') handle.stop({ commit: true })
       else handle.dispose()

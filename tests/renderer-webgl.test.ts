@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  createGraphEngine,
+  type GraphEngineOptions
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
@@ -23,8 +26,8 @@ import {
 const colors = createColorResolver(undefined)
 
 function capture(
-  graph: Parameters<typeof createGraphEngine>[0]['graph'],
-  extra: Partial<Parameters<typeof createGraphEngine>[0]> = {}
+  graph: GraphEngineOptions['graph'],
+  extra: Partial<GraphEngineOptions> = {}
 ) {
   const frames: RenderSnapshot[] = []
   const renderer: GraphRenderer = {
@@ -49,7 +52,7 @@ function capture(
   return { engine, frames, current }
 }
 
-const triangle = {
+const triangle: NonNullable<GraphEngineOptions['graph']> = {
   nodes: [
     { id: 'a', position: { x: -80, y: 0 } },
     {

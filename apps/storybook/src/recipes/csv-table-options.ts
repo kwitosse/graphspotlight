@@ -18,5 +18,9 @@ export const csvTablePresets = Object.keys(inputs) as CsvTablePreset[]
 export function inspectCsvTableOptions(preset: CsvTablePreset) {
   const { text, options } = inputs[preset]
   const result: CsvTableResult = parseCsvTable(text, options)
-  return { text, options, result }
+  return {
+    text,
+    options,
+    result: result.ok ? { ok: result.ok, table: result.table } : result
+  }
 }
