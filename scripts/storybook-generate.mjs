@@ -862,6 +862,21 @@ targets.push({
     test: 'layout-presentation.spec.ts#layout-presentation'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/webgl-inspection.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'webgl-inspection--inspect-surface',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect WebGL picking, fallback and export',
+    description:
+      'Mount the public WebGL renderer, draw and pick nodes and labels with a real snapshot, inspect geometry and Canvas fallback, and capture portable graph frames.',
+    search:
+      'webgl renderer public lifecycle fallback canvas edge dash resize pickLabel PNG SVG color geometry buffers',
+    test: 'webgl-inspection.spec.ts#webgl-inspection'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

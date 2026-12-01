@@ -1,0 +1,187 @@
+import {
+  createGraphEngine,
+  type GraphEngineRenderer
+} from '@graphspotlight/engine'
+import {
+  createViewport,
+  worldToScreen,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
+import {
+  WebGLGraphRenderer,
+  buildWebGLScene,
+  createColorResolver,
+  type ColorResolver,
+  type RgbaColor,
+  type WebGLFallbackReason,
+  type WebGLUnsupportedFeature
+} from '@graphspotlight/renderer-webgl'
+
+export type RendererAction =
+  'draw' | 'dash' | 'fallback' | 'resize' | 'export' | 'detach'
+
+function colorChannels(color: RgbaColor) {
+  const [red, green, blue, alpha] = color
+  return { red, green, blue, alpha }
+}
+
+export function mountRendererInspection(
+  host: HTMLElement,
+  publish: (result: unknown) => void
+) {
+  let snapshot: RenderSnapshot | undefined
+  let renderer: WebGLGraphRenderer
+  let invalidations = 0
+  const capture: GraphEngineRenderer = {
+    mount() {},
+    unmount() {},
+    resize() {},
+    render(frame) {
+      snapshot = frame
+    },
+    pick() {
+      return null
+    }
+  }
+  const engine = createGraphEngine({
+    graph: {
+      nodes: [
+        { id: 'api', label: 'API gateway', position: { x: -50, y: 0 } },
+        { id: 'store', label: 'Data store', position: { x: 50, y: 0 } }
+      ],
+      edges: [
+        {
+          id: 'writes',
+          source: 'api',
+          target: 'store',
+          attributes: { label: 'Writes' }
+        }
+      ]
+    },
+    viewport: createViewport({
+      width: host.clientWidth,
+      height: host.clientHeight
+    }),
+    resizeObserverFactory: null,
+    renderer: capture
+  })
+  engine.mount(host.ownerDocument.createElement('div'))
+  const colors: ColorResolver = createColorResolver(host.ownerDocument, 32)
+  const fallbackLabel = (reason: WebGLFallbackReason | undefined) =>
+    reason ?? 'none'
+  const featureLabels = (features: readonly WebGLUnsupportedFeature[]) =>
+    features.join(', ')
+  function attach(disableWebGL: boolean) {
+    const active = new WebGLGraphRenderer({
+      disableWebGL,
+      pixelRatio: () => 1,
+      labels: { mode: 'placement', pickable: true, showEdgeLabels: true }
+    })
+    active.setInvalidationHandler(() => {
+      invalidations++
+      if (snapshot) active.render(snapshot)
+    })
+    active.mount(host)
+    return active
+  }
+  renderer = attach(false)
+
+  function run(action: RendererAction) {
+    if (action === 'detach') {
+      renderer.unmount()
+      let exportError: string | undefined
+      try {
+        renderer.exportSvg()
+      } catch (error) {
+        exportError = error instanceof Error ? error.message : String(error)
+      }
+      publish({
+        action,
+        childSurfaces: host.querySelectorAll('canvas').length,
+        exportError
+      })
+      return
+    }
+    if (action === 'fallback') {
+      renderer.destroy()
+      renderer = attach(true)
+    } else {
+      renderer.mount(host)
+    }
+    const size = {
+      width: Math.max(1, host.clientWidth - (action === 'resize' ? 36 : 0)),
+      height: Math.max(1, host.clientHeight - (action === 'resize' ? 24 : 0))
+    }
+    engine.setViewport(size)
+    engine.setStyleRules({
+      edges: [
+        {
+          id: 'flow',
+          appearance: {
+            edge: {
+              stroke: '#305c72',
+              ...(action === 'dash' ? { strokeDash: [7, 3] } : {})
+            }
+          }
+        }
+      ]
+    })
+    engine.render()
+    if (!snapshot) throw new Error('Graph snapshot is unavailable.')
+    renderer.resize(size)
+    renderer.render(snapshot)
+    const scene = buildWebGLScene(snapshot, colors)
+    const geometry = scene.geometries.get(snapshot.edges[0].key)
+    const api = worldToScreen(snapshot.viewport, { x: -50, y: 0 })
+    const picked = renderer.pick(api)
+    const image =
+      action === 'export'
+        ? renderer.exportImage({ scope: 'graph', pixelRatio: 1, padding: 14 })
+        : undefined
+    const svg =
+      action === 'export'
+        ? renderer.exportSvg({ scope: 'graph', padding: 14 })
+        : undefined
+    const placements = renderer.getLabelPlacements()
+    const label = placements?.placements.find(
+      (placement) => placement.ownerId === 'api'
+    )
+    const pickedLabel = label?.screenCenter
+      ? renderer.pickLabel(label.screenCenter)
+      : null
+    publish({
+      action,
+      backend: renderer.backend,
+      frameFallback: fallbackLabel(renderer.getFrameReport()?.fallbackReason),
+      geometry: geometry?.kind,
+      unsupported: featureLabels(scene.unsupported),
+      nodeCount: scene.nodeCount,
+      size,
+      invalidations,
+      color: colorChannels(colors('rebeccapurple')),
+      node: picked?.type === 'node' ? picked.nodeId : null,
+      label: pickedLabel?.label?.text,
+      placementCount: placements?.placements.length ?? 0,
+      image: image && {
+        type: image.type,
+        width: image.width,
+        height: image.height
+      },
+      svg: svg && {
+        type: svg.type,
+        width: svg.width,
+        height: svg.height,
+        empty: svg.empty
+      }
+    })
+  }
+  run('draw')
+  return {
+    run,
+    destroy() {
+      renderer.setInvalidationHandler(null)
+      renderer.destroy()
+      engine.destroy()
+    }
+  }
+}
