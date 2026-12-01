@@ -29,6 +29,7 @@ test('connection revision rejects a busy gesture and stale plan, and cancels lab
   const region = page.getByRole('region', {
     name: 'Editable network connections'
   })
+  await region.scrollIntoViewIfNeeded()
   const bounds = await region.boundingBox()
   expect(endpoint && port && bounds).toBeTruthy()
   await page.mouse.move(

@@ -85,6 +85,7 @@
   "spatial-view-state": "layout",
   "stable-hierarchy-layout": "layout",
   "stable-incremental-layout": "layout",
+  "storybook-layout-contracts": "layout",
   "style-rules": "visuals",
   "style-scales": "visuals",
   "svg-export": "integration",

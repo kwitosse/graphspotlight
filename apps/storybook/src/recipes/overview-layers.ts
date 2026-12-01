@@ -213,6 +213,7 @@ export function mountMinimap(
     ...modelOptions,
     id: 'service-overview',
     corner: 'top-left',
+    margin: 12,
     container: panel,
     label: 'Service overview',
     renderer: { addLayer: (layer) => registrar.addLayer(layer) },

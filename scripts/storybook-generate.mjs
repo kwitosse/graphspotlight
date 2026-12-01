@@ -159,7 +159,19 @@ for (const [task, label] of Object.entries(tasks)) {
         'vanilla-data-roundtrip':
           'examples/vanilla/data-roundtrip/src/graphology-demo.ts'
       }[demo.id]
-      if (supporting) targets.push({ relative: supporting, story })
+      if (supporting) {
+        const typedExample = [
+          'examples/shared/layout-update-demo.ts',
+          'examples/shared/local-group-demo.ts'
+        ].includes(supporting)
+        if (typedExample) story.links.push('../source/' + supporting)
+        targets.push({
+          relative: supporting,
+          story,
+          verifyTypeEvidence: typedExample,
+          typedExample
+        })
+      }
       const props = {
         id: demo.id,
         title: demo.title,

@@ -31,6 +31,15 @@ export const InspectImageAndSvg = {
           strict export, then retry and inspect vector and raster SVG output.
         </p>
         <div className="catalog-controls">
+          <label>
+            <input
+              type="checkbox"
+              onChange={(event) =>
+                visual.current?.showSvgOverlay(event.target.checked)
+              }
+            />{' '}
+            SVG link annotation
+          </label>
           <button type="button" onClick={() => visual.current?.capture(false)}>
             Capture fallback bitmap
           </button>

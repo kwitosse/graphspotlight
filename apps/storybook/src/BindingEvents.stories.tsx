@@ -26,6 +26,7 @@ function BindingEventInspector({ framework }: { framework: 'React' | 'Vue' }) {
   const host = useRef<HTMLDivElement>(null)
   const control = useRef<Command>()
   const [useFactory, setUseFactory] = useState(false)
+  const [invalidInput, setInvalidInput] = useState(false)
   const [events, setEvents] = useState<RecordItem[]>([])
   const publish = useCallback((kind: string, result?: unknown) => {
     setEvents((current) => [...current.slice(-24), { kind, result }])
@@ -65,6 +66,14 @@ function BindingEventInspector({ framework }: { framework: 'React' | 'Vue' }) {
           Clear event log
         </button>
         {framework === 'React' && (
+          <button
+            type="button"
+            onClick={() => setInvalidInput((value) => !value)}
+          >
+            {invalidInput ? 'Restore graph input' : 'Try duplicate graph input'}
+          </button>
+        )}
+        {framework === 'React' && (
           <label>
             <input
               type="checkbox"
@@ -86,6 +95,7 @@ function BindingEventInspector({ framework }: { framework: 'React' | 'Vue' }) {
             publish={publish}
             expose={expose}
             useFactory={useFactory}
+            invalidInput={invalidInput}
           />
         )}
       </section>

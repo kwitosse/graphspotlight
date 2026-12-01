@@ -355,6 +355,7 @@ export function mountCameraRegion(
       onReport({
         package: interactionsPackageInfo,
         policy,
+        captureReady: opened.ok,
         data: readCapture(data),
         hits: summarizeHits(hits),
         proposal: liveProposal(proposal),

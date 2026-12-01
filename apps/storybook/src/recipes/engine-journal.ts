@@ -334,6 +334,12 @@ export function mountEngineJournal(
           if (broken) throw new Error('The policy table is unavailable')
           return node.id !== 'archive'
         }
+      },
+      {
+        id: 'hide-archive-links',
+        kind: 'edge-filter',
+        enabled: !broken,
+        predicate: (edge) => edge.target !== 'archive'
       }
     ]
     const outcome = engine.setViewFilters(attempted)
@@ -379,7 +385,14 @@ export function mountEngineJournal(
       ])
       engine.store.addNode({ id: 'unready', label: 'Unreviewed service' })
       let errorName: string | undefined
-      let retainedSource: number | undefined
+      let retained:
+        | {
+            status: string
+            version: number
+            attempted: number
+            failure: string
+          }
+        | undefined
       try {
         engine.viewSnapshot()
       } catch (error) {
@@ -388,20 +401,30 @@ export function mountEngineJournal(
         const diagnostic = new GraphViewUnavailableError()
         errorName = diagnostic.name
         const state = engine.getViewState()
-        retainedSource =
-          state.status === 'stale'
-            ? state.lastCommittedSnapshot.sourceVersion
-            : undefined
+        if (state.status === 'stale') {
+          retained = {
+            status: state.status,
+            version: state.lastCommittedSnapshot.sourceVersion,
+            attempted: state.attemptedSourceVersion,
+            failure:
+              state.error instanceof Error
+                ? state.error.message
+                : String(state.error)
+          }
+        }
       } finally {
         engine.store.removeNode('unready')
         engine.setViewFilters(previous)
       }
       const reset = engine.refreshView()
+      const view = engine.getViewState()
       engine.render()
       report('stale view recovered', {
         errorName,
-        retainedSource,
-        current: reset.ok
+        retainedSource: retained?.version,
+        retained,
+        current: reset.ok ? reset.ok : false,
+        state: view.status === 'current' ? view.status : 'stale'
       })
     },
     recoverRenderer() {

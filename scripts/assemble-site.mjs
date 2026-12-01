@@ -157,6 +157,8 @@ for (const sourcePath of [
   'examples/svelte/basic/src/demo-bindings.ts',
   'examples/vanilla/edge-editing/src/main.ts',
   'examples/vanilla/edge-editing/src/style.css',
+  'examples/shared/layout-update-demo.ts',
+  'examples/shared/local-group-demo.ts',
   'examples/shared/product-appearance.ts',
   'examples/shared/product-paint.ts',
   'examples/shared/product-renderer.ts',

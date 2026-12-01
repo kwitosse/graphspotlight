@@ -152,8 +152,11 @@ export async function inspectStorePublications(mode: 'lifecycle' | 'invalid') {
   let request: { id: number; inserted: readonly GraphId[] } | undefined
   const loader = createNeighborLoader({
     store,
+    maxResponseNodes: 2,
+    maxResponseEdges: 2,
     transport({ requestId, nodeId, signal }) {
       if (signal.aborted) return { nodes: [] }
+      if (nodeId === 10) throw new Error('Gateway inventory is unavailable.')
       request = { id: requestId, inserted: [] }
       return {
         nodes: [{ id: 30, label: 'Archive' }],
@@ -198,12 +201,19 @@ export async function inspectStorePublications(mode: 'lifecycle' | 'invalid') {
       const fields: readonly GraphEdgeChangeField[] = edge.fields
       return {
         id: edge.id,
+        status: edge.status,
         previous: edge.before?.data?.score,
         current: edge.after?.data?.score,
         fields
       }
     })
     await loader.load(20)
+    const failed = await loader.load(10)
+    const failure =
+      failed.error instanceof Error ? failed.error.message : undefined
+    const attributeChange = store
+      .nodes([20])
+      .updateAttributes({ owner: 'Storage operations' })
     store.addNode({ id: 40, label: 'Temporary relay' })
     store.addEdge({ id: 'temporary', source: 10, target: 40 })
     store.updateNodeData(40, { key: 40, title: 'Relay ready' })
@@ -217,6 +227,8 @@ export async function inspectStorePublications(mode: 'lifecycle' | 'invalid') {
       events,
       comparison,
       request,
+      failure,
+      attributeChange: attributeChange.affectedNodeIds,
       layout,
       remaining: store.snapshot().nodes.length
     }

@@ -406,7 +406,19 @@ export function mountGeoFrame(
       inspect()
     },
     onHoverChange(target) {
-      mapHover = target
+      if (target?.type === 'node')
+        mapHover = {
+          type: target.type,
+          nodeId: target.nodeId,
+          label: target.label?.text
+        }
+      else if (target?.type === 'edge')
+        mapHover = {
+          type: target.type,
+          edgeId: target.edgeId,
+          label: target.label?.text
+        }
+      else mapHover = null
       inspect()
     }
   }
@@ -652,12 +664,19 @@ export function mountGeoFrame(
                     latitude: item.latitude,
                     reason: item.reason
                   }
-                if (item.status === 'missing')
-                  return {
+                if (item.status === 'missing') {
+                  const location: GeoAnchorOutcome = {
+                    id: item.id,
                     key: item.key,
                     status: item.status,
                     reason: item.reason
                   }
+                  return {
+                    key: location.key,
+                    status: location.status,
+                    reason: location.reason
+                  }
+                }
                 return { key: item.key, reason: item.reason }
               }
             )

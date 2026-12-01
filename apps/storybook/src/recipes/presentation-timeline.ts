@@ -1,6 +1,7 @@
 import {
   createGraphEngine,
   GraphStyleEvaluationError,
+  type NodeAppearance,
   type GraphEngineRenderScheduler
 } from '@graphspotlight/engine'
 import {
@@ -232,7 +233,10 @@ export function mountPresentationTimeline(
         {
           id: 'incident',
           when: (node) => node.id === 'ingress',
-          appearance: { node: { fill: '#ad3540', stroke: '#611522' } }
+          appearance: {
+            node: { fill: '#ad3540', stroke: '#611522' },
+            label: { fill: '#611522' }
+          } satisfies NodeAppearance
         }
       ],
       edges: [

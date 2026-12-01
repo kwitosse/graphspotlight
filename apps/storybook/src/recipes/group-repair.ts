@@ -14,6 +14,7 @@ import {
   type CollapseEdgeGroup,
   type CollapseGroup,
   type CollapsedGraphOptions,
+  type GraphViewGroup,
   type GraphViewGroupSnapshot,
   type GraphViewPickResult,
   type GraphViewRefreshResult,
@@ -51,13 +52,13 @@ const coreGroup = {
   id: 'billing',
   label: 'Billing',
   nodeIds: ['api', 'worker']
-}
+} satisfies GraphViewGroup
 const backupGroup = {
   id: 'backup',
   label: 'Backup',
   parentId: 'billing',
   nodeIds: ['archive']
-}
+} satisfies GraphViewGroup
 const options: LocalGroupLayoutOptions = {
   groups: [
     {
@@ -87,6 +88,14 @@ function isSourceNode(
 
 function provenance(item: ViewNodeProvenance | ViewEdgeProvenance) {
   if (isSourceNode(item)) return publicSourceNode(item)
+  if (item.kind === 'group')
+    return {
+      kind: item.kind,
+      groupId: item.groupId,
+      visibleKey: item.visibleKey,
+      sourceNodeKeys: item.sourceNodeKeys,
+      sourceEdgeKeys: item.sourceEdgeKeys
+    }
   const { kind, visibleKey, sourceNodeKeys, sourceEdgeKeys } = item
   return { kind, visibleKey, sourceNodeKeys, sourceEdgeKeys }
 }
@@ -166,9 +175,11 @@ export function mountGroupRepair(
       ? engine.pick(worldToScreen(engine.getViewport(), anchor.position))
       : null
     const selected =
-      picked?.type === 'node' || picked?.type === 'edge'
+      picked?.type === 'node'
         ? provenance(picked.provenance)
-        : null
+        : picked?.type === 'edge'
+          ? provenance(picked.provenance)
+          : null
     const artifact = repair.getDiagnostics()
     publish({
       action,
@@ -178,6 +189,7 @@ export function mountGroupRepair(
       moved: report?.movedOldKeys,
       filterVersion,
       viewVersion: view.version,
+      viewState: state.status === 'current' ? state.status : 'stale',
       refreshed: fresh.ok,
       groups: view.groups?.map(group),
       nodeOrigin: view.provenance.nodes.map(provenance),

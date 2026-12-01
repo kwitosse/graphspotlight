@@ -247,11 +247,21 @@ export function mountSourceBridge(
       }
     },
     onDragLifecycle(event: GraphInputDragLifecycleEvent<Service>) {
-      lifecycle = {
-        phase: event.phase,
+      const details = {
         owner: event.data?.owner,
         zoom: event.viewport.zoom,
         point: event.input.point
+      }
+      switch (event.phase) {
+        case 'started':
+          lifecycle = { ...details, phase: event.phase }
+          break
+        case 'completed':
+          lifecycle = { ...details, phase: event.phase }
+          break
+        case 'cancelled':
+          lifecycle = { ...details, phase: event.phase }
+          break
       }
       report()
     },

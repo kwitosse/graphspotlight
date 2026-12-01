@@ -182,7 +182,13 @@ export function mountPointerPolicy(
     ): GraphNodeDragGroupStart {
       const { maxDragNodes, maxDragSelectionIds, maxDragViewNodes } = options
       const result = engine.startNodeDragGroup(options)
-      if (!result.ok) return result
+      if (!result.ok) {
+        announce('group refused', {
+          accepted: result.ok,
+          reason: result.reason
+        })
+        return result
+      }
       const { session } = result
       const off = session.onEnd((state) => {
         off()

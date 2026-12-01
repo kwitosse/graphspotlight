@@ -32,6 +32,12 @@ for (const framework of ['React', 'Vue']) {
         expect(await latest('ready')).toMatchObject({
           renderer: 'custom server icon'
         })
+        await action('Try duplicate graph input')
+        await expect
+          .poll(() => latest('graph input error'))
+          .toEqual(expect.any(String))
+        await expect(canvas).toBeVisible()
+        await action('Restore graph input')
         await page
           .getByRole('checkbox', { name: 'Use a renderer factory' })
           .check()

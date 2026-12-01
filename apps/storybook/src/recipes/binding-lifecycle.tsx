@@ -141,6 +141,16 @@ const trafficBadge: ReactEdgeOverlayVisual = {
   interactive: true
 }
 
+const trafficMarker: ReactEdgeOverlayVisual = {
+  kind: 'svg',
+  anchor: 0.45,
+  component: () => (
+    <text x={4} y={12} aria-label="SVG traffic marker">
+      Traffic
+    </text>
+  )
+}
+
 type CardAction = 'show cards' | 'move API' | 'rename API'
 
 export function InspectBindingLifecycle() {
@@ -158,6 +168,8 @@ export function InspectBindingLifecycle() {
   const [enabled, setEnabled] = useState(false)
   const [reactPhase, setReactPhase] = useState('disabled')
   const [overlayVisible, setOverlayVisible] = useState(true)
+  const [svgOverlay, setSvgOverlay] = useState(false)
+  const svgPolicy = useRef(false)
   const overlayPolicy = useRef(true)
   const selected = useReactSelector(engine, activeServiceSummary, {
     isEqual: byCount
@@ -173,7 +185,9 @@ export function InspectBindingLifecycle() {
     const renderer = new CanvasGraphRenderer()
     const mounted = createGraphEngine({ renderer, graph })
     mounted.mount(target)
-    const explorer = createGraphExploration(mounted)
+    const explorer = createGraphExploration(mounted, {
+      edgeText: (edge) => (edge.id === 'traffic' ? 'Requests per minute' : '')
+    })
     explore.current = explorer
     const renderRows = () => {
       const state = explorer.getState()
@@ -236,8 +250,11 @@ export function InspectBindingLifecycle() {
           }
         },
         overlay: trafficBadge,
-        override: (edge) =>
-          edge.id === 'traffic' && !overlayPolicy.current ? null : undefined,
+        override: (edge) => {
+          if (edge.id !== 'traffic') return undefined
+          if (!overlayPolicy.current) return null
+          return svgPolicy.current ? trafficMarker : undefined
+        },
         focusFallback: () => target
       })
     )
@@ -274,6 +291,18 @@ export function InspectBindingLifecycle() {
   return (
     <>
       <h2>React</h2>
+      <label>
+        <input
+          type="checkbox"
+          checked={svgOverlay}
+          onChange={(event) => {
+            svgPolicy.current = event.target.checked
+            setSvgOverlay(event.target.checked)
+            engine?.render()
+          }}
+        />{' '}
+        SVG traffic marker
+      </label>
       <p>
         {reactPackageInfo.name} · {reactPackageInfo.area}
       </p>

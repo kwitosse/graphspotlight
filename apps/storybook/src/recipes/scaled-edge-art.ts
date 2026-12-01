@@ -163,8 +163,14 @@ export function mountScaledEdgeArt(
       edges: [{ id: 'ship', source: 'frontend', target: 'warehouse' }]
     },
     renderer,
+    interactionStyles: {
+      dimmed: { edge: { opacity: 0.35 } },
+      highlight: { edge: { strokeWidth: 4 } }
+    },
     displayDetail: {
       mode: 'auto',
+      nodeMinZoom: 0.75,
+      nodeCountThreshold: 10,
       edgeMinZoom: 0.9,
       edgeCountThreshold: 5,
       zoomHysteresis: 0.2,
@@ -214,6 +220,10 @@ export function mountScaledEdgeArt(
           break
         case 'accent':
           accent = accent === '#4a75d4' ? '#c25a36' : '#4a75d4'
+          engine.setInteractionState({
+            highlightedNodeIds: accent === '#c25a36' ? ['frontend'] : [],
+            highlightedEdgeIds: accent === '#c25a36' ? ['ship'] : []
+          })
           requestRepaint?.()
           break
         case 'fallback':

@@ -208,13 +208,17 @@ export function inspectGraphologyExport(projectAttributes: boolean) {
   const captured = captureGraphologySnapshot(source)
   const store = createGraphStore(captured.graph)
   const limits: GraphologySnapshotLimits = { maxDiagnosticIds: 1 }
+  const exportedMetadata: GraphologyExportValue = {
+    inventory: { revision: 2, owners: ['operations'] }
+  }
   const options: GraphologySnapshotExportOptions = {
     limits,
     ...(projectAttributes
       ? {
           mapNodeAttributes: (node) => ({
             ...node.attributes,
-            copiedLabel: node.id === 'gateway' ? 'Gateway' : 'Orders'
+            copiedLabel: node.id === 'gateway' ? 'Gateway' : 'Orders',
+            metadata: exportedMetadata
           }),
           mapEdgeAttributes: (edge) => ({ ...edge.attributes, kind: 'request' })
         }

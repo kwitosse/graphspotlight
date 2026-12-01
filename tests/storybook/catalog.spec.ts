@@ -950,6 +950,11 @@ test('binding lifecycle mounts a React edge overlay and toggles real React and V
   await expect(
     page.getByRole('button', { name: /Daily requests.*1 link/ })
   ).toBeVisible()
+  await page.getByLabel('SVG traffic marker', { exact: true }).check()
+  await expect(
+    page.locator('svg text[aria-label="SVG traffic marker"]')
+  ).toBeVisible()
+  await page.getByLabel('SVG traffic marker', { exact: true }).uncheck()
   await page.getByRole('button', { name: 'Hide traffic overlay' }).click()
   await expect(
     page.getByRole('button', { name: /Daily requests.*1 link/ })
@@ -1387,6 +1392,10 @@ test('portable visuals shares a retry and distinguishes omitted and raster SVG e
   await expect(report).toContainText('"dashedVectorRetained": true')
   await page.getByRole('button', { name: 'Capture hybrid SVG' }).click()
   await expect(report).toContainText('"containsRasterImages": true')
+  await page.getByLabel('SVG link annotation', { exact: true }).check()
+  await expect(
+    page.locator('svg text[aria-label="SVG link annotation"]')
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Release asset handles' }).click()
   await expect(report).toContainText('"pixels": 0')
   await expect(report).toContainText('"releases": 1')

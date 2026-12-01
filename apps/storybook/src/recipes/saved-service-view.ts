@@ -41,6 +41,7 @@ function visibleService(
   return {
     id,
     kind: 'node-filter',
+    enabled: true,
     predicate: (node, { edges }) => {
       if (node.id === hiddenNode && hiddenNode !== 'archive') return false
       return (
@@ -177,7 +178,8 @@ export function mountSavedServiceView(
         return {
           kind: entry.kind,
           visibleKey: entry.visibleKey,
-          count: entry.aggregation?.count
+          count: entry.aggregation?.count,
+          vertices: entry.sourceNodeKeys
         }
       }),
       selected: engine.getInteractionState().selectedNodeIds

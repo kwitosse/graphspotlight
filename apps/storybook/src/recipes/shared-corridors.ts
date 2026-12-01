@@ -15,12 +15,14 @@ export type CorridorAction = 'bundle' | 'limit' | 'keep individual'
 
 function member({
   id,
+  key,
+  sourceEdges,
   sourceId,
   targetId,
   sourceKey,
   targetKey
 }: EdgeBundleMember) {
-  return { id, sourceId, targetId, sourceKey, targetKey }
+  return { id, key, sourceEdges, sourceId, targetId, sourceKey, targetKey }
 }
 function corridor({ id, directed, corridor, edges }: EdgeBundle) {
   return { id, directed, corridor, members: edges.map(member) }

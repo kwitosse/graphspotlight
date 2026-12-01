@@ -73,12 +73,19 @@ function drag(event: GraphNodeDragEvent<Service>) {
   }
 }
 
+const duplicateService = {
+  ...services,
+  nodes: [...services.nodes, services.nodes[0]]
+}
+
 export function ReactEventBridge({
   publish,
   expose,
-  useFactory
+  useFactory,
+  invalidInput
 }: {
   useFactory: boolean
+  invalidInput: boolean
   publish: (kind: string, result?: unknown) => void
   expose: (action: (command: BindingAction) => Promise<void>) => void
 }) {
@@ -98,10 +105,12 @@ export function ReactEventBridge({
     }
   }
   const props: GraphProps<Service, Dependency> = {
-    graph: services,
+    graph: invalidInput ? duplicateService : services,
     layout,
     layoutOptions: { fitToView: false },
-    viewport: viewportAtMount,
+    viewport: useFactory ? viewportAtMount : undefined,
+    defaultViewport: viewportAtMount,
+    theme: { node: { fill: '#35559d', stroke: '#20335d' } },
     defaultSelection: initialSelection,
     rendererFactory: useFactory ? createRenderer : undefined,
     role: 'group',
@@ -112,6 +121,12 @@ export function ReactEventBridge({
     highlight: highlighted,
     visuals: { node: (item) => (item.id === 'edge' ? icon : null) },
     onGraphEvent: (event) => publish('graph event', event.type),
+    onError(error) {
+      publish(
+        'graph input error',
+        error instanceof Error ? error.message : String(error)
+      )
+    },
     onHoverChange(target: GraphHoverTarget | null) {
       publish('hover', target)
     },
@@ -144,7 +159,14 @@ export function ReactEventBridge({
     onNodeDragStart: (event) => publish('drag start', drag(event)),
     onNodeDrag: (event) => publish('drag move', drag(event)),
     onNodeDragLifecycle(event: GraphNodeDragLifecycleEvent<Service>) {
-      publish('drag lifecycle ' + event.phase, drag(event))
+      switch (event.phase) {
+        case 'started':
+          return publish('drag lifecycle ' + event.phase, drag(event))
+        case 'completed':
+          return publish('drag lifecycle ' + event.phase, drag(event))
+        case 'cancelled':
+          return publish('drag lifecycle ' + event.phase, drag(event))
+      }
     },
     onDragGroupReject: (reason) => publish('drag group rejected', reason),
     onPanCancel: (reason) => publish('pan cancelled', reason),

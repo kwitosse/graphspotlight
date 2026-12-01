@@ -14,7 +14,7 @@ import {
   type ColorScaleOptions,
   type EdgeOverlayContent,
   type EdgeOverlayVisual,
-  type GraphLayer,
+  type HtmlGraphLayer,
   type GraphLayerMountContext,
   type CanvasImageState,
   type CanvasNodeVisual,
@@ -23,14 +23,28 @@ import {
 } from '@graphspotlight/renderer'
 
 function imageStatus(state: CanvasImageState) {
+  if (state.status === 'error')
+    return {
+      status: state.status,
+      exportReady: state.exportReady,
+      url: state.url,
+      error: state.error.message
+    }
+  if (state.status === 'disposed') {
+    const closed: CanvasImageState = {
+      status: state.status,
+      exportReady: state.exportReady,
+      url: state.url
+    }
+    return closed
+  }
   return {
     status: state.status,
     exportReady: state.exportReady,
     dimensions:
       state.status === 'ready'
         ? { width: state.width, height: state.height }
-        : undefined,
-    error: state.status === 'error' ? state.error.message : undefined
+        : undefined
   }
 }
 
@@ -54,6 +68,9 @@ export function mountPortableVisuals(
   let loaded: LoadedCanvasImage | undefined
   let overlayReleased = 0
   let layerAborted = 0
+  let layerCleanups = 0
+  let overlayUpdates = 0
+  let svgBadge = false
   const cache = createCanvasImageCache({
     maxEntries: 2,
     maxImagePixels: 700,
@@ -162,21 +179,45 @@ export function mountPortableVisuals(
     mount(root, context) {
       root.textContent = 'Live link: ' + String(context.edge.id)
       const content: EdgeOverlayContent = {
+        update(info) {
+          overlayUpdates++
+          root.dataset.geometry = info.geometry.kind
+        },
         dispose() {
           overlayReleased++
           root.textContent = ''
         }
       }
-      return { dispose: () => content.dispose?.() }
+      return content
+    }
+  }
+  const marker: EdgeOverlayVisual = {
+    kind: 'svg',
+    mount(root) {
+      const caption = root.ownerDocument.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'text'
+      )
+      caption.setAttribute('y', '10')
+      caption.setAttribute('aria-label', 'SVG link annotation')
+      caption.textContent = 'Vector link'
+      root.append(caption)
     }
   }
   const liveOverlay = createEdgeOverlayLayer({
     id: 'live-traffic-label',
-    overlay: label
+    overlay: label,
+    override: (edge) => (svgBadge && edge.id === 'link' ? marker : undefined)
   })
-  const trackedOverlay: GraphLayer = {
+  const trackedOverlay: HtmlGraphLayer = {
     ...liveOverlay,
+    update(snapshot, context) {
+      liveOverlay.update?.(snapshot, context)
+    },
     mount(root: HTMLElement, context: GraphLayerMountContext) {
+      context.onCleanup(() => {
+        layerCleanups++
+      })
       context.signal.addEventListener(
         'abort',
         () => {
@@ -210,6 +251,8 @@ export function mountPortableVisuals(
       received,
       overlayReleased,
       layerAborted,
+      layerCleanups,
+      overlayUpdates,
       liveEntries: cache.size,
       pixels: cache.retainedPixels,
       asset: imageStatus(state),
@@ -267,6 +310,8 @@ export function mountPortableVisuals(
         node: (node) => (node.id === 'vector' ? meter : image)
       })
       engine.render()
+      renderer.invalidateLabels()
+      engine.render()
       const svg = renderer.exportSvg({
         scope: 'graph',
         unsupportedVisuals: 'omit'
@@ -302,12 +347,19 @@ export function mountPortableVisuals(
       }
       refresh('drew metric and badge', {
         transform: options.transform,
+        legend: scale.legend.map((entry) => entry.kind),
         paints,
         canvas: [pixel(-16, 0), pixel(10, 4), pixel(22, -12)],
         omittedDecoratedNode: svg.omittedVisuals.some(
           ({ ownerId }) => ownerId === 'vector'
         )
       })
+    },
+    showSvgOverlay(visible: boolean) {
+      svgBadge = visible
+      if (visible) overlay.enable()
+      engine.render()
+      refresh(visible ? 'mounted SVG annotation' : 'mounted HTML annotation')
     },
     toggleOverlay(visible: boolean) {
       if (visible) overlay.enable()

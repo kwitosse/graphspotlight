@@ -407,10 +407,14 @@ describe('bounded saved-view navigation', () => {
   })
   it('bounds bookmarks, restores navigation and leaves business data intact', () => {
     const engine = fixture(),
-      history = createSavedViewHistory(engine, { maxBookmarks: 1 })
+      history = createSavedViewHistory(engine, {
+        maxBookmarks: 1,
+        layoutIds: ['circular']
+      })
     const data = engine.store.getNode(1)!.data
-    history.record()
+    history.record({ layoutId: 'circular' })
     history.bookmark('home')
+    expect(history.getBookmarks()[0].state.layoutId).toBe('circular')
     expect(() => history.bookmark('overflow')).toThrow(/capacity/)
     engine.setViewport({ zoom: 2 })
     history.record()

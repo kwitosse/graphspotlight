@@ -8,6 +8,28 @@ import {
 } from '@graphspotlight/core'
 
 describe('atomic graph batches', () => {
+  it('moves a directed link and changes its direction in the same batch', () => {
+    const store = createGraphStore({
+      nodes: [{ id: 'source' }, { id: 'retired' }, { id: 'active' }],
+      edges: [
+        { id: 'route', source: 'source', target: 'retired', directed: true }
+      ]
+    })
+    store.applyBatch([
+      {
+        type: 'update-edge-endpoints',
+        id: 'route',
+        source: 'source',
+        target: 'active',
+        directed: false
+      }
+    ])
+    expect(store.getEdge('route')).toMatchObject({
+      target: 'active',
+      directed: false
+    })
+  })
+
   it('applies all operation variants against ordered draft state', () => {
     const store = createGraphStore<{ count?: number }, { weight?: number }>({
       nodes: [{ id: 1 }, { id: 'b' }, { id: 'remove' }],
@@ -29,7 +51,8 @@ describe('atomic graph batches', () => {
       {
         type: 'update-node-attributes',
         id: 'c',
-        attributes: { color: 'red' }
+        attributes: { color: 'red' },
+        mode: 'replace'
       },
       {
         type: 'update-edge-attributes',
