@@ -8,6 +8,7 @@ import {
   createEdgeOverlayLayer,
   withCanvasNodeBadge,
   worldToScreen,
+  type CanvasGraphLayer,
   type CanvasMeterVisualOptions,
   type CanvasNodeBadgeOptions,
   type CanvasVisualExportStatus,
@@ -69,6 +70,7 @@ export function mountPortableVisuals(
   let overlayReleased = 0
   let layerAborted = 0
   let layerCleanups = 0
+  const retiredLayers: string[] = []
   let overlayUpdates = 0
   let svgBadge = false
   const cache = createCanvasImageCache({
@@ -211,6 +213,9 @@ export function mountPortableVisuals(
   })
   const trackedOverlay: HtmlGraphLayer = {
     ...liveOverlay,
+    dispose() {
+      retiredLayers.push('HTML traffic label')
+    },
     update(snapshot, context) {
       liveOverlay.update?.(snapshot, context)
     },
@@ -228,7 +233,20 @@ export function mountPortableVisuals(
       return liveOverlay.mount(root, context)
     }
   }
+  const trackedLegend: CanvasGraphLayer = {
+    id: 'traffic-layer-legend',
+    type: 'canvas',
+    coordinates: 'screen',
+    draw(context) {
+      context.fillStyle = '#324860'
+      context.fillRect(10, 10, 16, 6)
+    },
+    dispose() {
+      retiredLayers.push('Canvas legend')
+    }
+  }
   const overlay = renderer.addLayer(trackedOverlay, { enabled: false })
+  const legend = renderer.addLayer(trackedLegend, { enabled: false })
   engine.mount(host)
   let active = true
   function refresh(action: string, result?: unknown) {
@@ -252,6 +270,7 @@ export function mountPortableVisuals(
       overlayReleased,
       layerAborted,
       layerCleanups,
+      retiredLayers: [...retiredLayers],
       overlayUpdates,
       liveEntries: cache.size,
       pixels: cache.retainedPixels,
@@ -362,10 +381,17 @@ export function mountPortableVisuals(
       refresh(visible ? 'mounted SVG annotation' : 'mounted HTML annotation')
     },
     toggleOverlay(visible: boolean) {
-      if (visible) overlay.enable()
-      else overlay.disable()
+      for (const layer of [overlay, legend]) {
+        if (visible) layer.enable()
+        else layer.disable()
+      }
       engine.render()
       refresh(visible ? 'mounted live label' : 'released live label')
+    },
+    retireLayers() {
+      overlay.dispose()
+      legend.dispose()
+      refresh('retired both annotation layers')
     },
     retry() {
       spriteAsset.retry()

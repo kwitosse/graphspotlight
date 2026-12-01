@@ -1115,14 +1115,28 @@ test('engine journal records layout and view outcomes and respects report prefer
   await page.getByRole('button', { name: 'Apply a layout' }).click()
   await expect(report).toContainText('"event": "layout:completed"')
   await expect(report).toContainText('"appliedNodes": 3')
+  const expectLayoutEvent = async (event: string) => {
+    const state = JSON.parse((await report.textContent()) || '{}')
+    expect(state.lifecycle).toContainEqual(
+      expect.objectContaining({
+        event,
+        layout: 'billing-placement',
+        runId: expect.any(Number),
+        snapshotVersion: expect.any(Number)
+      })
+    )
+  }
   await page.getByRole('button', { name: 'Cancel a pending layout' }).click()
   await expect(report).toContainText('"event": "layout:cancelled"')
+  await expectLayoutEvent('layout:cancelled')
   await page
     .getByRole('button', { name: 'Edit the graph during layout' })
     .click()
   await expect(report).toContainText('"event": "layout:stale"')
+  await expectLayoutEvent('layout:stale')
   await page.getByRole('button', { name: 'Test a failed layout' }).click()
   await expect(report).toContainText('Layout input is unavailable')
+  await expectLayoutEvent('layout:error')
   await page.getByRole('button', { name: 'Hide archive service' }).click()
   await expect(report).toContainText('"event": "view:changed"')
   await page.getByRole('button', { name: 'Reject a failed filter' }).click()
@@ -1152,10 +1166,15 @@ test('engine journal isolates observer errors and records recoverable paint fail
     event: 'render:before',
     error: 'The application journal listener failed.'
   })
-  expect(failed.lifecycle).toContainEqual({
-    event: 'render:error',
-    error: 'The application paint source became unavailable.'
-  })
+  expect(failed.lifecycle).toContainEqual(
+    expect.objectContaining({
+      event: 'render:error',
+      error: 'The application paint source became unavailable.',
+      mode: 'immediate',
+      reasons: expect.arrayContaining(['manual']),
+      snapshotVersion: expect.any(Number)
+    })
+  )
   expect(failed.scheduled).toBeGreaterThan(0)
   await page.getByRole('button', { name: 'Recover graph paint' }).click()
   await expect(status).toContainText('paint recovered')
@@ -1202,7 +1221,7 @@ test('API index traces a property result to a verified browser assertion', async
   const search = page.getByRole('searchbox')
   await search.fill('DegreeMetrics.outDegree')
   await expect(
-    page.getByText('Verified runtime assertion', { exact: true })
+    page.getByText('Checked executable fixture', { exact: true })
   ).toBeVisible()
   await expect(page.getByText(/tests\/analytics.test.ts:\d+/)).toBeVisible()
 })
@@ -1411,6 +1430,16 @@ test('portable visuals shares a retry and distinguishes omitted and raster SVG e
   await expect(
     page.locator('svg text[aria-label="SVG link annotation"]')
   ).toBeVisible()
+  await page
+    .getByRole('button', { name: 'Retire the annotation layers' })
+    .click()
+  await expect(report).toContainText('retired both annotation layers')
+  await expect(
+    page.locator('svg text[aria-label="SVG link annotation"]')
+  ).toHaveCount(0)
+  expect(
+    JSON.parse((await report.textContent()) || '{}').retiredLayers
+  ).toEqual(['HTML traffic label', 'Canvas legend'])
   await page.getByRole('button', { name: 'Release asset handles' }).click()
   await expect(report).toContainText('"pixels": 0')
   await expect(report).toContainText('"releases": 1')

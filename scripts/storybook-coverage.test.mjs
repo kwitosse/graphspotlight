@@ -349,6 +349,105 @@ test('a new alias option and discriminant require their own checked story eviden
   }
 })
 
+test('a package-local type cannot hide a public field or credit a different generic receiver', async () => {
+  const workspace = await mkdtemp(
+    path.join(tmpdir(), 'catalog-dependent-type-')
+  )
+  const entry = '@graphspotlight/sample'
+  const target = path.join(workspace, 'packages', 'sample')
+  try {
+    await mkdir(path.join(workspace, 'examples'))
+    await mkdir(path.join(target, 'dist'), { recursive: true })
+    await writeFile(
+      path.join(workspace, 'examples/manifest.json'),
+      '{"examples":[]}'
+    )
+    await writeFile(
+      path.join(target, 'package.json'),
+      JSON.stringify({
+        name: entry,
+        exports: { '.': { types: './dist/index.d.ts' } }
+      })
+    )
+    await writeFile(
+      path.join(target, 'dist/index.d.ts'),
+      [
+        'interface Change<T> { before: T; correction?: T; next?: Change<T> }',
+        'interface Message { revision: number; inherited?: string }',
+        'export interface Node { id: number }',
+        'export interface Edge { id: string }',
+        'export interface First extends Message { type: "first" }',
+        'export interface Second extends Message { type: "second" }',
+        'export interface Result { nodes: readonly Change<Node>[]; edges: readonly Change<Edge>[] }',
+        'export {}'
+      ].join('\n')
+    )
+    await writeFile(
+      path.join(workspace, 'scene.ts'),
+      [
+        "import type { First, Result } from '@graphspotlight/sample'",
+        'export const inspect = (result: Result, first: First) => ({',
+        '  previous: result.nodes[0].before.id,',
+        '  revision: first.revision',
+        '})'
+      ].join('\n')
+    )
+    const story = {
+      id: 'graphs--store',
+      test: 'dependent-contract',
+      title: 'Dependent contract'
+    }
+    const declared = inventory(workspace)
+    const proof = connectPublicReferences(
+      declared,
+      [{ relative: 'scene.ts', story, verifyTypeEvidence: true }],
+      workspace
+    )
+    const { map, index } = complete()
+    map.stories = [story]
+    map.contracts = declared.symbols.map((row) => ({
+      ...row,
+      stories: story.references.includes(row.id) ? [story.id] : [],
+      evidence: proof.get(row.id)
+    }))
+    const errors = coverageErrors(map, index)
+    for (const id of [
+      entry + '#Result.nodes[].before',
+      entry + '#First.revision'
+    ]) {
+      assert.ok(
+        proof.has(id),
+        JSON.stringify({
+          id,
+          references: story.references,
+          declaration: declared.symbols.find((row) => row.id === id)
+        })
+      )
+      assert.ok(!errors.includes('Missing public contract ' + id))
+    }
+    for (const id of [
+      entry + '#Result.nodes[].correction',
+      entry + '#Result.edges[].before',
+      entry + '#First.inherited',
+      entry + '#Second.revision'
+    ]) {
+      assert.ok(!proof.has(id), id)
+      assert.ok(errors.includes('Missing public contract ' + id))
+    }
+    const rows = declared.symbols
+    assert.equal(
+      rows.some(({ id }) => id.startsWith(entry + '#Change')),
+      false
+    )
+    assert.equal(
+      rows.some(({ id }) => id.includes('next.next')),
+      false
+    )
+  } finally {
+    await rm(workspace, { recursive: true, force: true })
+  }
+})
+
 test('type evidence identifies actual public members and shorthand values without guessing from structural names', async () => {
   const workspace = await mkdtemp(
     path.join(tmpdir(), 'catalog-inferred-field-')

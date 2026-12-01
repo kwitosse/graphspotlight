@@ -30,9 +30,18 @@ function renderStart({
   return { event: type, reasons, mode, snapshotVersion }
 }
 
-function renderFailure({ type, error }: GraphEngineRenderErrorEvent) {
+function renderFailure({
+  type,
+  error,
+  mode,
+  reasons,
+  snapshotVersion
+}: GraphEngineRenderErrorEvent) {
   return {
     event: type,
+    mode,
+    reasons,
+    snapshotVersion,
     error: error instanceof Error ? error.message : String(error)
   }
 }
@@ -87,15 +96,26 @@ function eventDetails(event: GraphEngineLifecycleEvent) {
     case 'layout:stale':
       return {
         event: event.type,
+        layout: event.layoutName,
+        snapshotVersion: event.snapshotVersion,
         runId: event.runId,
         reason: event.reason,
         currentVersion: event.currentVersion
       }
     case 'layout:cancelled':
-      return { event: event.type, reason: event.reason }
+      return {
+        event: event.type,
+        runId: event.runId,
+        layout: event.layoutName,
+        snapshotVersion: event.snapshotVersion,
+        reason: event.reason
+      }
     case 'layout:error':
       return {
         event: event.type,
+        runId: event.runId,
+        layout: event.layoutName,
+        snapshotVersion: event.snapshotVersion,
         error:
           event.error instanceof Error
             ? event.error.message

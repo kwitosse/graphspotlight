@@ -1,6 +1,6 @@
 import path from 'node:path'
 import ts from 'typescript'
-import { root } from './storybook-inventory.mjs'
+import { receiverIdentity, root } from './storybook-inventory.mjs'
 import {
   checkedProperty,
   objectContractType,
@@ -202,10 +202,20 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       declaration,
       at,
       memberUse = false,
-      assertion = false
+      assertion = false,
+      receiverType
     ) {
       const declared = (byDeclaration.get(siteKey(declaration)) ?? []).filter(
-        ({ conditions, overload }) =>
+        ({ conditions, overload, receiver }) =>
+          (!receiver ||
+            (receiver.key !== undefined &&
+              receiver.key ===
+                receiverIdentity(
+                  checker,
+                  workspace,
+                  receiverType,
+                  receiver.specialized
+                ))) &&
           (!overload ||
             (at &&
               ts.isCallExpression(at) &&
@@ -250,7 +260,13 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       }
     }
 
-    function add(symbol, at, memberUse = false, assertion = false) {
+    function add(
+      symbol,
+      at,
+      memberUse = false,
+      assertion = false,
+      receiverType
+    ) {
       if (!symbol) return
       if (symbol.flags & ts.SymbolFlags.Alias) {
         const imported = symbol.declarations?.find(ts.isImportSpecifier)
@@ -268,7 +284,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       const alreadyVisited = visited.has(symbol)
       visited.add(symbol)
       for (const node of symbol.declarations ?? []) {
-        useDeclaration(node, at, memberUse, assertion)
+        useDeclaration(node, at, memberUse, assertion, receiverType)
         // A local helper used by the case may call a public SDK method.
         if (
           node.getSourceFile() === source &&
@@ -302,6 +318,10 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       }
     }
 
+    function inspectMember(type, key, at) {
+      add(checkedProperty(checker, type, key), at, true, false, type)
+    }
+
     function inspect(node) {
       if (fixtureAt(node) && ts.isFunctionDeclaration(node)) return
       if (ts.isNewExpression(node)) {
@@ -315,8 +335,8 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           node.getStart(source) >= start &&
           node.getEnd() <= end
         )
-          visitAssertedMembers(checker, node, (member, at) =>
-            add(member, at, true, true)
+          visitAssertedMembers(checker, node, (member, at, receiverType) =>
+            add(member, at, true, true, receiverType)
           )
         const declaration = checker.getResolvedSignature(node)?.declaration
         if (
@@ -325,7 +345,16 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
             ts.isMethodSignature(declaration) ||
             ts.isCallSignatureDeclaration(declaration))
         )
-          useDeclaration(declaration, node, true)
+          useDeclaration(
+            declaration,
+            node,
+            true,
+            false,
+            ts.isPropertyAccessExpression(node.expression) ||
+              ts.isElementAccessExpression(node.expression)
+              ? checker.getTypeAtLocation(node.expression.expression)
+              : undefined
+          )
       }
       if (ts.isIdentifier(node) || ts.isStringLiteral(node)) {
         const parent = node.parent
@@ -334,14 +363,10 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           ts.isPropertyAccessExpression(parent) &&
           parent.name === node
         if (propertyAccess)
-          add(
-            checkedProperty(
-              checker,
-              checker.getTypeAtLocation(parent.expression),
-              node.text
-            ),
-            node,
-            true
+          inspectMember(
+            checker.getTypeAtLocation(parent.expression),
+            node.text,
+            node
           )
         else add(checker.getSymbolAtLocation(node), node)
         if (
@@ -350,14 +375,10 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           parent.argumentExpression === node &&
           ts.isStringLiteral(node)
         )
-          add(
-            checkedProperty(
-              checker,
-              checker.getTypeAtLocation(parent.expression),
-              node.text
-            ),
-            node,
-            true
+          inspectMember(
+            checker.getTypeAtLocation(parent.expression),
+            node.text,
+            node
           )
         if (
           ts.isStringLiteral(node) &&
@@ -365,14 +386,10 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           ts.isIndexedAccessTypeNode(parent.parent) &&
           parent.parent.indexType === parent
         )
-          add(
-            checkedProperty(
-              checker,
-              checker.getTypeFromTypeNode(parent.parent.objectType),
-              node.text
-            ),
-            node,
-            true
+          inspectMember(
+            checker.getTypeFromTypeNode(parent.parent.objectType),
+            node.text,
+            node
           )
         if (
           parent &&
@@ -406,7 +423,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           add(contextual?.aliasSymbol ?? contextual?.symbol, node)
           const property =
             contextual && checkedProperty(checker, contextual, node.text)
-          add(property, node, true)
+          add(property, node, true, false, contextual)
           const componentContract = property && componentBindings.get(property)
           if (componentContract) use(componentContract, node)
           if (contextual && !property) {
@@ -437,12 +454,12 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           ts.isObjectBindingPattern(parent.parent)
         ) {
           const input = checker.getTypeAtLocation(parent.parent)
-          add(checkedProperty(checker, input, node.text), node, true)
+          inspectMember(input, node.text, node)
         }
         if (parent && ts.isJsxAttribute(parent) && parent.name === node) {
           const props = checker.getContextualType(parent.parent)
           add(props?.aliasSymbol ?? props?.symbol, node)
-          add(props && checkedProperty(checker, props, node.text), node, true)
+          if (props) inspectMember(props, node.text, node)
         }
       }
       ts.forEachChild(node, inspect)

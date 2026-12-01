@@ -151,6 +151,8 @@ for (const [task, label] of Object.entries(tasks)) {
           'examples/geo-maplibre/shared/app.ts',
         'react-geographic-infrastructure':
           'examples/geo-maplibre/shared/app.ts',
+        'vanilla-dependency-flow': 'examples/shared/dependency-flow-session.ts',
+        'react-dependency-flow': 'examples/shared/dependency-flow-session.ts',
         'vanilla-layout-updates': 'examples/shared/layout-update-demo.ts',
         'react-layout-updates': 'examples/shared/layout-update-demo.ts',
         'vanilla-local-groups': 'examples/shared/local-group-demo.ts',
@@ -161,6 +163,7 @@ for (const [task, label] of Object.entries(tasks)) {
       }[demo.id]
       if (supporting) {
         const typedExample = [
+          'examples/shared/dependency-flow-session.ts',
           'examples/shared/layout-update-demo.ts',
           'examples/shared/local-group-demo.ts'
         ].includes(supporting)

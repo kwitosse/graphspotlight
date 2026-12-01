@@ -131,7 +131,7 @@ export async function typeEvidenceErrors(map, workspace = root) {
           ? (/^examples\/(?:vanilla|react|vue|performance)\/[a-z0-9-]+\/src\/[a-z0-9-]+\.tsx?$/.test(
               proof.source
             ) ||
-              /^examples\/shared\/(?:layout-update-demo|local-group-demo)\.ts$/.test(
+              /^examples\/shared\/(?:dependency-flow-session|layout-update-demo|local-group-demo)\.ts$/.test(
                 proof.source
               ) ||
               (proof.source === 'examples/angular/basic/src/main.ts' &&

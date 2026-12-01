@@ -121,10 +121,7 @@ export function createLayoutUpdateDemo(
       }
     }
   })
-  const detachCompanion = attachGraphCompanion(companion, exploration, {
-    label: 'Services and connections',
-    searchLabel: 'Search service layout'
-  })
+  const detachCompanion = attachGraphCompanion(companion, exploration)
   // Application ownership is an input policy, not an implicit Engine pin registry.
   const inputHost: GraphInputHost<LayoutDemoNode> = {
     getViewport: () => engine.getViewport(),

@@ -24,6 +24,8 @@ test('shared-corridors exposes the actual members and bounded fallback', async (
   expect(picked.distance).toBeLessThan(1)
   expect(picked.links).toContainEqual({
     id: 'north-east',
+    key: 'north-east',
+    sourceEdges: [{ id: 'north-east', key: 'north-east' }],
     sourceId: 'a',
     targetId: 'c',
     sourceKey: 'a',

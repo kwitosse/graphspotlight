@@ -14,6 +14,7 @@ export const InspectImageAndSvg = {
     const host = useRef<HTMLDivElement>(null)
     const visual = useRef<ReturnType<typeof mountPortableVisuals>>()
     const [report, setReport] = useState<unknown>()
+    const [retiredLayers, setRetiredLayers] = useState(false)
     useEffect(() => {
       if (!host.current) return
       const mounted = mountPortableVisuals(host.current, setReport)
@@ -34,6 +35,7 @@ export const InspectImageAndSvg = {
           <label>
             <input
               type="checkbox"
+              disabled={retiredLayers}
               onChange={(event) =>
                 visual.current?.showSvgOverlay(event.target.checked)
               }
@@ -63,15 +65,27 @@ export const InspectImageAndSvg = {
           </button>
           <button
             type="button"
+            disabled={retiredLayers}
             onClick={() => visual.current?.toggleOverlay(true)}
           >
             Mount the live traffic label
           </button>
           <button
             type="button"
+            disabled={retiredLayers}
             onClick={() => visual.current?.toggleOverlay(false)}
           >
             Remove the live traffic label
+          </button>
+          <button
+            type="button"
+            disabled={retiredLayers}
+            onClick={() => {
+              visual.current?.retireLayers()
+              setRetiredLayers(true)
+            }}
+          >
+            Retire the annotation layers
           </button>
         </div>
         <div

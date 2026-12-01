@@ -105,7 +105,7 @@ export function visitAssertedMembers(checker, call, add) {
         if (!member) continue
         const propertyType = checker.getTypeOfSymbolAtLocation(member, received)
         if (inspect(propertyType, field.initializer)) {
-          add(member, field.name)
+          add(member, field.name, branch)
           checked = true
         }
       }

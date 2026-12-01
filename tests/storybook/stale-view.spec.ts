@@ -15,7 +15,14 @@ test('engine journal surfaces an unavailable view and recovers the last usable c
   expect(data.result).toEqual({
     errorName: 'GraphViewUnavailableError',
     retainedSource: 1,
-    current: true
+    current: true,
+    retained: {
+      attempted: 2,
+      failure: 'The source revision needs review.',
+      status: 'stale',
+      version: 1
+    },
+    state: 'current'
   })
   expect(data.lifecycle).toContainEqual(
     expect.objectContaining({

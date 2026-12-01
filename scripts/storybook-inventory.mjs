@@ -147,97 +147,267 @@ function memberName(member) {
     : (member.name?.getText() ?? ts.SyntaxKind[member.kind])
 }
 
-function* signatureFields(node, prefix) {
-  for (const param of node.parameters ?? []) {
-    if (param.type)
-      yield* shapeFields(param.type, prefix + '(' + param.name.getText() + ').')
-  }
-  if (node.type) yield* shapeFields(node.type, prefix + 'result.')
+function packageSymbol(checker, name) {
+  const symbol = checker.getSymbolAtLocation(name)
+  return symbol?.flags & ts.SymbolFlags.Alias
+    ? checker.getAliasedSymbol(symbol)
+    : symbol
 }
 
-function* memberFields(owner, branch, conditions, sharedBranch) {
-  for (const member of owner.members) {
-    if (isPrivate(member)) continue
-    yield [branch, member, conditions]
-    if (sharedBranch === null) continue
-    const prefix = sharedBranch + memberName(member) + '.'
-    if (member.parameters) yield* signatureFields(member, prefix)
-    else if (member.type) yield* shapeFields(member.type, prefix)
-  }
+/** Give an instantiated type a stable identity in separate compiler programs. */
+export function receiverIdentity(checker, base, type, specialized = false) {
+  if (!type || type.isUnionOrIntersection()) return undefined
+  const symbol = type.aliasSymbol ?? type.getSymbol()
+  const declarations = symbol?.getDeclarations()
+  if (!declarations?.length)
+    return specialized ? checker.typeToString(type) : undefined
+  const sites = declarations.map((node) => location(base, node)).sort()
+  if (!specialized) return JSON.stringify(sites)
+  const args =
+    type.aliasTypeArguments ??
+    (type.objectFlags & ts.ObjectFlags.Reference
+      ? checker.getTypeArguments(type)
+      : [])
+  return JSON.stringify([
+    sites,
+    args.map((argument) => receiverIdentity(checker, base, argument, true))
+  ])
 }
 
-function* shapeFields(
-  node,
-  branch = '',
-  conditions = [],
-  sharedBranch = branch
-) {
-  const shape = unwrapShape(node)
-  if (ts.isTypeLiteralNode(shape)) {
-    yield* memberFields(shape, branch, conditions, sharedBranch)
-  } else if (ts.isIntersectionTypeNode(shape)) {
-    for (const type of shape.types)
-      yield* shapeFields(type, branch, conditions, sharedBranch)
-  } else if (ts.isUnionTypeNode(shape)) {
-    const alternatives = shape.types.filter(
-      (type) =>
-        !(
-          (ts.isLiteralTypeNode(type) &&
-            type.literal.kind === ts.SyntaxKind.NullKeyword) ||
-          type.kind === ts.SyntaxKind.UndefinedKeyword
-        )
+function inventoryShapeReader(checker, base, exports, packageRoots) {
+  const ownedDeclarations = (name) => {
+    const symbol = packageSymbol(checker, name)
+    if (!symbol || exports.has(symbol)) return []
+    return (symbol.getDeclarations() ?? []).filter(
+      (node) =>
+        !isPrivate(node) &&
+        packageRoots.some((prefix) =>
+          node.getSourceFile().fileName.startsWith(prefix)
+        ) &&
+        (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node))
     )
-    if (alternatives.length === 1) {
-      yield* shapeFields(alternatives[0], branch, conditions, sharedBranch)
-      return
-    }
-    for (const [index, type] of alternatives.entries()) {
-      const variants = literalDiscriminants(type, alternatives)
-      if (!variants.length)
+  }
+
+  function* signatureFields(node, prefix, trail) {
+    for (const param of node.parameters ?? []) {
+      if (param.type)
         yield* shapeFields(
-          type,
-          branch + '[variant=' + (index + 1) + '].',
-          conditions
+          param.type,
+          prefix + '(' + param.name.getText() + ').',
+          [],
+          undefined,
+          trail
         )
-      for (const [offset, variant] of variants.entries()) {
-        const id = '[' + variant.name + '=' + variant.value + '].'
-        const multiple = variants.length > 1
-        const narrowed = multiple ? [...conditions, variant] : conditions
-        const childBranch = !multiple
-          ? branch + id
-          : offset === 0
-            ? branch +
-              '[' +
-              variant.name +
-              '=' +
-              variants.map(({ value }) => value).join('|') +
-              '].'
-            : null
-        yield* shapeFields(type, branch + id, narrowed, childBranch)
+    }
+    if (node.type)
+      yield* shapeFields(node.type, prefix + 'result.', [], undefined, trail)
+  }
+
+  function* memberFields(
+    owner,
+    branch,
+    conditions,
+    sharedBranch,
+    trail,
+    receiver
+  ) {
+    for (const member of owner.members) {
+      if (isPrivate(member)) continue
+      yield [branch, member, conditions, undefined, receiver]
+      if (sharedBranch === null) continue
+      const prefix = sharedBranch + memberName(member) + '.'
+      if (member.parameters) yield* signatureFields(member, prefix, trail)
+      else if (member.type)
+        yield* shapeFields(member.type, prefix, [], undefined, trail)
+    }
+    for (const clause of owner.heritageClauses ?? []) {
+      if (clause.token !== ts.SyntaxKind.ExtendsKeyword) continue
+      for (const parent of clause.types) {
+        for (const declaration of ownedDeclarations(parent.expression)) {
+          if (trail.includes(declaration)) continue
+          const identity = receiver ?? {
+            key: receiverIdentity(
+              checker,
+              base,
+              checker.getTypeAtLocation(owner)
+            ),
+            specialized: false
+          }
+          const inherited = [...trail, declaration]
+          if (ts.isInterfaceDeclaration(declaration))
+            yield* memberFields(
+              declaration,
+              branch,
+              conditions,
+              sharedBranch,
+              inherited,
+              identity
+            )
+          else
+            yield* shapeFields(
+              declaration.type,
+              branch,
+              conditions,
+              sharedBranch,
+              inherited,
+              identity
+            )
+        }
       }
     }
-  } else if (
-    ts.isTypeReferenceNode(shape) &&
-    shape.typeName.getText() === 'ReadonlyMap' &&
-    shape.typeArguments?.length === 2
-  ) {
-    yield* shapeFields(shape.typeArguments[1], branch + 'values[].')
-  } else if (ts.isArrayTypeNode(shape)) {
-    yield* shapeFields(shape.elementType, branch.replace(/\.$/, '') + '[].')
-  } else if (ts.isFunctionTypeNode(shape)) {
-    yield* signatureFields(shape, branch)
   }
-}
 
-function* publicMembers(declaration) {
-  if (
-    ts.isClassDeclaration(declaration) ||
-    ts.isInterfaceDeclaration(declaration)
-  )
-    yield* memberFields(declaration, '', [], '')
-  else if (ts.isFunctionDeclaration(declaration))
-    yield* signatureFields(declaration, '')
-  else if (declaration.type) yield* shapeFields(declaration.type)
+  function* shapeFields(
+    node,
+    branch = '',
+    conditions = [],
+    sharedBranch = branch,
+    trail = [],
+    receiver
+  ) {
+    const shape = unwrapShape(node)
+    if (ts.isTypeLiteralNode(shape)) {
+      yield* memberFields(
+        shape,
+        branch,
+        conditions,
+        sharedBranch,
+        trail,
+        receiver
+      )
+    } else if (ts.isIntersectionTypeNode(shape)) {
+      for (const type of shape.types)
+        yield* shapeFields(
+          type,
+          branch,
+          conditions,
+          sharedBranch,
+          trail,
+          receiver
+        )
+    } else if (ts.isUnionTypeNode(shape)) {
+      const alternatives = shape.types.filter(
+        (type) =>
+          !(
+            (ts.isLiteralTypeNode(type) &&
+              type.literal.kind === ts.SyntaxKind.NullKeyword) ||
+            type.kind === ts.SyntaxKind.UndefinedKeyword
+          )
+      )
+      if (alternatives.length === 1) {
+        yield* shapeFields(
+          alternatives[0],
+          branch,
+          conditions,
+          sharedBranch,
+          trail,
+          receiver
+        )
+        return
+      }
+      for (const [index, type] of alternatives.entries()) {
+        const variants = literalDiscriminants(type, alternatives)
+        if (!variants.length)
+          yield* shapeFields(
+            type,
+            branch + '[variant=' + (index + 1) + '].',
+            conditions,
+            undefined,
+            trail,
+            receiver
+          )
+        for (const [offset, variant] of variants.entries()) {
+          const id = '[' + variant.name + '=' + variant.value + '].'
+          const multiple = variants.length > 1
+          const narrowed = multiple ? [...conditions, variant] : conditions
+          const childBranch = !multiple
+            ? branch + id
+            : offset === 0
+              ? branch +
+                '[' +
+                variant.name +
+                '=' +
+                variants.map(({ value }) => value).join('|') +
+                '].'
+              : null
+          yield* shapeFields(
+            type,
+            branch + id,
+            narrowed,
+            childBranch,
+            trail,
+            receiver
+          )
+        }
+      }
+    } else if (ts.isArrayTypeNode(shape)) {
+      yield* shapeFields(
+        shape.elementType,
+        branch.replace(/\.$/, '') + '[].',
+        [],
+        undefined,
+        trail
+      )
+    } else if (ts.isFunctionTypeNode(shape)) {
+      yield* signatureFields(shape, branch, trail)
+    } else if (ts.isTypeReferenceNode(shape)) {
+      const typeName = shape.typeName.getText()
+      const args = shape.typeArguments
+      if (typeName === 'ReadonlyMap' && args?.length === 2) {
+        yield* shapeFields(args[1], branch + 'values[].', [], undefined, trail)
+        return
+      }
+      if (['Array', 'ReadonlyArray'].includes(typeName) && args?.length === 1) {
+        yield* shapeFields(
+          args[0],
+          branch.replace(/\.$/, '') + '[].',
+          [],
+          undefined,
+          trail
+        )
+        return
+      }
+      const type = checker.getTypeFromTypeNode(shape)
+      const effective = receiver ?? {
+        key: receiverIdentity(checker, base, type, true),
+        specialized: true
+      }
+      for (const declaration of ownedDeclarations(shape.typeName)) {
+        if (trail.includes(declaration)) continue
+        const reachable = [...trail, declaration]
+        if (ts.isInterfaceDeclaration(declaration))
+          yield* memberFields(
+            declaration,
+            branch,
+            conditions,
+            sharedBranch,
+            reachable,
+            effective
+          )
+        else
+          yield* shapeFields(
+            declaration.type,
+            branch,
+            conditions,
+            sharedBranch,
+            reachable,
+            effective
+          )
+      }
+    }
+  }
+
+  return function* publicMembers(declaration) {
+    if (
+      ts.isClassDeclaration(declaration) ||
+      ts.isInterfaceDeclaration(declaration)
+    )
+      yield* memberFields(declaration, '', [], '', [declaration])
+    else if (ts.isFunctionDeclaration(declaration))
+      yield* signatureFields(declaration, '', [declaration])
+    else if (declaration.type)
+      yield* shapeFields(declaration.type, '', [], undefined, [declaration])
+  }
 }
 
 function* vueComponentMembers(declaration) {
@@ -272,6 +442,7 @@ export function inventory(base = root) {
   const entries = []
   const symbols = []
   const typeOrigins = new Map()
+  const packageRoots = []
   const pkgRoot = path.join(base, 'packages')
 
   for (const directory of readdirSync(pkgRoot, { withFileTypes: true })) {
@@ -287,6 +458,7 @@ export function inventory(base = root) {
     )
       throw new Error('Review the export map for ' + manifest.name)
     packages.push(manifest.name)
+    packageRoots.push(path.join(prefix, 'dist') + path.sep)
     for (const [subpath, conditions] of Object.entries(manifest.exports)) {
       const id = manifest.name + subpath.slice(1)
       const targets = [...new Set(publicTargets(conditions))]
@@ -318,6 +490,29 @@ export function inventory(base = root) {
     }
   )
   const checker = program.getTypeChecker()
+  const exported = new Set(
+    entries.flatMap((entry) =>
+      entry.declarations.flatMap((file) => {
+        const source = program.getSourceFile(file)
+        const module = source && checker.getSymbolAtLocation(source)
+        return module
+          ? checker
+              .getExportsOfModule(module)
+              .map((exposed) =>
+                exposed.flags & ts.SymbolFlags.Alias
+                  ? checker.getAliasedSymbol(exposed)
+                  : exposed
+              )
+          : []
+      })
+    )
+  )
+  const publicMembers = inventoryShapeReader(
+    checker,
+    base,
+    exported,
+    packageRoots
+  )
   for (const entry of entries) {
     const seen = new Set()
     for (const file of entry.declarations) {
@@ -387,16 +582,30 @@ export function inventory(base = root) {
             id === '@graphspotlight/vue#Graph'
               ? vueComponentMembers(node)
               : publicMembers(node)
-          for (const [branch, member, conditions, componentProp] of shapes) {
+          for (const [
+            branch,
+            member,
+            conditions,
+            componentProp,
+            receiver
+          ] of shapes) {
             if (isPrivate(member)) continue
             const name =
               branch + (componentProp ? member.name.text : memberName(member))
             if (!members.has(name))
-              members.set(name, { lines: [], conditions, componentProp })
+              members.set(name, {
+                lines: [],
+                conditions,
+                componentProp,
+                receiver
+              })
             members.get(name).lines.push(member)
           }
         }
-        for (const [name, { lines, conditions, componentProp }] of members) {
+        for (const [
+          name,
+          { lines, conditions, componentProp, receiver }
+        ] of members) {
           const declaration = lines.map((node) => node.getText()).join('\n')
           addContract({
             id: id + '.' + name,
@@ -415,6 +624,7 @@ export function inventory(base = root) {
             description: '',
             conditions,
             componentProp,
+            receiver,
             declaration,
             signature: hash(declaration),
             locations: lines.map((node) => location(base, node))
@@ -442,6 +652,7 @@ export function inventory(base = root) {
                   kind: 'member',
                   category: 'method',
                   overload: true,
+                  receiver,
                   description: '',
                   declaration,
                   signature: hash(declaration),
@@ -462,6 +673,7 @@ export function inventory(base = root) {
         row.kind,
         row.conditions,
         row.overload,
+        row.receiver && [row.receiver, row.name.slice(row.name.indexOf('.'))],
         row.signature,
         [...row.locations].sort()
       ])
