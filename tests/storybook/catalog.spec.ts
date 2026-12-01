@@ -91,6 +91,28 @@ test('public navigation and search, direct links, reload and appearance', async 
   )
   await frame.getByRole('link', { name: 'GraphSpotlight Storybook' }).click()
   await frame.getByRole('link', { name: 'Browse public API exports' }).click()
+  await expect(
+    frame.getByRole('heading', { name: 'Browse exports' })
+  ).toBeVisible()
+  expect(errors).toEqual([])
+  expect(external).toEqual([])
+})
+
+test('public navigation and search through the API index and docs links', async ({
+  page,
+  baseURL
+}) => {
+  const errors: string[] = []
+  const external: string[] = []
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).origin === baseURL)
+      return route.continue()
+    external.push(route.request().url())
+    return route.abort()
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/storybook/?path=/story/api-index--browse-exports')
+  const frame = page.frameLocator('#storybook-preview-iframe')
   await frame
     .getByRole('searchbox', { name: 'Public symbol or member' })
     .fill('createGraphStore')
