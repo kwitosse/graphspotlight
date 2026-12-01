@@ -1,3 +1,4 @@
+import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
   type GraphLayer,
@@ -872,6 +873,10 @@ export class CanvasGraphRenderer<
       dataUrl = encodeBitmap(this.canvas, type, quality)
     } else {
       const selected = selectImageExportSnapshot(this.lastSnapshot, config)
+      const source =
+        config.scale === undefined
+          ? selected
+          : svgSnapshotAtScale(selected, config.scale)
       empty = selected.nodes.length === 0 && selected.edges.length === 0
       const scratch = createCanvas(this.container)
       if (scratch === this.canvas)
@@ -887,8 +892,8 @@ export class CanvasGraphRenderer<
         const bounds =
           config.scope === 'viewport'
             ? null
-            : this.imageExportBounds(selected, metrics)
-        const plan = planImageExport(selected, bounds, config)
+            : this.imageExportBounds(source, metrics)
+        const plan = planImageExport(source, bounds, config)
         scratch.width = plan.width
         scratch.height = plan.height
         // Paint the entire backing store, including the final fractional CSS pixel.
@@ -977,7 +982,10 @@ export class CanvasGraphRenderer<
     const limits = resolveSvgLimits(options)
     const styleSample =
       this.styleTransitions?.capture(this.lastSnapshot) ?? null
-    const config = resolveImageExportOptions({ ...options, pixelRatio: 1 }, 1)
+    const config = resolveImageExportOptions(
+      { ...options, scale: undefined, pixelRatio: 1 },
+      1
+    )
     const scale = options.scale
     if (scale !== undefined) {
       if (config.scope === 'viewport')
@@ -1216,6 +1224,20 @@ export class CanvasGraphRenderer<
     if (![minX, minY, maxX, maxY].every(Number.isFinite))
       throw new Error('Bitmap export geometry has non-finite bounds.')
     return { minX, minY, maxX, maxY }
+  }
+
+  getCustomNodeBounds(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>> {
+    const visuals = this.visuals.prepare(
+      snapshot,
+      this.spatialScene(snapshot)?.geometries ?? resolveEdgeGeometries(snapshot)
+    )
+    return new Map(
+      [...(visuals?.nodes ?? [])]
+        .filter(([, entry]) => entry.context.node.boundary !== 'rectangle')
+        .map(([key, entry]) => [key, entry.screenBounds])
+    )
   }
 
   pick(

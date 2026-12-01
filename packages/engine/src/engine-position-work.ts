@@ -58,7 +58,10 @@ import {
 } from './simulation.js'
 import { finishViewRefresh } from './engine-view.js'
 import { createRegionContext } from './region-context.js'
-import { createRenderSnapshot } from './engine-render-snapshot.js'
+import {
+  createRenderSnapshot,
+  createPresentationSnapshot
+} from './engine-render-snapshot.js'
 import { dragGroupLimits, createNodeDragGroup } from './node-drag-group.js'
 
 export function animateLayoutResult<NodeData, EdgeData>(
@@ -487,6 +490,12 @@ export function captureRegionSelection<NodeData, EdgeData>(
   )
     return { ok: false, reason: 'capture-budget' }
   const snapshot = createRenderSnapshot(runtime)
+  const visualBounds =
+    options.includeNodeBounds && options.nodeBounds === 'visual'
+      ? runtime.renderer?.getCustomNodeBounds?.(
+          createPresentationSnapshot(runtime, view)
+        )
+      : undefined
   const nodes: GraphRegionNode[] = [],
     edges: GraphRegionEdge[] = [],
     keys = new Set<string>(),
@@ -505,12 +514,13 @@ export function captureRegionSelection<NodeData, EdgeData>(
       continue
     }
     const bounds = options.includeNodeBounds
-      ? Object.freeze({
+      ? (visualBounds?.get(node.key) ??
+        Object.freeze({
           minX: point.x - (node.size.width * viewport.zoom) / 2,
           maxX: point.x + (node.size.width * viewport.zoom) / 2,
           minY: point.y - (node.size.height * viewport.zoom) / 2,
           maxY: point.y + (node.size.height * viewport.zoom) / 2
-        })
+        }))
       : undefined
     if (
       !options.includeOffscreen &&

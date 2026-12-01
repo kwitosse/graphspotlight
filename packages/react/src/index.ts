@@ -42,6 +42,7 @@ import {
   type GraphSourceUpdates,
   contextMenuEventFromPick,
   isGraphInputTarget,
+  isGraphWheelTarget,
   handleGraphPointerDown,
   isGraphGestureEscape,
   clickEventFromPick,
@@ -268,12 +269,16 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   selection: true,
   modifiedClickSelection: false,
   drag: true,
+  dragCancelBehavior: 'keep',
+  dragGraphUpdate: 'cancel',
   pan: true,
   zoom: true,
   wheelZoomSensitivity: 0.002,
+  wheelLineHeightPx: 16,
   pinchZoomSensitivity: 0.002,
   middleButtonPan: false,
   doubleClickZoom: false,
+  doubleClickZoomDurationMs: 0,
   edgeAutoPan: false,
   touch: true,
   touchOwnership: 'graph',
@@ -838,20 +843,15 @@ function listenRuntimeWheel(
   surface: HTMLDivElement
 ): () => void {
   const wheel = (event: WheelEvent) => {
-    if (!isGraphInputTarget(surface, event.target)) return
+    if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
+      return
     const bounds = surface.getBoundingClientRect()
-    const delta =
-      event.deltaY *
-      (event.deltaMode === 1
-        ? 16
-        : event.deltaMode === 2
-          ? surface.clientHeight
-          : 1)
     if (
       input.wheel(
         { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-        delta,
-        event.ctrlKey
+        event.deltaY,
+        event.ctrlKey,
+        { mode: event.deltaMode, pageHeight: surface.clientHeight }
       )
     )
       event.preventDefault()
@@ -1039,8 +1039,10 @@ function dispatchContextMenu<N, E>(
     point ?? (anchor ? worldToScreen(viewport, anchor.point) : fallback)
   const inside =
     at.x >= 0 && at.y >= 0 && at.x < viewport.width && at.y < viewport.height
-  let picked = point || (anchor && inside) ? runtime.engine.pick(at) : null
-  if (!point) {
+  const focused = point ? null : runtime.engine.pickFocused()
+  let picked =
+    focused ?? (point || (anchor && inside) ? runtime.engine.pick(at) : null)
+  if (!point && !focused) {
     const matchesAnchor =
       (picked?.type === 'node' &&
         anchor?.type === 'node' &&

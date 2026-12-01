@@ -30,6 +30,19 @@ export function isGraphInputTarget(
   )
 }
 
+/** Exclusive HTML layers may explicitly pass only wheel input to the graph. */
+export function isGraphWheelTarget(
+  surface: HTMLElement,
+  target: EventTarget | null
+): boolean {
+  if (isGraphInputTarget(surface, target)) return true
+  const layer = (target as Element | null)?.closest?.('[data-graphora-layer]')
+  return (
+    layer?.parentElement === surface &&
+    layer.getAttribute('data-graphora-wheel') === 'graph'
+  )
+}
+
 /** Editable and exclusive descendants retain their Escape key. */
 export function isGraphGestureEscape(event: KeyboardEvent): boolean {
   if (
@@ -177,15 +190,14 @@ export function attachGraphInput<N, E>(
     }
   }
   const wheel = (event: WheelEvent) => {
-    if (!isGraphInputTarget(surface, event.target)) return
-    const delta =
-      event.deltaY *
-      (event.deltaMode === 1
-        ? 16
-        : event.deltaMode === 2
-          ? surface.clientHeight
-          : 1)
-    if (controller.wheel(point(event), delta, event.ctrlKey))
+    if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
+      return
+    if (
+      controller.wheel(point(event), event.deltaY, event.ctrlKey, {
+        mode: event.deltaMode,
+        pageHeight: surface.clientHeight
+      })
+    )
       event.preventDefault()
   }
   const doubleClick = (event: MouseEvent) => {

@@ -165,7 +165,11 @@ export type {
   GraphResultListOptions,
   GraphResultListHandle
 } from './result-list.js'
-export { isGraphInputTarget, isGraphGestureEscape } from './dom.js'
+export {
+  isGraphInputTarget,
+  isGraphWheelTarget,
+  isGraphGestureEscape
+} from './dom.js'
 export {
   resolveRegionSelectionPolicy,
   queryRegionSelection,

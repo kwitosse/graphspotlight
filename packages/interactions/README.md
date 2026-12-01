@@ -457,3 +457,31 @@ validated against the current source version. A change to the connection's
 target, fixed endpoint, or edited edge, or an explicit reload, ends the
 connection with the existing `stale` reason. Once confirmation has started, a
 subsequent source refresh invalidates the existing plan.
+
+### Drag cancellation, live data and region input
+
+The same `GraphInputPolicy` works with `attachGraphInput(..., { policy })`
+and React's `<Graph interactive={...}>`.
+
+- `dragCancelBehavior: 'restore'` restores the drag-start positions before
+  reporting cancellation, for single and selected-node drags. The default
+  `'keep'` keeps the last published positions. A host replacement or loss of
+  position ownership is authoritative; rollback does not overwrite that state.
+  In preserve mode, resending an equal source snapshot is a no-op, not an
+  instruction to restore local positions.
+- `dragGraphUpdate: 'defer'` applies the newest preserve-mode snapshot after
+  release instead of cancelling an active drag when its source records change.
+  Data and non-dragged node positions come from the newest snapshot; dragged
+  nodes retain the terminal gesture position (or restored position on cancel).
+  A deleted drag member still cancels immediately. Use DOM
+  `input.updateGraph(graph, 'preserve')` (the default) or React
+  `graphUpdatePolicy="preserve"`; explicit replacement still takes precedence.
+- `regionSelection: { startOnElement: true }` starts region selection from
+  nodes and edges only after moving past `dragThresholdPx`; a Shift click is
+  handled as a click. For `nodeMatch: 'contained'` or `'touching'`, optionally
+  set `nodeBounds: 'visual'` to use declared custom Canvas visual bounds. Where
+  the renderer provides no footprint, the measured body remains authoritative.
+  This does not measure arbitrary HTML or text.
+- `wheelLineHeightPx` defaults to 16. It affects line-mode wheel units only.
+  `doubleClickZoomDurationMs` defaults to 0; a positive duration uses the
+  engine's camera animation, which honors reduced-motion preference.
