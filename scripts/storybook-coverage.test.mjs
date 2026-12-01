@@ -146,6 +146,44 @@ test('published type evidence requires the linked scenario and the exact visible
   }
 })
 
+test('typed Angular evidence must stay with the built Angular preview and its linked source', async () => {
+  const directory = await mkdtemp(
+    path.join(tmpdir(), 'catalog-angular-evidence-')
+  )
+  try {
+    const { map } = complete()
+    const [scenario] = map.stories
+    const [row] = map.contracts
+    const source = 'examples/angular/basic/src/main.ts'
+    const code = 'graph.ready.subscribe(onReady)'
+    await mkdir(path.dirname(path.join(directory, source)), { recursive: true })
+    await writeFile(path.join(directory, source), code + '\n')
+    Object.assign(scenario, {
+      id: 'integration-demos--angular-basic',
+      kind: 'demo',
+      links: ['../source/' + source]
+    })
+    row.stories = [scenario.id]
+    row.evidence = {
+      story: scenario.id,
+      source,
+      line: 1,
+      code,
+      mode: 'runtime',
+      example: true
+    }
+    assert.deepEqual(await typeEvidenceErrors(map, directory), [])
+    scenario.id = 'integration-demos--svelte-basic'
+    row.stories = [scenario.id]
+    row.evidence.story = scenario.id
+    assert.deepEqual(await typeEvidenceErrors(map, directory), [
+      'Invalid type evidence for ' + row.id
+    ])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('an API value cannot substitute a typing reference for behavior', () => {
   const { map, index } = complete()
   const [row] = map.contracts

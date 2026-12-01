@@ -15,9 +15,9 @@ const standaloneDemos = [
     section: 'angular',
     task: 'integration',
     description:
-      'Change selection and remount the published Angular graph component.',
+      'Inspect bound inputs, observe graph and viewport events, and recover from an invalid update in the Angular graph component.',
     prompt:
-      'Select a node, add a service, then remount and check the new graph.',
+      'Inspect the inputs, select a node, add a service, then submit and recover from an invalid update.',
     previewPath: '../angular/basic/index.html',
     sourcePath: 'examples/angular/basic/src/main.ts',
     guidePath: '/docs/concepts/svelte-angular.html',

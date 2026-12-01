@@ -137,7 +137,9 @@ for (const [task, label] of Object.entries(tasks)) {
         }
         story.search += ' ' + story.references.join(' ')
       } else if (demo.id !== 'react-explorer') {
-        const typedExample = demo.id === 'vanilla-edge-editing'
+        const typedExample = ['angular-basic', 'vanilla-edge-editing'].includes(
+          demo.id
+        )
         targets.push({
           relative: demo.sourcePath,
           story,

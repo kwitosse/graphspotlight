@@ -128,9 +128,11 @@ export async function typeEvidenceErrors(map, workspace = root) {
           typeof scenario.test === 'string' &&
           scenario.test.startsWith(proof.source + '#')
         : proof.example === true && proof.assertion === undefined
-          ? /^examples\/vanilla\/[a-z0-9-]+\/src\/[a-z0-9-]+\.ts$/.test(
+          ? (/^examples\/vanilla\/[a-z0-9-]+\/src\/[a-z0-9-]+\.ts$/.test(
               proof.source
-            ) &&
+            ) ||
+              (proof.source === 'examples/angular/basic/src/main.ts' &&
+                proof.story === 'integration-demos--angular-basic')) &&
             scenario?.kind === 'demo' &&
             Array.isArray(scenario.links) &&
             scenario.links.includes('../source/' + proof.source)
