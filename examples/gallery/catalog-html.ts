@@ -2,6 +2,7 @@ type Example = {
   id: string
   title: string
   section: string
+  task?: string
   description: string
   prompt: string
   features: string[]
@@ -24,6 +25,14 @@ const sectionLabels: Record<string, string> = {
   react: 'React',
   vue: 'Vue',
   performance: 'Performance'
+}
+
+const taskLabels: Record<string, string> = {
+  'first-graph': 'First graph',
+  explore: 'Explore connections',
+  edit: 'Edit and exchange data',
+  'layout-styling': 'Layout and styling',
+  'large-graphs': 'Large graphs'
 }
 
 const docsEntries: DocsEntry[] = [
@@ -71,28 +80,16 @@ const docsEntries: DocsEntry[] = [
 
 const featuredExamples = [
   {
+    id: 'vanilla-first-graph',
+    task: 'Build a first graph'
+  },
+  {
     id: 'react-explorer',
     task: 'Investigate a service dependency'
   },
   {
-    id: 'vanilla-interaction',
-    task: 'Add direct graph interaction'
-  },
-  {
-    id: 'vanilla-custom-styles',
-    task: 'Encode meaning with styles'
-  },
-  {
-    id: 'vanilla-csv-import',
-    task: 'Bring tabular data into a graph'
-  },
-  {
-    id: 'vanilla-structural-layouts',
-    task: 'Choose a layout for connected data'
-  },
-  {
-    id: 'vanilla-image-export',
-    task: 'Share an image of a graph'
+    id: 'vanilla-waterpipe',
+    task: 'Draw live utilization on links'
   }
 ]
 
@@ -161,8 +158,8 @@ function exampleCard(example: Example, hasPreview: boolean): string {
         `<li data-feature="${escapeHtml(feature)}">${escapeHtml(featureLabel(feature))}</li>`
     )
     .join('')
-  return `<article class="example-row" data-example-id="${id}" data-prompt="${prompt}"${taskAttribute}>
-<div class="example-content"><h4>${title}</h4><p>${escapeHtml(example.description)}</p></div>
+  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(example.section)}" data-prompt="${prompt}"${taskAttribute}>
+<div class="example-content"><span class="doc-label">${escapeHtml(getSectionLabel(example.section))}</span><h4>${title}</h4><p>${escapeHtml(example.description)}</p></div>
 <div class="example-preview"><p>Preview unavailable. Open the example to see the graph.</p>${preview}</div>
 <div class="example-metadata"><div class="example-actions"><a class="example-action primary" href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">Open example</a><a class="example-action" href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">View source</a><a class="example-action" href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Read guide</a></div><ul class="feature-list" aria-label="${title} feature tags">${features}</ul></div>
 </article>`
@@ -193,13 +190,19 @@ export function populateGalleryCatalog(
         `<option value="${escapeHtml(feature)}">${escapeHtml(featureLabel(feature))}</option>`
     )
     .join('')
-  const rows = sections
-    .map((section) => {
+  const tasks = Object.entries(taskLabels).filter(([id]) =>
+    examples.some((example) => (example.task ?? 'explore') === id)
+  )
+  const taskOptions = tasks
+    .map(([id, label]) => `<option value="${id}">${escapeHtml(label)}</option>`)
+    .join('')
+  const rows = tasks
+    .map(([task, label]) => {
       const cards = examples
-        .filter((example) => example.section === section)
+        .filter((example) => (example.task ?? 'explore') === task)
         .map((example) => exampleCard(example, hasPreview(example.id)))
         .join('\n')
-      return `<section class="example-section" data-section="${escapeHtml(section)}"><h3>${escapeHtml(getSectionLabel(section))}</h3><div class="example-grid">${cards}</div></section>`
+      return `<section class="example-section" data-task="${task}"><h3>${escapeHtml(label)}</h3><div class="example-grid">${cards}</div></section>`
     })
     .join('\n')
   const content = {
@@ -208,6 +211,7 @@ export function populateGalleryCatalog(
     guides: docCards(),
     recommendations: featuredCards(examples),
     platforms,
+    taskOptions,
     options,
     rows
   }
