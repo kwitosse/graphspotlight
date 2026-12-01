@@ -58,6 +58,31 @@ test('hero disclosure exposes all canonical services and connection endpoints', 
   await expect(items.getByText('Analysis results only')).toHaveCount(0)
 })
 
+test('service picker and text companion share the map inspection state', async ({
+  page
+}) => {
+  await page.goto('/gallery/')
+  const picker = page.getByLabel('Inspect a service')
+  const details = page.getByRole('region', { name: 'Service details' })
+  await picker.selectOption('checkout')
+  await expect(details.getByRole('heading')).toHaveText('Checkout')
+  await expect(details).toContainText('Orders · Inventory · Payments')
+  await page.getByText(disclosure, { exact: true }).click()
+  await expect(
+    page.getByRole('checkbox', { name: 'Select node Checkout', exact: true })
+  ).toBeChecked()
+  await picker.selectOption('')
+  await expect(details.getByRole('heading')).toHaveText('Commerce network')
+  await page
+    .getByRole('checkbox', { name: /Select edge checkout → payments/ })
+    .check()
+  await expect(details.getByRole('heading')).toHaveText('Checkout → Payments')
+  await expect(picker).toHaveValue('connection')
+  await picker.selectOption('orders')
+  await expect(details.getByRole('heading')).toHaveText('Orders')
+  await expect(details).toContainText('Notify')
+})
+
 test('hero keyboard search, focus and selection retain context through appearance and cached-page events', async ({
   page
 }) => {

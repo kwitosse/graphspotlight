@@ -15,6 +15,22 @@ const manifest = JSON.parse(
   }[]
 }
 
+test('a shared React saved views link keeps its original three examples', async ({
+  page
+}) => {
+  await page.goto('/gallery/?section=react&feature=saved-views#examples')
+  const cards = page.locator('#examples-list [data-example-id]')
+  await expect(cards).toHaveCount(3)
+  const ids = await cards.evaluateAll((elements) =>
+    elements.map((element) => element.getAttribute('data-example-id')).sort()
+  )
+  expect(ids).toEqual([
+    'react-geographic-infrastructure',
+    'react-group-scope',
+    'react-saved-queries'
+  ])
+})
+
 test('combines search, platform and feature, with reset and history', async ({
   page
 }) => {
