@@ -159,7 +159,15 @@ describe('renderer theme presets', () => {
     theme.node.radius = 99
     theme.edge.arrow.size = 99
     theme.label.fontSize = 99
-    engine.mount({ clientWidth: 640, clientHeight: 480 } as HTMLElement)
+    const size = { clientWidth: 640, clientHeight: 480 }
+    const host =
+      typeof document === 'undefined'
+        ? (size as HTMLElement)
+        : Object.defineProperties(document.createElement('div'), {
+            clientWidth: { value: size.clientWidth },
+            clientHeight: { value: size.clientHeight }
+          })
+    engine.mount(host)
     engine.render()
     const snapshot = render.mock.calls.at(-1)![0]
     expect(snapshot.theme.backgroundColor).toBe(

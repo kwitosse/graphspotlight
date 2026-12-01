@@ -30,7 +30,6 @@
   "engine-position-memory": "data",
   "engine-view": "explore",
   "exploration": "explore",
-  "flow-renderer": "visuals",
   "force-layout": "layout",
   "geo-anchors": "layout",
   "geo-saved-state": "layout",
