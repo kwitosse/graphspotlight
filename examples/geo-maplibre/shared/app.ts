@@ -673,7 +673,8 @@ export function createVisitorApp(
       // Geo owns renderer sizing until its first native frame. Switching
       // earlier must still size the topology canvas from the Engine viewport.
       const { width, height } = current.engine.getViewport()
-      current.engine.resize({ width, height })
+      current.geo?.renderer.resize({ width, height })
+      current.engine.invalidateRender()
       fitTopology(current.engine)
     }
     updateControls()
