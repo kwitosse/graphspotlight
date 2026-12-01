@@ -769,9 +769,17 @@ test('layout Worker exchange verifies typed DTO, cancellation and ownership', as
   await expect(result).toContainText('"workersAfterRun": 1')
   await workerRoute.selectOption('layouts')
   await expect(result).toContainText('incrementally add audit')
+  await expect(result).toContainText('"customIncrementalWorkers": 1')
   await page.getByLabel('Use custom force Worker').check()
   await expect(result).toContainText('"abortSignal": true')
   await expect(result).toContainText('"audit"')
+  await expect(result).toContainText('"name": "application-force"')
+  await workerRoute.selectOption('owned')
+  await expect(result).toContainText('"afterDispose": 0')
+  await expect(result).toContainText(/cancell?ed/i)
+  const owned = JSON.parse((await result.textContent()) || '{}')
+  expect(owned.result.cancelledRuns).toEqual([1])
+  expect(owned.result.positions).toHaveLength(2)
 })
 
 test('measured ELK returns real JSON sections and rejects unsupported constraints before posting', async ({

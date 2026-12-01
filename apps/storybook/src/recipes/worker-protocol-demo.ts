@@ -1,6 +1,7 @@
 import { createGraphStore } from '@graphspotlight/core'
 import {
   LAYOUT_WORKER_PROTOCOL,
+  WorkerLayout,
   createLayoutInputFromWorkerDto,
   createLayoutWorkerInput,
   isLayoutWorkerResponse,
@@ -17,7 +18,9 @@ import {
   type LayoutWorkerRunMessage,
   type LayoutWorkerScalar,
   type LayoutWorkerSnapshotDto,
-  type WorkerLayoutRequest
+  type WorkerLayoutOptions,
+  type WorkerLayoutRequest,
+  type WorkerLayoutTransport
 } from '@graphspotlight/layouts'
 import {
   BrowserWorkerForceLayoutTransport,
@@ -248,6 +251,7 @@ export async function runAdditionalWorkers(
       })
     const opts: BrowserWorkerForceLayoutOptions = {
       workerFactory,
+      name: 'application-force',
       iterations: 15,
       seed: 2
     }
@@ -255,20 +259,26 @@ export async function runAdditionalWorkers(
     try {
       const result = await transport.run({
         snapshot,
-        layoutName: 'explicit-force',
+        layoutName: opts.name ?? 'explicit-force',
         context: { signal },
         runId: 1
       })
       transport.cancel(1)
       return {
         capabilities: transport.capabilities,
+        name: opts.name,
         positions: result.positions
       }
     } finally {
       transport.dispose()
     }
   }
+  let created = 0
   const opts: BrowserWorkerIncrementalLayoutOptions = {
+    createWorker: () => {
+      created++
+      return createWorker()
+    },
     name: 'incrementally add audit',
     timeoutMs: 2500,
     fixedNodeKeys: ['api'],
@@ -277,8 +287,64 @@ export async function runAdditionalWorkers(
   const worker = createBrowserWorkerIncrementalLayout(opts)
   try {
     const result = await worker.run(snapshot, { signal })
-    return { name: worker.name, positions: result.positions }
+    return {
+      name: worker.name,
+      positions: result.positions,
+      customIncrementalWorkers: created
+    }
   } finally {
     worker.dispose()
   }
+}
+
+export async function runOwnedLayout(signal: AbortSignal) {
+  const native = new BrowserWorkerLayoutTransport({
+    createWorker,
+    ownership: 'shared',
+    nodeGeometry: 'ignored',
+    options
+  })
+  const cancelledRuns: number[] = []
+  const transport: WorkerLayoutTransport = {
+    run(request) {
+      return native.run(request)
+    },
+    cancel(id) {
+      cancelledRuns.push(id)
+      native.cancel(id)
+    },
+    dispose() {
+      native.dispose()
+    }
+  }
+  const settings: WorkerLayoutOptions = {
+    transport,
+    name: 'retire',
+    timeoutMs: 2500,
+    capabilities: native.capabilities
+  }
+  const owned = new WorkerLayout(settings)
+  let result: unknown
+  try {
+    const job = owned.run(snapshot, { signal })
+    owned.cancel()
+    const cancellation = await job.then(
+      () => {
+        throw new Error('Cancelled worker returned an unexpected result.')
+      },
+      (cause: unknown) =>
+        cause instanceof Error ? cause.message : String(cause)
+    )
+    const applied = await owned.run(snapshot, { signal })
+    result = {
+      name: owned.name,
+      capabilities: owned.capabilities,
+      cancellation,
+      cancelledRuns,
+      positions: applied.positions
+    }
+  } finally {
+    owned.dispose()
+  }
+  return { result, afterDispose: native.workerCount }
 }
