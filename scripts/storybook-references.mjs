@@ -127,7 +127,8 @@ export function connectPublicReferences(inventory, targets) {
         if (
           parent &&
           (ts.isPropertyAssignment(parent) ||
-            ts.isShorthandPropertyAssignment(parent)) &&
+            ts.isShorthandPropertyAssignment(parent) ||
+            ts.isMethodDeclaration(parent)) &&
           parent.name === node &&
           ts.isObjectLiteralExpression(parent.parent)
         ) {
