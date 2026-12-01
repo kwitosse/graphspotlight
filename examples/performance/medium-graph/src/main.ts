@@ -197,15 +197,18 @@ async function main(): Promise<void> {
   try {
     result = await layout.run(engine.snapshot())
   } catch (error) {
+    if (cleanedUp) return
     cleanup()
     throw error
   }
+  if (cleanedUp) return
   const layoutComputationMs = performance.now() - computeStartedAt
   const applyStartedAt = performance.now()
   engine.applyLayoutResult(result, { fitToView: { padding: 72 } })
   const resultApplicationMs = performance.now() - applyStartedAt
   const firstRenderStartedAt = performance.now()
-  await waitForNonblankCanvas(container)
+  await waitForNonblankCanvas(container, () => cleanedUp)
+  if (cleanedUp) return
   const firstRenderMs = performance.now() - firstRenderStartedAt
 
   const evidence: PerformanceEvidence = {
@@ -476,8 +479,12 @@ void main().catch((error: unknown) => {
   throw error
 })
 
-async function waitForNonblankCanvas(host: HTMLElement): Promise<void> {
+async function waitForNonblankCanvas(
+  host: HTMLElement,
+  disposed: () => boolean
+): Promise<void> {
   await afterTwoAnimationFrames()
+  if (disposed()) return
   const canvas = host.querySelector<HTMLCanvasElement>('canvas')
   const context = canvas?.getContext('2d')
   if (canvas === null || context == null || canvas === undefined)
