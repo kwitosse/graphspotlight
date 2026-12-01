@@ -70,3 +70,75 @@ test('geographic input handles native local map clicks, bounded results and clus
     'Local survey and public service graph'
   ])
 })
+
+test('geographic bookmarks preserve scope and retire obsolete work', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=geo-frame--pick-and-capture&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await page
+    .getByText('Camera bookmarks and graph ownership', { exact: true })
+    .click()
+  const data = async () => JSON.parse((await report.textContent()) || '{}')
+  const action = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await action('Switch to topology')
+  expect((await data()).result).toMatchObject({
+    mode: 'topology',
+    ready: false,
+    sourceVersion: 1
+  })
+  await action('Read saved camera')
+  expect((await data()).result).toBeNull()
+  await action('Switch to geography')
+  await expect.poll(async () => (await data()).state.status).toBe('ready')
+  await action('Reset geographic camera')
+  await expect.poll(async () => (await data()).state.status).toBe('ready')
+  expect((await data()).result).toMatchObject({
+    mode: 'geo',
+    sourceVersion: 1,
+    ready: expect.any(Boolean)
+  })
+  await action('Read saved camera')
+  expect((await data()).result).toMatchObject({
+    version: 1,
+    mode: 'geo',
+    codec: 'survey-camera',
+    sourceScopeId: 'service-survey',
+    providerId: 'local-mercator',
+    styleId: 'survey-day',
+    bindingId: 'survey-positions',
+    camera: {
+      center: { longitude: 10.02, latitude: 53.52 },
+      zoom: 7,
+      padding: { top: 2, right: 4, bottom: 6, left: 8 }
+    }
+  })
+  await action('Try a different anchor binding')
+  expect((await data()).result).toMatchObject({
+    rejected: true,
+    kind: 'unsupported'
+  })
+  await expect.poll(async () => (await data()).state.status).toBe('ready')
+  await action('Change the source while work is queued')
+  expect((await data()).result).toEqual({
+    before: true,
+    aborted: true,
+    mayPublish: false,
+    retired: false
+  })
+  await action('Limit to two source anchors')
+  expect((await data()).result).toMatchObject({ kind: 'limit' })
+  await action('Inspect admitted anchors')
+  expect((await data()).result).toEqual(
+    expect.arrayContaining([
+      { key: 'storage', location: [10.7, 53.48] },
+      { key: 'pending', reason: 'anchor-absent' }
+    ])
+  )
+  await expect.poll(async () => (await data()).state.status).toBe('ready')
+  await action('Try an unsupported camera version')
+  expect((await data()).result).toMatchObject({ kind: 'unsupported' })
+})

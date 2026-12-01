@@ -88,6 +88,65 @@ export const PickAndCapture = {
             Test geographic image budget
           </button>
         </div>
+        <details>
+          <summary>Camera bookmarks and graph ownership</summary>
+          <div className="catalog-controls">
+            <button
+              type="button"
+              onClick={() => controls.current?.setMode('topology')}
+            >
+              Switch to topology
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.setMode('geo')}
+            >
+              Switch to geography
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.resetCamera()}
+            >
+              Reset geographic camera
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.captureCamera()}
+            >
+              Read saved camera
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.guardAfterChange()}
+            >
+              Change the source while work is queued
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.validateBindings()}
+            >
+              Try a different anchor binding
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.inspectAnchorBudget(false)}
+            >
+              Inspect admitted anchors
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.inspectAnchorBudget(true)}
+            >
+              Limit to two source anchors
+            </button>
+            <button
+              type="button"
+              onClick={() => controls.current?.inspectDamagedCamera()}
+            >
+              Try an unsupported camera version
+            </button>
+          </div>
+        </details>
         <div
           ref={stage}
           className="catalog-preview"
