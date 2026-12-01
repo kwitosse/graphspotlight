@@ -1207,6 +1207,34 @@ test('pointer policy uses native coordinates, drag events and controlled region 
   await expect(report).toContainText('"zoom": 1.35')
 })
 
+test('portable visuals shares a retry and distinguishes omitted and raster SVG export', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=portable-visuals--inspect-image-and-svg&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await expect(report).toContainText(
+    'Device sprite unavailable on the first attempt'
+  )
+  await page.getByRole('button', { name: 'Capture fallback bitmap' }).click()
+  await expect(report).toContainText('"assetFallbacks"')
+  await page.getByRole('button', { name: 'Require ready image' }).click()
+  await expect(report).toContainText('rejected bitmap')
+  await page.getByRole('button', { name: 'Retry shared image' }).click()
+  await expect(report).toContainText('locally created Canvas')
+  await expect(report).toContainText('An asset observer was isolated')
+  await expect(report).toContainText('"requests": 2')
+  await page.getByRole('button', { name: 'Capture vector-only SVG' }).click()
+  await expect(report).toContainText('"containsRasterImages": false')
+  await expect(report).toContainText('"dashedVectorRetained": true')
+  await page.getByRole('button', { name: 'Capture hybrid SVG' }).click()
+  await expect(report).toContainText('"containsRasterImages": true')
+  await page.getByRole('button', { name: 'Release asset handles' }).click()
+  await expect(report).toContainText('"pixels": 0')
+  await expect(report).toContainText('"releases": 1')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {
