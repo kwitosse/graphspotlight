@@ -82,18 +82,4 @@ jobs:
         run: |
           # Trusted publishing needs npm >= 11.5.1; Node 22 bundles npm 10.
           npm install --global npm@11.6.2 --no-audit --no-fund
-          tag=$(jq -r .distTag "$CANDIDATE/candidate.json")
-          for name in $(jq -r '.publishOrder[]' "$CANDIDATE/candidate.json"); do
-            file=$(jq -r --arg n "$name" '.packages[] | select(.name == $n) | .file' "$CANDIDATE/candidate.json")
-            npm publish "$CANDIDATE/$file" --access public --tag "$tag" --provenance
-          done
-
-      - name: Verify registry versions
-        if: inputs.confirm == format('publish {0}', inputs.version)
-        env:
-          CANDIDATE: ${{ runner.temp }}/candidate
-          VERSION: ${{ inputs.version }}
-        run: |
-          for name in $(jq -r '.publishOrder[]' "$CANDIDATE/candidate.json"); do
-            test "$(npm view "$name@$VERSION" version)" = "$VERSION"
-          done
+          node scripts/publish-verified-family.mjs --publish "$CANDIDATE"
