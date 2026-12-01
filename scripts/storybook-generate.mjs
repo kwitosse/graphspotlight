@@ -892,6 +892,21 @@ targets.push({
     test: 'saved-service-view.spec.ts#saved-service-view'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/analysis-freshness.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'analysis-freshness--investigate-dependencies',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Track analysis results across filtering and edits',
+    description:
+      'Compare visible- and source-scope investigations and queries, inspect reduction work and query limits, and distinguish filter changes from an actual topology edit.',
+    search:
+      'analytics investigate query budget source visible stale filtering weighted path reduction what if topology freshness',
+    test: 'analysis-freshness.spec.ts#analysis-freshness'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
