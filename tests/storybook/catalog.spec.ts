@@ -481,14 +481,15 @@ test('Spatial React exposes camera changes and paints the requested theme', asyn
   await page.getByRole('button', { name: 'Set controlled yaw to 1.25' }).click()
   await page.getByRole('button', { name: 'Read camera' }).click()
   await expect(result).toContainText('"yaw": 1.25')
+  const distance = (await result.textContent()) ?? ''
   await canvas.dispatchEvent('wheel', {
-    deltaY: -120,
+    deltaY: 120,
     clientX: 200,
     clientY: 100
   })
-  const distance = (await result.textContent()) ?? ''
+  await expect(result).toHaveText(distance)
   await canvas.dispatchEvent('wheel', {
-    deltaY: -120,
+    deltaY: 120,
     ctrlKey: true,
     clientX: 200,
     clientY: 100
