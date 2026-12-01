@@ -1,5 +1,15 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
+  resolveGeoAnchors,
+  GeoAnchorError,
+  parseGeoSavedState,
+  GeoSavedStateError,
+  type GeoAnchorBinding,
+  type GeoAnchorLimits,
+  type GeoAnchorOutcome,
+  type GeoSavedState
+} from '@graphspotlight/adapter-maplibre'
+import {
   createMapLibreAdapter,
   GeoAdapterError,
   type GeoAdapterState,
@@ -10,6 +20,9 @@ import {
   type GeoInputTarget,
   type GeoPointerEvent,
   type GeoMapEvent,
+  type GeoModeResult,
+  type GeoSavedModeOptions,
+  type GeoWorkGuard,
   type GeoPresentationRevision,
   type MapLibreHost
 } from '@graphspotlight/adapter-maplibre/maplibre'
@@ -35,6 +48,7 @@ function surveyMap(container: HTMLElement) {
     throw new Error('The geographic fixture needs a Canvas 2D surface.')
   const center = { lng: 10, lat: 53.5 }
   let zoom = 7
+  let padding = { top: 0, right: 0, bottom: 0, left: 0 }
   let pending: number | undefined
   const events = new Map<GeoMapEvent, Set<(payload?: unknown) => void>>()
   const emit = (type: GeoMapEvent, payload?: unknown) =>
@@ -92,13 +106,13 @@ function surveyMap(container: HTMLElement) {
       emit('render')
     })
   }
-  function move(lng: number, lat: number, nextZoom: number) {
-    emit('movestart')
+  function move(lng: number, lat: number, nextZoom: number, event?: unknown) {
+    emit('movestart', event)
     center.lng = lng
     center.lat = lat
     zoom = nextZoom
-    emit('move')
-    emit('moveend')
+    emit('move', event)
+    emit('moveend', event)
     repaint()
   }
   const host: MapLibreHost = {
@@ -125,7 +139,7 @@ function surveyMap(container: HTMLElement) {
     getTerrain: () => null,
     getRenderWorldCopies: () => false,
     getPixelRatio: () => 1,
-    getPadding: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+    getPadding: () => ({ ...padding }),
     triggerRepaint: repaint,
     isStyleLoaded: () => true,
     areTilesLoaded: () => true,
@@ -154,8 +168,9 @@ function surveyMap(container: HTMLElement) {
     easeTo(options) {
       move(options.center[0], options.center[1], options.zoom ?? zoom)
     },
-    jumpTo(options) {
-      move(options.center[0], options.center[1], options.zoom)
+    jumpTo(options, event) {
+      padding = { ...options.padding }
+      move(options.center[0], options.center[1], options.zoom, event)
     },
     stop() {
       if (pending !== undefined) view.cancelAnimationFrame(pending)
@@ -254,9 +269,11 @@ export function mountGeoFrame(
     pointerEvents: 'none'
   })
   stage.append(graphHost)
-  const adapter = createMapLibreAdapter({
-    binding: { id: 'survey-positions', read: (node) => node.attributes.site }
-  })
+  const binding: GeoAnchorBinding = {
+    id: 'survey-positions',
+    read: (node) => node.attributes.site
+  }
+  const adapter = createMapLibreAdapter({ binding })
   const engine = createGraphEngine({
     renderer: adapter.renderer,
     graph: {
@@ -264,11 +281,13 @@ export function mountGeoFrame(
         {
           id: 'gateway',
           label: 'Gateway',
+          position: { x: -60, y: 0 },
           attributes: { site: { longitude: 9.4, latitude: 53.55 } }
         },
         {
           id: 'storage',
           label: 'Storage',
+          position: { x: 60, y: 0 },
           attributes: { site: { longitude: 10.7, latitude: 53.48 } }
         },
         { id: 'pending', label: 'Unsurveyed' }
@@ -313,6 +332,23 @@ export function mountGeoFrame(
   const stop = adapter.subscribe(inspect)
   engine.mount(graphHost)
   engine.render()
+  const modeOptions: GeoSavedModeOptions = {
+    sourceScopeId: 'service-survey',
+    providerId: 'local-mercator',
+    styleId: 'survey-day',
+    bindingId: binding.id,
+    codecId: 'survey-camera',
+    motion: false,
+    initialCamera: {
+      center: { longitude: 10.02, latitude: 53.52 },
+      zoom: 7,
+      padding: { top: 2, right: 4, bottom: 6, left: 8 }
+    }
+  }
+  const mode = adapter.attachSavedMode(modeOptions)
+  function modeResult({ mode, sourceVersion, ready }: GeoModeResult) {
+    return { mode, sourceVersion, ready }
+  }
   function pointer(kind: string, event: GeoPointerEvent, extra?: unknown) {
     const { screenPoint, worldPoint, viewport, nativeEvent, label, geo } = event
     mapInput = {
@@ -442,6 +478,107 @@ export function mountGeoFrame(
         engine.render()
       })
     },
+    setMode(next: 'topology' | 'geo') {
+      assess('show ' + next, () => modeResult(mode.setMode(next)))
+    },
+    resetCamera() {
+      assess('reset geographic camera', () => modeResult(mode.resetGeo()))
+    },
+    captureCamera() {
+      assess('saved geographic camera', () => {
+        const payload = mode.codec.capture()
+        if (payload === null) return null
+        const {
+          version,
+          sourceScopeId,
+          providerId,
+          styleId,
+          bindingId,
+          mode: savedMode,
+          camera
+        }: GeoSavedState = parseGeoSavedState(payload)
+        return {
+          codec: mode.codec.id,
+          version,
+          sourceScopeId,
+          providerId,
+          styleId,
+          bindingId,
+          mode: savedMode,
+          camera
+        }
+      })
+    },
+    guardAfterChange() {
+      assess('discard asynchronous work after a source change', () => {
+        const guard: GeoWorkGuard = mode.captureWorkGuard()
+        const before = guard.isCurrent()
+        engine.store.updateNodeAttributes('gateway', {
+          label: 'Gateway r' + engine.snapshot().version
+        })
+        return {
+          before,
+          aborted: guard.signal.aborted,
+          mayPublish: guard.isCurrent(),
+          retired: mode.disposed
+        }
+      })
+    },
+    validateBindings() {
+      assess('check saved binding ownership', () => {
+        const previous = mode.codec.capture()
+        adapter.setBinding({ ...binding, id: 'temporary-survey' })
+        try {
+          mode.resetGeo()
+          return { rejected: false }
+        } catch (error) {
+          if (!(error instanceof GeoAdapterError)) throw error
+          return {
+            rejected: true,
+            kind: error.kind,
+            message: error.message,
+            previous
+          }
+        } finally {
+          adapter.setBinding(binding)
+        }
+      })
+    },
+    inspectAnchorBudget(limited: boolean) {
+      assess(
+        limited ? 'geographic admission limit' : 'inspect admitted anchors',
+        () => {
+          const limits: GeoAnchorLimits = {
+            maxNodes: limited ? 2 : 40,
+            maxIdentityUnits: 4000
+          }
+          try {
+            const admitted = resolveGeoAnchors(engine.snapshot(), binding, {
+              limits
+            })
+            return admitted.nodes.map((item: GeoAnchorOutcome) =>
+              item.status === 'valid'
+                ? { key: item.key, location: [item.longitude, item.latitude] }
+                : { key: item.key, reason: item.reason }
+            )
+          } catch (error) {
+            if (!(error instanceof GeoAnchorError)) throw error
+            return { kind: error.kind, message: error.message }
+          }
+        }
+      )
+    },
+    inspectDamagedCamera() {
+      assess('reject unsupported saved camera version', () => {
+        const payload = parseGeoSavedState(mode.codec.capture())
+        try {
+          return parseGeoSavedState({ ...payload, version: 2 })
+        } catch (error) {
+          if (!(error instanceof GeoSavedStateError)) throw error
+          return { kind: error.kind, message: error.message }
+        }
+      })
+    },
     setEnabled(on: boolean) {
       assess(on ? 'enabled' : 'disabled', () =>
         on ? owned.enable() : owned.disable()
@@ -505,6 +642,7 @@ export function mountGeoFrame(
       active = false
       signal.abort()
       stop()
+      mode.dispose()
       input.dispose()
       owned.dispose()
       engine.destroy()
