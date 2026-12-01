@@ -41,6 +41,16 @@ and the [installed React adoption guide](../getting-started/agent-start.md).
   package or brand rename. See [saved views](saved-views.md) and
   [version policy](../versioning.md#deprecation-and-saved-data).
 
+Nested attribute values and opaque `data` remain borrowed. Treat them as
+immutable once passed into the store. The store freezes records and the
+attribute container. For a nested edit, supply a replacement value through a
+store mutation so the version, subscribers and derived views reflect the change.
+
+Store observers run synchronously. A throwing listener can interrupt other
+listeners after the source change has already committed. Fix or remove the
+listener, reread the source version and call `engine.refreshView()` if an attached
+engine's derived view fell behind.
+
 ## Three regressions worth keeping in mind
 
 | Situation                                                       | Current contract                                                                                                                                                                                                               | What to verify                                                                                                                                                                                                          |

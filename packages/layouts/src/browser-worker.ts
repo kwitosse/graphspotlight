@@ -132,11 +132,20 @@ export class BrowserWorkerForceLayoutTransport<
     const current = (): boolean =>
       !this.disposed &&
       !token.cancelled &&
-      generation === this.requestGeneration &&
+      this.compiling.get(request.runId) === token &&
+      (this.accessors === undefined || generation === this.requestGeneration) &&
       request.context?.signal?.aborted !== true
+    const assertSetupCurrent = () => {
+      if (this.disposed) throw new Error('Browser Worker layout is disposed.')
+      if (request.context?.signal?.aborted)
+        throw new Error('Browser Worker layout request was aborted.')
+      if (token.cancelled)
+        throw new Error('Browser Worker layout run was canceled.')
+      assertCurrent(current)
+    }
     let profile: CompiledForceProfile | undefined
+    this.compiling.set(request.runId, token)
     if (this.accessors !== undefined) {
-      this.compiling.set(request.runId, token)
       try {
         for (const id of [...this.activeRuns.keys()]) this.cancel(id)
         profile = compileForceProfile(request.snapshot, this.accessors, current)
@@ -150,9 +159,9 @@ export class BrowserWorkerForceLayoutTransport<
     return new Promise<LayoutResult>((resolve, reject) => {
       let created: BrowserWorkerLike | undefined
       try {
-        if (profile) assertCurrent(current)
+        assertSetupCurrent()
         created = this.createWorker()
-        if (profile) assertCurrent(current)
+        assertSetupCurrent()
       } catch (error) {
         if (this.compiling.get(request.runId) === token)
           this.compiling.delete(request.runId)
@@ -319,7 +328,8 @@ export class BrowserWorkerForceLayoutTransport<
           options: this.forceOptions,
           ...(profile ? { forceProfile: profile } : {})
         }
-        if (profile) assertCurrent(current)
+        if (closed) return
+        assertSetupCurrent()
         worker.postMessage(message)
       } catch (error) {
         if (finish())

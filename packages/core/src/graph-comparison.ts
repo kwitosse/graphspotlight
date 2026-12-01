@@ -69,6 +69,7 @@ export function compareGraphSourceContents<N, E>(
     incoming.edges,
     (a, b) =>
       a.id === b.id &&
+      a.generatedId === b.generatedId &&
       a.source === b.source &&
       a.target === b.target &&
       a.directed === b.directed &&

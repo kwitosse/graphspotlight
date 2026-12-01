@@ -14,6 +14,7 @@ import {
   type LayoutWorkerHandler
 } from '@graphspotlight/layouts'
 import {
+  BrowserWorkerLayoutTransport,
   createBrowserWorkerIncrementalLayout,
   createBrowserWorkerLayout
 } from '@graphspotlight/layouts/browser'
@@ -310,6 +311,128 @@ describe('app-owned custom layout Worker', () => {
       await expect(layout.run(snapshot)).rejects.toThrow(error)
       layout.dispose()
     }
+  })
+
+  describe.each(['per-run', 'shared'] as const)(
+    '%s setup ownership',
+    (ownership) => {
+      it.each(['cancel', 'dispose', 'abort'] as const)(
+        'retires a Worker when its factory requests %s',
+        async (operation) => {
+          const controller = new AbortController()
+          const worker = new InProcessWorker(laneHandler)
+          const layout = createBrowserWorkerLayout({
+            ownership,
+            createWorker: () => {
+              if (operation === 'abort') controller.abort()
+              else layout[operation]()
+              return worker
+            }
+          })
+          const snapshot = createGraphStore(businessGraph).snapshot()
+          const pending = layout.run(snapshot, { signal: controller.signal })
+          const rejected = expect(pending).rejects.toThrow(
+            /cancel|disposed|aborted/
+          )
+          expect(worker.posted).toEqual([])
+          await rejected
+          expect(worker.terminate).toHaveBeenCalledOnce()
+          expect(layout.transport.workerCount).toBe(0)
+          layout.dispose()
+          expect(worker.terminate).toHaveBeenCalledOnce()
+        }
+      )
+
+      it.each(['throw', 'error'] as const)(
+        'cleans up Workers after a listener registration %s',
+        async (operation) => {
+          const worker = new InProcessWorker(laneHandler)
+          const add = worker.addEventListener.bind(worker)
+          vi.spyOn(worker, 'addEventListener').mockImplementation(
+            (type, listener) => {
+              if (type !== 'error') {
+                add(type, listener)
+                return
+              }
+              if (operation === 'throw')
+                throw new Error('listener setup failed')
+              ;(listener as (event: ErrorEvent) => void)({
+                message: 'listener setup failed'
+              } as ErrorEvent)
+            }
+          )
+          const layout = createBrowserWorkerLayout({
+            ownership,
+            createWorker: () => worker
+          })
+          const pending = layout.run(createGraphStore(businessGraph).snapshot())
+          const rejected = expect(pending).rejects.toThrow(
+            'listener setup failed'
+          )
+          expect(worker.posted).toEqual([])
+          await rejected
+          expect(worker.terminate).toHaveBeenCalledOnce()
+          expect(layout.transport.workerCount).toBe(0)
+        }
+      )
+    }
+  )
+
+  it('keeps the shared Worker installed by a reentrant successor', async () => {
+    const snapshot = createGraphStore(businessGraph).snapshot()
+    const retired = new InProcessWorker(laneHandler)
+    const successor = new InProcessWorker(laneHandler)
+    let current: Promise<LayoutResult> | undefined
+    let factoryCalls = 0
+    const layout = createBrowserWorkerLayout({
+      ownership: 'shared',
+      options: { gap: 10 },
+      createWorker: () => {
+        if (++factoryCalls > 1) return successor
+        current = layout.run(snapshot)
+        return retired
+      }
+    })
+
+    const previous = layout.run(snapshot)
+    const oldRejected = expect(previous).rejects.toThrow(/canceled|superseded/)
+    expect(retired.posted).toEqual([])
+    await oldRejected
+    await expect(current).resolves.toMatchObject({
+      positions: expect.any(Array)
+    })
+    expect(successor.posted).toHaveLength(1)
+    expect(retired.terminate).toHaveBeenCalledOnce()
+    expect(successor.terminate).not.toHaveBeenCalled()
+    expect(layout.transport.workerCount).toBe(1)
+    layout.dispose()
+    expect(successor.terminate).toHaveBeenCalledOnce()
+  })
+
+  it('reuses a caller-supplied run ID after canceling its prior run', async () => {
+    const createWorker = vi.fn(() => new InProcessWorker(laneHandler))
+    const transport = new BrowserWorkerLayoutTransport({
+      createWorker,
+      options: { gap: 10 }
+    })
+    const request = {
+      runId: 7,
+      layoutName: 'probe',
+      snapshot: createGraphStore(businessGraph).snapshot()
+    }
+
+    const previous = transport.run(request)
+    const oldRejected = expect(previous).rejects.toThrow(/canceled/)
+    const current = transport.run(request)
+    await oldRejected
+    await expect(current).resolves.toMatchObject({
+      positions: expect.any(Array)
+    })
+    expect(createWorker).toHaveBeenCalledTimes(2)
+    expect(
+      createWorker.mock.results.map(({ value }) => value.terminated)
+    ).toEqual([true, true])
+    transport.dispose()
   })
 
   it('terminates a per-run Worker on timeout and ignores its late reply', async () => {

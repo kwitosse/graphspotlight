@@ -57,6 +57,7 @@ export interface BrowserWorkerLayoutOptions<N = unknown, E = unknown> {
 
 interface WorkerSlot {
   readonly worker: BrowserWorkerLike
+  failure?: Error
   detach(): void
 }
 
@@ -80,6 +81,7 @@ export class BrowserWorkerLayoutTransport<
   private readonly plainOptions?: LayoutWorkerPlainValue
   private readonly protectedKeys: ReadonlySet<string>
   private readonly active = new Map<number, ActiveRun>()
+  private setup?: { readonly runId: number; cancellation?: string }
   private shared?: WorkerSlot
   private disposed = false
 
@@ -125,10 +127,29 @@ export class BrowserWorkerLayoutTransport<
       return Promise.reject(
         new Error('Browser Worker layout request was aborted.')
       )
-    for (const runId of [...this.active.keys()]) this.cancel(runId)
+    const setup: NonNullable<typeof this.setup> = { runId: request.runId }
+    this.setup = setup
+    const setupFailure = () =>
+      setup.cancellation ??
+      (this.disposed
+        ? 'Browser Worker layout is disposed.'
+        : signal?.aborted
+          ? 'Browser Worker layout request was aborted.'
+          : this.setup !== setup
+            ? 'Browser Worker layout run was superseded.'
+            : undefined)
+    const clearSetup = () => {
+      if (this.setup === setup) this.setup = undefined
+    }
 
     let message: LayoutWorkerRunMessage
     try {
+      for (const runId of [...this.active.keys()]) {
+        if (setupFailure() !== undefined) break
+        this.cancelActive(runId, 'Browser Worker layout run was canceled.')
+      }
+      const failure = setupFailure()
+      if (failure !== undefined) throw new Error(failure)
       message = {
         protocol: LAYOUT_WORKER_PROTOCOL,
         type: 'run',
@@ -142,7 +163,7 @@ export class BrowserWorkerLayoutTransport<
             edgeFields: this.options.edgeFields,
             options: undefined
           },
-          () => !this.disposed && signal?.aborted !== true
+          () => setupFailure() === undefined
         )
       }
       if (this.plainOptions !== undefined)
@@ -151,16 +172,29 @@ export class BrowserWorkerLayoutTransport<
           input: { ...message.input, options: this.plainOptions }
         }
     } catch (error) {
+      clearSetup()
       return Promise.reject(asError(error))
     }
 
     return new Promise<LayoutResult>((resolve, reject) => {
       let slot: WorkerSlot
+      const existing = this.shared
       try {
-        slot = this.acquireSlot()
+        const priorFailure = setupFailure()
+        if (priorFailure !== undefined) throw new Error(priorFailure)
+        slot = existing ?? this.createSlot(setupFailure)
+        const failure = setupFailure()
+        const error = failure === undefined ? slot.failure : new Error(failure)
+        if (error !== undefined) {
+          if (slot !== existing) this.releaseUnclaimedSlot(slot)
+          throw error
+        }
+        if (this.ownership === 'shared') this.shared = slot
       } catch (error) {
         reject(asError(error))
         return
+      } finally {
+        clearSetup()
       }
       let settled = false
       const onAbort = (): void => {
@@ -169,7 +203,7 @@ export class BrowserWorkerLayoutTransport<
       const run: ActiveRun = {
         slot,
         nodeIds: new Map(
-          request.snapshot.nodes.map((node) => [node.key, node.id])
+          message.input.snapshot.nodes.map((node) => [node.key, node.id])
         ),
         settle: (outcome) => {
           if (settled) return
@@ -177,15 +211,20 @@ export class BrowserWorkerLayoutTransport<
           signal?.removeEventListener('abort', onAbort)
           if (this.active.get(request.runId) === run)
             this.active.delete(request.runId)
-          if (this.ownership === 'per-run') this.releaseSlot(slot)
-          if ('result' in outcome) resolve(outcome.result)
-          else reject(outcome.error)
+          try {
+            if (this.ownership === 'per-run') this.releaseSlot(slot)
+            if ('result' in outcome) resolve(outcome.result)
+            else reject(outcome.error)
+          } catch (error) {
+            reject('error' in outcome ? outcome.error : asError(error))
+          }
         }
       }
       this.active.set(request.runId, run)
-      signal?.addEventListener('abort', onAbort, { once: true })
       try {
-        slot.worker.postMessage(message)
+        signal?.addEventListener('abort', onAbort, { once: true })
+        if (signal?.aborted) onAbort()
+        if (!settled) slot.worker.postMessage(message)
       } catch (error) {
         run.settle({
           error: asError(
@@ -201,9 +240,15 @@ export class BrowserWorkerLayoutTransport<
     runId: number,
     reason = 'Browser Worker layout run was canceled.'
   ): void {
+    if (this.setup?.runId === runId) this.setup.cancellation = reason
+    this.cancelActive(runId, reason)
+  }
+
+  private cancelActive(runId: number, reason: string): void {
     const run = this.active.get(runId)
     if (run === undefined) return
-    if (this.ownership === 'shared') {
+    run.settle({ error: new Error(reason) })
+    if (run.slot === this.shared) {
       try {
         run.slot.worker.postMessage({
           protocol: LAYOUT_WORKER_PROTOCOL,
@@ -214,7 +259,6 @@ export class BrowserWorkerLayoutTransport<
         /* the local rejection below stays authoritative */
       }
     }
-    run.settle({ error: new Error(reason) })
   }
 
   dispose(): void {
@@ -229,15 +273,7 @@ export class BrowserWorkerLayoutTransport<
     }
   }
 
-  private acquireSlot(): WorkerSlot {
-    if (this.ownership === 'shared' && this.shared !== undefined)
-      return this.shared
-    const slot = this.createSlot()
-    if (this.ownership === 'shared') this.shared = slot
-    return slot
-  }
-
-  private createSlot(): WorkerSlot {
+  private createSlot(setupFailure: () => string | undefined): WorkerSlot {
     const worker = this.options.createWorker()
     if (
       !worker ||
@@ -251,6 +287,7 @@ export class BrowserWorkerLayoutTransport<
     const runsOnSlot = (): ActiveRun[] =>
       [...this.active.values()].filter((run) => run.slot === slot)
     const failSlot = (error: Error): void => {
+      slot.failure ??= error
       for (const run of runsOnSlot()) run.settle({ error })
       if (this.shared === slot) {
         this.shared = undefined
@@ -306,10 +343,32 @@ export class BrowserWorkerLayoutTransport<
         removable.removeEventListener?.('messageerror', onMessageError)
       }
     }
-    worker.addEventListener('message', onMessage)
-    worker.addEventListener('error', onError)
-    worker.addEventListener('messageerror', onMessageError)
+    const assertSetupCurrent = () => {
+      const failure = setupFailure()
+      if (failure !== undefined) throw new Error(failure)
+      if (slot.failure !== undefined) throw slot.failure
+    }
+    try {
+      assertSetupCurrent()
+      worker.addEventListener('message', onMessage)
+      assertSetupCurrent()
+      worker.addEventListener('error', onError)
+      assertSetupCurrent()
+      worker.addEventListener('messageerror', onMessageError)
+    } catch (error) {
+      try {
+        this.releaseUnclaimedSlot(slot)
+      } catch {
+        // The original listener registration error takes precedence.
+      }
+      throw error
+    }
     return slot
+  }
+
+  private releaseUnclaimedSlot(slot: WorkerSlot): void {
+    if (slot.worker === this.shared?.worker) slot.detach()
+    else this.releaseSlot(slot)
   }
 
   private releaseSlot(slot: WorkerSlot): void {

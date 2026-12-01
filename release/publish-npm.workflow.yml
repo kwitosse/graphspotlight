@@ -23,6 +23,10 @@ on:
         required: false
         type: string
         default: dry-run
+      candidate_sha256:
+        description: Candidate SHA-256 printed by the reviewed dry run.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -68,6 +72,9 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: pnpm release:candidate -- "$RUNNER_TEMP/candidate" --expect "$VERSION"
 
+      - name: Identify the exact candidate family
+        run: node scripts/publish-verified-family.mjs --inspect "$RUNNER_TEMP/candidate"
+
       - name: Keep candidate evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -79,21 +86,8 @@ jobs:
         if: inputs.confirm == format('publish {0}', inputs.version)
         env:
           CANDIDATE: ${{ runner.temp }}/candidate
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
         run: |
           # Trusted publishing needs npm >= 11.5.1; Node 22 bundles npm 10.
           npm install --global npm@11.6.2 --no-audit --no-fund
-          tag=$(jq -r .distTag "$CANDIDATE/candidate.json")
-          for name in $(jq -r '.publishOrder[]' "$CANDIDATE/candidate.json"); do
-            file=$(jq -r --arg n "$name" '.packages[] | select(.name == $n) | .file' "$CANDIDATE/candidate.json")
-            npm publish "$CANDIDATE/$file" --access public --tag "$tag" --provenance
-          done
-
-      - name: Verify registry versions
-        if: inputs.confirm == format('publish {0}', inputs.version)
-        env:
-          CANDIDATE: ${{ runner.temp }}/candidate
-          VERSION: ${{ inputs.version }}
-        run: |
-          for name in $(jq -r '.publishOrder[]' "$CANDIDATE/candidate.json"); do
-            test "$(npm view "$name@$VERSION" version)" = "$VERSION"
-          done
+          node scripts/publish-verified-family.mjs --publish "$CANDIDATE" "$CANDIDATE_SHA256"
