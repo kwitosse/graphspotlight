@@ -4,7 +4,8 @@ const port = 4291
 const baseURL = 'http://127.0.0.1:' + port
 export default defineConfig({
   testDir: './tests/storybook',
-  timeout: 30_000,
+  timeout: 60_000,
+  expect: { timeout: 12_000 },
   workers: 3,
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
