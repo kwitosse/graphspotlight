@@ -171,7 +171,7 @@ export const BrowseExports = {
                     </details>
                   </li>
                 )}
-                {row.stories.length === 0 && !row.typeValues && (
+                {!row.evidence && !row.typeValues && (
                   <li>
                     <a href="../docs/api/reference/index.html" target="_top">
                       Read the declaration reference
