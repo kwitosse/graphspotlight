@@ -887,6 +887,71 @@ test('geo preflight uses published anchor diagnostics and rejects invalid option
   await expect(result).toContainText('"kind": "options"')
 })
 
+test('layout settings changes measured positions and shows a rejected DAG rank budget', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=layout-settings--compare-arrangements&viewMode=story'
+  )
+  const arrangement = page.getByRole('combobox', { name: 'Arrangement' })
+  const report = page.getByRole('status')
+  const diagram = page.getByRole('img', {
+    name: 'Computed service arrangement'
+  })
+  await expect(diagram.locator('circle')).toHaveCount(6)
+  await expect(report).toContainText('"columns": 2')
+  await page.getByLabel('Use expanded arrangement settings').check()
+  await expect(report).toContainText('"columns": 3')
+  await arrangement.selectOption('circular')
+  await expect(report).toContainText('"preserveExistingPositions": true')
+  await arrangement.selectOption('hierarchical')
+  await expect(report).toContainText('"axis": "LR"')
+  await arrangement.selectOption('tree')
+  await expect(report).toContainText('"mode": "spanning"')
+  await arrangement.selectOption('radial')
+  await expect(report).toContainText('"unreachable": true')
+  await arrangement.selectOption('concentric')
+  await expect(report).toContainText('"metric"')
+  await page.getByLabel('Pack disconnected components').check()
+  await expect(report).toContainText('"fixed": true')
+  await page.getByLabel('Pack disconnected components').uncheck()
+  await arrangement.selectOption('dag')
+  await expect(report).toContainText('"ranks"')
+  await page.getByLabel('Require an insufficient rank budget').check()
+  await expect(report).toContainText(/"status": "(conflict|rank-budget)"/)
+  await expect(diagram).toHaveCount(0)
+})
+
+test('engine journal records layout and view outcomes and respects report preferences', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=engine-journal--inspect-lifecycle&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await expect(report).toContainText('"status": "inspected"')
+  await page.getByRole('button', { name: 'Apply a layout' }).click()
+  await expect(report).toContainText('"event": "layout:completed"')
+  await expect(report).toContainText('"appliedNodes": 3')
+  await page.getByRole('button', { name: 'Cancel a pending layout' }).click()
+  await expect(report).toContainText('"event": "layout:cancelled"')
+  await page
+    .getByRole('button', { name: 'Edit the graph during layout' })
+    .click()
+  await expect(report).toContainText('"event": "layout:stale"')
+  await page.getByRole('button', { name: 'Test a failed layout' }).click()
+  await expect(report).toContainText('Layout input is unavailable')
+  await page.getByRole('button', { name: 'Hide archive service' }).click()
+  await expect(report).toContainText('"event": "view:changed"')
+  await page.getByRole('button', { name: 'Reject a failed filter' }).click()
+  await expect(report).toContainText('"event": "view:error"')
+  await expect(report).toContainText('"retainedNodes": 3')
+  await page.getByLabel('Include renderer reports').uncheck()
+  await expect(report).toContainText('not-requested')
+  await page.getByRole('button', { name: 'Reset journal' }).click()
+  await expect(report).toContainText('"observedEvents": 0')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

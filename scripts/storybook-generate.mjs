@@ -704,6 +704,36 @@ targets.push({
     test: 'catalog.spec.ts#geo-preflight'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-settings.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-settings--compare-arrangements',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Configure measurable graph arrangements',
+    description:
+      'Compare Grid, Circular, Hierarchical, Tree, Radial, Concentric and constrained DAG settings with real positions and diagnostics.',
+    search:
+      'layouts grid center circular angle fixed radial metric tree rooted measured geometry rings rank components packing',
+    test: 'catalog.spec.ts#layout-settings'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-journal.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'engine-journal--inspect-lifecycle',
+    kind: 'recipe',
+    task: 'scale',
+    title: 'Read bounded engine diagnostics and lifecycle events',
+    description:
+      'Inspect a bounded journal of real render, view and layout events, including cancellation, staleness and callback errors.',
+    search:
+      'engine lifecycle diagnostics timing retained report render scheduler layout cancel pending stale error',
+    test: 'catalog.spec.ts#engine-journal'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
