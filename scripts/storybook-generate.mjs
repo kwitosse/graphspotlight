@@ -877,6 +877,21 @@ targets.push({
     test: 'webgl-inspection.spec.ts#webgl-inspection'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/measured-node-cards.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'measured-node-cards--measure-and-dispose',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Measure HTML node cards and release their geometry',
+    description:
+      'Resize and virtualize real HTML service cards over Canvas, retain measured geometry across zoom, and inspect cleanup and bitmap omission.',
+    search:
+      'HTML node card resize observer cleanup invalidate content epoch DOM overlay viewport zoom Canvas fallback measurement ownership',
+    test: 'measured-node-cards.spec.ts#measured-cards'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
