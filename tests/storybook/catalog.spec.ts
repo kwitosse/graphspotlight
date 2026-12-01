@@ -387,6 +387,7 @@ test('XML input budgets reject within each documented resource boundary', async 
     '/storybook/iframe.html?id=xml-budgets--compare-input-limits&viewMode=story'
   )
   const control = page.getByRole('combobox', { name: 'Parser budget' })
+  await expect(control).toBeVisible()
   const budgets = await control.locator('option').allTextContents()
   expect(budgets).toHaveLength(12)
   const graphml = page.getByRole('row', { name: /^GraphML Rejected/ })
