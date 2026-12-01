@@ -1,6 +1,7 @@
 import {
   createGraphEngine,
-  installGraphExtension
+  installGraphExtension,
+  type GraphExtensionHandle
 } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
@@ -219,7 +220,7 @@ export function mountMinimap(
   }
   const engine = engineFor(renderer)
   const plugin: MinimapPlugin = createMinimapPlugin(options)
-  const extension = installGraphExtension(engine, plugin)
+  const extension: GraphExtensionHandle = installGraphExtension(engine, plugin)
   const resource = createCanvasImageCache()
   const localImage = host.ownerDocument.createElement('canvas')
   localImage.width = 24
@@ -291,6 +292,7 @@ export function mountMinimap(
       const roundTrip = worldPoint && worldToMinimap(model, worldPoint)
       return {
         height: model.height,
+        extensionId: extension.id,
         theme,
         alert,
         visualCalls,
