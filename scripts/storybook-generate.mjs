@@ -478,6 +478,21 @@ targets.push({
     test: 'catalog.spec.ts#exchange-configuration'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/graphology-contracts.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graphology-contracts--walk-through',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Map, adopt and export a Graphology snapshot',
+    description:
+      'Map Graphology attributes, inspect versioned pull results, and reimport a detached export into Graphology.',
+    search:
+      'Graphology map node edge attributes snapshots export pull bridge detached rejection',
+    test: 'catalog.spec.ts#graphology-mapping-pull-export'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const references = new Map()
 for (const story of stories)

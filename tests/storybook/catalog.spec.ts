@@ -393,6 +393,64 @@ test('exchange configuration uses public package constants and CSV table options
   await expect(state).toContainText('"issuesTruncated": true')
 })
 
+test('a typing source is visible in the public API index', async ({ page }) => {
+  await page.goto(
+    '/storybook/iframe.html?id=api-index--browse-exports&viewMode=story'
+  )
+  await page
+    .getByRole('searchbox', { name: 'Public symbol or member' })
+    .fill('GraphologySnapshotError.new')
+  const row = page
+    .getByText('GraphologySnapshotError.new', { exact: true })
+    .locator('xpath=../..')
+  await expect(row.getByText(/throw new GraphologySnapshotError/)).toBeVisible()
+  await expect(row.getByText(/graphology-contracts.ts:/)).toBeVisible()
+  await expect(
+    row.getByRole('link', {
+      name: 'Map, adopt and export a Graphology snapshot'
+    })
+  ).toHaveAttribute('href', './?path=/story/graphology-contracts--walk-through')
+})
+
+test('Graphology mapping, pull and export preserve explicit ownership', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=graphology-contracts--walk-through&viewMode=story'
+  )
+  const result = page.locator('pre[role=status]')
+  const workflow = page.getByRole('combobox', { name: 'Workflow' })
+  await expect(result).toContainText('request: gateway → orders')
+  await expect(result).toContainText('"observedAdditions": 1')
+  await expect(result).toContainText('"style": "dashed"')
+  await workflow.selectOption('pull')
+  await expect(result).toContainText('"status": "applied"')
+  await expect(result).toContainText('"status": "unchanged"')
+  await expect(result).toContainText('"graphAttributeKeysExcluded": 1')
+  const preset = page.getByRole('combobox', { name: 'Pull case' })
+  for (const value of [
+    'Node budget',
+    'Edge budget',
+    'Value depth',
+    'JSON entries',
+    'String budget'
+  ]) {
+    await preset.selectOption(value)
+    await expect(result).toContainText('"targetCommitted": false')
+    await expect(result).toContainText('"retained": 0')
+  }
+  await preset.selectOption('Mapper rejects source')
+  await expect(result).toContainText('required-label')
+  await expect(result).toContainText('"phase": "mapping"')
+  await workflow.selectOption('export')
+  await expect(result).toContainText('"samplesTruncated": true')
+  await expect(result).toContainText('"directed": true')
+  await page.getByLabel('Project custom attributes').check()
+  await expect(result).toContainText('"copiedLabel": "Gateway"')
+  await expect(result).toContainText('"kind": "request"')
+  await expect(result).toContainText('"samplesTruncated": false')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

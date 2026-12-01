@@ -77,6 +77,15 @@ export function connectPublicReferences(inventory, targets) {
       })
     }
 
+    function useDeclaration(declaration, at) {
+      for (const contract of byDeclaration.get(siteKey(declaration)) ?? []) {
+        if (!importedEntries.has(contract.entry)) continue
+        use(contract.id, at)
+        if (contract.kind === 'member')
+          use(contract.id.slice(0, contract.id.lastIndexOf('.')), at)
+      }
+    }
+
     function add(symbol, at) {
       if (!symbol) return
       if (symbol.flags & ts.SymbolFlags.Alias) {
@@ -95,13 +104,7 @@ export function connectPublicReferences(inventory, targets) {
       const alreadyVisited = visited.has(symbol)
       visited.add(symbol)
       for (const node of symbol.declarations ?? []) {
-        for (const contract of byDeclaration.get(siteKey(node)) ?? []) {
-          if (importedEntries.has(contract.entry)) {
-            use(contract.id, at)
-            if (contract.kind === 'member')
-              use(contract.id.slice(0, contract.id.lastIndexOf('.')), at)
-          }
-        }
+        useDeclaration(node, at)
         // A local helper used by the case may call a public SDK method.
         if (
           !alreadyVisited &&
@@ -113,6 +116,11 @@ export function connectPublicReferences(inventory, targets) {
     }
 
     function inspect(node) {
+      if (ts.isNewExpression(node)) {
+        const declaration = checker.getResolvedSignature(node)?.declaration
+        if (declaration && ts.isConstructorDeclaration(declaration))
+          useDeclaration(declaration, node)
+      }
       if (ts.isIdentifier(node) || ts.isStringLiteral(node)) {
         add(checker.getSymbolAtLocation(node), node)
         const parent = node.parent
