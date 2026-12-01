@@ -68,6 +68,8 @@ export interface GraphInputPolicy {
   readonly dragGraphUpdate?: 'cancel' | 'defer'
   readonly pan?: boolean
   readonly zoom?: boolean
+  /** Enable wheel and Ctrl+wheel zoom while a non-touch pointer pans or drags. Default false. */
+  readonly wheelZoomDuringGesture?: boolean
   /** Exponential sensitivity per CSS pixel for regular wheel events. */
   readonly wheelZoomSensitivity?: number
   /** CSS pixels per line-mode wheel unit. Default 16. */
@@ -333,6 +335,7 @@ export function createGraphInputController<N, E>(
       pan: true,
       zoom: true,
       wheelZoomSensitivity: 0.002,
+      wheelZoomDuringGesture: false,
       wheelLineHeightPx: 16,
       pinchZoomSensitivity: 0.002,
       middleButtonPan: false,
@@ -350,6 +353,7 @@ export function createGraphInputController<N, E>(
       edgeAutoPan: false as false | EdgeAutoPanOptions,
       ...source
     }
+    result.wheelZoomDuringGesture = source.wheelZoomDuringGesture ?? false
     result.wheelZoomSensitivity = source.wheelZoomSensitivity ?? 0.002
     result.pinchZoomSensitivity = source.pinchZoomSensitivity ?? 0.002
     result.middleButtonPan = source.middleButtonPan ?? false
@@ -367,7 +371,8 @@ export function createGraphInputController<N, E>(
       result.wheelLineHeightPx <= 0 ||
       !Number.isFinite(result.doubleClickZoomDurationMs) ||
       result.doubleClickZoomDurationMs < 0 ||
-      typeof result.middleButtonPan !== 'boolean'
+      typeof result.middleButtonPan !== 'boolean' ||
+      typeof result.wheelZoomDuringGesture !== 'boolean'
     )
       throw new TypeError('Invalid graph navigation policy.')
     result.dragCancelBehavior = source.dragCancelBehavior ?? 'keep'
@@ -1808,11 +1813,29 @@ export function createGraphInputController<N, E>(
       }
     },
     wheel(point, deltaY, pinchWheel = false, units) {
-      if (disposed || pointers.size > 0) return false
+      if (disposed) return false
       const p = policy()
       if (!p.zoom) return false
-      const next = zoomViewportByWheel(host.getViewport(), {
-        screenPoint: point,
+      const held =
+        pointers.size === 1 ? pointers.values().next().value : undefined
+      const dragHeld = !!held && p.drag && drag.draggingNodeId !== null
+      const panHeld = !!held && p.pan && pan.startViewport !== null
+      if (
+        pointers.size > 0 &&
+        (!p.wheelZoomDuringGesture ||
+          held?.pointerType === 'touch' ||
+          region !== null ||
+          elementRegionPress !== null ||
+          (!dragHeld && !panHeld))
+      )
+        return false
+      const current = host.getViewport()
+      if (dragHeld && !group && dragGrab === null) {
+        const world = screenToWorld(current, held.point)
+        dragGrab = { x: world.x - drag.delta.x, y: world.y - drag.delta.y }
+      }
+      const next = zoomViewportByWheel(current, {
+        screenPoint: dragHeld ? held.point : point,
         deltaY:
           deltaY *
           (units?.mode === 1
@@ -1829,8 +1852,22 @@ export function createGraphInputController<N, E>(
         if (wheelIdle !== null) clearTimeout(wheelIdle)
         wheelIdle = setTimeout(endWheelMotion, 120)
       }
+      const revision = gestureRevision
       host.setViewport(next)
-      options.onViewportChange?.(host.getViewport())
+      const applied = host.getViewport()
+      if (
+        held &&
+        panHeld &&
+        !disposed &&
+        gestureRevision === revision &&
+        pointers.has(held.pointerId)
+      )
+        pan = startPan({
+          pointerId: held.pointerId,
+          screenPoint: held.point,
+          viewport: applied
+        }).state
+      if (!disposed) options.onViewportChange?.(applied)
       return true
     },
     doubleClick(point, shift = false) {

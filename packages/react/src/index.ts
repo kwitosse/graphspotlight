@@ -274,6 +274,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   pan: true,
   zoom: true,
   wheelZoomSensitivity: 0.002,
+  wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
   pinchZoomSensitivity: 0.002,
   middleButtonPan: false,

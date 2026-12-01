@@ -7,6 +7,7 @@ import {
 } from '@graphspotlight/interactions'
 import {
   createViewport,
+  screenToWorld,
   worldToScreen,
   type GraphRenderer
 } from '@graphspotlight/renderer'
@@ -264,6 +265,69 @@ describe('private pilot SDK regressions', () => {
     t.controller.cancelGesture('escape')
     expect(t.source.updateGraph({ ...t.initial })).toBe('unchanged')
     expect(t.engine.store.getNode('a')?.position.x).toBe(-49)
+  })
+
+  it.each([false, true])(
+    'preserves the zoom and canvas grab after panning, opt-in = %s',
+    (enabled) => {
+      const t = setup({ wheelZoomDuringGesture: enabled })
+      t.controller.pointerDown(t.input(200, 220))
+      t.controller.pointerMove(t.input(250, 220))
+      const point = { x: 250, y: 220 }
+      const before = screenToWorld(t.engine.getViewport(), point)
+      expect(t.controller.wheel(point, -100, true)).toBe(enabled)
+      const zoom = t.engine.getViewport().zoom
+      expect(zoom).toBeCloseTo(enabled ? Math.exp(0.2) : 1)
+      t.controller.pointerMove(t.input(275, 220))
+      expect(t.engine.getViewport().zoom).toBe(zoom)
+      expect(screenToWorld(t.engine.getViewport(), { x: 275, y: 220 })).toEqual(
+        before
+      )
+      t.controller.pointerUp(t.input(275, 220))
+      t.controller.dispose()
+    }
+  )
+
+  it.each([false, true])(
+    'anchors wheel zoom during a node drag, grouped = %s',
+    (group) => {
+      const t = setup({
+        wheelZoomDuringGesture: true,
+        dragSelectedNodes: group
+      })
+      if (group) t.engine.setInteractionState({ selectedNodeIds: ['a', 'b'] })
+      t.controller.pointerDown(t.input(106))
+      t.controller.pointerMove(t.input(156))
+      expect(t.engine.store.getNode('a')?.position.x).toBe(-50)
+      expect(t.controller.wheel({ x: 157, y: 151 }, -100)).toBe(true)
+      const zoom = t.engine.getViewport().zoom
+      const toScreen = (x: number) =>
+        worldToScreen(t.engine.getViewport(), { x, y: 0 }).x
+      expect(toScreen(-44)).toBeCloseTo(156)
+      t.controller.pointerMove(t.input(186))
+      t.controller.pointerUp(t.input(186))
+      expect(t.engine.store.getNode('a')?.position.x).toBeCloseTo(
+        -50 + 30 / zoom
+      )
+      expect(t.engine.store.getNode('b')?.position.x).toBeCloseTo(
+        group ? 150 + 30 / zoom : 100
+      )
+      t.controller.dispose()
+    }
+  )
+
+  it('leaves wheel alone during pressed touch and an active selection region', () => {
+    const t = setup({
+      wheelZoomDuringGesture: true,
+      regionSelection: { activation: 'shift' }
+    })
+    t.controller.pointerDown(t.input(200, 220, { pointerType: 'touch' }))
+    expect(t.controller.wheel({ x: 200, y: 220 }, -100)).toBe(false)
+    t.controller.pointerCancel()
+    t.controller.pointerDown(t.input(200, 220, { shiftKey: true }))
+    t.controller.pointerMove(t.input(280, 250, { shiftKey: true }))
+    expect(t.controller.wheel({ x: 280, y: 250 }, -100)).toBe(false)
+    t.controller.dispose()
   })
 
   it('resolves keyboard focus independent of pointer hit-testing', () => {
