@@ -23,11 +23,14 @@ export function createRootRecoveryPage(docs404) {
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="robots" content="noindex">' +
-    '<title>Page not found | Graphora</title>' +
+    '<title>Page not found | GraphSpotlight</title>' +
+    '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' +
     `<script>${appearanceHead('docs')}</script>` +
     styles.join('') +
     '</head><body>' +
-    '<header class="missing-page-header"><a href="/" class="missing-page-brand">Graphora</a>' +
+    '<header class="missing-page-header"><a href="/" class="missing-page-brand">' +
+    '<img class="brand-signature light" src="/docs/brand/lockup-light.svg" width="431" height="64" alt="GraphSpotlight">' +
+    '<img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" width="431" height="64" alt="GraphSpotlight"></a>' +
     '<a href="/gallery/">Examples</a><a href="/docs/">Docs</a></header>' +
     main +
     '</body></html>\n'

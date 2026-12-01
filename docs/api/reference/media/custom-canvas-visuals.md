@@ -43,6 +43,14 @@ On those explicitly rectangular nodes, custom Canvas visuals decorate the solid
 base body; rectangle picking/culling and edge attachments remain authoritative.
 Unmeasured custom visuals keep the replacement and custom hit-test behavior above.
 
+For unmeasured custom visuals, optionally return
+`selectionBounds(node)` alongside `bounds(node)` to exclude decorative padding
+from rectangle or lasso selections using `nodeBounds: 'visual'`. These bounds
+are also finite rectangles in node-local world units and must fit the measured
+body. Without the callback, selection still uses the drawing bounds. The
+callback does not change rendering, export, point picking, edge attachment,
+or the default `nodeBounds: 'body'` policy.
+
 Edge callbacks receive the actual `EdgePathGeometry` after routing and parallel/
 loop handling. Edge bounds, drawings and hit tests use CSS screen pixels.
 `distanceToEdgePath(point, geometry)` measures the same resolved path used by

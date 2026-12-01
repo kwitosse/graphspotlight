@@ -116,6 +116,68 @@ function mounted<N, E>(renderer: CanvasGraphRenderer<N, E>) {
 }
 
 describe('custom Canvas visuals', () => {
+  it('uses custom selection bounds only for visual selection, not drawing or picking', () => {
+    const selectionBounds = vi.fn(() => ({
+      minX: -10,
+      minY: -10,
+      maxX: 10,
+      maxY: 10
+    }))
+    const renderer = new CanvasGraphRenderer({
+      visuals: {
+        node: (node) =>
+          node.id === 'a' ? { ...donut, selectionBounds } : donut
+      }
+    })
+    const context = mounted(renderer)
+    const snapshot = fixture()
+    renderer.render(snapshot)
+    expect(context.rect).toHaveBeenCalledWith(-18, -18, 36, 36)
+    expect(renderer.pick({ x: 114, y: 100 }, snapshot)).toMatchObject({
+      nodeId: 'a'
+    })
+    expect(renderer.getCustomNodeBounds(snapshot).get('a')).toEqual({
+      minX: 82,
+      minY: 82,
+      maxX: 118,
+      maxY: 118
+    })
+    expect(selectionBounds).not.toHaveBeenCalled()
+    const zoomed = { ...snapshot, viewport: { ...snapshot.viewport, zoom: 2 } }
+    const selected = renderer.getCustomNodeSelectionBounds(zoomed)
+    expect(selected.get('a')).toEqual({
+      minX: 30,
+      minY: 80,
+      maxX: 70,
+      maxY: 120
+    })
+    expect(selected.has('b')).toBe(false)
+    expect(selectionBounds).toHaveBeenCalledTimes(1)
+    expect(selectionBounds).toHaveBeenCalledWith(snapshot.nodes[0])
+  })
+
+  it('keeps invalid selection geometry isolated to the region query', () => {
+    const renderer = new CanvasGraphRenderer({
+      visuals: {
+        node: () => ({
+          ...donut,
+          selectionBounds: () => ({
+            minX: -21,
+            minY: -8,
+            maxX: 8,
+            maxY: 8
+          })
+        })
+      }
+    })
+    mounted(renderer)
+    const snapshot = fixture()
+    expect(() => renderer.render(snapshot)).not.toThrow()
+    expect(() => renderer.getCustomNodeSelectionBounds(snapshot)).toThrow(
+      /measured body envelope/
+    )
+  })
+
   it('paints the Waterpipe contour, reservoir and one solid utilization band', () => {
     type Data = { load: number }
     const renderer = new CanvasGraphRenderer<unknown, Data>({

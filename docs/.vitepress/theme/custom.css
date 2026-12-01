@@ -48,18 +48,10 @@
   font-size: 13px;
 }
 
-.VPNavBarTitle .title {
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.VPNavBarTitle .title::before {
-  content: '';
-  width: 28px;
-  height: 22px;
-  margin-right: 10px;
-  background: var(--product-mark);
-  flex-shrink: 0;
+.VPNavBarTitle .title .logo {
+  width: 148px;
+  height: auto;
+  margin-right: 0;
 }
 
 .VPHomeHero.has-image .container {
@@ -499,8 +491,14 @@
     margin-inline-start: 0;
   }
 
-  .VPNav .VPNavBarTitle .title::before {
-    margin-inline-end: 7px;
+  .VPNav .VPNavBarTitle .title .logo,
+  .missing-page-header .brand-signature {
+    width: 132px;
+  }
+
+  .missing-page-header {
+    column-gap: 12px;
+    padding-inline: 16px;
   }
 }
 

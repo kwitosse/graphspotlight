@@ -189,3 +189,11 @@ math, or interaction algorithms in this package.
 
 If wrapper implementation needs a missing runtime hook, prefer adding that hook
 to the owning package instead of hiding it in React.
+
+### Context menus and drag ownership
+
+`onContextMenu` is a request to the host, not a menu implementation. Keyboard
+requests (Menu key or Shift+F10) prefer the visible, in-view focused item, then
+the last valid pointer-click target, then the canvas. Pointer requests still
+hit-test at the pointer. To enable drag rollback or defer source refreshes, see
+the [interaction policy guide](../interactions/README.md#drag-cancellation-live-data-and-region-input).

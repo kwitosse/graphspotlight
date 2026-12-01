@@ -28,6 +28,8 @@ import {
   normalizeDisplayDetailOptions,
   createViewportConstraints,
   createViewport,
+  worldToScreen,
+  type PickResult,
   resolveRenderTheme,
   mergeInteractionRenderState,
   resolveInteractionStyles,
@@ -154,7 +156,10 @@ import {
   type LocalArtifactRepairOptions,
   LocalArtifactRepair
 } from './local-artifact-repair.js'
-import { createArtifactRepairSnapshot } from './engine-render-snapshot.js'
+import {
+  createArtifactRepairSnapshot,
+  createRenderSnapshot
+} from './engine-render-snapshot.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -182,6 +187,10 @@ export class GraphEngine<
   readonly store: GraphStore<NodeData, EdgeData>
 
   private readonly state = new EngineState(this)
+  private inputSourceRefresh: {
+    readonly previous: GraphSnapshot<NodeData, EdgeData>
+    readonly version: number
+  } | null = null
 
   constructor(options: GraphEngineOptions<NodeData, EdgeData> = {}) {
     this.state.displayDetail = normalizeDisplayDetailOptions(
@@ -357,6 +366,41 @@ export class GraphEngine<
     return this.store.loadGraph(graph)
   }
 
+  /** Publish a preserve-mode source refresh, with a compatibility scope for editing extensions. */
+  loadGraphForInput(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+    const previous = this.snapshot()
+    const previousRefresh = this.inputSourceRefresh
+    this.inputSourceRefresh = { previous, version: previous.version + 1 }
+    try {
+      return this.loadGraph(graph)
+    } finally {
+      this.inputSourceRefresh = previousRefresh
+    }
+  }
+
+  /** Compare the actual source records of a preserve-mode load during its synchronous store event. */
+  isGraphInputRefreshCompatible(
+    version: number,
+    nodes: readonly GraphId[],
+    edgeId?: GraphId
+  ): boolean {
+    const refresh = this.inputSourceRefresh
+    if (refresh?.version !== version || version !== this.store.getVersion())
+      return false
+
+    const current = this.snapshot()
+    const changes = compareGraphSourceContents(refresh.previous, current)
+    if (nodes.some((id) => changes.nodeKeys.has(String(id)))) return false
+    if (edgeId === undefined) return true
+    if (changes.edgeKeys.has(String(edgeId))) return false
+    const edge = this.store.getEdge(edgeId)
+    return (
+      edge !== undefined &&
+      !changes.nodeKeys.has(edge.sourceKey) &&
+      !changes.nodeKeys.has(edge.targetKey)
+    )
+  }
+
   snapshot(): GraphSnapshot<NodeData, EdgeData> {
     return this.store.snapshot()
   }
@@ -448,6 +492,55 @@ export class GraphEngine<
 
   pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null {
     return pick(this.state, point)
+  }
+
+  /** Visible keyboard focus, independent of pointer hit-testing and overlap. */
+  pickFocused(): PickResult<NodeData, EdgeData> | null {
+    if (this.getViewState().status === 'stale') return null
+    const { focusedNodeId, focusedEdgeId } = this.getInteractionState()
+    if (focusedNodeId === null && focusedEdgeId === null) return null
+    const snapshot = createRenderSnapshot(this.state)
+    const locate = (worldPoint: Point) => {
+      const screenPoint = worldToScreen(snapshot.viewport, worldPoint)
+      return screenPoint.x >= 0 &&
+        screenPoint.x < snapshot.viewport.width &&
+        screenPoint.y >= 0 &&
+        screenPoint.y < snapshot.viewport.height
+        ? { worldPoint, screenPoint }
+        : null
+    }
+    const node =
+      focusedNodeId === null
+        ? undefined
+        : snapshot.nodes.find(
+            (candidate) =>
+              candidate.key === String(focusedNodeId) &&
+              candidate.style.visible &&
+              candidate.style.opacity > 0
+          )
+    if (node) {
+      const point = locate(node.position)
+      if (point) return { type: 'node', nodeId: node.id, node, ...point }
+    }
+    const edge =
+      focusedEdgeId === null
+        ? undefined
+        : snapshot.edges.find(
+            (candidate) =>
+              candidate.key === String(focusedEdgeId) &&
+              candidate.style.visible &&
+              candidate.style.opacity > 0
+          )
+    if (edge) {
+      const from = edge.sourceAnchor ?? edge.sourcePoint
+      const to = edge.targetAnchor ?? edge.targetPoint
+      const point = locate({
+        x: from.x / 2 + to.x / 2,
+        y: from.y / 2 + to.y / 2
+      })
+      if (point) return { type: 'edge', edgeId: edge.id, edge, ...point }
+    }
+    return null
   }
 
   getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {

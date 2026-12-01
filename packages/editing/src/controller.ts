@@ -254,7 +254,9 @@ interface Gesture extends ConnectionEdit {
   target: ConnectionEndpoint | null
   targetPoint: ScreenPoint | null
   validation: ConnectionValidation<unknown, unknown> | null
+  /** Source ownership advances only for an admitted graph refresh. */
   version: number
+  validityVersion?: number
   readonly validity: Map<string, ConnectionValidation<unknown, unknown>>
   status: 'dragging' | 'confirming'
 }
@@ -420,9 +422,10 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     to: ConnectionEndpoint
   ): ConnectionValidation<unknown, unknown> => {
     const store = engine!.store
-    if (store.getVersion() !== current.version) {
+    const version = store.getVersion()
+    if (version !== current.validityVersion) {
       current.validity.clear()
-      current.version = store.getVersion()
+      current.validityVersion = version
     }
     const key = endpointKey(to)
     const cached = current.validity.get(key)
@@ -1063,10 +1066,29 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       container.addEventListener('pointercancel', onPointerCancel, true)
       container.addEventListener('lostpointercapture', onPointerCancel, true)
       container.addEventListener('keydown', onContainerKeyDown)
-      const offGraph = activeEngine.store.on('graph:changed', () => {
+      const offGraph = activeEngine.store.on('graph:changed', (event) => {
         const version = activeEngine.store.getVersion()
         retireChangedConnection(version)
-        if (propose && gesture && version !== gesture.version) {
+        const current = gesture
+        if (current === null || version === current.version) return
+
+        const reload = event.reason === 'load' || event.reason === 'clear'
+        if (
+          reload &&
+          current.status === 'dragging' &&
+          activeEngine.isGraphInputRefreshCompatible(
+            event.version,
+            current.target === null
+              ? [current.fixed.nodeId]
+              : [current.fixed.nodeId, current.target.nodeId],
+            current.edgeId
+          )
+        ) {
+          current.version = version
+          current.validity.clear()
+          return
+        }
+        if (reload || propose) {
           setCursor(null)
           end('stale', {
             rejection: 'stale',

@@ -20,6 +20,8 @@ export interface RegionSelectionPolicy {
   readonly operation?: RegionSelectionOperation
   /** Match centers (default), touching rendered node bounds, or enclosed bounds. */
   readonly nodeMatch?: RegionNodeMatch
+  /** Use custom visual bounds where the renderer supplies them; defaults to measured body. */
+  readonly nodeBounds?: 'body' | 'visual'
   /** Allow activation over a node or edge. Defaults to false. */
   readonly startOnElement?: boolean
   readonly nodes?: boolean
@@ -31,6 +33,7 @@ export interface ResolvedRegionSelectionPolicy {
   readonly activation: 'shift' | 'background'
   readonly operation: RegionSelectionOperation
   readonly nodeMatch: RegionNodeMatch
+  readonly nodeBounds: 'body' | 'visual'
   readonly startOnElement: boolean
   readonly nodes: boolean
   readonly edges: 'none' | 'both-endpoints'
@@ -90,6 +93,7 @@ export function resolveRegionSelectionPolicy(
           'operation',
           'nodes',
           'nodeMatch',
+          'nodeBounds',
           'startOnElement',
           'edges',
           'limits'
@@ -104,6 +108,7 @@ export function resolveRegionSelectionPolicy(
     activation = input.activation ?? 'shift',
     operation = input.operation ?? 'replace',
     nodeMatch = input.nodeMatch ?? 'center',
+    nodeBounds = input.nodeBounds ?? 'body',
     startOnElement = input.startOnElement ?? false,
     nodes = input.nodes ?? true,
     edges = input.edges ?? 'none'
@@ -113,6 +118,7 @@ export function resolveRegionSelectionPolicy(
     !['replace', 'add', 'subtract', 'toggle'].includes(operation) ||
     typeof nodes !== 'boolean' ||
     !['center', 'touching', 'contained'].includes(nodeMatch) ||
+    !['body', 'visual'].includes(nodeBounds) ||
     typeof startOnElement !== 'boolean' ||
     !['none', 'both-endpoints'].includes(edges) ||
     (!nodes && edges === 'none')
@@ -123,6 +129,7 @@ export function resolveRegionSelectionPolicy(
     activation,
     operation,
     nodeMatch,
+    nodeBounds,
     startOnElement,
     nodes,
     edges,

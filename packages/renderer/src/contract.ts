@@ -34,6 +34,19 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
   ): PickResult<NodeData, EdgeData> | null
+  /** Custom node footprints in CSS screen space; absent entries use body bounds. */
+  getCustomNodeBounds?(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): ReadonlyMap<
+    string,
+    Readonly<{ minX: number; minY: number; maxX: number; maxY: number }>
+  >
+  /** Custom region-selection footprints; absent entries use custom drawing bounds. */
+  getCustomNodeSelectionBounds?(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): ReturnType<
+    NonNullable<GraphRenderer<NodeData, EdgeData>['getCustomNodeBounds']>
+  >
   pickLabel?(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
@@ -66,6 +79,8 @@ export interface GraphImageExportOptions {
   readonly scope?: 'viewport' | 'graph' | 'selection'
   readonly nodeIds?: readonly GraphId[]
   readonly edgeIds?: readonly GraphId[]
+  /** World-to-CSS scale for cropped graph/selection export; defaults to live zoom. */
+  readonly scale?: number
   readonly pixelRatio?: number
   readonly padding?: number
   readonly backgroundColor?: string

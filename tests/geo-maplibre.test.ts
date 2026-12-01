@@ -998,13 +998,26 @@ describe('saved geographic mode over the existing view pipeline', () => {
 })
 
 describe('scoped MapLibre facade', () => {
+  it('keeps the native frame current on an unchanged resize', () => {
+    const f = fixture()
+    try {
+      const current = f.geo.getState().revision
+      f.engine.resize({ width: 800, height: 600 })
+      expect(f.geo.getState().status).toBe('ready')
+      expect(f.geo.getState().revision).toEqual(current)
+      expect(f.geo.pickGeo({ x: 400, y: 300 })?.hit.type).toBe('node')
+    } finally {
+      f.close()
+    }
+  })
+
   it('waits for new Engine input when native rendering overtakes a pending resize', () => {
     const f = fixture(),
       source = JSON.stringify(f.engine.snapshot()),
       camera = { ...f.map.center },
       paints = f.target.snapshots.length
     try {
-      f.engine.resize({ width: 800, height: 600 })
+      f.engine.resize({ width: 812, height: 612 })
       f.map.emit('render')
       expect(f.geo.getState().status).toBe('waiting')
       expect(f.geo.getState().revision).toBeNull()

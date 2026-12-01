@@ -361,6 +361,16 @@ tables. Pause/Hidden/Reduced Motion release frame demand. PNG/SVG export one
 frozen phase without replacing live report/clock state. See
 <a href="../media/edge-flow.md">activity flow</a> for work limits and the opt-in
 export example (<code>examples/vanilla/image-export/</code>).</p>
+<p>For a bitmap of the graph or selection independent of the live camera, pass
+<code>{ scope: 'graph', scale: 1, pixelRatio: 2 }</code> to <code>exportGraphImage()</code>.
+<code>scale</code> is a positive, finite world-to-CSS scale (as for SVG), and
+<code>pixelRatio</code> controls bitmap density. The offscreen export does not move the
+camera or emit camera updates. The existing allocation ceilings still apply;
+viewport export is unchanged and does not accept a detached scale.</p>
+<p>An HTML layer with <code>input: 'exclusive'</code> can set <code>wheel: 'graph'</code> to allow
+graph zoom over its controls without sharing pointer or keyboard input.
+Leave it unset for normal exclusive behavior, especially when the layer's
+contents need to scroll or handle the wheel themselves.</p>
 </section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Classes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="classes">Classes<a href="#classes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="canvasgraphrenderer"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Class"><use href="../assets/icons.svg#icon-128"></use></svg><a href="../classes/_graphspotlight_renderer.CanvasGraphRenderer.html">CanvasGraphRenderer</a><a href="#canvasgraphrenderer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd><dt class="tsd-member-summary" id="graphannotationpublicationerror"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Class"><use href="../assets/icons.svg#icon-128"></use></svg><a href="../classes/_graphspotlight_renderer.GraphAnnotationPublicationError.html">GraphAnnotationPublicationError</a><a href="#graphannotationpublicationerror" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details>

@@ -120,6 +120,73 @@ describe('engine layout and camera animation', () => {
     engine.destroy()
   })
 
+  it.each(['manual', 'observed'] as const)(
+    'ignores an unchanged %s size during camera animation but still acts on a real resize',
+    async (source) => {
+      const resize = vi.fn()
+      const render = vi.fn()
+      const schedule = vi.fn(() => 1)
+      let notifySize: (size: {
+        width: number
+        height: number
+      }) => void = () => {
+        throw new Error('Resize observer was not installed.')
+      }
+      const engine = createGraphEngine({
+        graph,
+        viewport: createViewport({ width: 600, height: 400 }),
+        renderer: { ...renderer().renderer, resize, render },
+        resizeObserverFactory(notify) {
+          notifySize = notify
+          return { observe() {}, disconnect() {} }
+        },
+        renderScheduler: { schedule, cancel: () => {} }
+      })
+      const report = (size: { width: number; height: number }) => {
+        if (source === 'manual') engine.resize(size)
+        else notifySize(size)
+      }
+      engine.mount(container)
+      engine.render()
+      expect(resize).toHaveBeenCalledWith({ width: 600, height: 400 })
+      const time = clock()
+      const animation = engine.animateViewport(
+        { zoom: 2 },
+        {
+          durationMs: 100,
+          graphUpdates: 'continue',
+          easing: 'linear',
+          scheduler: time.scheduler
+        }
+      )
+      time.advance(25)
+      const before = engine.getViewport()
+      resize.mockClear()
+      schedule.mockClear()
+      report({ width: 600, height: 400 })
+      expect(engine.getViewport()).toEqual(before)
+      expect(schedule).not.toHaveBeenCalled()
+      time.advance(75)
+      await expect(animation.finished).resolves.toEqual({ status: 'completed' })
+      expect(engine.getViewport().zoom).toBe(2)
+      expect(resize).not.toHaveBeenCalled()
+
+      const interrupted = engine.animateViewport(
+        { zoom: 3 },
+        { durationMs: 100, scheduler: time.scheduler }
+      )
+      time.advance(25)
+      report({ width: 601, height: 400 })
+      await expect(interrupted.finished).resolves.toEqual({
+        status: 'cancelled'
+      })
+      expect(resize).toHaveBeenLastCalledWith({ width: 601, height: 400 })
+      expect(engine.getViewport()).toMatchObject({ width: 601, height: 400 })
+      expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  )
+
   it('still publishes an explicit equivalent reload when no camera animation owns it', () => {
     const { engine } = setup()
     const version = engine.snapshot().version

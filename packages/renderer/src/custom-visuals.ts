@@ -55,6 +55,8 @@ export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
   /** Pure status for resources actually used by this visual's draw fallback. */
   exportStatus?(): CanvasVisualExportStatus
   bounds(node: RenderNode<NodeData>): CanvasVisualBounds
+  /** Optional node-local world bounds for rectangle/lasso selection only. */
+  selectionBounds?(node: RenderNode<NodeData>): CanvasVisualBounds
   /** Context origin is the node center; coordinates and bounds are world units. */
   draw(
     context: CanvasRenderingContext2D,
@@ -347,6 +349,35 @@ export class CanvasVisualRuntime<N, E> {
     }
   }
 
+  selectionScreenBounds(entry: NodeEntry<N, E>): ScreenBounds {
+    const { definition, context, screenBounds } = entry
+    const { node, snapshot } = context
+    if (definition.selectionBounds === undefined) return screenBounds
+    if (typeof definition.selectionBounds !== 'function')
+      throw new TypeError('Custom node selectionBounds must be a function.')
+    const bounds = checkedBounds(
+      this.call(() => definition.selectionBounds!(node))
+    )
+    const extent = nodeExtent(node)
+    if (
+      bounds.minX < -extent.x ||
+      bounds.maxX > extent.x ||
+      bounds.minY < -extent.y ||
+      bounds.maxY > extent.y
+    )
+      throw new RangeError(
+        'Custom node selection bounds must fit the configured measured body envelope.'
+      )
+    const { zoom } = snapshot.viewport
+    const center = worldToScreen(snapshot.viewport, node.position)
+    return Object.freeze({
+      minX: center.x + bounds.minX * zoom,
+      minY: center.y + bounds.minY * zoom,
+      maxX: center.x + bounds.maxX * zoom,
+      maxY: center.y + bounds.maxY * zoom
+    })
+  }
+
   hitNode(entry: NodeEntry<N, E>, localPoint: WorldPoint): boolean {
     return (
       contains(entry.context.bounds, localPoint) &&
@@ -398,6 +429,7 @@ function captureDefinition<
     hitTest: unknown
     exportStatus?: unknown
     svg?: unknown
+    selectionBounds?: unknown
   }
 >(definition: T): T {
   if (definition.svg !== undefined && typeof definition.svg !== 'function')
@@ -421,6 +453,9 @@ function captureDefinition<
     bounds: bounds.bind(definition),
     draw: draw.bind(definition),
     hitTest: hitTest.bind(definition),
+    ...(typeof definition.selectionBounds === 'function'
+      ? { selectionBounds: definition.selectionBounds.bind(definition) }
+      : {}),
     ...(typeof definition.svg === 'function'
       ? { svg: definition.svg.bind(definition) }
       : {}),

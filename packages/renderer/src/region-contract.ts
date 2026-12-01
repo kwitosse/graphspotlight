@@ -71,6 +71,7 @@ export interface GraphRegionEdge {
 export interface GraphRegionCaptureOptions {
   readonly limits?: GraphRegionLimits
   readonly includeNodeBounds?: boolean
+  readonly nodeBounds?: 'body' | 'visual'
   /** Capture visible-view nodes beyond the current viewport for camera-tracked regions. */
   readonly includeOffscreen?: boolean
 }

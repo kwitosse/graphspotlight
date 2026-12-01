@@ -71,7 +71,12 @@ export default defineConfig({
     }
   },
   themeConfig: {
-    siteTitle: 'GraphSpotlight',
+    siteTitle: false,
+    logo: {
+      light: '/brand/lockup-light.svg',
+      dark: '/brand/lockup-dark.svg',
+      alt: 'GraphSpotlight'
+    },
     nav: [
       { text: 'Docs', link: '/' },
       { text: 'Getting started', link: '/getting-started/' },

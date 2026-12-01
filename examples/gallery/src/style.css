@@ -93,17 +93,11 @@ button:focus-visible {
 }
 
 .brand {
-  gap: 16px;
   color: var(--color-ink);
   font-weight: 750;
   text-decoration: none;
 }
 
-.brand-mark {
-  width: 28px;
-  height: 22px;
-  background: var(--product-mark);
-}
 .nav-links {
   gap: var(--space-4);
   font-size: 14px;
