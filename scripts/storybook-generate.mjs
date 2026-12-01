@@ -211,6 +211,10 @@ for (const [task, label] of Object.entries(tasks)) {
     )
 }
 
+// This fixture tests the absence of a document in the Node unit suite.
+const nodeOnlyCases = new Set([
+  'contract-renderer-webgl--graphspotlight-renderer-webgl-keeps-canvas-as-the-default-and-degrades-without-a-document'
+])
 const reviewedFixtures = readJson(path.join(configuration, 'fixtures.json'))
 for (const [name, task] of Object.entries(reviewedFixtures)) {
   assert.match(name, /^[a-z][a-z0-9-]*$/)
@@ -236,6 +240,7 @@ for (const [name, task] of Object.entries(reviewedFixtures)) {
       index
     ) => {
       const id = meta.id + '--' + caseId
+      if (nodeOnlyCases.has(id)) return ''
       const story = claim({
         id,
         kind: 'contract',

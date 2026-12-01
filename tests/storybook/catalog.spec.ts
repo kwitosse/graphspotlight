@@ -139,10 +139,9 @@ for (let shard = 0; shard < shardCount; shard++) {
           ).toBeVisible()
           if (story.kind === 'contract') {
             await page.getByRole('button', { name: 'Run contract' }).click()
-            await expect(
-              page.locator('[data-result]'),
-              story.id
-            ).toHaveAttribute('data-result', 'pass')
+            await expect
+              .soft(page.locator('[data-result]'), story.id)
+              .toHaveAttribute('data-result', 'pass')
           } else {
             if (story.kind === 'demo') {
               await page.getByRole('button', { name: 'Run example' }).click()
