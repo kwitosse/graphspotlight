@@ -1,3 +1,4 @@
+import { log } from 'node:console'
 import assert from 'node:assert/strict'
 import { cp, mkdir, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -48,7 +49,7 @@ await withPackedConsumer(root, async ({ consumer, run }) => {
         "const controller = new AbortController(); const output = await arrangeServices('cpu', controller.signal);\n" +
         "assert.equal(output.backend, 'cpu'); assert.ok(output.positions.every(({position}) => Number.isFinite(position?.x) && Number.isFinite(position?.y)));\n" +
         "controller.abort(); await assert.rejects(arrangeServices('cpu', controller.signal), { name: 'AbortError' });\n" +
-        "console.log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout'], positions: output.positions.length }));"
+        "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout'], positions: output.positions.length }));"
     ],
     consumer
   )
@@ -63,5 +64,5 @@ await withPackedConsumer(root, async ({ consumer, run }) => {
     path.join(evidence, 'packed-consumer.json'),
     JSON.stringify(report, null, 2) + '\n'
   )
-  console.log(report)
+  log(report)
 })

@@ -1,3 +1,4 @@
+import { log } from 'node:console'
 import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -223,7 +224,7 @@ async function run() {
   )
   if (process.env.GITHUB_STEP_SUMMARY)
     await writeFile(process.env.GITHUB_STEP_SUMMARY, summary, { flag: 'a' })
-  console.log(summary)
+  log(summary)
   if (errors.length) process.exitCode = 1
 }
 

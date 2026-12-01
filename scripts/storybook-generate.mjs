@@ -1,10 +1,11 @@
+import { log } from 'node:console'
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { execFileSync } from 'node:child_process'
 import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
-import { exportName, readCases, slug } from './storybook-contract-cases.mjs'
+import { exportName, readCases } from './storybook-contract-cases.mjs'
 
 import { connectPublicReferences } from './storybook-references.mjs'
 
@@ -394,7 +395,7 @@ write(
 )
 
 const missing = map.contracts.filter((contract) => !contract.stories.length)
-console.log(
+log(
   'Storybook inventory at ' +
     revision.slice(0, 12) +
     ': ' +
