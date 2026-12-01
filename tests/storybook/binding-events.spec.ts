@@ -259,9 +259,8 @@ test('Vue reports controlled camera and selection, region gestures, and failure 
     .toMatchObject({ viewport: { zoom: 1.25 } })
   const { points } = (await latest('inspect viewport')) as GraphReadout
   const start = points.find(({ id }) => id === 'edge')?.point
-  await canvas.scrollIntoViewIfNeeded()
-  const bounds = await canvas.boundingBox()
-  if (!bounds || !start) throw new Error('Expected visible service geometry')
+  const store = points.find(({ id }) => id === 'store')?.point
+  if (!start || !store) throw new Error('Expected both service positions')
   await act('Limit Vue group dragging')
   const visibleBounds = await canvas.boundingBox()
   if (!visibleBounds) throw new Error('Expected visible canvas')
@@ -283,16 +282,13 @@ test('Vue reports controlled camera and selection, region gestures, and failure 
   await page.mouse.move(frame.x + 25, frame.y + 25)
   await page.mouse.down()
   await page.mouse.move(
-    frame.x + frame.width - 30,
-    frame.y + frame.height - 30,
+    frame.x + (start.x + store.x) / 2,
+    frame.y + start.y + 30,
     { steps: 8 }
   )
   await page.mouse.up()
   await page.keyboard.up('Shift')
-  await expect
-    .poll(async () =>
-      (await log()).some(({ kind }) => kind.startsWith('region '))
-    )
-    .toBe(true)
-  await expect.poll(() => latest('selection update')).toEqual(expect.any(Array))
+  await expect.poll(() => latest('region proposed')).toBe(1)
+  await expect.poll(() => latest('selection changed')).toEqual(['edge'])
+  await expect.poll(() => latest('selection update')).toEqual(['edge'])
 })

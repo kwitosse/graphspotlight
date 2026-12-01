@@ -136,12 +136,10 @@ describe('measured tree and forest layout', () => {
     expect(layout.getDiagnostics()!.rootKeys[0]).toBe('d')
     expect(positions(snapshot, result).get('d')).toEqual({ x: 0, y: 0 })
     expect(
-      layout
-        .getDiagnostics()!
-        .components[0].levels.map((level) => ({
-          depth: level.depth,
-          nodeKeys: level.nodeKeys
-        }))
+      layout.getDiagnostics()!.components[0].levels.map((level) => ({
+        depth: level.depth,
+        nodeKeys: level.nodeKeys
+      }))
     ).toEqual([
       { depth: 0, nodeKeys: ['d'] },
       { depth: 1, nodeKeys: ['b'] },
