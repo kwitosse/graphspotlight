@@ -75,6 +75,32 @@ describe('browser Worker force layout', () => {
     expect(worker.terminate).toHaveBeenCalledOnce()
   })
 
+  it.each(['cancel', 'dispose', 'abort'] as const)(
+    'retires the Force Worker when its factory requests %s without accessors',
+    async (operation) => {
+      const worker = new MockWorker()
+      const controller = new AbortController()
+      const layout = createBrowserWorkerForceLayout({
+        workerFactory: () => {
+          if (operation === 'abort') controller.abort()
+          else layout[operation]()
+          return worker
+        }
+      })
+
+      const snapshot = createGraphStore({ nodes: [{ id: 'a' }] }).snapshot()
+      const pending = layout.run(snapshot, { signal: controller.signal })
+      const rejected = expect(pending).rejects.toThrow(
+        /superseded|cancel|disposed|aborted/
+      )
+      expect(worker.postMessage).not.toHaveBeenCalled()
+      await rejected
+      expect(worker.terminate).toHaveBeenCalledOnce()
+      layout.dispose()
+      expect(worker.terminate).toHaveBeenCalledOnce()
+    }
+  )
+
   it('posts only force solver inputs to the built-in Worker', async () => {
     const worker = new MockWorker()
     vi.stubGlobal('Worker', function () {
