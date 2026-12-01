@@ -1,0 +1,83 @@
+import {
+  parseGexf,
+  serializeGexf,
+  type GexfExportResult,
+  type GexfOptions,
+  type GexfParseResult
+} from '@graphspotlight/adapter-gexf'
+
+export const gexfSample = `<gexf xmlns="http://gexf.net/1.3" version="1.3">
+  <meta lastmodifieddate="2026-12-01"><creator>Service catalog</creator></meta>
+  <graph defaultedgetype="directed">
+    <attributes class="node">
+      <attribute id="requests" title="Requests" type="long">
+        <default>9223372036854775807</default>
+      </attribute>
+    </attributes>
+    <nodes><node id="gateway" label="Gateway"/><node id="orders" label="Orders"/></nodes>
+    <edges>
+      <edge source="gateway" target="orders" kind="http" weight="0.5"/>
+      <edge id="return" source="orders" target="gateway" kind="queue"/>
+    </edges>
+  </graph>
+</gexf>`
+
+function exchangeGexf(
+  input: string,
+  options?: GexfOptions
+): [GexfParseResult, GexfExportResult?, GexfParseResult?] {
+  const parsed = parseGexf(input, options)
+  if (!parsed.ok) return [parsed]
+  const output = serializeGexf(parsed.document, options)
+  if (!output.ok) return [parsed, output]
+  return [parsed, output, parseGexf(output.xml, options)]
+}
+
+export function inspectGexf(input: string, maxNodes?: number) {
+  const options = maxNodes === undefined ? undefined : { maxNodes }
+  const [source, output, roundtrip] = exchangeGexf(input, options)
+  const stopped = [source, output, roundtrip].find(
+    (stage) => stage?.ok === false
+  )
+  return {
+    ok: source.ok && output?.ok && roundtrip?.ok,
+    status: stopped ? describeGexfFailure(stopped) : 'GEXF roundtrip completed',
+    document: source.ok
+      ? {
+          edgeDefault: source.document.edgeDefault,
+          meta: source.document.meta,
+          nodes: source.document.graph.nodes,
+          edges: source.document.graph.edges,
+          attributes: source.document.attributes.map(
+            ({ id, domain, title, type, defaultValue }) => ({
+              id,
+              domain,
+              title,
+              type,
+              defaultValue
+            })
+          ),
+          edgeMetadata: Object.entries(source.document.edgeMetadata).map(
+            ([id, { kind, weight }]) => ({ id, kind, weight })
+          ),
+          generatedEdgeIds: source.report.generatedEdgeIds,
+          dataEntries: source.report.dataEntries,
+          normalizedTokens: source.report.normalizedTokens,
+          normalizedNumericIds: source.report.normalizedNumericIds
+        }
+      : undefined,
+    xml: output?.ok ? output.xml : undefined,
+    roundtrip: roundtrip?.ok ? roundtrip.document : undefined
+  }
+}
+
+function describeGexfFailure(result: GexfParseResult | GexfExportResult) {
+  return result.issues.map(({ code, message, severity, itemId, keyId }) => ({
+    code,
+    message,
+    severity,
+    itemId,
+    keyId,
+    issuesTruncated: result.issuesTruncated
+  }))
+}

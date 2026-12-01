@@ -46,6 +46,8 @@ await withPackedConsumer(root, async ({ consumer, run }) => {
         "import { arrangeServices } from './compiled/worker-layout.js';\n" +
         "import { inspectExportRequest } from './compiled/export-request-validation.js';\n" +
         "import { arrangeOverBudget } from './compiled/force-fallback.js';\n" +
+        "import { inspectGraphMl, graphMlSample } from './compiled/graphml-exchange.js';\n" +
+        "import { inspectGexf, gexfSample } from './compiled/gexf-exchange.js';\n" +
         "assert.ok(realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/core'))).startsWith(process.cwd() + '/node_modules/'));\n" +
         'assert.equal(inspectGraphJson(graphJsonPresets.Valid).nodeCount, 2);\n' +
         "assert.equal(inspectGraphJson(graphJsonPresets['Missing edge target']).code, 'MISSING_EDGE_TARGET');\n" +
@@ -55,7 +57,9 @@ await withPackedConsumer(root, async ({ consumer, run }) => {
         "assert.equal((await inspectExportRequest('invalid')).code, 'INVALID_INPUT');\n" +
         "assert.equal((await inspectExportRequest('aborted')).code, 'ABORTED');\n" +
         "assert.equal((await arrangeOverBudget('cpu')).report.fallbackReason, 'graph-too-large');\n" +
-        "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation'], positions: output.positions.length }));"
+        "assert.ok(inspectGraphMl(graphMlSample).ok); assert.equal(inspectGraphMl(graphMlSample, 1).status[0].code, 'GRAPHML_LIMIT');\n" +
+        "assert.ok(inspectGexf(gexfSample).ok); assert.equal(inspectGexf(gexfSample, 1).status[0].code, 'GEXF_LIMIT');\n" +
+        "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange'], positions: output.positions.length }));"
     ],
     consumer
   )

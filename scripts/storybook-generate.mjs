@@ -382,6 +382,34 @@ targets.push({
   relative: 'apps/storybook/src/recipes/force-fallback.ts',
   story: forceFallback
 })
+for (const [format, title, description] of [
+  [
+    'graphml',
+    'Roundtrip typed GraphML data',
+    'Read exact integer values, schema defaults and mixed directions with a bounded parser.'
+  ],
+  [
+    'gexf',
+    'Roundtrip static GEXF metadata',
+    'Inspect generated edge IDs, typed data and exchange-only edge metadata.'
+  ]
+]) {
+  const story = claim({
+    id: 'xml-exchange--' + format,
+    kind: 'recipe',
+    task: 'integration',
+    title,
+    description,
+    search:
+      format +
+      ' XML import export roundtrip parse schema limit normalized canonical',
+    test: 'catalog.spec.ts#xml-exchange'
+  })
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + format + '-exchange.ts',
+    story
+  })
+}
 connectPublicReferences(sourceInventory, targets)
 const references = new Map()
 for (const story of stories)

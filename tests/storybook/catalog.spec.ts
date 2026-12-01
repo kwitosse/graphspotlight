@@ -260,6 +260,45 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   )
 })
 
+for (const [format, label] of [
+  ['graphml', 'GraphML'],
+  ['gexf', 'GEXF']
+]) {
+  test(
+    'XML exchange roundtrips and enforces limits in ' + label,
+    async ({ page }) => {
+      await page.goto(
+        '/storybook/iframe.html?id=xml-exchange--' + format + '&viewMode=story'
+      )
+      const run = page.getByRole('button', { name: 'Inspect roundtrip' })
+      const result = page.locator('.result')
+      await run.click()
+      await expect(result).toHaveText(label + ' roundtrip completed')
+      await expect(
+        page.getByText(/"9223372036854775807"/).first()
+      ).toBeVisible()
+      if (format === 'gexf')
+        await expect(page.getByText(/"weight": 0.5/).first()).toBeVisible()
+      await page.getByText('Canonical XML').click()
+      await expect(
+        page
+          .getByText(
+            format === 'gexf' ? /id="gexf:edge:0"/ : /edgedefault="directed"/
+          )
+          .first()
+      ).toBeVisible()
+      await page.getByLabel('Limit to one node').check()
+      await run.click()
+      await expect(result).toContainText(label.toUpperCase() + '_LIMIT')
+      await expect(page.getByText('Canonical XML')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Reset', exact: true }).click()
+      await expect(page.getByLabel('Limit to one node')).not.toBeChecked()
+      await run.click()
+      await expect(result).toHaveText(label + ' roundtrip completed')
+    }
+  )
+}
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {
