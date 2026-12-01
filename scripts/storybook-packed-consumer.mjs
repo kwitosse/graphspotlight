@@ -74,10 +74,10 @@ await withPackedConsumer(
           "assert.equal(output.backend, 'cpu'); assert.ok(output.positions.every(({position}) => Number.isFinite(position?.x) && Number.isFinite(position?.y)));\n" +
           "controller.abort(); await assert.rejects(arrangeServices('cpu', controller.signal), { name: 'AbortError' });\n" +
           "assert.equal((await inspectExportRequest('invalid')).code, 'INVALID_INPUT');\n" +
-          "assert.equal((await inspectExportRequest('aborted')).code, 'ABORTED');\n" +
+          "const aborted = await inspectExportRequest('aborted'); assert.equal(aborted.code, 'ABORTED'); assert.equal(aborted.callerReason, 'The caller withdrew this export request.');\n" +
           "assert.equal((await arrangeOverBudget('cpu')).report.fallbackReason, 'graph-too-large');\n" +
-          "assert.ok(inspectGraphMl(graphMlSample).ok); assert.equal(inspectGraphMl(graphMlSample, 1).status[0].code, 'GRAPHML_LIMIT');\n" +
-          "assert.ok(inspectGexf(gexfSample).ok); assert.equal(inspectGexf(gexfSample, 1).status[0].code, 'GEXF_LIMIT');\n" +
+          "assert.ok(inspectGraphMl(graphMlSample).ok); assert.equal(inspectGraphMl(graphMlSample, 1).status.issues[0].code, 'GRAPHML_LIMIT');\n" +
+          "assert.ok(inspectGexf(gexfSample).ok); assert.equal(inspectGexf(gexfSample, 1).status.issues[0].code, 'GEXF_LIMIT');\n" +
           "assert.equal(inspectGraphologyPull('Normal pull').unchanged.status, 'unchanged'); assert.equal(inspectGraphologyExport(false).report.samplesTruncated, true);\n" +
           "assert.equal(inspectSemanticPublication('projection', false).exactProjectedEdgeFound, true);\n" +
           "assert.equal(inspectSemanticPublication('aggregation', true).rejection.diagnostic.field, 'weight');\n" +
@@ -86,8 +86,9 @@ await withPackedConsumer(
           "assert.deepEqual(exportProof.phases, ['launching', 'connecting', 'rendering', 'printing', 'complete']);\n" +
           "assert.equal(exportProof.manifest.networkRequests, 0); assert.equal(exportProof.manifest.png.scope, 'selection'); assert.equal(exportProof.manifest.png.pixelRatio, 2); assert.equal(exportProof.manifest.svg.empty, false);\n" +
           "assert.equal(exportProof.manifest.pdf.widthMm, 150); assert.equal(exportProof.manifest.pdf.heightMm, 105); assert.equal(exportProof.manifest.pdf.pagination, 'single-page-fit');\n" +
+          "const letterProof = await inspectExportFormats(chromium.executablePath(), undefined, 'letter'); assert.equal(letterProof.manifest.pdf.widthMm, 215.9); assert.equal(letterProof.manifest.pdf.heightMm, 279.4); assert.equal(letterProof.manifest.networkRequests, 0);\n" +
           "assert.deepEqual(exportProof.artifacts.map(({format}) => format), ['png', 'svg', 'pdf']); assert.ok(exportProof.artifacts.every(({byteLength, sha256}) => byteLength > 200 && /^[0-9a-f]{64}$/.test(sha256)));\n" +
-          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'export-job'], positions: output.positions.length, headless: exportProof }));"
+          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'export-job'], positions: output.positions.length, headless: { custom: exportProof, letter: letterProof } }));"
       ],
       consumer
     )

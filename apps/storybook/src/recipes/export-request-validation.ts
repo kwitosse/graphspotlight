@@ -8,7 +8,14 @@ import {
 /** Both examples stop before a Chromium process can start. Run in Node.js. */
 export async function inspectExportRequest(mode: 'invalid' | 'aborted') {
   const controller = new AbortController()
-  if (mode === 'aborted') controller.abort()
+  if (mode === 'aborted') {
+    controller.abort(
+      new GraphExportJobError(
+        'ABORTED',
+        'The caller withdrew this export request.'
+      )
+    )
+  }
   const request: GraphExportRequest = {
     graphJson:
       mode === 'invalid' ? '{"nodes":false}' : '{"nodes":[{"id":"gateway"}]}',
@@ -29,6 +36,10 @@ export async function inspectExportRequest(mode: 'invalid' | 'aborted') {
     return {
       code: error.code,
       cleanupIssues: error.cleanupErrors.length,
+      callerReason:
+        controller.signal.reason instanceof GraphExportJobError
+          ? controller.signal.reason.message
+          : undefined,
       phases,
       inputByteLimit: GRAPH_EXPORT_LIMITS.inputBytes
     }

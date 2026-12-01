@@ -9,7 +9,8 @@ import {
 /** Node.js entry point. The caller supplies the path of a supported local Chromium. */
 export async function inspectExportFormats(
   executablePath: string,
-  signal = new AbortController().signal
+  signal = new AbortController().signal,
+  paper: 'custom' | 'a4' | 'letter' = 'custom'
 ) {
   const formats: readonly GraphExportFormat[] = ['png', 'svg', 'pdf']
   const request: GraphExportRequest = {
@@ -31,7 +32,10 @@ export async function inspectExportFormats(
     edgeIds: ['replicate'],
     pixelRatio: 2,
     padding: 18,
-    paper: { widthMm: 150, heightMm: 105, marginMm: 8 },
+    paper:
+      paper === 'custom'
+        ? { widthMm: 150, heightMm: 105, marginMm: 8 }
+        : { preset: paper, marginMm: 8 },
     style: {
       nodeRadius: 24,
       fontSize: 14,

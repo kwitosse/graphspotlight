@@ -9,7 +9,8 @@ type Captures = Record<
     code: string
     phases: string[]
     inputByteLimit: number
-    cleanupIssues: string[]
+    cleanupIssues: number
+    callerReason?: string
   }
 >
 
@@ -90,8 +91,8 @@ export const VerifiedFormats = {
       </p>
       <p>
         The installed-consumer check runs this example with the packed SDK. It
-        checks the selection scope, paper size, checksums and zero network
-        requests.
+        checks the selection scope, custom and preset paper sizes, checksums,
+        and zero network requests.
       </p>
       <a href="../docs/guides/headless-export.html" target="_top">
         Node.js export guide
