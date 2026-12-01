@@ -877,6 +877,21 @@ targets.push({
     test: 'webgl-inspection.spec.ts#webgl-inspection'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/saved-service-view.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'saved-service-view--restore-service-bookmark',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Save and restore service views with codecs',
+    description:
+      'Serialize a protocol aggregate or a projected dependency path, restore the associated filter and selection, and diagnose an unmet codec or presentation failure.',
+    search:
+      'saved view bookmark JSON codec serialize restore filter projection edge aggregation presentation camera clamp',
+    test: 'saved-service-view.spec.ts#saved-service-view'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
