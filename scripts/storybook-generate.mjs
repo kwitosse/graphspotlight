@@ -937,6 +937,21 @@ targets.push({
     test: 'store-publications.spec.ts#store-publications'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/scaled-edge-art.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'scaled-edge-art--capture-custom-stroke',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Scale a custom edge for detail and export',
+    description:
+      'Paint and pick a custom edge with detail hysteresis, invalidate a palette from the host, and compare fallback diagnostics at a fixed SVG and PNG scale.',
+    search:
+      'CanvasEdgeVisual simplified SVG path line width dynamic palette invalidate fallback export raster scale level of detail hysteresis',
+    test: 'scaled-edge-art.spec.ts#scaled-edge-art'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
