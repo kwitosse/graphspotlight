@@ -832,6 +832,21 @@ targets.push({
     test: 'catalog.spec.ts#pointer-policy'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/portable-visuals.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'portable-visuals--inspect-image-and-svg',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect image fallback, retry and safe SVG export',
+    description:
+      'Decode and share local image assets, inspect the actual fallback and compare native SVG paint with embedded raster output.',
+    search:
+      'renderer image asset cache origin clean fallback PNG SVG primitives retry export budgets',
+    test: 'catalog.spec.ts#portable-visuals'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
