@@ -64,7 +64,7 @@ export interface GraphInputPolicy {
   readonly drag?: boolean
   /** Restore drag-start positions on cancellation while input still owns them. Default 'keep'. */
   readonly dragCancelBehavior?: 'keep' | 'restore'
-  /** In preserve mode, queue the latest source update during an active drag. Default 'cancel'. */
+  /** In preserve mode, queue the latest source update from node/edge press through release. Default 'cancel'. */
   readonly dragGraphUpdate?: 'cancel' | 'defer'
   readonly pan?: boolean
   readonly zoom?: boolean
@@ -190,11 +190,13 @@ export interface GraphInputController {
   /**
    * Cancel a gesture when its target changes. A non-null result defers the
    * replacement and identifies the dragged nodes whose positions it must keep.
+   * For a pending press, read this list after capture releases.
    */
   deferGraphUpdate(changed: {
     readonly node: (id: GraphId) => boolean
     readonly edge: (id: GraphId) => boolean
     readonly nodeRemoved?: (id: GraphId) => boolean
+    readonly edgeRemoved?: (id: GraphId) => boolean
   }): readonly GraphId[] | null
   /** Cancels only an active gesture, leaving inactive keyboard handling to apps. */
   cancelGesture(reason?: string): boolean
@@ -234,6 +236,7 @@ export function createGraphInputController<N, E>(
   let dragData: N | undefined
   let dragGrab: Readonly<Point> | null = null
   let legacyDragStarted = false
+  let deferredDragIds: GraphId[] = []
   let restoreDragOnCancel = false
   let dragLifecycle:
     | {
@@ -1247,6 +1250,7 @@ export function createGraphInputController<N, E>(
       pointers.set(input.pointerId, input)
       gestureRevision++
       gestureOwnerToken = inputCallToken
+      deferredDragIds = []
       start = input.point
       suppressClick = false
       longPressed = false
@@ -1560,6 +1564,11 @@ export function createGraphInputController<N, E>(
           const event = dragEvent(input, null)
           if (event) {
             legacyDragStarted = true
+            deferredDragIds.push(
+              ...(group?.session
+                .getState()
+                .members.map((member) => member.id) ?? [event.nodeId])
+            )
             options.onDragStart?.(event)
             if (
               !legacyDragStarted ||
@@ -1729,17 +1738,29 @@ export function createGraphInputController<N, E>(
       if (region) return []
       const members = group?.session.getState().members
       if (
-        legacyDragStarted &&
-        drag.draggingNodeId !== null &&
         policy().dragGraphUpdate === 'defer' &&
-        changed.nodeRemoved
+        (drag.draggingNodeId !== null ||
+          (!suppressClick && pressTarget !== null))
       ) {
-        const ids = members?.map((member) => member.id) ?? [drag.draggingNodeId]
-        if (ids.some(changed.nodeRemoved)) {
+        const ids =
+          members?.map((member) => member.id) ??
+          (drag.draggingNodeId !== null ? [drag.draggingNodeId] : [])
+        const targetRemoved =
+          pressTarget?.type === 'edge'
+            ? changed.edgeRemoved?.(pressTarget.id)
+            : pressTarget?.type === 'node'
+              ? changed.nodeRemoved?.(pressTarget.id)
+              : false
+        if (
+          targetRemoved ||
+          (changed.nodeRemoved !== undefined && ids.some(changed.nodeRemoved))
+        ) {
           cancel('graph-updated')
           return null
         }
-        return ids
+        // A click must use incoming positions. A subsequent drag takes ownership
+        // of its members only once it crosses the movement threshold.
+        return deferredDragIds
       }
       const affected =
         (members?.some((member) => changed.node(member.id)) ?? false) ||

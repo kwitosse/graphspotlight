@@ -119,10 +119,12 @@ export function createGraphSourceUpdates<N, E>(
         )
       }
       const incomingKeys = new Set(incoming.nodes.map((node) => node.key))
+      const incomingEdgeKeys = new Set(incoming.edges.map((edge) => edge.key))
       const retain = input.deferGraphUpdate({
         node: nodeChanged,
         edge: edgeChanged,
-        nodeRemoved: (id) => !incomingKeys.has(String(id))
+        nodeRemoved: (id) => !incomingKeys.has(String(id)),
+        edgeRemoved: (id) => !incomingEdgeKeys.has(String(id))
       })
       if (!current()) return disposed ? 'disposed' : 'unchanged'
       const apply = (retainedIds: readonly GraphId[]) => {

@@ -157,13 +157,18 @@ describe('private pilot SDK regressions', () => {
     expect(t.onDragLifecycle).toHaveBeenCalledTimes(2)
   })
 
-  it.each([false, true])(
-    'keeps dragged positions and latest graph data after release, grouped = %s',
-    async (group) => {
+  it.each([
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true]
+  ])(
+    'keeps dragged positions and latest graph data after release, grouped = %s, update before threshold = %s',
+    async (group, before) => {
       const t = setup({ dragGraphUpdate: 'defer', dragSelectedNodes: group })
       if (group) t.engine.setInteractionState({ selectedNodeIds: ['a', 'b'] })
       t.controller.pointerDown(t.input(100))
-      t.controller.pointerMove(t.input(151))
+      if (!before) t.controller.pointerMove(t.input(151))
       for (const v of [2, 3])
         expect(
           t.source.updateGraph({
@@ -193,6 +198,49 @@ describe('private pilot SDK regressions', () => {
       ).toEqual(['started', 'completed'])
     }
   )
+
+  it.each([
+    [100, 'node'],
+    [200, 'edge']
+  ] as const)(
+    'protects a %s press during refresh without retaining clicked positions',
+    async (x, type) => {
+      const t = setup({ dragGraphUpdate: 'defer' })
+      t.controller.pointerDown(t.input(x))
+      const refreshed = {
+        ...t.initial,
+        nodes: t.initial.nodes.map((node) => ({
+          ...node,
+          position: { x: 25, y: 0 }
+        }))
+      }
+      expect(t.source.updateGraph(refreshed)).toBe('deferred')
+      expect(t.engine.store.getNode('a')?.position.x).toBe(-100)
+      t.controller.pointerUp(t.input(x))
+      t.source.captureReleased()
+      await Promise.resolve()
+      expect(t.onClick).toHaveBeenCalledWith(
+        expect.objectContaining({ type }),
+        expect.anything()
+      )
+      expect(t.onDragLifecycle).not.toHaveBeenCalled()
+      expect(t.engine.store.getNode('a')?.position.x).toBe(25)
+    }
+  )
+
+  it.each([100, 200])('does not click a removed target at %s', (x) => {
+    const t = setup({ dragGraphUpdate: 'defer' })
+    t.controller.pointerDown(t.input(x))
+    expect(
+      t.source.updateGraph({
+        nodes: x === 100 ? [t.initial.nodes[1]] : t.initial.nodes,
+        edges: []
+      })
+    ).toBe('applied')
+    t.controller.pointerUp(t.input(x))
+    expect(t.onClick).not.toHaveBeenCalled()
+    expect(t.onDragLifecycle).not.toHaveBeenCalled()
+  })
 
   it('cancels once and applies deletion instead of restoring a deleted node', () => {
     const t = setup({ dragGraphUpdate: 'defer', dragCancelBehavior: 'restore' })
