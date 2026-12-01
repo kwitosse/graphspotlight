@@ -6,7 +6,9 @@ const heroGraph = document.querySelector<HTMLDivElement>('#hero-graph')
 const runtimeStatus = document.querySelector('#runtime-status')
 const appearance = document.querySelector<HTMLSelectElement>('#appearance')
 if (heroGraph === null || runtimeStatus === null || appearance === null) {
-  throw new Error('Graphora landing page shell is missing required DOM nodes.')
+  throw new Error(
+    'GraphSpotlight landing page shell is missing required DOM nodes.'
+  )
 }
 
 setupHero(heroGraph, runtimeStatus, appearance)

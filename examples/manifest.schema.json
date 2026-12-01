@@ -51,6 +51,16 @@
           "type": "string",
           "enum": ["vanilla", "react", "vue", "performance"]
         },
+        "task": {
+          "type": "string",
+          "enum": [
+            "first-graph",
+            "explore",
+            "edit",
+            "layout-styling",
+            "large-graphs"
+          ]
+        },
         "description": {
           "type": "string",
           "minLength": 1

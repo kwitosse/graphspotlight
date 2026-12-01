@@ -19,17 +19,17 @@ export interface ConnectionData {
 }
 export const colors: Record<Kind, string> = {
   Client: '#0c0c09',
-  Service: '#312c85',
-  'Data store': '#167044',
-  Messaging: '#ad5700',
+  Service: '#297668',
+  'Data store': '#475b88',
+  Messaging: '#98502e',
   Package: '#312c85'
 }
 // Same categories on the dark page: near-black and deep violet fills would
 // vanish there, so each category keeps its hue at a readable lightness.
 export const darkColors: Record<Kind, string> = {
   Client: '#d5dde9',
-  Service: '#a99dff',
-  'Data store': '#4cc38a',
+  Service: '#82d8bd',
+  'Data store': '#adbcf1',
   Messaging: '#f59e3c',
   Package: '#a99dff'
 }

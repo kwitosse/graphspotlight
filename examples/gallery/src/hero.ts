@@ -1,14 +1,12 @@
 import {
   attachGraphCompanion,
   attachGraphInput,
+  highlightNeighborhood,
   createGraphExploration
 } from '@graphspotlight/interactions'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { createCircularLayout } from '@graphspotlight/layouts'
-import {
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
+import { services, edges, serviceSymbols } from './commerce-map.js'
 
 import {
   paintProductStrokes,
@@ -42,35 +40,33 @@ export function mountHeroGraph(
         super.render(paintProductStrokes(snapshot, paint), frame)
       }
     }
-    const renderer = new GalleryRenderer()
+    const renderer = new GalleryRenderer({ labels: { mode: 'all' } })
+    renderer.addLayer(serviceSymbols())
+    const compact = container.clientWidth < 510
+    const nodes = compact
+      ? services.map((node) => ({
+          ...node,
+          position: { x: node.position.x * 0.63, y: node.position.y * 1.18 }
+        }))
+      : services
     const engine = createGraphEngine({
-      graph: {
-        nodes: [
-          createStyledNode('storefront', 'Storefront', '#0C0C09', 25),
-          createStyledNode('gateway', 'API', '#312C85', 31),
-          createStyledNode('checkout', 'Checkout', '#0C0C09', 25),
-          createStyledNode('orders', 'Orders', '#16A34A', 24),
-          createStyledNode('inventory', 'Inventory', '#D97706', 23),
-          createStyledNode('payments', 'Payments', '#312C85', 23),
-          createStyledNode('notify', 'Notify', '#0C0C09', 20)
-        ],
-        edges: [
-          createStyledEdge('storefront-gateway', 'storefront', 'gateway', true),
-          createStyledEdge('gateway-checkout', 'gateway', 'checkout', true),
-          createStyledEdge('checkout-orders', 'checkout', 'orders', true),
-          createStyledEdge('checkout-inventory', 'checkout', 'inventory', true),
-          createStyledEdge('checkout-payments', 'checkout', 'payments', false),
-          createStyledEdge('orders-notify', 'orders', 'notify', false),
-          createStyledEdge('inventory-orders', 'inventory', 'orders', false)
-        ]
-      },
+      graph: { nodes, edges },
       renderer,
-      layout: createCircularLayout({ radius: 168, startAngle: -Math.PI / 2 }),
       viewport: createViewport({
         width: container.clientWidth,
         height: container.clientHeight
       }),
       interactionStyles: {
+        highlight: {
+          node: { stroke: paint.path, strokeWidth: 2.5 },
+          edge: { stroke: paint.path, strokeWidth: 3 },
+          label: { fill: paint.text }
+        },
+        dimmed: {
+          node: { opacity: 0.42 },
+          edge: { opacity: 0.4 },
+          label: { fill: paint.muted }
+        },
         hover: {
           node: { stroke: paint.hover, strokeWidth: 4 },
           edge: { stroke: paint.hover, strokeWidth: 4 }
@@ -87,20 +83,20 @@ export function mountHeroGraph(
       theme: {
         backgroundColor: paint.page,
         node: {
-          fill: '#0C0C09',
+          fill: '#297668',
           stroke: paint.outline,
-          strokeWidth: 3,
-          radius: 22
+          strokeWidth: 2,
+          radius: 14
         },
         edge: {
           stroke: paint.edge,
-          strokeWidth: 2,
+          strokeWidth: 1.5,
           arrow: { end: true, size: 8 }
         },
         label: {
           fill: paint.text,
-          fontSize: 13,
-          fontWeight: '700'
+          fontSize: 14,
+          fontWeight: '600'
         }
       }
     })
@@ -131,10 +127,109 @@ export function mountHeroGraph(
     }
     repaint()
 
-    const ready = engine.runLayout({ fitToView: { padding: 48 } }).then(() => {
+    const picker = document.querySelector<HTMLSelectElement>('#service-picker')!
+    const detail = document.querySelector<HTMLElement>('#service-detail')!
+    const fitButton = document.querySelector<HTMLButtonElement>('#map-fit')!
+    const overview = detail.cloneNode(true) as HTMLElement
+    const edgeOption = new Option('Selected connection', 'connection')
+    edgeOption.disabled = edgeOption.hidden = true
+    picker.add(edgeOption)
+    const events = new AbortController()
+    cleanups.push(() => {
+      events.abort()
+      picker.disabled = fitButton.disabled = true
+      picker.length = 1
+    })
+    for (const node of services) picker.add(new Option(node.label, node.id))
+    picker.disabled = fitButton.disabled = false
+    picker.addEventListener(
+      'change',
+      () =>
+        engine.setInteractionState({
+          ...engine.getInteractionState(),
+          selectedNodeIds: picker.value ? [picker.value] : [],
+          selectedEdgeIds: []
+        }),
+      { signal: events.signal }
+    )
+    const fit = () => engine.fitToView({ extent: 'rendered', padding: 26 })
+    fitButton.addEventListener('click', fit, { signal: events.signal })
+    let fittedViewport = engine.getViewport()
+    fit()
+    let lastSelection = ''
+    const label = (id: string) => services.find((node) => node.id === id)!.label
+    cleanups.push(
+      engine.onLifecycle('render:after', () => {
+        // The engine owns surface observation. Reframe only after its dimensions
+        // change so wheel and pinch navigation retain their camera.
+        const viewport = engine.getViewport()
+        if (
+          viewport.width !== fittedViewport.width ||
+          viewport.height !== fittedViewport.height
+        ) {
+          fittedViewport = viewport
+          if (viewport.width > 32 && viewport.height > 32) fit()
+        }
+        const state = engine.getInteractionState()
+        const node = services.find(
+          (node) => node.id === state.selectedNodeIds.at(-1)
+        )
+        const edge = edges.find(
+          (edge) => edge.id === state.selectedEdgeIds.at(-1)
+        )
+        const key = node?.id ?? edge?.id ?? ''
+        if (key === lastSelection) return
+        lastSelection = key
+        edgeOption.hidden = !edge || Boolean(node)
+        picker.value = node?.id ?? (edge ? 'connection' : '')
+        const related = node
+          ? highlightNeighborhood(engine.snapshot(), { nodeId: node.id })
+          : null
+        engine.setInteractionState({
+          ...state,
+          highlightedNodeIds:
+            related?.highlightedNodeIds ??
+            (edge ? [edge.source, edge.target] : []),
+          highlightedEdgeIds:
+            related?.highlightedEdgeIds ?? (edge ? [edge.id] : [])
+        })
+        if (!node && !edge) {
+          detail.replaceChildren(
+            ...Array.from(overview.cloneNode(true).childNodes)
+          )
+          return
+        }
+        const heading = document.createElement('h2')
+        const summary = document.createElement('p')
+        heading.textContent =
+          node?.label ?? label(edge!.source) + ' → ' + label(edge!.target)
+        summary.textContent =
+          node?.data.description ??
+          'A direct service call in this sample network.'
+        detail.replaceChildren(heading, summary)
+        if (!node) return
+        const incoming = edges
+          .filter((edge) => edge.target === node.id)
+          .map((edge) => label(edge.source))
+        const outgoing = edges
+          .filter((edge) => edge.source === node.id)
+          .map((edge) => label(edge.target))
+        for (const [title, names] of [
+          ['Called by', incoming],
+          ['Calls', outgoing]
+        ] as const) {
+          if (!names.length) continue
+          const caption = document.createElement('strong')
+          caption.className = 'relation-label'
+          caption.textContent = title
+          const line = document.createElement('p')
+          line.append(caption, names.join(' · '))
+          detail.append(line)
+        }
+      })
+    )
+    const ready = Promise.resolve().then(() => {
       if (disposed) return
-      // Paint now so "interactive" never shows an empty canvas; WebKit runs
-      // the scheduled first frame noticeably later than Chromium.
       engine.render()
       const exploration = createGraphExploration(engine, {
         subscribe(refresh) {
@@ -161,46 +256,5 @@ export function mountHeroGraph(
   } catch (error) {
     dispose()
     throw error
-  }
-}
-
-function createStyledNode(
-  id: string,
-  label: string,
-  fill: string,
-  radius: number
-) {
-  return {
-    id,
-    label,
-    attributes: {
-      [GRAPHORA_STYLE_ATTRIBUTE]: {
-        fill,
-        radius,
-        label: {
-          fontWeight: '800'
-        }
-      }
-    }
-  }
-}
-
-function createStyledEdge(
-  id: string,
-  source: string,
-  target: string,
-  curved: boolean
-) {
-  return {
-    id,
-    source,
-    target,
-    directed: true,
-    attributes: {
-      [GRAPHORA_STYLE_ATTRIBUTE]: {
-        strokeWidth: curved ? 2.5 : 1.5,
-        curved
-      }
-    }
   }
 }

@@ -142,13 +142,6 @@ class ExplorerRenderer extends CanvasGraphRenderer<
     super.render(
       {
         ...paintForMode(paintProductStrokes(snapshot, initialPaint)),
-        labels: snapshot.labels.map((label) => {
-          const fill =
-            label.style.fill === initialPaint.muted ? paint.muted : paint.text
-          return fill === label.style.fill
-            ? label
-            : { ...label, style: { ...label.style, fill } }
-        }),
         theme: { ...snapshot.theme, backgroundColor: paint.page }
       },
       frame
@@ -678,7 +671,7 @@ function App(): React.ReactElement {
         ],
         source: realWorkspace
           ? `${graph.nodes.length} packages, ${graph.edges.length} declared dependencies · Graphora workspace manifests at ${workspaceDataset.provenance.revision.slice(0, 12)} · Declared ranges, not usage evidence`
-          : `${graph.nodes.length} components, ${graph.edges.length} connections · Fictional commerce sample from the Graphora explorer example`,
+          : `${graph.nodes.length} components, ${graph.edges.length} connections · Fictional commerce sample from the GraphSpotlight explorer example`,
         colors: { page: paint.page, text: paint.text, muted: paint.muted },
         ...(exportSize === 'social'
           ? { size: { width: 1200, height: 630 } }
@@ -782,7 +775,7 @@ function App(): React.ReactElement {
     <main className="explorer">
       <header className="explorer-header">
         <a href="../../gallery/" className="brand">
-          Graphora
+          GraphSpotlight
         </a>
         <div>
           <p className="eyebrow">Explore a system</p>

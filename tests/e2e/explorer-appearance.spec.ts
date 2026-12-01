@@ -196,7 +196,7 @@ test('investigation, path, table and type-filter state survive System OS changes
           Array.from(element.getContext('2d')!.getImageData(0, 0, 1, 1).data)
         )
       )
-      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [244, 244, 241, 255])
+      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [246, 245, 239, 255])
   }
 })
 
@@ -377,7 +377,7 @@ for (const width of [320, 390, 1440])
       await page.getByLabel('Appearance', { exact: true }).focus()
       await page.keyboard.press('Tab')
       await expect(
-        page.getByRole('link', { name: 'Graphora', exact: true })
+        page.getByRole('link', { name: 'GraphSpotlight', exact: true })
       ).toBeFocused()
       const search = page.getByLabel('Find a component', { exact: true })
       await search.focus()
@@ -441,7 +441,7 @@ for (const mode of ['light', 'dark'])
           Array.from(element.getContext('2d')!.getImageData(0, 0, 1, 1).data)
         )
       )
-      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [244, 244, 241, 255])
+      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [246, 245, 239, 255])
     if (evidence)
       await page.screenshot({
         path: `${evidence}/1440-${mode}-highlight-hover.png`,
@@ -502,7 +502,7 @@ test('Commerce reference scene preserves Orders while Payments has keyboard focu
           .getImageData(0, 0, element.width, element.height).data
         let pixels = 0
         for (let i = 0; i < data.length; i += 4) {
-          if (data[i] === 173 && data[i + 1] === 87 && data[i + 2] === 0)
+          if (data[i] === 173 && data[i + 1] === 73 && data[i + 2] === 12)
             pixels++
         }
         return pixels

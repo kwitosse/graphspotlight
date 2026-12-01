@@ -10,6 +10,10 @@ and navigation to your own UI. Use it directly from TypeScript or through React.
 [React quickstart](docs/getting-started/react.md) ·
 [Vanilla quickstart](docs/getting-started/vanilla.md)
 
+![Checkout selected in the fictional commerce map, with its caller and three downstream services highlighted.](.github/media/commerce-map.png)
+
+[Watch the silent commerce map demo](.github/media/commerce-map.webm)
+
 ## Start with your first graph
 
 GraphSpotlight is a **private development preview**. The `@graphspotlight/*`
@@ -66,6 +70,8 @@ index](docs/api/README.md) for optional adapters, experimental Vue, Svelte and
 Angular bindings, and the generated reference.
 
 ## Develop locally
+
+To reproduce the commerce map image and clip, run `node scripts/capture-commerce-map.mjs` against the local site preview on port 4173.
 
 After installing and building from the repository root, run the contributor
 checks. The full local site also needs the separate geographic example

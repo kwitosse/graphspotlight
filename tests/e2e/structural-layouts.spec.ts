@@ -163,14 +163,12 @@ test('radial and metric rings separate actual measured Canvas rectangles and kee
     await page.getByRole('button', { name }).click()
     await verifyBodies(page)
   }
-  const box = (await page.locator('#graph').boundingBox())!,
-    target = JSON.parse(
-      (await page.locator('#graph').getAttribute('data-boxes'))!
-    )[0]
-  await page.mouse.click(
-    box.x + target.screen.x + target.width / 2 - 2,
-    box.y + target.screen.y
-  )
+  const target = JSON.parse(
+    (await page.locator('#graph').getAttribute('data-boxes'))!
+  )[0]
+  await page.locator('#graph canvas').click({
+    position: { x: target.screen.x + target.width / 2 - 2, y: target.screen.y }
+  })
   await expect(page.locator('#picked')).toHaveAttribute('data-node', target.id)
   expect(errors).toEqual([])
 })

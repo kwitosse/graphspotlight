@@ -20,7 +20,7 @@ const shellPages = [
 ]
 
 const darkPage = 'rgb(23, 29, 41)'
-const lightPage = 'rgb(244, 244, 241)'
+const lightPage = 'rgb(246, 245, 239)'
 
 /** Average visible lightness of a 6×6 sample, including the canvas backdrop. */
 async function canvasCornerLightness(page: Page): Promise<number> {
@@ -113,7 +113,7 @@ test('dark mode keeps selection and camera; buttons show every state', async ({
   }
   await expect(button).toBeFocused()
   await expect(button).toHaveCSS('outline-style', 'solid')
-  await expect(button).toHaveCSS('outline-color', 'rgb(173, 87, 0)')
+  await expect(button).toHaveCSS('outline-color', 'rgb(173, 73, 12)')
 })
 
 test('diagnostics stay reachable and collapse without losing focus', async ({

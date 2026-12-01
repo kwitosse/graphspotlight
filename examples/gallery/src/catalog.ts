@@ -4,6 +4,7 @@ const featuredSection =
 const exampleSearch =
   document.querySelector<HTMLInputElement>('#example-search')
 const exampleFilters = document.querySelector('#example-filters')
+const exampleTask = document.querySelector<HTMLSelectElement>('#example-task')
 const exampleFeature =
   document.querySelector<HTMLSelectElement>('#example-feature')
 const exampleReset = document.querySelector<HTMLButtonElement>('#example-reset')
@@ -14,6 +15,7 @@ if (
   featuredSection === null ||
   exampleSearch === null ||
   exampleFilters === null ||
+  exampleTask === null ||
   exampleFeature === null ||
   exampleReset === null ||
   examplesResultCount === null
@@ -25,6 +27,7 @@ setupExampleCatalog(
   examplesList,
   exampleSearch,
   exampleFilters,
+  exampleTask,
   exampleFeature,
   exampleReset,
   examplesResultCount,
@@ -34,6 +37,7 @@ function setupExampleCatalog(
   container: Element,
   search: HTMLInputElement,
   filters: Element,
+  taskSelect: HTMLSelectElement,
   featureSelect: HTMLSelectElement,
   reset: HTMLButtonElement,
   resultCount: Element,
@@ -42,19 +46,24 @@ function setupExampleCatalog(
   const sections = [
     ...container.querySelectorAll<HTMLElement>('.example-section')
   ]
-  const sectionIds = sections.map((element) => element.dataset.section!)
+  const taskIds = sections.map((element) => element.dataset.task!)
+  const sectionIds = Array.from(
+    filters.querySelectorAll<HTMLElement>('[data-section]'),
+    (button) => button.dataset.section!
+  )
   const features = Array.from(featureSelect.options, (option) => option.value)
   const emptyState = container.querySelector<HTMLElement>('.empty-state')!
   let activeSection = ''
   let editingSearch = false
 
   const groups = sections.map((element) => {
-    const section = element.dataset.section!
-    const sectionLabel = element.querySelector('h3')!.textContent
+    const task = element.dataset.task!
+    const taskLabel = element.querySelector('h3')!.textContent
     const list = element.querySelector('.example-grid')!
     const cards = [
       ...list.querySelectorAll<HTMLElement>('[data-example-id]')
     ].map((card) => {
+      const section = card.dataset.section!
       const features = [...card.querySelectorAll<HTMLElement>('[data-feature]')]
       const featureIds = features.map((item) => item.dataset.feature!)
       const content = card.querySelector('.example-content')!
@@ -63,7 +72,7 @@ function setupExampleCatalog(
         content.querySelector('p')!.textContent,
         card.dataset.prompt,
         section,
-        sectionLabel,
+        taskLabel,
         card.dataset.task,
         ...featureIds,
         ...features.map((item) => item.textContent)
@@ -71,9 +80,9 @@ function setupExampleCatalog(
         .join(' ')
         .toLowerCase()
       attachPreview(card)
-      return { element: card, featureIds, searchableText }
+      return { element: card, section, featureIds, searchableText }
     })
-    return { section, element, list, cards }
+    return { task, element, list, cards }
   })
 
   const buttons = [
@@ -89,13 +98,15 @@ function setupExampleCatalog(
     return { section, button }
   })
 
-  featureSelect.addEventListener('change', () => {
-    editingSearch = false
-    commitFilters('push')
-  })
+  for (const select of [taskSelect, featureSelect])
+    select.addEventListener('change', () => {
+      editingSearch = false
+      commitFilters('push')
+    })
   reset.addEventListener('click', () => {
     search.value = ''
     activeSection = ''
+    taskSelect.value = ''
     featureSelect.value = ''
     editingSearch = false
     commitFilters('push')
@@ -113,6 +124,7 @@ function setupExampleCatalog(
   window.addEventListener('popstate', restoreFilters)
   restoreFilters()
   search.disabled = false
+  taskSelect.disabled = false
   featureSelect.disabled = false
   reset.disabled = false
 
@@ -121,6 +133,8 @@ function setupExampleCatalog(
     search.value = params.get('q')?.trim() ?? ''
     const section = params.get('section') ?? ''
     activeSection = sectionIds.includes(section) ? section : ''
+    const task = params.get('task') ?? ''
+    taskSelect.value = taskIds.includes(task) ? task : ''
     const feature = params.get('feature') ?? ''
     featureSelect.value = features.includes(feature) ? feature : ''
     editingSearch = false
@@ -132,7 +146,8 @@ function setupExampleCatalog(
     for (const [key, value] of [
       ['q', search.value.trim()],
       ['section', activeSection],
-      ['feature', featureSelect.value]
+      ['feature', featureSelect.value],
+      ['task', taskSelect.value]
     ] as const) {
       if (value) url.searchParams.set(key, value)
       else url.searchParams.delete(key)
@@ -153,12 +168,15 @@ function setupExampleCatalog(
 
     const query = search.value.trim().toLowerCase()
     const feature = featureSelect.value
-    recommendations.hidden = Boolean(query || activeSection || feature)
+    recommendations.hidden = Boolean(
+      query || activeSection || feature || taskSelect.value
+    )
     let count = 0
-    for (const { section, element, list, cards } of groups) {
+    for (const { task, element, list, cards } of groups) {
       const visibleCards = cards.filter((card) => {
         const visible =
-          (!activeSection || activeSection === section) &&
+          (!taskSelect.value || taskSelect.value === task) &&
+          (!activeSection || activeSection === card.section) &&
           (!feature || card.featureIds.includes(feature)) &&
           card.searchableText.includes(query)
         if (!visible && card.element.contains(document.activeElement)) {

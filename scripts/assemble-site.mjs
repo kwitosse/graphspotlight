@@ -207,10 +207,10 @@ await writeFile(
   path.join(output, 'index.html'),
   '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<meta name="description" content="Graphora interactive graph visualization">' +
+    '<meta name="description" content="GraphSpotlight interactive graph visualization">' +
     '<meta http-equiv="refresh" content="0;url=./gallery/">' +
-    '<title>Graphora</title></head><body>' +
-    '<a href="./gallery/">Open Graphora</a></body></html>\n'
+    '<title>GraphSpotlight</title></head><body>' +
+    '<a href="./gallery/">Open GraphSpotlight</a></body></html>\n'
 )
 
 await applySiteMetadata(output, root)

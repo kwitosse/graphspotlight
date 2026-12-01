@@ -6,6 +6,7 @@
       "id": "vanilla-waterpipe",
       "title": "Waterpipe · Network Utilization",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Compare link capacity and utilization, inspect directional routes, and export the graph as a PNG.",
       "features": [
         "canvas-renderer",
@@ -39,6 +40,7 @@
       "id": "vanilla-network-topology",
       "title": "Network Topology · SVG Nodes",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "A network of two routers and three switches rendered from bundled SVG files, with automatic image loading, device selection, pan/zoom and PNG export.",
       "features": [
         "canvas-renderer",
@@ -77,6 +79,7 @@
       "id": "react-geographic-infrastructure",
       "title": "Geographic Infrastructure with Thin React",
       "section": "react",
+      "task": "explore",
       "description": "Follow the Berlin gateway’s links across a map of service locations.",
       "features": [
         "geo-maplibre",
@@ -110,6 +113,7 @@
       "id": "vanilla-geographic-infrastructure",
       "title": "Geographic Infrastructure",
       "section": "vanilla",
+      "task": "explore",
       "description": "Follow the Berlin gateway’s links across a map of service locations.",
       "features": ["geo-maplibre", "selection", "saved-views", "graph-input"],
       "path": "examples/geo-maplibre/vanilla",
@@ -137,6 +141,7 @@
       "id": "react-local-groups",
       "title": "Local Group Layouts with React Cards",
       "section": "react",
+      "task": "edit",
       "description": "Open nested groups while outside services keep their positions.",
       "features": [
         "expand-collapse",
@@ -171,6 +176,7 @@
       "id": "vanilla-local-groups",
       "title": "Local Group Layouts",
       "section": "vanilla",
+      "task": "edit",
       "description": "Open nested groups while outside services keep their positions.",
       "features": [
         "expand-collapse",
@@ -204,6 +210,7 @@
       "id": "react-group-scope",
       "title": "Enter a Group as Its Own View with React",
       "section": "react",
+      "task": "explore",
       "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
       "features": [
         "expand-collapse",
@@ -238,6 +245,7 @@
       "id": "vanilla-group-scope",
       "title": "Enter a Group as Its Own View",
       "section": "vanilla",
+      "task": "explore",
       "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
       "features": [
         "expand-collapse",
@@ -271,6 +279,7 @@
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Add neighbors to Gateway while keeping held nodes in place.",
       "features": [
         "canvas-renderer",
@@ -308,6 +317,7 @@
       "id": "vanilla-layout-lab",
       "title": "Layout Lab",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Compare three ways to make room for new services in an existing graph.",
       "features": ["canvas-renderer", "measured-layout", "graph-input"],
       "path": "examples/vanilla/layout-lab",
@@ -335,6 +345,7 @@
       "id": "react-layout-updates",
       "title": "Layout Updates with Thin React",
       "section": "react",
+      "task": "layout-styling",
       "description": "Add neighbors to Gateway while keeping held nodes in place in React.",
       "features": [
         "canvas-renderer",
@@ -373,6 +384,7 @@
       "id": "performance-combined-quality",
       "title": "Combined Quality Fixture",
       "section": "performance",
+      "task": "large-graphs",
       "description": "Run a synthetic workload that combines groups, rich nodes, routing and exports.",
       "features": [
         "canvas-renderer",
@@ -407,6 +419,7 @@
       "id": "vanilla-version-comparison",
       "title": "Source Revision Comparison",
       "section": "vanilla",
+      "task": "explore",
       "description": "Compare two releases of the same service graph.",
       "features": [
         "graph-input",
@@ -439,6 +452,7 @@
       "id": "vanilla-structural-layouts",
       "title": "Measured Structural Layouts",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Arrange measured service cards as rings, forests or a constrained DAG.",
       "features": [
         "canvas-renderer",
@@ -475,6 +489,7 @@
       "id": "vanilla-team-lanes",
       "title": "Team Lanes",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Arrange services in one lane per owning team, with dependency stages as columns, and see which teams an outage reaches.",
       "features": [
         "canvas-renderer",
@@ -509,6 +524,7 @@
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",
+      "task": "explore",
       "description": "Trace a dependency from Web to API gateway, then bring more services into view.",
       "features": [
         "canvas-renderer",
@@ -544,6 +560,7 @@
       "id": "react-dependency-flow",
       "title": "Dependency Journey with React",
       "section": "react",
+      "task": "explore",
       "description": "Trace a dependency from Web to API gateway in the React implementation.",
       "features": [
         "react-wrapper",
@@ -580,6 +597,7 @@
       "id": "vanilla-investigations",
       "title": "Exact Dependency Investigations",
       "section": "vanilla",
+      "task": "explore",
       "description": "Use edge costs to find a route through a service network.",
       "features": [
         "canvas-renderer",
@@ -613,6 +631,7 @@
       "id": "vanilla-what-if",
       "title": "What-if Reachability",
       "section": "vanilla",
+      "task": "edit",
       "description": "Hypothetically remove services or links and compare reachability with the baseline, with lost and rerouted nodes, path evidence and a reset that leaves the source graph untouched.",
       "features": [
         "canvas-renderer",
@@ -647,6 +666,7 @@
       "id": "vanilla-edge-bundling",
       "title": "Inspectable Edge Corridors",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Merge traces into shared corridors while keeping each connection inspectable.",
       "features": [
         "canvas-renderer",
@@ -680,6 +700,7 @@
       "id": "vanilla-exploration",
       "title": "Accessible Exploration",
       "section": "vanilla",
+      "task": "explore",
       "description": "Explore the same services in the graph and in a keyboard-accessible list.",
       "features": [
         "canvas-renderer",
@@ -715,6 +736,7 @@
       "id": "react-html-nodes",
       "title": "Measured HTML Node Cards",
       "section": "react",
+      "task": "layout-styling",
       "description": "Display editable cards at graph positions and use their measured size in the layout.",
       "features": [
         "react-wrapper",
@@ -749,6 +771,7 @@
       "id": "vanilla-basic",
       "title": "Basic Vanilla Graph",
       "section": "vanilla",
+      "task": "first-graph",
       "description": "Render a four-node directed graph from plain TypeScript data.",
       "features": [
         "graph-input",
@@ -783,6 +806,7 @@
       "id": "vanilla-data-roundtrip",
       "title": "Data Roundtrip",
       "section": "vanilla",
+      "task": "edit",
       "description": "Reload editable JSON and reconcile service data without discarding known positions.",
       "features": [
         "graph-input",
@@ -817,6 +841,7 @@
       "id": "vanilla-force-layout",
       "title": "Force Layout",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Arrange services using attraction and repulsion around a hub.",
       "features": [
         "force-layout",
@@ -852,6 +877,7 @@
       "id": "vanilla-grid-layout",
       "title": "Grid Layout",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Place eight services in a regular grid and follow their directed pipeline.",
       "features": ["grid-layout", "no-overlap", "fit-to-view"],
       "path": "examples/vanilla/grid-layout",
@@ -879,6 +905,7 @@
       "id": "vanilla-layout-geometry",
       "title": "Measured Layout Geometry",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Compare layout spacing for service nodes with different shapes and sizes.",
       "features": [
         "canvas-renderer",
@@ -913,6 +940,7 @@
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
+      "task": "explore",
       "description": "Select and move services directly on the graph.",
       "features": [
         "hover",
@@ -947,6 +975,7 @@
       "id": "vanilla-custom-styles",
       "title": "Custom Styles",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Compare the same graph in light and dark themes and see how styles follow service data.",
       "features": ["theme", "style-attributes", "labels", "style-rules"],
       "path": "examples/vanilla/custom-styles",
@@ -974,6 +1003,7 @@
       "id": "vanilla-visual-recipes",
       "title": "Graph Visual Recipes",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Compare ready-to-use styles for the same service data.",
       "features": ["canvas-renderer", "style-rules", "graph-input"],
       "path": "examples/vanilla/visual-recipes",
@@ -1001,6 +1031,7 @@
       "id": "vanilla-composable-filters",
       "title": "Composable Filters",
       "section": "vanilla",
+      "task": "explore",
       "description": "Switch visible services while retaining the complete source graph.",
       "features": [
         "composable-filters",
@@ -1034,6 +1065,7 @@
       "id": "vanilla-temporal-infrastructure",
       "title": "Time Filter and Timeline",
       "section": "vanilla",
+      "task": "explore",
       "description": "Filter a fictional fibre network by UTC time: scrub a timeline or type an exact moment or range, with half-open lifetimes, edges clipped to their endpoints, counted undated records and a saved-view codec.",
       "features": [
         "canvas-renderer",
@@ -1072,6 +1104,7 @@
       "id": "vanilla-clustering",
       "title": "Clustering",
       "section": "vanilla",
+      "task": "large-graphs",
       "description": "Summarize a service network as three colored cluster nodes and one ungrouped Partner.",
       "features": [
         "clustering",
@@ -1105,6 +1138,7 @@
       "id": "vanilla-expand-collapse",
       "title": "Expand Collapse",
       "section": "vanilla",
+      "task": "explore",
       "description": "One group node stands in for Gateway, Jobs and Cache.",
       "features": [
         "expand-collapse",
@@ -1138,6 +1172,7 @@
       "id": "vanilla-image-export",
       "title": "Image Export",
       "section": "vanilla",
+      "task": "edit",
       "description": "Export the same dependency graph as a viewport image or a whole-graph file.",
       "features": [
         "image-export",
@@ -1170,6 +1205,7 @@
       "id": "vanilla-node-shapes",
       "title": "Node Shapes",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "See how routes and arrowheads meet four different node outlines.",
       "features": ["canvas-renderer", "style-attributes", "styled-edges"],
       "path": "examples/vanilla/node-shapes",
@@ -1197,6 +1233,7 @@
       "id": "vanilla-batch-mutations",
       "title": "Atomic Batch Mutations",
       "section": "vanilla",
+      "task": "edit",
       "description": "Apply related service and connection edits as one atomic change.",
       "features": [
         "batch-mutations",
@@ -1229,6 +1266,7 @@
       "id": "react-basic",
       "title": "React Basic Graph",
       "section": "react",
+      "task": "first-graph",
       "description": "Render a four-service graph with the React wrapper.",
       "features": [
         "react-wrapper",
@@ -1263,6 +1301,7 @@
       "id": "react-callbacks",
       "title": "React Callbacks And Selection",
       "section": "react",
+      "task": "first-graph",
       "description": "Keep node selection and application state in sync with React callbacks.",
       "features": [
         "react-wrapper",
@@ -1298,6 +1337,7 @@
       "id": "vue-basic",
       "title": "Vue Graph Binding",
       "section": "vue",
+      "task": "first-graph",
       "description": "Mount, update, select and dispose a graph with the thin Vue 3 binding.",
       "features": [
         "vue-wrapper",
@@ -1335,6 +1375,7 @@
       "id": "performance-medium-graph",
       "title": "Performance Medium Graph",
       "section": "performance",
+      "task": "large-graphs",
       "description": "Render and select nodes in a deterministic medium-sized network.",
       "features": [
         "performance-smoke",
@@ -1369,6 +1410,7 @@
       "id": "react-explorer",
       "title": "Dependency Explorer",
       "section": "react",
+      "task": "explore",
       "description": "Find a component and inspect the services it depends on.",
       "features": [
         "react-wrapper",
@@ -1408,6 +1450,7 @@
       "id": "vanilla-quick-start",
       "title": "Vanilla Quick Start",
       "section": "vanilla",
+      "task": "first-graph",
       "description": "Inspect a directed dependency, then add Payments while keeping the selection.",
       "features": [
         "graph-input",
@@ -1441,6 +1484,7 @@
       "id": "vanilla-first-graph",
       "title": "Lesson 2: Map records with Vanilla",
       "section": "vanilla",
+      "task": "first-graph",
       "description": "Turn three service records into a directed graph with TypeScript.",
       "features": [
         "graph-input",
@@ -1474,6 +1518,7 @@
       "id": "react-quick-start",
       "title": "React Quick Start",
       "section": "react",
+      "task": "first-graph",
       "description": "Inspect a directed dependency, then add Payments while keeping the selection.",
       "features": [
         "graph-input",
@@ -1507,6 +1552,7 @@
       "id": "react-first-graph",
       "title": "Lesson 2: Map records with React",
       "section": "react",
+      "task": "first-graph",
       "description": "Turn three service records into a directed graph with React.",
       "features": [
         "graph-input",
@@ -1540,6 +1586,7 @@
       "id": "vanilla-obstacle-routing",
       "title": "Obstacle-aware Routing",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Route service connections around boxes that block a direct path.",
       "features": [
         "canvas-renderer",
@@ -1574,6 +1621,7 @@
       "id": "vanilla-elk-layout",
       "title": "ELK Layered Adapter",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Lay out a measured release pipeline with the optional ELK Layered adapter in a Web Worker, with orthogonal routes, next to the built-in Dagre layout.",
       "features": [
         "canvas-renderer",
@@ -1607,6 +1655,7 @@
       "id": "vanilla-bounded-traversal",
       "title": "Bounded Dependency Exploration",
       "section": "vanilla",
+      "task": "large-graphs",
       "description": "Trace outgoing dependencies from API within a hop and result limit.",
       "features": [
         "bounded-traversal",
@@ -1639,6 +1688,7 @@
       "id": "vanilla-layers",
       "title": "Canvas and HTML Layers",
       "section": "vanilla",
+      "task": "layout-styling",
       "description": "Compare graph-attached annotations with a marker fixed to the screen.",
       "features": [
         "canvas-renderer",
@@ -1672,6 +1722,7 @@
       "id": "vanilla-csv-import",
       "title": "Own-data Playground",
       "section": "vanilla",
+      "task": "edit",
       "description": "Turn local service records into a graph without uploading your data.",
       "features": ["csv-import", "canvas-renderer", "directed-graph"],
       "path": "examples/vanilla/csv-import",
@@ -1699,6 +1750,7 @@
       "id": "vanilla-graphml",
       "title": "GraphML Service Exchange",
       "section": "vanilla",
+      "task": "edit",
       "description": "Keep service IDs, typed attributes and edge directions when exchanging GraphML.",
       "features": [
         "canvas-renderer",
@@ -1732,6 +1784,7 @@
       "id": "vanilla-gexf",
       "title": "GEXF Service Exchange",
       "section": "vanilla",
+      "task": "edit",
       "description": "Keep service IDs, typed attributes and parallel edges when exchanging GEXF.",
       "features": [
         "canvas-renderer",
@@ -1765,6 +1818,7 @@
       "id": "vanilla-saved-queries",
       "title": "Bounded Saved Graph Queries",
       "section": "vanilla",
+      "task": "explore",
       "description": "Match services by attribute and trace bounded paths, then save that query.",
       "features": [
         "canvas-renderer",
@@ -1800,6 +1854,7 @@
       "id": "react-saved-queries",
       "title": "Bounded Saved Graph Queries with Thin React",
       "section": "react",
+      "task": "explore",
       "description": "Run and save the same bounded service query with the React wrapper.",
       "features": [
         "canvas-renderer",
@@ -1836,6 +1891,7 @@
       "id": "vanilla-documentation-references",
       "title": "Real Documentation References",
       "section": "vanilla",
+      "task": "explore",
       "description": "Find the actual authored references to a topic in 14 MIT documentation files, inspect original link IDs and immutable source lines, and couple the graph with search, details and the shared table.",
       "features": [
         "canvas-renderer",
@@ -1871,6 +1927,7 @@
       "id": "vanilla-integration-inspector",
       "title": "Local Integration Inspector",
       "section": "vanilla",
+      "task": "explore",
       "description": "Explain actual synthetic filter and fill contributions, correlate interrupted layout work, and explicitly preview a redacted local support packet without re-evaluating callbacks.",
       "features": [
         "canvas-renderer",
@@ -1903,6 +1960,7 @@
       "id": "vanilla-investigation-story",
       "title": "Shareable Investigation Story",
       "section": "vanilla",
+      "task": "explore",
       "description": "Step through a local JSON story of saved views and anchored notes, and see changed data or unknown codecs explained before anything is restored.",
       "features": [
         "canvas-renderer",
@@ -1938,6 +1996,7 @@
       "id": "vanilla-spatial",
       "title": "Spatial Graph · Data-Centre Network",
       "section": "vanilla",
+      "task": "large-graphs",
       "description": "Optional 3D view of a data-centre network with surveyed positions in metres, or the same graph stacked as named network layers. Orbit, pick, list selection and PNG export.",
       "features": [
         "spatial-scene",

@@ -28,7 +28,8 @@ test.describe('complete site navigation', () => {
         page.locator('#hero-graph[data-ready="true"] canvas')
       ).toBeVisible()
       const word = await page
-        .locator('#hero-title span')
+        .getByRole('heading', { level: 1 })
+        .getByText('dependency.', { exact: true })
         .evaluate(async (word) => {
           await document.fonts.ready
           const bounds = word.getBoundingClientRect()
