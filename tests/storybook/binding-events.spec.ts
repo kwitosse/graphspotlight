@@ -152,7 +152,11 @@ for (const framework of ['React', 'Vue']) {
         await cdp.send('Input.dispatchTouchEvent', {
           type: 'touchStart',
           touchPoints: [
-            { id: 1, x: bounds.x + background.x, y: bounds.y + background.y }
+            {
+              id: 1,
+              x: touchBounds.x + background.x,
+              y: touchBounds.y + background.y
+            }
           ]
         })
         await expect

@@ -161,7 +161,7 @@ export function mountLayoutPresentation(
           await preview.ready
           report(action)
           break
-        case 'apply':
+        case 'apply': {
           if (!preview) return
           const apply = preview.apply()
           report('applying', { sharesFinished: apply === preview.finished })
@@ -170,6 +170,7 @@ export function mountLayoutPresentation(
             sharesFinished: apply === preview.finished
           })
           break
+        }
         case 'restore':
           preview?.restore()
           report(action)

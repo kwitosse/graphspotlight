@@ -207,16 +207,10 @@ export function mountPointerPolicy(
     }
   }
   if (native.animateViewport) {
-    const animate = native.animateViewport.bind(engine)
-    Object.assign(interactive, {
-      animateViewport: (
-        target: Parameters<typeof animate>[0],
-        options: Parameters<typeof animate>[1]
-      ) => {
-        announce('camera animation', options)
-        return native.animateViewport!(target, options)
-      }
-    })
+    interactive.animateViewport = (target, options) => {
+      announce('camera animation', options)
+      return native.animateViewport!(target, options)
+    }
   }
   const controller = createGraphInputController(interactive, renderer, {
     policy: (): GraphInputPolicy => ({

@@ -155,7 +155,6 @@ export function mountSourceBridge(
         report()
       }, candidate.showDelayMs)
   }
-  let bridge: GraphSourceUpdates<Service, Connection>
 
   const sourceHost: GraphSourceUpdateHost<Service, Connection> &
     GraphInputHost<Service, Connection> = {
@@ -262,7 +261,8 @@ export function mountSourceBridge(
       report()
     }
   })
-  bridge = createGraphSourceUpdates(sourceHost, input, options)
+  const bridge: GraphSourceUpdates<Service, Connection> =
+    createGraphSourceUpdates(sourceHost, input, options)
   const off = engine.on('graph:loaded', ({ version }) => {
     compatibility = {
       edge: engine.isGraphInputRefreshCompatible(version, ['edge']),
