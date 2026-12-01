@@ -1031,6 +1031,21 @@ targets.push({
     test: 'rendered-footprints.spec.ts#rendered-footprints'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/shared-corridors.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'shared-corridors--pick-bundled-traffic',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Trace traffic through a shared corridor',
+    description:
+      'Trace the painted trunk to its directed source links and compare qualified routes against node and minimum-member limits.',
+    search:
+      'edge bundling corridor shared routing picking direction source references minimum length node budget fallback individual',
+    test: 'shared-corridors.spec.ts#shared-corridors'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
