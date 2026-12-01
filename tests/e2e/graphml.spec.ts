@@ -131,7 +131,9 @@ test('restores and imports the original GraphML sample without reloading', async
   await page.keyboard.press('Enter')
   await expect(source).toHaveValue(originalXml)
   await expect(status).toHaveAttribute('data-state', 'ready')
-  expect((await snapshot()).version).toBeGreaterThan(original.version)
+  const recovered = await snapshot()
+  expect(recovered.version).toBeGreaterThan(original.version)
+  expect(recovered.nodes.map(({ id }) => id)).toEqual(['001', 'api', 'queue'])
 
   await source.fill(
     '<graphml xmlns="http://graphml.graphdrawing.org/xmlns"><graph edgedefault="directed"><node id="custom"/></graph></graphml>'

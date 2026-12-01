@@ -98,9 +98,12 @@ one unweighted node route.
 
 ## Count Degrees And Find Components
 
-Run this example from the repository root to load the
-`tests/fixtures/starter-tasks/degree-components.json` fixture. Both helpers
-read the same snapshot and leave the graph unchanged.
+This example uses the repository fixture
+`tests/fixtures/starter-tasks/degree-components.json`. To run it from a checkout,
+build the workspace with `pnpm build`, save the snippet as
+`packages/analytics/degree-components-example.ts`, and run
+`node packages/analytics/degree-components-example.ts` from the repository root.
+Both helpers read the same snapshot and leave the graph unchanged.
 
 ```ts
 import { readFileSync } from 'node:fs'
@@ -120,11 +123,11 @@ console.log(createWeaklyConnectedComponents(snapshot))
 // [['gateway', 'api', 'worker', 'cache'], ['billing', 'ledger'], ['archive']]
 ```
 
-A directed edge adds one outgoing degree to its source and one incoming degree
-to its target. An undirected edge between distinct nodes adds one of each to
-both endpoints. The `api-cache` edge therefore contributes two to `api`'s total
-degree of four. A self-loop adds one incoming and one outgoing degree at its
-node. The `worker-retry` loop accounts for two of `worker`'s three.
+Each directed edge adds one outgoing degree to its source and one incoming
+degree to its target. An undirected edge also counts in the reverse direction.
+The `api-cache` edge contributes two to `api`'s total degree of four. The directed
+`worker-retry` loop adds one incoming and one outgoing degree at `worker`,
+accounting for two of its three. An undirected loop adds two of each.
 
 | Node      | `inDegree` | `outDegree` | `degree` |
 | --------- | ---------- | ----------- | -------- |
@@ -138,8 +141,9 @@ node. The `worker-retry` loop accounts for two of `worker`'s three.
 
 Total degree is `inDegree + outDegree`. Weak connectivity ignores direction,
 so `ledger` joins `billing` even though the only edge points toward `ledger`.
-Components and their members follow snapshot node order. An isolated node such
-as `archive` forms its own component.
+Components start at the first unvisited node in snapshot order. Members appear
+in breadth-first visit order. An isolated node such as `archive` forms its own
+component.
 
 ## Weighted Routes And Dependency Diagnostics
 
