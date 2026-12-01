@@ -1,4 +1,12 @@
-import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  createGraphEngine,
+  type AdditionalLabelReportEntry,
+  type EdgeAppearance,
+  type GraphEdgeAnchorInput,
+  type GraphEdgeAnchorResolver,
+  type GraphEdgeAnchors,
+  type ResolvedGraphStyleRules
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   fitSceneExtents,
@@ -8,6 +16,7 @@ import {
   resolveInteractionStyles,
   type CanvasNodeVisual,
   type EdgeMarkerBounds,
+  type GraphImageExportOptions,
   type GraphRenderer,
   type GraphRenderFrame,
   type LabelBoundsMeasurer,
@@ -18,6 +27,7 @@ import {
   type LabelTextMetrics,
   type NodeLabelSizeOptions,
   type NodeStyleInput,
+  type NodePickResult,
   type RenderLabelLayoutOptions,
   type RenderSnapshot,
   type ResolvedInteractionStyleSet,
@@ -25,7 +35,12 @@ import {
 } from '@graphspotlight/renderer'
 
 export type FootprintAction =
-  'inspect' | 'obstacle' | 'hide edge labels' | 'fit'
+  | 'inspect'
+  | 'obstacle'
+  | 'hide edge labels'
+  | 'fit'
+  | 'ports'
+  | 'scaled export'
 
 const body: NodeStyleInput = { radius: 21, fill: '#176a6b', stroke: '#184a53' }
 const text: LabelStyleInput = {
@@ -47,6 +62,44 @@ const labels: RenderLabelLayoutOptions = {
   showEdgeLabels: true,
   maxPlacementMs: 80
 }
+const linkStyle: EdgeAppearance = {
+  edge: { startMarker: { shape: 'circle', size: 10 } },
+  label: { fill: '#304961', fontSize: 13 }
+}
+
+function labelOwner({
+  id,
+  ownerType,
+  ownerId,
+  status
+}: AdditionalLabelReportEntry) {
+  return { id, ownerType, ownerId, status }
+}
+
+function extentSummary({
+  center,
+  halfWidth,
+  halfHeight,
+  labelBelow
+}: SceneExtentItem) {
+  return { center, width: 2 * halfWidth, height: 2 * halfHeight, labelBelow }
+}
+
+function pickedNodeLabel(node: NodePickResult) {
+  return node.label?.text
+}
+
+function routePort({ source, target }: GraphEdgeAnchorInput): GraphEdgeAnchors {
+  return {
+    source: { x: source.position.x + 15, y: source.position.y + 8 },
+    target: { x: target.position.x - 42, y: target.position.y + 12 },
+    waypoints: [
+      { x: -10, y: 54 },
+      { x: 20, y: 54 }
+    ]
+  }
+}
+
 const serviceChip: CanvasNodeVisual = {
   bounds: () => ({ minX: -16, minY: -11, maxX: 16, maxY: 11 }),
   selectionBounds: () => ({ minX: -10, minY: -8, maxX: 10, maxY: 8 }),
@@ -67,6 +120,12 @@ export function mountFootprintInspector(
 ) {
   let painted: RenderSnapshot | undefined
   let frameTime: number | undefined
+  let latestAnchors: GraphEdgeAnchors | undefined
+  const anchorResolver: GraphEdgeAnchorResolver = (input) => {
+    const next = routePort(input)
+    latestAnchors = next
+    return next
+  }
   const canvas = new CanvasGraphRenderer({
     labels,
     visuals: { node: (item) => (item.id === 'gateway' ? serviceChip : null) }
@@ -115,10 +174,7 @@ export function mountFootprintInspector(
       edges: [
         {
           id: 'write-route',
-          appearance: {
-            edge: { startMarker: { shape: 'circle', size: 10 } },
-            label: { fill: '#304961', fontSize: 13 }
-          }
+          appearance: linkStyle
         }
       ]
     }
@@ -137,7 +193,29 @@ export function mountFootprintInspector(
   function markerBounds({ minX, minY, maxX, maxY }: EdgeMarkerBounds) {
     return { minX, minY, maxX, maxY }
   }
+  function renderBitmap(request: GraphImageExportOptions) {
+    const image = canvas.exportImage(request)
+    return { scale: request.scale, width: image.width, type: image.type }
+  }
   function run(action: FootprintAction) {
+    if (action === 'ports') {
+      engine.setEdgeAnchors(anchorResolver)
+      engine.setAdditionalLabels([
+        {
+          id: 'port-note',
+          ownerType: 'edge',
+          ownerId: 'writes',
+          text: 'Re-routed traffic',
+          pathAnchor: { position: 'target', distance: 18 }
+        },
+        {
+          id: 'upstream-note',
+          ownerType: 'node',
+          ownerId: 'missing-source',
+          text: 'Source pending'
+        }
+      ])
+    }
     engine.render()
     const snapshot = painted
     if (!snapshot) return
@@ -189,8 +267,36 @@ export function mountFootprintInspector(
             fitSceneExtents(snapshot.viewport, extents, { padding: 30 })
           )
         : snapshot.viewport
+    const stylesInUse: ResolvedGraphStyleRules = engine.getStyleRules()
+    const resolved = stylesInUse.edges[0]?.appearance
+    const labelColor =
+      resolved && typeof resolved !== 'function' ? resolved.label?.fill : null
+    const widths =
+      action === 'scaled export'
+        ? [
+            renderBitmap({
+              scope: 'graph',
+              scale: 1,
+              padding: 4,
+              pixelRatio: 1
+            }),
+            renderBitmap({
+              scope: 'graph',
+              scale: 2,
+              padding: 4,
+              pixelRatio: 1
+            })
+          ]
+        : undefined
     emit({
       action,
+      extents: extents.map(extentSummary),
+      path: path?.kind,
+      targetAnchor: latestAnchors?.target,
+      bends: latestAnchors?.waypoints,
+      additionalLabels: engine.getAdditionalLabelReport().map(labelOwner),
+      labelColor,
+      exports: widths,
       frameTime,
       viewport,
       markers,
@@ -200,7 +306,7 @@ export function mountFootprintInspector(
       selectionBounds,
       measuredBody: snapshot.nodes[1].boundary,
       pickedLabel: pick && {
-        text: pick.label.text,
+        text: pick.type === 'node' ? pickedNodeLabel(pick) : pick.label.text,
         center: pick.label.screenCenter
       },
       labelRight: right,
