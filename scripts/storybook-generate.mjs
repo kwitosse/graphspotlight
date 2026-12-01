@@ -1001,6 +1001,21 @@ for (const module of ['force-preview', 'force-preview-worker'])
     verifyTypeEvidence: true,
     story: forcePreview
   })
+targets.push({
+  relative: 'apps/storybook/src/recipes/placement-queue.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'placement-queue--place-within-budget',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Place added services within a bounded queue',
+    description:
+      'Measure an added worker inside a region and inspect queued layout publications, listener recovery, cancellation and resource limits.',
+    search:
+      'incremental layout updates queue placement limits job revision source version cancel stale observer error region measure insertion',
+    test: 'placement-queue.spec.ts#placement-queue'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
