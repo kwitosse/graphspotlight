@@ -1016,6 +1016,21 @@ targets.push({
     test: 'viewport-readout.spec.ts#viewport-readout'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/rendered-footprints.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'rendered-footprints--measure-canvas',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Measure Canvas bodies, markers and label placement',
+    description:
+      'Compare drawing and selection footprints, measured label positions and start markers, and frame the resulting extents.',
+    search:
+      'renderer custom drawing bounds selection rectangle label geometry placement obstacle measured metrics marker fit viewport theme',
+    test: 'rendered-footprints.spec.ts#rendered-footprints'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

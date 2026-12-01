@@ -858,6 +858,20 @@ test('annotation ledger edits text, navigates owners and distinguishes rejection
     .click()
   await expect(report).toContainText('Downstream digest failed')
   await expect(report).toContainText('"committedDespiteObserverFailure": true')
+  await page
+    .getByRole('button', { name: 'Remove the retiring service note' })
+    .click()
+  await expect(report).toContainText('"removed": true')
+  await expect(report).not.toContainText('Waiting for retiring service')
+  const value = JSON.parse((await report.textContent()) || '{}')
+  expect(value.ownerView.version).toBe(1)
+  expect(value.provenance.nodes).toContainEqual(
+    expect.objectContaining({
+      kind: 'source',
+      visibleKey: 'api',
+      sourceNodeKeys: ['api']
+    })
+  )
 })
 
 test('binding lifecycle mounts a React edge overlay and toggles real React and Vue extensions', async ({
