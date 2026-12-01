@@ -3,6 +3,19 @@ import {
   CanvasGraphRenderer,
   createCanvasImageCache,
   createCanvasImageVisual,
+  createCanvasMeterVisual,
+  createColorStyleScale,
+  createEdgeOverlayLayer,
+  withCanvasNodeBadge,
+  worldToScreen,
+  type CanvasMeterVisualOptions,
+  type CanvasNodeBadgeOptions,
+  type CanvasVisualExportStatus,
+  type ColorScaleOptions,
+  type EdgeOverlayContent,
+  type EdgeOverlayVisual,
+  type GraphLayer,
+  type GraphLayerMountContext,
   type CanvasImageState,
   type CanvasNodeVisual,
   type GraphSvgPaint,
@@ -38,6 +51,9 @@ export function mountPortableVisuals(
   const observerErrors: string[] = []
   let requests = 0
   let releases = 0
+  let loaded: LoadedCanvasImage | undefined
+  let overlayReleased = 0
+  let layerAborted = 0
   const cache = createCanvasImageCache({
     maxEntries: 2,
     maxImagePixels: 700,
@@ -48,15 +64,18 @@ export function mountPortableVisuals(
       requests++
       if (requests === 1)
         throw new Error('Device sprite unavailable on the first attempt')
-      return {
+      const result: LoadedCanvasImage = {
         source: sprite,
         width: sprite.width,
         height: sprite.height,
         exportReady: true,
         dispose() {
           releases++
+          if (loaded === result) loaded = undefined
         }
       }
+      loaded = result
+      return { ...result, dispose: () => result.dispose?.() }
     },
     onObserverError(error) {
       observerErrors.push(
@@ -136,6 +155,39 @@ export function mountPortableVisuals(
     },
     theme: { node: { shape: 'square', radius: 44 } }
   })
+  const label: EdgeOverlayVisual = {
+    kind: 'html',
+    anchor: 0.46,
+    interactive: false,
+    mount(root, context) {
+      root.textContent = 'Live link: ' + String(context.edge.id)
+      const content: EdgeOverlayContent = {
+        dispose() {
+          overlayReleased++
+          root.textContent = ''
+        }
+      }
+      return { dispose: () => content.dispose?.() }
+    }
+  }
+  const liveOverlay = createEdgeOverlayLayer({
+    id: 'live-traffic-label',
+    overlay: label
+  })
+  const trackedOverlay: GraphLayer = {
+    ...liveOverlay,
+    mount(root: HTMLElement, context: GraphLayerMountContext) {
+      context.signal.addEventListener(
+        'abort',
+        () => {
+          layerAborted++
+        },
+        { once: true }
+      )
+      return liveOverlay.mount(root, context)
+    }
+  }
+  const overlay = renderer.addLayer(trackedOverlay, { enabled: false })
   engine.mount(host)
   let active = true
   function refresh(action: string, result?: unknown) {
@@ -143,10 +195,21 @@ export function mountPortableVisuals(
     engine.render()
     const state = spriteAsset.getState()
     const ready = state.status === 'ready'
+    const visualStatus: CanvasVisualExportStatus | undefined =
+      image.exportStatus?.()
+    const received = loaded && {
+      originClean: loaded.exportReady,
+      width: loaded.width,
+      height: loaded.height,
+      local: loaded.source === sprite
+    }
     publish({
       action,
       requests,
       releases,
+      received,
+      overlayReleased,
+      layerAborted,
       liveEntries: cache.size,
       pixels: cache.retainedPixels,
       asset: imageStatus(state),
@@ -154,7 +217,10 @@ export function mountPortableVisuals(
       imageSource:
         ready && state.source === sprite ? 'locally created Canvas' : undefined,
       nativeDecoder: imageStatus(decoded.getState()),
-      visualStatus: image.exportStatus?.(),
+      visualStatus: visualStatus && {
+        ...visualStatus,
+        assetUrl: visualStatus.assetUrl
+      },
       observerErrors: [...observerErrors],
       result
     })
@@ -168,6 +234,87 @@ export function mountPortableVisuals(
   refresh('initial assets')
 
   return {
+    showMetric() {
+      const options: ColorScaleOptions = {
+        domain: [1, 100],
+        range: ['#246876', '#8a4939'],
+        missing: '#324860',
+        transform: 'log'
+      }
+      const scale = createColorStyleScale(options)
+      const measure: CanvasMeterVisualOptions = {
+        width: 48,
+        height: 14,
+        min: 0,
+        max: 100,
+        value: () => 40,
+        trackColor: '#e2e8f0',
+        fillColor: scale.map(40)
+      }
+      const status: CanvasNodeBadgeOptions = {
+        x: 18,
+        y: -8,
+        radius: 8,
+        text: 'A',
+        fill: '#3a4c86',
+        textColor: '#ffffff'
+      }
+      const meter = withCanvasNodeBadge(
+        createCanvasMeterVisual(measure),
+        status
+      )
+      renderer.setVisuals({
+        node: (node) => (node.id === 'vector' ? meter : image)
+      })
+      engine.render()
+      const svg = renderer.exportSvg({
+        scope: 'graph',
+        unsupportedVisuals: 'omit'
+      })
+      const paints = [
+        measure.fillColor,
+        measure.trackColor,
+        status.fill,
+        status.textColor
+      ]
+      const node = engine.store.getNode('vector')?.position
+      const viewport = engine.getViewport()
+      const drawing = host.querySelector('canvas')
+      const read = drawing?.getContext('2d')
+      if (!node || !drawing || !read)
+        throw new Error('Painted metric surface unavailable.')
+      const origin = worldToScreen(viewport, node)
+      const pixelRatio = drawing.width / viewport.width
+      const pixel = (x: number, y: number) => {
+        const sample = read.getImageData(
+          Math.round((origin.x + x * viewport.zoom) * pixelRatio),
+          Math.round((origin.y + y * viewport.zoom) * pixelRatio),
+          1,
+          1
+        ).data
+        const [red, green, blue] = sample
+        return (
+          '#' +
+          [red, green, blue]
+            .map((channel) => channel.toString(16).padStart(2, '0'))
+            .join('')
+        )
+      }
+      refresh('drew metric and badge', {
+        transform: options.transform,
+        paints,
+        canvas: [pixel(-16, 0), pixel(10, 4), pixel(22, -12)],
+        omittedDecoratedNode: svg.omittedVisuals.some(
+          ({ ownerId }) => ownerId === 'vector'
+        )
+      })
+    },
+    toggleOverlay(visible: boolean) {
+      if (visible) overlay.enable()
+      else overlay.disable()
+      engine.render()
+      refresh(visible ? 'mounted live label' : 'released live label')
+    },
     retry() {
       spriteAsset.retry()
       refresh('retrying shared sprite')

@@ -49,6 +49,21 @@ export const InspectImageAndSvg = {
           <button type="button" onClick={() => visual.current?.closeAssets()}>
             Release asset handles
           </button>
+          <button type="button" onClick={() => visual.current?.showMetric()}>
+            Draw a logarithmic metric and badge
+          </button>
+          <button
+            type="button"
+            onClick={() => visual.current?.toggleOverlay(true)}
+          >
+            Mount the live traffic label
+          </button>
+          <button
+            type="button"
+            onClick={() => visual.current?.toggleOverlay(false)}
+          >
+            Remove the live traffic label
+          </button>
         </div>
         <div
           ref={host}
