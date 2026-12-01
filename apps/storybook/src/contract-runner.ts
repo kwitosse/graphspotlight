@@ -27,6 +27,7 @@ export function collectCases(
   it.each =
     <Row>(rows: readonly Row[]) =>
     (title: string, run: (...row: Arguments<Row>) => unknown) => {
+      const tuples = rows.every(Array.isArray)
       const variants = rows.map((row, index) => {
         const label =
           typeof row === 'string' ||
@@ -36,7 +37,7 @@ export function collectCases(
             : Array.isArray(row) && typeof row[0] === 'string'
               ? row[0]
               : 'Fixture ' + (index + 1)
-        const args = (Array.isArray(row) ? row : [row]) as Arguments<Row>
+        const args = (tuples ? row : [row]) as Arguments<Row>
         return { label, run: () => run(...args) }
       })
       cases.push({

@@ -51,7 +51,6 @@
   "layout-geometry": "layout",
   "layout-pipeline": "layout",
   "layout-preview": "layout",
-  "layout-webgl": "scale",
   "local-artifact-repair": "layout",
   "measured-no-overlap": "layout",
   "minimap-model": "scale",

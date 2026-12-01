@@ -246,4 +246,17 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   await expect(page.getByRole('status')).toContainText('INVALID_INPUT')
   await page.getByLabel('Request').selectOption('aborted')
   await expect(page.getByRole('status')).toContainText('ABORTED')
+
+  await page.goto(
+    '/storybook/iframe.html?id=force-fallback--gpu-node-budget&viewMode=story'
+  )
+  await page.getByRole('button', { name: 'Arrange services' }).click()
+  await expect(page.getByRole('status')).toContainText(
+    '"fallbackReason": "graph-too-large"'
+  )
+  await page.getByLabel('Fallback').selectOption('error')
+  await page.getByRole('button', { name: 'Arrange services' }).click()
+  await expect(page.getByRole('status')).toContainText(
+    'GPU force layout unavailable'
+  )
 })

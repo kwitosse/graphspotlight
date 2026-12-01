@@ -363,6 +363,20 @@ targets.push({
   relative: 'apps/storybook/src/recipes/export-request-validation.ts',
   story: headless
 })
+const forceFallback = claim({
+  id: 'force-fallback--gpu-node-budget',
+  kind: 'recipe',
+  task: 'scale',
+  title: 'Choose a fallback for the GPU force layout',
+  description:
+    'Compare CPU placement and an explicit error once the GPU node budget is reached.',
+  search: 'WebGL GPU force layout SDK maxNodes fallback CPU',
+  test: 'catalog.spec.ts#public-api-playgrounds'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/force-fallback.ts',
+  story: forceFallback
+})
 connectPublicReferences(sourceInventory, targets)
 const references = new Map()
 for (const story of stories)
