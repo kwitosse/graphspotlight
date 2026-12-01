@@ -103,7 +103,7 @@ test('public navigation and search, direct links, reload and appearance', async 
   expect(external).toEqual([])
 })
 
-const shardCount = 12
+const shardCount = Math.ceil(stories.length / 42)
 for (let shard = 0; shard < shardCount; shard++) {
   test(
     'load and run published stories batch ' + (shard + 1),
