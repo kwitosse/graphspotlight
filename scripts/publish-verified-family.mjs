@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -31,11 +31,10 @@ export async function publishVerifiedFamily(packages, lookup, publish) {
   }
 }
 
-async function runCandidate(directory) {
-  const candidate = JSON.parse(
-    await readFile(path.join(directory, 'candidate.json'), 'utf8')
-  )
+export async function prepareVerifiedFamily(directory, candidate) {
   assert.equal(candidate.distTag, 'alpha')
+  assert.match(candidate.revision, /^[0-9a-f]{40}$/)
+  assert.ok(candidate.packages.length, 'Candidate package family is empty')
   const entries = new Map(
     candidate.packages.map((entry) => [entry.name, entry])
   )
@@ -64,8 +63,53 @@ async function runCandidate(directory) {
       entry.integrity,
       name + ' archive integrity mismatch'
     )
+    const packed = JSON.parse(
+      execFileSync('tar', ['-xOf', archive, 'package/package.json'], {
+        encoding: 'utf8'
+      })
+    )
+    assert.equal(packed.name, name, name + ' archive package name mismatch')
+    assert.equal(
+      packed.version,
+      entry.version,
+      name + ' archive version mismatch'
+    )
     packages.push({ ...entry, archive })
   }
+  const fingerprint = createHash('sha256')
+    .update(
+      JSON.stringify({
+        revision: candidate.revision,
+        version: candidate.version,
+        distTag: candidate.distTag,
+        packages: packages.map(({ name, file, integrity }) => ({
+          name,
+          file,
+          integrity
+        }))
+      })
+    )
+    .digest('hex')
+  return { packages, fingerprint }
+}
+
+async function runCandidate(directory, expectedFingerprint) {
+  const candidate = JSON.parse(
+    await readFile(path.join(directory, 'candidate.json'), 'utf8')
+  )
+  const { packages, fingerprint } = await prepareVerifiedFamily(
+    directory,
+    candidate
+  )
+  if (expectedFingerprint === undefined) {
+    process.stdout.write('Candidate SHA-256: ' + fingerprint + '\n')
+    return
+  }
+  assert.equal(
+    fingerprint,
+    expectedFingerprint,
+    'Candidate family differs from the reviewed artifact'
+  )
   const registry = '--registry=https://registry.npmjs.org'
   const lookup = (entry) => {
     const result = spawnSync(
@@ -116,11 +160,12 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  assert.equal(
-    process.argv[2],
-    '--publish',
-    'Use the confirmed release workflow'
+  const [mode, directory, fingerprint] = process.argv.slice(2)
+  assert.ok(directory, 'Candidate artifacts are required')
+  if (mode === '--publish') assert.match(fingerprint ?? '', /^[0-9a-f]{64}$/)
+  else assert.equal(mode, '--inspect', 'Use the confirmed release workflow')
+  await runCandidate(
+    path.resolve(directory),
+    mode === '--publish' ? fingerprint : undefined
   )
-  assert.ok(process.argv[3], 'Candidate artifacts are required')
-  await runCandidate(path.resolve(process.argv[3]))
 }
