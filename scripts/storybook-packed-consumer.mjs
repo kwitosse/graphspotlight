@@ -20,7 +20,10 @@ await withPackedConsumer(
       inventory(),
       readJson(path.join(catalog, 'coverage/type-values.json'))
     )
-    await writeFile(path.join(consumer, 'public-type-values.ts'), types.source)
+    await writeFile(
+      path.join(consumer, 'recipes/public-type-values.ts'),
+      types.source
+    )
     run(
       process.execPath,
       [
@@ -40,7 +43,7 @@ await withPackedConsumer(
         '--outDir',
         'compiled',
         ...files.map((file) => 'recipes/' + file),
-        'public-type-values.ts'
+        'recipes/public-type-values.ts'
       ],
       consumer
     )

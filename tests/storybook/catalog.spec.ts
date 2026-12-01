@@ -990,6 +990,34 @@ test('engine journal records layout and view outcomes and respects report prefer
   await expect(report).toContainText('"observedEvents": 0')
 })
 
+test('spatial survey compares coordinate provenance, depth picking and PNG metadata', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=spatial-survey--inspect-depth-and-export&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await expect(report).toContainText('missing-coordinates')
+  await expect(report).toContainText('source-coordinates')
+  await page
+    .getByRole('combobox', { name: 'Coordinates' })
+    .selectOption('layers')
+  await expect(report).toContainText('unknown-layer')
+  await expect(report).toContainText('layer-index')
+  await page.getByRole('button', { name: 'View from above' }).click()
+  await expect(report).toContainText('"selectedHit": "backup"')
+  await page
+    .getByRole('combobox', { name: 'Projection' })
+    .selectOption('perspective')
+  await expect(report).toContainText('"projection": "perspective"')
+  await page.getByRole('button', { name: 'Focus upper backup' }).click()
+  await expect(report).toContainText('"selection": "backup"')
+  await page.getByRole('button', { name: 'Capture spatial PNG' }).click()
+  await expect(report).toContainText('"type": "image/png"')
+  await expect(report).toContainText('graphora-spatial-export')
+  await expect(report).toContainText('"graphVersionUnchanged": true')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

@@ -749,6 +749,21 @@ targets.push({
     test: 'catalog.spec.ts#engine-journal'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/spatial-survey.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'spatial-survey--inspect-depth-and-export',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare measured spatial coordinates and named floors',
+    description:
+      'Compare coordinate provenance, layer exclusions, projection depth ordering, hit stacks and PNG export metadata through a mounted spatial renderer.',
+    search:
+      'spatial 3d orthographic perspective coordinate floor layers picking ray export metadata',
+    test: 'catalog.spec.ts#spatial-survey'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
