@@ -892,6 +892,21 @@ targets.push({
     test: 'measured-node-cards.spec.ts#measured-cards'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/store-publications.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'store-publications--replay-inventory',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Trace store publications from inventory records',
+    description:
+      'Construct a public store from business records, inspect typed mutation events and comparisons, place locally loaded neighbors, and pass indexed adjacency to a layout.',
+    search:
+      'graph store load clear node edge events records mapper normalized keys error neighbor request placement graph comparison layouts adjacency',
+    test: 'store-publications.spec.ts#store-publications'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
