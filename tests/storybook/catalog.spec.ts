@@ -294,6 +294,28 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   )
 })
 
+test('Node export recipe links to the public guide and exposes the installed consumer source', async ({
+  page,
+  request
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=headless-export--verified-formats&viewMode=story'
+  )
+  await expect(
+    page.getByRole('heading', { name: 'Export PNG, SVG and PDF from Node.js' })
+  ).toBeVisible()
+  const guide = page.getByRole('link', { name: 'Node.js export guide' })
+  const href = await guide.getAttribute('href')
+  if (!href) throw new Error('Node.js export guide URL is missing.')
+  const guidePage = await request.get(new URL(href, page.url()).href)
+  expect(guidePage.ok()).toBe(true)
+  expect(await guidePage.text()).toContain('Export PNG, SVG and PDF from Node')
+  await page.getByText('Node.js export recipe', { exact: true }).click()
+  await expect(page.locator('main details code')).toContainText(
+    'runGraphExportJob'
+  )
+})
+
 for (const [format, label] of [
   ['graphml', 'GraphML'],
   ['gexf', 'GEXF']

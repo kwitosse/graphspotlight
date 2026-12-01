@@ -54,6 +54,8 @@ await withPackedConsumer(
         '-e',
         "import assert from 'node:assert/strict';\n" +
           "import { log } from 'node:console';\n" +
+          "import { chromium } from 'playwright';\n" +
+          "import { inspectExportFormats } from './compiled/export-job.js';\n" +
           "import { realpathSync } from 'node:fs';\n" +
           "import { fileURLToPath } from 'node:url';\n" +
           "import { inspectGraphJson, graphJsonPresets } from './compiled/graph-json.js';\n" +
@@ -80,7 +82,12 @@ await withPackedConsumer(
           "assert.equal(inspectSemanticPublication('projection', false).exactProjectedEdgeFound, true);\n" +
           "assert.equal(inspectSemanticPublication('aggregation', true).rejection.diagnostic.field, 'weight');\n" +
           "assert.equal(inspectGeoPreflight(false).adapter.status, 'detached'); assert.equal(inspectGeoPreflight(true).rejection.kind, 'options');\n" +
-          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight'], positions: output.positions.length }));"
+          'const exportProof = await inspectExportFormats(chromium.executablePath());\n' +
+          "assert.deepEqual(exportProof.phases, ['launching', 'connecting', 'rendering', 'printing', 'complete']);\n" +
+          "assert.equal(exportProof.manifest.networkRequests, 0); assert.equal(exportProof.manifest.png.scope, 'selection'); assert.equal(exportProof.manifest.png.pixelRatio, 2); assert.equal(exportProof.manifest.svg.empty, false);\n" +
+          "assert.equal(exportProof.manifest.pdf.widthMm, 150); assert.equal(exportProof.manifest.pdf.heightMm, 105); assert.equal(exportProof.manifest.pdf.pagination, 'single-page-fit');\n" +
+          "assert.deepEqual(exportProof.artifacts.map(({format}) => format), ['png', 'svg', 'pdf']); assert.ok(exportProof.artifacts.every(({byteLength, sha256}) => byteLength > 200 && /^[0-9a-f]{64}$/.test(sha256)));\n" +
+          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'export-job'], positions: output.positions.length, headless: exportProof }));"
       ],
       consumer
     )
@@ -103,7 +110,8 @@ await withPackedConsumer(
       { name: 'graphology' },
       { name: 'graphology-types' },
       { name: 'elkjs' },
-      { name: 'vue' }
+      { name: 'vue' },
+      { name: 'playwright', from: path.join(root, 'packages/export-browser') }
     ]
   }
 )

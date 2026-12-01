@@ -28,6 +28,7 @@ export async function inspectExportRequest(mode: 'invalid' | 'aborted') {
     if (!(error instanceof GraphExportJobError)) throw error
     return {
       code: error.code,
+      cleanupIssues: error.cleanupErrors.length,
       phases,
       inputByteLimit: GRAPH_EXPORT_LIMITS.inputBytes
     }

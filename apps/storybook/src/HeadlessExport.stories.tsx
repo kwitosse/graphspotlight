@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Chrome, Source } from './Chrome'
+import formatsSource from './recipes/export-job?raw'
 import nodeSource from './recipes/export-request-validation?raw'
 
 type Captures = Record<
   'invalid' | 'aborted',
-  { code: string; phases: string[]; inputByteLimit: number }
+  {
+    code: string
+    phases: string[]
+    inputByteLimit: number
+    cleanupIssues: string[]
+  }
 >
 
 export default {
@@ -70,4 +76,27 @@ export const ValidateBeforeLaunching = {
       </Chrome>
     )
   }
+}
+
+export const VerifiedFormats = {
+  name: 'Export PNG, SVG and PDF from Node.js',
+  render: () => (
+    <Chrome>
+      <h1>Export PNG, SVG and PDF from Node.js</h1>
+      <p>
+        Run this example with the published Node.js exporter and a local
+        Chromium executable. It exports the selected service pair, reports each
+        phase and reads image, vector and paper metadata from the same job.
+      </p>
+      <p>
+        The installed-consumer check runs this example with the packed SDK. It
+        checks the selection scope, paper size, checksums and zero network
+        requests.
+      </p>
+      <a href="../docs/guides/headless-export.html" target="_top">
+        Node.js export guide
+      </a>
+      <Source source={formatsSource} label="Node.js export recipe" />
+    </Chrome>
+  )
 }

@@ -351,7 +351,23 @@ const headless = claim({
 })
 targets.push({
   relative: 'apps/storybook/src/recipes/export-request-validation.ts',
+  verifyTypeEvidence: true,
   story: headless
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/export-job.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'headless-export--verified-formats',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Export PNG, SVG and PDF from Node.js',
+    description:
+      'Run a bounded selection export in a real installed Node.js consumer with a local Chromium executable and inspect result metadata.',
+    search:
+      'node export headless chromium image png svg pdf paper metadata phases offline',
+    test: 'storybook:consumer:check#headless-formats'
+  })
 })
 const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
