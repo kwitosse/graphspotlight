@@ -594,6 +594,23 @@ for (const file of [
     story: workerProtocol
   })
 }
+const elkArrangement = claim({
+  id: 'elk-arrangement--inspect-exchange',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Inspect measured ELK graph and edge-route exchange',
+  description:
+    'Compare measured node-box requests and returned edge sections from a real ELK Worker, including unsupported requests.',
+  search: 'ELK measured boxes edge routing model order preflight Worker JSON',
+  test: 'catalog.spec.ts#measured-elk'
+})
+for (const file of ['elk-arrangement', 'elk-arrangement-worker']) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + file + '.ts',
+    verifyTypeEvidence: true,
+    story: elkArrangement
+  })
+}
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {

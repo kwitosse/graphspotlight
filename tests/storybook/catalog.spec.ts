@@ -679,6 +679,34 @@ test('layout Worker exchange verifies typed DTO, cancellation and ownership', as
   await expect(result).toContainText('"audit"')
 })
 
+test('measured ELK returns real JSON sections and rejects unsupported constraints before posting', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=elk-arrangement--inspect-exchange&viewMode=story'
+  )
+  const result = page.locator('pre[role=status]')
+  await expect(result).toContainText('"preflight": "supported"')
+  await expect(result).toContainText('"elk.direction": "DOWN"')
+  await expect(result).toContainText('"sections": [')
+  await expect(result).toContainText('"sent": 1')
+  await expect(result).toContainText('"listening": 0')
+  await page.getByLabel('Horizontal polyline routes').check()
+  await expect(result).toContainText('"elk.direction": "RIGHT"')
+  await expect(result).toContainText('"elk.edgeRouting": "POLYLINE"')
+  await expect(result).toContainText('NODES_AND_EDGES')
+  await page.getByLabel('Request exact pins, ports and compound nodes').check()
+  await expect(result).toContainText('"preflight": "unsupported"')
+  await expect(result).toContainText('"sent": 0')
+  for (const issue of [
+    'fixed-nodes',
+    'unknown-fixed-node',
+    'ports',
+    'compound'
+  ])
+    await expect(result).toContainText('"code": "' + issue + '"')
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

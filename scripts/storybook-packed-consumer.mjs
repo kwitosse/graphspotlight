@@ -82,5 +82,11 @@ await withPackedConsumer(
     )
     log(report)
   },
-  { extraDependencies: [{ name: 'graphology' }, { name: 'graphology-types' }] }
+  {
+    extraDependencies: [
+      { name: 'graphology' },
+      { name: 'graphology-types' },
+      { name: 'elkjs' }
+    ]
+  }
 )
