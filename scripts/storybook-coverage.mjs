@@ -56,7 +56,8 @@ export function coverageErrors(map, index) {
   }
   for (const [key, rows] of [
     ['feature', map.features],
-    ['demo', map.demos]
+    ['demo', map.demos],
+    ['standalone demo', map.standaloneDemos ?? []]
   ]) {
     for (const { id, story } of rows) {
       if (!story || !stories.has(story))
@@ -87,7 +88,13 @@ export function compareInventory(current, built) {
       built.features,
       () => 'present'
     ],
-    ['demo', current.demos, built.demos, () => 'present']
+    ['demo', current.demos, built.demos, () => 'present'],
+    [
+      'standalone demo',
+      current.standaloneDemos ?? [],
+      built.standaloneDemos ?? [],
+      ({ previewPath, sourcePath }) => JSON.stringify([previewPath, sourcePath])
+    ]
   ]
   for (const [label, latest, previous, signature] of scopes) {
     const before = new Map(previous.map((row) => [row.id, signature(row)]))
@@ -115,15 +122,23 @@ export async function typeEvidenceErrors(map, workspace = root) {
     const scenario = proof && stories.get(proof.story)
     const allowedSource =
       typeof proof?.source === 'string' &&
-      (proof.assertion === true
+      (proof.assertion === true && proof.example === undefined
         ? /^tests\/[a-z0-9-]+\.test\.ts$/.test(proof.source) &&
           scenario?.kind === 'contract' &&
           typeof scenario.test === 'string' &&
           scenario.test.startsWith(proof.source + '#')
-        : proof.assertion === undefined &&
-          /^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(
-            proof.source
-          ))
+        : proof.example === true && proof.assertion === undefined
+          ? /^examples\/vanilla\/[a-z0-9-]+\/src\/[a-z0-9-]+\.ts$/.test(
+              proof.source
+            ) &&
+            scenario?.kind === 'demo' &&
+            Array.isArray(scenario.links) &&
+            scenario.links.includes('../source/' + proof.source)
+          : proof.assertion === undefined &&
+            proof.example === undefined &&
+            /^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(
+              proof.source
+            ))
     if (
       !proof ||
       !['type', 'runtime'].includes(proof.mode) ||
@@ -150,7 +165,7 @@ export async function typeEvidenceErrors(map, workspace = root) {
         original.signature !== item.signature ||
         !original.evidence ||
         original.evidence.through !== undefined ||
-        ['story', 'source', 'line', 'code', 'assertion'].some(
+        ['story', 'source', 'line', 'code', 'assertion', 'example'].some(
           (key) => original.evidence[key] !== proof[key]
         )
       )
@@ -206,6 +221,17 @@ export async function artifactErrors(directory, map) {
       /(?:\.map$|task-plans|review-artifacts|(?:^|\/)\.env(?:\.|$))/.test(file)
     )
       errors.push('Unexpected public file ' + file)
+  }
+  for (const { id, previewPath, sourcePath } of map.standaloneDemos ?? []) {
+    if (
+      !/^\.\.\/[a-z0-9/-]+\/index\.html$/.test(previewPath) ||
+      !/^examples\/(?:[a-z0-9-]+\/)+[A-Za-z0-9_.-]+$/.test(sourcePath)
+    ) {
+      errors.push('Invalid standalone demo resource ' + id)
+      continue
+    }
+    await mustExist(previewPath)
+    await mustExist('../source/' + sourcePath)
   }
   await mustExist('THIRD_PARTY_NOTICES.txt')
   await mustExist('GRAPHORA-LICENSE.txt')
@@ -264,6 +290,11 @@ async function run() {
       'Demo cross-references',
       map.demos.filter(({ story }) => story).length,
       map.demos.length
+    ],
+    [
+      'Standalone demo cross-references',
+      (map.standaloneDemos ?? []).filter(({ story }) => story).length,
+      current.standaloneDemos.length
     ],
     [
       'Live and executable scenarios in the Storybook index',

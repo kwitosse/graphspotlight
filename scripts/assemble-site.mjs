@@ -154,6 +154,8 @@ for (const framework of ['vanilla', 'react']) {
 for (const sourcePath of [
   'examples/angular/basic/src/main.ts',
   'examples/svelte/basic/src/App.svelte',
+  'examples/vanilla/edge-editing/src/main.ts',
+  'examples/vanilla/edge-editing/src/style.css',
   'examples/shared/product-appearance.ts',
   'examples/shared/product-paint.ts',
   'examples/shared/product-renderer.ts',

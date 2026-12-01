@@ -8,6 +8,51 @@ export const root = fileURLToPath(new URL('../', import.meta.url))
 export const catalog = path.join(root, 'apps/storybook')
 export const readJson = (filename) => JSON.parse(readFileSync(filename, 'utf8'))
 
+const standaloneDemos = [
+  {
+    id: 'angular-basic',
+    title: 'Angular binding lifecycle',
+    section: 'angular',
+    task: 'integration',
+    description:
+      'Change selection and remount the published Angular graph component.',
+    prompt:
+      'Select a node, add a service, then remount and check the new graph.',
+    previewPath: '../angular/basic/index.html',
+    sourcePath: 'examples/angular/basic/src/main.ts',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: ['angular binding', 'lifecycle']
+  },
+  {
+    id: 'svelte-basic',
+    title: 'Svelte binding lifecycle',
+    section: 'svelte',
+    task: 'integration',
+    description:
+      'Change controlled selection in the published Svelte graph component.',
+    prompt:
+      'Select a node, add a service, then remount and check the new graph.',
+    previewPath: '../svelte/basic/index.html',
+    sourcePath: 'examples/svelte/basic/src/App.svelte',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: ['svelte binding', 'lifecycle']
+  },
+  {
+    id: 'vanilla-edge-editing',
+    title: 'Edit network connections and ports',
+    section: 'vanilla',
+    task: 'edit',
+    description:
+      'Edit connections, move and resize nodes, and record reversible changes in the live network diagram.',
+    prompt:
+      'Turn on editing and place a switch from the palette. Undo the addition and inspect the connections.',
+    previewPath: '../vanilla/edge-editing/index.html',
+    sourcePath: 'examples/vanilla/edge-editing/src/main.ts',
+    guidePath: '/docs/guides/editing.html',
+    features: ['ports', 'connection editing', 'undo and redo']
+  }
+]
+
 function publicTargets(exports) {
   if (typeof exports === 'string') return [exports]
   if (Array.isArray(exports)) return exports.flatMap(publicTargets)
@@ -210,6 +255,7 @@ export function inventory(base = root) {
       .sort(byId),
     symbols: symbols.sort(byId),
     demos: manifest,
+    standaloneDemos,
     features: [...new Set(manifest.flatMap((demo) => demo.features))].sort()
   }
 }

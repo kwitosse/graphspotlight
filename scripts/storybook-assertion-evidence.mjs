@@ -17,8 +17,9 @@ function isFixtureExpect(call, checker) {
   )
 }
 
-function sharedProperty(checker, type, key) {
-  const alternatives = type.isUnion() ? type.types : [type]
+export function checkedProperty(checker, type, key) {
+  const actual = checker.getNonNullableType(type)
+  const alternatives = actual.isUnion() ? actual.types : [actual]
   const properties = alternatives.map((candidate) =>
     checker.getPropertyOfType(candidate, key)
   )
@@ -35,6 +36,41 @@ function nameOf(node) {
     ts.isNumericLiteral(node)
   )
     return node.text
+}
+
+function isLiteralType(type) {
+  return type.isUnion()
+    ? type.types.every(isLiteralType)
+    : (type.flags &
+        (ts.TypeFlags.StringLiteral |
+          ts.TypeFlags.NumberLiteral |
+          ts.TypeFlags.BooleanLiteral |
+          ts.TypeFlags.Null)) !==
+        0
+}
+
+export function objectContractType(checker, declared, literal) {
+  const actual = checker.getNonNullableType(declared)
+  if (!actual.isUnion()) return actual
+
+  let candidates = actual.types
+  for (const field of literal.properties) {
+    if (!ts.isPropertyAssignment(field)) continue
+    const name = nameOf(field.name)
+    if (name === undefined) continue
+    const value = checker.getTypeAtLocation(field.initializer)
+    if (!isLiteralType(value)) continue
+    const options = candidates.map((candidate) => {
+      const property = checker.getPropertyOfType(candidate, name)
+      return property && checker.getTypeOfSymbolAtLocation(property, literal)
+    })
+    if (!options.every((option) => option && isLiteralType(option))) continue
+    const matching = candidates.filter((_, index) =>
+      checker.isTypeAssignableTo(value, options[index])
+    )
+    if (matching.length !== 0) candidates = matching
+  }
+  return candidates.length === 1 ? candidates[0] : actual
 }
 
 /** A positive browser assertion is proof only for the named, typed fields it checks. */
@@ -55,50 +91,17 @@ export function visitAssertedMembers(checker, call, add) {
   const [received] = expect.arguments
   const [expected] = call.arguments
 
-  function narrowed(type, object) {
-    if (!type.isUnion()) return type
-    // Narrow only on a concrete expected string/boolean discriminant. A
-    // property that happens to have the same spelling on another branch is
-    // insufficient unless the actual compiler symbol is the same.
-    const literals = object.properties.filter(
-      (field) =>
-        ts.isPropertyAssignment(field) &&
-        nameOf(field.name) !== undefined &&
-        (ts.isStringLiteral(field.initializer) ||
-          field.initializer.kind === ts.SyntaxKind.TrueKeyword ||
-          field.initializer.kind === ts.SyntaxKind.FalseKeyword)
-    )
-    const candidates = type.types.filter((candidate) =>
-      literals.every((field) => {
-        const property = checker.getPropertyOfType(
-          candidate,
-          nameOf(field.name)
-        )
-        if (!property) return true
-        const declared = checker.getTypeOfSymbolAtLocation(property, received)
-        return (
-          isConcrete(declared) &&
-          checker.isTypeAssignableTo(
-            checker.getTypeAtLocation(field.initializer),
-            declared
-          )
-        )
-      })
-    )
-    return candidates.length === 1 ? candidates[0] : type
-  }
-
   function inspect(type, expectedValue) {
     const actual = checker.getNonNullableType(type)
     if (!isConcrete(actual)) return false
     if (ts.isObjectLiteralExpression(expectedValue)) {
-      const branch = narrowed(actual, expectedValue)
+      const branch = objectContractType(checker, actual, expectedValue)
       let checked = false
       for (const field of expectedValue.properties) {
         if (!ts.isPropertyAssignment(field)) continue
         const name = nameOf(field.name)
         if (!name) continue
-        const member = sharedProperty(checker, branch, name)
+        const member = checkedProperty(checker, branch, name)
         if (!member) continue
         const propertyType = checker.getTypeOfSymbolAtLocation(member, received)
         if (inspect(propertyType, field.initializer)) {

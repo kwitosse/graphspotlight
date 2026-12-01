@@ -1,7 +1,11 @@
 import path from 'node:path'
 import ts from 'typescript'
 import { root } from './storybook-inventory.mjs'
-import { visitAssertedMembers } from './storybook-assertion-evidence.mjs'
+import {
+  checkedProperty,
+  objectContractType,
+  visitAssertedMembers
+} from './storybook-assertion-evidence.mjs'
 
 function usageMode(node) {
   for (let cursor = node; cursor; cursor = cursor.parent) {
@@ -57,7 +61,8 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
     start,
     end,
     verifyTypeEvidence,
-    fixtureAssertions
+    fixtureAssertions,
+    typedExample
   } of targets) {
     const source = program.getSourceFile(file(relative))
     if (!source) throw new Error('Cannot inspect ' + relative)
@@ -113,7 +118,8 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
         line: line + 1,
         code: lines[line].trim(),
         mode,
-        ...(assertion && { assertion: true })
+        ...(assertion && { assertion: true }),
+        ...(typedExample && { example: true })
       })
     }
 
@@ -217,7 +223,17 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           parent &&
           ts.isPropertyAccessExpression(parent) &&
           parent.name === node
-        add(checker.getSymbolAtLocation(node), node, propertyAccess)
+        if (propertyAccess)
+          add(
+            checkedProperty(
+              checker,
+              checker.getTypeAtLocation(parent.expression),
+              node.text
+            ),
+            node,
+            true
+          )
+        else add(checker.getSymbolAtLocation(node), node)
         if (
           parent &&
           ts.isElementAccessExpression(parent) &&
@@ -225,10 +241,9 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           ts.isStringLiteral(node)
         )
           add(
-            checker.getPropertyOfType(
-              checker.getNonNullableType(
-                checker.getTypeAtLocation(parent.expression)
-              ),
+            checkedProperty(
+              checker,
+              checker.getTypeAtLocation(parent.expression),
               node.text
             ),
             node,
@@ -249,12 +264,11 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           ts.isObjectLiteralExpression(parent.parent)
         ) {
           const declared = checker.getContextualType(parent.parent)
-          // Optional nested settings are checked as their defined branch once
-          // the caller supplies an object.
-          const contextual = declared && checker.getNonNullableType(declared)
+          const contextual =
+            declared && objectContractType(checker, declared, parent.parent)
           add(contextual?.aliasSymbol ?? contextual?.symbol, node)
           add(
-            contextual && checker.getPropertyOfType(contextual, node.text),
+            contextual && checkedProperty(checker, contextual, node.text),
             node,
             true
           )
@@ -267,12 +281,12 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
           ts.isObjectBindingPattern(parent.parent)
         ) {
           const input = checker.getTypeAtLocation(parent.parent)
-          add(checker.getPropertyOfType(input, node.text), node, true)
+          add(checkedProperty(checker, input, node.text), node, true)
         }
         if (parent && ts.isJsxAttribute(parent) && parent.name === node) {
           const props = checker.getContextualType(parent.parent)
           add(props?.aliasSymbol ?? props?.symbol, node)
-          add(props && checker.getPropertyOfType(props, node.text), node, true)
+          add(props && checkedProperty(checker, props, node.text), node, true)
         }
       }
       ts.forEachChild(node, inspect)

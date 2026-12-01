@@ -1115,6 +1115,28 @@ test('geographic frame picks actual graph geometry and exports an attributed com
   await expect(report).toContainText('"status": "disabled"')
 })
 
+test('standalone port editing example exposes real editing and copyable source', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=edit-demos--vanilla-edge-editing&viewMode=story'
+  )
+  await page.getByRole('button', { name: 'Run example' }).click()
+  const example = page.frameLocator('iframe.catalog-frame')
+  await expect(example.locator('canvas').first()).toBeVisible()
+  await example.getByRole('button', { name: 'Turn on edit mode' }).click()
+  const palette = example.getByRole('group', { name: 'Node palette' })
+  await palette.getByRole('button', { name: 'Switch' }).press('Enter')
+  await expect(example.locator('#status')).toContainText('Added')
+  await example.getByRole('button', { name: /^Undo/ }).click()
+  await expect(example.locator('#status')).toContainText('Undid')
+  await page.getByRole('button', { name: 'Load public example code' }).click()
+  await page.getByText('Example entry point', { exact: true }).click()
+  await expect(
+    page.getByText(/const editing = createEdgeEditing/)
+  ).toBeVisible()
+})
+
 test('leaving the performance demo safely cancels a pending layout', async ({
   page
 }) => {

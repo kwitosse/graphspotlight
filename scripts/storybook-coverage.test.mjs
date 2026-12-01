@@ -270,6 +270,10 @@ test('type evidence identifies actual public members and shorthand values withou
         'export declare function getNotice(): Notice',
         'export interface Retry { attempts?: number; strategy?: string }',
         'export declare function configure(options: { retry?: Retry }): void',
+        'export interface LocalMode { kind: "local"; interval: number }',
+        'export interface RemoteMode { kind: "remote"; interval: number }',
+        'export declare function setMode(config: LocalMode | RemoteMode): void',
+        'export declare function readMode(): LocalMode | RemoteMode',
         'export declare const packageName: string',
         'export declare function unused(): never'
       ].join('\n')
@@ -277,7 +281,7 @@ test('type evidence identifies actual public members and shorthand values withou
     await writeFile(
       path.join(workspace, src),
       [
-        "import { configure, getNotice, packageName, unused } from '@graphspotlight/sample'",
+        "import { configure, getNotice, packageName, readMode, setMode, unused } from '@graphspotlight/sample'",
         'const notice = getNotice()',
         'export const verified = { packageName, signal: notice["signal"] }',
         'export const currentMode = notice.mode',
@@ -286,7 +290,9 @@ test('type evidence identifies actual public members and shorthand values withou
         'export const structuralLookalike = local.ignored',
         'export type NoObservedBehavior = typeof unused',
         'export type NoActualCall = typeof notice.release',
-        'configure({ retry: { attempts: 3 } })'
+        'configure({ retry: { attempts: 3 } })',
+        'setMode({ kind: "local", interval: 4 })',
+        'export const ambiguousMode = readMode().interval'
       ].join('\n')
     )
     const story = { id: 'sample--read-notice', references: [], search: '' }
@@ -306,11 +312,16 @@ test('type evidence identifies actual public members and shorthand values withou
       member + '.mode',
       member + '.release',
       member + '.signal',
+      item + '#LocalMode',
+      item + '#LocalMode.interval',
+      item + '#LocalMode.kind',
       item + '#Retry',
       item + '#Retry.attempts',
       item + '#configure',
       item + '#getNotice',
-      item + '#packageName'
+      item + '#packageName',
+      item + '#readMode',
+      item + '#setMode'
     ])
     assert.equal(evidence.get(member).mode, 'type')
     assert.equal(evidence.get(member + '.signal').mode, 'runtime')
@@ -320,6 +331,8 @@ test('type evidence identifies actual public members and shorthand values withou
       evidence.get(item + '#Retry.attempts').code,
       'configure({ retry: { attempts: 3 } })'
     )
+    assert.equal(evidence.get(item + '#LocalMode.interval').line, 11)
+    assert.equal(evidence.has(item + '#RemoteMode.interval'), false)
     assert.equal(evidence.has(item + '#Retry.strategy'), false)
     assert.equal(evidence.has(member + '.ignored'), false)
     assert.equal(evidence.has(item + '#unused'), false)

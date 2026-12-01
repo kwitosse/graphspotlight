@@ -64,36 +64,6 @@ function defineStories(meta, lines, filename, component, importLines = []) {
 }
 
 const demos = new Map()
-const extraDemos = [
-  {
-    id: 'angular-basic',
-    title: 'Angular binding lifecycle',
-    section: 'angular',
-    task: 'integration',
-    description:
-      'Change selection and remount the published Angular graph component.',
-    prompt:
-      'Select a node, add a service, then remount and check the new graph.',
-    previewPath: '../angular/basic/index.html',
-    sourcePath: 'examples/angular/basic/src/main.ts',
-    guidePath: '/docs/concepts/svelte-angular.html',
-    features: ['angular binding', 'lifecycle']
-  },
-  {
-    id: 'svelte-basic',
-    title: 'Svelte binding lifecycle',
-    section: 'svelte',
-    task: 'integration',
-    description:
-      'Change controlled selection in the published Svelte graph component.',
-    prompt:
-      'Select a node, add a service, then remount and check the new graph.',
-    previewPath: '../svelte/basic/index.html',
-    sourcePath: 'examples/svelte/basic/src/App.svelte',
-    guidePath: '/docs/concepts/svelte-angular.html',
-    features: ['svelte binding', 'lifecycle']
-  }
-]
 const aliases = {
   'vanilla-waterpipe': 'Kanten edges stroke pipe utilization capacity',
   'vanilla-network-topology': 'SVG vector image cache device icon',
@@ -105,7 +75,7 @@ const demoSource = [
     ...demo,
     task: demoTasks[demo.task] ?? 'integration'
   })),
-  ...extraDemos
+  ...sourceInventory.standaloneDemos
 ]
 for (const [task, label] of Object.entries(tasks)) {
   const meta = { title: label + '/Live examples', id: task + '-demos' }
@@ -166,8 +136,15 @@ for (const [task, label] of Object.entries(tasks)) {
           story.references.push('@graphspotlight/svelte#GraphProps.' + prop)
         }
         story.search += ' ' + story.references.join(' ')
-      } else if (demo.id !== 'react-explorer')
-        targets.push({ relative: demo.sourcePath, story })
+      } else if (demo.id !== 'react-explorer') {
+        const typedExample = demo.id === 'vanilla-edge-editing'
+        targets.push({
+          relative: demo.sourcePath,
+          story,
+          verifyTypeEvidence: typedExample,
+          typedExample
+        })
+      }
       const supporting = {
         'vanilla-geographic-infrastructure':
           'examples/geo-maplibre/shared/app.ts',
@@ -862,6 +839,14 @@ const map = {
     story: demos.get(features[id]) ?? null
   })),
   demos: sourceInventory.demos.map(({ id }) => ({ id, story: demos.get(id) })),
+  standaloneDemos: sourceInventory.standaloneDemos.map(
+    ({ id, previewPath, sourcePath }) => ({
+      id,
+      previewPath,
+      sourcePath,
+      story: demos.get(id)
+    })
+  ),
   stories
 }
 write('coverage.json', JSON.stringify(map, null, 2) + '\n')
