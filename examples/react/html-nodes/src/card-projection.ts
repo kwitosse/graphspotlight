@@ -29,7 +29,10 @@ const bounds = { minX: -64, minY: -16, maxX: 64, maxY: 16 }
 const cardVisual: CanvasNodeVisual = {
   bounds: () => bounds,
   hitTest: ({ x, y }) =>
-    x >= bounds.minX && x <= bounds.maxX && y >= bounds.minY && y <= bounds.maxY,
+    x >= bounds.minX &&
+    x <= bounds.maxX &&
+    y >= bounds.minY &&
+    y <= bounds.maxY,
   draw(ctx, { node }) {
     const card = content(node)
     if (!card) return
@@ -45,7 +48,14 @@ const cardVisual: CanvasNodeVisual = {
     const card = content(node)
     if (!card) return []
     return [
-      { type: 'rect', x: -64, y: -16, width: 128, height: 32, fill: card.color },
+      {
+        type: 'rect',
+        x: -64,
+        y: -16,
+        width: 128,
+        height: 32,
+        fill: card.color
+      },
       {
         type: 'text',
         text: card.title,
