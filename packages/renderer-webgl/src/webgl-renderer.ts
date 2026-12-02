@@ -203,6 +203,8 @@ export class WebGLGraphRenderer<
       this.program?.dispose()
     } finally {
       this.program = null
+      if (this.gl && !this.gl.isContextLost())
+        this.gl.getExtension('WEBGL_lose_context')?.loseContext()
       this.gl = null
       this.uploaded = null
       this.contextLost = false
