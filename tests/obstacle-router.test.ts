@@ -31,7 +31,7 @@ function fixture(extraEdges = false) {
     theme: { node: { radius: 20 } },
     layout: router
   })
-  const measure = () => {
+  const measure = (blockerHeight = 120) => {
     const geometry = engine.createLayoutGeometry({ padding: 5 })
     engine.setLayoutGeometry({
       ...geometry,
@@ -39,7 +39,7 @@ function fixture(extraEdges = false) {
         node.key === 'blocker'
           ? {
               ...node,
-              size: { width: 80, height: 120 },
+              size: { width: 80, height: blockerHeight },
               padding: { left: 12, right: 18, top: 7, bottom: 11 }
             }
           : node
@@ -252,6 +252,37 @@ describe('obstacle router', () => {
     expect(() => createObstacleRouter({ clearance: NaN })).toThrow()
     engine.destroy()
   })
+
+  it.each([120, 240])(
+    'invalidates routes on a label-only edit before remeasuring a %i-high blocker',
+    async (height) => {
+      const { engine, measure } = fixture()
+      const options = { output: { edgeRoutes: 'required' as const } }
+      await engine.runLayout(options)
+      const before = engine.getLayoutArtifacts().edgeRoutes
+      expect(before).toHaveLength(2)
+      const previous = engine.runLayout(options)
+      engine.store.applyBatch([
+        { type: 'update-node-label', id: 'blocker', label: 'Expanded' }
+      ])
+      expect(engine.getLayoutGeometry()).toBeNull()
+      expect(engine.getLayoutArtifacts().edgeRoutes).toBeNull()
+      await expect(previous).rejects.toThrow('graph change')
+      expect(engine.getLayoutArtifacts().edgeRoutes).toBeNull()
+
+      measure(height)
+      const next = await engine.runLayout(options)
+      if (!next) throw new Error('Expected the configured obstacle router.')
+      assertAvoidance(next.result, engine)
+      const after = engine.getLayoutArtifacts().edgeRoutes
+      expect(after).toHaveLength(2)
+      const oldPath = before!.find((route) => route.key === 'ab')!.points
+      const newPath = after!.find((route) => route.key === 'ab')!.points
+      if (height === 120) expect(newPath).toEqual(oldPath)
+      else expect(newPath).not.toEqual(oldPath)
+      engine.destroy()
+    }
+  )
 
   it('integrates route artifacts and rejects an in-flight source mutation', async () => {
     const { engine, measure } = fixture()
