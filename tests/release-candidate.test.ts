@@ -226,7 +226,6 @@ describe('release candidate rehearsal', () => {
   it('keeps the repository in alpha prerelease mode for the fixed family', () => {
     const config = JSON.parse(readFileSync('.changeset/config.json', 'utf8'))
     const mode = JSON.parse(readFileSync('.changeset/pre.json', 'utf8'))
-    expect(config.fixed).toEqual([['@graphspotlight/*']])
     expect(config.access).toBe('public')
     expect(mode.mode).toBe('pre')
     expect(mode.tag).toBe('alpha')
@@ -236,6 +235,7 @@ describe('release candidate rehearsal', () => {
         JSON.parse(readFileSync(`packages/${folder.name}/package.json`, 'utf8'))
       )
       .filter((manifest) => !manifest.private)
+    expect(config.fixed).toEqual([published.map(({ name }) => name).sort()])
     expect(mode.initialVersions).toEqual(
       Object.fromEntries(published.map(({ name, version }) => [name, version]))
     )
