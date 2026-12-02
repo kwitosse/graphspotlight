@@ -53,3 +53,38 @@ test('changing live stories replaces the previous embedded document', async ({
   await expect.poll(() => retired?.isDetached()).toBe(true)
   await expect(preview.locator('iframe.catalog-frame')).toHaveCount(0)
 })
+
+test('public navigation and search leave graph space ahead of each long demo', async ({
+  page
+}) => {
+  const examples = [
+    'visuals-demos--vanilla-layout-geometry',
+    'visuals-demos--vanilla-edge-bundling',
+    'explore-demos--react-explorer',
+    'explore-demos--react-geographic-infrastructure',
+    'visuals-demos--vanilla-obstacle-routing',
+    'visuals-demos--vanilla-structural-layouts',
+    'visuals-demos--vanilla-layers'
+  ]
+  for (const id of examples) {
+    await page.goto('/storybook/?path=/story/' + id)
+    const preview = page.frameLocator('#storybook-preview-iframe')
+    const frame = preview.locator('iframe.catalog-frame')
+    const graph = frame.contentFrame().locator('canvas').first()
+    await expect(graph).toBeVisible()
+    const canvasBox = await graph.boundingBox()
+    const demoBox = await frame.boundingBox()
+    const previewBox = await page
+      .locator('#storybook-preview-iframe')
+      .boundingBox()
+    if (!canvasBox || !demoBox || !previewBox)
+      throw new Error('Graph or iframe did not mount for ' + id)
+    const available =
+      Math.min(
+        canvasBox.y + canvasBox.height,
+        demoBox.y + demoBox.height,
+        previewBox.y + previewBox.height
+      ) - canvasBox.y
+    expect(available, id).toBeGreaterThanOrEqual(120)
+  }
+})

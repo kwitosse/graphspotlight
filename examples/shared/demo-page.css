@@ -242,3 +242,19 @@ canvas[data-graphora-renderer='canvas-2d'] {
 :root[data-storybook-embed='network-topology'] main > header > div:first-child {
   display: none;
 }
+
+:root[data-storybook-embed='layout-geometry'] .demo {
+  display: block;
+  min-height: 0;
+}
+
+:root[data-storybook-embed='layout-geometry'] .demo-header,
+:root[data-storybook-embed='structural-layouts'] .demo-header,
+:root[data-storybook-embed='layers'] main > header,
+:root[data-storybook-embed='obstacle-routing'] .demo-header > .demo-lead,
+:root[data-storybook-embed='edge-bundling'] .demo-header > p,
+:root[data-storybook-embed='explorer'] .explorer-header > :is(.brand, div),
+:root[data-storybook-embed='explorer'] .journey-entry,
+:root[data-storybook-embed] #app:has(> .layout #scene) > .demo-header {
+  display: none;
+}

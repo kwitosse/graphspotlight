@@ -336,6 +336,17 @@ html[data-graphora-theme='dark'] {
     height: 14rem;
   }
 
+  .catalog-compact .catalog-title h1 {
+    font-size: clamp(1.55rem, 6vw, 1.9rem);
+    margin-block-start: 0.35em;
+  }
+
+  .catalog-compact .catalog-title p {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-block-end: 0.7rem;
+  }
+
   .catalog-compact .catalog-frame {
     height: clamp(30rem, 72vh, 43rem);
   }
