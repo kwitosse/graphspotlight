@@ -62,26 +62,46 @@ event subscriptions, coordinates renderer and layout lifecycle hooks, and
 owns teardown cleanup. It does not implement rendering, layout algorithms,
 interactions, viewport math, or React behavior.
 
-## Minimal Usage
+## First Canvas graph
+
+Pass a container with a nonzero width and height, for example a
+`<div style="width: 100%; height: 320px"></div>`. The engine supports headless
+work, so supply a renderer when you want to draw. This example lays out the
+initial nodes, enables pointer input and returns the cleanup function.
 
 ```ts
 import { createGraphEngine } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
-const engine = createGraphEngine({
-  graph: {
-    nodes: [{ id: 'a' }, { id: 'b' }],
-    edges: [{ source: 'a', target: 'b' }]
+export async function mountGraph(container: HTMLElement): Promise<() => void> {
+  const renderer = new CanvasGraphRenderer()
+  const engine = createGraphEngine({
+    graph: {
+      nodes: [
+        { id: 'a', label: 'Alpha' },
+        { id: 'b', label: 'Beta' }
+      ],
+      edges: [{ id: 'a-b', source: 'a', target: 'b', directed: true }]
+    },
+    renderer,
+    layout: createCircularLayout()
+  })
+
+  engine.mount(container)
+  await engine.runLayout({ fitToView: true })
+  const detachInput = attachGraphInput(container, engine, renderer)
+
+  return () => {
+    detachInput()
+    engine.destroy()
   }
-})
-
-engine.on('graph:changed', (event) => {
-  console.log(event.version)
-})
-
-engine.mount(container)
-engine.loadGraph({ nodes: [{ id: 'next' }] })
-engine.destroy()
+}
 ```
+
+Use the matching Vanilla starter source archive for a complete example with an
+HTML detail panel and incremental updates.
 
 Renderer integrations use the public `GraphRenderer` contract from
 `@graphspotlight/renderer`. `GraphEngineRenderer` remains as a compatibility type

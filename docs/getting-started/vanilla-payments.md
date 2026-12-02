@@ -3,9 +3,12 @@
 Add **Payments** to the JSON and connect **Orders → Payments**. Select
 **Load records** to see four services.
 
-If you received preview tarballs, start with the
-[standalone installation](./isolated-consumers.md#install-a-supplied-preview-in-your-app)
-and then use the source snippets on this page.
+If you received preview tarballs, follow the
+[standalone installation](./isolated-consumers.md#run-the-starter-in-a-new-project).
+Download the [Lesson 2 Vanilla source archive](../../vanilla/first-graph/source.tar)
+from the matching docs build, or use the supplied Lesson 2 archive offline.
+Extract it in the app root and run `npx vite examples/vanilla/first-graph`.
+The workspace commands below apply to an authorized checkout.
 
 <div class="tutorial-preview">
   <iframe src="/vanilla/first-graph/embed.html" title="Vanilla tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
