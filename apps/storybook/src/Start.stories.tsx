@@ -89,7 +89,13 @@ export const FindAFeature = {
           )}
           {words.length > 0 && (
             <p role="status">
-              {matches} matching {matches === 1 ? 'example' : 'examples'}
+              {matches > 0 || playgrounds.length === 0
+                ? matches +
+                  (matches === 1 ? ' matching example' : ' matching examples')
+                : playgrounds.length +
+                  (playgrounds.length === 1
+                    ? ' matching API playground'
+                    : ' matching API playgrounds')}
             </p>
           )}
           {groups.map((group) => (

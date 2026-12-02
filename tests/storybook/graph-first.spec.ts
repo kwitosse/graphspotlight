@@ -86,5 +86,17 @@ test('public navigation and search leave graph space ahead of each long demo', a
         previewBox.y + previewBox.height
       ) - canvasBox.y
     expect(available, id).toBeGreaterThanOrEqual(120)
+    if (id === 'explore-demos--react-explorer') {
+      const embedded = frame.contentFrame()
+      await embedded
+        .getByRole('navigation', { name: 'Showcase datasets' })
+        .getByRole('link', { name: /workspace showcase/i })
+        .click()
+      await expect(embedded.locator('html')).toHaveAttribute(
+        'data-storybook-embed',
+        'explorer'
+      )
+      await expect(graph).toBeVisible()
+    }
   }
 })
