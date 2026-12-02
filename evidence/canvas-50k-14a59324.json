@@ -1,0 +1,29 @@
+{
+  "sourceRevision": "14a593249c36ce0b243f49c8c551b516044804b4",
+  "browser": "Chromium 149.0.7827.55",
+  "cpu": "Apple M1",
+  "logicalCpus": 8,
+  "fixture": {
+    "nodeCount": 50000,
+    "edgeCount": 150000,
+    "seed": 20260910,
+    "sha256": "43ee96ad35d4fd46ea30fb90e6e37b390cfd2e173cfd106fd91d3336849833c7"
+  },
+  "timing": {
+    "timeToFirstDrawMs": 1831.8999999761581,
+    "panFirstRenderMs": 10,
+    "panSettledMs": 1014.1000000238419,
+    "zoomFirstRenderMs": 3.599999964237213,
+    "zoomSettledMs": 1106.3999999761581,
+    "firstPickMs": 159.0999999642372
+  },
+  "pixelChecks": {
+    "panRestingPixelBytes": 4096000,
+    "panRestingPixelMatch": true,
+    "renderErrors": []
+  },
+  "measurementScope": "One cold headless Canvas run on a shared Mac, 1k control also passed. No p95 or qualified GPU conclusion.",
+  "rawRecordSha256": "337eb83e1973df2dddb23b443437a49c03650d410aef3a7324c1669d9ec41597",
+  "controlRecordSha256": "03bbe46b749b714fcf6bf8ca8e1861477a9ca91290dcd034e429dff96b3bb5fd",
+  "harnessPatchSha256": "94067abed6f04d682766d9a94d3e93a993b8d7898a4c3bb6b4d630f4f1ed763a"
+}
