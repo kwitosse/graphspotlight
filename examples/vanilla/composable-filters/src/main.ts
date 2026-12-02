@@ -5,6 +5,7 @@ import {
   createSemanticZoomController,
   installGraphExtension,
   type SemanticZoomController,
+  type GraphViewGrouping,
   type GraphViewFilter
 } from '@graphspotlight/engine'
 import {
@@ -316,7 +317,7 @@ async function main(): Promise<void> {
           groups,
           collapsedGroupIds,
           edgeTypeAttribute: 'relationship'
-        })
+        } satisfies GraphViewGrouping)
         if (!result.ok) {
           status.value = String(result.error)
           return
@@ -589,12 +590,13 @@ async function main(): Promise<void> {
       picked.provenance.kind === 'aggregate' &&
       picked.provenance.relationship
     ) {
-      const { value, count, sourceEdgeIds } = picked.provenance.relationship
+      const { attribute, value, count, sourceEdgeIds } =
+        picked.provenance.relationship
       engine.setInteractionState({ selectedEdgeIds: [picked.edgeId] })
       history.record()
       refreshHistory()
       engine.render()
-      status.value = `Picked ${value ?? 'Unclassified'} (${count}): ${sourceEdgeIds.join(', ')}`
+      status.value = `Picked ${attribute} ${value ?? 'Unclassified'} (${count}): ${sourceEdgeIds.join(', ')}`
       return
     }
     if (picked?.type !== 'node') {
