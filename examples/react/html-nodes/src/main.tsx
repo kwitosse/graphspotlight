@@ -13,6 +13,7 @@ import {
   type HtmlNodeCardContext,
   type GraphLayerHandle
 } from '@graphspotlight/renderer'
+import { projectedCard } from './card-projection'
 import { observeDemoFit } from '../../../shared/demo-fit'
 import '../../../shared/node-card.css'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
@@ -356,6 +357,25 @@ document.querySelector('#export')!.addEventListener('click', () => {
   link.href = image.dataUrl
   link.dataset.omitted = image.omittedLayerIds?.join(',') ?? ''
   link.hidden = false
+})
+document.querySelector('#project')!.addEventListener('click', () => {
+  renderer.setVisuals({ node: projectedCard })
+  try {
+    engine.render()
+    const exports = [
+      ['#card-png', renderer.exportImage()],
+      ['#card-svg', renderer.exportSvg({ unsupportedVisuals: 'error' })]
+    ] as const
+    for (const [selector, image] of exports) {
+      const link = document.querySelector<HTMLAnchorElement>(selector)!
+      link.href = image.dataUrl
+      link.dataset.omitted = image.omittedLayerIds?.join(',') ?? ''
+      link.hidden = false
+    }
+  } finally {
+    renderer.setVisuals({})
+    engine.render()
+  }
 })
 function destroy() {
   if (destroyed) return
