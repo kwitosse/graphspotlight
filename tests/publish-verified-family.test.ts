@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import process from 'node:process'
 import { describe, expect, it, vi } from 'vitest'
 import {
   prepareVerifiedFamily,
@@ -13,6 +14,16 @@ const core = { name: '@graphspotlight/core', integrity: 'sha512-core' }
 const engine = { name: '@graphspotlight/engine', integrity: 'sha512-engine' }
 
 describe('verified family publication', () => {
+  it('rejects the retired publication mode before loading a candidate', () => {
+    expect(() =>
+      execFileSync(
+        process.execPath,
+        ['scripts/publish-verified-family.mjs', '--publish', 'unused'],
+        { stdio: 'pipe' }
+      )
+    ).toThrow(/Only offline inspection is enabled/)
+  })
+
   it('resumes a partial publish using exact matches in dependency order', async () => {
     const registry = new Map([[core.name, core.integrity]])
     const publish = vi.fn(({ name, integrity }) =>
