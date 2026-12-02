@@ -83,7 +83,14 @@ export function parseGraphMl(
       graphData: GraphMlValues = Object.freeze({})
     // The selected parser exposes no public source locations. Never invent
     // line/column values; item/key contexts are attached where actually known.
-    const where = (): Partial<GraphMlIssue> => ({})
+    const where = (frame = stack.at(-1)): Partial<GraphMlIssue> => {
+      const itemId = frame?.name === 'data' ? stack.at(-2)?.id : frame?.id
+      const keyId = frame?.key?.id
+      return {
+        ...(itemId === undefined ? {} : { itemId }),
+        ...(keyId === undefined ? {} : { keyId })
+      }
+    }
     const current = () => stack.at(-1)!
     const materialize = (
       frame: Frame,
@@ -96,7 +103,7 @@ export function parseGraphMl(
         fail(
           'GRAPHML_LIMIT',
           'Default expansion exceeds data-entry budget.',
-          where()
+          where(frame)
         )
       dataEntries += missing.length
       for (const key of missing) frame.values[key.id] = key.defaultValue!
@@ -117,7 +124,8 @@ export function parseGraphMl(
       if (a.uri === XMLNS_NS && ![GRAPHML_NS, XSI_NS, XML_NS].includes(a.value))
         fail(
           'GRAPHML_UNSUPPORTED',
-          'Foreign namespace declarations are outside this subset.'
+          'Foreign namespace declarations are outside this subset.',
+          where()
         )
     }
     handler.xmlDecl = (declaration) => {
@@ -326,7 +334,7 @@ export function parseGraphMl(
             direction !== undefined &&
             !['true', 'false', '0', '1'].includes(direction)
           )
-            fail('GRAPHML_VALUE', 'Invalid edge direction.', where())
+            fail('GRAPHML_VALUE', 'Invalid edge direction.', { itemId: id })
           frame.edge = {
             id,
             source: identifier(required('source'), opt),

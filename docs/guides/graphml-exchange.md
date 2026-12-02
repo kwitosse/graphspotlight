@@ -47,6 +47,20 @@ of silently losing them. Express exchange fields as declared scalar data. The
 example keeps its original document separate from display labels/circle layout
 positions and exports the document, not the decorated engine snapshot.
 
+### Coordinates, card sizes and groups
+
+| Input from the host or file                                                           | Import and export behavior                                                                                                              |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Declared node keys for `x`, `y`, `width` and `height`                                 | Numeric values retain their declared type and key ID in `node.data`. The host can read them when creating positions or measuring cards. |
+| Declared string key for a group ID                                                    | The value survives as ordinary data. The adapter does not resolve membership or enforce that the named group exists.                    |
+| Application-specific scalar with a declared key                                       | Its name can be unfamiliar. The schema and effective value still survive the roundtrip. An undeclared key produces `GRAPHML_REFERENCE`. |
+| A child `<graph>` inside a group node, a port, or structured geometry inside `<data>` | The whole import fails with `GRAPHML_UNSUPPORTED`. The issue identifies the enclosing item or data key when known.                      |
+
+For example, a node with `<data key="w">80.25</data>` and a node key declared as
+`<key id="w" for="node" attr.name="width" attr.type="double"/>` exposes
+`node.data.w === 80.25`. Keep the source document when applying a host-specific
+view. Export that document to retain the original exchange schema.
+
 Namespaces are recognized by URI. Only one flat graph is supported. Ports,
 compound/nested graphs, hyperedges, locators, proprietary namespaces/attributes,
 structured XML data/defaults, descriptions, parseinfo and root-level data are

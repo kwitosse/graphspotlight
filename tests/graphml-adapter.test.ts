@@ -347,6 +347,87 @@ describe('GraphML scalar multigraph exchange', () => {
       expect(serializeGraphMl(document, options).ok).toBe(false)
     }
   )
+  it('applies the per-scalar budget independently of attribute lengths on import and export', () => {
+    const options = { maxValueCharacters: 1 }
+    const document = read(
+      wrap('<node id="sample"><data key="x">7</data></node>', key('x', 'int')),
+      options
+    )
+    expect(read(encoded(document, options), options)).toEqual(document)
+    expect(
+      serializeGraphMl(
+        {
+          ...document,
+          graph: { nodes: [{ id: 'sample', data: { x: 12 } }] }
+        },
+        options
+      )
+    ).toMatchObject({ ok: false, issues: [{ code: 'GRAPHML_LIMIT' }] })
+  })
+
+  it('roundtrips application-defined geometry and group references as flat typed data', () => {
+    const keys = [
+      key('x', 'double'),
+      key('y', 'double'),
+      key('width', 'float'),
+      key('height', 'int'),
+      key('group'),
+      key('application-field')
+    ].join('')
+    const document = read(
+      wrap(
+        '<node id="rack"/><node id="card"><data key="x">-5.5</data><data key="y">0</data><data key="width">80.25</data><data key="height">40</data><data key="group">rack</data><data key="application-field">host-defined</data></node>',
+        keys
+      )
+    )
+    const card = document.graph.nodes[1]
+    expect(card).toEqual({
+      id: 'card',
+      data: {
+        x: -5.5,
+        y: 0,
+        width: 80.25,
+        height: 40,
+        group: 'rack',
+        'application-field': 'host-defined'
+      }
+    })
+    expect(read(encoded(document))).toEqual(document)
+  })
+
+  it.each([
+    [
+      '<node id="rack"><graph edgedefault="directed"/></node>',
+      'GRAPHML_UNSUPPORTED',
+      { itemId: 'rack' }
+    ],
+    [
+      '<node id="card"><data key="size">2</data></node>',
+      'GRAPHML_REFERENCE',
+      { itemId: 'card', keyId: 'size' }
+    ],
+    [
+      '<node id="card"><data key="shape"><geometry/></data></node>',
+      'GRAPHML_UNSUPPORTED',
+      { itemId: 'card', keyId: 'shape' }
+    ],
+    [
+      '<node id="card"/><edge id="flow" source="card" target="card" directed="both"/>',
+      'GRAPHML_VALUE',
+      { itemId: 'flow' }
+    ]
+  ] as const)(
+    'identifies the owning item on rejected input: %s',
+    (body, code, context) => {
+      const result = parseGraphMl(wrap(body, key('shape')))
+      expect(result).toMatchObject({
+        ok: false,
+        issues: [{ code, ...context }]
+      })
+      expect(result).not.toHaveProperty('document')
+    }
+  )
+
   it('checks UTF-8 bytes rather than only UTF-16 length and reserves a terminal issue slot', () => {
     const xml = wrap(
       '<node id="n"><data key="x">' + '😀'.repeat(20) + '</data></node>',
