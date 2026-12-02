@@ -87,6 +87,20 @@ export const sampleGraph: RawGraph = {
   ]
 }
 
+// Measured heights share one floor datum. Beacon's XY is known, its Z is absent.
+export const heightComparison: RawGraph = {
+  nodes: [
+    device('SYS-417', 'Aster', 'fabric', [12, 8, 18], [0, 0]),
+    device('SYS-209', 'Cedar', 'fabric', [12, 8, 24], [0, 80]),
+    {
+      id: 'SYS-583',
+      label: 'Beacon',
+      attributes: { tier: 'fabric', x_m: 12, y_m: 8 }
+    }
+  ],
+  edges: [link('SYS-417', 'SYS-209'), link('SYS-209', 'SYS-583')]
+}
+
 /**
  * Larger deterministic network for measurements (`?nodes=N`): rows of racks
  * on several floors, each rack switch linked to a row switch and a spine.

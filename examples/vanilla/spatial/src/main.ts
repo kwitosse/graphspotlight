@@ -26,7 +26,7 @@ import {
   type SpatialSceneNode,
   type SpatialViewPreset
 } from '@graphspotlight/spatial'
-import { sampleGraph, syntheticGraph, tiers } from './data.js'
+import { heightComparison, sampleGraph, syntheticGraph, tiers } from './data.js'
 import './style.css'
 
 // Task: "If Leaf C fails, which devices lose their uplink, and where are they
@@ -35,10 +35,13 @@ import './style.css'
 const params = new URLSearchParams(location.search)
 const syntheticCount = Number(params.get('nodes'))
 const measuring = params.get('measure') === '1'
+const comparing = params.get('fixture') === 'height'
 const store = createGraphStore(
   Number.isFinite(syntheticCount) && syntheticCount > 0
     ? syntheticGraph(syntheticCount)
-    : sampleGraph
+    : comparing
+      ? heightComparison
+      : sampleGraph
 )
 
 const bindings: Record<'xyz' | 'layers', SpatialBinding> = {
@@ -81,6 +84,7 @@ const layerColors = ['#2563eb', '#16a34a', '#d97706', '#9333ea']
 const colorOf = (tier: unknown) =>
   layerColors[tiers.findIndex((entry) => entry.id === tier)] ?? '#64748b'
 
+let syncingSelection = false
 let ready = false
 let view: '3d' | '2d' = '3d'
 let selectedId: GraphId | null = null
@@ -97,6 +101,7 @@ const renderer = createSpatialRenderer({
   labelLimit: 40,
   nodeColor: (node) => colorOf(node.attributes.tier),
   onSelectionChange: (node) => {
+    if (syncingSelection) return
     if (node) setSelection(node.id, 'spatial')
     else setSelection(null, 'spatial')
   },
@@ -175,8 +180,14 @@ function nodeFor(id: GraphId | null): SpatialSceneNode | null {
 function setSelection(id: GraphId | null, origin: string) {
   const changed = id !== selectedId
   selectedId = id
-  if (origin !== 'spatial' && (renderer.getSelection()?.id ?? null) !== id)
-    renderer.select(id === null || nodeFor(id) ? id : null)
+  if (origin !== 'spatial' && (renderer.getSelection()?.id ?? null) !== id) {
+    syncingSelection = true
+    try {
+      renderer.select(id === null || nodeFor(id) ? id : null)
+    } finally {
+      syncingSelection = false
+    }
+  }
   engine.setInteractionState({ selectedNodeIds: id === null ? [] : [id] })
   if (!changed && origin === 'spatial') return publish()
   const node = nodeFor(id)
@@ -379,11 +390,13 @@ source.subscribe(() => queueMicrotask(refreshPanels))
 
 function setView(next: '3d' | '2d') {
   view = next
-  if (next === '2d') mount2d()
+  const elevation = document.querySelector<HTMLElement>('#elevation')!
+  elevation.hidden = !comparing || next !== '2d'
+  if (next === '2d' && !comparing) mount2d()
   // Both views stay mounted with their own camera; only visibility changes.
   for (const [element, active] of [
     [host, next === '3d'],
-    [host2d, next === '2d']
+    [host2d, next === '2d' && !comparing]
   ] as const) {
     element.classList.toggle('inactive', !active)
     element.inert = !active
@@ -579,8 +592,35 @@ window.addEventListener(
   { once: true }
 )
 
+if (comparing) {
+  document.querySelector('h1')!.textContent = 'Compare surveyed device heights'
+  document.querySelector('main > p')!.textContent =
+    'Find the higher of Aster and Cedar, its system ID and their height difference. Then identify the device awaiting a height measurement.'
+  document.querySelector('#flat-label')!.textContent = '2D side elevation'
+  document.querySelector<HTMLInputElement>('input[value="layers"]')!.disabled =
+    true
+  raise.hidden = true
+  document.querySelector<HTMLAnchorElement>(
+    'main > p a'
+  )!.parentElement!.hidden = true
+  const scale = document.querySelector<HTMLElement>('#height-scale')!
+  for (const node of source.getScene().nodes) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.style.bottom = String((node.position.z / 30) * 100) + '%'
+    button.textContent = `${node.label} · ${node.position.z} m`
+    button.addEventListener('click', () => setSelection(node.id, 'elevation'))
+    scale.append(button)
+  }
+}
+
 ready = true
-setView('3d')
+const initialView =
+  comparing && params.get('first') === 'elevation' ? '2d' : '3d'
+document.querySelector<HTMLInputElement>(
+  `input[name="view"][value="${initialView}"]`
+)!.checked = true
+setView(initialView)
 refreshPanels()
 restoreFromHash()
 
