@@ -33,6 +33,15 @@ rectangle reroutes affected paths. The engine clears old artifacts immediately o
 source changes; its fallback is visible until the new routes are accepted. Camera
 changes use the existing world routes without rerouting.
 
+Editing only a source label also clears the accepted routes and measurements.
+A label can change a card's measured size, even on a third node between an
+edge's endpoints. During remeasurement the renderer shows its ordinary fallback.
+After the host has measured the updated cards, install the current geometry
+with `engine.setLayoutGeometry(...)` and await
+`engine.runLayout({ output: { edgeRoutes: 'required' } })` as above.
+The same router can reuse a path after validating it against the current
+obstacles. Results from runs started before the edit cannot restore a stale path.
+
 Try the [interactive routing example](../../vanilla/obstacle-routing/index.html): parallel edges,
 a loop, a movable blocker and an unrelated connection. Dragging or the move button
 shows how many paths were rerouted, reused or fell back. Picking reports the exact
@@ -62,10 +71,33 @@ Routes avoid the open interiors of rectangles expanded by measured padding and
 `clearance`. Endpoint legs can cross their own rectangle. Cardinal anchors need
 no ports. Parallel/reciprocal edges prefer stable outer lanes; constrained cases
 use cardinal detours. `laneSpacing: 0` permits shared lanes. Layout constraints,
-ports, optimized crossing counts, edge-edge collision avoidance and globally
+arbitrary port offsets, optimized crossing counts, edge-edge collision avoidance and globally
 optimal diagram aesthetics are outside this bounded stage. Self-loops use distinct
 anchors around their own rectangle. Overlapping bodies can leave no valid exit.
 
 The router requires finite positioned nodes and complete, current measurements.
 It rejects invalid options, stale geometry and unrepresentable bounds. Source data
 and positions remain unchanged; successful results and diagnostics are immutable.
+
+## Fixed ports on measured rectangles
+
+Resolve connection sides by application edge ID. Each supplied side fixes the
+midpoint of that side. The router searches available sides for an unspecified end.
+
+```ts
+const router = createObstacleRouter({
+  portSides: (id) =>
+    id === 'calls' ? { source: 'right', target: 'top' } : undefined
+})
+```
+
+Use the router as the sole owner of the end segments. Explicit renderer
+anchors override these segments and are outside the obstacle check.
+
+After a port assignment changes, run the layout again. After movement or resize,
+refresh measured geometry before running it. A blocked connector yields
+`no-path` and the replacement contains no route for that edge. Canvas, picking
+and SVG then use the ordinary fallback edge, which can cross an obstacle.
+Inspect diagnostics when an application must distinguish successful routes.
+Constrained parallel edges can share a path. A loop pinned to the same midpoint
+at both ends has no supported route.
