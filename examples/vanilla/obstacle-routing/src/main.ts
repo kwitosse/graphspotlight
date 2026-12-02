@@ -11,6 +11,11 @@ import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
+if (document.documentElement.dataset.storybookEmbed === 'obstacle-routing') {
+  const controls = container.previousElementSibling
+  if (controls?.classList.contains('demo-header')) container.after(controls)
+}
+
 const status = document.querySelector<HTMLOutputElement>('#status')!
 const selection = document.querySelector<HTMLParagraphElement>('#selection')!
 const initial = [
