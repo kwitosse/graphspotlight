@@ -9,14 +9,14 @@ export default {
 }
 
 export const InspectProvenance = {
-  name: 'Verify projected and aggregated edge provenance',
+  name: 'Trace a summary edge back to its source',
   render: function SemanticPublishing() {
     const [mode, setMode] = useState<'projection' | 'aggregation'>('projection')
     const [testFailure, setTestFailure] = useState(false)
     const report = inspectSemanticPublication(mode, testFailure)
     return (
       <Chrome>
-        <h1>Verify projected and aggregated edge provenance</h1>
+        <h1>Trace a summary edge back to its source</h1>
         <p>
           Find the original queue route or trace the contributions to combined
           billing traffic.

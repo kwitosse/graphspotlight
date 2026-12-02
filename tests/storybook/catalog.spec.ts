@@ -50,14 +50,16 @@ test('public navigation and search, direct links, reload and appearance', async 
     .press('Enter')
   await expect(frame.getByText('Payments selected')).toBeVisible()
   await search.fill('Kanten')
-  await expect(frame.getByRole('link', { name: /Waterpipe/ })).toBeVisible()
+  await expect(
+    frame.getByRole('link', { name: 'Show how busy a link is' })
+  ).toBeVisible()
   await search.fill('SVG')
   await expect(
-    frame.getByRole('link', { name: /Network Topology/ })
+    frame.getByRole('link', { name: 'Draw nodes with SVG icons' })
   ).toBeVisible()
   await search.fill('Large graph')
   await expect(
-    frame.getByRole('link', { name: /Medium|performance/i }).first()
+    frame.getByRole('link', { name: 'Select a node in a dense graph' })
   ).toBeVisible()
   await search.fill('WebGL fallback')
   await expect(
@@ -239,7 +241,7 @@ test('the packed Vue 2.7 example selects, updates and remounts its canvas', asyn
     '/storybook/iframe.html?id=integration-demos--vue-standalone-27&viewMode=story'
   )
   await expect(
-    page.getByRole('heading', { name: 'Use the standalone SDK in Vue 2.7' })
+    page.getByRole('heading', { name: 'Draw and update a graph in Vue 2.7' })
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Read source' })).toHaveAttribute(
     'href',

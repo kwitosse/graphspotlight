@@ -1,0 +1,328 @@
+{
+  "vanilla-basic": {
+    "title": "Draw a graph from plain data",
+    "description": "Four service records form a directed graph.",
+    "prompt": "Follow Client’s arrows, then choose Render graph."
+  },
+  "react-basic": {
+    "title": "Draw your first React graph",
+    "description": "A graph passed in as React props draws four services and their dependencies.",
+    "prompt": "Follow the arrows from Client through the network."
+  },
+  "vanilla-quick-start": {
+    "title": "Add a service without losing your place",
+    "description": "The current connection stays selected while a new service is added.",
+    "prompt": "Choose Inspect Gateway → Orders, then Add Payments."
+  },
+  "react-quick-start": {
+    "title": "Add a service to a React graph",
+    "description": "React updates the graph while the selected connection remains in view.",
+    "prompt": "Choose Inspect Gateway → Orders, then Add Payments."
+  },
+  "vanilla-first-graph": {
+    "title": "Turn records into a graph",
+    "description": "Service IDs and dependencies in editable records become nodes and arrows.",
+    "prompt": "Edit a service name, then choose Load records."
+  },
+  "react-first-graph": {
+    "title": "Turn records into a React graph",
+    "description": "React draws nodes and arrows from the service records in the editor.",
+    "prompt": "Change a name, choose Load records, then select that service."
+  },
+  "vanilla-network-topology": {
+    "title": "Draw nodes with SVG icons",
+    "description": "Router and switch icons show each device’s role.",
+    "prompt": "Select a device in the graph or the list.",
+    "aliases": "SVG-Knoten SVG icons Knotensymbole"
+  },
+  "react-html-nodes": {
+    "title": "Use editable HTML cards as nodes",
+    "description": "The layout makes room for the actual size of each service card.",
+    "prompt": "Open Details on a card, then try Use vanilla cards.",
+    "aliases": "HTML-Knoten HTML Karten editable HTML nodes HTML node cards"
+  },
+  "vanilla-node-shapes": {
+    "title": "Give nodes shapes, icons and badges",
+    "description": "Edges meet different outlines, and a custom meter node carries a count badge.",
+    "prompt": "Turn on Custom visuals and look for the badge marked 3.",
+    "aliases": "node badge node badges Knoten Badge Knotenformen"
+  },
+  "vanilla-custom-styles": {
+    "title": "Style a graph from service data",
+    "description": "The same graph uses different colors and highlights in light and dark themes.",
+    "prompt": "Choose Highlight path, then Change API load."
+  },
+  "vanilla-visual-recipes": {
+    "title": "Try different looks for the same graph",
+    "description": "Presets change how services, connections and labels are drawn together.",
+    "prompt": "Switch between Compact network and Detail cards."
+  },
+  "vanilla-waterpipe": {
+    "title": "Show how busy a link is",
+    "description": "Filled pipes show traffic relative to capacity, with a cap on edge width.",
+    "prompt": "Move Utilization or Maximum width and watch the link change.",
+    "aliases": "edge width link width Kantenbreite Kanten breite Durchsatz Auslastung edge thickness stroke width"
+  },
+  "vanilla-edge-bundling": {
+    "title": "Bundle edges without losing individual links",
+    "description": "Connections share a corridor while keeping each member available to inspect.",
+    "prompt": "Choose Inspect largest corridor, then Use individual edges."
+  },
+  "vanilla-obstacle-routing": {
+    "title": "Route edges around a blocker",
+    "description": "Connections bend around service boxes that block a direct path.",
+    "prompt": "Choose Move blocker onto route and watch the blue edge."
+  },
+  "vanilla-exploration": {
+    "title": "Select the same node in a graph and list",
+    "description": "The keyboard-accessible list and Canvas share one selection.",
+    "prompt": "Use the keyboard to focus API in the node list."
+  },
+  "vanilla-composable-filters": {
+    "title": "Filter a graph without moving the remaining nodes",
+    "description": "Switching views hides services while leaving their source records intact.",
+    "prompt": "Choose Frontend only, then All active."
+  },
+  "vanilla-temporal-infrastructure": {
+    "title": "See a network change over time",
+    "description": "Moving through time shows which sites and connections existed at each point.",
+    "prompt": "Find the March 2022 event and watch Cabinet A1 give way to A2."
+  },
+  "react-explorer": {
+    "title": "Find what a service depends on",
+    "description": "Searching and tracing a path connects the service list to the graph.",
+    "prompt": "Find Orders, then use Trace a path to reach Payments."
+  },
+  "vanilla-dependency-flow": {
+    "title": "Load more of a dependency graph",
+    "description": "Loading the next neighbor page extends the current investigation.",
+    "prompt": "Choose Load next neighbor page and look for new connections."
+  },
+  "react-dependency-flow": {
+    "title": "Load more dependencies in React",
+    "description": "The React graph adds one neighbor page at a time and can mark dependency cycles.",
+    "prompt": "Load the next neighbor page, then choose Mark exact dependency cycles."
+  },
+  "vanilla-investigations": {
+    "title": "Find the cheapest route through a graph",
+    "description": "Connection costs determine which route is highlighted.",
+    "prompt": "Choose Weighted path and compare the graph with the result list."
+  },
+  "vanilla-bounded-traversal": {
+    "title": "Follow dependencies one hop at a time",
+    "description": "A hop limit controls how far the search reaches from a service.",
+    "prompt": "Increase the maximum hops, then choose Explore."
+  },
+  "vanilla-investigation-story": {
+    "title": "Replay a saved investigation",
+    "description": "Each saved step restores its graph view and note when the underlying data still matches.",
+    "prompt": "Choose Open sample story, then step through it with Next."
+  },
+  "vanilla-what-if": {
+    "title": "See what breaks when a service goes down",
+    "description": "Removing services in a temporary view shows which routes are lost or rerouted.",
+    "prompt": "Start a what-if, then remove both load balancers."
+  },
+  "vanilla-version-comparison": {
+    "title": "Compare two versions of a graph",
+    "description": "Color marks additions, removals and changes between releases.",
+    "prompt": "Select an item in the change list and find it on the graph."
+  },
+  "vanilla-saved-queries": {
+    "title": "Find risky services and save the query",
+    "description": "An attribute filter highlights matching services and their outgoing paths.",
+    "prompt": "Choose Preview query and compare the highlights with the result list."
+  },
+  "react-saved-queries": {
+    "title": "Save a graph query in a React app",
+    "description": "The React example brings back query conditions and paths from a saved recipe.",
+    "prompt": "Preview the query, then try Save recipe and Restore recipe."
+  },
+  "react-minimap-appearance": {
+    "title": "Change how a minimap shows nodes",
+    "description": "The same overview can draw nodes as points, graph shapes or custom visuals.",
+    "prompt": "Switch from Points to Graph shapes and drag a service.",
+    "aliases": "mini map minikarte graph overview minimap appearance"
+  },
+  "vanilla-interaction": {
+    "title": "Pan, zoom and move nodes",
+    "description": "You can move around the graph or select and drag services in it.",
+    "prompt": "Drag a node, then try the region selection tool."
+  },
+  "vanilla-layers": {
+    "title": "Pin an annotation to the graph or screen",
+    "description": "World-space annotations move with services while a screen marker stays put.",
+    "prompt": "Choose Toggle zoom and compare the purple band with the green marker."
+  },
+  "vanilla-spatial": {
+    "title": "Explore a network across floors",
+    "description": "The same connections appear in an optional 3D view and a layered diagram.",
+    "prompt": "Select Leaf C, then choose Show dependents."
+  },
+  "vanilla-edge-editing": {
+    "title": "Connect ports and reconnect edges",
+    "description": "Edit mode lets you move an edge to another port and undo the change.",
+    "prompt": "Turn on edit mode, select a connection and drag one end to another port.",
+    "aliases": "Kante umhängen Kanten umhängen Kante verbinden Kanten bearbeiten reconnect edge reattach edge change endpoint"
+  },
+  "vanilla-batch-mutations": {
+    "title": "Apply several graph edits together",
+    "description": "A valid batch updates related services and edges together, while a rejected batch leaves them in place.",
+    "prompt": "Choose Apply successful batch, then Try rejected batch."
+  },
+  "vanilla-layout-lab": {
+    "title": "Preview ways to make room for new nodes",
+    "description": "You can compare arrangements before committing changes to the graph.",
+    "prompt": "Choose Load neighbors, then Compare and preview."
+  },
+  "vanilla-force-layout": {
+    "title": "Watch a force layout settle",
+    "description": "A simulation spreads services around a hub while you can still drag them.",
+    "prompt": "Choose Start simulation and drag a service."
+  },
+  "vanilla-grid-layout": {
+    "title": "Arrange services in a grid",
+    "description": "Services line up in rows and columns while arrows still show their order.",
+    "prompt": "Follow the route from Ingest to Release across the rows."
+  },
+  "vanilla-elk-layout": {
+    "title": "Compare two ways to lay out a pipeline",
+    "description": "ELK and Dagre arrange the same pipeline and route its edges differently.",
+    "prompt": "Switch layouts and compare the bends in the connections."
+  },
+  "vanilla-layout-geometry": {
+    "title": "Space nodes according to their size",
+    "description": "The layout uses the size of each shape to keep large and small nodes apart.",
+    "prompt": "Choose Crowd nodes, then Separate rectangles."
+  },
+  "vanilla-structural-layouts": {
+    "title": "Arrange a graph in rings or trees",
+    "description": "Different layout rules change which services sit together or at the center.",
+    "prompt": "Compare BFS rings from a with Degree rings."
+  },
+  "vanilla-team-lanes": {
+    "title": "Place services in lanes by team",
+    "description": "Each team keeps its own lane while arrows cross between teams.",
+    "prompt": "Select postgres to see which other teams depend on it."
+  },
+  "vanilla-local-groups": {
+    "title": "Open groups without moving the rest of the graph",
+    "description": "Expanding a nested group rearranges its members locally.",
+    "prompt": "Choose Open services, then Open nested team."
+  },
+  "react-local-groups": {
+    "title": "Make room for a growing React card",
+    "description": "Resizing a card in an open group lets nearby members move while outside services stay fixed.",
+    "prompt": "Open services, then choose Grow pinned API card."
+  },
+  "react-group-scope": {
+    "title": "Focus a React graph on one team",
+    "description": "Opening a group shows its own graph and keeps a path back to the previous view.",
+    "prompt": "Open Company and Payments, then use the group path to go back."
+  },
+  "vanilla-group-scope": {
+    "title": "Open a group as its own graph",
+    "description": "You can enter a nested group and return to the earlier selection and camera.",
+    "prompt": "Open Company, then return with Back."
+  },
+  "vanilla-expand-collapse": {
+    "title": "Expand a group node in place",
+    "description": "One Backend node stands in for three services until you open it.",
+    "prompt": "Select Backend and watch the arrows reconnect."
+  },
+  "vanilla-clustering": {
+    "title": "Summarize services as clusters",
+    "description": "Cluster nodes replace several services and bundle their visible connections.",
+    "prompt": "Choose Show all services and compare the links."
+  },
+  "vanilla-layout-updates": {
+    "title": "Add neighbors without moving pinned nodes",
+    "description": "New services can be placed near Gateway while held nodes keep their positions.",
+    "prompt": "Choose Load Gateway neighbors and bring the additions into view."
+  },
+  "react-layout-updates": {
+    "title": "Place new React nodes on demand",
+    "description": "This React example separates loading service records from arranging their nodes.",
+    "prompt": "Load Gateway neighbors, then try Place unpositioned nodes explicitly."
+  },
+  "performance-medium-graph": {
+    "title": "Select a node in a dense graph",
+    "description": "The compact example starts small and offers a larger network on request.",
+    "prompt": "Choose Run interaction workload and look for the selected node."
+  },
+  "performance-combined-quality": {
+    "title": "Try a larger graph with rich nodes and groups",
+    "description": "A small sample shows rich nodes and routing before you run the larger workload.",
+    "prompt": "Explore the sample, then opt into Run 180-node combined workload."
+  },
+  "vanilla-csv-import": {
+    "title": "Import a graph from local tables",
+    "description": "Column choices turn pasted CSV, TSV or JSON into nodes and connections in the browser.",
+    "prompt": "Choose Load example input, then Import graph."
+  },
+  "vanilla-graphml": {
+    "title": "Import and export typed GraphML",
+    "description": "GraphML preserves service IDs, typed attributes and edge directions.",
+    "prompt": "Choose Validate and import, then try the unsupported port fixture."
+  },
+  "vanilla-gexf": {
+    "title": "Import GEXF with parallel edges",
+    "description": "GEXF keeps parallel connections and typed metadata when you import or export.",
+    "prompt": "Choose Validate and import, then try the unsupported hierarchy fixture."
+  },
+  "vanilla-data-roundtrip": {
+    "title": "Reload graph data and keep known positions",
+    "description": "Applying changes can add or remove services while retaining existing positions.",
+    "prompt": "Edit the saved JSON, then choose Reconcile while keeping positions."
+  },
+  "vanilla-image-export": {
+    "title": "Export part or all of a graph as an image",
+    "description": "You can capture the current view, selected items or the whole graph.",
+    "prompt": "Compare Export PNG with Export whole graph 3×."
+  },
+  "react-callbacks": {
+    "title": "Keep a React sidebar in sync with selection",
+    "description": "Selecting a node updates the host application’s selection state.",
+    "prompt": "Select a node and watch the callback state panel."
+  },
+  "vue-basic": {
+    "title": "Update and select nodes in Vue 3",
+    "description": "A Vue binding keeps selection and graph updates in sync with app state.",
+    "prompt": "Select a service, then choose Add audit service."
+  },
+  "angular-basic": {
+    "title": "Update an Angular graph and reject bad data",
+    "description": "Angular inputs update the graph while a rejected update leaves the last valid graph in view.",
+    "prompt": "Choose Add queue, then Reject an invalid graph."
+  },
+  "svelte-basic": {
+    "title": "Change graph data and selection in Svelte",
+    "description": "Svelte updates nodes and reports the current selection to the app.",
+    "prompt": "Select a service, then choose Add queue."
+  },
+  "vue-standalone-27": {
+    "title": "Draw and update a graph in Vue 2.7",
+    "description": "A Vue 2.7 app runs the standalone graph engine and handles selection.",
+    "prompt": "Choose Update graph, then select a node."
+  },
+  "vanilla-geographic-infrastructure": {
+    "title": "Switch between a map and a network diagram",
+    "description": "The same services and relationships stay connected in both views.",
+    "prompt": "Choose Show topology and find Berlin gateway."
+  },
+  "react-geographic-infrastructure": {
+    "title": "Find a mapped service in React",
+    "description": "The React list and graph share a selection across the map and topology.",
+    "prompt": "Select Berlin gateway in the source list, then choose Show topology."
+  },
+  "vanilla-documentation-references": {
+    "title": "Follow links between documents",
+    "description": "The graph shows which sample documents link to one another.",
+    "prompt": "Pick a document, then select an incoming link to see its reference."
+  },
+  "vanilla-integration-inspector": {
+    "title": "Find which rule changed a graph",
+    "description": "A local report shows which filter or fill rule changed the view.",
+    "prompt": "Choose Enable recording, then Apply filter and Apply competing fills."
+  }
+}
