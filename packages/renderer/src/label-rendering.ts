@@ -14,6 +14,8 @@ import {
 import {
   createLabelPriority,
   edgeLabelFrame,
+  labelCollisionBox,
+  labelBoxesOverlap,
   rotatedLabelSize,
   loopCenter,
   pathAnchorCandidates,
@@ -416,27 +418,19 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     )
       return false
 
-    const bounds = {
-      left: x - halfWidth - padding,
-      right: x + halfWidth + padding,
-      top: y - halfHeight - padding,
-      bottom: y + halfHeight + padding
-    }
+    const bounds = labelCollisionBox(
+      label.screenPoint,
+      label.textLayout,
+      label.rotation ?? 0,
+      padding
+    )
     const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
     const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
     // Only compare labels within overlapping viewport rows.
     if (priorityOf(label) === 0 && !isAuthored(label)) {
       for (let row = firstRow; row <= lastRow; row++) {
         if (
-          occupied
-            .get(row)
-            ?.some(
-              (other) =>
-                bounds.left < other.right &&
-                bounds.right > other.left &&
-                bounds.top < other.bottom &&
-                bounds.bottom > other.top
-            )
+          occupied.get(row)?.some((other) => labelBoxesOverlap(bounds, other))
         )
           return false
       }

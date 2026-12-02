@@ -482,6 +482,73 @@ describe('path-anchored edge labels', () => {
     }
   )
 
+  it.each(['automatic', 'placement'] as const)(
+    'resolves separate, touching and overlapping oriented blocks in %s mode',
+    (mode) => {
+      function graphAt(angle: number, separation: number) {
+        const direction = { x: Math.cos(angle), y: Math.sin(angle) }
+        const normal = { x: -direction.y, y: direction.x }
+        const nodes = [0, 1].flatMap((row) =>
+          [-1, 1].map((end) => ({
+            id: row + ':' + end,
+            position: {
+              x: end * 120 * direction.x + row * separation * normal.x,
+              y: end * 120 * direction.y + row * separation * normal.y
+            }
+          }))
+        )
+        return frame({
+          graph: {
+            nodes,
+            edges: [0, 1].map((row) => ({
+              id: String(row),
+              source: row + ':-1',
+              target: row + ':1',
+              label: 'long dependency label'
+            }))
+          },
+          additionalLabels: []
+        })
+      }
+      for (const angle of [0, Math.PI / 4]) {
+        const first = resolveRenderLabelLayouts(graphAt(angle, 50), measure, {
+          mode: 'all',
+          edgeOrientation: 'along-path'
+        }).labels[0]
+        const padding = 3
+        const touching = first.textLayout.height + 2 * padding
+        for (const [gap, count] of [
+          [2, 2],
+          [0, 2],
+          [-1, 1]
+        ]) {
+          const snapshot = graphAt(angle, touching + gap)
+          const options = {
+            edgeOrientation: 'along-path' as const,
+            mode,
+            maxPlacementMs: 1000,
+            collisionPadding: padding
+          }
+          const all = resolveRenderLabelLayouts(snapshot, measure, {
+            ...options,
+            mode: 'all'
+          }).labels
+          if (angle) {
+            expect(
+              Math.abs(all[0].screenPoint.x - all[1].screenPoint.x)
+            ).toBeLessThan(all[0].screenExtent!.width)
+            expect(
+              Math.abs(all[0].screenPoint.y - all[1].screenPoint.y)
+            ).toBeLessThan(all[0].screenExtent!.height)
+          }
+          expect(
+            resolveRenderLabelLayouts(snapshot, measure, options).labels.length,
+            `angle=${angle}, gap=${gap}`
+          ).toBe(count)
+        }
+      }
+    }
+  )
   it.each([
     'curve',
     'parallel',

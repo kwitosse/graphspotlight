@@ -327,7 +327,12 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     let placed = false
     for (const center of candidates) {
       if (!checkBudget()) break
-      const bounds = rectangle(center, size, padding)
+      const bounds = labelCollisionBox(
+        center,
+        measured,
+        frame?.angle ?? 0,
+        padding
+      )
       if (
         context.clipToViewport !== false &&
         (bounds.left < 0 ||
@@ -349,7 +354,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
             break
           }
           checks++
-          if (overlaps(bounds, box)) {
+          if (labelBoxesOverlap(bounds, box)) {
             blocked = true
             break
           }
@@ -805,9 +810,86 @@ export function edgeLabelFrame(
   return { point: { x, y }, angle }
 }
 
-function overlaps(a: LabelRectangle, b: LabelRectangle): boolean {
+// Keep orientation on accepted bounds during owner-fallback placement without
+// changing the public rectangle or its serialized form.
+const axes = Symbol('label axes')
+interface CollisionBox extends LabelRectangle {
+  readonly [axes]?: {
+    readonly c: number
+    readonly s: number
+    readonly w: number
+    readonly h: number
+    readonly center: ScreenPoint
+  }
+}
+export function labelCollisionBox(
+  center: ScreenPoint,
+  size: RenderSize,
+  angle: number,
+  padding: number
+): CollisionBox {
+  if (!angle) return rectangle(center, size, padding)
+  const padded = {
+    width: size.width + 2 * padding,
+    height: size.height + 2 * padding
+  }
+  return {
+    ...rectangle(center, rotatedLabelSize(padded, angle)),
+    [axes]: {
+      c: Math.cos(angle),
+      s: Math.sin(angle),
+      w: padded.width / 2,
+      h: padded.height / 2,
+      center
+    }
+  }
+}
+export function labelBoxesOverlap(a: CollisionBox, b: CollisionBox): boolean {
+  if (
+    a.left >= b.right ||
+    a.right <= b.left ||
+    a.top >= b.bottom ||
+    a.bottom <= b.top
+  )
+    return false
+  if (!a[axes] && !b[axes]) return true
+  const frame = (box: CollisionBox) =>
+    box[axes] ?? {
+      c: 1,
+      s: 0,
+      w: (box.right - box.left) / 2,
+      h: (box.bottom - box.top) / 2,
+      center: { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }
+    }
+  const first = frame(a),
+    second = frame(b)
+  const dx = second.center.x - first.center.x,
+    dy = second.center.y - first.center.y
+  const overlapsAxis = (x: number, y: number) => {
+    const radius = (f: typeof first) =>
+      f.w * Math.abs(f.c * x + f.s * y) + f.h * Math.abs(-f.s * x + f.c * y)
+    const reach = radius(first) + radius(second)
+    const distance = Math.abs(dx * x + dy * y)
+    // An edge contact is clear, as in the horizontal fast path. Allow only
+    // screen-coordinate rounding noise when projecting rotated rectangles.
+    const tolerance =
+      8 *
+      Number.EPSILON *
+      Math.max(
+        1,
+        reach,
+        Math.abs(first.center.x),
+        Math.abs(first.center.y),
+        Math.abs(second.center.x),
+        Math.abs(second.center.y)
+      )
+    return distance < reach - tolerance
+  }
   return (
-    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+    overlapsAxis(first.c, first.s) &&
+    overlapsAxis(-first.s, first.c) &&
+    overlapsAxis(second.c, second.s) &&
+    overlapsAxis(-second.s, second.c)
   )
 }
 export function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
@@ -844,7 +926,7 @@ export function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
 function pathIntersects(
   geometry: EdgePathGeometry,
   points: readonly ScreenPoint[],
-  bounds: LabelRectangle,
+  bounds: CollisionBox,
   stroke: number,
   allowCheck: () => boolean
 ): boolean {
@@ -859,15 +941,37 @@ function pathIntersects(
         ? geometry.radius * (1 - Math.cos(Math.PI / 32))
         : 0
   const padding = stroke + error
-  const expanded = {
-    left: bounds.left - padding,
-    right: bounds.right + padding,
-    top: bounds.top - padding,
-    bottom: bounds.bottom + padding
+  const orientation = bounds[axes]
+  const local = (p: ScreenPoint) => {
+    if (!orientation) return p
+    const dx = p.x - orientation.center.x,
+      dy = p.y - orientation.center.y
+    return {
+      x: dx * orientation.c + dy * orientation.s,
+      y: -dx * orientation.s + dy * orientation.c
+    }
   }
+  const box = orientation
+    ? {
+        left: -orientation.w,
+        right: orientation.w,
+        top: -orientation.h,
+        bottom: orientation.h
+      }
+    : bounds
+  const expanded = {
+    left: box.left - padding,
+    right: box.right + padding,
+    top: box.top - padding,
+    bottom: box.bottom + padding
+  }
+  if (points.length < 2) return false
+  let previous = local(points[0])
   for (let i = 1; i < points.length; i++) {
-    if (!allowCheck() || segmentIntersects(points[i - 1], points[i], expanded))
-      return true
+    if (!allowCheck()) return true
+    const next = local(points[i])
+    if (segmentIntersects(previous, next, expanded)) return true
+    previous = next
   }
   return false
 }
