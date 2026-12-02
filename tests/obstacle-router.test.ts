@@ -146,6 +146,36 @@ describe('obstacle router', () => {
     engine.destroy()
   })
 
+  it('routes loops with one or two distinct fixed sides and diagnoses a repeated midpoint', async () => {
+    const { engine } = fixture(true)
+    let sides: ObstaclePortSides = { target: 'bottom' }
+    const router = createObstacleRouter({
+      portSides: (id) => (id === 'aa' ? sides : undefined)
+    })
+    const loop = async () => {
+      const result = await router.run(engine.snapshot(), {
+        geometry: engine.getLayoutGeometry()!
+      })
+      assertAvoidance(result, engine)
+      return routes(result).find((route) => route.key === 'aa')?.points
+    }
+    const one = await loop()
+    expect(one!.at(-2)!.x).toBe(0)
+    expect(one!.at(-2)!.y).toBeGreaterThan(0)
+    sides = { source: 'left', target: 'bottom' }
+    const two = await loop()
+    expect(two![1].x).toBeLessThan(0)
+    expect(two![1].y).toBe(0)
+    expect(two!.at(-2)!.x).toBe(0)
+    expect(two!.at(-2)!.y).toBeGreaterThan(0)
+    sides = { source: 'bottom', target: 'bottom' }
+    expect(await loop()).toBeUndefined()
+    expect(
+      router.getDiagnostics()?.edges.find((edge) => edge.key === 'aa')?.status
+    ).toBe('no-path')
+    engine.destroy()
+  })
+
   it('detours around asymmetric measured padding without mutating source state', async () => {
     const { engine, router } = fixture()
     const before = engine.snapshot()

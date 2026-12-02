@@ -71,7 +71,7 @@ Routes avoid the open interiors of rectangles expanded by measured padding and
 `clearance`. Endpoint legs can cross their own rectangle. Cardinal anchors need
 no ports. Parallel/reciprocal edges prefer stable outer lanes; constrained cases
 use cardinal detours. `laneSpacing: 0` permits shared lanes. Layout constraints,
-ports, optimized crossing counts, edge-edge collision avoidance and globally
+arbitrary port offsets, optimized crossing counts, edge-edge collision avoidance and globally
 optimal diagram aesthetics are outside this bounded stage. Self-loops use distinct
 anchors around their own rectangle. Overlapping bodies can leave no valid exit.
 
