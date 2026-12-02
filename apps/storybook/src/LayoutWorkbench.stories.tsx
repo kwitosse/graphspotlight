@@ -14,7 +14,7 @@ export default {
 }
 
 export const AlgorithmsAndDiagnostics = {
-  name: 'Inspect layout defaults, repair, insertion and diagnostics',
+  name: 'See how layouts handle edits and limits',
   render: function LayoutWorkbench() {
     const [operation, setOperation] = useState('defaults')
     const [limited, setLimited] = useState(false)
@@ -42,7 +42,7 @@ export const AlgorithmsAndDiagnostics = {
     }, [operation, limited])
     return (
       <Chrome>
-        <h1>Inspect layout defaults, repair, insertion and diagnostics</h1>
+        <h1>See how layouts handle edits and limits</h1>
         <p>
           Compare three algorithms, then inspect measured repair, local
           insertion and failure reports on the same service graph.

@@ -21,7 +21,7 @@ const controls: [CardsAction, string][] = [
 ]
 
 export const MeasureAndDispose = {
-  name: 'Measure HTML node cards and release their geometry',
+  name: 'See how HTML node cards are measured',
   render: function MeasureAndDispose() {
     const host = useRef<HTMLDivElement>(null)
     const cards = useRef<ReturnType<typeof mountMeasuredNodeCards>>()
@@ -37,7 +37,7 @@ export const MeasureAndDispose = {
     }, [])
     return (
       <Chrome>
-        <h1>Measure HTML node cards and release their geometry</h1>
+        <h1>See how HTML node cards are measured</h1>
         <p>
           Change the gateway title to remeasure its card. Zoom out to see the
           retained Canvas geometry. Removing the layer releases its

@@ -9,6 +9,8 @@ export default meta
 
 const normalize = (text: string) =>
   text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
@@ -70,7 +72,7 @@ export const FindAFeature = {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Waterpipe, SVG, minimap…"
+            placeholder="Edge width, HTML nodes, minimap…"
           />
           {!words.length && (
             <div className="task-grid" aria-label="Example tasks">
