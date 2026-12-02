@@ -1,6 +1,6 @@
 # Project status
 
-GraphSpotlight is an unreleased development preview, updated November 29, 2026.
+GraphSpotlight is an unreleased development preview, updated December 2, 2026.
 The source repository is private and all 23 SDK packages remain `0.0.0`,
 unpublished on npm. Six core packages carry the main API; the others are
 optional or experimental opt-ins.
@@ -41,6 +41,35 @@ with every renderer feature or every combination. The
 [Graphology/reconciliation guide](./concepts/data-reconciliation.html),
 [saved views](./concepts/saved-views.html) and
 [diagnostics guide](./concepts/runtime-diagnostics.html) describe their contracts.
+
+## Choosing the optional GraphML and ELK packages
+
+Use `@graphspotlight/adapter-graphml` to exchange a flat multigraph with explicit
+IDs and typed scalar keys. The packed adapter preserves parallel edges, loops and
+mixed directions. Coordinates, dimensions and group references can travel as
+declared scalar fields. Mapping them to visual geometry or membership belongs to
+the application. Nested groups, ports, undeclared keys and structured extension
+elements produce diagnostics and reject the document atomically. The adapter
+depends on Core and the Apache-2.0 parser `@federicocarboni/saxe` 0.8.0. Both are
+leaves in the locked runtime dependency graph. The tarball includes the parser
+license and notice. [GraphML exchange contract](./guides/graphml-exchange.html)
+
+Use `@graphspotlight/layout-elk` for measured, flat Layered placement with
+orthogonal or polyline routes. The host supplies elkjs and owns its Worker.
+Parallel edges and self-loops are supported. Preflight reports compound
+placement, constrained ports and exact pins as unsupported. The built-in
+obstacle router is available when node positions are already supplied.
+[ELK setup and layout choices](./guides/layouts.html) ·
+[Obstacle routing](./concepts/obstacle-routing.html)
+
+The MIT adapter installs Core and Layouts. In the repository lockfile, Layouts
+brings Dagre 3.1.1 with Graphlib 4.0.5, and d3-force 3.0.0 with d3-dispatch,
+d3-quadtree and d3-timer 3.0.1. The optional peer in the examples is elkjs
+0.12.1 (EPL-2.0 OR GPL-3.0-or-later). A browser worker that bundles elkjs ships
+its own upstream code and needs the corresponding source and attribution notices.
+The adapter tarball excludes elkjs. WebGL rendering and GPU force layout remain
+separate experimental choices with Canvas and CPU paths. Hardware performance
+acceptance is still open.
 
 ## Node, server rendering and geographic work
 
