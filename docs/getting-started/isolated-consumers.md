@@ -98,12 +98,17 @@ npm install --save-dev @types/react@18.3.31 @types/react-dom@18.3.7
 Download [Vanilla source](../../vanilla/quick-start/source.tar) or
 [React source](../../react/quick-start/source.tar) from the matching docs build.
 Each archive includes the entry, graph data, styles and any local helper.
-Extract it into the new project and start the appropriate example:
+If you received an offline handoff, use its supplied archive. The React
+handoff names it `react-source.tar`. Extract the archive into the new project
+and start the appropriate example:
 
 ```sh
 tar -xf source.tar
 npx vite examples/vanilla/quick-start
-# For React: npx vite examples/react/quick-start
+
+# In the React project, use the supplied filename.
+tar -xf react-source.tar # If downloaded from the docs, use source.tar.
+npx vite examples/react/quick-start
 ```
 
 Open the URL Vite prints. Click the Gateway → Orders edge and add Payments.

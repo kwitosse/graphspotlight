@@ -48,8 +48,8 @@ For migration boundaries, see [GraphSpotlight and React Flow](../compare/react-f
 Alongside the tarballs, source revision and checksums, provide this guide, the
 [install guide](isolated-consumers.md), the standalone
 [React offline preview guide v1](agent-react-offline-v1.md), and the React starter
-source archive from the matching build. Save the offline guide as
-`react-preview-v1.md` beside this page. Name the archive `react-source.tar`.
+source archive from the matching build. Keep the offline guide as
+`agent-react-offline-v1.md` beside this page. Name the archive `react-source.tar`.
 Extract it from the receiving app root with `tar -xf react-source.tar`. It
 contains `examples/react/quick-start/` and `examples/shared/quick-start.ts`;
 keep the paths until you have run the starter and adapted its imports.
@@ -66,7 +66,7 @@ not to a moving hosted URL. For example, if you copied the guide to
 
 ```md
 For GraphSpotlight work, read docs/graphspotlight/START-HERE.md and
-docs/graphspotlight/react-preview-v1.md. Match the SDK against the supplied
+docs/graphspotlight/agent-react-offline-v1.md. Match the SDK against the supplied
 revision.txt, use public package imports, and verify a real node or edge
 selection in the browser before replacing the existing view.
 For interrupted work, use docs/graphspotlight/agent-handoff.md.

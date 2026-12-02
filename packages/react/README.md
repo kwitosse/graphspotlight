@@ -61,21 +61,26 @@ The [React integration guide](https://github.com/kwitosse/graphspotlight/blob/ma
 Minimal usage:
 
 ```tsx
+import * as React from 'react'
 import { Graph } from '@graphspotlight/react'
 import { createCircularLayout } from '@graphspotlight/layouts'
 
-export function BasicGraph() {
+const graph = {
+  nodes: [
+    { id: 'a', label: 'Alpha' },
+    { id: 'b', label: 'Beta' }
+  ],
+  edges: [{ id: 'a-b', source: 'a', target: 'b', directed: true }]
+}
+const layout = createCircularLayout()
+
+export function BasicGraph(): React.ReactElement {
   return (
     <Graph
-      graph={{
-        nodes: [
-          { id: 'a', label: 'Alpha' },
-          { id: 'b', label: 'Beta' }
-        ],
-        edges: [{ source: 'a', target: 'b', directed: true }]
-      }}
-      layout={createCircularLayout()}
-      fitToViewOnLayout
+      graph={graph}
+      layout={layout}
+      fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+      style={{ width: '100%', height: 320 }}
     />
   )
 }

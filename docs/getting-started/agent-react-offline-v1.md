@@ -11,7 +11,7 @@ Extract the supplied React starter with `tar -xf react-source.tar`. Its entry is
 For a typed graph with `data.utilization` on its edges, put the resolver at module scope. Use the selected ID to read the application record. This example assumes `graph` has type `RawGraph<unknown, LinkData>` from `@graphspotlight/core`.
 
 ```tsx
-import { useState } from 'react'
+import * as React from 'react'
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import { Graph } from '@graphspotlight/react'
 import { createWaterpipeEdgeVisual } from '@graphspotlight/renderer'
@@ -30,7 +30,7 @@ export function DependencyView({
 }: {
   graph: RawGraph<unknown, LinkData>
 }) {
-  const [selectedId, setSelectedId] = useState<GraphId>()
+  const [selectedId, setSelectedId] = React.useState<GraphId>()
   const selected = graph.edges?.find((edge) => edge.id === selectedId)
 
   return (
