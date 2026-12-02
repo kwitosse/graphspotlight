@@ -111,6 +111,21 @@ attachNodePalette(paletteElement, {
 })
 ```
 
+For a resizable rectangle, give the source node a world-space center and
+`attributes: { 'graphora:nodeSize': { width: 200, height: 40 } }`. Positive,
+finite source dimensions take precedence over DOM measurements. Pass
+`rectangles: { minWidth: 40, maxWidth: 320, minHeight: 20, maxHeight: 160 }`
+to `createDiagramTools` to enable the four corner handles. The opposite
+corner stays fixed. A drag previews an outline and commits size and center
+together on release. Escape, input loss, or a concurrent change to that
+source node discards the preview. DOM-only cards have no resize handles.
+
+A keyboard-accessible control can call
+`tools.resizeRectangle(id, { width: 120, height: 60 }, 'se')` with the
+same limits and history. An optional `grid` snaps dimensions in world units.
+With `rectangles.preserveAspectRatio`, the dominant axis snaps and the other
+follows the source ratio. Incompatible limits leave the rectangle untouched.
+
 Pass `edgeAnchors: createPortAnchorResolver(engine.store, ports)` to the
 engine so bend points route edges. Each gesture is one undo step; Escape
 cancels it. Details in the

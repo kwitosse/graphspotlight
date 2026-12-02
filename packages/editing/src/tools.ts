@@ -1,3 +1,12 @@
+import { getSourceNodeSize, type GraphNode } from '@graphspotlight/core'
+import {
+  resizeCorners,
+  signs,
+  rectangleLimits,
+  resizeRectangle,
+  type ResizeCorner,
+  type RectangleResizeOptions
+} from './rectangle-resize.js'
 import type {
   GraphAttributes,
   GraphAttributeValue,
@@ -36,6 +45,7 @@ export interface DiagramToolHandle {
   readonly kind: 'resize' | 'bend' | 'bend-add'
   readonly itemType: 'node' | 'edge'
   readonly id: GraphId
+  readonly corner?: ResizeCorner
   /** Bend index, or insertion index for `bend-add`. */
   readonly index?: number
   readonly point: ScreenPoint
@@ -54,6 +64,8 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
     readonly bends?: boolean
     readonly labels?: boolean
   }
+  /** Enable corner handles for rectangles declared by the application. */
+  readonly rectangles?: RectangleResizeOptions
   /** World radius limits for resizing. Default 8..240. */
   readonly minRadius?: number
   readonly maxRadius?: number
@@ -63,7 +75,7 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
   readonly onEdit?: (event: DiagramToolEvent) => void
   readonly onCancel?: (event: {
     readonly kind: DiagramToolKind
-    readonly reason: 'escape' | 'pointer-cancel' | 'disabled'
+    readonly reason: 'escape' | 'pointer-cancel' | 'disabled' | 'source-change'
   }) => void
 }
 
@@ -73,6 +85,12 @@ export interface DiagramToolsController<
 > extends GraphExtension<N, E> {
   /** Handles from the most recent draw, for tests and assistive UI. */
   getHandles(): readonly DiagramToolHandle[]
+  /** Resize in world units, keeping the opposite corner stationary. */
+  resizeRectangle(
+    id: GraphId,
+    size: { width: number; height: number },
+    corner?: ResizeCorner
+  ): boolean
   /** Open the inline label editor for a node or edge. */
   editLabel(itemType: 'node' | 'edge', id: GraphId): boolean
   cancel(): boolean
@@ -128,6 +146,14 @@ export function createDiagramTools<N = unknown, E = unknown>(
   let history: EditHistory<N, E> | null = null
   let handles: readonly DiagramToolHandle[] = []
   let gesture: ToolGesture | null = null
+  const limits = options.rectangles && rectangleLimits(options.rectangles)
+  let rectangle: {
+    pointerId: number
+    source: GraphNode<N>
+    corner: ResizeCorner
+    origin: WorldPoint
+    preview: ReturnType<typeof resizeRectangle<N>>
+  } | null = null
   let editor: {
     input: HTMLInputElement
     close: (commit: boolean) => void
@@ -177,8 +203,26 @@ export function createDiagramTools<N = unknown, E = unknown>(
     const selectedEdges = new Set(snapshot.interaction.selectedEdgeIds)
     if (tools.resize && selectedNodes.size > 0)
       for (const node of snapshot.nodes) {
-        if (!selectedNodes.has(node.id) || node.boundary === 'rectangle')
+        if (!selectedNodes.has(node.id)) continue
+        if (node.boundary === 'rectangle') {
+          const source = engine?.store.getNode(node.id)
+          const size = source && getSourceNodeSize(source.attributes)
+          if (limits && size && source?.position)
+            for (const corner of resizeCorners) {
+              const sign = signs(corner)
+              next.push({
+                kind: 'resize',
+                itemType: 'node',
+                id: node.id,
+                corner,
+                point: layer.worldToScreen({
+                  x: source.position.x + (sign.x * size.width) / 2,
+                  y: source.position.y + (sign.y * size.height) / 2
+                })
+              })
+            }
           continue
+        }
         const extent = nodeHalfExtent(node)
         const center = layer.worldToScreen(node.position)
         next.push({
@@ -234,6 +278,20 @@ export function createDiagramTools<N = unknown, E = unknown>(
     collect(layer.snapshot, layer)
     context.save()
     context.lineWidth = 2
+    if (rectangle?.preview) {
+      const { position, width, height } = rectangle.preview
+      const at = layer.worldToScreen({
+        x: position.x - width / 2,
+        y: position.y - height / 2
+      })
+      context.strokeStyle = '#7c3aed'
+      context.strokeRect(
+        at.x,
+        at.y,
+        width * layer.viewport.zoom,
+        height * layer.viewport.zoom
+      )
+    }
     for (const handle of handles) {
       context.beginPath()
       if (handle.kind === 'resize') {
@@ -276,10 +334,55 @@ export function createDiagramTools<N = unknown, E = unknown>(
     })
   }
 
+  const commitRectangle = (
+    source: GraphNode<N>,
+    next: ReturnType<typeof resizeRectangle<N>>
+  ) => {
+    const size = getSourceNodeSize(source.attributes)
+    if (
+      !next ||
+      !size ||
+      !history ||
+      history.getState().recording ||
+      source !== engine?.store.getNode(source.id) ||
+      (size.width === next.width && size.height === next.height)
+    )
+      return false
+    history.apply('Resize node', [
+      {
+        type: 'update-node-attributes',
+        id: source.id,
+        attributes: {
+          'graphora:nodeSize': {
+            ...size,
+            width: next.width,
+            height: next.height
+          }
+        }
+      },
+      { type: 'update-node-position', id: source.id, position: next.position }
+    ])
+    options.onEdit?.({ kind: 'resize', itemType: 'node', id: source.id })
+    return true
+  }
   const finish = (
     commit: boolean,
-    reason?: 'escape' | 'pointer-cancel' | 'disabled'
+    reason?: 'escape' | 'pointer-cancel' | 'disabled' | 'source-change'
   ) => {
+    if (rectangle) {
+      const current = rectangle
+      rectangle = null
+      try {
+        if (container.hasPointerCapture?.(current.pointerId))
+          container.releasePointerCapture(current.pointerId)
+      } catch {
+        /* capture already released */
+      }
+      if (commit) commitRectangle(current.source, current.preview)
+      else options.onCancel?.({ kind: 'resize', reason: reason ?? 'escape' })
+      invalidate()
+      return true
+    }
     const current = gesture
     if (current === null) return false
     gesture = null
@@ -306,13 +409,36 @@ export function createDiagramTools<N = unknown, E = unknown>(
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (engine === null || gesture !== null || editor !== null) return
+    if (
+      engine === null ||
+      gesture !== null ||
+      rectangle !== null ||
+      editor !== null
+    )
+      return
     if (!event.isPrimary || event.button !== 0 || !allowedTarget(event.target))
       return
     const handle = hit(point(event))
     if (handle === null) return
     event.stopImmediatePropagation()
     event.preventDefault()
+    if (handle.corner) {
+      const source = engine.store.getNode(handle.id)
+      if (!source?.position || !getSourceNodeSize(source.attributes)) return
+      rectangle = {
+        pointerId: event.pointerId,
+        source,
+        corner: handle.corner,
+        origin: screenToWorld(engine.getViewport(), point(event)),
+        preview: null
+      }
+      try {
+        container.setPointerCapture?.(event.pointerId)
+      } catch {
+        /* synthetic input */
+      }
+      return
+    }
     const kind =
       handle.kind === 'resize'
         ? 'resize'
@@ -348,7 +474,38 @@ export function createDiagramTools<N = unknown, E = unknown>(
     }
   }
 
+  const previewRectangle = (event: PointerEvent) => {
+    if (
+      !engine ||
+      !limits ||
+      !rectangle ||
+      rectangle.pointerId !== event.pointerId
+    )
+      return false
+    const size = getSourceNodeSize(rectangle.source.attributes)!
+    const world = screenToWorld(engine.getViewport(), point(event))
+    const sign = signs(rectangle.corner)
+    rectangle.preview =
+      world.x === rectangle.origin.x && world.y === rectangle.origin.y
+        ? null
+        : resizeRectangle(
+            rectangle.source,
+            rectangle.corner,
+            {
+              width: size.width + sign.x * (world.x - rectangle.origin.x),
+              height: size.height + sign.y * (world.y - rectangle.origin.y)
+            },
+            limits,
+            snap
+          )
+    invalidate()
+    return true
+  }
   const onPointerMove = (event: PointerEvent) => {
+    if (previewRectangle(event)) {
+      event.stopImmediatePropagation()
+      return
+    }
     const current = gesture
     if (current === null || event.pointerId !== current.pointerId || !engine)
       return
@@ -377,19 +534,23 @@ export function createDiagramTools<N = unknown, E = unknown>(
 
   const onPointerUp = (event: PointerEvent) => {
     const current = gesture
-    if (current === null || event.pointerId !== current.pointerId) return
+    if (
+      !previewRectangle(event) &&
+      (current === null || event.pointerId !== current.pointerId)
+    )
+      return
     event.stopImmediatePropagation()
     event.preventDefault()
     finish(true)
   }
   const onPointerCancel = (event: PointerEvent) => {
-    if (gesture && event.pointerId === gesture.pointerId) {
+    if (event.pointerId === (rectangle ?? gesture)?.pointerId) {
       event.stopImmediatePropagation()
       finish(false, 'pointer-cancel')
     }
   }
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && gesture !== null) {
+    if (event.key === 'Escape' && (gesture !== null || rectangle !== null)) {
       event.preventDefault()
       event.stopImmediatePropagation()
       finish(false, 'escape')
@@ -550,7 +711,26 @@ export function createDiagramTools<N = unknown, E = unknown>(
       container.addEventListener('pointercancel', onPointerCancel, true)
       container.addEventListener('dblclick', onDoubleClick, true)
       windowTarget?.addEventListener('keydown', onKeyDown, true)
+      const cancelLostInput = () => {
+        if (rectangle) finish(false, 'pointer-cancel')
+      }
+      container.addEventListener('lostpointercapture', onPointerCancel, true)
+      windowTarget?.addEventListener('blur', cancelLostInput)
+      const unsubscribe = activeEngine.store.onAny(() => {
+        if (
+          rectangle &&
+          activeEngine.store.getNode(rectangle.source.id) !== rectangle.source
+        )
+          finish(false, 'source-change')
+      })
       scope.onCleanup(() => {
+        unsubscribe()
+        container.removeEventListener(
+          'lostpointercapture',
+          onPointerCancel,
+          true
+        )
+        windowTarget?.removeEventListener('blur', cancelLostInput)
         finish(false, 'disabled')
         editor?.close(false)
         container.removeEventListener('pointerdown', onPointerDown, true)
@@ -568,6 +748,21 @@ export function createDiagramTools<N = unknown, E = unknown>(
       })
     },
     getHandles: () => handles,
+    resizeRectangle(id, size, corner = 'se') {
+      const source = engine?.store.getNode(id)
+      return !!(
+        tools.resize &&
+        limits &&
+        source &&
+        !gesture &&
+        !rectangle &&
+        resizeCorners.includes(corner) &&
+        commitRectangle(
+          source,
+          resizeRectangle(source, corner, size, limits, snap)
+        )
+      )
+    },
     editLabel: (itemType, itemId) => openEditor(itemType, itemId),
     cancel: () =>
       finish(false, 'escape') || (editor ? (editor.close(false), true) : false)
