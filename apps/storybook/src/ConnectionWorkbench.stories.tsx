@@ -79,6 +79,12 @@ export const VerifyPorts = {
           >
             Select backup for diagram tools
           </button>
+          <button
+            type="button"
+            onClick={() => controls.current?.resizeBackup()}
+          >
+            Resize backup to 120 × 60
+          </button>
           <button type="button" onClick={() => controls.current?.openLabel()}>
             Rename backup
           </button>

@@ -245,3 +245,21 @@ describe('engine-owned measured rectangle bodies', () => {
     engine.destroy()
   })
 })
+
+it('prefers the app rectangle across drawing and installed geometry and retains the DOM fallback', () => {
+  const { engine, snapshot } = fixture()
+  const dom = { id: 'a', width: 300, height: 80 }
+  const size = { width: 200, height: 40 }
+  engine.updateNodeMeasurements([dom])
+  engine.store.updateNodeAttributes('a', { 'graphora:nodeSize': size })
+  expect(snapshot().nodes[0]).toMatchObject({ boundary: 'rectangle', size })
+  const geometry = engine.createLayoutGeometry()
+  expect(geometry.nodes[0].size).toEqual(size)
+  expect(() => engine.setLayoutGeometry(geometry)).not.toThrow()
+  expect(engine.getNodeMeasurements()).toEqual([dom])
+  engine.store.updateNodeAttributes('a', {
+    'graphora:nodeSize': { width: -1, height: 40 }
+  })
+  expect(snapshot().nodes[0].size).toEqual({ width: 300, height: 80 })
+  engine.destroy()
+})

@@ -55,3 +55,42 @@ test('connection revision rejects a busy gesture and stale plan, and cancels lab
   await expect(page.getByRole('textbox')).toHaveCount(0)
   await expect(report).toContainText('"cancelledLabel": true')
 })
+
+test('app-owned rectangle exposes four corners and accepts pointer and keyboard resizing', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=connection-workbench--verify-ports&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  await page
+    .getByRole('button', { name: 'Select backup for diagram tools' })
+    .click()
+  const read = async () => JSON.parse((await report.textContent())!)
+  const handles = (await read()).diagram
+  expect(handles.map((h: { corner: string }) => h.corner).sort()).toEqual([
+    'ne',
+    'nw',
+    'se',
+    'sw'
+  ])
+  const { point } = handles.find((h: { corner: string }) => h.corner === 'se')
+  const region = page.getByRole('region', {
+    name: 'Editable network connections'
+  })
+  await region.scrollIntoViewIfNeeded()
+  const box = (await region.boundingBox())!
+  await page.mouse.move(box.x + point.x, box.y + point.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + point.x + 20, box.y + point.y + 10)
+  await page.mouse.up()
+  await expect
+    .poll(async () => (await read()).backupSize.width)
+    .toBeGreaterThan(80)
+  const button = page.getByRole('button', { name: 'Resize backup to 120 × 60' })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(async () => (await read()).backupSize)
+    .toEqual({ width: 120, height: 60 })
+})

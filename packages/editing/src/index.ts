@@ -85,3 +85,8 @@ export type {
   DiagramToolsOptions,
   NodePaletteOptions
 } from './tools.js'
+
+export type {
+  ResizeCorner,
+  RectangleResizeOptions
+} from './rectangle-resize.js'

@@ -1,3 +1,4 @@
+import { getSourceNodeSize } from '@graphspotlight/core'
 import type { GraphSnapshot, InternalGraphId } from '@graphspotlight/core'
 import {
   freezeLayoutGeometrySnapshot,
@@ -61,7 +62,8 @@ export function createBaseLayoutGeometry<NodeData, EdgeData>(
         attributes: node.attributes
       })
       const diameter = Math.max(0, style.radius) * 2
-      const measurement = getMeasurement?.(node.key)
+      const measurement =
+        getSourceNodeSize(node.attributes) ?? getMeasurement?.(node.key)
       return {
         id: node.id,
         key: node.key,
