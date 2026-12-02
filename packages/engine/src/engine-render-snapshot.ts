@@ -1,3 +1,4 @@
+import { getSourceNodeSize } from '@graphspotlight/core'
 import type { EngineState } from './engine-state.js'
 import type { GraphId } from '@graphspotlight/core'
 import {
@@ -154,7 +155,9 @@ export function createRenderSnapshot<NodeData, EdgeData>(
             interactionStyles: runtime.interactionStyles
           })
 
-    const measurement = runtime.nodeMeasurements.get(node.key)
+    const measurement =
+      getSourceNodeSize(node.attributes) ??
+      runtime.nodeMeasurements.get(node.key)
     if (
       cached &&
       cached.record.position === position &&

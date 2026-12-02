@@ -1,4 +1,7 @@
+import { getSourceNodeSize } from '@graphspotlight/core'
 import {
+  type RectangleResizeOptions,
+  type ResizeCorner,
   createDiagramTools,
   createEdgeEditing,
   createEditHistory,
@@ -172,6 +175,7 @@ export function mountConnectionWorkbench(
           label: 'Backup',
           position: { x: 110, y: 55 },
           attributes: {
+            'graphora:nodeSize': { width: 80, height: 40 },
             jacks: [
               {
                 id: 'in',
@@ -239,6 +243,13 @@ export function mountConnectionWorkbench(
     ports,
     history,
     tools: { labels: true, bends: true, resize: true },
+    rectangles: {
+      minWidth: 40,
+      maxWidth: 160,
+      minHeight: 20,
+      maxHeight: 80,
+      preserveAspectRatio: false
+    } satisfies RectangleResizeOptions,
     minRadius: 14,
     maxRadius: 56,
     grid: () => 10,
@@ -315,6 +326,9 @@ export function mountConnectionWorkbench(
 
   function inspect() {
     engine.render()
+    const backupSize = getSourceNodeSize(
+      engine.store.getNode('backup')!.attributes
+    )
     publish({
       data: engine.store.getEdges().map((edge) => ({
         id: edge.id,
@@ -337,9 +351,14 @@ export function mountConnectionWorkbench(
           direction,
           point
         })),
+      backupSize: backupSize && {
+        width: backupSize.width,
+        height: backupSize.height
+      },
       diagram: diagram
         .getHandles()
-        .map(({ id, kind, itemType, index, point }) => ({
+        .map(({ id, kind, itemType, index, point, corner }) => ({
+          corner,
           id,
           kind,
           itemType,
@@ -481,6 +500,10 @@ export function mountConnectionWorkbench(
     },
     selectBackup() {
       engine.setInteractionState({ selectedNodeIds: ['backup'] })
+      inspect()
+    },
+    resizeBackup(corner: ResizeCorner = 'se') {
+      diagram.resizeRectangle('backup', { width: 120, height: 60 }, corner)
       inspect()
     },
     openLabel() {

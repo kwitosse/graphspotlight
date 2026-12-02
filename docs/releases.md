@@ -78,17 +78,21 @@ hashes match `artifact-evidence.json` before writing `candidate.json`. The
 versioned manifests exist only in the temporary worktree; `main` keeps `0.0.0`
 until an authorized release PR commits the `changeset version` result.
 
-Publishing is a separate maintainer step. The inactive template
-`release/publish-npm.workflow.yml` repeats the same rehearsal in GitHub Actions
-and, only when its `confirm` input reads `publish <version>`, publishes the
-tarballs with npm provenance through trusted publishing (OIDC, no stored npm
-token) under the `alpha` dist-tag. The publish run requires the candidate SHA-256
-from the reviewed dry run, which binds every package to its archive. A retry with
-the same tarballs skips versions
-whose registry integrity already matches the candidate, stops before publishing
-if an existing version differs, and verifies all package hashes at the end. Activating it requires npm rights for the
-scope, a trusted-publisher entry on npmjs.com and a protected `npm-release`
-environment; until then, no workflow in this repository can publish.
+Keep the original tested tarballs together. Repacking the same commit can change
+archive bytes and their family fingerprint. The inactive rehearsal template
+`release/publish-npm.workflow.yml` records the source SHA, version, producer run,
+artifact ID, ZIP digest and original family fingerprint. Its only output is the
+review artifact. Inspect a retained candidate locally with:
+
+```sh
+node scripts/publish-verified-family.mjs --inspect dist/release-candidate
+```
+
+A future release needs a separately reviewed handoff that verifies the successful
+producer, all six approved values and installed-consumer evidence on the original
+bytes before enabling any registry operation. Public repository and npm scope
+control, source and license review, and independent publication approval remain
+open. A retained archive from a private rehearsal stays private.
 
 ## Recorded release policy
 
@@ -98,12 +102,13 @@ environment; until then, no workflow in this repository can publish.
   unverified, and unauthenticated 404 responses do not prove availability.
 - Development versions stay `0.0.0`. The planned first registry candidate is a
   fixed package-family `0.1.0-alpha.0`, after actual release prerequisites.
-- Package metadata uses GraphSpotlight contributors, the existing repository and issue
-  URLs; funding and unverified side-effect assertions are intentionally omitted.
+- The root MIT notice retains its original contributor attribution. Verify the
+  author and repository fields in each packed manifest against the approved
+  public source and retained notices before release.
 - Fixed-family Changesets in `alpha` prerelease mode and the
   `release:candidate` rehearsal are in place. No registry publication, token
   creation, OIDC permission change or trusted-publishing setup has been
-  performed; the publish workflow exists only as an inactive template.
+  performed. The rehearsal template is inactive.
 
 A registry release still needs real account/scope access, inspected final
 artifacts and an explicit final publish instruction under the repository's
