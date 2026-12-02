@@ -179,3 +179,26 @@ Spatial views do not reproduce 2D routing, HTML node bodies or React node
 cards, groups, edge bundling, editing or SVG/PDF export.
 
 Try the [Spatial Graph example](../../vanilla/spatial/index.html) in the assembled site.
+
+### Comparing two surveyed heights
+
+Open the Vanilla spatial example and choose **Compare surveyed device heights**.
+The same source records, device list and selection panel serve both views.
+For a side-elevation-first session append `?fixture=height&first=elevation` to
+the example URL. For a spatial-first session use `?fixture=height`.
+
+At the same surveyed XY, Cedar (SYS-209, 24 m) is 6 m above Aster
+(SYS-417, 18 m). The elevation labels expose both values simultaneously.
+In the spatial view select **Top** and click the stack twice to inspect both
+records. Beacon (SYS-583) has known XY and missing height. Select it from the
+list with Enter. Its identity remains available while the two measured
+devices alone appear in either projection. The displayed height is relative
+to the ground floor. This fixture compares positions, not edge picking.
+
+For a moderated comparison, ask for the higher device, its ID, the height
+difference and the ID whose height is unknown. Alternate starting views
+between participants, reload between conditions and record view order,
+input method, each answer, elapsed time and wrong picks. Repeat exposure
+can teach the answer; keep first attempts separate from repeats. Browser
+automation checks the interaction mechanics. Human correctness, time and
+preference remain unmeasured; spatial remains optional.
