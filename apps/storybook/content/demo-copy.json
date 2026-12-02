@@ -1,13 +1,13 @@
 {
   "vanilla-basic": {
     "title": "Draw a graph from plain data",
-    "description": "Four service records form a directed graph.",
-    "prompt": "Follow Client’s arrows, then choose Render graph."
+    "description": "Four services form a directed graph.",
+    "prompt": "Follow the arrows from API to Worker, then choose Render graph."
   },
   "react-basic": {
     "title": "Draw your first React graph",
-    "description": "A graph passed in as React props draws four services and their dependencies.",
-    "prompt": "Follow the arrows from Client through the network."
+    "description": "React props define four pipeline steps and the arrows between them.",
+    "prompt": "Follow the connection from Ingest to Model."
   },
   "vanilla-quick-start": {
     "title": "Add a service without losing your place",
@@ -79,7 +79,7 @@
     "prompt": "Use the keyboard to focus API in the node list."
   },
   "vanilla-composable-filters": {
-    "title": "Filter a graph without moving the remaining nodes",
+    "title": "Filter a graph and keep positions",
     "description": "Switching views hides services while leaving their source records intact.",
     "prompt": "Choose Frontend only, then All active."
   },
@@ -163,7 +163,7 @@
     "title": "Connect ports and reconnect edges",
     "description": "Edit mode lets you move an edge to another port and undo the change.",
     "prompt": "Turn on edit mode, select a connection and drag one end to another port.",
-    "aliases": "Kante umhängen Kanten umhängen Kante verbinden Kanten bearbeiten reconnect edge reattach edge change endpoint"
+    "aliases": "Kante umhängen Kanten umhängen Kante verbinden Kanten bearbeiten reconnect edge reattach edge change endpoint Kante umhaengen Kanten umhaengen"
   },
   "vanilla-batch-mutations": {
     "title": "Apply several graph edits together",
@@ -206,7 +206,7 @@
     "prompt": "Select postgres to see which other teams depend on it."
   },
   "vanilla-local-groups": {
-    "title": "Open groups without moving the rest of the graph",
+    "title": "Expand groups while other nodes stay put",
     "description": "Expanding a nested group rearranges its members locally.",
     "prompt": "Choose Open services, then Open nested team."
   },
@@ -251,13 +251,13 @@
     "prompt": "Choose Run interaction workload and look for the selected node."
   },
   "performance-combined-quality": {
-    "title": "Try a larger graph with rich nodes and groups",
-    "description": "A small sample shows rich nodes and routing before you run the larger workload.",
-    "prompt": "Explore the sample, then opt into Run 180-node combined workload."
+    "title": "Try groups and rich nodes at scale",
+    "description": "A small network opens first, and the larger run reports routing and export results.",
+    "prompt": "Explore the small graph, then choose Run 180-node combined workload."
   },
   "vanilla-csv-import": {
     "title": "Import a graph from local tables",
-    "description": "Column choices turn pasted CSV, TSV or JSON into nodes and connections in the browser.",
+    "description": "Map CSV or TSV columns, or import graph JSON directly in the browser.",
     "prompt": "Choose Load example input, then Import graph."
   },
   "vanilla-graphml": {
