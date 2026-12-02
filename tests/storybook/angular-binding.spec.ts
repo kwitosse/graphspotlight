@@ -6,7 +6,6 @@ test('Angular binding observes real inputs, graph events and recoverable errors'
   await page.goto(
     '/storybook/iframe.html?id=integration-demos--angular-basic&viewMode=story'
   )
-  await page.getByRole('button', { name: 'Run example' }).click()
   const graph = page.frameLocator('iframe.catalog-frame')
   const surface = graph.getByRole('region', {
     name: 'Angular service graph',

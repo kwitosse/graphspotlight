@@ -8,7 +8,7 @@ export const root = fileURLToPath(new URL('../', import.meta.url))
 export const catalog = path.join(root, 'apps/storybook')
 export const readJson = (filename) => JSON.parse(readFileSync(filename, 'utf8'))
 
-const standaloneDemos = [
+export const standaloneDemos = [
   {
     id: 'angular-basic',
     title: 'Angular binding lifecycle',

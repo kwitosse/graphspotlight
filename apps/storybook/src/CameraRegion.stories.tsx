@@ -9,7 +9,7 @@ import { mountCameraRegion } from './recipes/camera-region'
 import source from './recipes/camera-region?raw'
 
 export default {
-  title: 'Navigate and edit/Camera and region selection',
+  title: 'Navigation and minimap/Pan and zoom',
   id: 'camera-region'
 }
 

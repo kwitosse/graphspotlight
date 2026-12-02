@@ -7,7 +7,7 @@ import {
 import source from './recipes/viewport-readout?raw'
 
 export default {
-  title: 'Arrange and present/Measured camera framing',
+  title: 'Navigation and minimap/Pan and zoom',
   id: 'viewport-readout'
 }
 

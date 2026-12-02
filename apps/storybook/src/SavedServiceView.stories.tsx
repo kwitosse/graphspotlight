@@ -7,7 +7,7 @@ import {
 import source from './recipes/saved-service-view?raw'
 
 export default {
-  title: 'Find and explore/Saved view bookmarks',
+  title: 'Explore and filter/Saved views',
   id: 'saved-service-view'
 }
 

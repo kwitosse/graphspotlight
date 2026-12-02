@@ -4,7 +4,7 @@ import { mountLayoutPresentation } from './recipes/layout-presentation'
 import source from './recipes/layout-presentation?raw'
 
 export default {
-  title: 'Lay out graphs/Preview and animation',
+  title: 'Layout and groups/Layout options',
   id: 'layout-presentation'
 }
 

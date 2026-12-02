@@ -6,7 +6,7 @@ import graphMlSource from './recipes/graphml-exchange?raw'
 import gexfSource from './recipes/gexf-exchange?raw'
 
 export default {
-  title: 'Import, export and integrate/Exchange graph XML',
+  title: 'Import, export and integrate/Import data',
   id: 'xml-exchange'
 }
 

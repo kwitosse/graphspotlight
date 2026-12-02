@@ -7,7 +7,7 @@ import {
 import source from './recipes/scaled-edge-art?raw'
 
 export default {
-  title: 'Style nodes and edges/Portable edge detail',
+  title: 'Edges and labels/Edge routing',
   id: 'scaled-edge-art'
 }
 

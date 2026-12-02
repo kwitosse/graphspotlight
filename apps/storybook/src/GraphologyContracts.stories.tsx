@@ -10,7 +10,7 @@ import {
 import source from './recipes/graphology-contracts?raw'
 
 export default {
-  title: 'Import, export and integrate/Graphology adapter',
+  title: 'Import, export and integrate/Import data',
   id: 'graphology-contracts'
 }
 

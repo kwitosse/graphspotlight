@@ -4,7 +4,7 @@ import { inspectLayoutStability } from './recipes/layout-stability'
 import source from './recipes/layout-stability?raw'
 
 export default {
-  title: 'Arrange and present/Stable updates and routing',
+  title: 'Layout and groups/Layout updates',
   id: 'layout-stability'
 }
 

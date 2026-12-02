@@ -8,7 +8,7 @@ import {
 import source from './recipes/service-analysis?raw'
 
 export default {
-  title: 'Find and explore/Analyze a service network',
+  title: 'Explore and filter/Dependencies',
   id: 'service-analysis'
 }
 

@@ -7,7 +7,7 @@ import {
 import source from './recipes/shared-corridors?raw'
 
 export default {
-  title: 'Style nodes and edges/Traffic corridors',
+  title: 'Edges and labels/Edge bundles',
   id: 'shared-corridors'
 }
 

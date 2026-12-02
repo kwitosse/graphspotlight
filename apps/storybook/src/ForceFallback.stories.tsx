@@ -6,7 +6,10 @@ import {
 } from './recipes/force-fallback'
 import source from './recipes/force-fallback?raw'
 
-export default { title: 'Operate at scale/Force layout', id: 'force-fallback' }
+export default {
+  title: 'API reference/Playgrounds/Force fallback',
+  id: 'force-fallback'
+}
 
 export const GpuNodeBudget = {
   name: 'Choose a fallback for the GPU force layout',

@@ -4,7 +4,7 @@ import { mountPresentationTimeline } from './recipes/presentation-timeline'
 import source from './recipes/presentation-timeline?raw'
 
 export default {
-  title: 'Style nodes and edges/Presentation timeline',
+  title: 'Nodes and shapes/Node shapes',
   id: 'presentation-timeline'
 }
 

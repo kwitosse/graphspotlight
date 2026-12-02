@@ -4,7 +4,7 @@ import { mountAnnotationLedger } from './recipes/annotation-ledger'
 import source from './recipes/annotation-ledger?raw'
 
 export default {
-  title: 'Navigate and edit/Incident annotations',
+  title: 'Edit graphs/Annotations',
   id: 'annotation-ledger'
 }
 

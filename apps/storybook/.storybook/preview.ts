@@ -8,15 +8,17 @@ const preview: Preview = {
     options: {
       storySort: {
         order: [
-          'Start here',
-          'Create and update graphs',
-          'Find and explore',
-          'Navigate and edit',
-          'Style nodes and edges',
-          'Arrange and present',
+          'Getting started',
+          ['Try a graph'],
+          'Nodes and shapes',
+          'Edges and labels',
+          'Explore and filter',
+          'Navigation and minimap',
+          'Edit graphs',
+          'Layout and groups',
           'Import, export and integrate',
-          'Operate at scale',
-          'API index'
+          'API reference',
+          ['Public exports', 'Playgrounds', 'Contract checks']
         ]
       }
     }

@@ -8,7 +8,7 @@ import {
 import source from './recipes/overview-layers?raw'
 
 export default {
-  title: 'Operate at scale/Overview layers',
+  title: 'Navigation and minimap/Overview layers',
   id: 'overview-layers'
 }
 

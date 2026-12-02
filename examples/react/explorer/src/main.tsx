@@ -65,8 +65,12 @@ import {
   manifestUrl
 } from './workspace-data.js'
 
-const realWorkspace =
-  new URLSearchParams(window.location.search).get('dataset') === 'workspace'
+const query = new URLSearchParams(window.location.search)
+const realWorkspace = query.get('dataset') === 'workspace'
+const datasetView =
+  query.get('view') === 'storybook' && window.parent !== window
+    ? '&view=storybook'
+    : ''
 const sourceGraph = realWorkspace ? workspaceGraph : commerceGraph
 const kinds: readonly Kind[] = realWorkspace ? ['Package'] : commerceKinds
 const entryNode = realWorkspace ? '@graphspotlight/react' : 'orders'
@@ -788,14 +792,14 @@ function App(): React.ReactElement {
         </div>
         <nav aria-label="Showcase datasets">
           <a
-            href="?dataset=workspace"
+            href={'?dataset=workspace' + datasetView}
             aria-current={realWorkspace ? 'page' : undefined}
           >
             Real workspace showcase
           </a>
           {' · '}
           <a
-            href="?dataset=commerce"
+            href={'?dataset=commerce' + datasetView}
             aria-current={!realWorkspace ? 'page' : undefined}
           >
             Fictional commerce

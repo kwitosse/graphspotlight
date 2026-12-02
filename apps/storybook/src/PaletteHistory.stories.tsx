@@ -4,7 +4,7 @@ import { mountPaletteHistory } from './recipes/palette-history'
 import source from './recipes/palette-history?raw'
 
 export default {
-  title: 'Navigate and edit/Palette and undo',
+  title: 'Edit graphs/Connections',
   id: 'palette-history'
 }
 

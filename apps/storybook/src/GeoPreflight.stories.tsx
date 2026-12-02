@@ -4,7 +4,7 @@ import { inspectGeoPreflight } from './recipes/geo-preflight'
 import source from './recipes/geo-preflight?raw'
 
 export default {
-  title: 'Import, export and integrate/Geographic preflight',
+  title: 'API reference/Playgrounds/Map preflight',
   id: 'geo-preflight'
 }
 

@@ -4,7 +4,7 @@ import { mountGroupRepair, type RepairAction } from './recipes/group-repair'
 import source from './recipes/group-repair?raw'
 
 export default {
-  title: 'Arrange and present/Repair local groups',
+  title: 'Layout and groups/Groups',
   id: 'group-repair'
 }
 

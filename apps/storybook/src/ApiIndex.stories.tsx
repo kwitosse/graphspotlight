@@ -23,7 +23,7 @@ interface Index {
   stories: { id: string; title: string }[]
 }
 
-export default { title: 'API index', id: 'api-index' }
+export default { title: 'API reference/Public exports', id: 'api-index' }
 
 export const BrowseExports = {
   name: 'Browse exports',
@@ -31,7 +31,18 @@ export const BrowseExports = {
     const [index, setIndex] = useState<Index>()
     const [error, setError] = useState(false)
     const [entry, setEntry] = useState('')
-    const [query, setQuery] = useState('')
+    const [query, setQuery] = useState(() => {
+      const ownQuery = new URLSearchParams(window.location.search).get('q')
+      try {
+        return (
+          ownQuery ??
+          new URLSearchParams(window.parent.location.search).get('q') ??
+          ''
+        )
+      } catch {
+        return ownQuery ?? ''
+      }
+    })
     const [limit, setLimit] = useState(40)
     useEffect(() => {
       const controller = new AbortController()

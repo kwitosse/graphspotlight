@@ -8,7 +8,7 @@ import {
 import source from './recipes/xml-limits?raw'
 
 export default {
-  title: 'Import, export and integrate/XML input budgets',
+  title: 'API reference/Playgrounds/XML budgets',
   id: 'xml-budgets'
 }
 

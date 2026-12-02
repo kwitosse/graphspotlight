@@ -4,7 +4,7 @@ import { inspectStorePublications } from './recipes/store-publications'
 import source from './recipes/store-publications?raw'
 
 export default {
-  title: 'Create and update graphs/Record import and events',
+  title: 'API reference/Playgrounds/Record import',
   id: 'store-publications'
 }
 

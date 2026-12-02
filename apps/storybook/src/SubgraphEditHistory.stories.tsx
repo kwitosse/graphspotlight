@@ -7,7 +7,7 @@ import {
 import source from './recipes/subgraph-edit-history?raw'
 
 export default {
-  title: 'Navigate and edit/Clipboard and transactions',
+  title: 'Edit graphs/Clipboard and undo',
   id: 'subgraph-edit-history'
 }
 

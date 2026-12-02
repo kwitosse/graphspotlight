@@ -36,9 +36,19 @@ test('public navigation and search, direct links, reload and appearance', async 
     .click()
   const frame = page.frameLocator('#storybook-preview-iframe')
   const search = frame.getByRole('searchbox', {
-    name: 'Search by task, feature or API'
+    name: 'Search examples by task or feature'
   })
-  await expect(search).toBeVisible()
+  await expect(
+    frame
+      .getByRole('group', { name: 'Interactive service graph' })
+      .locator('canvas')
+  ).toBeVisible()
+  await frame.getByRole('searchbox', { name: 'Find a service' }).fill('pay')
+  await frame.getByRole('button', { name: 'Payments', exact: true }).focus()
+  await frame
+    .getByRole('button', { name: 'Payments', exact: true })
+    .press('Enter')
+  await expect(frame.getByText('Payments selected')).toBeVisible()
   await search.fill('Kanten')
   await expect(frame.getByRole('link', { name: /Waterpipe/ })).toBeVisible()
   await search.fill('SVG')
@@ -49,12 +59,24 @@ test('public navigation and search, direct links, reload and appearance', async 
   await expect(
     frame.getByRole('link', { name: /Medium|performance/i }).first()
   ).toBeVisible()
+  await search.fill('WebGL fallback')
+  await expect(
+    frame
+      .getByRole('region', { name: 'API playgrounds' })
+      .getByRole('link')
+      .first()
+  ).toBeVisible()
   await search.fill('shortestPath')
+  await frame.getByRole('link', { name: 'Browse public API exports' }).click()
+  await expect(
+    frame.getByRole('searchbox', { name: 'Public symbol or member' })
+  ).toHaveValue('shortestPath')
   await expect(
     frame.getByRole('link', { name: /returns unweighted shortest paths/ })
   ).toBeVisible()
   await frame
     .getByRole('link', { name: /returns unweighted shortest paths/ })
+    .first()
     .press('Enter')
   await expect(
     frame.getByRole('heading', {
@@ -174,10 +196,17 @@ for (let shard = 0; shard < shardCount; shard++) {
               .toBe('pass')
           } else {
             if (story.kind === 'demo') {
-              await page.getByRole('button', { name: 'Run example' }).click()
-              const example = page.frameLocator('iframe.catalog-frame')
-              await expect(example.locator('body')).toBeVisible()
-              await expect(example.locator('body')).not.toBeEmpty()
+              if (story.id.endsWith('--vanilla-waterpipe')) {
+                await expect(
+                  page
+                    .getByRole('group', { name: 'Interactive Waterpipe graph' })
+                    .locator('canvas')
+                ).toBeVisible()
+              } else {
+                const example = page.frameLocator('iframe.catalog-frame')
+                await expect(example.locator('body')).toBeVisible()
+                await expect(example.locator('body')).not.toBeEmpty()
+              }
             }
             for (const link of story.links ?? []) {
               const url = new URL(link, baseURL + '/storybook/')
@@ -216,7 +245,6 @@ test('the packed Vue 2.7 example selects, updates and remounts its canvas', asyn
     'href',
     '../source/examples/vue/standalone-2.7/main.ts.html'
   )
-  await page.getByRole('button', { name: 'Run example' }).click()
   const example = page.frameLocator('iframe.catalog-frame')
   const canvas = example
     .getByRole('img', { name: 'Relationship graph' })
@@ -258,7 +286,6 @@ test('real binding bundles mount in their Storybook frames', async ({
     await page.goto(
       '/storybook/iframe.html?id=' + story?.id + '&viewMode=story'
     )
-    await page.getByRole('button', { name: 'Run example' }).click()
     const example = page.frameLocator('iframe.catalog-frame')
     await expect(example.locator('canvas').first(), id).toBeVisible()
     if (id === 'svelte-basic') {
@@ -1366,7 +1393,6 @@ test('standalone port editing example exposes real editing and copyable source',
   await page.goto(
     '/storybook/iframe.html?id=edit-demos--vanilla-edge-editing&viewMode=story'
   )
-  await page.getByRole('button', { name: 'Run example' }).click()
   const example = page.frameLocator('iframe.catalog-frame')
   await expect(example.locator('canvas').first()).toBeVisible()
   await example.getByRole('button', { name: 'Turn on edit mode' }).click()
@@ -1375,11 +1401,15 @@ test('standalone port editing example exposes real editing and copyable source',
   await expect(example.locator('#status')).toContainText('Added')
   await example.getByRole('button', { name: /^Undo/ }).click()
   await expect(example.locator('#status')).toContainText('Undid')
-  await page.getByRole('button', { name: 'Load public example code' }).click()
-  await page.getByText('Example entry point', { exact: true }).click()
-  await expect(
-    page.getByText(/const editing = createEdgeEditing/)
-  ).toBeVisible()
+  const link = page.getByRole('link', { name: 'Read source' })
+  await expect(link).toHaveAttribute(
+    'href',
+    '../source/examples/vanilla/edge-editing/src/main.ts.html'
+  )
+  const source = await page.request.get(
+    '/source/examples/vanilla/edge-editing/src/main.ts'
+  )
+  expect(await source.text()).toContain('const editing = createEdgeEditing')
 })
 
 test('connection workbench commits a valid connection and rejects full and protected ports', async ({
@@ -1516,13 +1546,16 @@ test('leaving the performance demo safely cancels a pending layout', async ({
       '/storybook/iframe.html?id=scale-demos--performance-medium-graph&viewMode=story'
     )
     const workerRequest = page.waitForRequest(workerAsset)
-    await page.getByRole('button', { name: 'Run example' }).click()
+    await expect(
+      page.frameLocator('iframe.catalog-frame').locator('#status')
+    ).toContainText('32 nodes')
+    await page.getByRole('button', { name: 'Load larger graph' }).click()
     await workerRequest
     await page.goto(
       '/storybook/iframe.html?id=start--find-a-feature&viewMode=story'
     )
     await expect(
-      page.getByRole('heading', { name: 'Find a feature' })
+      page.getByRole('heading', { name: 'Explore a live graph' })
     ).toBeVisible()
     expect(errors).toEqual([])
   } finally {
