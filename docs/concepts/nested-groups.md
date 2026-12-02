@@ -54,3 +54,34 @@ renderer.addLayer(
 The Canvas underlay follows current rendered node bounds, filters and camera
 changes and is included in bitmap export. The existing composable-filters example
 demonstrates three group levels, collapse/expand, source picking and filtering.
+
+## Inspect relationship types separately
+
+Use a top-level source edge attribute to split crossing relationships after
+filtering. The application supplies the attribute name and a string value such
+as `call` or `message`. Missing and null values share an unclassified bucket.
+An empty string is a distinct value. Other value types reject the refresh.
+
+```ts
+const result = engine.setViewGroups({
+  groups,
+  collapsedGroupIds: ['services'],
+  edgeTypeAttribute: 'relationship'
+})
+if (!result.ok) throw result.error
+for (const edge of engine.viewSnapshot().provenance.edges) {
+  if (edge.kind === 'aggregate' && edge.relationship) {
+    const { value, count, sourceEdgeIds } = edge.relationship
+    console.log(value, count, sourceEdgeIds)
+  }
+}
+```
+
+The same provenance is returned by edge picking. IDs retain their source types.
+A bucket's identity includes its attribute name, value, visible endpoints and
+direction. Reordering or filtering members preserves that identity while at
+least one member remains. Saved views record the attribute name. Omitting the
+option retains the original grouping and IDs, including when loading older views.
+Classification is bounded to 20,000 crossing edges, 5,000 distinct visible
+relationships, 1,024 characters per name or value, 4,096 per visible endpoint key and 1 Mi characters in retained
+bucket IDs. A rejected refresh publishes no partial result.

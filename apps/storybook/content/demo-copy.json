@@ -81,7 +81,7 @@
   "vanilla-composable-filters": {
     "title": "Filter a graph and keep positions",
     "description": "Switching views hides services while leaving their source records intact.",
-    "prompt": "Choose Frontend only, then All active."
+    "prompt": "Collapse frontend to inspect the call and message separately, then choose Frontend only."
   },
   "vanilla-temporal-infrastructure": {
     "title": "See a network change over time",

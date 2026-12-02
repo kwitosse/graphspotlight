@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { RawEdge } from '@graphspotlight/core'
 import {
+  captureSavedView,
+  restoreSavedView,
   createGraphEngine,
   groupViewNodeId,
   type GraphEngineRenderer,
@@ -527,6 +529,167 @@ describe('collapsed group edge metadata', () => {
     expect(engine.viewSnapshot().edges).toEqual(grouped.edges)
     expect(engine.viewSnapshot().provenance).toEqual(grouped.provenance)
     expect(engine.viewSnapshot().edgeAggregationReport).toBeUndefined()
+    engine.destroy()
+  })
+})
+
+describe('classified group boundaries', () => {
+  const edges: RawEdge[] = [
+    {
+      id: 7,
+      source: 'a',
+      target: 'c',
+      directed: true,
+      attributes: { kind: 'call' }
+    },
+    {
+      id: 'bc',
+      source: 'b',
+      target: 'c',
+      directed: true,
+      attributes: { kind: 'call' }
+    },
+    {
+      id: 'message',
+      source: 'a',
+      target: 'c',
+      directed: true,
+      attributes: { kind: 'message' }
+    },
+    {
+      id: 'reverse',
+      source: 'c',
+      target: 'a',
+      directed: true,
+      attributes: { kind: 'call' }
+    },
+    { id: 'absent', source: 'a', target: 'c', directed: false },
+    {
+      id: 'null',
+      source: 'c',
+      target: 'b',
+      directed: false,
+      attributes: { kind: null }
+    }
+  ]
+  const grouped = { ...groups, edgeTypeAttribute: 'kind' }
+  it('keeps exact IDs per relationship, direction and visible source membership across saves', () => {
+    let pickKey = ''
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick(point, snapshot) {
+        const edge = snapshot?.edges.find((e) => e.key === pickKey)
+        return edge
+          ? {
+              type: 'edge',
+              edgeId: edge.id,
+              edge,
+              screenPoint: point,
+              worldPoint: point
+            }
+          : null
+      }
+    }
+    const engine = createGraphEngine({
+      renderer,
+      graph: { nodes: graph.nodes, edges },
+      viewGroups: grouped
+    })
+    const records = () =>
+      engine
+        .viewSnapshot()
+        .provenance.edges.flatMap((p) =>
+          p.kind === 'aggregate' && p.relationship
+            ? [{ key: p.visibleKey, ...p.relationship }]
+            : []
+        )
+        .sort((a, b) => a.key.localeCompare(b.key))
+    const before = records()
+    expect(before.map((r) => [r.value, r.sourceEdgeIds])).toEqual(
+      expect.arrayContaining([
+        ['call', [7, 'bc']],
+        ['message', ['message']],
+        ['call', ['reverse']],
+        [null, ['absent', 'null']]
+      ])
+    )
+    expect(before).toHaveLength(4)
+    expect(before.map((r) => r.count)).toEqual(
+      before.map((r) => r.sourceEdgeIds.length)
+    )
+    const call = before.find((r) => r.sourceEdgeIds.includes(7))!
+    pickKey = call.key
+    expect(engine.pick({ x: 0, y: 0 })).toMatchObject({
+      type: 'edge',
+      provenance: {
+        relationship: { value: 'call', sourceEdgeIds: [7, 'bc'] }
+      }
+    })
+    engine.setInteractionState({ selectedEdgeIds: [call.key] })
+    const saved = JSON.parse(JSON.stringify(captureSavedView(engine)))
+    engine.loadGraph({ nodes: graph.nodes, edges: [...edges].reverse() })
+    const source = engine.snapshot()
+    expect(records()).toEqual(before)
+    expect(
+      engine.setViewFilters([
+        {
+          id: 'hide-seven',
+          kind: 'edge-filter',
+          predicate: (edge) => edge.id !== 7
+        }
+      ]).ok
+    ).toBe(true)
+    expect(records().find((r) => r.key === call.key)).toMatchObject({
+      value: 'call',
+      sourceEdgeIds: ['bc'],
+      count: 1
+    })
+    engine.setViewFilters([])
+    engine.setViewGroups({ ...grouped, collapsedGroupIds: [] })
+    expect(engine.viewSnapshot().edges.map((e) => e.id)).toEqual(
+      source.edges.map((e) => e.id)
+    )
+    restoreSavedView(engine, saved)
+    expect(records()).toEqual(before)
+    expect(engine.getInteractionState().selectedEdgeIds).toEqual([call.key])
+    delete saved.grouping.edgeTypeAttribute
+    restoreSavedView(engine, saved)
+    expect(records()).toEqual([])
+    expect(engine.viewSnapshot().edges).toHaveLength(3)
+    expect(engine.snapshot()).toEqual(source)
+    engine.destroy()
+  })
+
+  it('rejects non-string classified values atomically and recovers after filtering', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: graph.nodes,
+        edges: [
+          ...edges,
+          {
+            id: 'invalid',
+            source: 'b',
+            target: 'c',
+            attributes: { kind: { nested: true } }
+          }
+        ]
+      },
+      viewGroups: groups
+    })
+    const before = engine.viewSnapshot()
+    expect(engine.setViewGroups(grouped).ok).toBe(false)
+    expect(engine.viewSnapshot()).toBe(before)
+    engine.setViewFilters([
+      {
+        id: 'valid',
+        kind: 'edge-filter',
+        predicate: (e) => e.key !== 'invalid'
+      }
+    ])
+    expect(engine.setViewGroups(grouped).ok).toBe(true)
     engine.destroy()
   })
 })

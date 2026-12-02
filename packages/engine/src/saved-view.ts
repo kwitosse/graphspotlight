@@ -302,6 +302,9 @@ function jsonCopy(value: unknown): SavedViewJson {
 function groupJson(grouping: GraphViewGrouping | undefined): SavedViewJson {
   if (!grouping) return null
   return {
+    ...(grouping.edgeTypeAttribute === undefined
+      ? {}
+      : { edgeTypeAttribute: grouping.edgeTypeAttribute }),
     groups: grouping.groups.map((group) => ({
       id: group.id,
       ...(group.parentId === undefined ? {} : { parentId: group.parentId }),
@@ -318,6 +321,11 @@ function parseGrouping(value: unknown): GraphViewGrouping | null {
   if (value === null) return null
   const input = object(value, 'grouping')
   const grouping: GraphViewGrouping = {
+    ...(input.edgeTypeAttribute === undefined
+      ? {}
+      : {
+          edgeTypeAttribute: text(input.edgeTypeAttribute, 'edgeTypeAttribute')
+        }),
     groups: array(input.groups, 'groups').map((value) => {
       const group = object(value, 'group')
       return {

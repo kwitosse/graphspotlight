@@ -74,6 +74,7 @@ const limits = {
   maxKeyCharacters: [1024, 8192],
   maxIdentityCharacters: [1048576, 8388608]
 } as const
+export { limits as aggregationLimits }
 export type NormalizedAggregation<N, E> = Required<
   Omit<GraphViewEdgeAggregation<N, E>, 'weight'>
 > &
