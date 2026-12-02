@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createObstacleRouter,
+  type ObstaclePortSides,
   type LayoutResult
 } from '@graphspotlight/layouts'
 
@@ -99,6 +100,52 @@ function assertAvoidance(
 }
 
 describe('obstacle router', () => {
+  it('honors hard sides, invalidates changed sides and rejects a blocked connector', async () => {
+    const { engine, measure } = fixture(true)
+    let sides: ObstaclePortSides = { source: 'bottom', target: 'top' }
+    const router = createObstacleRouter({
+      portSides: (id) => (id === 'ab' ? sides : undefined)
+    })
+    const run = async () => {
+      const result = await router.run(engine.snapshot(), {
+        geometry: engine.getLayoutGeometry()!
+      })
+      assertAvoidance(result, engine)
+      return routes(result).find((route) => route.key === 'ab')?.points
+    }
+    const original = await run()
+    expect(original![1].x).toBe(0)
+    expect(original![1].y).toBeGreaterThan(0)
+    expect(original!.at(-2)!.x).toBe(300)
+    expect(original!.at(-2)!.y).toBeLessThan(0)
+    expect(await run()).toBe(original)
+    sides = { source: 'right' }
+    const changed = await run()
+    expect(changed![1].x).toBeGreaterThan(0)
+    expect(changed![1].y).toBe(0)
+    engine.store.updateNodePosition('blocker', { x: 110, y: 0 })
+    measure()
+    expect(await run()).toBeDefined()
+    const geometry = engine.getLayoutGeometry()!
+    engine.setLayoutGeometry({
+      ...geometry,
+      nodes: geometry.nodes.map((node) =>
+        node.key === 'blocker'
+          ? { ...node, size: { ...node.size, width: 170 } }
+          : node
+      )
+    })
+    expect(await run()).toBeUndefined()
+    expect(
+      router.getDiagnostics()?.edges.find((edge) => edge.key === 'ab')?.status
+    ).toBe('no-path')
+    sides = { target: 'left' }
+    const recovered = await run()
+    expect(recovered!.at(-2)!.x).toBeLessThan(300)
+    expect(recovered!.at(-2)!.y).toBe(0)
+    engine.destroy()
+  })
+
   it('detours around asymmetric measured padding without mutating source state', async () => {
     const { engine, router } = fixture()
     const before = engine.snapshot()

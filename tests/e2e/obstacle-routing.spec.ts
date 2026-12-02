@@ -231,3 +231,46 @@ test('display detail changes Canvas and export while retaining exact picks and s
   await expect(page.locator('#selection')).toHaveText('Selected node blocker')
   expect(errors).toEqual([])
 })
+
+test('fixed bottom ports share a painted, pickable and exported route at two zoom levels', async ({
+  page
+}) => {
+  await page.goto('/vanilla/obstacle-routing/')
+  const ready = page.locator('#status')
+  await expect(ready).toHaveAttribute('data-ready', 'true')
+  const auto = (await point(page)).path
+  await page.locator('#fixed-ports').check()
+  await expect.poll(async () => (await point(page)).path).not.toEqual(auto)
+  for (const zoom of [1, 0.75]) {
+    await page.locator('#zoom').fill(String(zoom))
+    await expect.poll(async () => (await point(page)).zoom).toBe(zoom)
+    const state = await point(page)
+    const [start, exit] = state.path
+    const entry = state.path.at(-2)!
+    const end = state.path.at(-1)!
+    expect(exit.x).toBe(start.x)
+    expect(exit.y).toBeGreaterThan(start.y)
+    expect(entry.x).toBe(end.x)
+    expect(entry.y).toBeGreaterThan(end.y)
+    await expectRoutePaint(page)
+    await page.mouse.click(state.click.x, state.click.y)
+    await expect(page.locator('#selection')).toHaveText('Selected edge ab')
+    await page.click('#export')
+    const bends = state.path.slice(1, -1)
+    const matches = await page
+      .locator('#download-svg')
+      .evaluate(async (link, bends) => {
+        const text = await (
+          await fetch((link as HTMLAnchorElement).href)
+        ).text()
+        const document = new DOMParser().parseFromString(text, 'image/svg+xml')
+        return [...document.querySelectorAll('path')].some((path) => {
+          const d = path.getAttribute('d') ?? ''
+          return bends.every((point) =>
+            d.includes('L' + point.x + ' ' + point.y)
+          )
+        })
+      }, bends)
+    expect(matches).toBe(true)
+  }
+})

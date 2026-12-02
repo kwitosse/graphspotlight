@@ -32,7 +32,13 @@ const initial = [
   { id: 'c', label: 'Worker', position: { x: 0, y: 220 } },
   { id: 'd', label: 'Queue', position: { x: 300, y: 220 } }
 ]
-const router = createObstacleRouter()
+const fixedPorts = document.querySelector<HTMLInputElement>('#fixed-ports')!
+const router = createObstacleRouter({
+  portSides: (id) =>
+    id === 'ab' && fixedPorts.checked
+      ? { source: 'bottom', target: 'bottom' }
+      : undefined
+})
 const renderer = new DemoShellRenderer({
   labels: { mode: 'placement', maxPlacementMs: 50 }
 })
@@ -99,6 +105,7 @@ function expose() {
         a.y === b.y && Math.min(a.x, b.x) < 150 && Math.max(a.x, b.x) > 150
     )
   window.__GRAPHORA_ROUTING__ = {
+    path: points.map((point) => worldToScreen(engine.getViewport(), point)),
     point: worldToScreen(
       engine.getViewport(),
       segment ? { x: 150, y: segment[0].y } : { x: 0, y: 0 }
@@ -131,6 +138,7 @@ const disposeInput = attachGraphInput(container, engine, renderer, {
           : 'Selection cleared'
   }
 })
+fixedPorts.addEventListener('change', () => void route())
 document.querySelector('#detail')!.addEventListener('change', (event) => {
   engine.setDisplayDetail({
     mode: (event.target as HTMLSelectElement).value as DisplayDetailMode
@@ -143,6 +151,9 @@ document.querySelector('#export')!.addEventListener('click', () => {
   const link = document.querySelector<HTMLAnchorElement>('#download')!
   link.href = renderer.exportImage().dataUrl
   link.hidden = false
+  const vector = document.querySelector<HTMLAnchorElement>('#download-svg')!
+  vector.href = renderer.exportSvg().dataUrl
+  vector.hidden = false
 })
 document.querySelector('#move')!.addEventListener('click', () => {
   const points =
@@ -189,6 +200,7 @@ void route()
 declare global {
   interface Window {
     __GRAPHORA_ROUTING__?: {
+      path: readonly ScreenPoint[]
       point: ScreenPoint
       blocker: ScreenPoint
       sourceVersion: number

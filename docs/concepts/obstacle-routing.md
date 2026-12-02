@@ -78,3 +78,26 @@ anchors around their own rectangle. Overlapping bodies can leave no valid exit.
 The router requires finite positioned nodes and complete, current measurements.
 It rejects invalid options, stale geometry and unrepresentable bounds. Source data
 and positions remain unchanged; successful results and diagnostics are immutable.
+
+## Fixed ports on measured rectangles
+
+Resolve connection sides by application edge ID. Each supplied side fixes the
+midpoint of that side. The router searches available sides for an unspecified end.
+
+```ts
+const router = createObstacleRouter({
+  portSides: (id) =>
+    id === 'calls' ? { source: 'right', target: 'top' } : undefined
+})
+```
+
+Use the router as the sole owner of the end segments. Explicit renderer
+anchors override these segments and are outside the obstacle check.
+
+After a port assignment changes, run the layout again. After movement or resize,
+refresh measured geometry before running it. A blocked connector yields
+`no-path` and the replacement contains no route for that edge. Canvas, picking
+and SVG then use the ordinary fallback edge, which can cross an obstacle.
+Inspect diagnostics when an application must distinguish successful routes.
+Constrained parallel edges can share a path. A loop pinned to the same midpoint
+at both ends has no supported route.

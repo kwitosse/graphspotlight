@@ -249,6 +249,8 @@ export type {
 
 export { ObstacleRouter, createObstacleRouter } from './obstacle-router.js'
 export type {
+  ObstaclePortSide,
+  ObstaclePortSides,
   ObstacleRouterOptions,
   ObstacleRoutingContext,
   ObstacleEdgeDiagnostic,

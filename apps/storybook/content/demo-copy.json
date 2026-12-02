@@ -71,7 +71,7 @@
   "vanilla-obstacle-routing": {
     "title": "Route edges around a blocker",
     "description": "Connections bend around service boxes that block a direct path.",
-    "prompt": "Choose Move blocker onto route and watch the blue edge."
+    "prompt": "Pin the calls edge to the bottom of both services, then move the blocker onto its route."
   },
   "vanilla-exploration": {
     "title": "Select the same node in a graph and list",
