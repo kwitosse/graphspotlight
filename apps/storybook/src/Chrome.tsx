@@ -18,10 +18,12 @@ function initialAppearance(): Appearance {
 
 export function Chrome({
   children,
-  compact = true
+  compact = true,
+  navigationAfterContent = false
 }: {
   children: ReactNode
   compact?: boolean
+  navigationAfterContent?: boolean
 }) {
   const [appearance, setAppearance] = useState(initialAppearance)
   useEffect(() => {
@@ -45,35 +47,38 @@ export function Chrome({
     return () => media.removeEventListener('change', update)
   }, [appearance])
 
+  const navigation = (
+    <nav className="catalog-nav" aria-label="GraphSpotlight">
+      <a href="./?path=/story/start--find-a-feature" target="_top">
+        GraphSpotlight Storybook
+      </a>
+      <a href="../gallery/#examples" target="_top">
+        Gallery
+      </a>
+      <a href="../docs/" target="_top">
+        Docs
+      </a>
+      <label>
+        Appearance{' '}
+        <select
+          value={appearance}
+          onChange={(event) => setAppearance(event.target.value as Appearance)}
+        >
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </nav>
+  )
+
   return (
     <main
       className={compact ? 'catalog-shell catalog-compact' : 'catalog-shell'}
     >
-      <nav className="catalog-nav" aria-label="GraphSpotlight">
-        <a href="./?path=/story/start--find-a-feature" target="_top">
-          GraphSpotlight Storybook
-        </a>
-        <a href="../gallery/#examples" target="_top">
-          Gallery
-        </a>
-        <a href="../docs/" target="_top">
-          Docs
-        </a>
-        <label>
-          Appearance{' '}
-          <select
-            value={appearance}
-            onChange={(event) =>
-              setAppearance(event.target.value as Appearance)
-            }
-          >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-      </nav>
+      {!navigationAfterContent && navigation}
       {children}
+      {navigationAfterContent && navigation}
     </main>
   )
 }

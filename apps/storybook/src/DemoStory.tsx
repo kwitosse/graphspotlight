@@ -29,7 +29,7 @@ export function DemoStory({ demo }: { demo: Demo }) {
   const compactPreview = demo.preview + '?' + query
 
   return (
-    <Chrome compact>
+    <Chrome compact navigationAfterContent>
       <header className="catalog-title">
         <h1>{demo.title}</h1>
         <p>

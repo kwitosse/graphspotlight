@@ -196,6 +196,13 @@ html[data-graphora-theme='dark'] {
   min-height: 2.2rem;
 }
 
+.catalog-compact .demo-actions + .catalog-nav {
+  margin-block-start: 1.25rem;
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--product-line);
+  border-block-end: 0;
+}
+
 .catalog-compact .catalog-title h1 {
   font-size: clamp(1.9rem, 4vw, 3.2rem);
   margin: 0.45em 0 0.15em;
