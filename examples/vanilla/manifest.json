@@ -1055,9 +1055,9 @@
     },
     {
       "id": "vanilla-elk-layout",
-      "title": "ELK Layered Adapter",
+      "title": "Explore a release pipeline",
       "section": "vanilla",
-      "description": "Lay out a measured release pipeline with the optional ELK Layered adapter in a Web Worker, with orthogonal routes, next to the built-in Dagre layout.",
+      "description": "Compare directed hierarchy, radial hop distance and optional ELK routing on the same measured release pipeline.",
       "features": [
         "canvas-renderer",
         "hierarchical-layout",
@@ -1074,7 +1074,7 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/layouts.html",
-      "prompt": "Switch between ELK Layered and Dagre, then compare route styles and the measured costs.",
+      "prompt": "Choose a radial focus, turn the quality-check frame on or off, then inspect ELK routes at the card boundaries.",
       "dataContext": {
         "kind": "sample",
         "description": "Twelve fictional CI/CD stages with authored box sizes. ELK runs from the application-owned elkjs Worker; no data leaves the page."

@@ -186,9 +186,9 @@
     "prompt": "Follow the route from Ingest to Release across the rows."
   },
   "vanilla-elk-layout": {
-    "title": "Compare two ways to lay out a pipeline",
-    "description": "ELK and Dagre arrange the same pipeline and route its edges differently.",
-    "prompt": "Switch layouts and compare the bends in the connections."
+    "title": "Explore a release pipeline",
+    "description": "Follow dependencies across ranks, trace connections from a stage or inspect routed cards.",
+    "prompt": "Change the focus in the radial view, then select ELK to see how the connections meet each card."
   },
   "vanilla-layout-geometry": {
     "title": "Space nodes according to their size",
