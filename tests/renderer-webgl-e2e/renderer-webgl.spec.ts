@@ -204,6 +204,45 @@ test.describe('optional WebGL renderer', () => {
     expect(exported.width).toBeGreaterThan(100)
   })
 
+  test('releases its WebGL contexts on unmount and destroy', async ({
+    page
+  }) => {
+    const result = await page.evaluate(() => {
+      const { engine, renderer } = window.__graphoraRendererComparison!
+      const host = document.querySelector<HTMLElement>('#graph')!
+      const context = () =>
+        host
+          .querySelector<HTMLCanvasElement>(
+            'canvas[data-graphora-renderer-layer="webgl"]'
+          )!
+          .getContext('webgl2')!
+      const first = context()
+      if (!first.getExtension('WEBGL_lose_context')) return null
+      engine.unmount()
+      const emptyAfterUnmount = host.childElementCount === 0
+      engine.mount(host)
+      const second = context()
+      const remounted = first !== second && !second.isContextLost()
+      engine.destroy()
+      renderer.destroy?.()
+      return {
+        emptyAfterUnmount,
+        remounted,
+        firstReleased: first.isContextLost(),
+        secondReleased: second.isContextLost(),
+        emptyAfterDestroy: host.childElementCount === 0
+      }
+    })
+    test.skip(result === null, 'Explicit WebGL context release is unavailable.')
+    expect(result).toEqual({
+      emptyAfterUnmount: true,
+      remounted: true,
+      firstReleased: true,
+      secondReleased: true,
+      emptyAfterDestroy: true
+    })
+  })
+
   test('falls back to Canvas on context loss and returns after restore', async ({
     page
   }) => {
