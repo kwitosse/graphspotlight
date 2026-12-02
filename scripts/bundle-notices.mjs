@@ -1,9 +1,15 @@
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
+import { URL } from 'node:url'
 import { createHash } from 'node:crypto'
 import { Buffer } from 'node:buffer'
 import { mitLicense } from './package-metadata.mjs'
 import { pinnedPackageLicense } from './pinned-package-license.mjs'
+
+const elkNoticePath = 'third-party/elkjs-0.12.1/SOURCE.txt'
+const elkNoticeFile = new URL('./third-party/elkjs-0.12.1.txt', import.meta.url)
+const elkBundleDigest =
+  'b1032b7cfd2a57c54c6f0e8369d7665e19a579954f7cd20a6dae28f1912ea0d7'
 
 /** Package attribution for rendered JS and included extracted-stylesheet inputs. */
 export async function noticesForModules(moduleIds) {
@@ -56,6 +62,23 @@ export async function noticesForModules(moduleIds) {
         sha256: createHash('sha256').update(bytes).digest('hex')
       })
     }
+    if (manifest.name === 'elkjs') {
+      const digest = createHash('sha256')
+        .update(await readFile(filename))
+        .digest('hex')
+      if (manifest.version !== '0.12.1' || digest !== elkBundleDigest)
+        throw new Error(
+          'Review the ELK source and notices for this browser input.'
+        )
+      if (!texts.some((item) => item.name === 'SOURCE.txt')) {
+        const bytes = await readFile(elkNoticeFile)
+        texts.push({
+          name: 'SOURCE.txt',
+          bytes,
+          sha256: createHash('sha256').update(bytes).digest('hex')
+        })
+      }
+    }
     // Upstream prebundled modules can carry additional embedded-dependency
     // attribution in adjacent files (for example Dagre's graphlib bundle).
     for (const suffix of ['.LEGAL.txt', '.LICENSE.txt']) {
@@ -88,6 +111,38 @@ export async function noticesForModules(moduleIds) {
 export function bundleNotices({ worker = false } = {}) {
   return {
     name: 'graphora-bundle-notices',
+    configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        if (request.url?.split('?')[0] !== '/' + elkNoticePath) return next()
+        try {
+          response.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          response.end(await readFile(elkNoticeFile))
+        } catch (error) {
+          next(error)
+        }
+      })
+    },
+    renderChunk: {
+      order: 'post',
+      handler(code, chunk) {
+        if (
+          !Object.entries(chunk.modules).some(
+            ([id, info]) =>
+              info.renderedLength > 0 &&
+              id.replaceAll('\\', '/').endsWith('/elkjs/lib/elk.bundled.js')
+          )
+        )
+          return null
+        const notice = path.posix.relative(
+          path.posix.dirname(chunk.fileName),
+          elkNoticePath
+        )
+        return {
+          code: `/*! elkjs: Copyright (c) 2017 and 2021 Kiel University and others. Source and licenses: ${notice} */\n${code}`,
+          map: null
+        }
+      }
+    },
     generateBundle: {
       order: 'post',
       async handler(_options, bundle) {
@@ -121,6 +176,14 @@ export function bundleNotices({ worker = false } = {}) {
           }
         }
         const packages = await noticesForModules(ids)
+        const elk = packages.find((pkg) => pkg.name === 'elkjs')
+        if (elk) {
+          this.emitFile({
+            type: 'asset',
+            fileName: elkNoticePath,
+            source: elk.texts.find((text) => text.name === 'SOURCE.txt').bytes
+          })
+        }
         const index = packages.map(({ name, version, license, texts }) => ({
           name,
           version,

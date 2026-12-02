@@ -16,7 +16,7 @@ const choices = {
 } as const
 
 export const CheckConstraints = {
-  name: 'Retain layout anchors and inspect routed results',
+  name: 'Keep fixed nodes in place while routing edges',
   render: function LayoutStability() {
     const [mode, setMode] = useState<keyof typeof choices>('bounded')
     const [limited, setLimited] = useState(false)
@@ -40,7 +40,7 @@ export const CheckConstraints = {
     }
     return (
       <Chrome>
-        <h1>Retain layout anchors and inspect routed results</h1>
+        <h1>Keep fixed nodes in place while routing edges</h1>
         <p>
           Compare bounded placement, hierarchy baselines and repeat routing on
           measured equipment. Inspect budgets, produced geometry and retained

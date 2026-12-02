@@ -70,6 +70,10 @@ function defineStories(meta, lines, filename, component, importLines = []) {
 }
 
 const demos = new Map()
+const demoCopy = readJson(path.join(catalog, 'content/demo-copy.json'))
+const playgroundTitleAliases = readJson(
+  path.join(catalog, 'content/playground-title-aliases.json')
+)
 const aliases = {
   'vanilla-waterpipe': 'Kanten edges stroke pipe utilization capacity',
   'vanilla-network-topology': 'SVG vector image cache device icon',
@@ -106,9 +110,31 @@ assert.equal(
   demoSource.length,
   'Every demo needs one discovery task'
 )
+assert.deepEqual(
+  Object.keys(demoCopy).sort(),
+  demoSource.map(({ id }) => id).sort(),
+  'Every demo needs one set of catalog copy'
+)
+assert.equal(
+  new Set(Object.values(demoCopy).map(({ title }) => title)).size,
+  demoSource.length,
+  'Demo titles must distinguish sibling examples'
+)
 for (const demo of demoSource) {
   const discovery = taskByDemo.get(demo.id)
   assert.ok(discovery, 'Missing discovery task for ' + demo.id)
+  const {
+    title,
+    description,
+    prompt,
+    aliases: searchAliases
+  } = demoCopy[demo.id]
+  assert.ok(
+    [title, description, prompt].every(
+      (value) => typeof value === 'string' && value.trim()
+    ),
+    'Missing title, description or action for ' + demo.id
+  )
   const task = demo.task
   const meta = {
     title: discovery.name + '/' + discovery.topic,
@@ -126,17 +152,24 @@ for (const demo of demoSource) {
   const story = claim({
     id,
     kind: 'demo',
-    title: demo.title,
+    title,
     task,
     discovery: discovery.id,
     test: 'static-demo-preview',
-    description: demo.description,
+    description,
     search: [
       demo.section,
       demo.id,
       ...demo.features,
-      aliases[demo.id] ?? ''
-    ].join(' '),
+      demo.title,
+      demo.description,
+      demo.prompt,
+      prompt,
+      aliases[demo.id],
+      searchAliases
+    ]
+      .filter(Boolean)
+      .join(' '),
     links: [
       demo.previewPath,
       '../source/' + demo.sourcePath,
@@ -190,11 +223,11 @@ for (const demo of demoSource) {
   }
   const props = {
     id: demo.id,
-    title: demo.title,
-    description: demo.description,
+    title,
+    description,
     task: demo.task,
     section: demo.section,
-    prompt: demo.prompt,
+    prompt,
     guidePath: demo.guidePath,
     sourcePath: demo.sourcePath,
     preview: demo.previewPath,
@@ -209,7 +242,7 @@ for (const demo of demoSource) {
       'export const ' +
         exportName(demo.id) +
         ' = { name: ' +
-        literal(demo.title) +
+        literal(title) +
         ', parameters: { __id: ' +
         literal(id) +
         ' }, render: () => <DemoStory demo={' +
@@ -606,7 +639,7 @@ targets.push({
     id: 'layout-workbench--algorithms-and-diagnostics',
     kind: 'recipe',
     task: 'layout',
-    title: 'Inspect layout defaults, repair, insertion and diagnostics',
+    title: 'See how layouts handle edits and limits',
     description:
       'Compare layout defaults, geometry reports, fixed positions, budget rejection and simulation diagnostics.',
     search:
@@ -618,7 +651,7 @@ const workerProtocol = claim({
   id: 'worker-protocol--ownership-and-wire',
   kind: 'recipe',
   task: 'layout',
-  title: 'Inspect a layout Worker exchange and ownership',
+  title: 'Watch a layout request travel to a worker',
   description:
     'Inspect the public DTO, verify Worker cancellation, and compare shared and per-run Worker ownership.',
   search:
@@ -660,7 +693,7 @@ targets.push({
     id: 'semantic-publishing--inspect-provenance',
     kind: 'recipe',
     task: 'explore',
-    title: 'Verify projected and aggregated edge provenance',
+    title: 'Trace a summary edge back to its source',
     description:
       'Identify the shortest authorized witness or each contribution to combined billing traffic. Reject invalid replacement configurations with the published view intact.',
     search:
@@ -720,7 +753,7 @@ targets.push({
     id: 'geo-preflight--check-map-configuration',
     kind: 'recipe',
     task: 'integration',
-    title: 'Validate geographic source data before attaching a map',
+    title: 'Check which locations can appear on a map',
     description:
       'Resolve explicit WGS84 anchors, inspect Mercator exclusions and reject invalid cluster configuration before acquiring host resources.',
     search:
@@ -750,7 +783,7 @@ targets.push({
     id: 'layout-settings--compare-arrangements',
     kind: 'recipe',
     task: 'layout',
-    title: 'Configure measurable graph arrangements',
+    title: 'Compare layout settings on one graph',
     description:
       'Compare Grid, Circular, Hierarchical, Tree, Radial, Concentric and constrained DAG settings with real positions and diagnostics.',
     search:
@@ -765,7 +798,7 @@ targets.push({
     id: 'engine-journal--inspect-lifecycle',
     kind: 'recipe',
     task: 'scale',
-    title: 'Read bounded engine diagnostics and lifecycle events',
+    title: 'See what happened during a graph update',
     description:
       'Inspect a bounded journal of real render, view and layout events, including cancellation, staleness and callback errors.',
     search:
@@ -810,7 +843,7 @@ targets.push({
     id: 'layout-stability--check-constraints',
     kind: 'recipe',
     task: 'layout',
-    title: 'Retain layout anchors and inspect routed results',
+    title: 'Keep fixed nodes in place while routing edges',
     description:
       'Compare measured, bounded incremental positioning with a retained hierarchy and reused obstacle routes.',
     search:
@@ -840,7 +873,7 @@ targets.push({
     id: 'connection-workbench--verify-ports',
     kind: 'recipe',
     task: 'edit',
-    title: 'Validate and commit accessible connection edits',
+    title: 'Check which ports can connect',
     description:
       'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and diagram handles.',
     search:
@@ -945,7 +978,7 @@ targets.push({
     id: 'measured-node-cards--measure-and-dispose',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Measure HTML node cards and release their geometry',
+    title: 'See how HTML node cards are measured',
     description:
       'Resize and virtualize real HTML service cards over Canvas, retain measured geometry across zoom, and inspect cleanup and bitmap omission.',
     search:
@@ -960,7 +993,7 @@ targets.push({
     id: 'store-publications--replay-inventory',
     kind: 'recipe',
     task: 'data',
-    title: 'Trace store publications from inventory records',
+    title: 'Watch inventory edits update the graph',
     description:
       'Construct a public store from business records, inspect typed mutation events and comparisons, place locally loaded neighbors, and pass indexed adjacency to a layout.',
     search:
@@ -1102,7 +1135,7 @@ targets.push({
     id: 'rendered-footprints--measure-canvas',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Measure Canvas bodies, markers and label placement',
+    title: 'Measure what the graph actually draws',
     description:
       'Compare drawing and selection footprints, measured label positions and start markers, and frame the resulting extents.',
     search:
@@ -1132,7 +1165,7 @@ targets.push({
     id: 'shared-corridors--pick-bundled-traffic',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Trace traffic through a shared corridor',
+    title: 'Find the links inside an edge bundle',
     description:
       'Trace the painted trunk to its directed source links and compare qualified routes against node and minimum-member limits.',
     search:
@@ -1213,7 +1246,7 @@ write(
         id,
         title,
         description,
-        search
+        search: [search, playgroundTitleAliases[id]].filter(Boolean).join(' ')
       })),
     groups: discoveryTasks.map(({ id: task, name, summary, examples }) => ({
       task,

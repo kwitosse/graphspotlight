@@ -9,7 +9,7 @@ export default {
 }
 
 export const ReplayInventory = {
-  name: 'Trace store publications from inventory records',
+  name: 'Watch inventory edits update the graph',
   render: function ReplayInventory() {
     const [result, setResult] =
       useState<Awaited<ReturnType<typeof inspectStorePublications>>>()
@@ -18,7 +18,7 @@ export const ReplayInventory = {
     }
     return (
       <Chrome>
-        <h1>Trace store publications from inventory records</h1>
+        <h1>Watch inventory edits update the graph</h1>
         <p>
           Map business records into a graph, compare a changed dependency, place
           neighbors from a local response and read the published changes in

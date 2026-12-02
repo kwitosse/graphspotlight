@@ -91,6 +91,43 @@ describe('approved scoped package metadata', () => {
       await rm(root, { recursive: true, force: true })
     }
   })
+  it('ties the ELK source offer and original attribution to the exact input', async () => {
+    const file = createRequire(import.meta.url).resolve(
+      'elkjs/lib/elk.bundled.js'
+    )
+    const [elk] = await noticesForModules([file])
+    const notice = elk.texts.find(
+      (item: { name: string }) => item.name === 'SOURCE.txt'
+    )
+    const content = notice.bytes.toString('utf8')
+    for (const expected of [
+      '624ae90aa37110033a8af59c5ccbb292708b4317',
+      '3aa3b9fb98d8f9a41285b3061cff5efe79ed2ba4',
+      'Copyright (c) 2017 Kiel University and others.',
+      'Copyright (c) 2021 Kiel University and others.',
+      'emf-ecore-2.12.4-sources.jar',
+      'web-worker-1.4.1.tgz'
+    ])
+      expect(content).toContain(expected)
+
+    const root = await mkdtemp(path.join(tmpdir(), 'elk-notice-review-'))
+    try {
+      const folder = path.join(root, 'node_modules/elkjs')
+      await mkdir(folder, { recursive: true })
+      await writeFile(path.join(folder, 'LICENSE'), 'test')
+      await writeFile(
+        path.join(folder, 'package.json'),
+        JSON.stringify({ name: 'elkjs', version: '0.12.1' })
+      )
+      const changed = path.join(folder, 'elk.bundled.js')
+      await writeFile(changed, 'changed input')
+      await expect(noticesForModules([changed])).rejects.toThrow(
+        'Review the ELK source'
+      )
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
   it('emits actual third-party attribution for main and worker bundles', async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'graphora-notice-build-'))
     try {

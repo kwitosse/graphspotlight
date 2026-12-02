@@ -276,8 +276,50 @@ function polylinePath<NodeData>(
     first += 1
   while (last > 0 && inside(targetNode, targetCenter, points[last])) last -= 1
   if (first > last + 1) return null
-  const source = nodeBoundary(sourceNode, sourceCenter, points[first], zoom)
-  const target = nodeBoundary(targetNode, targetCenter, points[last], zoom)
+  // A route can bend inside a body before it exits at an off-center point.
+  // Clip on the crossing segment so its screen-space direction is preserved.
+  const crossing = (
+    node: RenderNode<NodeData> | undefined,
+    center: ScreenPoint,
+    interior: ScreenPoint,
+    exterior: ScreenPoint
+  ) => {
+    const dx = exterior.x - interior.x,
+      dy = exterior.y - interior.y
+    if (!node || (interior.x - center.x) * dy === (interior.y - center.y) * dx)
+      return nodeBoundary(node, center, exterior, zoom)
+    if (node.boundary === 'rectangle' || node.style.shape === 'square') {
+      const extent = nodeExtent(node)
+      if (dy === 0)
+        return { x: center.x + Math.sign(dx) * extent.x * zoom, y: interior.y }
+      if (dx === 0)
+        return { x: interior.x, y: center.y + Math.sign(dy) * extent.y * zoom }
+    }
+    let low = 0,
+      high = 1
+    const pointAt = (t: number) => ({
+      x: interior.x + t * (exterior.x - interior.x),
+      y: interior.y + t * (exterior.y - interior.y)
+    })
+    for (let i = 0; i < 40; i++) {
+      const t = (low + high) / 2
+      if (inside(node, center, pointAt(t))) low = t
+      else high = t
+    }
+    return pointAt(low)
+  }
+  const source = crossing(
+    sourceNode,
+    sourceCenter,
+    points[first - 1],
+    points[first]
+  )
+  const target = crossing(
+    targetNode,
+    targetCenter,
+    points[last + 1],
+    points[last]
+  )
   const clipped = [source, ...points.slice(first, last + 1), target]
   return polylineGeometry(clipped)
 }

@@ -9,12 +9,12 @@ export default {
 }
 
 export const CheckMapConfiguration = {
-  name: 'Validate geographic source data before attaching a map',
+  name: 'Check which locations can appear on a map',
   render: function GeoPreflight() {
     const [invalid, setInvalid] = useState(false)
     return (
       <Chrome>
-        <h1>Validate geographic source data before attaching a map</h1>
+        <h1>Check which locations can appear on a map</h1>
         <p>
           Check geographic anchors and adapter options independently of the map.
           A polar coordinate is outside the supported Mercator latitude range.

@@ -16,6 +16,9 @@ test('ELK Layered runs in a real Worker and commits routed measured layouts', as
   await expect(status).toHaveAttribute('data-ready', 'true', {
     timeout: 20_000
   })
+  await expect(status).toHaveAttribute('data-layout', 'hierarchical')
+  expect(workers).toEqual([])
+  await page.getByRole('button', { name: 'Route cards with ELK' }).click()
   await expect(status).toHaveAttribute('data-layout', 'elk-layered')
   await expect(status).toHaveText(
     'ELK Layered · 12 measured boxes · 17 orthogonal routes'
@@ -32,7 +35,7 @@ test('ELK Layered runs in a real Worker and commits routed measured layouts', as
     'ELK Layered · 12 measured boxes · 17 polyline routes'
   )
 
-  await page.getByRole('button', { name: 'Dagre (built-in)' }).click()
+  await page.getByRole('button', { name: 'Directed hierarchy' }).click()
   await expect(status).toHaveAttribute('data-layout', 'hierarchical')
   await expect(status).toHaveAttribute('data-routes', '0')
   await expect(page.locator('#metric-dagre')).toHaveText(/\d+(\.\d)? ms/)
@@ -42,5 +45,14 @@ test('ELK Layered runs in a real Worker and commits routed measured layouts', as
   await expect(status).toContainText('cannot keep exact pins')
   await expect(status).toHaveAttribute('data-layout', 'hierarchical')
 
+  await page.getByRole('button', { name: 'Radial neighborhood' }).click()
+  await expect(status).toContainText('Hop distance from Compile')
+  await page.getByLabel('Focus').selectOption('prod')
+  await expect(status).toContainText('Hop distance from Production')
+  await expect(status).toHaveAttribute('data-routes', '0')
+  await page.getByLabel('Quality checks frame').uncheck()
+  await page.getByRole('button', { name: 'Route cards with ELK' }).click()
+  await expect(status).toHaveAttribute('data-routes', '17')
+  expect(workers).toHaveLength(1)
   expect(errors).toEqual([])
 })

@@ -8,7 +8,7 @@ export interface Demo {
   description: string
   task: string
   section: string
-  prompt?: string
+  prompt: string
   guidePath?: string
   sourcePath: string
   preview: string
@@ -33,9 +33,7 @@ export function DemoStory({ demo }: { demo: Demo }) {
       <header className="catalog-title">
         <h1>{demo.title}</h1>
         <p>
-          {waterpipe
-            ? 'Compare live and forecast traffic. Change utilization or the maximum width to see the pipe update.'
-            : (demo.prompt ?? demo.description)}
+          {demo.description} {demo.prompt}
         </p>
       </header>
       {waterpipe ? (
