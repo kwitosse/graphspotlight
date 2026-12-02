@@ -196,17 +196,6 @@ for (let shard = 0; shard < shardCount; shard++) {
                     .locator('canvas')
                 ).toBeVisible()
               } else {
-                const large = page.getByRole('button', {
-                  name: 'Load larger graph'
-                })
-                if (await large.count()) {
-                  await expect(
-                    page
-                      .getByRole('group', { name: 'Interactive service graph' })
-                      .locator('canvas')
-                  ).toBeVisible()
-                  await large.click()
-                }
                 const example = page.frameLocator('iframe.catalog-frame')
                 await expect(example.locator('body')).toBeVisible()
                 await expect(example.locator('body')).not.toBeEmpty()
@@ -1550,7 +1539,9 @@ test('leaving the performance demo safely cancels a pending layout', async ({
       '/storybook/iframe.html?id=scale-demos--performance-medium-graph&viewMode=story'
     )
     const workerRequest = page.waitForRequest(workerAsset)
-    await expect(page.locator('iframe.catalog-frame')).toHaveCount(0)
+    await expect(
+      page.frameLocator('iframe.catalog-frame').locator('#status')
+    ).toContainText('32 nodes')
     await page.getByRole('button', { name: 'Load larger graph' }).click()
     await workerRequest
     await page.goto(

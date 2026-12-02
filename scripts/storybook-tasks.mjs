@@ -130,7 +130,7 @@ for (const { id, name, examples } of tasks) {
   }
 }
 
-export const heavyDemos = new Set([
-  'performance-combined-quality',
-  'performance-medium-graph'
+// This existing fixture accepts a cheap graph and main-thread layout.
+export const smallDemoQueries = new Map([
+  ['performance-medium-graph', { nodes: 32, iterations: 12, layout: 'main' }]
 ])

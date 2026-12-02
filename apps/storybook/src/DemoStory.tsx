@@ -13,7 +13,7 @@ export interface Demo {
   sourcePath: string
   preview: string
   features: string[]
-  heavy?: boolean
+  smallQuery?: Record<string, string | number>
 }
 
 export function DemoStory({ demo }: { demo: Demo }) {
@@ -21,7 +21,12 @@ export function DemoStory({ demo }: { demo: Demo }) {
   const [large, setLarge] = useState(false)
   const sourceHref = '../source/' + demo.sourcePath
   const waterpipe = demo.id === 'vanilla-waterpipe'
-  const compactPreview = demo.preview + '?view=storybook'
+  const query = new URLSearchParams({ view: 'storybook' })
+  if (!large) {
+    for (const [key, value] of Object.entries(demo.smallQuery ?? {}))
+      query.set(key, String(value))
+  }
+  const compactPreview = demo.preview + '?' + query
 
   return (
     <Chrome compact>
@@ -33,11 +38,11 @@ export function DemoStory({ demo }: { demo: Demo }) {
             : (demo.prompt ?? demo.description)}
         </p>
       </header>
-      {waterpipe || (demo.heavy && !large) ? (
-        <GraphLab pipes={waterpipe} />
+      {waterpipe ? (
+        <GraphLab pipes />
       ) : (
         <iframe
-          key={demo.id + ':' + version}
+          key={compactPreview + ':' + version}
           className="catalog-preview catalog-frame"
           src={compactPreview}
           title={demo.title}
@@ -46,12 +51,12 @@ export function DemoStory({ demo }: { demo: Demo }) {
         />
       )}
       <div className="catalog-controls demo-actions">
-        {demo.heavy && (
+        {demo.smallQuery && (
           <button type="button" onClick={() => setLarge(!large)}>
             {large ? 'Return to the small graph' : 'Load larger graph'}
           </button>
         )}
-        {!waterpipe && (!demo.heavy || large) && (
+        {!waterpipe && (
           <button
             type="button"
             onClick={() => setVersion((current) => current + 1)}

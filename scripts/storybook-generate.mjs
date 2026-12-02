@@ -11,7 +11,7 @@ import { connectPublicReferences } from './storybook-references.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 import { covered } from './storybook-coverage.mjs'
 import {
-  heavyDemos,
+  smallDemoQueries,
   taskByDemo,
   tasks as discoveryTasks
 } from './storybook-tasks.mjs'
@@ -199,7 +199,7 @@ for (const demo of demoSource) {
     sourcePath: demo.sourcePath,
     preview: demo.previewPath,
     features: demo.features,
-    heavy: heavyDemos.has(demo.id)
+    smallQuery: smallDemoQueries.get(demo.id)
   }
   const key = meta.id + '/' + meta.title
   if (!demoDefinitions.has(key)) demoDefinitions.set(key, { meta, lines: [] })
