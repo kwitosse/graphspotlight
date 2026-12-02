@@ -79,7 +79,7 @@ export function BasicGraph(): React.ReactElement {
     <Graph
       graph={graph}
       layout={layout}
-      fitToViewOnLayout
+      fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
       style={{ width: '100%', height: 320 }}
     />
   )

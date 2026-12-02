@@ -90,7 +90,7 @@ export async function mountGraph(container: HTMLElement): Promise<() => void> {
   })
 
   engine.mount(container)
-  await engine.runLayout({ fitToView: true })
+  await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
   const detachInput = attachGraphInput(container, engine, renderer)
 
   return () => {
