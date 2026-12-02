@@ -482,6 +482,56 @@ describe('path-anchored edge labels', () => {
     }
   )
 
+  it('uses the owner path angle when a fixed layout center is blocked', () => {
+    const base = frame({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: -80, y: -80 } },
+          { id: 'b', position: { x: 80, y: 80 } }
+        ],
+        edges: [{ id: 'edge', source: 'a', target: 'b', label: 'dependency' }]
+      },
+      additionalLabels: []
+    })
+    const input = {
+      ...base,
+      labels: base.labels.map((label) => ({
+        ...label,
+        layoutCenter: { x: -100, y: 90 }
+      }))
+    }
+    const options = {
+      mode: 'placement' as const,
+      edgeOrientation: 'along-path' as const,
+      maxPlacementMs: 1000
+    }
+    const fixed = resolveRenderLabelLayouts(input, measure, options).labels[0]
+    expect(fixed.screenPoint).toEqual({ x: 200, y: 290 })
+    expect(fixed.rotation).toBeUndefined()
+
+    const result = resolveRenderLabelLayouts(
+      input,
+      measure,
+      options,
+      undefined,
+      {
+        obstacles: [{ left: 195, right: 205, top: 285, bottom: 295 }]
+      }
+    )
+    const label = result.labels[0]
+    expect(result.placementReport?.placements[0]).toMatchObject({
+      id: fixed.id,
+      status: 'placed',
+      fallback: 'owner'
+    })
+    expect(label.screenPoint).toEqual({ x: 300, y: 200 })
+    expect(label.rotation).toBeCloseTo(Math.PI / 4)
+    expect(
+      pickRenderLabel({ x: 316, y: 216 }, input, result.labels)?.label.id
+    ).toBe(fixed.id)
+    expect(pickRenderLabel({ x: 316, y: 184 }, input, result.labels)).toBeNull()
+  })
+
   it.each(['automatic', 'placement'] as const)(
     'resolves separate, touching and overlapping oriented blocks in %s mode',
     (mode) => {

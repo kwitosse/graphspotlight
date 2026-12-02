@@ -283,13 +283,17 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           .filter((item) => item.status === 'placed')
           .map((item) => {
             const label = byId.get(item.id)!
+            const placedLabel =
+              item.fallback === 'owner'
+                ? { ...label, layoutCenter: undefined }
+                : label
             return Object.freeze({
               ...label,
               screenPoint: item.screenCenter!,
               layoutCenter: item.worldCenter!,
               ...orientation(
                 layout(label),
-                edgeLabelFrame(label, options, geometries)?.angle
+                edgeLabelFrame(placedLabel, options, geometries)?.angle
               ),
               textLayout: layout(label),
               haloWidth: haloWidth(label)
