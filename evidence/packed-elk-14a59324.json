@@ -1,0 +1,146 @@
+{
+  "revision": "14a593249c36ce0b243f49c8c551b516044804b4",
+  "version": "0.1.0-alpha.0",
+  "node": "v22.23.5",
+  "chromium": "149.0.7827.55",
+  "workers": [
+    "/assets/elk.worker-CMl7Mh-I.js",
+    "/assets/elk-arrangement-worker-CSr5-iIC.js",
+    "/assets/elk.worker-CMl7Mh-I.js"
+  ],
+  "assets": [
+    {
+      "file": "elk-arrangement-worker-CSr5-iIC.js",
+      "bytes": 1473346
+    },
+    {
+      "file": "elk.worker-CMl7Mh-I.js",
+      "bytes": 1473225
+    },
+    {
+      "file": "graph-engine-C4_0WCZa.js",
+      "bytes": 208080
+    },
+    {
+      "file": "index-Bb9xttmj.js",
+      "bytes": 188859
+    },
+    {
+      "file": "index-pjkewvvD.css",
+      "bytes": 1522
+    },
+    {
+      "file": "probe-CGhsRz1F.js",
+      "bytes": 3789
+    },
+    {
+      "file": "story-Ci6ckj-r.js",
+      "bytes": 154792
+    },
+    {
+      "file": "worker-CApkob6c.js",
+      "bytes": 47036
+    }
+  ],
+  "example": [
+    "hierarchical",
+    "elk-layered",
+    "radial",
+    "refocus",
+    "group toggle"
+  ],
+  "storybook": {
+    "story": "elk-arrangement--inspect-exchange",
+    "positions": 3,
+    "routes": 2,
+    "rejection": [
+      "unknown-fixed-node",
+      "fixed-nodes",
+      "ports",
+      "compound"
+    ]
+  },
+  "elk": {
+    "cases": [
+      {
+        "nodes": 100,
+        "edges": 100,
+        "ms": 188.70000004768372,
+        "heartbeats": 18,
+        "orthogonal": true,
+        "paddedOverlaps": 0,
+        "repeatIdentical": true
+      },
+      {
+        "nodes": 500,
+        "edges": 500,
+        "ms": 110.19999998807907,
+        "heartbeats": 11,
+        "orthogonal": true,
+        "paddedOverlaps": 0,
+        "repeatIdentical": true
+      },
+      {
+        "nodes": 1000,
+        "edges": 1000,
+        "ms": 171.5,
+        "heartbeats": 17,
+        "orthogonal": true,
+        "paddedOverlaps": 0,
+        "repeatIdentical": true
+      }
+    ],
+    "visibleRoutes": 80,
+    "directions": 4,
+    "padding": [
+      0,
+      9
+    ],
+    "preflight": [
+      "fixed-nodes",
+      "ports",
+      "compound"
+    ],
+    "abort": true,
+    "dispose": true,
+    "separateObstacleRouter": {
+      "points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 102.5,
+          "y": 0
+        },
+        {
+          "x": 102.5,
+          "y": -28.5
+        },
+        {
+          "x": 248,
+          "y": -28.5
+        },
+        {
+          "x": 248,
+          "y": 0
+        },
+        {
+          "x": 300,
+          "y": 0
+        }
+      ],
+      "preserved": true
+    }
+  },
+  "validation": {
+    "familyRawSha256": "cb8aa85c96850e078f6ee7b2c81930de8c3c934d8cc0a484580a93aa3734b9ab",
+    "hardware": "Apple M1, 8 logical CPUs, macOS 15.5",
+    "loadAverage1m": [
+      9.27,
+      10.4
+    ],
+    "timingInterpretation": "One diagnostic first execution per graph size, same application-owned browser worker. First size includes cold worker setup. No latency threshold or speed ranking.",
+    "install": "isolated pnpm offline, no hoisting, strict peers, SDK tarball SHA-256 and SHA-512 checked, elkjs 0.12.1"
+  }
+}
