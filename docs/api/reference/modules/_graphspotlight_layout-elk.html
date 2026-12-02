@@ -16,7 +16,9 @@ adapter for measured directed graphs. It implements the public <code>GraphLayout
 contract from <code>@graphspotlight/layouts</code>, so the engine owns run identity, provenance
 checks, cancellation and commit. Core, Engine, Layouts and React gain no ELK
 dependency.</p>
-<p>The SDK adapter does not import or redistribute elkjs. Install it yourself
+<p>The SDK adapter takes elkjs as an optional peer. The Vanilla ELK
+example and Storybook arrangement recipe bundle it in their browser workers
+and link to the source and notices. To use the adapter, install elkjs yourself
 (<code>elkjs</code> is dual licensed EPL-2.0 OR GPL-3.0-or-later) and pass an instance:</p>
 <pre><code class="ts"><span class="hl-8">// elk.worker.ts</span><br/><span class="hl-0">import</span><span class="hl-1"> </span><span class="hl-2">ELK</span><span class="hl-1"> </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;elkjs/lib/elk.bundled.js&#39;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">serveElkLayoutRequests</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/layout-elk&#39;</span><br/><br/><span class="hl-6">serveElkLayoutRequests</span><span class="hl-1">(</span><span class="hl-2">self</span><span class="hl-1">, </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">ELK</span><span class="hl-1">())</span>
 </code><button type="button">Copy</button></pre>

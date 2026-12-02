@@ -18,7 +18,7 @@ const actions: [CorridorAction, string][] = [
 ]
 
 export const PickBundledTraffic = {
-  name: 'Trace traffic through a shared corridor',
+  name: 'Find the links inside an edge bundle',
   render: function PickBundledTraffic() {
     const surface = useRef<HTMLDivElement>(null)
     const inspector = useRef<ReturnType<typeof mountSharedCorridors>>()
@@ -34,7 +34,7 @@ export const PickBundledTraffic = {
     }, [])
     return (
       <Chrome>
-        <h1>Trace traffic through a shared corridor</h1>
+        <h1>Find the links inside an edge bundle</h1>
         <p>
           Compare the long connections with one short local link. The shared
           route hit lists every source link it represents.

@@ -19,7 +19,7 @@ const examples: Record<LayoutSetting, string> = {
 }
 
 export const CompareArrangements = {
-  name: 'Configure measurable graph arrangements',
+  name: 'Compare layout settings on one graph',
   render: function LayoutSettings() {
     const [setting, setSetting] = useState<LayoutSetting>('grid')
     const [expanded, setExpanded] = useState(false)
@@ -39,7 +39,7 @@ export const CompareArrangements = {
     const bounds = result?.bounds
     return (
       <Chrome>
-        <h1>Configure measurable graph arrangements</h1>
+        <h1>Compare layout settings on one graph</h1>
         <p>
           Change the arrangement and inspect how its geometry, preserved
           coordinates and decision report change for the same service graph.

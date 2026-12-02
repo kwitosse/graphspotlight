@@ -66,7 +66,7 @@ export interface ElkJsonNode {
 /**
  * The application-owned ELK instance. Both `new ELK()` from
  * `elkjs/lib/elk.bundled.js` and a Worker-backed `new ELK({ workerUrl })` from
- * `elkjs/lib/elk-api.js` satisfy this contract. Graphora never imports elkjs.
+ * `elkjs/lib/elk-api.js` satisfy this contract. The SDK adapter accepts an engine supplied by the caller.
  */
 export interface ElkLayoutEngine {
   layout(graph: ElkJsonNode): Promise<ElkJsonNode>

@@ -6,7 +6,9 @@ contract from `@graphspotlight/layouts`, so the engine owns run identity, proven
 checks, cancellation and commit. Core, Engine, Layouts and React gain no ELK
 dependency.
 
-The SDK adapter does not import or redistribute elkjs. Install it yourself
+The SDK adapter takes elkjs as an optional peer. The Vanilla ELK
+example and Storybook arrangement recipe bundle it in their browser workers
+and link to the source and notices. To use the adapter, install elkjs yourself
 (`elkjs` is dual licensed EPL-2.0 OR GPL-3.0-or-later) and pass an instance:
 
 ```ts

@@ -17,7 +17,7 @@ export default {
 }
 
 export const OwnershipAndWire = {
-  name: 'Inspect a layout Worker exchange and ownership',
+  name: 'Watch a layout request travel to a worker',
   render: function WorkerProtocol() {
     const [mode, setMode] = useState('wire')
     const [option, setOption] = useState(false)
@@ -51,7 +51,7 @@ export const OwnershipAndWire = {
     }, [mode, option, requireRoutes])
     return (
       <Chrome>
-        <h1>Inspect a layout Worker exchange and ownership</h1>
+        <h1>Watch a layout request travel to a worker</h1>
         <p>
           Inspect what crosses the thread boundary, then compare a cancelled run
           and the lifetime of a shared Worker.

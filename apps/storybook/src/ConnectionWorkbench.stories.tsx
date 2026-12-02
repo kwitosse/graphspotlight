@@ -9,7 +9,7 @@ export default {
 }
 
 export const VerifyPorts = {
-  name: 'Validate and commit accessible connection edits',
+  name: 'Check which ports can connect',
   render: function ConnectionWorkbench() {
     const host = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountConnectionWorkbench>>()
@@ -25,7 +25,7 @@ export const VerifyPorts = {
     }, [])
     return (
       <Chrome>
-        <h1>Validate and commit accessible connection edits</h1>
+        <h1>Check which ports can connect</h1>
         <p>
           Use native controls to connect an available port, test a full port or
           inspect a protected link. Select a node to view its editing handles.

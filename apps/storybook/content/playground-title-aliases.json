@@ -1,0 +1,14 @@
+{
+  "measured-node-cards--measure-and-dispose": "Measure HTML node cards and release their geometry",
+  "connection-workbench--verify-ports": "Validate and commit accessible connection edits",
+  "layout-workbench--algorithms-and-diagnostics": "Inspect layout defaults, repair, insertion and diagnostics",
+  "worker-protocol--ownership-and-wire": "Inspect a layout Worker exchange and ownership",
+  "engine-journal--inspect-lifecycle": "Read bounded engine diagnostics and lifecycle events",
+  "rendered-footprints--measure-canvas": "Measure Canvas bodies, markers and label placement",
+  "geo-preflight--check-map-configuration": "Validate geographic source data before attaching a map",
+  "store-publications--replay-inventory": "Trace store publications from inventory records",
+  "semantic-publishing--inspect-provenance": "Verify projected and aggregated edge provenance",
+  "layout-settings--compare-arrangements": "Configure measurable graph arrangements",
+  "layout-stability--check-constraints": "Retain layout anchors and inspect routed results",
+  "shared-corridors--pick-bundled-traffic": "Trace traffic through a shared corridor"
+}

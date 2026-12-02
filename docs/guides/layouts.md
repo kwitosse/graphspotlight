@@ -236,7 +236,9 @@ For explicit local route and label repair after an edit, see
 `@graphspotlight/layout-elk` maps measured GraphSpotlight boxes to
 [ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)
 and returns positions plus center-anchored orthogonal or polyline edge routes.
-The SDK adapter accepts an application-owned instance. Install `elkjs` yourself (EPL-2.0 or
+The SDK adapter takes elkjs as an optional peer. The Vanilla ELK
+example and Storybook arrangement recipe bundle it in their browser workers
+and link to the source and notices. Install `elkjs` yourself (EPL-2.0 or
 GPL-3.0-or-later) and pass an instance, ideally running in a Worker.
 
 ```ts

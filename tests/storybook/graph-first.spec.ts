@@ -100,3 +100,102 @@ test('public navigation and search leave graph space ahead of each long demo', a
     }
   }
 })
+
+test('public navigation and search find real features under plain and previous names', async ({
+  page
+}) => {
+  await page.goto('/storybook/')
+  const preview = page.frameLocator('#storybook-preview-iframe')
+  const search = preview.getByRole('searchbox', {
+    name: 'Search examples by task or feature'
+  })
+  const lookup = [
+    [
+      'edge width',
+      'Show how busy a link is',
+      'visuals-demos--vanilla-waterpipe'
+    ],
+    [
+      'Kantenbreite',
+      'Show how busy a link is',
+      'visuals-demos--vanilla-waterpipe'
+    ],
+    [
+      'Waterpipe · Network Utilization',
+      'Show how busy a link is',
+      'visuals-demos--vanilla-waterpipe'
+    ],
+    [
+      'HTML-Knoten',
+      'Use editable HTML cards as nodes',
+      'visuals-demos--react-html-nodes'
+    ],
+    [
+      'node badges',
+      'Give nodes shapes, icons and badges',
+      'visuals-demos--vanilla-node-shapes'
+    ],
+    [
+      'Kante umhängen',
+      'Connect ports and reconnect edges',
+      'edit-demos--vanilla-edge-editing'
+    ],
+    [
+      'MiniMap',
+      'Change how a minimap shows nodes',
+      'visuals-demos--react-minimap-appearance'
+    ]
+  ]
+  for (const [query, title, id] of lookup) {
+    await search.fill(query)
+    await expect(
+      preview.getByRole('link', { name: title, exact: true })
+    ).toHaveAttribute('href', './?path=/story/' + id)
+  }
+  await search.fill('node badges')
+  await expect(
+    preview.getByRole('link', { name: 'Show how busy a link is', exact: true })
+  ).toHaveCount(0)
+  await search.fill('Measure HTML node cards and release their geometry')
+  await expect(
+    preview.getByRole('link', {
+      name: 'See how HTML node cards are measured',
+      exact: true
+    })
+  ).toBeVisible()
+
+  await page.goto('/storybook/?path=/story/visuals-demos--vanilla-node-shapes')
+  const title = 'Give nodes shapes, icons and badges'
+  await expect(
+    preview.getByRole('heading', { name: title, exact: true })
+  ).toBeVisible()
+  const example = preview.frameLocator('iframe.catalog-frame')
+  const canvas = example.locator('canvas').first()
+  await expect(canvas).toBeVisible()
+  await expect(
+    example.getByRole('heading', { name: 'Node Shapes', exact: true })
+  ).toHaveCount(0)
+  const pixels = () =>
+    canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
+  const initial = await pixels()
+  await example
+    .getByRole('button', { name: 'Custom visuals', exact: true })
+    .click()
+  await expect.poll(pixels).not.toBe(initial)
+
+  await page.goto('/storybook/?path=/story/edit-demos--vanilla-edge-editing')
+  const heading = preview.getByRole('heading', {
+    name: 'Connect ports and reconnect edges'
+  })
+  await expect(heading).toBeVisible()
+  expect(
+    await heading.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth
+    )
+  ).toBe(true)
+  await expect(
+    preview
+      .frameLocator('iframe.catalog-frame')
+      .getByRole('button', { name: 'Turn on edit mode' })
+  ).toBeVisible()
+})

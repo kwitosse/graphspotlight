@@ -57,6 +57,11 @@ export const InspectExchange = {
         <pre role="status" tabIndex={0}>
           {result}
         </pre>
+        <p>
+          <a href="./third-party/elkjs-0.12.1/SOURCE.txt">
+            ELK source and licenses
+          </a>
+        </p>
         <Source source={source} />
         <Source source={worker} label="ELK module Worker source" />
       </Chrome>

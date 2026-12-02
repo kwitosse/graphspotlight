@@ -9,7 +9,7 @@ export default {
 }
 
 export const InspectLifecycle = {
-  name: 'Read bounded engine diagnostics and lifecycle events',
+  name: 'See what happened during a graph update',
   render: function EngineJournal() {
     const host = useRef<HTMLDivElement>(null)
     const journal = useRef<ReturnType<typeof mountEngineJournal>>()
@@ -34,7 +34,7 @@ export const InspectLifecycle = {
     }
     return (
       <Chrome>
-        <h1>Read bounded engine diagnostics and lifecycle events</h1>
+        <h1>See what happened during a graph update</h1>
         <p>
           Observe layout completion, cancellation and source invalidation on a
           local service graph. Journal durations use an example clock.
