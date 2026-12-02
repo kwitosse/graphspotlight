@@ -6,7 +6,7 @@ contract from `@graphspotlight/layouts`, so the engine owns run identity, proven
 checks, cancellation and commit. Core, Engine, Layouts and React gain no ELK
 dependency.
 
-GraphSpotlight never imports or redistributes elkjs. Install it yourself
+The SDK adapter does not import or redistribute elkjs. Install it yourself
 (`elkjs` is dual licensed EPL-2.0 OR GPL-3.0-or-later) and pass an instance:
 
 ```ts
@@ -35,6 +35,10 @@ await engine.startLayout(layout, {
   output: { edgeRoutes: 'required' },
   fitToView: true
 }).finished
+
+// On teardown, stop listening and terminate the application-owned worker.
+elk.dispose()
+worker.terminate()
 ```
 
 `new ELK()` on the main thread also works for small graphs and tests.
@@ -57,9 +61,8 @@ Supported:
 Unsupported and explained by `preflightElkLayout()` before any ELK call:
 
 - exact pins or fixed nodes (`fixedNodeKeys`); use `IncrementalLayout`
-- ports (`ports: true`) until GraphSpotlight has a public port contract
-- compound nodes (`compound: true`) until GraphSpotlight has a public hierarchy
-  contract
+- ELK port constraints (`ports: true`), including mapping semantic anchors
+- compound placement (`compound: true`), including cross-hierarchy edges
 - spline routes, ELK label placement and arbitrary `layoutOptions`
 
 ## Coordinate mapping
@@ -68,8 +71,9 @@ ELK boxes are top-left based; GraphSpotlight positions are node centers. The ada
 sends `size + padding` as the ELK box, reads `x + padding.left + width / 2`
 back, and recenters the measured bounds on `center`. ELK edge sections start
 and end on node borders; GraphSpotlight routes start and end at node centers, so the
-adapter prepends and appends the exact centers and the renderer clips those
-legs to the visible shape. ELK ids are generated (`n0…`, `e0…`) from snapshot
+adapter connects the exact centers to the padded borders with axis-aligned
+legs in orthogonal mode. The renderer clips the crossing segment to the visible
+body. An explicit semantic anchor has its own renderer path and takes precedence. ELK ids are generated (`n0…`, `e0…`) from snapshot
 order, so any GraphSpotlight id round-trips unchanged.
 
 See the [layout guide](../../docs/guides/layouts.md#use-the-optional-elk-layered-adapter) for Worker setup.

@@ -257,7 +257,8 @@ export class ElkLayout<
             source,
             inner,
             target,
-            edge.sourceKey === edge.targetKey
+            edge.sourceKey === edge.targetKey,
+            this.options.edgeRouting === 'orthogonal'
           )
         }
       })
@@ -474,13 +475,28 @@ function centerAnchoredRoute(
   source: Point,
   inner: readonly Point[],
   target: Point,
-  loop: boolean
+  loop: boolean,
+  orthogonal: boolean
 ): Point[] {
   const points: Point[] = [{ x: source.x, y: source.y }]
-  for (const point of inner) {
+  // ELK attaches to the padded box. Continue its first/last segment on
+  // the same axis inside the node before connecting to the body center.
+  const section = inner.filter(
+    (p, i) => i === 0 || p.x !== inner[i - 1].x || p.y !== inner[i - 1].y
+  )
+  const lastIndex = section.length - 1
+  const elbow = (center: Point, border: Point, neighbor: Point | undefined) =>
+    neighbor?.y === border.y
+      ? { x: center.x, y: border.y }
+      : { x: border.x, y: center.y }
+  const append = (point: Point) => {
     const last = points[points.length - 1]
     if (last.x !== point.x || last.y !== point.y) points.push(point)
   }
+  if (orthogonal) append(elbow(source, section[0], section[1]))
+  for (const point of section) append(point)
+  if (orthogonal)
+    append(elbow(target, section[lastIndex], section[lastIndex - 1]))
   const last = points[points.length - 1]
   if (last.x !== target.x || last.y !== target.y || points.length === 1) {
     points.push({ x: target.x, y: target.y })

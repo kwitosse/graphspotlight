@@ -1,5 +1,11 @@
-import { createGraphEngine } from '@graphspotlight/engine'
-import { createHierarchicalLayout } from '@graphspotlight/layouts'
+import {
+  createGraphEngine,
+  createGroupBackgroundLayer
+} from '@graphspotlight/engine'
+import {
+  createHierarchicalLayout,
+  createRadialLayout
+} from '@graphspotlight/layouts'
 import {
   createElkLayout,
   createElkWorkerEngine,
@@ -19,6 +25,9 @@ const status = document.querySelector<HTMLOutputElement>('#layout-status')!
 const elkButton = document.querySelector<HTMLButtonElement>('#run-elk')!
 const dagreButton = document.querySelector<HTMLButtonElement>('#run-dagre')!
 const routing = document.querySelector<HTMLSelectElement>('#routing')!
+const radialButton = document.querySelector<HTMLButtonElement>('#run-radial')!
+const focusSelect = document.querySelector<HTMLSelectElement>('#focus')!
+const groupToggle = document.querySelector<HTMLInputElement>('#group')!
 const pinButton = document.querySelector<HTMLButtonElement>('#check-pin')!
 const metric = (id: string) => document.querySelector<HTMLElement>(id)!
 
@@ -93,27 +102,47 @@ const engine = createGraphEngine({
 })
 engine.mount(container)
 
-// ELK runs in a module Worker. The app owns the Worker and the elkjs licence
-// choice; @graphspotlight/layout-elk only speaks plain ELK JSON to it.
-let startedAt = performance.now()
-const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
-  type: 'module'
+// The group frame follows visible members. ELK receives a flat snapshot.
+engine.setViewGroups({
+  groups: [
+    {
+      id: 'checks',
+      label: 'Quality checks',
+      nodeIds: stages
+        .filter(([, , stage]) => stage === 'check')
+        .map(([id]) => id)
+    }
+  ]
 })
-const remote = createElkWorkerEngine(worker)
-let firstResponse = true
+const group = renderer.addLayer(
+  createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
+)
+groupToggle.addEventListener('change', () => {
+  if (groupToggle.checked) group.enable()
+  else group.disable()
+  engine.render()
+})
+
+let session:
+  | { worker: Worker; remote: ReturnType<typeof createElkWorkerEngine> }
+  | undefined
 const measuredElk: ElkLayoutEngine = {
   async layout(graph) {
-    const requestBytes = new TextEncoder().encode(JSON.stringify(graph)).length
+    const first = session === undefined
     const sent = performance.now()
-    const result = await remote.layout(graph)
+    if (!session) {
+      const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
+        type: 'module'
+      })
+      session = { worker, remote: createElkWorkerEngine(worker) }
+    }
+    const requestBytes = new TextEncoder().encode(JSON.stringify(graph)).length
+    const result = await session.remote.layout(graph)
     const elapsed = performance.now() - sent
     const responseBytes = new TextEncoder().encode(
       JSON.stringify(result)
     ).length
-    if (firstResponse) {
-      firstResponse = false
-      metric('#metric-start').textContent = ms(performance.now() - startedAt)
-    }
+    if (first) metric('#metric-start').textContent = ms(elapsed)
     metric('#metric-elk').textContent = ms(elapsed)
     metric('#metric-payload').textContent =
       `${kb(requestBytes)} / ${kb(responseBytes)}`
@@ -139,11 +168,19 @@ function elkLayout() {
 }
 
 function setBusy(busy: boolean): void {
-  for (const control of [elkButton, dagreButton, routing, pinButton])
+  for (const control of [
+    elkButton,
+    dagreButton,
+    radialButton,
+    focusSelect,
+    routing,
+    pinButton
+  ])
     control.disabled = busy
 }
 
-function setActive(name: 'elk' | 'dagre'): void {
+function setActive(name: 'elk' | 'dagre' | 'radial'): void {
+  radialButton.setAttribute('aria-pressed', String(name === 'radial'))
   elkButton.setAttribute('aria-pressed', String(name === 'elk'))
   dagreButton.setAttribute('aria-pressed', String(name === 'dagre'))
 }
@@ -156,7 +193,7 @@ async function runElk(): Promise<void> {
     await engine.startLayout(elkLayout(), {
       measureNodes: { padding: 10 },
       output: { edgeRoutes: 'required' },
-      fitToView: { padding: 48 }
+      fitToView: { padding: 48, extent: 'rendered' }
     }).finished
     const routes = engine.getLayoutArtifacts().edgeRoutes?.length ?? 0
     setActive('elk')
@@ -173,22 +210,32 @@ async function runElk(): Promise<void> {
   }
 }
 
-async function runDagre(): Promise<void> {
+async function runBuiltin(mode: 'dagre' | 'radial'): Promise<void> {
   setBusy(true)
   status.dataset.ready = 'false'
   try {
     const started = performance.now()
-    await engine.startLayout(dagre, {
+    const radial = mode === 'radial'
+    const layout = radial
+      ? createRadialLayout({
+          rootId: focusSelect.value,
+          traversal: 'undirected'
+        })
+      : dagre
+    await engine.startLayout(layout, {
       measureNodes: { padding: 10 },
-      fitToView: { padding: 48 }
+      fitToView: { padding: 48, extent: 'rendered' }
     }).finished
-    metric('#metric-dagre').textContent = ms(performance.now() - started)
-    setActive('dagre')
-    status.dataset.layout = 'hierarchical'
+    if (!radial)
+      metric('#metric-dagre').textContent = ms(performance.now() - started)
+    setActive(mode)
+    status.dataset.layout = radial ? 'radial' : 'hierarchical'
     status.dataset.routes = String(
       engine.getLayoutArtifacts().edgeRoutes?.length ?? 0
     )
-    status.textContent = `Dagre · ${String(stages.length)} measured boxes · straight edges`
+    status.textContent = radial
+      ? `Hop distance from ${focusSelect.selectedOptions[0].text} · ${String(stages.length)} measured boxes`
+      : `Dagre · ${String(stages.length)} measured boxes · straight edges`
     status.dataset.ready = 'true'
   } catch (error) {
     status.dataset.ready = 'error'
@@ -199,7 +246,9 @@ async function runDagre(): Promise<void> {
 }
 
 elkButton.addEventListener('click', () => void runElk())
-dagreButton.addEventListener('click', () => void runDagre())
+dagreButton.addEventListener('click', () => void runBuiltin('dagre'))
+radialButton.addEventListener('click', () => void runBuiltin('radial'))
+focusSelect.addEventListener('change', () => void runBuiltin('radial'))
 routing.addEventListener('change', () => void runElk())
 pinButton.addEventListener('click', () => {
   const snapshot = engine.snapshot()
@@ -209,12 +258,13 @@ pinButton.addEventListener('click', () => {
   status.textContent = `Not run: ${check.issues.map((issue) => issue.message).join(' ')}`
 })
 
-startedAt = performance.now()
-void runElk()
+void runBuiltin('dagre')
 
-window.addEventListener('pagehide', () => {
-  remote.dispose()
-  worker.terminate()
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return
+  session?.remote.dispose()
+  session?.worker.terminate()
+  engine.destroy()
 })
 
 function ms(value: number): string {

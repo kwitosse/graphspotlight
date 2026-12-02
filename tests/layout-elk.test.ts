@@ -18,7 +18,12 @@ import type {
   LayoutGeometrySnapshot,
   LayoutResult
 } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  resolveEdgeGeometries,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
 
 const elk = new ELK() as unknown as ElkLayoutEngine
 
@@ -198,6 +203,66 @@ describe('ELK layout adapter', () => {
       expect(a.x === b.x || a.y === b.y).toBe(true)
     }
   })
+
+  it.each<ElkLayoutDirection>(['TB', 'BT', 'LR', 'RL'])(
+    'keeps measured card routes orthogonal through clipping in %s',
+    async (direction) => {
+      const graph = pipelineGraph()
+      let frame: RenderSnapshot | undefined
+      const engine = createGraphEngine({
+        graph: {
+          nodes: graph.nodes.map(({ id }) => ({ id })),
+          edges: graph.edges.map(({ id, source, target }) => ({
+            id,
+            source,
+            target,
+            directed: true
+          }))
+        },
+        viewport: createViewport({ width: 600, height: 400, zoom: 1.25 }),
+        renderer: {
+          mount() {},
+          unmount() {},
+          resize() {},
+          pick: () => null,
+          render(snapshot) {
+            frame = snapshot
+          }
+        }
+      })
+      try {
+        engine.updateNodeMeasurements(
+          graph.nodes.map(({ id }, i) => ({
+            id,
+            width: 65 + 10 * i,
+            height: 31 + i
+          }))
+        )
+        for (const padding of [0, 9]) {
+          await engine.startLayout(createElkLayout({ elk, direction }), {
+            measureNodes: { padding },
+            output: { edgeRoutes: 'required' }
+          }).finished
+          engine.render()
+          const visible = resolveEdgeGeometries(frame!)
+          expect(visible.size).toBe(graph.edges.length)
+          for (const route of visible.values()) {
+            if (route.kind !== 'polyline')
+              throw new Error('Expected an ELK polyline')
+            for (let i = 1; i < route.points.length; i++) {
+              const a = route.points[i - 1],
+                b = route.points[i]
+              expect(
+                Math.min(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+              ).toBeLessThan(1e-8)
+            }
+          }
+        }
+      } finally {
+        engine.destroy()
+      }
+    }
+  )
 
   it('passes the model-order hint without claiming exact pins', async () => {
     const snapshot = pipelineGraph()
