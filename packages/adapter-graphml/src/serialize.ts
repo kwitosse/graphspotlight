@@ -107,8 +107,6 @@ export function serializeGraphMl(
         )
     }
     const text = (value: string) => {
-      if (value.length > opt.maxValueCharacters)
-        fail('GRAPHML_LIMIT', 'Value character limit exceeded.')
       textCharacters += value.length
       if (textCharacters > opt.maxTextCharacters)
         fail('GRAPHML_LIMIT', 'Total decoded text limit exceeded.')
@@ -121,6 +119,12 @@ export function serializeGraphMl(
         fail('GRAPHML_LIMIT', 'Output byte limit exceeded.')
       outputBytes += size
       chunks.push(piece)
+    }
+    const writeScalar = (value: GraphMlScalar) => {
+      const lexical = numberText(value)
+      if (lexical.length > opt.maxValueCharacters)
+        fail('GRAPHML_LIMIT', 'Value character limit exceeded.')
+      write(text(lexical))
     }
     const open = (
       name: string,
@@ -301,7 +305,7 @@ export function serializeGraphMl(
       )
       if (key.defaultValue !== undefined) {
         open('default', [], 3)
-        write(text(numberText(key.defaultValue)))
+        writeScalar(key.defaultValue)
         write('</default>')
       }
       write('</key>')
@@ -322,7 +326,7 @@ export function serializeGraphMl(
     ) => {
       for (const [id, value] of entries) {
         open('data', [['key', id]], depth)
-        write(text(numberText(value)))
+        writeScalar(value)
         write('</data>')
       }
     }
