@@ -1,3 +1,4 @@
+import { rotatedLabelSize } from './label-placement.js'
 import type { LabelPickResult, RenderSnapshot } from './contract.js'
 import type { PositionedRenderLabel } from './label-rendering.js'
 import { screenToWorld, type ScreenPoint } from './viewport.js'
@@ -18,24 +19,24 @@ export function pickRenderLabel<NodeData, EdgeData>(
     return null
   for (let index = labels.length - 1; index >= 0; index--) {
     const item = labels[index]
-    const left = item.screenPoint.x - item.textLayout.width / 2
-    const right = item.screenPoint.x + item.textLayout.width / 2
+    const angle = item.rotation ?? 0
+    const dx = point.x - item.screenPoint.x,
+      dy = point.y - item.screenPoint.y
+    const cosine = angle ? Math.cos(angle) : 1
+    const sine = angle ? Math.sin(angle) : 0
+    const localX = dx * cosine + dy * sine
+    const localY = -dx * sine + dy * cosine
     if (
-      point.x < left ||
-      point.x > right ||
-      !Number.isFinite(left) ||
-      !Number.isFinite(right)
+      Math.abs(localX) > item.textLayout.width / 2 ||
+      Math.abs(localY) > item.textLayout.height / 2
     )
       continue
-
-    const top = item.screenPoint.y - item.textLayout.height / 2
-    const bottom = item.screenPoint.y + item.textLayout.height / 2
-    if (
-      point.y < top ||
-      point.y > bottom ||
-      !Number.isFinite(top) ||
-      !Number.isFinite(bottom)
-    )
+    const extent = item.screenExtent ?? rotatedLabelSize(item.textLayout, angle)
+    const left = item.screenPoint.x - extent.width / 2,
+      right = item.screenPoint.x + extent.width / 2
+    const top = item.screenPoint.y - extent.height / 2,
+      bottom = item.screenPoint.y + extent.height / 2
+    if (![localX, localY, left, right, top, bottom].every(Number.isFinite))
       continue
     const label = Object.freeze({
       ...item,

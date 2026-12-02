@@ -424,6 +424,130 @@ describe('path-anchored edge labels', () => {
     ).toBe(true)
   })
 
+  it.each(['automatic', 'all', 'placement'] as const)(
+    'uses the same diagonal box for %s layout and picking',
+    (mode) => {
+      const input = frame({
+        graph: {
+          nodes: [
+            { id: 'api', position: { x: -80, y: -80 } },
+            { id: 'db', position: { x: 80, y: 80 } }
+          ],
+          edges: [
+            { id: 'call', source: 'db', target: 'api', label: 'dependency' }
+          ]
+        },
+        additionalLabels: []
+      })
+      const options = {
+        mode,
+        edgeOrientation: 'along-path' as const,
+        maxPlacementMs: 1000
+      }
+      const labels = resolveRenderLabelLayouts(input, measure, options).labels
+      const label = labels.find((item) => item.text === 'dependency')!
+      expect(label.rotation).toBeCloseTo(Math.PI / 4)
+      if (mode === 'placement') {
+        const { x, y } = label.screenPoint
+        // This obstacle lies below the old horizontal box but on the rotated label.
+        const blocked = resolveRenderLabelLayouts(
+          input,
+          measure,
+          options,
+          undefined,
+          {
+            obstacles: [
+              { left: x + 15, right: x + 17, top: y + 15, bottom: y + 17 }
+            ]
+          }
+        )
+        expect(
+          blocked.placementReport?.placements.find(
+            (item) => item.id === label.id
+          )?.status
+        ).toBe('conflict')
+      }
+      const { x, y } = label.screenPoint
+      expect(
+        pickRenderLabel({ x: x + 16, y: y + 16 }, input, labels)?.label.id
+      ).toBe(label.id)
+      expect(
+        pickRenderLabel({ x: x + 16, y: y - 16 }, input, labels)
+      ).toBeNull()
+      expect(
+        resolveRenderLabelLayouts(input, measure).labels.find(
+          (item) => item.text === 'dependency'
+        )?.rotation
+      ).toBeUndefined()
+    }
+  )
+
+  it.each([
+    'curve',
+    'parallel',
+    'waypoint',
+    'loop',
+    'short',
+    'degenerate'
+  ] as const)('follows the visible %s midpoint across zoom levels', (kind) => {
+    for (const zoom of [0.75, 2]) {
+      const target = kind === 'degenerate' ? -100 : kind === 'short' ? -98 : 100
+      const base = frame({
+        graph: {
+          nodes: [
+            { id: 'a', position: { x: -100, y: 0 } },
+            { id: 'b', position: { x: target, y: 0 } }
+          ],
+          edges: [
+            {
+              id: 'edge',
+              source: 'a',
+              target: kind === 'loop' ? 'a' : 'b',
+              label: 'x'
+            },
+            ...(kind === 'parallel'
+              ? [{ id: 'second', source: 'a', target: 'b' }]
+              : [])
+          ]
+        },
+        additionalLabels: [],
+        viewport: createViewport({ width: 800, height: 600, zoom })
+      })
+      const input = {
+        ...base,
+        edges: base.edges.map((edge) => ({
+          ...edge,
+          style: { ...edge.style, curved: kind === 'curve' },
+          ...(kind === 'waypoint'
+            ? {
+                route: [
+                  { x: -100, y: 0 },
+                  { x: -100, y: 50 },
+                  { x: 100, y: 50 },
+                  { x: 100, y: 0 }
+                ]
+              }
+            : {})
+        }))
+      }
+      const label = resolveRenderLabelLayouts(input, measure, {
+        mode: 'all',
+        edgeOrientation: 'along-path'
+      }).labels[0]
+      const geometry = resolveEdgeGeometries(input).get('edge')!
+      expect(Number.isFinite(label.rotation)).toBe(true)
+      expect(Math.abs(label.rotation!)).toBeLessThanOrEqual(Math.PI / 2)
+      if (kind === 'loop' && geometry.kind === 'loop') {
+        expect(label.screenPoint.y).toBeCloseTo(
+          geometry.center.y - geometry.radius
+        )
+        expect(label.rotation).toBeCloseTo(0)
+      } else {
+        expect(label.screenPoint.x).toBeCloseTo(geometry.label.x, 1)
+        expect(label.screenPoint.y).toBeCloseTo(geometry.label.y, 1)
+      }
+    }
+  })
   it('picks the same identity at the drawn center and exports the same layout', () => {
     const input = frame()
     const layouts = resolveRenderLabelLayouts(input, measure).labels

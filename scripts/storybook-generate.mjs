@@ -603,6 +603,20 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/EdgeLabelOrientation.stories.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edge-label-orientation--path-midpoint',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Follow a dependency edge',
+    description:
+      'Toggle a centered dependency label between horizontal and upright path alignment.',
+    search: 'edge labels rotation orientation path midpoint tangent border',
+    test: 'edge-label-orientation.spec.ts#path-midpoint'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-presentation.ts',
   verifyTypeEvidence: true,
   story: claim({

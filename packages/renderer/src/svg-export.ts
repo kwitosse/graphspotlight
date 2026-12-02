@@ -84,6 +84,7 @@ export interface GraphSvgExport {
 }
 /** Structural contract supplied by the shared measured-label resolver. */
 export interface SvgResolvedLabel extends RenderLabel {
+  readonly rotation?: number
   readonly screenPoint: ScreenPoint
   readonly haloWidth?: number
   readonly textLayout: {
@@ -436,6 +437,10 @@ export function paintSvgSnapshot<N, E>(input: {
         'SVG font references must be bounded plain family/weight values.'
       )
     writer.fontFamilies.add(style.fontFamily)
+    if (label.rotation)
+      writer.append(
+        `<g transform="rotate(${num((label.rotation * 180) / Math.PI)} ${num(label.screenPoint.x)} ${num(label.screenPoint.y)})">`
+      )
     if (style.backgroundFill)
       writer.primitives([
         {
@@ -447,6 +452,19 @@ export function paintSvgSnapshot<N, E>(input: {
           fill: style.backgroundFill
         }
       ])
+    if (style.backgroundStroke && layout.width >= 1 && layout.height >= 1)
+      writer.primitives([
+        {
+          type: 'rect',
+          x: label.screenPoint.x - layout.width / 2 + 0.5,
+          y: label.screenPoint.y - layout.height / 2 + 0.5,
+          width: layout.width - 1,
+          height: layout.height - 1,
+          fill: 'none',
+          stroke: style.backgroundStroke,
+          strokeWidth: 1
+        }
+      ])
     writer.append(
       `<text x="${num(label.screenPoint.x)}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(style.fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num(label.haloWidth ?? resolveLabelHaloWidth(label))}" stroke-linejoin="round" paint-order="stroke fill">`
     )
@@ -455,6 +473,7 @@ export function paintSvgSnapshot<N, E>(input: {
         `<tspan x="${num(label.screenPoint.x)}" y="${num(label.screenPoint.y + line.baseline)}">${escapeSvg(line.text)}</tspan>`
       )
     writer.append('</text>', 0)
+    if (label.rotation) writer.append('</g>', 0)
   }
   layer('overlay')
   writer.append('</g></g>', 0)

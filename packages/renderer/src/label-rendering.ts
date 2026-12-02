@@ -3,7 +3,8 @@ import type {
   RenderEdge,
   RenderLabel,
   RenderNode,
-  RenderSnapshot
+  RenderSnapshot,
+  RenderSize
 } from './contract.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
@@ -12,6 +13,8 @@ import {
 } from './edge-geometry.js'
 import {
   createLabelPriority,
+  edgeLabelFrame,
+  rotatedLabelSize,
   loopCenter,
   pathAnchorCandidates,
   placeLabelsWithGeometry,
@@ -74,6 +77,10 @@ export interface RenderLabelLayoutOptions
 export interface PositionedRenderLabel extends RenderLabel {
   /** Center of the complete measured block, including halo/backing padding. */
   readonly screenPoint: ScreenPoint
+  /** Upright rotation in radians in screen coordinates. */
+  readonly rotation?: number
+  /** Axis-aligned extent of the rotated block, when it has a rotation. */
+  readonly screenExtent?: RenderSize
   readonly textLayout: LabelTextLayout
   /** Resolved halo stroke width in CSS pixels shared by Canvas and SVG. */
   readonly haloWidth?: number
@@ -221,6 +228,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
     return result
   }
+  const orientation = (size: RenderSize, angle: number | undefined) =>
+    angle === undefined
+      ? {}
+      : { rotation: angle, screenExtent: rotatedLabelSize(size, angle) }
   if (mode === 'placement') {
     const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
     const fixedOffset = (label: RenderLabel) =>
@@ -274,6 +285,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
               ...label,
               screenPoint: item.screenCenter!,
               layoutCenter: item.worldCenter!,
+              ...orientation(
+                layout(label),
+                edgeLabelFrame(label, options, geometries)?.angle
+              ),
               textLayout: layout(label),
               haloWidth: haloWidth(label)
             })
@@ -366,10 +381,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     .filter((label) => eligible(label, mode === 'automatic'))
     .map((label) => {
       const block = layout(label)
-      const point = anchor(label, block)
+      const frame = edgeLabelFrame(label, options, geometries)
+      const point = frame?.point ?? anchor(label, block)
       return Object.freeze({
         ...label,
         screenPoint: Object.freeze(point),
+        ...orientation(block, frame?.angle),
         textLayout: block,
         haloWidth: haloWidth(label)
       })
@@ -386,8 +403,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const occupied = new Map<number, LabelRectangle[]>()
   const labels = candidates.filter((label) => {
     const padding = options.collisionPadding ?? 3
-    const halfWidth = label.textLayout.width / 2
-    const halfHeight = label.textLayout.height / 2
+    const extent = label.screenExtent ?? label.textLayout
+    const halfWidth = extent.width / 2
+    const halfHeight = extent.height / 2
     const x = label.screenPoint.x
     const y = label.screenPoint.y
     if (

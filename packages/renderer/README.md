@@ -509,3 +509,7 @@ An HTML layer with `input: 'exclusive'` can set `wheel: 'graph'` to allow
 graph zoom over its controls without sharing pointer or keyboard input.
 Leave it unset for normal exclusive behavior, especially when the layer's
 contents need to scroll or handle the wheel themselves.
+
+### Edge label orientation
+
+Set `labels: { edgeOrientation: 'along-path' }` on `CanvasGraphRenderer` to center ordinary edge labels at the rendered path's arc-length midpoint and keep their text upright. The default is horizontal. Explicit path anchors, screen offsets, and layout centers retain their authored placement. Curves use the placement engine's sampled path. Collision checks use the enclosing screen-axis rectangle, so nearby diagonal labels can be suppressed even where only their envelopes overlap. Picking checks the rotated block itself. Use label style `backgroundFill`, `backgroundPadding`, and `backgroundStroke` for a filled backing with a one-CSS-pixel inset border.
