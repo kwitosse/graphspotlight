@@ -20,12 +20,21 @@ export const FindAFeature = {
     const [query, setQuery] = useState('')
     const [selectedTask, setTask] = useState('')
     const words = normalize(query).split(' ').filter(Boolean)
+    const matchesQuery = (text: string) => {
+      const index = normalize(text)
+      return words.every((word) => index.includes(word))
+    }
+    const playgrounds = words.length
+      ? data.playgrounds.filter(({ title, description, search }) =>
+          matchesQuery(title + ' ' + description + ' ' + search)
+        )
+      : []
     const groups = data.groups
       .filter(({ task }) => words.length > 0 || task === selectedTask)
       .map((group) => ({
         ...group,
-        stories: group.stories.filter((story) => {
-          const index = normalize(
+        stories: group.stories.filter((story) =>
+          matchesQuery(
             group.name +
               ' ' +
               story.title +
@@ -34,8 +43,7 @@ export const FindAFeature = {
               ' ' +
               story.search
           )
-          return words.every((word) => index.includes(word))
-        })
+        )
       }))
       .filter((group) => group.stories.length)
     const matches = groups.reduce(
@@ -99,6 +107,21 @@ export const FindAFeature = {
               </ul>
             </section>
           ))}
+          {playgrounds.length > 0 && (
+            <section aria-labelledby="matching-playgrounds">
+              <h3 id="matching-playgrounds">API playgrounds</h3>
+              <ul className="catalog-index">
+                {playgrounds.map(({ id, title, description }) => (
+                  <li key={id}>
+                    <a href={'./?path=/story/' + id} target="_top">
+                      {title}
+                    </a>
+                    <span className="muted">{description}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <p>
             <a href={reference} target="_top">
               Browse public API exports

@@ -44,7 +44,7 @@ test('changing live stories replaces the previous embedded document', async ({
   ).toBeVisible()
   const iframe = await preview.locator('iframe.catalog-frame').elementHandle()
   const retired = await iframe?.contentFrame()
-  await preview.getByRole('link', { name: 'GraphSpotlight Storybook' }).click()
+  await page.getByRole('link', { name: 'Try a graph', exact: true }).click()
   await expect(
     preview
       .getByRole('group', { name: 'Interactive service graph' })

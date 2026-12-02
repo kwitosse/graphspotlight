@@ -1207,6 +1207,14 @@ write('coverage.json', JSON.stringify(map, null, 2) + '\n')
 write(
   'index-data.json',
   JSON.stringify({
+    playgrounds: stories
+      .filter(({ kind }) => kind === 'recipe')
+      .map(({ id, title, description, search }) => ({
+        id,
+        title,
+        description,
+        search
+      })),
     groups: discoveryTasks.map(({ id: task, name, summary, examples }) => ({
       task,
       name,

@@ -59,6 +59,13 @@ test('public navigation and search, direct links, reload and appearance', async 
   await expect(
     frame.getByRole('link', { name: /Medium|performance/i }).first()
   ).toBeVisible()
+  await search.fill('WebGL fallback')
+  await expect(
+    frame
+      .getByRole('region', { name: 'API playgrounds' })
+      .getByRole('link')
+      .first()
+  ).toBeVisible()
   await search.fill('shortestPath')
   await frame.getByRole('link', { name: 'Browse public API exports' }).click()
   await expect(
