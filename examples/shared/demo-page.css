@@ -139,6 +139,15 @@ canvas[data-graphora-renderer='canvas-2d'] {
     grid-template-columns: repeat(3, max-content) minmax(max-content, 1fr);
   }
 
+  .example-introduction nav:has(> span) {
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+  }
+
+  .example-introduction nav > span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
   .example-introduction nav:has(.example-context) {
     grid-template-rows: auto minmax(28px, auto);
   }
