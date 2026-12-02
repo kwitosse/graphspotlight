@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
+import { standaloneDemos } from './storybook-inventory.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
@@ -208,6 +209,25 @@ await cp(
     'source/examples/vanilla/integration-inspector/index.html.txt'
   )
 )
+const embedPaths = [
+  ...manifest.examples.map(
+    ({ path: preview }) => preview.replace(/^examples\//, '') + '/index.html'
+  ),
+  ...standaloneDemos.map(({ previewPath }) => previewPath.slice(3))
+]
+for (const route of embedPaths) {
+  const file = path.join(output, route)
+  const html = await readFile(file, 'utf8')
+  const stylesheet = html.includes('href="/demo-page.css"')
+    ? ''
+    : '<link rel="stylesheet" href="/demo-page.css">'
+  const flag =
+    '<script>if(new URLSearchParams(location.search).get("view")==="storybook"&&parent!==window)document.documentElement.dataset.storybookEmbed=' +
+    JSON.stringify(route.split('/').at(-2)) +
+    '</script>'
+  await writeFile(file, html.replace('</head>', flag + stylesheet + '</head>'))
+}
+
 const sourceViewers = await writeSourceViewers({
   siteRoot: output,
   manifest,

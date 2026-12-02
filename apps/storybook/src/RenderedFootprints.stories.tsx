@@ -7,7 +7,7 @@ import {
 import source from './recipes/rendered-footprints?raw'
 
 export default {
-  title: 'Style nodes and edges/Render footprints',
+  title: 'API reference/Playgrounds/Rendered footprints',
   id: 'rendered-footprints'
 }
 

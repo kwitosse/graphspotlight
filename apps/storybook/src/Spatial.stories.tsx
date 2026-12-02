@@ -5,7 +5,7 @@ import { InspectSpatialCamera } from './recipes/spatial-camera'
 import cameraSource from './recipes/spatial-camera?raw'
 
 export default {
-  title: 'Arrange and present/Spatial React',
+  title: 'Navigation and minimap/Spatial view',
   id: 'spatial-react'
 }
 

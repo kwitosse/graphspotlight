@@ -4,7 +4,7 @@ import { configureLayout, type LayoutSetting } from './recipes/layout-settings'
 import source from './recipes/layout-settings?raw'
 
 export default {
-  title: 'Arrange and present/Configure an arrangement',
+  title: 'Layout and groups/Layout options',
   id: 'layout-settings'
 }
 

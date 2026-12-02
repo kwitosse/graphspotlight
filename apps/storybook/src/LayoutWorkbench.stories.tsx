@@ -9,7 +9,7 @@ import {
 import source from './recipes/layout-workbench?raw'
 
 export default {
-  title: 'Arrange and present/Layout workbench',
+  title: 'Layout and groups/Layout options',
   id: 'layout-workbench'
 }
 

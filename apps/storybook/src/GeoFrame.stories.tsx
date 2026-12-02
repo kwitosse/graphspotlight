@@ -4,7 +4,7 @@ import { mountGeoFrame } from './recipes/geo-frame'
 import source from './recipes/geo-frame?raw'
 
 export default {
-  title: 'Import, export and integrate/Geographic frame',
+  title: 'Import, export and integrate/Maps',
   id: 'geo-frame'
 }
 

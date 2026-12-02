@@ -14,7 +14,7 @@ import {
 import tableSource from './recipes/csv-table-options?raw'
 
 export default {
-  title: 'Import, export and integrate/CSV import',
+  title: 'Import, export and integrate/Import data',
   id: 'csv-diagnostics'
 }
 

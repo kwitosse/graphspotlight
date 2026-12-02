@@ -4,7 +4,7 @@ import { mountSourceBridge } from './recipes/host-source-bridge'
 import source from './recipes/host-source-bridge?raw'
 
 export default {
-  title: 'Navigate and edit/Custom input bridge',
+  title: 'API reference/Playgrounds/Custom input bridge',
   id: 'host-source-bridge'
 }
 

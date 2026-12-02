@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { Meta } from '@storybook/react-vite'
 import { Chrome } from './Chrome'
+import { GraphLab } from './GraphLab'
 import data from '../.generated/index-data.json'
 
-const meta = { title: 'Start here', id: 'start' } satisfies Meta
+const meta = { title: 'Getting started', id: 'start' } satisfies Meta
 export default meta
 
 const normalize = (text: string) =>
@@ -11,79 +12,99 @@ const normalize = (text: string) =>
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
 
 export const FindAFeature = {
-  name: 'Find a feature',
-  render: function Search() {
+  name: 'Try a graph',
+  render: function BrowseTasks() {
     const [query, setQuery] = useState('')
-    const [scope, setScope] = useState('all')
+    const [selectedTask, setTask] = useState('')
     const words = normalize(query).split(' ').filter(Boolean)
-    const matched = (search: string) =>
-      words.every((word) => normalize(search).includes(word))
     const groups = data.groups
+      .filter(({ task }) => words.length > 0 || task === selectedTask)
       .map((group) => ({
         ...group,
-        stories: group.stories.filter(
-          (story) =>
-            (scope === 'all' || scope === story.kind) &&
-            matched(story.title + ' ' + story.search)
-        )
+        stories: group.stories.filter((story) => {
+          const index = normalize(
+            group.name +
+              ' ' +
+              story.title +
+              ' ' +
+              story.description +
+              ' ' +
+              story.search
+          )
+          return words.every((word) => index.includes(word))
+        })
       }))
       .filter((group) => group.stories.length)
-    const count = groups.reduce(
+    const matches = groups.reduce(
       (total, group) => total + group.stories.length,
       0
     )
+    const reference =
+      './?path=/story/api-index--browse-exports' +
+      (query.trim() ? '&q=' + encodeURIComponent(query.trim()) : '')
     return (
-      <Chrome>
-        <h1>Find a feature</h1>
-        <p>
-          Run a GraphSpotlight example, check its behavior, and copy the public
-          API code.
-        </p>
-        <p>
-          <a href="./?path=/story/api-index--browse-exports" target="_top">
-            Browse public API exports
-          </a>
-        </p>
-        <label htmlFor="catalog-search">Search by task, feature or API</label>
-        <input
-          id="catalog-search"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Waterpipe, SVG, shortestPath…"
-        />
-        <label>
-          Show{' '}
-          <select
-            value={scope}
-            onChange={(event) => setScope(event.target.value)}
-          >
-            <option value="all">All features</option>
-            <option value="contract">Executable contracts</option>
-            <option value="recipe">API playgrounds</option>
-            <option value="demo">Live examples</option>
-          </select>
-        </label>
-        <p role="status">
-          {count} {count === 1 ? 'story' : 'stories'}
-        </p>
-        {groups.map((group) => (
-          <section aria-label={group.name} key={group.name}>
-            <h2>{group.name}</h2>
-            <ul className="catalog-index">
-              {group.stories.map((story) => (
-                <li key={story.id}>
-                  <a href={'./?path=/story/' + story.id} target="_top">
-                    {story.title}
-                  </a>
-                  <span className="muted">{story.description}</span>
-                </li>
+      <Chrome compact>
+        <header className="catalog-title">
+          <h1>Explore a live graph</h1>
+          <p>Search for Payments, select it, then drag a node to move it.</p>
+        </header>
+        <GraphLab />
+        <section className="task-browser" aria-labelledby="browse-tasks">
+          <h2 id="browse-tasks">Find an example</h2>
+          <label htmlFor="catalog-search">
+            Search examples by task or feature
+          </label>
+          <input
+            id="catalog-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Waterpipe, SVG, minimap…"
+          />
+          {!words.length && (
+            <div className="task-grid" aria-label="Example tasks">
+              {data.groups.map(({ task, name, summary }) => (
+                <button
+                  key={task}
+                  type="button"
+                  aria-pressed={selectedTask === task}
+                  onClick={() => setTask(selectedTask === task ? '' : task)}
+                >
+                  <strong>{name}</strong>
+                  <span>{summary}</span>
+                </button>
               ))}
-            </ul>
-          </section>
-        ))}
+            </div>
+          )}
+          {words.length > 0 && (
+            <p role="status">
+              {matches} matching {matches === 1 ? 'example' : 'examples'}
+            </p>
+          )}
+          {groups.map((group) => (
+            <section key={group.task} aria-label={group.name}>
+              <h3>{group.name}</h3>
+              <ul className="catalog-index">
+                {group.stories.map((story) => (
+                  <li key={story.id}>
+                    <a href={'./?path=/story/' + story.id} target="_top">
+                      {story.title}
+                    </a>
+                    <span className="muted">{story.description}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <p>
+            <a href={reference} target="_top">
+              Browse public API exports
+            </a>
+          </p>
+        </section>
       </Chrome>
     )
   }

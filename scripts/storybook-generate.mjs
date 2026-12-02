@@ -10,6 +10,11 @@ import { exportName, readCases } from './storybook-contract-cases.mjs'
 import { connectPublicReferences } from './storybook-references.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 import { covered } from './storybook-coverage.mjs'
+import {
+  heavyDemos,
+  taskByDemo,
+  tasks as discoveryTasks
+} from './storybook-tasks.mjs'
 
 const targets = []
 const tasks = {
@@ -95,100 +100,113 @@ const demoSource = [
   })),
   ...sourceInventory.standaloneDemos
 ]
-for (const [task, label] of Object.entries(tasks)) {
-  const meta = { title: label + '/Live examples', id: task + '-demos' }
-  const definitions = demoSource
-    .filter((demo) => demo.task === task)
-    .map((demo) => {
-      assert.match(demo.id, /^[a-z][a-z0-9-]+$/)
-      assert.match(demo.previewPath, /^\.\.\/[a-z0-9/-]+\/index\.html$/)
-      assert.match(
-        demo.sourcePath,
-        /^examples\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\/)+[A-Za-z0-9_.-]+$/
-      )
-      assert.ok(readFileSync(path.join(root, demo.sourcePath)).length > 0)
-      const id = meta.id + '--' + demo.id
-      demos.set(demo.id, id)
-      const story = claim({
-        id,
-        kind: 'demo',
-        title: demo.title,
-        task,
-        test: 'static-demo-preview',
-        description: demo.description,
-        search: [
-          demo.section,
-          demo.id,
-          ...demo.features,
-          aliases[demo.id] ?? ''
-        ].join(' '),
-        links: [
-          demo.previewPath,
-          '../source/' + demo.sourcePath,
-          demo.guidePath ?? '../docs/examples/'
-        ]
-      })
-      if (demo.id === 'svelte-basic') {
-        const relative = 'examples/svelte/basic/src/demo-bindings.ts'
-        story.links.push('../source/' + relative)
-        targets.push({
-          relative,
-          story,
-          verifyTypeEvidence: true,
-          typedExample: true
-        })
-      } else if (demo.id !== 'react-explorer') {
-        const typedExample = checkedDemoSources.has(demo.id)
-        targets.push({
-          relative: demo.sourcePath,
-          story,
-          verifyTypeEvidence: typedExample,
-          typedExample
-        })
-      }
-      const supporting = {
-        'vanilla-geographic-infrastructure':
-          'examples/geo-maplibre/shared/app.ts',
-        'react-geographic-infrastructure':
-          'examples/geo-maplibre/shared/app.ts',
-        'vanilla-dependency-flow': 'examples/shared/dependency-flow-session.ts',
-        'react-dependency-flow': 'examples/shared/dependency-flow-session.ts',
-        'vanilla-layout-updates': 'examples/shared/layout-update-demo.ts',
-        'react-layout-updates': 'examples/shared/layout-update-demo.ts',
-        'vanilla-local-groups': 'examples/shared/local-group-demo.ts',
-        'react-local-groups': 'examples/shared/local-group-demo.ts',
-        'vanilla-layout-lab': 'examples/vanilla/layout-lab/src/recipe.ts',
-        'vanilla-data-roundtrip':
-          'examples/vanilla/data-roundtrip/src/graphology-demo.ts'
-      }[demo.id]
-      if (supporting) {
-        const typedExample = [
-          'examples/shared/dependency-flow-session.ts',
-          'examples/shared/layout-update-demo.ts',
-          'examples/shared/local-group-demo.ts'
-        ].includes(supporting)
-        if (typedExample) story.links.push('../source/' + supporting)
-        targets.push({
-          relative: supporting,
-          story,
-          verifyTypeEvidence: typedExample,
-          typedExample
-        })
-      }
-      const props = {
-        id: demo.id,
-        title: demo.title,
-        description: demo.description,
-        task: demo.task,
-        section: demo.section,
-        prompt: demo.prompt,
-        guidePath: demo.guidePath,
-        sourcePath: demo.sourcePath,
-        preview: demo.previewPath,
-        features: demo.features
-      }
-      return (
-        'export const ' +
+const demoDefinitions = new Map()
+assert.equal(
+  taskByDemo.size,
+  demoSource.length,
+  'Every demo needs one discovery task'
+)
+for (const demo of demoSource) {
+  const discovery = taskByDemo.get(demo.id)
+  assert.ok(discovery, 'Missing discovery task for ' + demo.id)
+  const task = demo.task
+  const meta = {
+    title: discovery.name + '/' + discovery.topic,
+    id: task + '-demos'
+  }
+  assert.match(demo.id, /^[a-z][a-z0-9-]+$/)
+  assert.match(demo.previewPath, /^\.\.\/[a-z0-9/-]+\/index\.html$/)
+  assert.match(
+    demo.sourcePath,
+    /^examples\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\/)+[A-Za-z0-9_.-]+$/
+  )
+  assert.ok(readFileSync(path.join(root, demo.sourcePath)).length > 0)
+  const id = meta.id + '--' + demo.id
+  demos.set(demo.id, id)
+  const story = claim({
+    id,
+    kind: 'demo',
+    title: demo.title,
+    task,
+    discovery: discovery.id,
+    test: 'static-demo-preview',
+    description: demo.description,
+    search: [
+      demo.section,
+      demo.id,
+      ...demo.features,
+      aliases[demo.id] ?? ''
+    ].join(' '),
+    links: [
+      demo.previewPath,
+      '../source/' + demo.sourcePath,
+      demo.guidePath ?? '../docs/examples/'
+    ]
+  })
+  if (demo.id === 'svelte-basic') {
+    const relative = 'examples/svelte/basic/src/demo-bindings.ts'
+    story.links.push('../source/' + relative)
+    targets.push({
+      relative,
+      story,
+      verifyTypeEvidence: true,
+      typedExample: true
+    })
+  } else if (demo.id !== 'react-explorer') {
+    const typedExample = checkedDemoSources.has(demo.id)
+    targets.push({
+      relative: demo.sourcePath,
+      story,
+      verifyTypeEvidence: typedExample,
+      typedExample
+    })
+  }
+  const supporting = {
+    'vanilla-geographic-infrastructure': 'examples/geo-maplibre/shared/app.ts',
+    'react-geographic-infrastructure': 'examples/geo-maplibre/shared/app.ts',
+    'vanilla-dependency-flow': 'examples/shared/dependency-flow-session.ts',
+    'react-dependency-flow': 'examples/shared/dependency-flow-session.ts',
+    'vanilla-layout-updates': 'examples/shared/layout-update-demo.ts',
+    'react-layout-updates': 'examples/shared/layout-update-demo.ts',
+    'vanilla-local-groups': 'examples/shared/local-group-demo.ts',
+    'react-local-groups': 'examples/shared/local-group-demo.ts',
+    'vanilla-layout-lab': 'examples/vanilla/layout-lab/src/recipe.ts',
+    'vanilla-data-roundtrip':
+      'examples/vanilla/data-roundtrip/src/graphology-demo.ts'
+  }[demo.id]
+  if (supporting) {
+    const typedExample = [
+      'examples/shared/dependency-flow-session.ts',
+      'examples/shared/layout-update-demo.ts',
+      'examples/shared/local-group-demo.ts'
+    ].includes(supporting)
+    if (typedExample) story.links.push('../source/' + supporting)
+    targets.push({
+      relative: supporting,
+      story,
+      verifyTypeEvidence: typedExample,
+      typedExample
+    })
+  }
+  const props = {
+    id: demo.id,
+    title: demo.title,
+    description: demo.description,
+    task: demo.task,
+    section: demo.section,
+    prompt: demo.prompt,
+    guidePath: demo.guidePath,
+    sourcePath: demo.sourcePath,
+    preview: demo.previewPath,
+    features: demo.features,
+    heavy: heavyDemos.has(demo.id)
+  }
+  const key = meta.id + '/' + meta.title
+  if (!demoDefinitions.has(key)) demoDefinitions.set(key, { meta, lines: [] })
+  demoDefinitions
+    .get(key)
+    .lines.push(
+      'export const ' +
         exportName(demo.id) +
         ' = { name: ' +
         literal(demo.title) +
@@ -197,15 +215,12 @@ for (const [task, label] of Object.entries(tasks)) {
         ' }, render: () => <DemoStory demo={' +
         literal(props) +
         '} /> }'
-      )
-    })
-  if (definitions.length)
-    defineStories(
-      meta,
-      definitions,
-      task + '-demos.stories.tsx',
-      '{ DemoStory }'
     )
+}
+for (const [index, { meta, lines }] of [
+  ...demoDefinitions.values()
+].entries()) {
+  defineStories(meta, lines, 'demo-' + index + '.stories.tsx', '{ DemoStory }')
 }
 
 // These fixtures require the absence of a document in the Node unit suite.
@@ -222,7 +237,7 @@ for (const [name, task] of Object.entries(reviewedFixtures)) {
   const source = readFileSync(path.join(root, relative), 'utf8')
   const fixture = readCases(relative, source, publicEntries)
   const meta = {
-    title: tasks[task] + '/' + name.replaceAll('-', ' '),
+    title: 'API reference/Contract checks/' + name.replaceAll('-', ' '),
     id: 'contract-' + name
   }
   write(name + '.cases.ts', fixture.module)
@@ -1192,17 +1207,16 @@ write('coverage.json', JSON.stringify(map, null, 2) + '\n')
 write(
   'index-data.json',
   JSON.stringify({
-    groups: Object.entries(tasks).map(([task, name]) => ({
+    groups: discoveryTasks.map(({ id: task, name, summary, examples }) => ({
+      task,
       name,
-      stories: stories
-        .filter((story) => story.task === task)
-        .map(({ id, title, description, search, kind }) => ({
-          id,
-          title,
-          description,
-          search,
-          kind
-        }))
+      summary,
+      stories: examples.map(([demo]) => {
+        const { id, title, description, search } = stories.find(
+          (story) => story.id === demos.get(demo)
+        )
+        return { id, title, description, search }
+      })
     }))
   }) + '\n'
 )

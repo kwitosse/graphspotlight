@@ -3,7 +3,7 @@ import { readExchangePackages } from './recipes/exchange-package-metadata'
 import source from './recipes/exchange-package-metadata?raw'
 
 export default {
-  title: 'Import, export and integrate/Exchange package metadata',
+  title: 'API reference/Playgrounds/Package metadata',
   id: 'exchange-package-metadata'
 }
 

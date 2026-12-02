@@ -7,7 +7,7 @@ import {
 import source from './recipes/measured-node-cards?raw'
 
 export default {
-  title: 'Style nodes and edges/Measured HTML cards',
+  title: 'Nodes and shapes/HTML cards',
   id: 'measured-node-cards'
 }
 

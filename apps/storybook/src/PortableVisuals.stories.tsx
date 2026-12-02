@@ -4,7 +4,7 @@ import { mountPortableVisuals } from './recipes/portable-visuals'
 import source from './recipes/portable-visuals?raw'
 
 export default {
-  title: 'Style nodes and edges/Portable visual assets',
+  title: 'Nodes and shapes/SVG nodes',
   id: 'portable-visuals'
 }
 

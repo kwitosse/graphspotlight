@@ -7,7 +7,7 @@ import {
 import source from './recipes/placement-queue?raw'
 
 export default {
-  title: 'Lay out graphs/Incremental placement queue',
+  title: 'Layout and groups/Layout updates',
   id: 'placement-queue'
 }
 

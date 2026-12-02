@@ -213,3 +213,32 @@ canvas[data-graphora-renderer='canvas-2d'] {
 .example-introduction nav > a:first-child {
   color: inherit;
 }
+
+/* Standalone demos can omit duplicate site chrome inside the catalog frame. */
+:root[data-storybook-embed]
+  :is(
+    .example-introduction,
+    main > h1,
+    main > header h1,
+    #app > h1,
+    #app > header h1
+  ) {
+  display: none;
+}
+
+:root[data-storybook-embed] body {
+  margin-block-start: 0;
+}
+
+:root[data-storybook-embed] main {
+  margin-block-start: 0;
+}
+
+:root[data-storybook-embed] :is(input, select, button):focus-visible {
+  outline-offset: 2px;
+}
+
+:root[data-storybook-embed='edge-editing'] main > p:first-of-type,
+:root[data-storybook-embed='network-topology'] main > header > div:first-child {
+  display: none;
+}

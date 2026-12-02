@@ -3,7 +3,7 @@ import { InspectBindingLifecycle } from './recipes/binding-lifecycle'
 import source from './recipes/binding-lifecycle?raw'
 
 export default {
-  title: 'Import, export and integrate/Binding ownership',
+  title: 'API reference/Playgrounds/Binding ownership',
   id: 'binding-lifecycle'
 }
 

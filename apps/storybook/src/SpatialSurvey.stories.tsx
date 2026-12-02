@@ -5,7 +5,7 @@ import { mountSpatialSurvey } from './recipes/spatial-survey'
 import source from './recipes/spatial-survey?raw'
 
 export default {
-  title: 'Arrange and present/Equipment floor survey',
+  title: 'Navigation and minimap/Spatial view',
   id: 'spatial-survey'
 }
 

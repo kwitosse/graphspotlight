@@ -9,7 +9,7 @@ import {
 import source from './recipes/edge-presentation?raw'
 
 export default {
-  title: 'Style and render/Inspect edge geometry',
+  title: 'Edges and labels/Edge routing',
   id: 'edge-presentation'
 }
 

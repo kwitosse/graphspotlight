@@ -5,7 +5,7 @@ import source from './recipes/elk-arrangement?raw'
 import worker from './recipes/elk-arrangement-worker?raw'
 
 export default {
-  title: 'Arrange and present/Measured ELK layout',
+  title: 'Layout and groups/Layout options',
   id: 'elk-arrangement'
 }
 

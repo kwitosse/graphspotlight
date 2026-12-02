@@ -4,7 +4,7 @@ import { mountPointerPolicy } from './recipes/pointer-policy'
 import source from './recipes/pointer-policy?raw'
 
 export default {
-  title: 'Navigate and edit/Host pointer policy',
+  title: 'API reference/Playgrounds/Pointer policy',
   id: 'pointer-policy'
 }
 

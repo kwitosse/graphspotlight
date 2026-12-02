@@ -4,7 +4,7 @@ import { mountConnectionWorkbench } from './recipes/connection-workbench'
 import source from './recipes/connection-workbench?raw'
 
 export default {
-  title: 'Navigate and edit/Connection validation',
+  title: 'Edit graphs/Connections',
   id: 'connection-workbench'
 }
 

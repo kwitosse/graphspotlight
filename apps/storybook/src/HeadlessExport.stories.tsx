@@ -15,7 +15,7 @@ type Captures = Record<
 >
 
 export default {
-  title: 'Import, export and integrate/Headless export',
+  title: 'Import, export and integrate/Export an image',
   id: 'headless-export'
 }
 

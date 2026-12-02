@@ -12,7 +12,7 @@ import wireSource from './recipes/layout-wire-worker?raw'
 import forceSource from './recipes/layout-force-wire-worker?raw'
 
 export default {
-  title: 'Arrange and present/Layout Worker exchange',
+  title: 'API reference/Playgrounds/Worker exchange',
   id: 'worker-protocol'
 }
 

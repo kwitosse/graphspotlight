@@ -7,7 +7,7 @@ import {
 import source from './recipes/analysis-freshness?raw'
 
 export default {
-  title: 'Find and explore/Analysis scope and freshness',
+  title: 'API reference/Playgrounds/Analysis freshness',
   id: 'analysis-freshness'
 }
 

@@ -7,7 +7,7 @@ import {
 import source from './recipes/dom-source-ownership?raw'
 
 export default {
-  title: 'Navigate and edit/DOM input ownership',
+  title: 'API reference/Playgrounds/Input ownership',
   id: 'dom-source-ownership'
 }
 

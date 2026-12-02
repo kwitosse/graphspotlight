@@ -4,7 +4,7 @@ import { inspectSemanticPublication } from './recipes/semantic-publishing'
 import source from './recipes/semantic-publishing?raw'
 
 export default {
-  title: 'Explore and analyze/View provenance',
+  title: 'API reference/Playgrounds/View provenance',
   id: 'semantic-publishing'
 }
 

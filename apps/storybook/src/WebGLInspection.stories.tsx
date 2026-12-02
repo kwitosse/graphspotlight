@@ -7,7 +7,7 @@ import {
 import source from './recipes/webgl-inspection?raw'
 
 export default {
-  title: 'Style nodes and edges/WebGL inspection',
+  title: 'API reference/Playgrounds/WebGL',
   id: 'webgl-inspection'
 }
 

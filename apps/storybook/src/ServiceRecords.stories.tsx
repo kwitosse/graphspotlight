@@ -4,7 +4,7 @@ import { inspectServiceRecords } from './recipes/service-records'
 import source from './recipes/service-records?raw'
 
 export default {
-  title: 'Create and update graphs/Service records and events',
+  title: 'Edit graphs/Record updates',
   id: 'service-records'
 }
 

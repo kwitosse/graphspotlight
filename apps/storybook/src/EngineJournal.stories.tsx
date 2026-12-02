@@ -4,7 +4,7 @@ import { mountEngineJournal } from './recipes/engine-journal'
 import source from './recipes/engine-journal?raw'
 
 export default {
-  title: 'Operate at scale/Engine lifecycle',
+  title: 'API reference/Playgrounds/Engine lifecycle',
   id: 'engine-journal'
 }
 

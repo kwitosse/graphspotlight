@@ -9,7 +9,7 @@ import { mountRenderer, type RendererReadout } from './recipes/webgl-renderer'
 import webglSource from './recipes/webgl-renderer?raw'
 
 export default {
-  title: 'Create and update graphs/API playgrounds',
+  title: 'API reference/Playgrounds/Graph records',
   id: 'recipes'
 }
 

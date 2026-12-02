@@ -8,7 +8,7 @@ import { mountVueEventBridge } from './recipes/vue-event-bridge'
 import vueSource from './recipes/vue-event-bridge?raw'
 
 export default {
-  title: 'Integrate frameworks/Binding event inspector',
+  title: 'API reference/Playgrounds/Binding events',
   id: 'binding-events'
 }
 

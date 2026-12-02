@@ -5,7 +5,7 @@ import source from './recipes/force-preview?raw'
 import workerSource from './recipes/force-preview-worker?raw'
 
 export default {
-  title: 'Lay out graphs/Persistent force simulation',
+  title: 'Layout and groups/Layout options',
   id: 'force-preview'
 }
 

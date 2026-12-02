@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Chrome, Source } from './Chrome'
+import { Chrome } from './Chrome'
+import { GraphLab } from './GraphLab'
 
 export interface Demo {
   id: string
@@ -12,47 +13,50 @@ export interface Demo {
   sourcePath: string
   preview: string
   features: string[]
+  heavy?: boolean
 }
 
 export function DemoStory({ demo }: { demo: Demo }) {
   const [version, setVersion] = useState(0)
-  const [showPreview, setShowPreview] = useState(false)
-  const [source, setSource] = useState<string>()
-  const [error, setError] = useState('')
+  const [large, setLarge] = useState(false)
   const sourceHref = '../source/' + demo.sourcePath
-
-  async function loadCode() {
-    try {
-      const response = await fetch(sourceHref)
-      if (!response.ok) throw new Error('HTTP ' + response.status)
-      setSource(await response.text())
-      setError('')
-    } catch {
-      setError('The source could not be loaded. Open it in the source viewer.')
-    }
-  }
+  const waterpipe = demo.id === 'vanilla-waterpipe'
+  const compactPreview = demo.preview + '?view=storybook'
 
   return (
-    <Chrome>
-      <h1>{demo.title}</h1>
-      <p>{demo.description}</p>
-      {demo.prompt && (
+    <Chrome compact>
+      <header className="catalog-title">
+        <h1>{demo.title}</h1>
         <p>
-          <strong>Try it.</strong> {demo.prompt}
+          {waterpipe
+            ? 'Compare live and forecast traffic. Change utilization or the maximum width to see the pipe update.'
+            : (demo.prompt ?? demo.description)}
         </p>
+      </header>
+      {waterpipe || (demo.heavy && !large) ? (
+        <GraphLab pipes={waterpipe} />
+      ) : (
+        <iframe
+          key={demo.id + ':' + version}
+          className="catalog-preview catalog-frame"
+          src={compactPreview}
+          title={demo.title}
+          sandbox="allow-scripts allow-same-origin allow-downloads"
+          referrerPolicy="no-referrer"
+        />
       )}
-      <div className="catalog-controls">
-        {showPreview ? (
-          <button type="button" onClick={() => setVersion(version + 1)}>
-            Reset example
+      <div className="catalog-controls demo-actions">
+        {demo.heavy && (
+          <button type="button" onClick={() => setLarge(!large)}>
+            {large ? 'Return to the small graph' : 'Load larger graph'}
           </button>
-        ) : (
+        )}
+        {!waterpipe && (!demo.heavy || large) && (
           <button
             type="button"
-            data-primary
-            onClick={() => setShowPreview(true)}
+            onClick={() => setVersion((current) => current + 1)}
           >
-            Run example
+            Reset example
           </button>
         )}
         <a href={demo.preview} target="_top">
@@ -71,27 +75,6 @@ export function DemoStory({ demo }: { demo: Demo }) {
           Read source
         </a>
       </div>
-      {showPreview && (
-        <iframe
-          key={version}
-          className="catalog-preview catalog-frame"
-          src={demo.preview}
-          title={demo.title}
-          sandbox="allow-scripts allow-same-origin allow-downloads"
-          referrerPolicy="no-referrer"
-        />
-      )}
-      {source === undefined ? (
-        <p>
-          <button type="button" onClick={() => void loadCode()}>
-            Load public example code
-          </button>
-        </p>
-      ) : (
-        <Source source={source} label="Example entry point" />
-      )}
-      {error && <p role="alert">{error}</p>}
-      <p className="muted">{demo.features.join(' · ')}</p>
     </Chrome>
   )
 }
