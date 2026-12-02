@@ -29,7 +29,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/cards" 7c0e148ec82b6e6fdc3555e41d490c758573dc6e
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium webkit
-          node --input-type=module -e 'import {chromium,webkit} from "playwright"; for (const b of [chromium,webkit]) {const browser=await b.launch();console.log(b.name(),browser.version());await browser.close()}'
+          node --input-type=module -e 'import {chromium,webkit} from "@playwright/test"; for (const b of [chromium,webkit]) {const browser=await b.launch();console.log(b.name(),browser.version());await browser.close()}'
       - name: Source label routing through the SDK
         if: "!cancelled() && steps.prepare.outcome == 'success'"
         working-directory: ${{ runner.temp }}/routing
@@ -44,7 +44,7 @@ jobs:
         run: |
           pnpm install --offline --frozen-lockfile
           pnpm exec vitest run tests/publish-verified-family.test.ts --maxWorkers=1 --minWorkers=1
-          pnpm release:candidate -- "$RUNNER_TEMP/probed-family" --ref HEAD --expect 0.1.0-alpha.0
+          node scripts/release-candidate.mjs "$RUNNER_TEMP/probed-family" --ref HEAD --expect 0.1.0-alpha.0
           node scripts/publish-verified-family.mjs --inspect "$RUNNER_TEMP/probed-family"
       - name: Current main WebKit and incremental layout acceptance
         if: "!cancelled() && steps.prepare.outcome == 'success'"
