@@ -12,12 +12,23 @@ or open the focused [force layout](../../vanilla/force-layout/index.html) and
 
 ## Choose a built-in layout
 
-| Layout       | Use it for                                                     | Current boundary                                                     |
-| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Circular     | Small networks where stable, even placement matters            | Snapshot order controls node order                                   |
-| Force        | Relationship networks where topology should influence distance | Synchronous on the main thread unless you choose the Worker adapter  |
-| Grid         | Catalogs and predictable comparison views                      | Does not optimize edge crossings                                     |
-| Hierarchical | Directed dependencies and top-to-bottom or left-to-right flows | Returns node positions only; it does not route edges or place labels |
+| Reader's task                                | Start with                                                                                                                        | Boundary to check                                                                                            |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                         | Full placement can move earlier nodes. Edge routes are a separate decision.                                  |
+| Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                    | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
+| Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                           | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
+| Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                    | Both follow input order. Neither optimizes crossings.                                                        |
+| Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                         | Force distances are approximate. Measure crowding separately.                                                |
+| Keep a reader's mental map through edits     | Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
+| Route between existing cards                 | Obstacle Router after placement                                                                                                   | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
+| Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                      | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
+
+[Compare hierarchy, radial focus and routed cards on one pipeline](../../vanilla/elk-layout/index.html).
+The example starts with the built-in hierarchy and loads the ELK Worker on demand.
+Its group frame follows membership through all three views. [Structural layout options](../concepts/structural-layouts.md)
+cover the available directions, strict/spanning trees and metric rings.
+For measured separation or packing independent components, compose the existing
+no-overlap and component-packing helpers with an explicit placement stage.
 
 For released neighborhoods with verified hard drift/world-axis constraints, use
 the opt-in [stable incremental profile](../concepts/stable-incremental-layout.md).
@@ -243,8 +254,9 @@ import {
 const worker = new Worker(new URL('./elk.worker.ts', import.meta.url), {
   type: 'module'
 })
+const elk = createElkWorkerEngine(worker)
 const layout = createElkLayout({
-  elk: createElkWorkerEngine(worker),
+  elk,
   direction: 'LR',
   edgeRouting: 'orthogonal'
 })
@@ -253,6 +265,10 @@ await engine.startLayout(layout, {
   output: { edgeRoutes: 'required' },
   fitToView: true
 }).finished
+
+// When the application closes this view:
+elk.dispose()
+worker.terminate()
 ```
 
 The supported subset is deliberately small: flat graphs, measured boxes, four

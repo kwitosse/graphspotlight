@@ -12,9 +12,9 @@ export interface ElkLayoutRequirements {
    * unsupported. Use `IncrementalLayout` for exact pins.
    */
   readonly fixedNodeKeys?: readonly InternalGraphId[]
-  /** Port-constrained routing; Graphora has no public port contract yet. */
+  /** Port-constrained routing; this adapter does not map semantic anchors to ELK ports. */
   readonly ports?: boolean
-  /** Hierarchical (compound) nodes; Graphora has no public compound contract. */
+  /** Hierarchical (compound) nodes; this adapter maps a flat snapshot. */
   readonly compound?: boolean
 }
 
@@ -85,7 +85,7 @@ export function preflightElkLayout<NodeData, EdgeData>(
       Object.freeze({
         code: 'ports' as const,
         message:
-          'Ports are unsupported until Graphora has a public port identity and geometry contract.'
+          'This ELK adapter does not map semantic anchors or port constraints to ELK ports.'
       })
     )
   }
@@ -94,7 +94,7 @@ export function preflightElkLayout<NodeData, EdgeData>(
       Object.freeze({
         code: 'compound' as const,
         message:
-          'Compound nodes are unsupported until Graphora has a public hierarchy contract.'
+          'This ELK adapter lays out a flat snapshot. Expanded group frames are presentation overlays.'
       })
     )
   }

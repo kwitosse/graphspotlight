@@ -18,6 +18,8 @@ for (const story of [
     const link = frame.getByRole('link', { name: 'ELK source and licenses' })
     await expect(link).toBeVisible()
     const href = await link.evaluate((a: HTMLAnchorElement) => a.href)
+    if (story === 'visuals-demos--vanilla-elk-layout')
+      await frame.getByRole('button', { name: 'Route cards with ELK' }).click()
     const worker = await observed
     const script = await page.request.get(worker.url())
     expect(script.ok()).toBe(true)

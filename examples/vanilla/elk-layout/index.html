@@ -3,17 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Graphora ELK Layered Adapter</title>
+    <title>GraphSpotlight pipeline layouts</title>
   </head>
   <body>
     <main>
       <header>
         <div>
-          <p class="eyebrow">Optional ELK adapter</p>
-          <h1>ELK Layered next to Dagre</h1>
+          <h1>Explore a release pipeline</h1>
         </div>
         <output id="layout-status" aria-live="polite"
-          >Starting ELK worker…</output
+          >Placing pipeline stages…</output
         >
       </header>
       <div
@@ -21,10 +20,27 @@
         aria-label="Release pipeline with measured stage boxes"
       ></div>
       <div class="controls">
-        <button id="run-elk" type="button" disabled>
-          ELK Layered (Worker)
+        <button id="run-dagre" type="button" disabled>
+          Directed hierarchy
         </button>
-        <button id="run-dagre" type="button" disabled>Dagre (built-in)</button>
+        <button id="run-radial" type="button" disabled>
+          Radial neighborhood
+        </button>
+        <label
+          >Focus
+          <select id="focus" disabled>
+            <option value="compile">Compile</option>
+            <option value="e2e">Browser tests</option>
+            <option value="prod">Production</option>
+          </select>
+        </label>
+        <button id="run-elk" type="button" disabled>
+          Route cards with ELK
+        </button>
+        <label
+          ><input id="group" type="checkbox" checked /> Quality checks
+          frame</label
+        >
         <label>
           Routes
           <select id="routing" disabled>
@@ -38,7 +54,7 @@
       </div>
       <dl id="metrics" aria-label="Layout cost comparison">
         <div>
-          <dt>ELK worker start</dt>
+          <dt>First ELK round trip</dt>
           <dd id="metric-start">–</dd>
         </div>
         <div>
@@ -55,9 +71,10 @@
         </div>
       </dl>
       <p id="support-note">
-        Supported subset: flat graphs, measured boxes, TB/BT/LR/RL, orthogonal
-        or polyline routes. Pins, ports and compound nodes are explained as
-        unsupported before any layout runs.
+        All three views use the same 12 stages and 17 connections. The frame
+        follows the quality-check cards. ELK places flat cards and routes their
+        edges. Port constraints and nested group placement require a different
+        adapter contract.
       </p>
       <p>
         <a href="./third-party/elkjs-0.12.1/SOURCE.txt"
