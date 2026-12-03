@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   MIN_P95_SAMPLES,
@@ -10,6 +10,7 @@ import {
   createAdoptionFixture,
   sha256Hex
 } from '../benchmarks/adoption/src/fixture'
+import { measureWorkerTransfer } from '../benchmarks/adoption/src/transfer'
 
 describe('adoption benchmark fixture', () => {
   it('is byte-identical for the same options, so every library parses the same text', async () => {
@@ -113,4 +114,71 @@ describe('adoption benchmark statistics', () => {
     expect(summary.pickHitMs).toMatchObject({ n: 1, median: 1 })
     expect(summarizeValues([])).toBeUndefined()
   })
+})
+
+describe('adoption Worker payload replay', () => {
+  it.each([-500, 500])(
+    'measures independent main-thread round trips with a Worker clock offset of %i ms',
+    async (offset) => {
+      const request = { snapshot: [1, 2, 3] }
+      const response = { positions: [4, 5, 6] }
+      const terminate = vi.fn()
+      let elapsed = 0
+      const origin = 1000
+
+      class EchoWorker extends EventTarget {
+        terminate = terminate
+        private stored: unknown
+
+        postMessage(message: { type: string; payload?: unknown }) {
+          const reply = (delay: number, data: object) => {
+            queueMicrotask(() => {
+              elapsed += delay
+              this.dispatchEvent(new MessageEvent('message', { data }))
+            })
+          }
+          switch (message.type) {
+            case 'ping':
+              reply(100, { type: 'pong' })
+              break
+            case 'request':
+              expect(message.payload).toEqual(request)
+              elapsed += 2 // Synchronous postMessage cost.
+              reply(5, {
+                type: 'received',
+                receivedAt: origin + elapsed + offset
+              })
+              break
+            case 'store':
+              this.stored = message.payload
+              reply(90, { type: 'stored' })
+              break
+            case 'send':
+              expect(this.stored).toEqual(response)
+              reply(11, {
+                type: 'result',
+                payload: this.stored,
+                sentAt: origin + elapsed + offset
+              })
+              break
+            default:
+              throw new Error(`Unexpected replay message ${message.type}`)
+          }
+        }
+      }
+
+      vi.stubGlobal('performance', { timeOrigin: origin, now: () => elapsed })
+      vi.stubGlobal('Worker', EchoWorker)
+      try {
+        expect(await measureWorkerTransfer({ request, response })).toEqual({
+          requestPostMessageMs: 2,
+          requestReplayRoundTripMs: 7,
+          resultReplayRoundTripMs: 11
+        })
+        expect(terminate).toHaveBeenCalledOnce()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  )
 })

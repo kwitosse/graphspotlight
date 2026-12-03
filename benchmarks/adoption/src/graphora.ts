@@ -134,7 +134,8 @@ runAdoptionPage(
       )[1]
       unavailable.push({
         metric: 'layoutTotalMs',
-        reason: 'Preset positions; run --layout worker for the Worker split.'
+        reason:
+          'Preset positions; run --layout worker for the Worker layout measurement.'
       })
     }
     context.checkBudget()
@@ -218,18 +219,10 @@ runAdoptionPage(
       context.mark('transfer-probe')
       const captured = await capturedExchange
       const transfer = await measureWorkerTransfer(captured)
-      measurements.requestTransferMs = transfer.requestTransferMs
-      measurements.resultTransferMs = transfer.resultTransferMs
-      measurements.requestPostMessageMs = transfer.requestPostMessageMs
-      measurements.layoutWorkerDerivedMs = Math.max(
-        0,
-        measurements.layoutTotalMs -
-          transfer.requestTransferMs -
-          transfer.resultTransferMs
-      )
+      Object.assign(measurements, transfer)
       details.transferProbe =
-        'Same request/result payloads replayed through an echo Worker; ' +
-        'worker compute is layoutTotal minus both transfers.'
+        'Main-thread round trips on a warmed echo Worker: captured request + small acknowledgement, ' +
+        'then small command + preloaded captured result. Worker compute is unmeasured.'
       context.checkBudget()
     }
 
