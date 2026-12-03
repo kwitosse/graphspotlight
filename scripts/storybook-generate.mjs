@@ -1319,6 +1319,22 @@ targets.push({
     test: 'group-repair.spec.ts#group-repair'
   })
 })
+const packedGroups = claim({
+  id: 'packed-groups--compare-inventory',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Compare inventory sizes inside nested groups',
+  description:
+    'Compare weighted circle areas in the same nested inventory as the grouped topology. Drill into a group and return to the original graph.',
+  search:
+    'circle packing nested groups inventory hierarchy weighted area keyboard drilldown reset topology empty groups',
+  test: 'packed-groups.spec.ts#packed-groups'
+})
+for (const filename of ['packed-groups', 'packed-group-layout'])
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + filename + '.ts',
+    story: packedGroups
+  })
 targets.push({
   relative: 'apps/storybook/src/recipes/lazy-group-loading.tsx',
   verifyTypeEvidence: true,
