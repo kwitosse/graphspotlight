@@ -14,6 +14,27 @@ async function visibleFocus(target: Locator): Promise<void> {
   expect(outline.style).not.toBe('none')
 }
 
+// Safari on macOS lets the user swap Tab and Option-Tab for full keyboard
+// navigation. Determine the native gesture on a control page before opening
+// the app, so the expected focus target remains independent of its behavior.
+async function forwardControlKey(page: Page, browserName: string) {
+  if (browserName !== 'webkit' || process.platform !== 'darwin') return 'Tab'
+  await page.setContent(
+    '<section tabindex="-1"></section><button>Control</button><input>'
+  )
+  const start = page.locator('section')
+  const control = page.getByRole('button', { name: 'Control' })
+  await start.focus()
+  await page.keyboard.press('Tab')
+  if (await control.evaluate((element) => element.matches(':focus')))
+    return 'Tab'
+  await expect(page.locator('input')).toBeFocused()
+  await start.focus()
+  await page.keyboard.press('Alt+Tab')
+  await expect(control).toBeFocused()
+  return 'Alt+Tab'
+}
+
 async function activate(page: Page, name: string): Promise<void> {
   const button = page.getByRole('button', { name, exact: true })
   await button.focus()
@@ -99,8 +120,10 @@ for (const width of [1440, 390]) {
     })
 
     test('clearing selection returns focus to the persistent details region', async ({
-      page
+      page,
+      browserName
     }) => {
+      const key = await forwardControlKey(page, browserName)
       await page.goto('/react/explorer/')
       await activate(page, 'Explore Orders')
       await expect(
@@ -116,7 +139,7 @@ for (const width of [1440, 390]) {
       await expect(
         page.getByRole('heading', { name: 'Follow a dependency', exact: true })
       ).toBeVisible()
-      await page.keyboard.press('Tab')
+      await page.keyboard.press(key)
       if (width <= 1150)
         await expect(
           page.getByRole('link', { name: 'Back to graph', exact: true })
