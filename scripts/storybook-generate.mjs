@@ -91,6 +91,7 @@ const checkedDemoSources = new Set([
   'vanilla-exploration',
   'vanilla-gexf',
   'vanilla-graphml',
+  'vanilla-hop-rings',
   'vanilla-interaction',
   'vanilla-investigation-story',
   'vanilla-node-shapes',

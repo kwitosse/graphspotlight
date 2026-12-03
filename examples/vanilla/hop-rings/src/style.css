@@ -1,0 +1,76 @@
+.hop-demo #graph {
+  height: clamp(300px, 57vh, 550px);
+}
+
+.hop-demo .demo-toolbar {
+  display: grid;
+  grid-template-columns:
+    auto minmax(7rem, max-content) auto minmax(7rem, max-content)
+    auto;
+  justify-content: start;
+  gap: 8px 12px;
+}
+
+.hop-demo :is(select, button, summary):focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+.hop-demo .demo-panel {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.hop-demo :is(h2, ol, details p, dl) {
+  margin: 0;
+}
+
+.hop-demo h2 {
+  font-size: 1.125rem;
+}
+
+#route-status {
+  display: block;
+  margin-block: 4px 8px;
+  font-weight: 650;
+}
+
+#route-edges {
+  padding-inline-start: 24px;
+  font: 0.875rem/1.6 var(--demo-mono);
+}
+
+#ring-members {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin-block-start: 12px;
+}
+
+#ring-members dt {
+  font-weight: 650;
+}
+
+#ring-members dd {
+  margin: 0;
+}
+
+@media (max-width: 620px) {
+  .hop-demo #graph {
+    height: 300px;
+  }
+
+  .hop-demo .demo-lead {
+    display: block;
+  }
+
+  .hop-demo .demo-toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .hop-demo #reset {
+    grid-column: 2;
+  }
+}

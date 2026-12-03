@@ -45,6 +45,7 @@ const allowedFeatures = new Set([
   'continuous-simulation',
   'custom-layers',
   'html-overlay',
+  'hop-rings',
   'circular-layout',
   'radial-layout',
   'concentric-layout',

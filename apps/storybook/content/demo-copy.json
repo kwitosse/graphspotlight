@@ -108,6 +108,11 @@
     "description": "Connection costs determine which route is highlighted.",
     "prompt": "Choose Weighted path and compare the graph with the result list."
   },
+  "vanilla-hop-rings": {
+    "title": "Explore hop distances",
+    "description": "See how many directed links separate a start service from each reachable destination.",
+    "prompt": "Choose a destination to highlight its shortest route, then try another start."
+  },
   "vanilla-bounded-traversal": {
     "title": "Follow dependencies one hop at a time",
     "description": "A hop limit controls how far the search reaches from a service.",
