@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:b75c30d08620cb91fcb58a28de52bc0f256ef724cdbec266bfdb1ce262693fb6",
+    "revision": "sha256:bd2c160b90f5098e8b1fbc49141f2ccbd71086b56552116474abbab273ae019a",
     "visibility": "Private source repository; source links require authorization.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Reusable exploration and a semantic companion",
       "category": "concepts",
-      "bytes": 12318,
-      "sha256": "b0d44d0932cdf376b1a483f1a82ac51c1ce49b42bbddd9fc2f917993a559aa7b",
+      "bytes": 13631,
+      "sha256": "1ea697a63568680d759ab2cea01c3c95b885fb0d02eed8f670ea3ab101cd5216",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
