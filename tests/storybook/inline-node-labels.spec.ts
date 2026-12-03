@@ -126,6 +126,92 @@ test('keyboard and mouse can discard or leave the editor without publishing a st
   await expect(page.getByTestId('gateway-label')).toHaveText('Gateway')
 })
 
+test('clicking noninteractive editor padding preserves the draft and the current focus', async ({
+  page
+}) => {
+  const open = page.getByRole('button', { name: 'Edit focused label' })
+  const editor = page.getByRole('group', { name: 'Node label editor' })
+  const draft = editor.getByRole('textbox')
+  const save = editor.getByRole('button', { name: 'Save label' })
+  const store = page.getByTestId('store-version')
+  const version = Number(await store.textContent())
+
+  await open.click()
+  await draft.fill('Local dispatch')
+  await editor.evaluate((panel) => {
+    panel.addEventListener('mousedown', (event) => {
+      panel.setAttribute(
+        'data-padding-press',
+        String(event.isTrusted && event.target === panel)
+      )
+    })
+  })
+  const padding = { x: 4, y: 4 }
+  await editor.click({ position: padding })
+  await expect(editor).toHaveAttribute('data-padding-press', 'true')
+  await expect(draft).toBeFocused()
+  await expect(draft).toHaveValue('Local dispatch')
+  await expect(store).toHaveText(String(version))
+
+  await page.keyboard.press('Tab')
+  await expect(save).toBeFocused()
+  await editor.click({ position: padding })
+  await expect(save).toBeFocused()
+  await expect(draft).toHaveValue('Local dispatch')
+  await page.keyboard.press('Enter')
+  await expect(open).toBeFocused()
+  await expect(editor).toHaveCount(0)
+  await expect(page.getByTestId('gateway-label')).toHaveText('Local dispatch')
+  await expect(store).toHaveText(String(version + 1))
+})
+
+test('arrow keys reach another visible node and F2 falls back after removal', async ({
+  page
+}) => {
+  const graph = page.getByRole('region', { name: 'Editable label graph' })
+  const open = page.getByRole('button', { name: 'Edit focused label' })
+  const draft = page
+    .getByRole('group', { name: 'Node label editor' })
+    .getByRole('textbox')
+  const remove = page.getByRole('button', { name: 'Remove Gateway from host' })
+  const store = page.getByTestId('store-version')
+  const version = Number(await store.textContent())
+  const status = page.getByRole('status')
+
+  await open.focus()
+  await page.keyboard.press('Tab')
+  await expect(graph).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(status).toContainText('Focused Archive.')
+  await page.keyboard.press('F2')
+  await expect(draft).toHaveAccessibleName('Label for Archive')
+  await expect(draft).toBeFocused()
+  await expect(graph).toHaveAccessibleDescription(/Left or Right Arrow/)
+  await page.keyboard.press('Escape')
+  await expect(graph).toBeFocused()
+
+  await page.keyboard.press('ArrowLeft')
+  await expect(status).toContainText('Focused Gateway.')
+  await page.keyboard.press('F2')
+  await expect(draft).toHaveAccessibleName('Label for Gateway')
+  await page.keyboard.press('Escape')
+  await expect(graph).toBeFocused()
+  await expect(store).toHaveText(String(version))
+
+  for (let index = 0; index < 3; index++) await page.keyboard.press('Tab')
+  await expect(remove).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('gateway-label')).toHaveText('Removed')
+  for (let index = 0; index < 3; index++) await page.keyboard.press('Shift+Tab')
+  await expect(graph).toBeFocused()
+  await page.keyboard.press('F2')
+  await expect(draft).toHaveAccessibleName('Label for Archive')
+  await expect(draft).toBeFocused()
+  await expect(store).toHaveText(String(version + 1))
+  await page.keyboard.press('Escape')
+  await expect(graph).toBeFocused()
+})
+
 test('a host edit, a view filter and node removal keep drafts out of the store', async ({
   page
 }) => {

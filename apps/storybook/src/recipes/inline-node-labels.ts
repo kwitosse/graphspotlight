@@ -1,10 +1,16 @@
-import type { GraphId } from '@graphspotlight/core'
+import {
+  createGraphStore,
+  GraphError,
+  type GraphId
+} from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
-  isGraphInputTarget
+  focusToInteractionRenderState,
+  isGraphInputTarget,
+  moveFocus
 } from '@graphspotlight/interactions'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { CanvasGraphRenderer, worldToScreen } from '@graphspotlight/renderer'
 
 export type LabelEditorReport = {
   message: string
@@ -14,20 +20,22 @@ export type LabelEditorReport = {
 }
 
 // Mount on a sized, position:relative graph surface with tabIndex=0.
+// Pass a host-owned store to use the same editor with application data.
 export function mountInlineNodeLabels(
   host: HTMLElement,
-  publish: (report: LabelEditorReport) => void
+  publish: (report: LabelEditorReport) => void,
+  store = createGraphStore({
+    nodes: [
+      { id: 'gateway', label: 'Gateway', position: { x: -75, y: 0 } },
+      { id: 'archive', label: 'Archive', position: { x: 75, y: 0 } }
+    ],
+    edges: [{ id: 'route', source: 'gateway', target: 'archive' }]
+  })
 ) {
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({
     renderer,
-    graph: {
-      nodes: [
-        { id: 'gateway', label: 'Gateway', position: { x: -75, y: 0 } },
-        { id: 'archive', label: 'Archive', position: { x: 75, y: 0 } }
-      ],
-      edges: [{ id: 'route', source: 'gateway', target: 'archive' }]
-    },
+    store,
     theme: { node: { radius: 22, fill: '#dceafe', stroke: '#253a6a' } }
   })
   engine.mount(host)
@@ -49,11 +57,11 @@ export function mountInlineNodeLabels(
 
   function report(next = message) {
     message = next
-    const gateway = engine.store.getNode('gateway')
+    const gateway = store.getNode('gateway')
     publish({
       message,
       gatewayLabel: gateway ? (gateway.label ?? 'Unlabeled') : 'Removed',
-      version: engine.store.getVersion(),
+      version: store.getVersion(),
       zoom: engine.getViewport().zoom
     })
   }
@@ -80,9 +88,34 @@ export function mountInlineNodeLabels(
     return anchor?.type === 'node' && anchor.nodeId === id ? anchor : null
   }
 
+  function moveNodeFocus(direction: 'next' | 'previous') {
+    const view = engine.getViewState()
+    if (view.status !== 'current') return false
+    const viewport = engine.getViewport()
+    const visible = view.snapshot.nodes.flatMap(({ id, position }) => {
+      if (!position) return []
+      const { x, y } = worldToScreen(viewport, position)
+      return x >= 0 && x < viewport.width && y >= 0 && y < viewport.height
+        ? [{ type: 'node' as const, nodeId: id }]
+        : []
+    })
+    const interaction = engine.getInteractionState()
+    const id = interaction.focusedNodeId
+    const next = moveFocus(
+      id === null ? null : { type: 'node', nodeId: id },
+      visible,
+      direction
+    )
+    if (next?.type !== 'node') return false
+    engine.setInteractionState(focusToInteractionRenderState(next, interaction))
+    const label = store.getNode(next.nodeId)?.label || next.nodeId
+    report(`Focused ${label}. Press F2 to edit its label.`)
+    return true
+  }
+
   function placeEditor() {
     if (!editor) return
-    if (!engine.store.getNode(editor.id)) {
+    if (!store.getNode(editor.id)) {
       cancel('Node removed. Draft discarded.')
       return
     }
@@ -112,33 +145,42 @@ export function mountInlineNodeLabels(
     if (editor !== current) return
     const draft = current.input.value
     const label = draft.trim() || undefined
-    close(true)
     if (draft === (current.label ?? '') || label === current.label) {
-      report('Label unchanged.')
+      cancel('Label unchanged.')
       return
     }
     // Conservative compare-and-apply for a synchronous local store. A source
     // replacement can reuse the same ID and label, so compare the version too.
-    if (engine.store.getVersion() !== current.version) {
-      report(
+    if (store.getVersion() !== current.version) {
+      cancel(
         'Conflict. The host graph changed. Reopen the editor and try again.'
       )
       return
     }
-    if (!visibleAnchor(current.id)) {
-      report('Node no longer visible or focused. Draft discarded.')
+    try {
+      store.applyBatch([{ type: 'update-node-label', id: current.id, label }])
+    } catch (error) {
+      // A listener can throw after a batch commits. Ask the reader to verify
+      // the store when its version moved, rather than claiming rejection.
+      if (store.getVersion() !== current.version) {
+        cancel(
+          'The store changed during the save. Reopen the editor to check the label.'
+        )
+      } else {
+        const reason = error instanceof GraphError ? ` ${error.message}` : ''
+        report(
+          `The store rejected the label change.${reason} Edit the draft and try again.`
+        )
+      }
       return
     }
-    const result = engine.store.applyBatch([
-      { type: 'update-node-label', id: current.id, label }
-    ])
-    report(result.ok ? 'Label saved.' : 'The store rejected the label change.')
+    close(true)
+    report('Label saved.')
   }
 
   function open(opener: HTMLElement) {
     const focused = engine.pickFocused()
-    const node =
-      focused?.type === 'node' && engine.store.getNode(focused.nodeId)
+    const node = focused?.type === 'node' && store.getNode(focused.nodeId)
     if (!node) {
       report('Focus a visible node to edit its label.')
       return false
@@ -174,10 +216,10 @@ export function mountInlineNodeLabels(
     cancelButton.type = 'button'
     cancelButton.textContent = 'Discard'
     cancelButton.addEventListener('click', () => cancel('Draft discarded.'))
-    // Some browsers do not focus a clicked button. Keep the active editor
-    // focused until its click handler runs, while preserving keyboard Tab.
-    actions.addEventListener('mousedown', (event) => {
-      if (event.button === 0) event.preventDefault()
+    // Padding has no focus target, and some browsers do not focus clicked
+    // buttons. Keep focus inside the editor without intercepting input clicks.
+    panel.addEventListener('mousedown', (event) => {
+      if (event.button === 0 && event.target !== input) event.preventDefault()
     })
     actions.append(saveButton, ' ', cancelButton)
     panel.append(input, actions)
@@ -185,7 +227,7 @@ export function mountInlineNodeLabels(
     const current = {
       id: node.id,
       label: node.label,
-      version: engine.store.getVersion(),
+      version: store.getVersion(),
       input,
       panel,
       opener,
@@ -251,7 +293,7 @@ export function mountInlineNodeLabels(
         x: event.clientX - bounds.left,
         y: event.clientY - bounds.top
       })
-      if (pick?.type !== 'node' || !engine.store.getNode(pick.nodeId)) return
+      if (pick?.type !== 'node' || !store.getNode(pick.nodeId)) return
       engine.setInteractionState({
         focusedNodeId: pick.nodeId,
         focusedEdgeId: null
@@ -266,12 +308,21 @@ export function mountInlineNodeLabels(
     'keydown',
     (event) => {
       if (
-        event.target === host &&
-        event.key === 'F2' &&
-        !event.repeat &&
-        open(host)
-      ) {
-        event.preventDefault()
+        event.target !== host ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        if (moveNodeFocus(event.key === 'ArrowRight' ? 'next' : 'previous'))
+          event.preventDefault()
+      } else if (event.key === 'F2' && !event.repeat) {
+        if (!engine.pickFocused()) moveNodeFocus('next')
+        if (open(host)) event.preventDefault()
       }
     },
     { signal }
@@ -290,9 +341,9 @@ export function mountInlineNodeLabels(
     open,
     isEditing: () => editor !== undefined,
     renameGateway() {
-      const node = engine.store.getNode('gateway')
+      const node = store.getNode('gateway')
       if (!node) return
-      engine.store.applyBatch([
+      store.applyBatch([
         {
           type: 'update-node-label',
           id: node.id,
@@ -317,7 +368,7 @@ export function mountInlineNodeLabels(
       )
     },
     removeGateway() {
-      engine.store.removeNode('gateway')
+      store.removeNode('gateway')
     },
     dispose() {
       listeners.abort()

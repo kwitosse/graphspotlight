@@ -3,11 +3,97 @@ import assert from 'node:assert/strict'
 import { cp, mkdir, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { build } from 'esbuild'
+import { chromium, expect } from '@playwright/test'
 import { withPackedConsumer } from './packed-consumer.mjs'
 import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 
 const recipes = path.join(root, 'apps/storybook/src/recipes')
+
+async function verifyInlineLabelRejection(consumer) {
+  const bundle = await build({
+    absWorkingDir: consumer,
+    bundle: true,
+    write: false,
+    metafile: true,
+    stdin: {
+      resolveDir: consumer,
+      contents: `
+        import { GraphStore } from '@graphspotlight/core'
+        import { mountInlineNodeLabels } from './compiled/inline-node-labels.js'
+
+        class SharedLabelStore extends GraphStore {
+          applyBatch(operations, options) {
+            const change = operations[0]
+            // A shared label must also update its linked node atomically.
+            // The linked record is missing from this host's graph.
+            if (change?.type === 'update-node-label' && change.label?.startsWith('Shared ')) {
+              operations = [...operations, { ...change, id: 'linked-gateway' }]
+            }
+            return super.applyBatch(operations, options)
+          }
+        }
+
+        const store = new SharedLabelStore({
+          nodes: [{ id: 'gateway', label: 'Gateway', position: { x: 0, y: 0 } }]
+        })
+        const host = document.querySelector('#graph')
+        const status = document.querySelector('[role=status]')
+        mountInlineNodeLabels(host, ({ message, gatewayLabel, version }) => {
+          status.textContent = message
+          host.dataset.label = gatewayLabel
+          host.dataset.version = String(version)
+        }, store)
+      `
+    }
+  })
+  const packedStore = Object.keys(bundle.metafile.inputs).find((file) =>
+    file.endsWith('/@graphspotlight/core/dist/graph-store.js')
+  )
+  assert.ok(packedStore?.startsWith('node_modules/'), packedStore)
+
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setContent(`
+      <div id="graph" role="region" aria-label="Graph" tabindex="0"
+        style="position:relative;width:500px;height:240px"></div>
+      <p role="status"></p>
+    `)
+    await page.addScriptTag({ content: bundle.outputFiles[0].text })
+    const graph = page.getByRole('region', { name: 'Graph' })
+    const draft = page.getByRole('textbox', { name: 'Label for Gateway' })
+    const status = page.getByRole('status')
+    const version = Number(await graph.getAttribute('data-version'))
+    await graph.focus()
+    await page.keyboard.press('F2')
+    await draft.fill('Shared dispatch')
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText(
+      'The store rejected the label change. Node id "linked-gateway" does not exist. Edit the draft and try again.'
+    )
+    await expect(draft).toBeFocused()
+    await expect(draft).toHaveValue('Shared dispatch')
+    await expect(graph).toHaveAttribute('data-label', 'Gateway')
+    await expect(graph).toHaveAttribute('data-version', String(version))
+
+    await draft.fill('Local dispatch')
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Label saved.')
+    await expect(graph).toBeFocused()
+    await expect(graph).toHaveAttribute('data-label', 'Local dispatch')
+    await expect(graph).toHaveAttribute('data-version', String(version + 1))
+    await expect(draft).toHaveCount(0)
+    assert.deepEqual(errors, [])
+    return { result: 'passed', rejection: 'UNKNOWN_NODE_ID', retry: 'saved' }
+  } finally {
+    await browser.close()
+  }
+}
+
 await withPackedConsumer(
   root,
   async ({ consumer, run }) => {
@@ -111,12 +197,14 @@ await withPackedConsumer(
       ],
       consumer
     )
+    const runtime = JSON.parse(probe)
+    runtime.inlineLabelRejection = await verifyInlineLabelRejection(consumer)
     const report = {
       revision: run('git', ['rev-parse', 'HEAD']).trim(),
       compiled: files,
       exactOptionalPropertyTypes: [exactOptionalRecipe],
       checkedValueSets: types.rows.size,
-      runtime: JSON.parse(probe)
+      runtime
     }
     const evidence = path.join(root, 'dist/storybook-evidence')
     await mkdir(evidence, { recursive: true })

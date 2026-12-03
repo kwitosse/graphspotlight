@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { Chrome, Source } from './Chrome'
 import {
   mountInlineNodeLabels,
@@ -18,6 +18,7 @@ export const EditVisibleNode = {
     const controls = useRef<ReturnType<typeof mountInlineNodeLabels>>()
     const [report, setReport] = useState<LabelEditorReport>()
     const [hidden, setHidden] = useState(false)
+    const instructions = useId()
 
     useEffect(() => {
       if (!host.current) return
@@ -40,11 +41,12 @@ export const EditVisibleNode = {
     return (
       <Chrome>
         <h1>Edit a label on the graph</h1>
-        <p>
+        <p id={instructions}>
           Double-click a node to edit it and double-click the background to
-          zoom. With the graph focused, press F2 to edit the focused node. Enter
-          saves and Escape discards. Leaving the editor also discards the draft,
-          so you can Tab through its buttons and keep going.
+          zoom. Tab to the graph and use Left or Right Arrow to focus a visible
+          node, then press F2 to edit its label. Enter saves and Escape
+          discards. Leaving the editor also discards the draft, so you can Tab
+          through its buttons and keep going.
         </p>
         <button
           type="button"
@@ -58,6 +60,7 @@ export const EditVisibleNode = {
             className="catalog-canvas"
             role="region"
             aria-label="Editable label graph"
+            aria-describedby={instructions}
             tabIndex={0}
           />
         </div>
