@@ -33,6 +33,15 @@ rectangle reroutes affected paths. The engine clears old artifacts immediately o
 source changes; its fallback is visible until the new routes are accepted. Camera
 changes use the existing world routes without rerouting.
 
+Editing only a source label also clears the accepted routes and measurements.
+A label can change a card's measured size, even on a third node between an
+edge's endpoints. During remeasurement the renderer shows its ordinary fallback.
+After the host has measured the updated cards, install the current geometry
+with `engine.setLayoutGeometry(...)` and await
+`engine.runLayout({ output: { edgeRoutes: 'required' } })` as above.
+The same router can reuse a path after validating it against the current
+obstacles. Results from runs started before the edit cannot restore a stale path.
+
 Try the [interactive routing example](../../vanilla/obstacle-routing/index.html): parallel edges,
 a loop, a movable blocker and an unrelated connection. Dragging or the move button
 shows how many paths were rerouted, reused or fell back. Picking reports the exact

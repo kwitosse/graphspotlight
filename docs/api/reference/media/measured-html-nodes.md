@@ -119,3 +119,12 @@ layer ID in `omittedLayerIds`. HTML content is never silently rasterized, so a
 DOM card's text/form/image is not claimed to appear in the exported bitmap.
 This is the supported expanded rectangle basis; arbitrary custom outer-path
 clipping and attachment parity remain separate work.
+
+In the [measured cards example](../../react/html-nodes/index.html), choose
+**Export card artwork** to download a PNG or vector SVG of the API and Worker
+cards. Both use the same application-owned 128 × 32 status badge and title.
+The example supplies one reusable Canvas visual with a matching SVG rectangle
+and text. Its inputs accept a bounded plain title and a fixed status palette.
+Neither exporter reads the DOM or loads a resource. Inputs outside that subset
+keep the normal Canvas body. The downloads report the active HTML layer as
+omitted. Form drafts and DOM controls stay in the browser.

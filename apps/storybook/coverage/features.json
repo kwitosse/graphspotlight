@@ -8,6 +8,7 @@
   "circular-layout": "vanilla-basic",
   "click-selection": "vanilla-interaction",
   "clustering": "vanilla-clustering",
+  "collapsed-relationship-types": "vanilla-composable-filters",
   "composable-filters": "vanilla-composable-filters",
   "concentric-layout": "vanilla-structural-layouts",
   "constrained-dag-layout": "vanilla-structural-layouts",

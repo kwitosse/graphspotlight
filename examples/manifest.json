@@ -1070,6 +1070,7 @@
       "description": "Switch visible services while retaining the complete source graph.",
       "features": [
         "composable-filters",
+        "collapsed-relationship-types",
         "derived-graph",
         "worker-layout",
         "source-provenance",
