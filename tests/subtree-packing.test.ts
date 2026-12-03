@@ -90,6 +90,21 @@ function positions(result: LayoutResult) {
   )
 }
 
+function fractionalFootprints(widths: readonly number[]) {
+  const { graph, geometry } = narrowFixtures(widths.map(() => 0.6))
+  return {
+    graph,
+    geometry: {
+      ...geometry,
+      nodes: geometry.nodes.map((node, index) => ({
+        ...node,
+        size: { ...node.size, width: widths[index] },
+        padding: { ...node.padding, left: 0.2 }
+      }))
+    }
+  }
+}
+
 function paddedBoxes(result: LayoutResult, geometry: LayoutGeometrySnapshot) {
   const centers = positions(result)
   return Object.fromEntries(
@@ -344,6 +359,86 @@ describe('compact subtree packing', () => {
       })
     }
   )
+
+  it.each([
+    { originX: 4.2, width: 0.2 },
+    { originX: 600_000_000, width: 0.2 },
+    { originX: 40_000.2, width: 0.20000000000000018 }
+  ])(
+    'retains the fractional footprint of $width at x = $originX',
+    ({ originX, width }) => {
+      const { graph, geometry } = fractionalFootprints([width])
+      const result = createTreeLayout({
+        origin: { x: originX, y: 0 },
+        subtreePacking: 'compact'
+      }).run(graph, { geometry })
+      const { minX, maxX, width: worldWidth } = result.bounds!
+      expect(worldWidth).toBeGreaterThanOrEqual(Math.max(1, width + 0.2 + 0.6))
+      expect(worldWidth).toBe(maxX - minX)
+    }
+  )
+
+  it.each<TreeLayoutDirection>(['TB', 'BT', 'LR', 'RL'])(
+    'reserves widths just below, at and above one in %s',
+    (direction) => {
+      for (const x of [-600_000_000, -4.2, 4.2, 600_000_000]) {
+        for (const width of [0.2 - Number.EPSILON, 0.2, 0.2 + Number.EPSILON]) {
+          const { graph, geometry } = fractionalFootprints([width])
+          const result = createTreeLayout({
+            origin: { x, y: 0 },
+            direction,
+            subtreePacking: 'compact'
+          }).run(graph, { geometry })
+          const { minX, maxX, width: worldWidth } = result.bounds!
+          expect(
+            worldWidth,
+            `x=${x}, body width=${width}`
+          ).toBeGreaterThanOrEqual(Math.max(1, width + 0.2 + 0.6))
+          expect(worldWidth).toBe(maxX - minX)
+        }
+      }
+    }
+  )
+
+  it.each([0, 5])(
+    'uses the same world footprints when packing with gap %s',
+    (componentGap) => {
+      const widths = [0.2, 0.20000000000000018]
+      const { graph, geometry } = fractionalFootprints(widths)
+      const origin = { x: 600_000_000, y: 0 }
+      const forest = createTreeLayout({
+        origin,
+        subtreePacking: 'compact',
+        componentGap
+      }).run(graph, { geometry })
+      const [first, second] = widths.map((width, index) => {
+        const { graph, geometry } = fractionalFootprints([width])
+        return createTreeLayout({
+          origin: forest.positions[index].position,
+          subtreePacking: 'compact'
+        }).run(graph, { geometry }).bounds!
+      })
+      expect(second.minX - first.maxX).toBeGreaterThanOrEqual(componentGap)
+      expect(second.minX - first.maxX).toBeCloseTo(componentGap)
+      expect(forest.bounds).toMatchObject({
+        minX: first.minX,
+        maxX: second.maxX,
+        width: second.maxX - first.minX
+      })
+    }
+  )
+
+  it('rejects a compact forest that needs a position beyond the supported coordinate boundary', () => {
+    const { graph, geometry } = fractionalFootprints([0.2, 0.20000000000000018])
+    const layout = createTreeLayout({
+      origin: { x: 1_000_000_000, y: 0 },
+      subtreePacking: 'compact',
+      componentGap: 5
+    })
+    expect(() => layout.run(graph, { geometry })).toThrow(
+      'within one billion world units'
+    )
+  })
 
   it.each([0, 5])(
     'packs fractional padding at a large origin with gap %s',

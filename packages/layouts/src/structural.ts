@@ -242,6 +242,7 @@ export function prepareStructuralGraph<N, E>(
   const pointNodeKeys: string[] = []
   const reservedWidths =
     minimumPaddedWidth === undefined ? undefined : new Map<string, number>()
+  let widened = false
   const nodes = [...sourceByKey.values()]
     .sort((a, b) => compareKeys(a.key, b.key))
     .map((source) => {
@@ -258,15 +259,17 @@ export function prepareStructuralGraph<N, E>(
       if (minimumPaddedWidth !== undefined) {
         const paddedWidth =
           box.size.width + box.padding.left + box.padding.right
-        if (paddedWidth < minimumPaddedWidth) {
+        const reservedWidth = Math.max(minimumPaddedWidth, paddedWidth)
+        reservedWidths!.set(source.key, reservedWidth)
+        if (paddedWidth < reservedWidth) {
           box = Object.freeze({
             ...box,
             size: Object.freeze({
               ...box.size,
-              width: minimumPaddedWidth - (box.padding.left + box.padding.right)
+              width: reservedWidth - (box.padding.left + box.padding.right)
             })
           })
-          reservedWidths!.set(source.key, minimumPaddedWidth)
+          widened = true
         }
       }
       const radius = Math.hypot(
@@ -314,7 +317,7 @@ export function prepareStructuralGraph<N, E>(
     incoming,
     weak,
     // Pass the same reserved footprints to component packing as to placement.
-    geometry: reservedWidths?.size
+    geometry: widened
       ? freezeLayoutGeometrySnapshot({
           ...geometry,
           nodes: nodes.map((node) => node.geometry)

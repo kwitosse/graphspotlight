@@ -8,6 +8,16 @@ import type {
 } from './types.js'
 import { freezeLayoutGeometryProvenance } from './geometry.js'
 
+const floatBits = new DataView(new ArrayBuffer(8))
+
+function adjacentFloat(value: number, upward: boolean): number {
+  if (value === 0) return upward ? Number.MIN_VALUE : -Number.MIN_VALUE
+  floatBits.setFloat64(0, value)
+  const bits = floatBits.getBigUint64(0)
+  floatBits.setBigUint64(0, bits + (value > 0 === upward ? 1n : -1n))
+  return floatBits.getFloat64(0)
+}
+
 export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
   if (points.length === 0) {
     return null
@@ -66,15 +76,23 @@ export function boundsFromGeometryBoxes(
     } else {
       const before = node.size.width / 2 + node.padding.left
       const after = reservedWidth - before
-      // Translate one edge from local space, then recover the other from the full span.
-      // Starting with the edge farther from zero keeps the span representable.
+      // Anchor the edge farther from zero and derive its opposite from the local span.
+      // Advance that opposite edge outward when the world grid would shrink the span.
       if (node.position.x <= before - reservedWidth / 2) {
         const left = node.position.x - before
+        const right = left + reservedWidth
         minX = Math.min(minX, left)
-        maxX = Math.max(maxX, left + reservedWidth)
+        maxX = Math.max(
+          maxX,
+          right - left < reservedWidth ? adjacentFloat(right, true) : right
+        )
       } else {
         const right = node.position.x + after
-        minX = Math.min(minX, right - reservedWidth)
+        const left = right - reservedWidth
+        minX = Math.min(
+          minX,
+          right - left < reservedWidth ? adjacentFloat(left, false) : left
+        )
         maxX = Math.max(maxX, right)
       }
     }

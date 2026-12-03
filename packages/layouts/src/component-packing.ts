@@ -233,12 +233,19 @@ function checkedBounds(
 ): GraphBounds | null {
   for (const node of nodes) {
     const box = boundsFromGeometryBoxes([node], reservedWidths)!
+    const reservedWidth =
+      node.key === undefined ? undefined : reservedWidths?.get(node.key)
     const width =
-      (node.key === undefined ? undefined : reservedWidths?.get(node.key)) ??
-      node.size.width + node.padding.left + node.padding.right
+      reservedWidth ?? node.size.width + node.padding.left + node.padding.right
     const height = node.size.height + node.padding.top + node.padding.bottom
+    // A compact footprint may grow by one representable step after translation.
+    const xResolution =
+      reservedWidth === undefined
+        ? 0
+        : Math.max(Math.abs(box.minX), Math.abs(box.maxX)) * Number.EPSILON
     if (
-      Math.abs(box.width - width) > Math.max(1, width) * 1e-7 ||
+      (reservedWidth !== undefined && box.width < reservedWidth) ||
+      Math.abs(box.width - width) > Math.max(1, width) * 1e-7 + xResolution ||
       Math.abs(box.height - height) > Math.max(1, height) * 1e-7
     ) {
       throw new RangeError('Component body bounds exceed coordinate precision.')
