@@ -88,11 +88,14 @@ export function attachGeoClusterList(
             key: cluster.id,
             text: `Open group of ${cluster.count}: ${JSON.stringify(cluster.members[0])}`
           })),
-      message = stale
-        ? 'That location group changed. Choose a current group.'
-        : total === 0
-          ? 'No location groups.'
-          : `${opened ? 'Locations' : 'Location groups'} ${offset + 1}–${offset + labels.length} of ${total}.`,
+      message =
+        state.status === 'error'
+          ? 'Map location groups are unavailable.'
+          : stale
+            ? 'That location group changed. Choose a current group.'
+            : total === 0
+              ? 'No location groups.'
+              : `${opened ? 'Locations' : 'Location groups'} ${offset + 1}–${offset + labels.length} of ${total}.`,
       nextSignature = JSON.stringify([opened?.id, page, labels]),
       active = document.activeElement,
       ownedFocus = root.contains(active)

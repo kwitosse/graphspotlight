@@ -222,3 +222,74 @@ test.describe('reentrant location groups', () => {
     })
   })
 })
+
+const budgetCases = [
+  { count: 31, source: 'public', expected: 'ready' },
+  { count: 32, source: 'public', expected: 'error' },
+  { count: 64, source: 'public', expected: 'error' },
+  { count: 'persistent', source: 'public', expected: 'error' },
+  { count: 'persistent', source: 'native', expected: 'error' },
+  { count: 'persistent', source: 'native', expected: 'disposed' }
+] as const
+
+for (const { count, source, expected } of budgetCases) {
+  test(`observer budget settles ${source} publication with ${count} as ${expected}`, async ({
+    page
+  }) => {
+    await page.goto(`${origin}/tests/fixtures/quality/`)
+    await page.evaluate(async (value) => {
+      window.observerBudget = await window.mountObserverBudget(value)
+    }, count)
+    const groups = page.getByRole('region', { name: 'Map location groups' })
+    await groups
+      .getByRole('button', { name: 'Open group of 2: "control"' })
+      .focus()
+    const result = await page.evaluate(
+      ({ source, retire }) => window.observerBudget.run(source, retire),
+      { source, retire: expected === 'disposed' }
+    )
+    expect(result).toMatchObject({
+      state: expected,
+      reason: expected === 'error' ? 'observer-notification-budget' : expected,
+      delivered: expected,
+      thrown:
+        source === 'public' && expected === 'error'
+          ? 'AggregateError'
+          : undefined,
+      callsAfterRemoval: 0
+    })
+    expect(result.turns).toBe(expected === 'ready' ? 31 : 32)
+    expect(result.deliveredRevision).toBe(result.currentRevision)
+    await expect(groups).toHaveAttribute('aria-busy', 'false')
+    if (expected === 'ready') {
+      const current = groups.getByRole('button', {
+        name: 'Open group of 3: "control"'
+      })
+      await expect(current).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(
+        groups.getByRole('button', { name: 'Select location "west"' })
+      ).toBeVisible()
+    } else {
+      expect(result.currentRevision).toBeNull()
+      expect(result.mapListeners).toBe(0)
+      await expect(groups).toBeFocused()
+      await expect(groups.getByRole('button')).toHaveCount(0)
+      if (expected === 'error') {
+        await expect(groups.getByRole('status')).toHaveText(
+          'Map location groups are unavailable.'
+        )
+      }
+    }
+    if (count === 32) {
+      await page.evaluate(() => window.observerBudget.recover())
+      await expect(
+        groups.getByRole('button', { name: 'Open group of 3: "control"' })
+      ).toBeVisible()
+    }
+    expect(await page.evaluate(() => window.observerBudget.dispose())).toEqual({
+      resources: zeroOwned,
+      children: 0
+    })
+  })
+}

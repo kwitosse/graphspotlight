@@ -150,6 +150,11 @@ while the presentation is waiting. Opening a group changes focus in the list.
 Choosing a member uses the same source selection intent as other companion
 controls. Use the source graph to look up that member's original relationships.
 
+If state observers exhaust the synchronous notification budget, the adapter
+publishes `error` with reason `observer-notification-budget` and releases its
+geographic scope. Correct or remove the observer that keeps triggering updates,
+then call `geo.refresh()` to resume.
+
 At the dateline, grouping uses the world copies drawn by the adapter. With
 `worldPolicy: 'nearest'`, +178.3° and −178.3° are close together around 180°.
 Around Greenwich their drawn copies are on opposite sides of the map. The

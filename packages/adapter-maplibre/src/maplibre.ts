@@ -73,6 +73,7 @@ export type {
 } from './maplibre-cluster-list.js'
 
 const maxStateNotificationPasses = 32
+const notificationBudgetReason = 'observer-notification-budget'
 let sequence = 0
 const wrappedRenderers = new WeakSet<object>()
 /** One optional renderer facade, borrowing one app-owned map. No MapLibre runtime import. */
@@ -155,6 +156,7 @@ export function createMapLibreAdapter<
     status: GeoAdapterState['status'] = 'detached',
     reason = 'not-attached',
     notifying = false,
+    observerBudgetExceeded = false,
     stateVersion = 0,
     invalidator: (() => void) | null = null,
     topologyReady = true,
@@ -253,7 +255,8 @@ export function createMapLibreAdapter<
         if (version === stateVersion || current.status === 'disposed') break
         if (pass === maxStateNotificationPasses && !disposed) {
           errors.push(new Error('Geo observer notifications did not settle.'))
-          break
+          // Retire the paint before delivering one final error or disposal pass.
+          runtimeFailure(notificationBudgetReason)
         }
       }
     } finally {
@@ -263,6 +266,11 @@ export function createMapLibreAdapter<
     if (errors.length) throw new AggregateError(errors, 'Geo observers failed.')
   }
   const setState = (next: GeoAdapterState['status'], why: string) => {
+    if (
+      observerBudgetExceeded &&
+      (notifying || (next !== 'disabled' && next !== 'detached'))
+    )
+      return
     const changed = status !== next || reason !== why
     status = next
     reason = why
@@ -274,13 +282,13 @@ export function createMapLibreAdapter<
   }
   const markDirty = (why = 'frame') => {
     epoch++
-    if (enabled && !disposed) {
+    if (enabled && !disposed && !observerBudgetExceeded) {
       hide()
       setState('waiting', why)
     }
   }
   const requestRender = () => {
-    if (rendererDestroyed || !mounted) return
+    if (rendererDestroyed || !mounted || observerBudgetExceeded) return
     if (invalidator) invalidator()
     else engine?.invalidateRender()
   }
@@ -296,8 +304,9 @@ export function createMapLibreAdapter<
     published = null
     previous?.close()
   }
-  const runtimeFailure = () => {
-    if (disposed) return
+  const runtimeFailure = (why = 'host-render-or-observer-error') => {
+    if (disposed || observerBudgetExceeded) return
+    observerBudgetExceeded = why === notificationBudgetReason
     hide()
     epoch++
     try {
@@ -305,8 +314,9 @@ export function createMapLibreAdapter<
     } catch {
       /* State truthfully exposes any host refusing cleanup. */
     }
+    if (disposed) return
     status = 'error'
-    reason = 'host-render-or-observer-error'
+    reason = why
     try {
       notify()
     } catch {
@@ -366,6 +376,7 @@ export function createMapLibreAdapter<
     return { owner: engine, host: map, scope: activeScope, surface: root }
   }
   const paint = (fromMap = false) => {
+    if (observerBudgetExceeded) return
     if (enabled && presentationHold) return setState('waiting', 'saved-restore')
     const { owner, host, scope, surface: ownedRoot } = current()
     if (!input) return setState('waiting', 'engine-input')
@@ -540,6 +551,7 @@ export function createMapLibreAdapter<
   const startScope = () => {
     if (
       activeScope ||
+      observerBudgetExceeded ||
       !enabled ||
       !mounted ||
       disposed ||
@@ -1346,6 +1358,7 @@ export function createMapLibreAdapter<
             id: `geo-maplibre:${++sequence}`,
             category: 'plugin',
             activate: (context) => {
+              if (!notifying) observerBudgetExceeded = false
               enabled = true
               epoch++
               contextLost = false
@@ -1710,6 +1723,8 @@ export function createMapLibreAdapter<
     },
     refresh: () => {
       if (disposed) throw new GeoAdapterError('state', 'Geo adapter disposed.')
+      if (observerBudgetExceeded && notifying) return
+      observerBudgetExceeded = false
       bindingRevision++
       anchors = null
       markDirty('refresh')
