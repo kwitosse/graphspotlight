@@ -37,10 +37,12 @@ export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
 
 export function boundsFromGeometryBoxes(
   nodes: readonly {
+    readonly key?: string
     readonly position: Point
     readonly size: LayoutNodeGeometry['size']
     readonly padding: LayoutNodeGeometry['padding']
-  }[]
+  }[],
+  reservedWidths?: ReadonlyMap<string, number>
 ): GraphBounds | null {
   if (nodes.length === 0) return null
 
@@ -50,17 +52,35 @@ export function boundsFromGeometryBoxes(
   let maxY = Number.NEGATIVE_INFINITY
 
   for (const node of nodes) {
-    minX = Math.min(
-      minX,
-      node.position.x - node.size.width / 2 - node.padding.left
-    )
+    const reservedWidth =
+      node.key === undefined ? undefined : reservedWidths?.get(node.key)
+    if (reservedWidth === undefined) {
+      minX = Math.min(
+        minX,
+        node.position.x - node.size.width / 2 - node.padding.left
+      )
+      maxX = Math.max(
+        maxX,
+        node.position.x + node.size.width / 2 + node.padding.right
+      )
+    } else {
+      const before = node.size.width / 2 + node.padding.left
+      const after = reservedWidth - before
+      // Translate one edge from local space, then recover the other from the full span.
+      // Starting with the edge farther from zero keeps the span representable.
+      if (node.position.x <= before - reservedWidth / 2) {
+        const left = node.position.x - before
+        minX = Math.min(minX, left)
+        maxX = Math.max(maxX, left + reservedWidth)
+      } else {
+        const right = node.position.x + after
+        minX = Math.min(minX, right - reservedWidth)
+        maxX = Math.max(maxX, right)
+      }
+    }
     minY = Math.min(
       minY,
       node.position.y - node.size.height / 2 - node.padding.top
-    )
-    maxX = Math.max(
-      maxX,
-      node.position.x + node.size.width / 2 + node.padding.right
     )
     maxY = Math.max(
       maxY,

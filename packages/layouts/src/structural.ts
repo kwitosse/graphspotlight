@@ -1,6 +1,6 @@
 import type { GraphNode, Point } from '@graphspotlight/core'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
-import { applyComponentPacking } from './component-packing.js'
+import { packMeasuredComponents } from './component-packing.js'
 import { boundsFromGeometryBoxes, freezeLayoutResult } from './utils.js'
 import type {
   LayoutGeometrySnapshot,
@@ -40,6 +40,7 @@ export interface StructuralGraph<N, E> {
   readonly incoming: ReadonlyMap<string, readonly StructuralArc[]>
   readonly weak: ReadonlyMap<string, readonly string[]>
   readonly geometry: LayoutGeometrySnapshot
+  readonly reservedWidths?: ReadonlyMap<string, number>
   readonly measured: boolean
   readonly pointNodeKeys: readonly string[]
   readonly options: StructuralOptions
@@ -239,7 +240,8 @@ export function prepareStructuralGraph<N, E>(
       throw new Error('Structural label geometry references an unknown owner.')
   }
   const pointNodeKeys: string[] = []
-  let widened = false
+  const reservedWidths =
+    minimumPaddedWidth === undefined ? undefined : new Map<string, number>()
   const nodes = [...sourceByKey.values()]
     .sort((a, b) => compareKeys(a.key, b.key))
     .map((source) => {
@@ -261,10 +263,10 @@ export function prepareStructuralGraph<N, E>(
             ...box,
             size: Object.freeze({
               ...box.size,
-              width: box.size.width + (minimumPaddedWidth - paddedWidth)
+              width: minimumPaddedWidth - (box.padding.left + box.padding.right)
             })
           })
-          widened = true
+          reservedWidths!.set(source.key, minimumPaddedWidth)
         }
       }
       const radius = Math.hypot(
@@ -312,12 +314,13 @@ export function prepareStructuralGraph<N, E>(
     incoming,
     weak,
     // Pass the same reserved footprints to component packing as to placement.
-    geometry: widened
+    geometry: reservedWidths?.size
       ? freezeLayoutGeometrySnapshot({
           ...geometry,
           nodes: nodes.map((node) => node.geometry)
         })
       : geometry,
+    ...(reservedWidths?.size ? { reservedWidths } : {}),
     measured: context?.geometry !== undefined,
     pointNodeKeys: Object.freeze(pointNodeKeys),
     options
@@ -412,11 +415,11 @@ export function finishStructural<N, E>(
       position: node.position,
       ...graph.byKey.get(node.key)!.geometry
     }))
-  const packed = applyComponentPacking(
+  const packed = packMeasuredComponents(
     sortedSnapshot,
     freezeLayoutResult(
       complete,
-      boundsFromGeometryBoxes(boxes()),
+      boundsFromGeometryBoxes(boxes(), graph.reservedWidths),
       graph.geometry.provenance
     ),
     graph.geometry,
@@ -429,7 +432,8 @@ export function finishStructural<N, E>(
           ? [anchorKey]
           : [],
       maxPairChecks: graph.options.maxComponentChecks
-    }
+    },
+    graph.reservedWidths
   )
   if (packed.diagnostics.status !== 'packed')
     throw new Error(

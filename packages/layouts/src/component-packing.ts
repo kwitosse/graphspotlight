@@ -48,6 +48,16 @@ export function applyComponentPacking<NodeData = unknown, EdgeData = unknown>(
   geometry: LayoutGeometrySnapshot,
   options: ComponentPackingOptions = {}
 ): ComponentPackingResult {
+  return packMeasuredComponents(snapshot, candidate, geometry, options)
+}
+
+export function packMeasuredComponents<NodeData, EdgeData>(
+  snapshot: LayoutInput<NodeData, EdgeData>,
+  candidate: LayoutResult,
+  geometry: LayoutGeometrySnapshot,
+  options: ComponentPackingOptions,
+  reservedWidths?: ReadonlyMap<string, number>
+): ComponentPackingResult {
   const measured = freezeLayoutGeometrySnapshot(geometry)
   const nodes = resolveMeasuredNodes(snapshot, candidate, measured)
   const fixed = resolveFixedNodeKeys(options.fixedNodeKeys, nodes)
@@ -106,7 +116,7 @@ export function applyComponentPacking<NodeData = unknown, EdgeData = unknown>(
       }
     }
     const members = queue.map((key) => nodeByKey.get(key)!)
-    const bounds = checkedBounds(members)!
+    const bounds = checkedBounds(members, reservedWidths)!
     groups.push({
       nodes: members,
       bounds,
@@ -135,7 +145,7 @@ export function applyComponentPacking<NodeData = unknown, EdgeData = unknown>(
     }
   }
   // Guard the full envelope, not only individual finite coordinates.
-  checkedBounds(nodes)
+  checkedBounds(nodes, reservedWidths)
   let startX = origin.x
   for (const group of anchored)
     startX = Math.max(startX, group.bounds.maxX + gap)
@@ -171,7 +181,7 @@ export function applyComponentPacking<NodeData = unknown, EdgeData = unknown>(
       validatePoint(node.position, 'Packed node position')
     }
     group.translation = translation
-    group.bounds = checkedBounds(group.nodes)!
+    group.bounds = checkedBounds(group.nodes, reservedWidths)!
     if (
       group.bounds.minX < x - numericGap / 2 ||
       group.bounds.minY < y - numericGap / 2
@@ -187,7 +197,7 @@ export function applyComponentPacking<NodeData = unknown, EdgeData = unknown>(
   }
   const result = freezeLayoutResult(
     nodes,
-    checkedBounds(nodes),
+    checkedBounds(nodes, reservedWidths),
     measured.provenance
   )
   return Object.freeze({
@@ -218,11 +228,14 @@ export function applyComponentPacking<NodeData = unknown, EdgeData = unknown>(
 }
 
 function checkedBounds(
-  nodes: Parameters<typeof boundsFromGeometryBoxes>[0]
+  nodes: Parameters<typeof boundsFromGeometryBoxes>[0],
+  reservedWidths?: ReadonlyMap<string, number>
 ): GraphBounds | null {
   for (const node of nodes) {
-    const box = boundsFromGeometryBoxes([node])!
-    const width = node.size.width + node.padding.left + node.padding.right
+    const box = boundsFromGeometryBoxes([node], reservedWidths)!
+    const width =
+      (node.key === undefined ? undefined : reservedWidths?.get(node.key)) ??
+      node.size.width + node.padding.left + node.padding.right
     const height = node.size.height + node.padding.top + node.padding.bottom
     if (
       Math.abs(box.width - width) > Math.max(1, width) * 1e-7 ||
@@ -231,7 +244,7 @@ function checkedBounds(
       throw new RangeError('Component body bounds exceed coordinate precision.')
     }
   }
-  const bounds = boundsFromGeometryBoxes(nodes)
+  const bounds = boundsFromGeometryBoxes(nodes, reservedWidths)
   if (bounds !== null && !Object.values(bounds).every(Number.isFinite)) {
     throw new RangeError('Component bounds must remain finite.')
   }

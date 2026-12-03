@@ -2,6 +2,7 @@ import type { GraphId, Point } from '@graphspotlight/core'
 import type {
   GraphLayout,
   LayoutInput,
+  LayoutNodeGeometry,
   LayoutResult,
   LayoutRunContext
 } from './types.js'
@@ -248,16 +249,19 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       throw new Error('Strict tree contains non-tree structural edges.')
     const horizontal = this.direction === 'LR' || this.direction === 'RL',
       gap = this.common.nodeGap + STRUCTURAL_CLEARANCE
+    const widthOf = (g: LayoutNodeGeometry) =>
+      graph.reservedWidths?.get(g.key) ??
+      g.size.width + g.padding.left + g.padding.right
     const crossSpan = (key: string) => {
       const g = graph.byKey.get(key)!.geometry
       return horizontal
         ? g.size.height + g.padding.top + g.padding.bottom
-        : g.size.width + g.padding.left + g.padding.right
+        : widthOf(g)
     }
     const primarySpan = (key: string) => {
       const g = graph.byKey.get(key)!.geometry
       return horizontal
-        ? g.size.width + g.padding.left + g.padding.right
+        ? widthOf(g)
         : g.size.height + g.padding.top + g.padding.bottom
     }
     const widths = new Map<string, number>(),

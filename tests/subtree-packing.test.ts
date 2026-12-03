@@ -62,6 +62,28 @@ function fixture(extended = false) {
   return { graph, geometry }
 }
 
+function narrowFixtures(rightPaddings: readonly number[]) {
+  const graph = createGraphStore({
+    nodes: rightPaddings.map((_, index) => ({ id: String(index) }))
+  }).snapshot()
+  const geometry: LayoutGeometrySnapshot = {
+    units: 'world',
+    provenance: {
+      graphVersion: graph.version,
+      styleRevision: 0,
+      metricsRevision: 1
+    },
+    nodes: graph.nodes.map(({ id, key }, index) => ({
+      id,
+      key,
+      size: { width: 0.25, height: 10 },
+      padding: { left: 0, right: rightPaddings[index], top: 0, bottom: 0 }
+    })),
+    labels: []
+  }
+  return { graph, geometry }
+}
+
 function positions(result: LayoutResult) {
   return Object.fromEntries(
     result.positions.map(({ key, position }) => [key, position])
@@ -297,6 +319,51 @@ describe('compact subtree packing', () => {
     })
     expect(createTreeLayout().run(graph, { geometry }).bounds!.width).toBe(0.25)
   })
+
+  it.each([
+    { originX: 0, rightPadding: 0.3 },
+    { originX: 600_000_000, rightPadding: 0.1 }
+  ])(
+    'reserves exactly one unit with right padding $rightPadding at origin $originX',
+    ({ originX, rightPadding }) => {
+      const { graph, geometry } = narrowFixtures([rightPadding])
+      const origin = { x: originX, y: 0 }
+      const result = createTreeLayout({
+        origin,
+        subtreePacking: 'compact'
+      }).run(graph, { geometry })
+      expect(positions(result)['0']).toEqual(origin)
+      const minX = origin.x - (1 - rightPadding) / 2
+      expect(result.bounds).toEqual({
+        minX,
+        maxX: minX + 1,
+        width: 1,
+        minY: -5,
+        maxY: 5,
+        height: 10
+      })
+    }
+  )
+
+  it.each([0, 5])(
+    'packs fractional padding at a large origin with gap %s',
+    (componentGap) => {
+      const { graph, geometry } = narrowFixtures([0.1, 0.3])
+      const result = createTreeLayout({
+        origin: { x: 600_000_000, y: 0 },
+        subtreePacking: 'compact',
+        componentGap
+      }).run(graph, { geometry })
+      const [first, second] = result.positions
+      const firstRight = first.position.x + 0.55
+      const secondLeft = second.position.x - 0.35
+      expect(secondLeft - firstRight).toBeGreaterThanOrEqual(componentGap)
+      expect(secondLeft - firstRight).toBeCloseTo(componentGap)
+      const minX = first.position.x - 0.45
+      const maxX = second.position.x + 0.65
+      expect(result.bounds).toMatchObject({ minX, maxX, width: maxX - minX })
+    }
+  )
 
   describe.each(['TB', 'BT', 'LR', 'RL'] as const)(
     'compact forest in %s',
