@@ -102,6 +102,20 @@ for (const dpr of [1, 2])
         longitude: 179,
         latitude: 0
       })
+      expect(result.clustering).toMatchObject({
+        members: ['east', 'west'],
+        anchor: { longitude: -180, latitude: 0 },
+        acrossWorldGroups: 0
+      })
+      expect(result.clustering.id).toBeTruthy()
+      expect(result.clustering.center.x).toBeCloseTo(
+        result.clustering.projectedMean.x,
+        5
+      )
+      expect(result.clustering.center.y).toBeCloseTo(
+        result.clustering.projectedMean.y,
+        5
+      )
       expect(result.initialDisposed).toEqual({
         children: 0,
         resources: zeroOwned
@@ -120,3 +134,162 @@ for (const dpr of [1, 2])
       expect(errors).toEqual([])
     })
   })
+
+test.describe('reentrant location groups', () => {
+  test.use({ hasTouch: true })
+
+  test('refreshes the focused list after a tap and a reentrant filter on selection', async ({
+    page
+  }) => {
+    await page.goto(`${origin}/tests/fixtures/quality/`)
+    await page.evaluate(async () => {
+      window.reentrantClusters =
+        await window.mountReentrantClusters('selection')
+    })
+    const groups = page.getByRole('region', { name: 'Map location groups' })
+    const initial = await page.evaluate(() => window.reentrantClusters.read())
+    expect(initial.members).toEqual(['control', 'east', 'west'])
+    await page.locator('.maplibregl-canvas').tap({ position: initial.marker! })
+    await expect(
+      groups.getByRole('button', { name: 'Select location "control"' })
+    ).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(
+      groups.getByRole('button', { name: 'Select location "east"' })
+    ).toBeFocused()
+    await page.keyboard.press('Enter')
+
+    await expect
+      .poll(() => page.evaluate(() => window.reentrantClusters.read()))
+      .toMatchObject({
+        status: 'ready',
+        nestedMembers: ['control', 'east'],
+        members: ['control', 'east'],
+        selected: ['east']
+      })
+    await expect(groups).toHaveAttribute('aria-busy', 'false')
+    const updated = groups.getByRole('button', {
+      name: 'Open group of 2: "control"'
+    })
+    await expect(updated).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(
+      groups.getByRole('button', { name: 'Select location "east"' })
+    ).toBeVisible()
+    await expect(
+      groups.getByRole('button', { name: 'Select location "west"' })
+    ).toHaveCount(0)
+    expect(
+      await page.evaluate(() => window.reentrantClusters.dispose())
+    ).toEqual({
+      resources: zeroOwned,
+      children: 0
+    })
+    await expect(groups).toHaveCount(0)
+  })
+
+  test('publishes keyboard buttons for a dateline group on its first reentrant frame', async ({
+    page
+  }) => {
+    await page.goto(`${origin}/tests/fixtures/quality/`)
+    await page.evaluate(async () => {
+      window.reentrantClusters = await window.mountReentrantClusters('dateline')
+    })
+    const groups = page.getByRole('region', { name: 'Map location groups' })
+    await expect(groups.getByRole('button')).toHaveCount(0)
+    await page.evaluate(() => window.reentrantClusters.showDateline())
+    await expect
+      .poll(() => page.evaluate(() => window.reentrantClusters.read()))
+      .toMatchObject({
+        status: 'ready',
+        nestedMembers: ['control', 'east'],
+        members: ['control', 'east']
+      })
+    await expect(groups).toHaveAttribute('aria-busy', 'false')
+    const group = groups.getByRole('button', {
+      name: 'Open group of 2: "control"'
+    })
+    await expect(group).toBeVisible()
+    await group.press('Enter')
+    await expect(
+      groups.getByRole('button', { name: 'Select location "control"' })
+    ).toBeFocused()
+    expect(
+      await page.evaluate(() => window.reentrantClusters.dispose())
+    ).toEqual({
+      resources: zeroOwned,
+      children: 0
+    })
+  })
+})
+
+const budgetCases = [
+  { count: 31, source: 'public', expected: 'ready' },
+  { count: 32, source: 'public', expected: 'error' },
+  { count: 64, source: 'public', expected: 'error' },
+  { count: 'persistent', source: 'public', expected: 'error' },
+  { count: 'persistent', source: 'native', expected: 'error' },
+  { count: 'persistent', source: 'native', expected: 'disposed' }
+] as const
+
+for (const { count, source, expected } of budgetCases) {
+  test(`observer budget settles ${source} publication with ${count} as ${expected}`, async ({
+    page
+  }) => {
+    await page.goto(`${origin}/tests/fixtures/quality/`)
+    await page.evaluate(async (value) => {
+      window.observerBudget = await window.mountObserverBudget(value)
+    }, count)
+    const groups = page.getByRole('region', { name: 'Map location groups' })
+    await groups
+      .getByRole('button', { name: 'Open group of 2: "control"' })
+      .focus()
+    const result = await page.evaluate(
+      ({ source, retire }) => window.observerBudget.run(source, retire),
+      { source, retire: expected === 'disposed' }
+    )
+    expect(result).toMatchObject({
+      state: expected,
+      reason: expected === 'error' ? 'observer-notification-budget' : expected,
+      delivered: expected,
+      thrown:
+        source === 'public' && expected === 'error'
+          ? 'AggregateError'
+          : undefined,
+      callsAfterRemoval: 0
+    })
+    expect(result.turns).toBe(expected === 'ready' ? 31 : 32)
+    expect(result.deliveredRevision).toBe(result.currentRevision)
+    await expect(groups).toHaveAttribute('aria-busy', 'false')
+    if (expected === 'ready') {
+      const current = groups.getByRole('button', {
+        name: 'Open group of 3: "control"'
+      })
+      await expect(current).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(
+        groups.getByRole('button', { name: 'Select location "west"' })
+      ).toBeVisible()
+    } else {
+      expect(result.currentRevision).toBeNull()
+      expect(result.mapListeners).toBe(0)
+      await expect(groups).toBeFocused()
+      await expect(groups.getByRole('button')).toHaveCount(0)
+      if (expected === 'error') {
+        await expect(groups.getByRole('status')).toHaveText(
+          'Map location groups are unavailable.'
+        )
+      }
+    }
+    if (count === 32) {
+      await page.evaluate(() => window.observerBudget.recover())
+      await expect(
+        groups.getByRole('button', { name: 'Open group of 3: "control"' })
+      ).toBeVisible()
+    }
+    expect(await page.evaluate(() => window.observerBudget.dispose())).toEqual({
+      resources: zeroOwned,
+      children: 0
+    })
+  })
+}

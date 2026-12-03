@@ -192,14 +192,15 @@ export function createGeoPresentation<N, E>(
           key: node.key,
           id: node.id,
           longitude: anchor.longitude,
-          latitude: anchor.latitude
+          latitude: anchor.latitude,
+          position: node.position
         }
       }),
       clustering.config,
       clustering.zoom,
-      map,
+      map.getZoom(),
+      map.getMaxZoom(),
       center,
-      worldPolicy,
       (key) => points.has(key) || anchorByKey.has(key),
       guard
     )
@@ -215,7 +216,8 @@ export function createGeoPresentation<N, E>(
       })
     )
     for (const [key, value] of plan.collapsed) collapsed.set(key, value)
-    const kept = []
+    const kept = [],
+      nodeByKey = new Map(nodes.map((node) => [node.key, node]))
     for (const node of nodes) {
       if (collapsed.has(node.key)) continue
       const offset = plan.offsets.get(node.key)
@@ -226,7 +228,7 @@ export function createGeoPresentation<N, E>(
     }
     for (const cluster of plan.clusters) {
       const point = plan.anchors.get(cluster.key)!,
-        seed = nodes.find((node) => node.key === cluster.memberKeys[0])!
+        seed = nodeByKey.get(cluster.memberKeys[0]!)!
       reserve(cluster.key)
       clusterAnchors.set(cluster.key, cluster.anchor)
       if (!cluster.spiderfied) clusterMembers.set(cluster.key, cluster.members)

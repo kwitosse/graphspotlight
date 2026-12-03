@@ -155,21 +155,26 @@ or `geo.setClustering(options | null)` groups anchors that are closer than
 "N locations". It is off by default and never changes source nodes, anchors,
 topology positions, selection or the camera.
 
-- Deterministic: greedy by internal key in Mercator world pixels at a cluster
-  zoom quantized to 0.5 steps with a hysteresis band (±0.35), so panning never
-  changes membership and small zoom jitter never reclusters. Clustering itself
-  never moves the camera; there is no cluster/camera feedback loop.
-- `getState().clusters` lists each cluster's stable id (derived from its first
-  member key), `count`, original `members`/`memberKeys`, `bounds` and a
-  synthetic `anchor` (Mercator mean, unwrapped around the first member so a
-  dateline cluster is not averaged through Greenwich).
+- Greedy grouping runs in stable internal key order. It uses the same flat map
+  projection and world copies as the node markers, with distances normalized
+  to a zoom quantized in 0.5 steps with a ±0.35 hysteresis band. Panning across
+  a world-copy boundary can change membership. Ordinary camera movement within
+  the same set of drawn copies preserves membership at a fixed cluster zoom.
+- `getState().clusters` reports the ordered original `members` and `memberKeys`,
+  count, bounds and synthetic anchor. The ID is based on the first member key
+  in that order and disambiguated from source keys. The anchor is the mean of
+  the drawn Mercator positions, including when they form a group over the
+  dateline.
 - Edges inside one cluster are omitted (`cluster-internal`); several edges
   between the same pair of endpoints after clustering are drawn once and the
   rest omitted (`cluster-aggregate`). Edge picks still report the original edge.
 - Member selection/highlight is lifted onto the marker. `pickGeo` on a marker
   returns `cluster` with a canvas hit; native input fits the members by default
   (`fitGeoCluster`), or calls `onClusterClick` instead. Apps should also offer a
-  list of clusters as the keyboard path (see the visitor example).
+  list of clusters as the keyboard path. The optional `attachGeoClusterList`
+  presenter opens members in pages of twelve, supports map clicks via
+  `onClusterClick` and returns an original ID on selection. Dispose it before
+  retiring its input and adapter. See the integration guide for the recipe.
 - Clusters that cannot split by zooming (identical locations, or the host's
   maximum zoom) with at most `spiderfyMax` members (default 12) are fanned out
   around a small marker at their true location. The offset is presentation
