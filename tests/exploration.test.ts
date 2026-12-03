@@ -141,6 +141,137 @@ describe('source-aware graph exploration', () => {
     engine.destroy()
   })
 
+  it('ranks exact matches before typo matches and keeps duplicate labels and parallel edges distinct', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 0, label: 'Gateway' },
+          { id: 'secondary', label: 'Gateway' },
+          { id: 'gatgeway', label: 'Mirror' }
+        ],
+        edges: [
+          { id: 0, source: 0, target: 'secondary', label: 'Gateway' },
+          { id: 'backup', source: 0, target: 'secondary', label: 'Gateway' },
+          { id: 'gatgeway-route', source: 0, target: 'secondary' }
+        ]
+      }
+    })
+    const graph = engine.snapshot()
+    const exact = searchGraph(graph, 'gatgeway')
+    expect(exact.map(({ key }) => key)).toEqual([
+      'node:gatgeway',
+      'edge:gatgeway-route'
+    ])
+    expect(searchGraph(graph, 'gatgeway', { fuzzy: false })).toEqual(exact)
+    const results = searchGraph(graph, 'gatgeway', { fuzzy: true })
+    expect(results.map(({ key }) => key)).toEqual([
+      'node:gatgeway',
+      'edge:gatgeway-route',
+      'node:0',
+      'node:secondary',
+      'edge:0',
+      'edge:backup'
+    ])
+    expect(results[4]?.target).toEqual({ type: 'edge', edgeId: 0 })
+    expect(searchGraph(graph, 'gatgeway', { fuzzy: true })).toEqual(results)
+    expect(searchGraph(graph, '   ', { fuzzy: true })).toEqual(
+      searchGraph(graph, '')
+    )
+    const controller = createGraphExploration(engine, { fuzzy: true })
+    controller.setQuery('gatgeway')
+    expect(controller.getState().items.map(({ key }) => key)).toEqual(
+      results.map(({ key }) => key)
+    )
+    expect(controller.focus(results[4]!.target)).toBe(true)
+    expect(controller.select(results[5]!.target)).toBe(true)
+    expect(engine.getInteractionState()).toMatchObject({
+      focusedEdgeId: 0,
+      selectedEdgeIds: ['backup']
+    })
+    controller.destroy()
+    engine.destroy()
+  })
+
+  it('allows one Unicode edit per label word alongside exact tokens in other fields', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'service', label: 'Café Gateway 𐐨bc' },
+          { id: 'cafx', label: 'Telemetry' },
+          { id: 'private', data: 'Gateway' }
+        ],
+        edges: [{ id: 'path', source: 'cafx', target: 'private' }]
+      }
+    })
+    const graph = engine.snapshot()
+    const keys = (query: string) =>
+      searchGraph(graph, query, {
+        fuzzy: true,
+        nodeText: () => 'internal'
+      }).map(({ key }) => key)
+    for (const term of [
+      'gatway',
+      'gatewaay',
+      'gatxway',
+      'gateawy',
+      'gatewa',
+      'gat'
+    ]) {
+      expect(keys(`${term} SERVICE INTERNAL`)).toEqual(['node:service'])
+    }
+    expect(keys('CAFE\u0301 gateawy')).toEqual(['node:service'])
+    expect(keys('cafw gateawy')).toEqual(['node:service'])
+    expect(keys('𐐀bd')).toEqual(['node:service'])
+    expect(keys('gaetawy')).toEqual([])
+    expect(keys('gateawy missing')).toEqual([])
+    expect(keys('gt')).toEqual([])
+    expect(keys('cafy')).toEqual(['node:service'])
+    expect(keys('internl')).toEqual([])
+    expect(
+      searchGraph(graph, 'gatway', { fuzzy: true, nodeFilter: () => false })
+    ).toEqual([])
+    engine.destroy()
+  })
+
+  it('stops fuzzy work at fixed limits while still finding later exact matches', () => {
+    const term = 'x'.repeat(33)
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          ...Array.from({ length: 999 }, (_, index) => ({
+            id: index,
+            label: 'Other'
+          })),
+          { id: 'last-eligible', label: 'Gateway' },
+          { id: 'over-budget', label: 'Gateway' },
+          { id: 'long-label', label: `${'x'.repeat(256)} Gateway` },
+          { id: 'long-word', label: `${term.slice(0, -1)}y` },
+          { id: 'exact', label: 'Gatway a b c d e f g h' }
+        ],
+        edges: []
+      }
+    })
+    const graph = engine.snapshot()
+    const keys = (query: string) =>
+      searchGraph(graph, query, { fuzzy: true }).map(({ key }) => key)
+    expect(keys('gatway')).toEqual(['node:exact', 'node:last-eligible'])
+    expect(keys('gatway a b c d e f g h')).toEqual(['node:exact'])
+    expect(keys(`${' '.repeat(256)}gatway`)).toEqual(['node:exact'])
+    expect(
+      searchGraph(graph, 'gatway', {
+        fuzzy: true,
+        nodeFilter: ({ id }) => id === 'long-label'
+      })
+    ).toEqual([])
+    expect(
+      searchGraph(graph, term, {
+        fuzzy: true,
+        nodeFilter: ({ id }) => id === 'long-word'
+      })
+    ).toEqual([])
+    engine.destroy()
+  })
+
   it('explains hidden matches, disables their activation and retains their selection', () => {
     const engine = fixture()
     engine.setInteractionState({ selectedNodeIds: ['legacy'] })

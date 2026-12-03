@@ -10,6 +10,8 @@ import type { FocusTarget } from './keyboard.js'
 export type ExplorationTarget = Exclude<FocusTarget, null>
 
 export interface GraphSearchOptions<NodeData = unknown, EdgeData = unknown> {
+  /** Opt into bounded, one-edit matching of label words after exact matches. */
+  readonly fuzzy?: boolean
   readonly nodeText?: (node: GraphNode<NodeData>) => string
   readonly edgeText?: (edge: GraphEdge<EdgeData>) => string
   readonly nodeFilter?: (node: GraphNode<NodeData>) => boolean
@@ -22,6 +24,63 @@ export interface GraphSearchResult {
   readonly label: string
 }
 
+const maxFuzzyLabels = 1_000
+const maxFuzzyTextLength = 256
+const labelWord = /^[\p{L}\p{M}\p{N}]+$/u
+
+function withinOneEdit(left: readonly string[], right: readonly string[]) {
+  const [short, long] =
+    left.length <= right.length ? [left, right] : [right, left]
+  const gap = long.length - short.length
+  if (gap > 1) return false
+
+  let index = 0
+  while (index < short.length && short[index] === long[index]) index++
+  if (index === short.length) return true
+
+  if (gap === 0) {
+    const transposed =
+      short[index] === long[index + 1] && short[index + 1] === long[index]
+    index += transposed ? 2 : 1
+  }
+  for (; index < short.length; index++) {
+    if (short[index] !== long[index + gap]) return false
+  }
+  return true
+}
+
+function createFuzzyLabelMatcher(tokens: readonly string[]) {
+  const terms = tokens.map((token) => {
+    const normalized = token.normalize('NFC')
+    const letters = Array.from(normalized)
+    return letters.length >= 3 &&
+      letters.length <= 32 &&
+      labelWord.test(normalized)
+      ? letters
+      : undefined
+  })
+  let remaining = maxFuzzyLabels
+
+  return (text: string, label: string | undefined) => {
+    if (!remaining || !label || label.length > maxFuzzyTextLength) return false
+    remaining--
+    const words = (
+      label
+        .normalize('NFC')
+        .toLowerCase()
+        .normalize('NFC')
+        .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+    ).map((word) => Array.from(word))
+    return tokens.every((token, index) => {
+      if (text.includes(token)) return true
+      const term = terms[index]
+      return (
+        term !== undefined && words.some((word) => withinOneEdit(term, word))
+      )
+    })
+  }
+}
+
 /** Pure, ordered AND-token search over source IDs, labels and edge endpoints. */
 export function searchGraph<NodeData, EdgeData>(
   graph: GraphSnapshot<NodeData, EdgeData>,
@@ -29,40 +88,55 @@ export function searchGraph<NodeData, EdgeData>(
   options: GraphSearchOptions<NodeData, EdgeData> = {}
 ): readonly GraphSearchResult[] {
   const tokens = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
-  const matches = (text: string) =>
-    tokens.every((token) => text.toLowerCase().includes(token))
-  return Object.freeze([
-    ...graph.nodes
-      .filter((node) => options.nodeFilter?.(node) ?? true)
-      .filter((node) =>
-        matches(
-          `${node.id} ${node.label ?? ''} ${options.nodeText?.(node) ?? ''}`
-        )
-      )
-      .map((node) =>
-        Object.freeze({
-          key: `node:${node.key}`,
-          target: Object.freeze({ type: 'node' as const, nodeId: node.id }),
-          label: node.label ?? String(node.id)
-        })
-      ),
-    ...graph.edges
-      .filter((edge) => options.edgeFilter?.(edge) ?? true)
-      .filter((edge) =>
-        matches(
-          `${edge.id} ${edge.label ?? ''} ${edge.source} ${edge.target} ${options.edgeText?.(edge) ?? ''}`
-        )
-      )
-      .map((edge) =>
-        Object.freeze({
-          key: `edge:${edge.key}`,
-          target: Object.freeze({ type: 'edge' as const, edgeId: edge.id }),
-          label:
-            edge.label ??
-            `${edge.source} ${edge.directed ? '→' : '—'} ${edge.target} (${edge.id})`
-        })
-      )
-  ])
+  const exact: GraphSearchResult[] = []
+  const approximate: GraphSearchResult[] = []
+  const fuzzyMatch =
+    options.fuzzy === true &&
+    query.length <= maxFuzzyTextLength &&
+    tokens.length > 0 &&
+    tokens.length <= 8
+      ? createFuzzyLabelMatcher(tokens)
+      : undefined
+  const matches = (text: string, label: string | undefined) => {
+    if (!tokens.length) return exact
+    const lower = text.toLowerCase()
+    if (tokens.every((token) => lower.includes(token))) return exact
+    if (fuzzyMatch?.(lower, label)) return approximate
+    return undefined
+  }
+
+  for (const node of graph.nodes.filter(
+    (node) => options.nodeFilter?.(node) ?? true
+  )) {
+    matches(
+      `${node.id} ${node.label ?? ''} ${options.nodeText?.(node) ?? ''}`,
+      node.label
+    )?.push(
+      Object.freeze({
+        key: `node:${node.key}`,
+        target: Object.freeze({ type: 'node' as const, nodeId: node.id }),
+        label: node.label ?? String(node.id)
+      })
+    )
+  }
+  for (const edge of graph.edges.filter(
+    (edge) => options.edgeFilter?.(edge) ?? true
+  )) {
+    matches(
+      `${edge.id} ${edge.label ?? ''} ${edge.source} ${edge.target} ${options.edgeText?.(edge) ?? ''}`,
+      edge.label
+    )?.push(
+      Object.freeze({
+        key: `edge:${edge.key}`,
+        target: Object.freeze({ type: 'edge' as const, edgeId: edge.id }),
+        label:
+          edge.label ??
+          `${edge.source} ${edge.directed ? '→' : '—'} ${edge.target} (${edge.id})`
+      })
+    )
+  }
+  exact.push(...approximate)
+  return Object.freeze(exact)
 }
 
 /** Structural bridge: GraphEngine satisfies this without an engine dependency. */

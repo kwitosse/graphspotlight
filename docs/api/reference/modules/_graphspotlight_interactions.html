@@ -206,7 +206,9 @@ positioned endpoints. Canvas remains a visual surface; applications own semantic
 companion UI and screen-reader validation.</p>
 <h2 id="reusable-search-and-semantic-companion" class="tsd-anchor-link">Reusable search and semantic companion<a href="#reusable-search-and-semantic-companion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>searchGraph(snapshot, query, options)</code> searches source IDs, labels and edge
-endpoints with optional domain text/predicate callbacks. <code>createGraphExploration</code>
+endpoints with optional domain text/predicate callbacks. Pass <code>{ fuzzy: true }</code>
+to <code>searchGraph</code> or <code>createGraphExploration</code> for bounded typo matching on label
+words after exact matches. <code>createGraphExploration</code>
 coordinates search, hidden-match explanations and independent logical
 focus/selection over a structural engine host. Wire source/view/interaction
 notifications to its <code>refresh</code> callback, or call it explicitly after changes.</p>
