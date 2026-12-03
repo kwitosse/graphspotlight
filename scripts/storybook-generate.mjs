@@ -399,7 +399,7 @@ targets.push({
     task: 'explore',
     title: 'Find graph items with a typo',
     description:
-      'Search visible labels with one edit, then tab through duplicate nodes and parallel links by source ID.',
+      'Tab through exact node and edge matches before one-edit label matches, with duplicate labels and parallel links identified by source ID.',
     search: 'search fuzzy typo keyboard label exact parallel edges identity',
     test: 'fuzzy-search.spec.ts#fuzzy-search'
   })

@@ -4,50 +4,46 @@ test('fuzzy-search walks distinct matches by keyboard', async ({ page }) => {
   await page.goto(
     '/storybook/iframe.html?id=fuzzy-search--find-by-label&viewMode=story'
   )
-  const companion = page.getByRole('region', { name: 'Graph items' })
-  const search = companion.getByRole('searchbox', {
+  const results = page.getByRole('region', { name: 'Graph items' })
+  const search = page.getByRole('searchbox', {
     name: 'Search graph items'
   })
   const focus = page.getByLabel('Focused item ID')
-  const nodes = companion.getByRole('list', { name: 'Nodes' })
-  const edges = companion.getByRole('list', { name: 'Edges' })
+  const buttons = results.getByRole('button')
+  const ranked = [
+    ['Mirror', 'node:gatway'],
+    ['Health check', 'edge:gatway-route'],
+    ['Gateway', 'node:east'],
+    ['Gateway', 'node:west'],
+    ['Gateway link', 'edge:primary'],
+    ['Gateway link', 'edge:backup']
+  ]
 
   await search.pressSequentially('gatway')
   await expect(search).toBeFocused()
-  await expect(companion.getByRole('status')).toContainText('5 matches')
-  await expect(nodes.getByRole('button')).toHaveText([
-    'Mirror',
-    'Gateway',
-    'Gateway'
-  ])
-  await expect(edges.getByRole('button')).toHaveText([
-    'Gateway link',
-    'Gateway link'
-  ])
+  await expect(results.getByRole('status')).toContainText('6 matches')
+  await expect(buttons).toHaveText(
+    ranked.map(([label, key]) => `${label} (${key})`)
+  )
 
-  for (const key of [
-    'node:gatway',
-    'node:east',
-    'node:west',
-    'edge:primary',
-    'edge:backup'
-  ]) {
+  for (const [label, key] of ranked) {
     await page.keyboard.press('Tab')
+    await expect(
+      results.getByRole('button', { name: `${label} (${key})` })
+    ).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(focus).toHaveText(key)
-    await page.keyboard.press('Tab')
   }
-  await page.keyboard.press('Space')
-  const checkboxes = edges.getByRole('checkbox')
-  await expect(checkboxes.nth(0)).not.toBeChecked()
-  await expect(checkboxes.nth(1)).toBeChecked()
-  await expect(companion.getByRole('status')).toContainText('1 selected')
 
   await search.fill('unknown')
-  await expect(companion.getByRole('status')).toContainText('0 matches')
+  await expect(results.getByRole('status')).toContainText('0 matches')
   await search.clear()
-  await expect(nodes.getByRole('button')).toHaveText([
-    'Gateway',
-    'Gateway',
-    'Mirror'
+  await expect(buttons).toHaveText([
+    'Gateway (node:east)',
+    'Gateway (node:west)',
+    'Mirror (node:gatway)',
+    'Health check (edge:gatway-route)',
+    'Gateway link (edge:primary)',
+    'Gateway link (edge:backup)'
   ])
 })

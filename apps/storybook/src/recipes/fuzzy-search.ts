@@ -1,7 +1,8 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
-  attachGraphCompanion,
+  attachGraphResultList,
   createGraphExploration,
+  type ExplorationState,
   type GraphSearchOptions
 } from '@graphspotlight/interactions'
 
@@ -18,6 +19,12 @@ export function mountFuzzySearch(
       ],
       edges: [
         {
+          id: 'gatway-route',
+          source: 'east',
+          target: 'gatway',
+          label: 'Health check'
+        },
+        {
           id: 'primary',
           source: 'east',
           target: 'west',
@@ -29,8 +36,32 @@ export function mountFuzzySearch(
   })
   const options: GraphSearchOptions = { fuzzy: true }
   const exploration = createGraphExploration(engine, options)
-  const detach = attachGraphCompanion(host, exploration)
-  const unsubscribe = exploration.subscribe(({ focus }) => {
+  const label = host.ownerDocument.createElement('label')
+  label.textContent = 'Search graph items '
+  const search = host.ownerDocument.createElement('input')
+  search.type = 'search'
+  label.append(search)
+  host.append(label)
+  const results = attachGraphResultList(host, {
+    label: 'Graph items',
+    onActivate: (target) => exploration.focus(target)
+  })
+  const onInput = () => exploration.setQuery(search.value)
+  search.addEventListener('input', onInput)
+
+  function render({ items, announcement, focus }: ExplorationState) {
+    results.update({
+      status: items.length ? 'ready' : 'empty',
+      message: announcement,
+      rows: items.map((item) => ({
+        key: item.key,
+        target: item.target,
+        label: `${item.label} (${item.key})`,
+        description: '',
+        available: item.visible,
+        unavailableReason: item.hiddenReason
+      }))
+    })
     reportFocus(
       focus?.type === 'node'
         ? `node:${focus.nodeId}`
@@ -38,10 +69,14 @@ export function mountFuzzySearch(
           ? `edge:${focus.edgeId}`
           : ''
     )
-  })
+  }
+  const unsubscribe = exploration.subscribe(render)
+  render(exploration.getState())
   return () => {
     unsubscribe()
-    detach()
+    search.removeEventListener('input', onInput)
+    label.remove()
+    results.dispose()
     exploration.destroy()
     engine.destroy()
   }

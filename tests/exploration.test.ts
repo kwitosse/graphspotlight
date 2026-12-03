@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createGraphEngine, groupViewNodeId } from '@graphspotlight/engine'
 import {
   createGraphExploration,
@@ -269,6 +269,86 @@ describe('source-aware graph exploration', () => {
         nodeFilter: ({ id }) => id === 'long-word'
       })
     ).toEqual([])
+    engine.destroy()
+  })
+
+  it('bounds additional text scans after an exact miss even for mixed multiword queries', () => {
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'service', label: 'Gateway' }], edges: [] }
+    })
+    const graph = engine.snapshot()
+    const context = `zone ${'x'.repeat(4 * 1024 * 1024)} trunk`
+    const includes = String.prototype.includes
+    function inspect(query: string, fuzzy: boolean) {
+      const fullTextChecks: string[] = []
+      const spy = vi
+        .spyOn(String.prototype, 'includes')
+        .mockImplementation(function (this: string, token, position) {
+          if (this.length >= context.length) fullTextChecks.push(token)
+          return includes.call(this, token, position)
+        })
+      try {
+        const results = searchGraph(graph, query, {
+          fuzzy,
+          nodeText: () => context
+        })
+        return { fullTextChecks, keys: results.map(({ key }) => key) }
+      } finally {
+        spy.mockRestore()
+      }
+    }
+    expect(inspect('gatway zone', true)).toEqual({
+      fullTextChecks: ['gatway'],
+      keys: ['node:service']
+    })
+    expect(inspect('zone gatway', true)).toEqual({
+      fullTextChecks: ['zone', 'gatway'],
+      keys: ['node:service']
+    })
+    expect(inspect('trunk gatway', true)).toEqual({
+      fullTextChecks: ['trunk', 'gatway'],
+      keys: []
+    })
+    expect(inspect('gatway trunk', true)).toEqual({
+      fullTextChecks: ['gatway'],
+      keys: []
+    })
+    expect(inspect('gateway trunk', true)).toEqual({
+      fullTextChecks: ['gateway', 'trunk'],
+      keys: ['node:service']
+    })
+    expect(inspect('gateway trunk', false)).toEqual(
+      inspect('gateway trunk', true)
+    )
+    engine.destroy()
+  })
+
+  it('ranks canonical label equivalence in the exact tier only when opted in', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'typo', label: 'Cafè' },
+          { id: 'composed', label: 'Café' },
+          { id: 'decomposed', label: 'Cafe\u0301' },
+          { id: 'short', label: 'Å' },
+          { id: 'only-in-id-A\u030A', label: 'Unrelated' }
+        ],
+        edges: []
+      }
+    })
+    const graph = engine.snapshot()
+    const keys = (query: string, fuzzy = false) =>
+      searchGraph(graph, query, { fuzzy }).map(({ key }) => key)
+    expect(keys('CAFE\u0301')).toEqual(['node:decomposed'])
+    expect(keys('Café')).toEqual(['node:composed'])
+    const ranked = ['node:composed', 'node:decomposed', 'node:typo']
+    expect(keys('CAFE\u0301', true)).toEqual(ranked)
+    expect(keys('Café', true)).toEqual(ranked)
+    expect(keys('A\u030A', true)).toEqual([
+      'node:short',
+      'node:only-in-id-A\u030A'
+    ])
+    expect(keys('Å', true)).toEqual(['node:short'])
     engine.destroy()
   })
 

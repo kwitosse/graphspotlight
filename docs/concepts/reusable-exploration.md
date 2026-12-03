@@ -14,23 +14,23 @@ predicates mutate source data or install graph-view filters.
 
 Pass `{ fuzzy: true }` to `searchGraph` or `createGraphExploration` to tolerate
 a single insertion, deletion, substitution or adjacent transposition per
-query term in explicit node and edge label words. The comparison lowercases and
-NFC-normalizes text, then compares Unicode code points. IDs,
-endpoints and custom text still use case-insensitive substring matching. Every
-query term must match. Exact substring results come first, followed by label
-matches. Each tier preserves snapshot order with nodes before edges. The native
-companion applies this order within its separate node and edge lists. A blank
-query returns all items allowed by the predicates in snapshot order.
+query term in explicit node and edge label words. The comparison uses lowercase
+NFC text and Unicode code points. Every query term must match. Exact substring
+results and canonically equivalent label matches rank ahead of one-edit matches.
+Each tier preserves snapshot order, with nodes before edges. A blank query
+returns all items allowed by the predicates in snapshot order.
 
 Typo matching considers terms of 3–32 code points made of letters, numbers or
 combining marks. Up to eight terms and 256 UTF-16 code units per query are
-eligible. Each search examines up to 1,000 nonempty explicit labels of at most
-256 UTF-16 code units after checking exact matches and applying the predicates.
-The exact search still covers the full snapshot. Results retain their original
-node and edge IDs, including duplicate labels and parallel edges.
+eligible. The fallback checks up to 1,000 nonempty explicit labels of at most
+256 UTF-16 code units. It checks at most the first 4,096 UTF-16 code units of the
+lowercased combined search text for supporting exact terms. The regular exact
+search still covers the full snapshot and full search text. Results retain their
+original node and edge IDs, including duplicate labels and parallel edges.
 
 Try the <a href="/storybook/?path=/story/fuzzy-search--find-by-label" target="_self">keyboard recipe</a>
-and copy its source to enable the same search in your own companion.
+and copy its source to show the ranked results in a single list. The native
+companion presents the order within separate node and edge lists.
 
 ```ts
 import {

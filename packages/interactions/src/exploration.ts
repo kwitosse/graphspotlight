@@ -26,7 +26,12 @@ export interface GraphSearchResult {
 
 const maxFuzzyLabels = 1_000
 const maxFuzzyTextLength = 256
+const maxFuzzyContextLength = 4_096
 const labelWord = /^[\p{L}\p{M}\p{N}]+$/u
+
+function normalizeLabelText(text: string) {
+  return text.normalize('NFC').toLowerCase().normalize('NFC')
+}
 
 function withinOneEdit(left: readonly string[], right: readonly string[]) {
   const [short, long] =
@@ -49,9 +54,9 @@ function withinOneEdit(left: readonly string[], right: readonly string[]) {
   return true
 }
 
-function createFuzzyLabelMatcher(tokens: readonly string[]) {
-  const terms = tokens.map((token) => {
-    const normalized = token.normalize('NFC')
+function createFuzzyLabelMatcher(query: string, tokens: readonly string[]) {
+  const normalizedTokens = normalizeLabelText(query).trim().split(/\s+/)
+  const terms = normalizedTokens.map((normalized) => {
     const letters = Array.from(normalized)
     return letters.length >= 3 &&
       letters.length <= 32 &&
@@ -61,23 +66,31 @@ function createFuzzyLabelMatcher(tokens: readonly string[]) {
   })
   let remaining = maxFuzzyLabels
 
-  return (text: string, label: string | undefined) => {
-    if (!remaining || !label || label.length > maxFuzzyTextLength) return false
+  return (lower: string, label: string | undefined, firstMissing: number) => {
+    if (!remaining || !label || label.length > maxFuzzyTextLength) return
     remaining--
-    const words = (
-      label
-        .normalize('NFC')
-        .toLowerCase()
-        .normalize('NFC')
-        .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
-    ).map((word) => Array.from(word))
-    return tokens.every((token, index) => {
-      if (text.includes(token)) return true
-      const term = terms[index]
-      return (
-        term !== undefined && words.some((word) => withinOneEdit(term, word))
+    const normalizedLabel = normalizeLabelText(label)
+    const context = lower.slice(0, maxFuzzyContextLength)
+    // Reuse the exact prefix when it was checked against the same context.
+    // With truncated context, check any earlier tokens within that same bound.
+    const start = lower.length <= maxFuzzyContextLength ? firstMissing : 0
+    let words: string[][] | undefined
+    let rank: 'exact' | 'approximate' = 'exact'
+    for (let index = start; index < tokens.length; index++) {
+      if (
+        (index !== firstMissing && context.includes(tokens[index])) ||
+        normalizedLabel.includes(normalizedTokens[index])
       )
-    })
+        continue
+      const term = terms[index]
+      if (!term) return
+      words ??= (normalizedLabel.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(
+        (word) => Array.from(word)
+      )
+      if (!words.some((word) => withinOneEdit(term, word))) return
+      rank = 'approximate'
+    }
+    return rank
   }
 }
 
@@ -95,13 +108,16 @@ export function searchGraph<NodeData, EdgeData>(
     query.length <= maxFuzzyTextLength &&
     tokens.length > 0 &&
     tokens.length <= 8
-      ? createFuzzyLabelMatcher(tokens)
+      ? createFuzzyLabelMatcher(query, tokens)
       : undefined
   const matches = (text: string, label: string | undefined) => {
     if (!tokens.length) return exact
     const lower = text.toLowerCase()
-    if (tokens.every((token) => lower.includes(token))) return exact
-    if (fuzzyMatch?.(lower, label)) return approximate
+    const firstMissing = tokens.findIndex((token) => !lower.includes(token))
+    if (firstMissing === -1) return exact
+    const rank = fuzzyMatch?.(lower, label, firstMissing)
+    if (rank === 'exact') return exact
+    if (rank === 'approximate') return approximate
     return undefined
   }
 
