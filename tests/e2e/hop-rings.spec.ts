@@ -50,9 +50,10 @@ test('opens hop rings from the gallery and copies the executable recipe', async 
     '/source/examples/vanilla/hop-rings/src/recipe.ts'
   )
   expect(recipe.ok()).toBe(true)
+  // The source viewer copies its displayed lines without the final newline.
   await expect
     .poll(() => readClipboard(page, browserName))
-    .toBe(await recipe.text())
+    .toBe((await recipe.text()).replace(/\n$/, ''))
 })
 
 test('supports keyboard rerooting, legend and reset on a narrow reduced-motion viewport', async ({
