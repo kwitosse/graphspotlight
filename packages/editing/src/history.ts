@@ -584,10 +584,17 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       transaction.end()
       return result
     } catch (error) {
-      // applyBatch is atomic: nothing changed, so nothing is recorded.
       if (open !== null) {
+        // A thrown replacement listener can prevent the reset event from reaching history.
+        synchronizeReplacement()
+        const notifyingReplacement = replacementPending
         open = null
-        notify()
+        try {
+          notify()
+        } catch (notificationError) {
+          // Preserve the original graph listener error during a replacement.
+          if (!notifyingReplacement) throw notificationError
+        }
       }
       throw error
     }

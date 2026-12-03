@@ -7,6 +7,7 @@ import {
 import {
   createEdgeEditing,
   createEditHistory,
+  type EditHistoryState,
   planDeleteEdges,
   planReconnect
 } from '@graphspotlight/editing'
@@ -296,6 +297,79 @@ describe('edit history', () => {
     ).toEqual(['ab', 'cb'])
     engine.destroy()
   })
+
+  it.each(['load', 'clear'] as const)(
+    'preserves the original apply error when graph %s and history listeners both throw',
+    (replacement) => {
+      const store = createGraphStore(fixture())
+      const history = createEditHistory(store)
+      history.apply('First move', [
+        { type: 'update-node-position', id: 'a', position: { x: 10, y: 0 } }
+      ])
+      history.apply('Second move', [
+        { type: 'update-node-position', id: 'a', position: { x: 20, y: 0 } }
+      ])
+      expect(history.undo().ok).toBe(true)
+      expect(history.getState()).toMatchObject({ undoCount: 1, redoCount: 1 })
+
+      const replacementGraph = {
+        nodes: [{ id: 'replacement', position: { x: 50, y: 10 } }]
+      }
+      const replacementEvent =
+        replacement === 'load' ? 'graph:loaded' : 'graph:cleared'
+      const graphFailure = new Error('Graph replacement listener failed')
+      const historyFailure = new Error('History subscriber failed')
+      const failures: Error[] = []
+      const notifications: EditHistoryState[] = []
+
+      store.on(replacementEvent, () => {
+        failures.push(graphFailure)
+        throw graphFailure
+      })
+      const unlisten = store.on('graph:batch-applied', () => {
+        unlisten()
+        if (replacement === 'load') store.loadGraph(replacementGraph)
+        else store.clear()
+      })
+      history.onChange((state) => {
+        if (state.recording) return
+        notifications.push(state)
+        failures.push(historyFailure)
+        throw historyFailure
+      })
+
+      const version = store.getVersion()
+      let thrown: unknown
+      try {
+        history.apply('Interrupted move', [
+          { type: 'update-node-position', id: 'a', position: { x: 30, y: 0 } }
+        ])
+      } catch (error) {
+        thrown = error
+      }
+
+      const expectedGraph = createGraphStore(
+        replacement === 'load' ? replacementGraph : undefined
+      ).snapshot()
+      expect(store.snapshot()).toEqual({
+        ...expectedGraph,
+        version: version + 2
+      })
+      const emptyHistory = {
+        canUndo: false,
+        canRedo: false,
+        undoLabel: null,
+        redoLabel: null,
+        undoCount: 0,
+        redoCount: 0,
+        recording: false
+      }
+      expect(notifications).toEqual([emptyHistory])
+      expect(history.getState()).toEqual(emptyHistory)
+      expect(failures).toEqual([graphFailure, historyFailure])
+      expect(thrown).toBe(graphFailure)
+    }
+  )
 
   it('invalidates both stacks when a restore listener replaces the graph with the same IDs', () => {
     for (const listenerThrows of [false, true]) {
