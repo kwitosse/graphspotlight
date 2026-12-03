@@ -17,9 +17,9 @@ import {
 } from '../apps/storybook/src/recipes/offscreen-neighborhood'
 
 function scene(
-  points: readonly (readonly [string, number, number])[]
+  points: readonly (readonly [string, number, number])[],
+  viewport = createViewport({ width: 300, height: 200, zoom: 2 })
 ): RenderSnapshot {
-  const viewport = createViewport({ width: 300, height: 200, zoom: 2 })
   const node = (id: string, x: number, y: number): RenderNode => ({
     id,
     key: id,
@@ -71,6 +71,72 @@ it('checks the circular body against the viewport edge and corner at the current
   expect(offscreenNeighbors(snapshot, null)).toEqual([])
   expect(offscreenNeighbors(snapshot, 'absent')).toEqual([])
 })
+
+it('keeps painted square and measured rectangle corners visible', () => {
+  const viewport = createViewport({ width: 390, height: 320, zoom: 1 })
+  const snapshot = scene(
+    [
+      ['square-clipped', 406, 336],
+      ['square-two-pixels-inside', 408, 338],
+      ['square-outside', 411, 341],
+      ['square-stroke', 411, 341],
+      ['measured-clipped', 427, 332],
+      ['measured-outside', 431, 332]
+    ],
+    viewport
+  )
+  const nodes = snapshot.nodes.map((node): RenderNode => ({
+    ...node,
+    radius: 20,
+    boundary: node.key.startsWith('measured') ? 'rectangle' : undefined,
+    size: { width: 80, height: 30 },
+    style: {
+      ...node.style,
+      shape: 'square',
+      strokeWidth: node.key === 'square-stroke' ? 4 : 0
+    }
+  }))
+  expect(
+    offscreenNeighbors({ ...snapshot, nodes }, 'a').map(({ id }) => id)
+  ).toEqual(['square-outside', 'measured-outside'])
+})
+
+it('uses the supplied screen bounds for a custom body', () => {
+  const snapshot = scene([['custom', 316, 216]])
+  const customBounds = new Map([
+    ['custom', { minX: 296, minY: 196, maxX: 336, maxY: 236 }]
+  ])
+  expect(offscreenNeighbors(snapshot, 'a')).toHaveLength(1)
+  expect(offscreenNeighbors(snapshot, 'a', customBounds)).toEqual([])
+  customBounds.set('custom', { minX: 301, minY: 196, maxX: 336, maxY: 236 })
+  expect(offscreenNeighbors(snapshot, 'a', customBounds)).toHaveLength(1)
+})
+
+it.each([390, 1280])(
+  'uses the actual viewport edge at %ipx after panning the anchor near the top',
+  (width) => {
+    const viewport = createViewport({ width, height: 320, zoom: 1 })
+    const snapshot = scene(
+      [
+        ['archive', width / 2 + 820, 22],
+        ['gateway', width / 2 + 960, 22]
+      ],
+      viewport
+    )
+    const result = placeNeighborHints(
+      offscreenNeighbors(snapshot, 'a'),
+      { x: width / 2, y: 22 },
+      viewport,
+      3
+    )
+    expect(result.hints).toHaveLength(1)
+    expect(result.hints[0]).toMatchObject({
+      side: 'right',
+      point: { x: width - 80, y: 30 },
+      targets: [{ id: 'archive' }, { id: 'gateway' }]
+    })
+  }
+)
 
 it('bounds dense hints and preserves every target in exactly one control', () => {
   const snapshot = scene([

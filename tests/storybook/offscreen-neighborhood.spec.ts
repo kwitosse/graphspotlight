@@ -25,6 +25,45 @@ async function readScene(page: Page): Promise<Scene> {
 }
 
 for (const width of [390, 1280]) {
+  test(`offscreen-neighborhood shows horizontal neighbors on the right after panning at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto(path)
+    const graph = page.getByRole('region', { name: 'Network graph' })
+    const collective = graph.getByRole('button', {
+      name: '2 more offscreen neighbors'
+    })
+    await expect(collective).toBeVisible()
+    const initial = await readScene(page)
+    const bounds = (await graph.boundingBox())!
+    const pan = initial.camera.height / 2 - 22
+    const x = bounds.x + bounds.width / 2 - 32
+    const y = bounds.y + 55
+    await page.mouse.move(x, y + pan)
+    await page.mouse.down()
+    await page.mouse.move(x, y, { steps: 5 })
+    await page.mouse.up()
+    await expect
+      .poll(async () => {
+        const { camera } = await readScene(page)
+        return {
+          anchorY: camera.height / 2 - camera.center.y,
+          zoom: camera.zoom
+        }
+      })
+      .toEqual({ anchorY: 22, zoom: 1 })
+    await expect(collective).toHaveText('→ 2 more')
+    const button = (await collective.boundingBox())!
+    expect(bounds.x + bounds.width - (button.x + button.width)).toBeCloseTo(9)
+    await collective.press('Enter')
+    await expect(
+      graph
+        .getByRole('group', { name: 'Offscreen neighbors' })
+        .getByRole('button')
+    ).toHaveText(['Archive', 'Gateway'])
+  })
+
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     test(`offscreen-neighborhood keyboard choice at ${width}px with motion ${reducedMotion}`, async ({
       page
@@ -148,6 +187,55 @@ for (const width of [390, 1280]) {
     })
   }
 }
+
+test('offscreen-neighborhood keeps a dense disclosure clear of its trigger and scrolls with keyboard focus', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 })
+  await page.goto(path + '&args=dense:true')
+  const graph = page.getByRole('region', { name: 'Network graph' })
+  const trigger = graph.getByRole('button', {
+    name: '20 more offscreen neighbors'
+  })
+  const list = graph.getByRole('group', { name: 'Offscreen neighbors' })
+  await graph.evaluate((element) => {
+    Object.assign(element.style, {
+      width: '390px',
+      height: '320px',
+      border: '0',
+      marginInlineStart: 'calc((100% - 390px) / 2)'
+    })
+  })
+  await expect
+    .poll(async () => (await readScene(page))?.camera)
+    .toMatchObject({
+      width: 390,
+      height: 320
+    })
+  await expect(trigger).toBeVisible()
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  const buttons = list.getByRole('button')
+  await expect(buttons).toHaveCount(20)
+  await expect(buttons.first()).toBeFocused()
+
+  const frame = (await graph.boundingBox())!
+  const triggerBox = (await trigger.boundingBox())!
+  const listBox = (await list.boundingBox())!
+  expect(listBox.y).toBeGreaterThanOrEqual(frame.y + 8)
+  expect(listBox.y + listBox.height).toBeLessThanOrEqual(triggerBox.y - 8)
+  expect(
+    await list.evaluate((element) => element.scrollHeight)
+  ).toBeGreaterThan(await list.evaluate((element) => element.clientHeight))
+  for (let i = 1; i < 20; i++) await page.keyboard.press('Tab')
+  await expect(buttons.last()).toBeFocused()
+  expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+  await expect(buttons.last()).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+})
 
 test('offscreen-neighborhood updates after real pan and wheel zoom, and clears with the anchor', async ({
   page

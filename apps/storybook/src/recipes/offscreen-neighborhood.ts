@@ -4,6 +4,7 @@ import {
   CanvasGraphRenderer,
   createViewport,
   worldToScreen,
+  type GraphRegionNode,
   type HtmlGraphLayer,
   type RenderNode,
   type RenderSnapshot,
@@ -13,6 +14,8 @@ import {
 
 type Id = RenderNode['id']
 type Direction = 'left' | 'right' | 'top' | 'bottom'
+type ScreenBounds = NonNullable<GraphRegionNode['bounds']>
+type CustomNodeBounds = ReadonlyMap<RenderNode['key'], ScreenBounds>
 
 interface Neighbor {
   key: RenderNode['key']
@@ -25,10 +28,58 @@ interface Neighbor {
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(value, high))
 
-/** This recipe uses the built-in circle body, including its CSS-pixel stroke. */
+function intersectsViewport(
+  bounds: ScreenBounds,
+  { width, height }: ViewportState
+) {
+  return (
+    bounds.maxX >= 0 &&
+    bounds.minX <= width &&
+    bounds.maxY >= 0 &&
+    bounds.minY <= height
+  )
+}
+
+function builtInBodyIntersects(
+  node: RenderNode,
+  point: ScreenPoint,
+  viewport: ViewportState
+) {
+  const { width, height, zoom } = viewport
+  const halfStroke = node.style.strokeWidth / 2
+  const shape = node.style.shape ?? 'circle'
+  const rectangle = node.boundary === 'rectangle'
+  const radius = node.radius * zoom
+  if (!rectangle && shape === 'circle') {
+    const dx = point.x - clamp(point.x, 0, width)
+    const dy = point.y - clamp(point.y, 0, height)
+    return Math.hypot(dx, dy) <= radius + halfStroke
+  }
+
+  // Use an enclosing rectangle for angular and measured bodies. It includes
+  // the full miter at a diamond vertex and is conservative at rounded corners.
+  const measured = rectangle || shape === 'rounded-rect'
+  const strokeExtent =
+    !rectangle && shape === 'diamond' ? Math.SQRT2 * halfStroke : halfStroke
+  const halfWidth =
+    (measured ? (node.size.width * zoom) / 2 : radius) + strokeExtent
+  const halfHeight =
+    (measured ? (node.size.height * zoom) / 2 : radius) + strokeExtent
+  return intersectsViewport(
+    {
+      minX: point.x - halfWidth,
+      maxX: point.x + halfWidth,
+      minY: point.y - halfHeight,
+      maxY: point.y + halfHeight
+    },
+    viewport
+  )
+}
+
 export function offscreenNeighbors(
   snapshot: RenderSnapshot,
-  anchorId: Id | null
+  anchorId: Id | null,
+  customBounds?: CustomNodeBounds
 ): Neighbor[] {
   const { nodes, edges, viewport } = snapshot
   const visibleBody = (node: RenderNode) =>
@@ -55,12 +106,19 @@ export function offscreenNeighbors(
     }
     const target = byKey.get(targetKey)
     if (!target || !visibleBody(target)) continue
-    const point = worldToScreen(viewport, target.position)
-    const dx = point.x - clamp(point.x, 0, viewport.width)
-    const dy = point.y - clamp(point.y, 0, viewport.height)
-    const paintedRadius =
-      target.radius * viewport.zoom + target.style.strokeWidth / 2
-    if (Math.hypot(dx, dy) <= paintedRadius) continue
+    const bounds = customBounds?.get(targetKey)
+    const point = bounds
+      ? {
+          x: (bounds.minX + bounds.maxX) / 2,
+          y: (bounds.minY + bounds.maxY) / 2
+        }
+      : worldToScreen(viewport, target.position)
+    if (
+      bounds
+        ? intersectsViewport(bounds, viewport)
+        : builtInBodyIntersects(target, point, viewport)
+    )
+      continue
 
     neighbors.set(targetKey, {
       key: targetKey,
@@ -96,24 +154,23 @@ export function placeNeighborHints(
   if (limit < 1 || buttonWidth < 44 || height < buttonHeight + 2 * margin)
     return { buttonWidth, hints }
 
-  // Project onto the rectangle of safe button centers, leaving room for focus rings.
+  // Find the viewport exit first, then inset the button to leave room for focus.
   const left = margin + buttonWidth / 2
   const top = margin + buttonHeight / 2
-  const right = width - left
-  const bottom = height - top
   const anchorInFrame =
     anchor.x >= 0 && anchor.x <= width && anchor.y >= 0 && anchor.y <= height
-  const origin = anchorInFrame
-    ? { x: clamp(anchor.x, left, right), y: clamp(anchor.y, top, bottom) }
-    : { x: width / 2, y: height / 2 }
+  const origin = anchorInFrame ? anchor : { x: width / 2, y: height / 2 }
   const candidates = targets.map<Hint>((target) => {
     const dx = target.point.x - origin.x
     const dy = target.point.y - origin.y
-    const tx = dx === 0 ? Infinity : ((dx < 0 ? left : right) - origin.x) / dx
-    const ty = dy === 0 ? Infinity : ((dy < 0 ? top : bottom) - origin.y) / dy
+    const tx = dx === 0 ? Infinity : ((dx < 0 ? 0 : width) - origin.x) / dx
+    const ty = dy === 0 ? Infinity : ((dy < 0 ? 0 : height) - origin.y) / dy
     const t = Math.min(tx, ty)
     return {
-      point: { x: origin.x + dx * t, y: origin.y + dy * t },
+      point: {
+        x: clamp(origin.x + dx * t, left, width - left),
+        y: clamp(origin.y + dy * t, top, height - top)
+      },
       side: tx <= ty ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'top' : 'bottom',
       targets: [target]
     }
@@ -188,6 +245,20 @@ function mountHintControls(
     for (const control of buttons) control.hidden = false
     if (restoreFocus) trigger?.focus({ preventScroll: true })
   }
+  function positionDisclosure(
+    section: HTMLElement,
+    group: Hint,
+    height: number
+  ) {
+    const buttonTop = group.point.y - buttonHeight / 2
+    const buttonBottom = group.point.y + buttonHeight / 2
+    const above = buttonTop - gap - margin
+    const below = height - buttonBottom - gap - margin
+    const placeAbove = above >= below
+    section.style.top = placeAbove ? '' : `${buttonBottom + gap}px`
+    section.style.bottom = placeAbove ? `${height - buttonTop + gap}px` : ''
+    section.style.maxHeight = `${Math.max(0, placeAbove ? above : below)}px`
+  }
   function open(group: Hint) {
     if (!trigger) return
     const section = document.createElement('div')
@@ -196,10 +267,9 @@ function mountHintControls(
     section.setAttribute('aria-label', 'Offscreen neighbors')
     section.style.cssText =
       'position:absolute;left:50%;transform:translateX(-50%);width:min(240px,calc(100% - 16px));' +
-      'max-height:calc(50% - 16px);overflow:auto;box-sizing:border-box;padding:8px;pointer-events:auto;' +
+      'overflow:auto;overscroll-behavior:contain;scroll-padding:8px;box-sizing:border-box;padding:8px;pointer-events:auto;' +
       'border:1px solid CanvasText;border-radius:10px;background:Canvas;color:CanvasText;z-index:1'
-    const onTop = group.point.y >= root.clientHeight / 2
-    section.style[onTop ? 'top' : 'bottom'] = `${margin}px`
+    positionDisclosure(section, group, root.clientHeight)
     const list = document.createElement('ul')
     list.style.cssText =
       'list-style:none;padding:0;margin:0;display:grid;gap:6px'
@@ -326,6 +396,8 @@ function mountHintControls(
         control.style.left = `${point.x - next.buttonWidth / 2}px`
         control.style.top = `${point.y - buttonHeight / 2}px`
       }
+      const group = panel && layout.find((hint) => hint.collective)
+      if (panel && group) positionDisclosure(panel, group, viewport.height)
     },
     dispose() {
       if (root.contains(document.activeElement))
@@ -340,6 +412,12 @@ interface NeighborLayerOptions {
   anchorId: Id | null
   focusFallback: HTMLElement
   maxHints: number
+  /**
+   * For custom visuals, supply CSS-pixel bounds enclosing each full painted body.
+   * Use renderer.getCustomNodeBounds(snapshot) for declared Canvas visual bounds,
+   * or supply application bounds when drawing extends beyond those rectangles.
+   */
+  getCustomNodeBounds?: (snapshot: RenderSnapshot) => CustomNodeBounds
   onActivate: (target: Neighbor) => void
   onUpdate?: (snapshot: RenderSnapshot, targets: Neighbor[]) => void
 }
@@ -364,7 +442,11 @@ export function createOffscreenNeighborLayer(options: NeighborLayerOptions) {
       })
     },
     update(root, { snapshot, viewport, worldToScreen }) {
-      const targets = offscreenNeighbors(snapshot, anchorId)
+      const targets = offscreenNeighbors(
+        snapshot,
+        anchorId,
+        options.getCustomNodeBounds?.(snapshot)
+      )
       const anchor = snapshot.nodes.find((node) => node.id === anchorId)
       const placement =
         anchor &&
@@ -403,9 +485,15 @@ const anchor = 'router'
 export function mountOffscreenNeighborhood(
   host: HTMLElement,
   onCameraTarget: (label: string | null) => void,
-  onScene: (scene: unknown) => void
+  onScene: (scene: unknown) => void,
+  dense = false
 ) {
   const renderer = new CanvasGraphRenderer()
+  const services = Array.from({ length: 20 }, (_, index) => ({
+    id: `service-${index + 1}`,
+    label: `Service ${index + 1}`,
+    position: { x: 820 + index * 32, y: 0 }
+  }))
   const engine = createGraphEngine({
     renderer,
     viewport: createViewport(initialCamera),
@@ -414,26 +502,38 @@ export function mountOffscreenNeighborhood(
       node: { shape: 'circle', fill: '#d4e4f8', stroke: '#224d76', radius: 18 },
       edge: { stroke: '#58718a', strokeWidth: 2 }
     },
-    graph: {
-      nodes: [
-        { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
-        { id: 'desk', label: 'Help desk', position: { x: -76, y: 56 } },
-        { id: 'relay', label: 'Relay', position: { x: 67, y: 166 } },
-        { id: 'archive', label: 'Archive', position: { x: 820, y: 0 } },
-        { id: 'gateway', label: 'Gateway', position: { x: 960, y: 0 } },
-        { id: 'backup', label: 'Backup', position: { x: -820, y: 40 } },
-        { id: 'retired', label: 'Retired', position: { x: -900, y: -450 } }
-      ],
-      edges: [
-        { id: 'desk-link', source: anchor, target: 'desk' },
-        { id: 'relay-link', source: anchor, target: 'relay' },
-        { id: 'archive-primary', source: anchor, target: 'archive' },
-        { id: 'archive-secondary', source: anchor, target: 'archive' },
-        { id: 'gateway-link', source: anchor, target: 'gateway' },
-        { id: 'backup-link', source: 'backup', target: anchor },
-        { id: 'retired-link', source: anchor, target: 'retired' }
-      ]
-    }
+    graph: dense
+      ? {
+          nodes: [
+            { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
+            ...services
+          ],
+          edges: services.map(({ id }) => ({
+            id: `${id}-link`,
+            source: anchor,
+            target: id
+          }))
+        }
+      : {
+          nodes: [
+            { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
+            { id: 'desk', label: 'Help desk', position: { x: -76, y: 56 } },
+            { id: 'relay', label: 'Relay', position: { x: 67, y: 166 } },
+            { id: 'archive', label: 'Archive', position: { x: 820, y: 0 } },
+            { id: 'gateway', label: 'Gateway', position: { x: 960, y: 0 } },
+            { id: 'backup', label: 'Backup', position: { x: -820, y: 40 } },
+            { id: 'retired', label: 'Retired', position: { x: -900, y: -450 } }
+          ],
+          edges: [
+            { id: 'desk-link', source: anchor, target: 'desk' },
+            { id: 'relay-link', source: anchor, target: 'relay' },
+            { id: 'archive-primary', source: anchor, target: 'archive' },
+            { id: 'archive-secondary', source: anchor, target: 'archive' },
+            { id: 'gateway-link', source: anchor, target: 'gateway' },
+            { id: 'backup-link', source: 'backup', target: anchor },
+            { id: 'retired-link', source: anchor, target: 'retired' }
+          ]
+        }
   })
   engine.setViewFilters([
     {
@@ -449,6 +549,7 @@ export function mountOffscreenNeighborhood(
     anchorId: anchor,
     focusFallback: host,
     maxHints: 3,
+    getCustomNodeBounds: (snapshot) => renderer.getCustomNodeBounds(snapshot),
     onActivate(target) {
       const current = engine
         .viewSnapshot()
