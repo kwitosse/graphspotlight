@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState } from 'react'
+import { Chrome, Source } from './Chrome'
+import { mountGraphCompanion } from './recipes/graph-companion'
+import source from './recipes/graph-companion?raw'
+
+export default {
+  title: 'API reference/Playgrounds/Graph companion',
+  id: 'graph-companion'
+}
+
+function CompanionStory({ large = false }: { large?: boolean }) {
+  const container = useRef<HTMLDivElement>(null)
+  const fixture = useRef<ReturnType<typeof mountGraphCompanion>>()
+  const [selected, setSelected] = useState('')
+  const [hidden, setHidden] = useState(false)
+  const [paged, setPaged] = useState(large)
+  useEffect(() => {
+    if (!container.current) return
+    const mounted = mountGraphCompanion(
+      container.current,
+      large ? 'large' : 'connections',
+      large ? 25 : undefined
+    )
+    fixture.current = mounted
+    const stop = mounted.exploration.subscribe(() =>
+      setSelected(mounted.selectedEdgeIds().join(', '))
+    )
+    return () => {
+      stop()
+      mounted.dispose()
+      fixture.current = undefined
+    }
+  }, [large])
+
+  return (
+    <Chrome>
+      <h1>
+        {large
+          ? 'Page through graph results'
+          : 'Distinguish same-label connections'}
+      </h1>
+      <p>
+        {large
+          ? 'Browse 1,000 nodes and 999 links. Try searching for link-999 from the first page.'
+          : 'Four connections share the label Supplies. Tab to the second A-to-B connection, then use Space on its checkbox.'}
+      </p>
+      <div className="catalog-controls">
+        {large ? (
+          <>
+            <label>
+              <input
+                type="checkbox"
+                checked={paged}
+                onChange={(event) => {
+                  setPaged(event.target.checked)
+                  fixture.current?.remount(
+                    event.target.checked ? 25 : undefined
+                  )
+                }}
+              />{' '}
+              Show 25 per page
+            </label>
+            <button type="button" onClick={() => fixture.current?.removeTail()}>
+              Remove last 24 links
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={() => fixture.current?.reverse()}>
+              Reverse item order
+            </button>
+            <button
+              type="button"
+              aria-pressed={hidden}
+              onClick={() => {
+                fixture.current?.hideSecond(!hidden)
+                setHidden(!hidden)
+              }}
+            >
+              Hide second parallel edge
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => fixture.current?.remount(paged ? 25 : undefined)}
+        >
+          Remount companion
+        </button>
+      </div>
+      <p>
+        Selected edge IDs <code data-selected-edges>{selected || 'None'}</code>
+      </p>
+      <div ref={container} />
+      <button
+        type="button"
+        onClick={() => fixture.current?.exploration.setQuery('')}
+      >
+        Clear search
+      </button>
+      <Source source={source} />
+    </Chrome>
+  )
+}
+
+export const DistinguishConnections = {
+  name: 'Distinguish same-label connections',
+  render: () => <CompanionStory />
+}
+
+export const PageResults = {
+  name: 'Page through graph results',
+  render: () => <CompanionStory large />
+}

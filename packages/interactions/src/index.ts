@@ -215,7 +215,8 @@ export type {
   KeyboardMatchOptions
 } from './keyboard.js'
 
-export { searchGraph, createGraphExploration } from './exploration.js'
+export { searchGraph } from './exploration.js'
+export { createGraphExploration } from './companion-source.js'
 export type {
   ExplorationTarget,
   GraphSearchOptions,
