@@ -1,23 +1,14 @@
-<h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/lockup-dark.svg" />
-    <img src="docs/public/brand/lockup-light.svg" alt="GraphSpotlight" width="320" />
-  </picture>
-</h1>
+# ![](.github/media/graphspotlight-mark.png) GraphSpotlight
 
 TypeScript toolkit for drawing and interacting with graphs. Render node-link
 diagrams on Canvas, arrange nodes with built-in layouts, and connect selection
 and navigation to your own UI. Use it directly from TypeScript or through React.
 
-![Waterpipe network demo with WAN, Core and Access nodes, the WAN-to-Core link selected and its utilization set to 55%.](docs/assets/readme-waterpipe.png)
-
 [Docs](docs/index.md) · [Run the Waterpipe demo locally](#run-the-demo) ·
 [React quickstart](docs/getting-started/react.md) ·
 [Vanilla quickstart](docs/getting-started/vanilla.md)
 
-![Checkout selected in the fictional commerce map, with its caller and three downstream services highlighted.](.github/media/commerce-map.png)
-
-[Watch the silent commerce map demo](.github/media/commerce-map.webm)
+![Waterpipe network demo with WAN, Core and Access nodes, the WAN-to-Core link selected and its utilization set to 55%.](docs/assets/readme-waterpipe.png)
 
 ## Start with your first graph
 
@@ -66,6 +57,15 @@ see its fill update. Try zooming or panning while the link stays selected.
 GraphSpotlight owns graph rendering, layout and interaction state. Your
 application owns data fetching, business rules and the surrounding UI.
 Explore more in the [example catalog source](examples/README.md).
+
+### Inspect a service map
+
+Select **Checkout** to see its caller and downstream services. The graph remains
+in context while the detail panel explains the selected node.
+
+![Checkout selected in the fictional commerce map, with its caller and three downstream services highlighted.](.github/media/commerce-map.png)
+
+[Watch the commerce map demo](.github/media/commerce-map.webm)
 
 ## API and bindings
 
