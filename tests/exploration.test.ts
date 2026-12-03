@@ -318,6 +318,70 @@ describe('source-aware graph exploration', () => {
     engine.destroy()
   })
 
+  it('short-circuits the exact scan whenever a label cannot use the fuzzy fallback', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'unlabeled' },
+          { id: 'oversized', label: 'x'.repeat(257) },
+          ...Array.from({ length: 999 }, (_, id) => ({ id, label: 'Other' })),
+          { id: 'last-eligible', label: 'Gateway' },
+          { id: 'over-budget', label: 'Gateway' }
+        ],
+        edges: []
+      }
+    })
+    const context = 'x'.repeat(4 * 1024 * 1024)
+    const terms = [
+      'fluxa',
+      'fluxb',
+      'fluxc',
+      'fluxd',
+      'fluxe',
+      'fluxf',
+      'fluxg',
+      'fluxh'
+    ]
+    const includes = String.prototype.includes
+    function inspect(fuzzy: boolean) {
+      const scans: Record<string, string[]> = {}
+      const spy = vi
+        .spyOn(String.prototype, 'includes')
+        .mockImplementation(function (this: string, term, position) {
+          if (this.length >= context.length) {
+            const id = this.slice(0, this.indexOf(' '))
+            const checked = (scans[id] ??= [])
+            checked.push(term)
+          }
+          return includes.call(this, term, position)
+        })
+      try {
+        const results = searchGraph(engine.snapshot(), terms.join(' '), {
+          fuzzy,
+          nodeText: ({ id }) => (typeof id === 'string' ? context : '')
+        })
+        return { results, scans }
+      } finally {
+        spy.mockRestore()
+      }
+    }
+    const standard = inspect(false)
+    expect(standard).toEqual({
+      results: [],
+      scans: {
+        unlabeled: ['fluxa'],
+        oversized: ['fluxa'],
+        'last-eligible': ['fluxa'],
+        'over-budget': ['fluxa']
+      }
+    })
+    expect(inspect(true)).toEqual({
+      results: [],
+      scans: { ...standard.scans, 'last-eligible': terms }
+    })
+    engine.destroy()
+  })
+
   it('ranks canonical label equivalence in the exact tier only when opted in', () => {
     const engine = createGraphEngine({
       graph: {

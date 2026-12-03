@@ -27,6 +27,8 @@ eligible. The fallback checks up to 1,000 nonempty explicit labels of at most
 for each eligible item before the fallback. The fallback reuses those exact hits
 and compares the remaining terms only with the explicit label. Results retain
 their original node and edge IDs, including duplicate labels and parallel edges.
+Items outside the label limits use the exact search, which stops at the first
+missing term.
 
 Try the <a href="/storybook/?path=/story/fuzzy-search--find-by-label" target="_self">keyboard recipe</a>
 and copy its source to show the ranked results in a single list. The native

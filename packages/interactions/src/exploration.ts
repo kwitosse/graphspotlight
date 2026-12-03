@@ -63,11 +63,7 @@ function createFuzzyLabelMatcher(query: string) {
       ? letters
       : undefined
   })
-  let remaining = maxFuzzyLabels
-
-  return (label: string | undefined, exactTokens: readonly boolean[]) => {
-    if (!remaining || !label || label.length > maxFuzzyTextLength) return
-    remaining--
+  return (label: string, exactTokens: readonly boolean[]) => {
     const normalizedLabel = normalizeLabelText(label)
     let words: string[][] | undefined
     let rank: 'exact' | 'approximate' = 'exact'
@@ -105,14 +101,21 @@ export function searchGraph<NodeData, EdgeData>(
     tokens.length <= 8
       ? createFuzzyLabelMatcher(query)
       : undefined
+  let remainingFuzzyLabels = maxFuzzyLabels
   const matches = (text: string, label: string | undefined) => {
     if (!tokens.length) return exact
     const lower = text.toLowerCase()
-    if (!fuzzyMatch)
+    if (
+      !fuzzyMatch ||
+      !label ||
+      label.length > maxFuzzyTextLength ||
+      remainingFuzzyLabels === 0
+    )
       return tokens.every((token) => lower.includes(token)) ? exact : undefined
     // Capture every raw hit so the label fallback never scans the source text.
     const exactTokens = tokens.map((token) => lower.includes(token))
     if (exactTokens.every(Boolean)) return exact
+    remainingFuzzyLabels--
     const rank = fuzzyMatch(label, exactTokens)
     if (rank === 'exact') return exact
     if (rank === 'approximate') return approximate
