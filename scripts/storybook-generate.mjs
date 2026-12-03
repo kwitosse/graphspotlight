@@ -1166,6 +1166,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/edge-split.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edge-split--insert-node',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Insert a node into an edge',
+    description:
+      'Review two directed port edges, reject or commit the proposal, and undo the split while keeping the parallel link.',
+    search:
+      'edge split insert node directed ports metadata proposal reject stale atomic transaction undo redo observer',
+    test: 'edge-split.spec.ts#edge-split'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/node-arrangement.ts',
   verifyTypeEvidence: true,
   story: claim({

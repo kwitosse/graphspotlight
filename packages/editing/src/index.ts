@@ -35,6 +35,12 @@ export type {
   EdgeEnd,
   ReconnectRequest
 } from './connections.js'
+export { planEdgeSplit } from './edge-split.js'
+export type {
+  EdgeSplitFailure,
+  EdgeSplitPlan,
+  EdgeSplitRequest
+} from './edge-split.js'
 export { createEdgeEditing } from './controller.js'
 export type {
   EdgeConnectionFailure,

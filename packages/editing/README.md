@@ -99,6 +99,15 @@ with the connections between them and paste them with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example on node drop. See the
 clipboard and snapping spec.
 
+## Insert a node into an edge
+
+Use `planEdgeSplit(store, request)` to review inserting a node between an
+edge's original ports. Supply the new node and two new edge IDs, the inserted
+node's input and output ports, and each segment's metadata. Commit a current
+plan through `history.commitEdgeSplit(plan)` for one undoable batch. A host can
+discard a proposal, for example after a user declines it. The editing guide
+links to a Canvas story and a copyable recipe.
+
 ## Align and distribute nodes
 
 Call `planNodeArrangement(engine, request)` with selected source node IDs,
