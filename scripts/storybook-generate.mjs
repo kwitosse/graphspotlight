@@ -1257,7 +1257,7 @@ targets.push({
     description:
       'Lazy-load group members with retry and cancellation, then place them locally while preserving the camera and nearby services.',
     search:
-      'lazy group async delayed fetch host neighbor loader spinner empty error retry abort collapse remove stale response local placement keyboard focus camera',
+      'lazy group async delayed fetch host reconcile spinner empty error retry abort collapse remove stale response local placement keyboard focus camera',
     test: 'lazy-group-loading.spec.ts#lazy-group-loading'
   })
 })

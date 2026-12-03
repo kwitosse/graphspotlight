@@ -190,7 +190,7 @@ describe('lazy group host recipe', () => {
   })
 
   it.each(['separate changes', 'one batch'])(
-    'reloads after the original root is replaced in %s during placement',
+    'places a different reply after the original root is replaced in %s during placement',
     async (mode) => {
       vi.useFakeTimers()
       const opening = recipe.open()
@@ -218,7 +218,6 @@ describe('lazy group host recipe', () => {
       await vi.runAllTimersAsync()
       await opening
       expect(store.getEdge('billing-worker')).toBeUndefined()
-      expect(store.getNode('worker')?.position).toBeNull()
 
       const retry = recipe.open()
       await vi.advanceTimersByTimeAsync(0)
@@ -226,7 +225,7 @@ describe('lazy group host recipe', () => {
       expect(recipe.read().groups).toEqual([
         { id: 'billing', collapsed: true, sourceNodeKeys: ['billing-api'] }
       ])
-      recipe.requests[1]!.resolve(members('worker'))
+      recipe.requests[1]!.resolve(members('replacement-worker'))
       await vi.runAllTimersAsync()
       await retry
       expect(recipe.read()).toMatchObject({
@@ -235,17 +234,92 @@ describe('lazy group host recipe', () => {
           {
             id: 'billing',
             collapsed: false,
-            sourceNodeKeys: expect.arrayContaining(['billing-api', 'worker'])
+            sourceNodeKeys: ['billing-api', 'replacement-worker']
           }
         ]
       })
-      expect(store.getEdge('billing-worker')).toMatchObject({
+      expect(store.getEdge('billing-replacement-worker')).toMatchObject({
         source: 'billing-api',
-        target: 'worker'
+        target: 'replacement-worker'
       })
-      expect(store.getNode('worker')?.position).not.toBeNull()
+      expect(store.getNode('replacement-worker')?.position).not.toBeNull()
+      expect(store.getNode('worker')).toBeUndefined()
     }
   )
+
+  it.each([
+    ['collapse', 'collapsed'],
+    ['cancel', 'cancelled'],
+    ['remove', 'removed']
+  ] as const)(
+    'keeps arriving members scoped when a publication observer schedules %s',
+    async (action, phase) => {
+      const { store } = recipe.engine
+      const visible: string[][] = []
+      const observe = store.on('graph:changed', () => {
+        if (store.getNode('worker'))
+          visible.push(recipe.read().visibleNodes.map(String))
+      })
+      const stop = store.on('graph:batch-applied', ({ affectedNodeIds }) => {
+        if (!affectedNodeIds.includes('worker')) return
+        stop()
+        queueMicrotask(() => recipe[action]())
+      })
+      const opening = recipe.open()
+      await drain()
+      recipe.requests[0]!.resolve(members('worker'))
+      await opening
+      await drain()
+      observe()
+
+      expect(recipe.read().phase).toBe(phase)
+      expect(recipe.read().visibleNodes).not.toContain('worker')
+      expect(visible.length).toBeGreaterThan(0)
+      expect(visible).not.toContainEqual(expect.arrayContaining(['worker']))
+      if (action === 'remove') {
+        expect(store.getNode('billing-api')).toBeUndefined()
+        expect(store.getNode('worker')).toBeUndefined()
+      } else {
+        expect(recipe.read().groups).toEqual([
+          {
+            id: 'billing',
+            collapsed: true,
+            sourceNodeKeys: ['billing-api', 'worker']
+          }
+        ])
+        await recipe.open()
+        expect(recipe.read()).toMatchObject({ phase: 'opened', requests: 1 })
+      }
+    }
+  )
+
+  it('keeps the opened reply when a batch removes an unrelated node and moves the root', async () => {
+    const opening = recipe.open()
+    await drain()
+    recipe.requests[0]!.resolve(members('worker'))
+    await opening
+    const position = { x: 45, y: -40 }
+    recipe.engine.store.applyBatch([
+      { type: 'remove-node', id: 'reports' },
+      { type: 'update-node-position', id: 'billing-api', position }
+    ])
+
+    expect(recipe.read()).toMatchObject({
+      phase: 'opened',
+      requests: 1,
+      groups: [
+        {
+          id: 'billing',
+          collapsed: false,
+          sourceNodeKeys: ['billing-api', 'worker']
+        }
+      ]
+    })
+    expect(recipe.engine.store.getNode('billing-api')?.position).toEqual(
+      position
+    )
+    expect(recipe.engine.store.getEdge('billing-worker')).toBeDefined()
+  })
 
   it('uses the canonical IDs of both unchanged and updated reply members', async () => {
     const opening = recipe.open()
@@ -291,7 +365,78 @@ describe('lazy group host recipe', () => {
         { id: 'billing', collapsed: true, sourceNodeKeys: ['billing-api'] }
       ]
     })
-    expect(store.getNode('worker')?.position).toBeNull()
+    expect(store.getNode('worker')).toBeUndefined()
+  })
+
+  it('leaves a pre-existing reply member and its host edge in the source when Billing is removed', async () => {
+    const { store } = recipe.engine
+    const position = { x: 95, y: 25 }
+    store.addNode({ id: 73, position })
+    store.addEdge({ id: 'host-73', source: 'gateway', target: 73 })
+    const stop = store.on('graph:batch-applied', ({ affectedNodeIds }) => {
+      if (!affectedNodeIds.includes('worker')) return
+      stop()
+      queueMicrotask(() => recipe.remove())
+    })
+    const opening = recipe.open()
+    await drain()
+    recipe.requests[0]!.resolve({
+      nodes: [{ id: '73' }, { id: 'worker' }],
+      edges: [
+        { id: 'billing-73', source: 'billing-api', target: '73' },
+        { id: 'billing-worker', source: 'billing-api', target: 'worker' }
+      ]
+    })
+    await opening
+    await drain()
+
+    expect(recipe.read().phase).toBe('removed')
+    expect(store.getNode(73)).toMatchObject({ id: 73, position })
+    expect(store.getEdge('host-73')).toBeDefined()
+    expect(store.getNode('worker')).toBeUndefined()
+    expect(store.getEdge('billing-73')).toBeUndefined()
+  })
+
+  it('preserves a reply ID reinserted by the host in the root replacement batch', async () => {
+    vi.useFakeTimers()
+    const { store } = recipe.engine
+    const opening = recipe.open()
+    await vi.advanceTimersByTimeAsync(0)
+    recipe.requests[0]!.resolve(members('worker'))
+    await vi.advanceTimersByTimeAsync(0)
+    const position = { x: 235, y: 180 }
+    store.applyBatch([
+      { type: 'remove-node', id: 'worker' },
+      { type: 'remove-node', id: 'billing-api' },
+      {
+        type: 'add-node',
+        node: { id: 'billing-api', position: { x: 40, y: -45 } }
+      },
+      {
+        type: 'add-node',
+        node: { id: 'worker', label: 'Host worker', position }
+      },
+      {
+        type: 'add-edge',
+        edge: { id: 'billing-worker', source: 'gateway', target: 'worker' }
+      }
+    ])
+    await opening
+
+    expect(recipe.read()).toMatchObject({
+      phase: 'cancelled',
+      groups: [
+        { id: 'billing', collapsed: true, sourceNodeKeys: ['billing-api'] }
+      ]
+    })
+    expect(store.getNode('worker')).toMatchObject({
+      label: 'Host worker',
+      position
+    })
+    expect(store.getEdge('billing-worker')).toMatchObject({
+      source: 'gateway',
+      target: 'worker'
+    })
   })
 
   function addOpsGroup() {

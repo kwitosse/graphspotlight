@@ -60,7 +60,7 @@ test('lazy-group-loading retries by keyboard, opens locally and copies the runni
   await page.getByText('Copyable example', { exact: true }).click()
   const code = await page.locator('details code').textContent()
   expect(code).toContain('export function LazyGroupExample()')
-  expect(code).toContain('createNeighborLoader')
+  expect(code).toContain('reconcileGraph')
   expect(code).toContain('createLocalGroupLayoutController')
   await page.getByRole('button', { name: 'Copy code' }).click()
   await expect(
@@ -73,7 +73,15 @@ test('lazy-group-loading retries by keyboard, opens locally and copies the runni
 test('lazy-group-loading exposes empty, cancel, collapse and remove during loading', async ({
   page
 }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
   await page.goto(story)
+  await expect(
+    page
+      .getByRole('region', { name: 'Billing dependency graph' })
+      .locator('canvas')
+      .first()
+  ).toBeVisible()
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
   const status = page.getByRole('status').filter({ hasText: /billing/i })
   const progress = page.getByRole('progressbar', {
     name: 'Loading billing members'
@@ -88,27 +96,33 @@ test('lazy-group-loading exposes empty, cancel, collapse and remove during loadi
   await expect(status).toContainText('Requests: 0.')
   const initial = await read()
   await page.getByLabel('Next response').selectOption('empty')
-  await open.click()
+  await open.press('Enter')
+  await expect(status).toContainText('Requests: 1.')
+  await page.clock.fastForward(800)
   await expect(status).toContainText(
     'No billing members were returned. Requests: 1.'
   )
   expect(await read()).toEqual({ ...initial, phase: 'empty', requests: 1 })
 
-  await retry.click()
+  await retry.press('Enter')
   await expect(progress).toBeVisible()
   await expect(status).toContainText('Requests: 2.')
-  await page.getByRole('button', { name: 'Cancel load' }).click()
+  await page.getByRole('button', { name: 'Cancel load' }).press('Enter')
   await expect(status).toContainText('Billing load cancelled.')
   await expect(retry).toBeFocused()
 
-  await retry.click()
+  await retry.press('Enter')
   await expect(status).toContainText('Requests: 3.')
-  await page.getByRole('button', { name: 'Collapse billing group' }).click()
+  await page
+    .getByRole('button', { name: 'Collapse billing group' })
+    .press('Enter')
   await expect(status).toContainText('Billing group is collapsed.')
 
-  await open.click()
+  await open.press('Enter')
   await expect(status).toContainText('Requests: 4.')
-  await page.getByRole('button', { name: 'Remove billing group' }).click()
+  await page
+    .getByRole('button', { name: 'Remove billing group' })
+    .press('Enter')
   await expect(status).toContainText('Billing group removed.')
   await expect(progress).toBeHidden()
   await expect(open).toBeDisabled()

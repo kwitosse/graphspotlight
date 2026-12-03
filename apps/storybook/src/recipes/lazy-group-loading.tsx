@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  createNeighborLoader,
-  type GraphEdge,
+  GraphStore,
+  reconcileGraph,
+  type GraphBatchOperation,
+  type GraphBatchOptions,
   type GraphId,
   type NeighborLoaderOptions,
   type RawGraph
@@ -52,22 +54,67 @@ const messages: Record<Phase, string> = {
 }
 
 type Readout = ReturnType<ReturnType<typeof createLazyGroupRecipe>['read']>
-type Opening = { readonly finished: Promise<void>; reply?: RawGraph }
-type CachedReply = {
+type Opening = {
+  readonly finished: Promise<void>
+  readonly controller: AbortController
+}
+type PublishedReply = {
   readonly nodeIds: readonly GraphId[]
-  readonly edges: readonly GraphEdge[]
-  readonly addedMembership: readonly GraphId[]
+  readonly edges: NonNullable<RawGraph['edges']>
+  readonly addedMembership: ReadonlySet<string>
+  readonly ownedNodes: Set<string>
+  readonly ownedEdges: Set<string>
+  publishingAt?: number
 }
 
 const isBilling = ({ id }: GraphViewGroup) => id === billing.id
+
+// Batch events summarize categories and IDs separately. The host already has
+// the ordered operations, so keep them available during synchronous publication.
+class BillingStore extends GraphStore {
+  private readonly batches = new Map<number, readonly GraphBatchOperation[]>()
+
+  operationsAt(version: number): readonly GraphBatchOperation[] {
+    return this.batches.get(version) ?? []
+  }
+
+  override applyBatch(
+    operations: readonly GraphBatchOperation[],
+    options?: GraphBatchOptions
+  ) {
+    return this.publishOperations(operations, () =>
+      super.applyBatch(operations, options)
+    )
+  }
+
+  override removeNode(id: GraphId) {
+    return this.publishOperations([{ type: 'remove-node', id }], () =>
+      super.removeNode(id)
+    )
+  }
+
+  private publishOperations<T>(
+    operations: readonly GraphBatchOperation[],
+    commit: () => T
+  ): T {
+    const version = this.getVersion() + 1
+    this.batches.set(version, operations)
+    try {
+      return commit()
+    } finally {
+      this.batches.delete(version)
+    }
+  }
+}
 
 export function createLazyGroupRecipe(
   transport: NeighborLoaderOptions['transport'],
   publish: (state: Readout) => void,
   renderer?: GraphRenderer
 ) {
+  const store = new BillingStore(initialGraph)
   const engine = createGraphEngine({
-    graph: initialGraph,
+    store,
     ...(renderer === undefined ? {} : { renderer }),
     viewGroups: { groups: [billing], collapsedGroupIds: [billing.id] },
     viewport: createViewport({ center: { x: 20, y: 20 }, zoom: 0.8 }),
@@ -87,57 +134,67 @@ export function createLazyGroupRecipe(
   let detail = ''
   let opening: Opening | undefined
   let placement: LocalGroupLayoutJob | undefined
-  let cached: CachedReply | undefined
-  const { store } = engine
+  let reply: PublishedReply | undefined
   const grouping = () => engine.getViewConfiguration().grouping
   const group = () => grouping()?.groups.find(isBilling)
-  const loader = createNeighborLoader({
-    store,
-    async transport(context) {
-      const owner = opening
-      requests++
-      publish(read())
-      context.signal.throwIfAborted()
-      const reply = await transport(context)
-      if (owner && opening === owner && !context.signal.aborted)
-        owner.reply = reply
-      return reply
-    }
-  })
 
-  let observedRoot = store.getNode(root)
-  let replacedRoot = false
-  const unwatch = store.onAny((event) => {
-    // Direct and batched mutations publish different events. A remove/add
-    // batch can finish with an existing root that has the original ID.
-    if (
-      event.type === 'graph:loaded' ||
-      event.type === 'graph:cleared' ||
-      (event.type === 'node:removed' && event.nodeKey === root) ||
-      (event.type === 'graph:batch-applied' &&
-        event.reasons.includes('node:remove') &&
-        event.affectedNodeIds.includes(root) &&
-        store.getNode(root) !== observedRoot)
-    )
-      replacedRoot = true
-    if (event.type !== 'graph:changed') return
-    observedRoot = store.getNode(root)
-    if (!replacedRoot) return
-    replacedRoot = false
-    if (!opening && !cached) return
+  function relinquishSource() {
+    reply?.ownedNodes.clear()
+    reply?.ownedEdges.clear()
+  }
 
-    interrupt()
-    forgetMembers()
-    report('cancelled')
-  })
+  const unsubscribe = [
+    store.on('graph:loaded', relinquishSource),
+    store.on('graph:cleared', relinquishSource),
+    store.on('node:added', ({ nodeKey }) => reply?.ownedNodes.delete(nodeKey)),
+    store.on('edge:added', ({ edgeKey }) => reply?.ownedEdges.delete(edgeKey)),
+    store.on('graph:batch-applied', ({ version }) => {
+      const current = reply
+      if (!current) return
+      const ownPublication = current.publishingAt === version
+      for (const operation of store.operationsAt(version)) {
+        if (operation.type === 'add-node') {
+          const key = String(operation.node.id)
+          if (ownPublication) current.ownedNodes.add(key)
+          else current.ownedNodes.delete(key)
+        }
+        if (operation.type === 'add-edge' && operation.edge.id !== undefined) {
+          const key = String(operation.edge.id)
+          if (ownPublication) current.ownedEdges.add(key)
+          else current.ownedEdges.delete(key)
+        }
+      }
+    }),
+    store.on('graph:changed', ({ version, reason }) => {
+      const rootWasRemoved = store
+        .operationsAt(version)
+        .some(
+          (operation) =>
+            operation.type === 'remove-node' && String(operation.id) === root
+        )
+      if (
+        (rootWasRemoved || reason === 'load' || reason === 'clear') &&
+        (opening || reply)
+      )
+        invalidateReply()
+    })
+  ]
 
   function setMembership(
-    edit: (nodeIds: readonly GraphId[]) => readonly GraphId[]
+    edit: (nodeIds: readonly GraphId[]) => readonly GraphId[],
+    collapse = false
   ) {
     const current = grouping()
     if (!current) return
     const result = engine.setViewGroups({
       ...current,
+      ...(collapse
+        ? {
+            collapsedGroupIds: [
+              ...new Set([...(current.collapsedGroupIds ?? []), billing.id])
+            ]
+          }
+        : {}),
       groups: current.groups.map((entry) =>
         isBilling(entry)
           ? { ...entry, nodeIds: edit(entry.nodeIds ?? []) }
@@ -147,71 +204,112 @@ export function createLazyGroupRecipe(
     if (!result.ok) throw new Error('The view rejected the new membership.')
   }
 
-  function hasReplyData({ nodeIds, edges }: CachedReply) {
+  function matchesEdge({
+    id,
+    source,
+    target,
+    directed = true
+  }: PublishedReply['edges'][number]) {
+    const edge = id === undefined ? undefined : store.getEdge(id)
     return (
-      nodeIds.every((id) => store.getNode(id)) &&
-      edges.every(({ id, sourceKey, targetKey, directed }) => {
-        const edge = store.getEdge(id)
-        return (
-          edge?.sourceKey === sourceKey &&
-          edge.targetKey === targetKey &&
-          edge.directed === directed
-        )
-      })
+      edge?.sourceKey === String(source) &&
+      edge.targetKey === String(target) &&
+      edge.directed === directed
     )
-  }
-
-  function rememberMembers({ nodes, edges = [] }: RawGraph) {
-    // Use the validated reply for membership and the live store for canonical
-    // IDs. Upsert also reports untouched neighboring nodes as unchanged.
-    const nodeIds: GraphId[] = []
-    for (const { id } of nodes) {
-      const node = store.getNode(id)
-      if (!node) return 'cancelled'
-      if (node.key !== root) nodeIds.push(node.id)
-    }
-    if (!nodeIds.length) return 'empty'
-    const committedEdges: GraphEdge[] = []
-    for (const { id, source, target, directed = true } of edges) {
-      const edge = id === undefined ? undefined : store.getEdge(id)
-      if (
-        edge?.sourceKey !== String(source) ||
-        edge.targetKey !== String(target) ||
-        edge.directed !== directed
-      )
-        return 'cancelled'
-      committedEdges.push(edge)
-    }
-    const current = group()?.nodeIds ?? []
-    const present = new Set(current.map(String))
-    const addedMembership = nodeIds.filter((id) => !present.has(String(id)))
-    const reply = { nodeIds, edges: committedEdges, addedMembership }
-    cached = reply
-    try {
-      if (addedMembership.length)
-        setMembership((ids) => [...ids, ...addedMembership])
-    } catch (error) {
-      if (cached === reply) cached = undefined
-      throw error
-    }
-    return 'ready'
-  }
-
-  function forgetMembers() {
-    const added = cached?.addedMembership
-    cached = undefined
-    if (!added?.length || !group()) return
-    const keys = new Set(added.map(String))
-    setMembership((ids) => ids.filter((id) => !keys.has(String(id))))
   }
 
   function hasCurrentMembers() {
-    if (!cached || !store.getNode(root)) return false
+    if (!reply?.nodeIds.length || !store.getNode(root)) return false
     const membership = new Set(group()?.nodeIds?.map(String))
     return (
-      hasReplyData(cached) &&
-      cached.nodeIds.every((id) => membership.has(String(id)))
+      reply.edges.every(matchesEdge) &&
+      reply.nodeIds.every(
+        (id) => store.getNode(id) && membership.has(String(id))
+      )
     )
+  }
+
+  function publishReply(attempt: Opening, graph: RawGraph) {
+    let published = false
+    let staged: PublishedReply | undefined
+    // Reconcile validates and plans the upsert first. Reserve membership before
+    // the source batch so every observer sees arriving nodes inside Billing.
+    reconcileGraph(
+      {
+        snapshot: () => store.snapshot(),
+        getVersion: () => store.getVersion(),
+        applyBatch(operations, options) {
+          const version = store.getVersion()
+          const nodeIds = graph.nodes
+            .filter(({ id }) => String(id) !== root)
+            .map(({ id }) => store.getNode(id)?.id ?? id)
+          const existing = new Set(group()?.nodeIds?.map(String))
+          const added = nodeIds.filter((id) => !existing.has(String(id)))
+          const current: PublishedReply = {
+            nodeIds,
+            edges: graph.edges ?? [],
+            addedMembership: new Set(added.map(String)),
+            ownedNodes: new Set(),
+            ownedEdges: new Set()
+          }
+          reply = staged = current
+          if (nodeIds.length) setMembership((ids) => [...ids, ...added], true)
+          if (opening !== attempt || !group() || version !== store.getVersion())
+            return store.applyBatch([])
+
+          current.publishingAt = version + 1
+          try {
+            const result = store.applyBatch(operations, options)
+            published = true
+            return result
+          } finally {
+            delete current.publishingAt
+          }
+        }
+      },
+      graph,
+      { mode: 'upsert' }
+    )
+    if (!published) {
+      // Membership publication can itself call host observers.
+      if (staged && reply === staged) releaseReply()
+      return 'cancelled'
+    }
+    return staged?.nodeIds.length ? 'ready' : 'empty'
+  }
+
+  function releaseReply(removeRoot = false) {
+    const current = reply
+    reply = undefined
+    const ownedEdges = new Set(
+      current?.edges.flatMap((edge) => {
+        const key = String(edge.id)
+        return current.ownedEdges.has(key) && matchesEdge(edge) ? [key] : []
+      })
+    )
+    const otherMembers = new Set(
+      grouping()
+        ?.groups.filter((entry) => !isBilling(entry))
+        .flatMap(({ nodeIds }) => (nodeIds ?? []).map(String))
+    )
+    // Pre-existing and reinserted records belong to the host. Respect nodes
+    // the host has since bound into another group or connected with its edges.
+    const nodes = [...(current?.ownedNodes ?? [])].filter(
+      (id) =>
+        store.getNode(id) &&
+        !otherMembers.has(id) &&
+        store.getIncidentEdges(id).every(({ key }) => ownedEdges.has(key))
+    )
+    if (removeRoot && store.getNode(root) && !otherMembers.has(root))
+      nodes.push(root)
+    store.applyBatch([
+      ...[...ownedEdges].map((id) => ({ type: 'remove-edge' as const, id })),
+      ...nodes.map((id) => ({ type: 'remove-node' as const, id }))
+    ])
+    if (!removeRoot && current?.addedMembership.size && group())
+      setMembership((ids) =>
+        ids.filter((id) => !current.addedMembership.has(String(id)))
+      )
   }
 
   function read() {
@@ -250,6 +348,7 @@ export function createLazyGroupRecipe(
       return Promise.resolve()
 
     const attempt: Opening = {
+      controller: new AbortController(),
       finished: Promise.resolve().then(() => finishOpening(attempt))
     }
     opening = attempt
@@ -257,32 +356,55 @@ export function createLazyGroupRecipe(
     return attempt.finished
   }
 
+  function fetchReply(nodeId: GraphId, requestId: number, signal: AbortSignal) {
+    return new Promise<RawGraph | undefined>((resolve, reject) => {
+      const cancel = () => resolve(undefined)
+      signal.addEventListener('abort', cancel, { once: true })
+      Promise.resolve()
+        .then(() => {
+          signal.throwIfAborted()
+          return transport({ nodeId, requestId, signal })
+        })
+        .then(resolve, reject)
+        .finally(() => signal.removeEventListener('abort', cancel))
+    })
+  }
+
   async function finishOpening(attempt: Opening) {
     if (opening !== attempt) return
     try {
       if (!hasCurrentMembers()) {
-        forgetMembers()
+        releaseReply()
         if (opening !== attempt) return
-        const result = await loader.load(root)
-        if (opening !== attempt) return
-        if (result.status === 'error') throw result.error
-        if (result.status !== 'success' || !group()) {
+        const node = store.getNode(root)
+        if (!node) {
           report('cancelled')
           return
         }
-        const members = attempt.reply
-          ? rememberMembers(attempt.reply)
-          : 'cancelled'
+        const { signal } = attempt.controller
+        const requestId = ++requests
+        publish(read())
+        signal.throwIfAborted()
+        const graph = await fetchReply(node.id, requestId, signal)
+        if (opening !== attempt || !graph) return
+        if (!group()) {
+          report('cancelled')
+          return
+        }
+        const result = publishReply(attempt, graph)
+        // Let source observers finish cancellation/removal before any expansion.
+        await Promise.resolve()
         if (opening !== attempt) return
-        if (members !== 'ready') {
-          report(members)
+        if (result !== 'ready') {
+          report(result)
           return
         }
       }
 
-      // Placement stays under the same opening as the fetch, including when
-      // the data was cached or the reply only updated existing members.
-      if (opening !== attempt) return
+      if (!hasCurrentMembers()) {
+        invalidateReply()
+        return
+      }
       const job = local.open(billing.id)
       if (opening !== attempt) {
         job.cancel()
@@ -291,17 +413,11 @@ export function createLazyGroupRecipe(
       placement = job
       const result = await job.finished
       if (placement === job) placement = undefined
-      if (opening === attempt) {
-        if (!hasCurrentMembers()) {
-          interrupt()
-          forgetMembers()
-          report('cancelled')
-          return
-        }
-        if (result.status !== 'applied' && result.status !== 'no-op')
-          throw new Error(result.reason ?? result.status)
+      if (opening !== attempt) return
+      if (!hasCurrentMembers()) invalidateReply()
+      else if (result.status === 'applied' || result.status === 'no-op')
         report('opened')
-      }
+      else throw new Error(result.reason ?? result.status)
     } catch (error) {
       if (opening === attempt)
         report('error', error instanceof Error ? error.message : String(error))
@@ -311,9 +427,9 @@ export function createLazyGroupRecipe(
   }
 
   function stopOpening() {
-    // Retire the host completion before cancelling either async operation.
+    const attempt = opening
     opening = undefined
-    loader.cancel(root)
+    attempt?.controller.abort()
     const job = placement
     placement = undefined
     job?.cancel()
@@ -322,6 +438,12 @@ export function createLazyGroupRecipe(
   function interrupt() {
     stopOpening()
     if (group()) local.close(billing.id)
+  }
+
+  function invalidateReply() {
+    interrupt()
+    releaseReply()
+    report('cancelled')
   }
 
   return {
@@ -339,7 +461,9 @@ export function createLazyGroupRecipe(
       report('cancelled')
     },
     remove() {
-      stopOpening()
+      if (!group()) return
+      interrupt()
+      releaseReply(true)
       const configuration = grouping()
       const current = configuration?.groups.find(isBilling)
       if (!configuration || !current) return
@@ -362,18 +486,11 @@ export function createLazyGroupRecipe(
         report('error', 'The view rejected the removal.')
         return
       }
-      cached = undefined
-      store.applyBatch(
-        (current.nodeIds ?? [])
-          .filter((id) => store.getNode(id))
-          .map((id) => ({ type: 'remove-node', id }))
-      )
       report('removed')
     },
     dispose() {
-      opening = undefined
-      unwatch()
-      loader.dispose()
+      stopOpening()
+      unsubscribe.forEach((off) => off())
       local.dispose()
       engine.destroy()
     }
