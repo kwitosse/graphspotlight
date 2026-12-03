@@ -1149,6 +1149,21 @@ targets.push({
     test: 'subgraph-edit-history.spec.ts#subgraph-editing'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/node-arrangement.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-arrangement--arrange-selected-nodes',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Align and distribute selected nodes',
+    description:
+      'Align different-sized rectangles to a fixed anchor, space their edges evenly, and inspect a guarded commit with undo and redo.',
+    search:
+      'node arrangement align left top centers distribute equal gap fixed pinned world coordinates keyboard undo redo conflict canvas guide',
+    test: 'node-arrangement.spec.ts#node-arrangement'
+  })
+})
 const forcePreview = claim({
   id: 'force-preview--step-and-commit-worker',
   kind: 'recipe',

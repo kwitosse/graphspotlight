@@ -90,3 +90,13 @@ export type {
   ResizeCorner,
   RectangleResizeOptions
 } from './rectangle-resize.js'
+
+export {
+  commitNodeArrangement,
+  planNodeArrangement
+} from './node-arrangement.js'
+export type {
+  NodeArrangementFailure,
+  NodeArrangementPlan,
+  NodeArrangementRequest
+} from './node-arrangement.js'

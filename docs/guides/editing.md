@@ -58,6 +58,10 @@ Each step restores the exact before and after records of the items it touched.
 If something else changed those items in the meantime, undo refuses the step
 instead of overwriting the newer data. Wrap a node drag in
 `history.begin('Move node')` and `end()` to record it as one step.
+Loading or clearing the graph resets both stacks, including when a listener
+throws during the graph replacement.
+An undo or redo called by a store listener while the current restore is
+publishing returns `busy`.
 
 ## Clipboard and snapping
 
@@ -83,6 +87,56 @@ attachNodePalette(paletteElement, {
 The diagram tools resize nodes, edit edge labels and add or move bend points.
 The palette drops new nodes onto the canvas. Each gesture is one undo step, and
 Escape cancels it.
+
+## Align and distribute selected nodes
+
+<a href="../../storybook/?path=/story/node-arrangement--arrange-selected-nodes" target="_self">Run the arrangement story and copy its Canvas guide and keyboard controls</a>.
+
+```ts
+import { createEditHistory, planNodeArrangement } from '@graphspotlight/editing'
+
+const history = createEditHistory(engine.store)
+const result = planNodeArrangement(engine, {
+  kind: 'align',
+  axis: 'y',
+  align: 'start',
+  nodeIds: ['ingress', 'api', 'cache'],
+  anchorId: 'ingress',
+  fixedNodeIds: ['cache']
+})
+if (result.ok) {
+  const committed = history.commitNodeArrangement(result.plan)
+  if (!committed.ok) showMessage(committed.message)
+} else {
+  showMessage(result.message)
+}
+```
+
+- **Align** at least two selected nodes. The anchor stays put. `start` uses
+  left edges on `x` or top edges on `y`. `center` uses the center on
+  that axis. Fixed nodes may stay off the guide. Alignment refuses a result
+  in which a moved body overlaps another selected body. Edges may touch.
+- **Distribute** at least three selected nodes with `kind: 'distribute'`
+  and an axis. Leading edges determine order, with normalized IDs breaking
+  ties. The first and last nodes stay put. The remaining space is divided
+  into equal edge-to-edge gaps, including zero. If the bodies do not fit
+  or a fixed interior node cannot stay in place with that gap, the plan fails.
+- Both commands work on positioned source nodes in the active view. They
+  use the engine's world-space body rectangles, including source sizes and
+  runtime measurements. Each command changes a single axis. Unselected
+  nodes, labels and edges are outside the overlap check.
+- Commit while the graph, selected measurements and node pins are current.
+  Make a fresh plan if a simulation locks or releases a selected node.
+  `commitNodeArrangement(engine.store, plan)` is the atomic store-only
+  entry point. The history entry point records one undo step for all moves.
+  Repeating a satisfied command leaves the graph and history unchanged.
+  A change to a moved node after the batch, including from a synchronous
+  listener, causes undo to report a conflict.
+
+Wire commands to native buttons and call `bindHistoryKeys` on their containing
+element for undo and redo. The recipe projects the plan's alignment guide onto
+the Canvas at draw time, so zoom changes its screen position while the
+world coordinate stays fixed.
 
 See the [API reference](../api/reference/modules/_graphspotlight_editing.html) for
 every option.

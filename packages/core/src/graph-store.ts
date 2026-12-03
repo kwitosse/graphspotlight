@@ -403,6 +403,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 {
   private state: GraphStoreSnapshot<NodeData, EdgeData>
   private version = 0
+  private graphReplacementVersion = 0
   private nextGeneratedEdgeSequence = 0
   private readonly listenersByType = new Map<
     GraphEventType,
@@ -1524,6 +1525,14 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     return this.version
   }
 
+  /**
+   * The revision of the last load or clear, or zero before any replacement.
+   * The revision changes before replacement listeners run.
+   */
+  getGraphReplacementVersion(): number {
+    return this.graphReplacementVersion
+  }
+
   snapshot(): GraphSnapshot<NodeData, EdgeData> {
     return Object.freeze({
       version: this.version,
@@ -1667,6 +1676,8 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   ): GraphMutationResult {
     this.version += 1
     const version = this.version
+    if (reason === 'load' || reason === 'clear')
+      this.graphReplacementVersion = version
 
     for (const createEvent of eventFactories) {
       this.emit(createEvent(version))
