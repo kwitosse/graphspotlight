@@ -188,4 +188,173 @@ describe('lazy group host recipe', () => {
     expect(recipe.read()).toMatchObject({ phase: 'opened', requests: 1 })
     expect(recipe.engine.store.getNode('worker')?.position).not.toBeNull()
   })
+
+  it.each(['separate changes', 'one batch'])(
+    'reloads after the original root is replaced in %s during placement',
+    async (mode) => {
+      vi.useFakeTimers()
+      const opening = recipe.open()
+      await vi.advanceTimersByTimeAsync(0)
+      recipe.requests[0]!.resolve(members('worker'))
+      await vi.advanceTimersByTimeAsync(0)
+      const { store } = recipe.engine
+      expect(store.getEdge('billing-worker')).toBeDefined()
+      expect(store.getNode('worker')?.position).toBeNull()
+
+      const replacement = {
+        id: 'billing-api',
+        label: 'Replacement billing API',
+        position: { x: 40, y: -45 }
+      }
+      if (mode === 'one batch') {
+        store.applyBatch([
+          { type: 'remove-node', id: 'billing-api' },
+          { type: 'add-node', node: replacement }
+        ])
+      } else {
+        store.removeNode('billing-api')
+        store.addNode(replacement)
+      }
+      await vi.runAllTimersAsync()
+      await opening
+      expect(store.getEdge('billing-worker')).toBeUndefined()
+      expect(store.getNode('worker')?.position).toBeNull()
+
+      const retry = recipe.open()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(recipe.requests).toHaveLength(2)
+      expect(recipe.read().groups).toEqual([
+        { id: 'billing', collapsed: true, sourceNodeKeys: ['billing-api'] }
+      ])
+      recipe.requests[1]!.resolve(members('worker'))
+      await vi.runAllTimersAsync()
+      await retry
+      expect(recipe.read()).toMatchObject({
+        phase: 'opened',
+        groups: [
+          {
+            id: 'billing',
+            collapsed: false,
+            sourceNodeKeys: expect.arrayContaining(['billing-api', 'worker'])
+          }
+        ]
+      })
+      expect(store.getEdge('billing-worker')).toMatchObject({
+        source: 'billing-api',
+        target: 'worker'
+      })
+      expect(store.getNode('worker')?.position).not.toBeNull()
+    }
+  )
+
+  it('uses the canonical IDs of both unchanged and updated reply members', async () => {
+    const opening = recipe.open()
+    await drain()
+    const position = { x: 110, y: -70 }
+    const { store } = recipe.engine
+    store.addNode({ id: 71, position })
+    store.addNode({ id: 72, label: 'Old name' })
+    recipe.requests[0]!.resolve({
+      nodes: [{ id: '71' }, { id: '72', label: 'New name' }],
+      edges: [{ id: 'billing-71', source: 'billing-api', target: '71' }]
+    })
+    await opening
+
+    expect(store.getEdge('billing-71')).toBeDefined()
+    expect(recipe.read()).toMatchObject({ phase: 'opened', requests: 1 })
+    expect(
+      recipe.engine.getViewConfiguration().grouping?.groups[0]?.nodeIds
+    ).toEqual(['billing-api', 71, 72])
+    expect(store.getNode(71)?.position).toEqual(position)
+    expect(store.getNode(72)).toMatchObject({
+      id: 72,
+      label: 'New name',
+      position: { x: expect.any(Number), y: expect.any(Number) }
+    })
+  })
+
+  it('does not place a reply whose edge was removed just after reconciliation', async () => {
+    const { store } = recipe.engine
+    const stop = store.on('graph:batch-applied', ({ affectedEdgeIds }) => {
+      if (!affectedEdgeIds.includes('billing-worker')) return
+      stop()
+      queueMicrotask(() => store.removeEdge('billing-worker'))
+    })
+    const opening = recipe.open()
+    await drain()
+    recipe.requests[0]!.resolve(members('worker'))
+    await opening
+
+    expect(recipe.read()).toMatchObject({
+      phase: 'cancelled',
+      groups: [
+        { id: 'billing', collapsed: true, sourceNodeKeys: ['billing-api'] }
+      ]
+    })
+    expect(store.getNode('worker')?.position).toBeNull()
+  })
+
+  function addOpsGroup() {
+    const result = recipe.engine.setViewGroups({
+      groups: [
+        {
+          id: 'billing',
+          label: 'Host billing',
+          nodeIds: ['billing-api'],
+          attributes: { owner: 'Finance' }
+        },
+        {
+          id: 'ops',
+          label: 'Operations',
+          nodeIds: ['reports'],
+          attributes: { owner: 'Platform' }
+        }
+      ],
+      collapsedGroupIds: ['ops', 'billing'],
+      edgeTypeAttribute: 'kind'
+    })
+    expect(result.ok).toBe(true)
+    return recipe.engine.getViewConfiguration().grouping!
+  }
+
+  it('updates the latest Billing definition and preserves unrelated collapsed groups when a reply arrives', async () => {
+    const opening = recipe.open()
+    await drain()
+    const grouping = addOpsGroup()
+    recipe.requests[0]!.resolve(members('worker'))
+    await opening
+
+    expect(recipe.engine.getViewConfiguration().grouping).toEqual({
+      ...grouping,
+      groups: [
+        { ...grouping.groups[0], nodeIds: ['billing-api', 'worker'] },
+        grouping.groups[1]
+      ],
+      collapsedGroupIds: ['ops']
+    })
+    expect(recipe.read().visibleNodes).toContain(groupViewNodeId('ops'))
+  })
+
+  it('removes only Billing and its source members during a load', async () => {
+    const grouping = addOpsGroup()
+    const opening = recipe.open()
+    await drain()
+    recipe.remove()
+    await opening
+
+    expect(recipe.requests[0]!.signal.aborted).toBe(true)
+    expect(recipe.engine.getViewConfiguration().grouping).toEqual({
+      ...grouping,
+      groups: [grouping.groups[1]],
+      collapsedGroupIds: ['ops']
+    })
+    expect(recipe.read().visibleNodes).toContain(groupViewNodeId('ops'))
+    recipe.requests[0]!.resolve(members('stale'))
+    await drain()
+    expect(recipe.read()).toMatchObject({
+      phase: 'removed',
+      sourceNodes: [{ id: 'gateway' }, { id: 'reports' }],
+      sourceEdges: ['gateway-reports']
+    })
+  })
 })

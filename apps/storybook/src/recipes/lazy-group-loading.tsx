@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   createNeighborLoader,
+  type GraphEdge,
+  type GraphId,
   type NeighborLoaderOptions,
   type RawGraph
 } from '@graphspotlight/core'
 import {
   createGraphEngine,
-  createLocalGroupLayoutController
+  createLocalGroupLayoutController,
+  type GraphViewGroup,
+  type LocalGroupLayoutJob
 } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
@@ -48,6 +52,14 @@ const messages: Record<Phase, string> = {
 }
 
 type Readout = ReturnType<ReturnType<typeof createLazyGroupRecipe>['read']>
+type Opening = { readonly finished: Promise<void>; reply?: RawGraph }
+type CachedReply = {
+  readonly nodeIds: readonly GraphId[]
+  readonly edges: readonly GraphEdge[]
+  readonly addedMembership: readonly GraphId[]
+}
+
+const isBilling = ({ id }: GraphViewGroup) => id === billing.id
 
 export function createLazyGroupRecipe(
   transport: NeighborLoaderOptions['transport'],
@@ -56,7 +68,7 @@ export function createLazyGroupRecipe(
 ) {
   const engine = createGraphEngine({
     graph: initialGraph,
-    renderer,
+    ...(renderer === undefined ? {} : { renderer }),
     viewGroups: { groups: [billing], collapsedGroupIds: [billing.id] },
     viewport: createViewport({ center: { x: 20, y: 20 }, zoom: 0.8 }),
     interaction: { focusedNodeId: 'gateway' }
@@ -73,34 +85,134 @@ export function createLazyGroupRecipe(
   let phase: Phase = 'collapsed'
   let requests = 0
   let detail = ''
-  let opening: Promise<void> | undefined
-  const group = () =>
-    engine
-      .getViewConfiguration()
-      .grouping?.groups.find(({ id }) => id === billing.id)
-  const place = async () => {
-    const result = await local.open(billing.id).finished
-    if (result.status !== 'applied' && result.status !== 'no-op')
-      throw new Error(result.reason ?? result.status)
-  }
+  let opening: Opening | undefined
+  let placement: LocalGroupLayoutJob | undefined
+  let cached: CachedReply | undefined
+  const { store } = engine
+  const grouping = () => engine.getViewConfiguration().grouping
+  const group = () => grouping()?.groups.find(isBilling)
   const loader = createNeighborLoader({
-    store: engine.store,
-    transport(context) {
+    store,
+    async transport(context) {
+      const owner = opening
       requests++
       publish(read())
-      return transport(context)
-    },
-    async place({ addedNodeIds }) {
-      // Register the source IDs while the group is still collapsed. The SDK
-      // derives the visible representative and places only unknown members.
-      const result = engine.setViewGroups({
-        groups: [{ ...billing, nodeIds: [root, ...addedNodeIds] }],
-        collapsedGroupIds: [billing.id]
-      })
-      if (!result.ok) throw new Error('The view rejected the new membership.')
-      await place()
+      context.signal.throwIfAborted()
+      const reply = await transport(context)
+      if (owner && opening === owner && !context.signal.aborted)
+        owner.reply = reply
+      return reply
     }
   })
+
+  let observedRoot = store.getNode(root)
+  let replacedRoot = false
+  const unwatch = store.onAny((event) => {
+    // Direct and batched mutations publish different events. A remove/add
+    // batch can finish with an existing root that has the original ID.
+    if (
+      event.type === 'graph:loaded' ||
+      event.type === 'graph:cleared' ||
+      (event.type === 'node:removed' && event.nodeKey === root) ||
+      (event.type === 'graph:batch-applied' &&
+        event.reasons.includes('node:remove') &&
+        event.affectedNodeIds.includes(root) &&
+        store.getNode(root) !== observedRoot)
+    )
+      replacedRoot = true
+    if (event.type !== 'graph:changed') return
+    observedRoot = store.getNode(root)
+    if (!replacedRoot) return
+    replacedRoot = false
+    if (!opening && !cached) return
+
+    interrupt()
+    forgetMembers()
+    report('cancelled')
+  })
+
+  function setMembership(
+    edit: (nodeIds: readonly GraphId[]) => readonly GraphId[]
+  ) {
+    const current = grouping()
+    if (!current) return
+    const result = engine.setViewGroups({
+      ...current,
+      groups: current.groups.map((entry) =>
+        isBilling(entry)
+          ? { ...entry, nodeIds: edit(entry.nodeIds ?? []) }
+          : entry
+      )
+    })
+    if (!result.ok) throw new Error('The view rejected the new membership.')
+  }
+
+  function hasReplyData({ nodeIds, edges }: CachedReply) {
+    return (
+      nodeIds.every((id) => store.getNode(id)) &&
+      edges.every(({ id, sourceKey, targetKey, directed }) => {
+        const edge = store.getEdge(id)
+        return (
+          edge?.sourceKey === sourceKey &&
+          edge.targetKey === targetKey &&
+          edge.directed === directed
+        )
+      })
+    )
+  }
+
+  function rememberMembers({ nodes, edges = [] }: RawGraph) {
+    // Use the validated reply for membership and the live store for canonical
+    // IDs. Upsert also reports untouched neighboring nodes as unchanged.
+    const nodeIds: GraphId[] = []
+    for (const { id } of nodes) {
+      const node = store.getNode(id)
+      if (!node) return 'cancelled'
+      if (node.key !== root) nodeIds.push(node.id)
+    }
+    if (!nodeIds.length) return 'empty'
+    const committedEdges: GraphEdge[] = []
+    for (const { id, source, target, directed = true } of edges) {
+      const edge = id === undefined ? undefined : store.getEdge(id)
+      if (
+        edge?.sourceKey !== String(source) ||
+        edge.targetKey !== String(target) ||
+        edge.directed !== directed
+      )
+        return 'cancelled'
+      committedEdges.push(edge)
+    }
+    const current = group()?.nodeIds ?? []
+    const present = new Set(current.map(String))
+    const addedMembership = nodeIds.filter((id) => !present.has(String(id)))
+    const reply = { nodeIds, edges: committedEdges, addedMembership }
+    cached = reply
+    try {
+      if (addedMembership.length)
+        setMembership((ids) => [...ids, ...addedMembership])
+    } catch (error) {
+      if (cached === reply) cached = undefined
+      throw error
+    }
+    return 'ready'
+  }
+
+  function forgetMembers() {
+    const added = cached?.addedMembership
+    cached = undefined
+    if (!added?.length || !group()) return
+    const keys = new Set(added.map(String))
+    setMembership((ids) => ids.filter((id) => !keys.has(String(id))))
+  }
+
+  function hasCurrentMembers() {
+    if (!cached || !store.getNode(root)) return false
+    const membership = new Set(group()?.nodeIds?.map(String))
+    return (
+      hasReplyData(cached) &&
+      cached.nodeIds.every((id) => membership.has(String(id)))
+    )
+  }
 
   function read() {
     const { center, zoom } = engine.getViewport()
@@ -133,50 +245,83 @@ export function createLazyGroupRecipe(
   }
 
   function open(): Promise<void> {
-    if (opening) return opening
-    const current = group()
-    if (!current || phase === 'opened') return Promise.resolve()
+    if (opening) return opening.finished
+    if (!group() || (phase === 'opened' && hasCurrentMembers()))
+      return Promise.resolve()
 
-    const attempt = Promise.resolve().then(async () => {
-      if (opening !== attempt) return
-      try {
-        // Reopening cached members uses the same scoped layout without a fetch.
-        if ((current.nodeIds?.length ?? 0) > 1) {
-          await place()
-          if (opening === attempt) report('opened')
-          return
-        }
-        // load() also deduplicates by source root. A completed error or empty
-        // result can be loaded again without superseding an active request.
-        const result = await loader.load(root)
-        if (opening !== attempt) return
-        if (result.status === 'success') {
-          report(result.result?.addedNodeIds.length ? 'opened' : 'empty')
-        } else if (result.status === 'error') {
-          throw result.error
-        } else {
-          report('cancelled')
-        }
-      } catch (error) {
-        if (opening === attempt)
-          report(
-            'error',
-            error instanceof Error ? error.message : String(error)
-          )
-      } finally {
-        if (opening === attempt) opening = undefined
-      }
-    })
+    const attempt: Opening = {
+      finished: Promise.resolve().then(() => finishOpening(attempt))
+    }
     opening = attempt
     report('loading')
-    return attempt
+    return attempt.finished
   }
 
-  function interrupt() {
+  async function finishOpening(attempt: Opening) {
+    if (opening !== attempt) return
+    try {
+      if (!hasCurrentMembers()) {
+        forgetMembers()
+        if (opening !== attempt) return
+        const result = await loader.load(root)
+        if (opening !== attempt) return
+        if (result.status === 'error') throw result.error
+        if (result.status !== 'success' || !group()) {
+          report('cancelled')
+          return
+        }
+        const members = attempt.reply
+          ? rememberMembers(attempt.reply)
+          : 'cancelled'
+        if (opening !== attempt) return
+        if (members !== 'ready') {
+          report(members)
+          return
+        }
+      }
+
+      // Placement stays under the same opening as the fetch, including when
+      // the data was cached or the reply only updated existing members.
+      if (opening !== attempt) return
+      const job = local.open(billing.id)
+      if (opening !== attempt) {
+        job.cancel()
+        return
+      }
+      placement = job
+      const result = await job.finished
+      if (placement === job) placement = undefined
+      if (opening === attempt) {
+        if (!hasCurrentMembers()) {
+          interrupt()
+          forgetMembers()
+          report('cancelled')
+          return
+        }
+        if (result.status !== 'applied' && result.status !== 'no-op')
+          throw new Error(result.reason ?? result.status)
+        report('opened')
+      }
+    } catch (error) {
+      if (opening === attempt)
+        report('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      if (opening === attempt) opening = undefined
+    }
+  }
+
+  function stopOpening() {
     // Retire the host completion before cancelling either async operation.
     opening = undefined
     loader.cancel(root)
-    local.close(billing.id)
+    const job = placement
+    placement = undefined
+    job?.cancel()
+  }
+
+  function interrupt() {
+    stopOpening()
+    if (group()) local.close(billing.id)
   }
 
   return {
@@ -194,17 +339,40 @@ export function createLazyGroupRecipe(
       report('cancelled')
     },
     remove() {
-      const current = group()
-      if (!current) return
-      interrupt()
-      engine.setViewGroups(undefined)
-      engine.store.applyBatch(
-        (current.nodeIds ?? []).map((id) => ({ type: 'remove-node', id }))
+      stopOpening()
+      const configuration = grouping()
+      const current = configuration?.groups.find(isBilling)
+      if (!configuration || !current) return
+      const result = engine.setViewGroups({
+        ...configuration,
+        groups: configuration.groups
+          .filter((entry) => !isBilling(entry))
+          .map((entry) => {
+            const { parentId, ...child } = entry
+            if (parentId !== billing.id) return entry
+            return current.parentId === undefined
+              ? child
+              : { ...child, parentId: current.parentId }
+          }),
+        collapsedGroupIds:
+          configuration.collapsedGroupIds?.filter((id) => id !== billing.id) ??
+          []
+      })
+      if (!result.ok) {
+        report('error', 'The view rejected the removal.')
+        return
+      }
+      cached = undefined
+      store.applyBatch(
+        (current.nodeIds ?? [])
+          .filter((id) => store.getNode(id))
+          .map((id) => ({ type: 'remove-node', id }))
       )
       report('removed')
     },
     dispose() {
       opening = undefined
+      unwatch()
       loader.dispose()
       local.dispose()
       engine.destroy()
@@ -243,12 +411,26 @@ function delayedMembers(
   })
 }
 
+function createRecipeRenderer(): GraphRenderer {
+  const canvas = new CanvasGraphRenderer()
+  // This recipe uses static Canvas rendering and does not request frame animation.
+  return {
+    mount: canvas.mount.bind(canvas),
+    unmount: canvas.unmount.bind(canvas),
+    destroy: canvas.destroy.bind(canvas),
+    resize: canvas.resize.bind(canvas),
+    render: canvas.render.bind(canvas),
+    pick: canvas.pick.bind(canvas),
+    setInvalidationHandler: canvas.setInvalidationHandler.bind(canvas)
+  }
+}
+
 export function LazyGroupExample() {
   const canvas = useRef<HTMLDivElement>(null)
   const scenario = useRef<HTMLSelectElement>(null)
   const openButton = useRef<HTMLButtonElement>(null)
   const status = useRef<HTMLParagraphElement>(null)
-  const recipe = useRef<ReturnType<typeof createLazyGroupRecipe>>()
+  const recipe = useRef<ReturnType<typeof createLazyGroupRecipe> | null>(null)
   const [state, publish] = useState<Readout>()
 
   useEffect(() => {
@@ -261,13 +443,13 @@ export function LazyGroupExample() {
         return delayedMembers(outcome, signal)
       },
       publish,
-      new CanvasGraphRenderer()
+      createRecipeRenderer()
     )
     example.engine.mount(host)
     recipe.current = example
     publish(example.read())
     return () => {
-      recipe.current = undefined
+      recipe.current = null
       example.dispose()
     }
   }, [])
