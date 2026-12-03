@@ -54,5 +54,6 @@
   "examples/performance/layout-comparison/tsconfig.json",
   "examples/performance/neighborhood-view/tsconfig.json",
   "examples/react/minimap-appearance/tsconfig.json",
-  "examples/vanilla/hop-rings/tsconfig.json"
+  "examples/vanilla/hop-rings/tsconfig.json",
+  "examples/vanilla/subtree-packing/tsconfig.json"
 ]

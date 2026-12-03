@@ -200,6 +200,11 @@
     "description": "The layout uses the size of each shape to keep large and small nodes apart.",
     "prompt": "Choose Crowd nodes, then Separate rectangles."
   },
+  "vanilla-subtree-packing": {
+    "title": "Pack sibling branches by level",
+    "description": "Use the same measured cards and gaps to compare how much space each packing mode takes.",
+    "prompt": "Switch to Compact by level, then compare the bounds and follow the arrows through either branch."
+  },
   "vanilla-structural-layouts": {
     "title": "Arrange a graph in rings or trees",
     "description": "Different layout rules change which services sit together or at the center.",

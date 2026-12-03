@@ -293,9 +293,13 @@ describe('measured tree and forest layout', () => {
           target: `n${i + 1}`
         }))
       }).snapshot()
-    const result = createTreeLayout({ maxNodes: 20000 }).run(snapshot)
-    expect(result.positions).toHaveLength(count)
-    expect(result.bounds!.height).toBeGreaterThan(750000)
+    for (const subtreePacking of ['interval', 'compact'] as const) {
+      const result = createTreeLayout({ maxNodes: 20000, subtreePacking }).run(
+        snapshot
+      )
+      expect(result.positions).toHaveLength(count)
+      expect(result.bounds!.height).toBeGreaterThan(750000)
+    }
     const empty = createGraphStore().snapshot()
     expect(createTreeLayout().run(empty)).toEqual({
       positions: [],

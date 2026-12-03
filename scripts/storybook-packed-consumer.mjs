@@ -178,8 +178,12 @@ await withPackedConsumer(
   root,
   async ({ consumer, run }) => {
     await cp(recipes, path.join(consumer, 'recipes'), { recursive: true })
-    const files = (await readdir(recipes)).filter((file) =>
-      /\.tsx?$/.test(file)
+    await cp(
+      path.join(root, 'examples/vanilla/subtree-packing/src/recipe.ts'),
+      path.join(consumer, 'recipes/subtree-packing.ts')
+    )
+    const files = (await readdir(path.join(consumer, 'recipes'))).filter(
+      (file) => /\.tsx?$/.test(file)
     )
     assert.ok(files.length)
     const types = publicTypeValues(
@@ -238,6 +242,8 @@ await withPackedConsumer(
           "import { inspectExportFormats } from './compiled/export-job.js';\n" +
           "import { realpathSync } from 'node:fs';\n" +
           "import { fileURLToPath } from 'node:url';\n" +
+          "import { createGraphEngine } from '@graphspotlight/engine';\n" +
+          "import { cards, connections, cardPadding, createPackingLayout } from './compiled/subtree-packing.js';\n" +
           "import { inspectGraphJson, graphJsonPresets } from './compiled/graph-json.js';\n" +
           "import { arrangeServices } from './compiled/worker-layout.js';\n" +
           "import { inspectExportRequest } from './compiled/export-request-validation.js';\n" +
@@ -266,6 +272,11 @@ await withPackedConsumer(
           "const cycle = inspectAnalysisFreshness('cycles').comparisons.find(({kind}) => kind === 'cycles').cycleEvidence;\n" +
           "assert.equal(cycle.componentLimitReached, true); assert.equal(cycle.edgeVisits, 2); assert.deepEqual(cycle.routes, [{componentIndex: 0, nodeIds: ['relay', 'store', 'relay'], edgeIds: ['commit', 'retry']}]);\n" +
           "const budget = inspectAnalysisFreshness('cycle-budget').comparisons.find(({kind}) => kind === 'cycles').cycleEvidence; assert.deepEqual(budget, {routes: [], edgeVisits: 1, workLimitReached: true, componentLimitReached: false});\n" +
+          'const tree = createGraphEngine({ graph: { nodes: cards.map(({ id }) => ({ id })), edges: connections } });\n' +
+          'tree.updateNodeMeasurements(cards.map(({id, width, height}) => ({id, width, height})));\n' +
+          'const boundOf = async (mode) => (await tree.startLayout(createPackingLayout(mode), { measureNodes: { padding: cardPadding }, fitToView: false }).finished).result.bounds;\n' +
+          "const treeBefore = await boundOf('interval'); const treeAfter = await boundOf('compact'); tree.destroy();\n" +
+          'assert.equal(Math.round(treeBefore.width), 1141); assert.equal(Math.round(treeAfter.width), 916); assert.equal(treeBefore.height, treeAfter.height);\n' +
           'const exportProof = await inspectExportFormats(chromium.executablePath());\n' +
           'assert.ok(Object.values(exportProof.limits).every((value) => Number.isSafeInteger(value) && value > 0));\n' +
           "assert.deepEqual(exportProof.phases, ['launching', 'connecting', 'rendering', 'printing', 'complete']);\n" +
@@ -273,7 +284,7 @@ await withPackedConsumer(
           "assert.equal(exportProof.manifest.pdf.widthMm, 150); assert.equal(exportProof.manifest.pdf.heightMm, 105); assert.equal(exportProof.manifest.pdf.pagination, 'single-page-fit');\n" +
           "const letterProof = await inspectExportFormats(chromium.executablePath(), undefined, 'letter'); assert.equal(letterProof.manifest.pdf.widthMm, 215.9); assert.equal(letterProof.manifest.pdf.heightMm, 279.4); assert.equal(letterProof.manifest.networkRequests, 0);\n" +
           "assert.deepEqual(exportProof.artifacts.map(({format}) => format), ['png', 'svg', 'pdf']); assert.ok(exportProof.artifacts.every(({byteLength, sha256}) => byteLength > 200 && /^[0-9a-f]{64}$/.test(sha256)));\n" +
-          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'analysis-freshness', 'export-job'], positions: output.positions.length, headless: { custom: exportProof, letter: letterProof } }));"
+          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'analysis-freshness', 'subtree-packing', 'export-job'], compactTreeWidth: treeAfter.width, positions: output.positions.length, headless: { custom: exportProof, letter: letterProof } }));"
       ],
       consumer
     )

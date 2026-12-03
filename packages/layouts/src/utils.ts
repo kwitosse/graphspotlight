@@ -8,6 +8,16 @@ import type {
 } from './types.js'
 import { freezeLayoutGeometryProvenance } from './geometry.js'
 
+const floatBits = new DataView(new ArrayBuffer(8))
+
+function adjacentFloat(value: number, upward: boolean): number {
+  if (value === 0) return upward ? Number.MIN_VALUE : -Number.MIN_VALUE
+  floatBits.setFloat64(0, value)
+  const bits = floatBits.getBigUint64(0)
+  floatBits.setBigUint64(0, bits + (value > 0 === upward ? 1n : -1n))
+  return floatBits.getFloat64(0)
+}
+
 export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
   if (points.length === 0) {
     return null
@@ -37,10 +47,12 @@ export function boundsFromPoints(points: readonly Point[]): GraphBounds | null {
 
 export function boundsFromGeometryBoxes(
   nodes: readonly {
+    readonly key?: string
     readonly position: Point
     readonly size: LayoutNodeGeometry['size']
     readonly padding: LayoutNodeGeometry['padding']
-  }[]
+  }[],
+  reservedWidths?: ReadonlyMap<string, number>
 ): GraphBounds | null {
   if (nodes.length === 0) return null
 
@@ -50,17 +62,43 @@ export function boundsFromGeometryBoxes(
   let maxY = Number.NEGATIVE_INFINITY
 
   for (const node of nodes) {
-    minX = Math.min(
-      minX,
-      node.position.x - node.size.width / 2 - node.padding.left
-    )
+    const reservedWidth =
+      node.key === undefined ? undefined : reservedWidths?.get(node.key)
+    if (reservedWidth === undefined) {
+      minX = Math.min(
+        minX,
+        node.position.x - node.size.width / 2 - node.padding.left
+      )
+      maxX = Math.max(
+        maxX,
+        node.position.x + node.size.width / 2 + node.padding.right
+      )
+    } else {
+      const before = node.size.width / 2 + node.padding.left
+      const after = reservedWidth - before
+      // Anchor the edge farther from zero and derive its opposite from the local span.
+      // Advance that opposite edge outward when the world grid would shrink the span.
+      if (node.position.x <= before - reservedWidth / 2) {
+        const left = node.position.x - before
+        const right = left + reservedWidth
+        minX = Math.min(minX, left)
+        maxX = Math.max(
+          maxX,
+          right - left < reservedWidth ? adjacentFloat(right, true) : right
+        )
+      } else {
+        const right = node.position.x + after
+        const left = right - reservedWidth
+        minX = Math.min(
+          minX,
+          right - left < reservedWidth ? adjacentFloat(left, false) : left
+        )
+        maxX = Math.max(maxX, right)
+      }
+    }
     minY = Math.min(
       minY,
       node.position.y - node.size.height / 2 - node.padding.top
-    )
-    maxX = Math.max(
-      maxX,
-      node.position.x + node.size.width / 2 + node.padding.right
     )
     maxY = Math.max(
       maxY,

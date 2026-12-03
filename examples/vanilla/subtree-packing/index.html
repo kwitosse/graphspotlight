@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
+    <title>GraphSpotlight · Compact Subtree Packing</title>
+  </head>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <h1>Compare subtree packing</h1>
+          <p class="demo-lead">
+            The catalog and delivery branches are widest at different levels.
+            Switch layouts to see how much space they can share.
+          </p>
+        </div>
+      </header>
+      <div class="demo-toolbar">
+        <label for="packing">Tree packing</label>
+        <select id="packing" disabled>
+          <option value="interval">Whole-subtree intervals</option>
+          <option value="compact">Compact by level</option>
+        </select>
+        <output id="status" for="packing">Measuring cards…</output>
+      </div>
+      <div
+        class="packing-scroll demo-stage"
+        tabindex="0"
+        role="region"
+        aria-label="Service tree"
+      >
+        <div id="graph" class="demo-graph"></div>
+      </div>
+      <table>
+        <caption>
+          Padded card bounds in world units
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Packing</th>
+            <th scope="col">Width</th>
+            <th scope="col">Height</th>
+            <th scope="col">Area</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-packing="interval">
+            <th scope="row">Whole-subtree intervals</th>
+            <td id="interval-width">—</td>
+            <td id="interval-height">—</td>
+            <td id="interval-area">—</td>
+          </tr>
+          <tr data-packing="compact">
+            <th scope="row">Compact by level</th>
+            <td id="compact-width">—</td>
+            <td id="compact-height">—</td>
+            <td id="compact-area">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

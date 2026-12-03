@@ -97,6 +97,7 @@ const checkedDemoSources = new Set([
   'vanilla-node-shapes',
   'vanilla-obstacle-routing',
   'vanilla-spatial',
+  'vanilla-subtree-packing',
   'vue-basic'
 ])
 const demoSource = [

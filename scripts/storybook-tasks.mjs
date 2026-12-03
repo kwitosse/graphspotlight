@@ -87,6 +87,7 @@ export const tasks = [
       ['vanilla-elk-layout', 'Layout options'],
       ['vanilla-layout-geometry', 'Layout options'],
       ['vanilla-structural-layouts', 'Layout options'],
+      ['vanilla-subtree-packing', 'Layout options'],
       ['vanilla-team-lanes', 'Layout options'],
       ['vanilla-local-groups', 'Groups'],
       ['react-local-groups', 'Groups'],

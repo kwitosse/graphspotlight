@@ -51,6 +51,7 @@ const allowedFeatures = new Set([
   'concentric-layout',
   'constrained-dag-layout',
   'tree-layout',
+  'subtree-packing',
   'forest-layout',
   'click-selection',
   'clustering',
