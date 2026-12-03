@@ -1247,6 +1247,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/lazy-group-loading.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'lazy-group-loading--load-on-demand',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Load a group without moving its neighbors',
+    description:
+      'Lazy-load group members with retry and cancellation, then place them locally while preserving the camera and nearby services.',
+    search:
+      'lazy group async delayed fetch host neighbor loader spinner empty error retry abort collapse remove stale response local placement keyboard focus camera',
+    test: 'lazy-group-loading.spec.ts#lazy-group-loading'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/shared-corridors.ts',
   verifyTypeEvidence: true,
   story: claim({
