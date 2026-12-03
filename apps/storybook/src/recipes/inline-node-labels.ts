@@ -10,13 +10,27 @@ import {
   isGraphInputTarget,
   moveFocus
 } from '@graphspotlight/interactions'
-import { CanvasGraphRenderer, worldToScreen } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  worldToScreen,
+  type GraphRenderFrame,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
 
 export type LabelEditorReport = {
   message: string
   gatewayLabel: string
   version: number
   zoom: number
+}
+
+class LabelEditorCanvas extends CanvasGraphRenderer {
+  latest?: RenderSnapshot
+
+  override render(snapshot: RenderSnapshot, frame?: GraphRenderFrame) {
+    super.render(snapshot, frame)
+    this.latest = snapshot
+  }
 }
 
 // Mount on a sized, position:relative graph surface with tabIndex=0.
@@ -32,7 +46,7 @@ export function mountInlineNodeLabels(
     edges: [{ id: 'route', source: 'gateway', target: 'archive' }]
   })
 ) {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new LabelEditorCanvas()
   const engine = createGraphEngine({
     renderer,
     store,
@@ -89,11 +103,15 @@ export function mountInlineNodeLabels(
   }
 
   function moveNodeFocus(direction: 'next' | 'previous') {
-    const view = engine.getViewState()
-    if (view.status !== 'current') return false
-    const viewport = engine.getViewport()
-    const visible = view.snapshot.nodes.flatMap(({ id, position }) => {
-      if (!position) return []
+    if (engine.getViewState().status !== 'current') return false
+    // Resolve pending graph and viewport changes before choosing a target.
+    // The render snapshot includes positions and visibility resolved by the engine.
+    engine.render()
+    const snapshot = renderer.latest
+    if (!snapshot) return false
+    const { nodes, viewport } = snapshot
+    const visible = nodes.flatMap(({ id, position, style }) => {
+      if (!style.visible || style.opacity <= 0 || !store.getNode(id)) return []
       const { x, y } = worldToScreen(viewport, position)
       return x >= 0 && x < viewport.width && y >= 0 && y < viewport.height
         ? [{ type: 'node' as const, nodeId: id }]
@@ -108,6 +126,10 @@ export function mountInlineNodeLabels(
     )
     if (next?.type !== 'node') return false
     engine.setInteractionState(focusToInteractionRenderState(next, interaction))
+    if (!visibleAnchor(next.nodeId)) {
+      engine.setInteractionState(interaction)
+      return false
+    }
     const label = store.getNode(next.nodeId)?.label || next.nodeId
     report(`Focused ${label}. Press F2 to edit its label.`)
     return true
