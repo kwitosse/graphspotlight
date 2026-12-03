@@ -119,8 +119,9 @@ test.describe('touch at 320 CSS pixels', () => {
     isMobile: true
   })
 
-  test('waterpipe-capacity supports touch and fits the narrow viewport', async ({
-    page
+  test('waterpipe-capacity supports direct taps and native scrolling at 320 CSS pixels', async ({
+    page,
+    context
   }) => {
     await page.goto(storyPath)
     const slider = page.getByRole('slider', { name: 'Capacity for S→A' })
@@ -130,6 +131,22 @@ test.describe('touch at 320 CSS pixels', () => {
     await slider.tap({ position: { x: 4, y: bounds.height / 2 } })
     await expect(slider).toHaveValue('0')
     await expect(status).toContainText('Maximum flow from S to T is 3 units')
+    await expect(status).toContainText('Minimum cut S→A, B→T (3 units)')
+    await expect(page.getByRole('row', { name: 'S→A 0 0 Yes' })).toBeVisible()
+    const canvas = page
+      .getByRole('img', { name: 'Directed capacity network from S to T' })
+      .locator('canvas')
+    const center = (await canvas.boundingBox())!
+    await canvas.tap({
+      position: { x: center.width / 2, y: center.height / 2 }
+    })
+    await expect(
+      page.getByRole('combobox', { name: 'Link', exact: true })
+    ).toHaveValue('ab')
+    await expect(
+      page.getByRole('slider', { name: 'Capacity for A→B' })
+    ).toHaveValue('2')
+
     await page.getByRole('button', { name: 'Reset capacities' }).tap()
     await expect(slider).toHaveValue('6')
     await expect(status).toContainText('Minimum cut A→T, B→T (7 units)')
@@ -139,5 +156,35 @@ test.describe('touch at 320 CSS pixels', () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(320)
+
+    // A real one-finger swipe starting on A→B must scroll the page without
+    // selecting the pipe. The browser can cancel the SDK's pending tap.
+    await canvas.scrollIntoViewIfNeeded()
+    const box = (await canvas.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const scrollTop = () => page.evaluate(() => window.scrollY)
+    const before = await scrollTop()
+    const session = await context.newCDPSession(page)
+    try {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }]
+      })
+      for (const offset of [25, 50, 75, 100]) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x, y: y - offset }]
+        })
+      }
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: []
+      })
+      await expect.poll(scrollTop).toBeGreaterThan(before + 30)
+      await expect(slider).toHaveValue('6')
+    } finally {
+      await session.detach()
+    }
   })
 })

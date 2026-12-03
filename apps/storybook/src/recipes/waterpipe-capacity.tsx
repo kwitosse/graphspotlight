@@ -8,6 +8,7 @@ import {
   GRAPHORA_STYLE_ATTRIBUTE,
   resolveEdgeMarkerGeometries,
   type CanvasEdgeVisual,
+  type CanvasEdgeVisualContext,
   type CanvasVisualsOptions,
   type RenderThemeInput
 } from '@graphspotlight/renderer'
@@ -33,6 +34,7 @@ type PipeData = { utilization: number }
 
 const cutColor = '#ffb66e'
 const pipeColor = '#768fa4'
+const arrowColor = '#f0f7fa'
 
 export function computeCapacityScene(overrides: CapacityOverrides = {}) {
   const edges = links.map(({ id, source, target, capacity }) => ({
@@ -55,7 +57,9 @@ export function computeCapacityScene(overrides: CapacityOverrides = {}) {
   const flowById = new Map(
     result.edgeFlows.map(({ edgeId, flow }) => [edgeId, flow])
   )
-  const cutIds = new Set(result.minimumCut.edgeIds)
+  // The directed boundary includes closed pipes with zero capacity.
+  const sourceSide = new Set(result.minimumCut.sourceSideNodeIds)
+  const sinkSide = new Set(result.minimumCut.sinkSideNodeIds)
   const pipes = edges.map(({ data: { capacity }, ...edge }) => {
     const flow = flowById.get(edge.id) ?? 0
     return {
@@ -64,7 +68,7 @@ export function computeCapacityScene(overrides: CapacityOverrides = {}) {
       flow,
       capacity,
       utilization: capacity === 0 ? 0 : (flow / capacity) * 100,
-      inCut: cutIds.has(edge.id)
+      inCut: sourceSide.has(edge.source) && sinkSide.has(edge.target)
     }
   })
   return {
@@ -80,7 +84,16 @@ const resolvePipe = createWaterpipeEdgeVisual<unknown, PipeData>({
   width: 16
 })
 
-const visuals: CanvasVisualsOptions<unknown, PipeData> = {
+function pipeArrows({
+  edge,
+  geometry
+}: CanvasEdgeVisualContext<unknown, PipeData>) {
+  return resolveEdgeMarkerGeometries(edge, geometry).filter(
+    (marker) => marker.kind === 'polygon'
+  )
+}
+
+export const waterpipeCapacityVisuals = {
   edge(edge, snapshot) {
     const pipe = resolvePipe(edge, snapshot)
     if (!pipe) return pipe
@@ -90,13 +103,10 @@ const visuals: CanvasVisualsOptions<unknown, PipeData> = {
         pipe.draw(context, entry)
         // Custom strokes own their marker paint. Reuse the renderer's clipped
         // arrow geometry so the direction stays visible even at zero flow.
-        context.fillStyle = '#f0f7fa'
-        for (const marker of resolveEdgeMarkerGeometries(
-          edge,
-          entry.geometry
-        )) {
-          if (marker.kind !== 'polygon') continue
-          const [tip, left, right] = marker.points
+        context.fillStyle = arrowColor
+        for (const {
+          points: [tip, left, right]
+        } of pipeArrows(entry)) {
           context.beginPath()
           context.moveTo(tip.x, tip.y)
           context.lineTo(left.x, left.y)
@@ -104,14 +114,27 @@ const visuals: CanvasVisualsOptions<unknown, PipeData> = {
           context.closePath()
           context.fill()
         }
+      },
+      svg(entry) {
+        return [
+          ...(pipe.svg?.(entry) ?? []),
+          ...pipeArrows(entry).map(({ points }) => ({
+            type: 'polygon' as const,
+            points: points.map(({ x, y }) => [x, y] as const),
+            fill: arrowColor
+          }))
+        ]
       }
     }
     return { ...directedPipe, simplified: directedPipe }
   }
-}
+} satisfies CanvasVisualsOptions<unknown, PipeData>
 
 const rendererFactory = () =>
-  new CanvasGraphRenderer({ visuals, labels: { mode: 'all' } })
+  new CanvasGraphRenderer({
+    visuals: waterpipeCapacityVisuals,
+    labels: { mode: 'all' }
+  })
 
 const theme: RenderThemeInput = {
   backgroundColor: '#142130',
@@ -233,7 +256,7 @@ export function WaterpipeCapacity() {
         <strong>Maximum flow from S to T is {scene.totalFlow}</strong> units.
         <br />
         Minimum cut{' '}
-        {cutNames.length ? cutNames.join(', ') : 'has no open links'} (
+        {cutNames.length ? cutNames.join(', ') : 'has no crossing links'} (
         {scene.cutCapacity} units).
       </p>
       <Graph
@@ -248,16 +271,23 @@ export function WaterpipeCapacity() {
           pan: false,
           zoom: false,
           hover: false,
-          touchOwnership: 'page'
+          touchOwnership: 'graph'
         }}
         focusOnPointerDown={false}
         onEdgeClick={({ edgeId }) => selectPipe(edgeId)}
-        style={{ height: 216, borderRadius: 8, overflow: 'hidden' }}
+        // Let the graph recognize taps while the browser keeps native scrolling.
+        style={{
+          height: 216,
+          borderRadius: 8,
+          overflow: 'hidden',
+          touchAction: 'auto'
+        }}
       />
       <p>
         Each pipe shows flow / capacity. Flow is how much it carries and
         capacity is its limit. Fill shows the share used. Pipes marked Cut form
-        the lowest-capacity boundary separating S from T.
+        the lowest-capacity boundary separating S from T, including pipes with
+        zero capacity.
       </p>
       <table
         aria-label="Flow and capacity by link"
