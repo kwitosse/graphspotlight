@@ -1,0 +1,48 @@
+{
+  "integration": "1581d7f08dd3ae01f4a4474c52f59acb902986de",
+  "precedingIntegration": "3ff4856e2f60b5411eed2034556c9a65ab94ac68",
+  "pr": 168,
+  "githubRun": 47016372675,
+  "changedPath": "tests/e2e/website-keyboard-recovery.spec.ts",
+  "originalMacWebKitFailures": [
+    390,
+    1440
+  ],
+  "nativeStaticControl": [
+    {
+      "profile": "default",
+      "wide": true,
+      "trace": {
+        "Tab": "search",
+        "Alt+Tab": "explore"
+      }
+    },
+    {
+      "profile": "default",
+      "wide": false,
+      "trace": {
+        "Tab": "search",
+        "Alt+Tab": "back"
+      }
+    }
+  ],
+  "expectedAppTargets": {
+    "390": "Back to graph",
+    "1440": "Explore Orders"
+  },
+  "checks": {
+    "recoveryCases": 42,
+    "engines": [
+      "Chromium",
+      "Firefox",
+      "WebKit"
+    ],
+    "widths": [
+      390,
+      1440
+    ],
+    "lint": true,
+    "format": true
+  },
+  "platformDocumentation": "https://support.apple.com/guide/safari/keyboard-shortcuts-and-gestures-cpsh003/mac"
+}
