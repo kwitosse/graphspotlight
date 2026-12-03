@@ -381,3 +381,7 @@ node changes. The PNG contains the pipe and its liquid fill. It omits HTML
 badges and reports their layer ID, `utilization-badges`, in
 `GraphImageExport.omittedLayerIds`. SVG export requires its own visual
 primitives.
+
+Try the <a href="../../storybook/?path=/story/waterpipe-capacity--move-the-bottleneck" target="_self">live Waterpipe capacity story</a>
+to change a link's capacity and see the maximum flow and minimum cut update
+in place. The story includes a copyable React example.

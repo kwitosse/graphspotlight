@@ -58,7 +58,8 @@ Each step restores the exact before and after records of the items it touched.
 If something else changed those items in the meantime, undo refuses the step
 instead of overwriting the newer data. Wrap a node drag in
 `history.begin('Move node')` and `end()` to record it as one step.
-Loading or clearing the graph resets both stacks, including during a restore.
+Loading or clearing the graph resets both stacks, including when a listener
+throws during the graph replacement.
 An undo or redo called by a store listener while the current restore is
 publishing returns `busy`.
 

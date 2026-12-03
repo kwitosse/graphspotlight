@@ -64,6 +64,73 @@ const describeEdge = (
   )
 }
 
+function expectMissedReplacementToResetHistory(
+  direction: 'undo' | 'redo',
+  replacement: 'load' | 'clear'
+) {
+  const store = createGraphStore(fixture())
+  const history = createEditHistory(store)
+  if (replacement === 'load') {
+    history.apply('Move a', [
+      { type: 'update-node-position', id: 'a', position: { x: 20, y: 0 } }
+    ])
+    if (direction === 'redo') expect(history.undo().ok).toBe(true)
+  } else if (direction === 'undo') {
+    history.apply('Add a node', [{ type: 'add-node', node: { id: 'owned' } }])
+  } else {
+    store.addNode({ id: 'owned' })
+    history.apply('Remove a node', [{ type: 'remove-node', id: 'owned' }])
+    expect(history.undo().ok).toBe(true)
+  }
+
+  const failure = new Error('Graph replacement listener failed')
+  const replacementEvent =
+    replacement === 'load' ? 'graph:loaded' : 'graph:cleared'
+  let delivered = false
+  store.on(replacementEvent, () => {
+    throw failure
+  })
+  store.onAny((event) => {
+    if (event.type === replacementEvent) delivered = true
+  })
+  const unlisten = store.on('graph:batch-applied', () => {
+    unlisten()
+    if (replacement === 'clear') {
+      store.clear()
+    } else {
+      const graph = fixture()
+      store.loadGraph({
+        ...graph,
+        nodes: graph.nodes.map((node) =>
+          node.id === 'a' && direction === 'redo'
+            ? { ...node, position: { x: 20, y: 0 } }
+            : node
+        )
+      })
+    }
+  })
+
+  const version = store.getVersion()
+  let thrown: unknown
+  try {
+    history[direction]()
+  } catch (error) {
+    thrown = error
+  }
+  expect(thrown).toBe(failure)
+  expect(delivered).toBe(false)
+  expect(store.getVersion()).toBe(version + 2)
+  const replaced = store.snapshot()
+  if (replacement === 'clear') expect(replaced.nodes).toEqual([])
+  else
+    expect(store.getNode('a')?.position?.x).toBe(direction === 'undo' ? 0 : 20)
+
+  const opposite = direction === 'undo' ? 'redo' : 'undo'
+  expect(history[opposite]()).toMatchObject({ ok: false, reason: 'empty' })
+  expect(store.snapshot()).toEqual(replaced)
+  expect(history.getState()).toMatchObject({ undoCount: 0, redoCount: 0 })
+}
+
 describe('edit history', () => {
   it('undoes and redoes a reconnect exactly, as single atomic batches', () => {
     const store = createGraphStore(fixture())
@@ -338,5 +405,21 @@ describe('edit history', () => {
     }
     expect(history.redo()).toMatchObject({ ok: true, label: 'Second move' })
     expect(store.getNode('a')?.position?.x).toBe(20)
+  })
+
+  it('discards redo after an undo listener loads a replacement whose event throws', () => {
+    expectMissedReplacementToResetHistory('undo', 'load')
+  })
+
+  it('discards undo after a redo listener loads a replacement whose event throws', () => {
+    expectMissedReplacementToResetHistory('redo', 'load')
+  })
+
+  it('discards redo after an undo listener clears the graph and its event throws', () => {
+    expectMissedReplacementToResetHistory('undo', 'clear')
+  })
+
+  it('discards undo after a redo listener clears the graph and its event throws', () => {
+    expectMissedReplacementToResetHistory('redo', 'clear')
   })
 })
