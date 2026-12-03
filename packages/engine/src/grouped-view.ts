@@ -12,6 +12,8 @@ import type {
   ViewEdgeProvenance
 } from './view.js'
 
+import { aggregationLimits, compareEdgeKeys } from './edge-aggregation.js'
+
 export interface GraphViewGroup {
   readonly id: string
   readonly parentId?: string
@@ -21,6 +23,8 @@ export interface GraphViewGroup {
 }
 export interface GraphViewGrouping {
   readonly groups: readonly GraphViewGroup[]
+  /** Classify boundary edges by an own string attribute; null or absent is unclassified. */
+  readonly edgeTypeAttribute?: string
   readonly collapsedGroupIds?: readonly string[]
 }
 export interface GraphViewGroupSnapshot {
@@ -56,6 +60,16 @@ export function normalizeGrouping(
   input: GraphViewGrouping | undefined
 ): GraphViewGrouping | undefined {
   if (input === undefined) return undefined
+  const attribute = input.edgeTypeAttribute
+  if (
+    attribute !== undefined &&
+    (typeof attribute !== 'string' ||
+      !attribute.trim() ||
+      attribute.length > aggregationLimits.maxKeyCharacters[0])
+  )
+    throw new Error(
+      'edgeTypeAttribute must be a nonempty bounded attribute name.'
+    )
   const groups = input.groups.map((group) =>
     Object.freeze({
       ...group,
@@ -103,6 +117,7 @@ export function normalizeGrouping(
   if (collapsed.some((id) => !byId.has(id)))
     throw new Error('Unknown collapsed group.')
   return Object.freeze({
+    ...(attribute === undefined ? {} : { edgeTypeAttribute: attribute }),
     groups: Object.freeze(groups),
     collapsedGroupIds: Object.freeze([...new Set(collapsed)])
   })
@@ -231,11 +246,15 @@ export function evaluateGrouping<N, E>(
       source: string
       target: string
       directed: boolean
+      edgeType: string | null
       originals: GraphEdge<E>[]
     }
   >()
   const outputEdges: GraphEdge<E>[] = []
   const edgeProvenance: ViewEdgeProvenance[] = []
+  const attribute = grouping.edgeTypeAttribute
+  let classifiedEdges = 0
+  let identityCharacters = 0
   for (const edge of edges) {
     let a = representative.get(edge.sourceKey)!,
       b = representative.get(edge.targetKey)!
@@ -253,18 +272,58 @@ export function evaluateGrouping<N, E>(
       continue
     }
     if (!edge.directed && a > b) [a, b] = [b, a]
-    const key = JSON.stringify(['graphora', 'group-edge', a, b, edge.directed])
+    const identity: (string | boolean | null)[] = [
+      'graphora',
+      'group-edge',
+      a,
+      b,
+      edge.directed
+    ]
+    let edgeType: string | null = null
+    if (attribute !== undefined) {
+      if (a.length > 4096 || b.length > 4096)
+        throw new Error(
+          'Grouped edge classification endpoint exceeds 4096 characters.'
+        )
+      if (++classifiedEdges > aggregationLimits.maxEdges[0])
+        throw new Error('Grouped edge classification input budget exceeded.')
+      const field = Object.getOwnPropertyDescriptor(edge.attributes, attribute)
+      if (
+        field &&
+        (!('value' in field) ||
+          (field.value != null && typeof field.value !== 'string'))
+      )
+        throw new Error('Grouped edge type must be a string or null.')
+      edgeType = field?.value ?? null
+      if (
+        edgeType !== null &&
+        edgeType.length > aggregationLimits.maxKeyCharacters[0]
+      )
+        throw new Error('Grouped edge type character budget exceeded.')
+      identity.push(attribute, edgeType)
+    }
+    const key = JSON.stringify(identity)
     if (allSourceKeys.has(key))
       throw new Error('Synthetic edge ID collides with source identity.')
     const bucket = buckets.get(key)
     if (bucket) bucket.originals.push(edge)
-    else
+    else {
+      if (attribute !== undefined) {
+        identityCharacters += key.length
+        if (
+          buckets.size >= aggregationLimits.maxOutputEdges[0] ||
+          identityCharacters > aggregationLimits.maxIdentityCharacters[0]
+        )
+          throw new Error('Grouped edge classification output budget exceeded.')
+      }
       buckets.set(key, {
         source: a,
         target: b,
         directed: edge.directed,
+        edgeType,
         originals: [edge]
       })
+    }
   }
   const outputNodeByKey = new Map(outputNodes.map((n) => [n.key, n]))
   for (const [key, bucket] of buckets) {
@@ -289,14 +348,25 @@ export function evaluateGrouping<N, E>(
         index: outputEdges.length
       })
     )
+    const originals = bucket.originals.sort((a, b) =>
+      compareEdgeKeys(a.key, b.key)
+    )
     edgeProvenance.push(
       Object.freeze({
         kind: 'aggregate',
+        ...(attribute === undefined
+          ? {}
+          : {
+              relationship: Object.freeze({
+                attribute,
+                value: bucket.edgeType,
+                count: originals.length,
+                sourceEdgeIds: Object.freeze(originals.map((edge) => edge.id))
+              })
+            }),
         visibleKey: key,
         sourceNodeKeys: Object.freeze([]) as readonly [],
-        sourceEdgeKeys: Object.freeze(
-          bucket.originals.map((edge) => edge.key).sort()
-        )
+        sourceEdgeKeys: Object.freeze(originals.map((edge) => edge.key))
       })
     )
   }

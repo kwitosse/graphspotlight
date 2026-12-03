@@ -1,0 +1,253 @@
+import { expect, it, vi } from 'vitest'
+import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
+import {
+  createDiagramTools,
+  createEditHistory,
+  type RectangleResizeOptions
+} from '@graphspotlight/editing'
+import {
+  createViewport,
+  worldToScreen,
+  type GraphLayer,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
+
+function fixture(rectangles: RectangleResizeOptions = {}) {
+  const size = { width: 200, height: 40 }
+  const viewport = createViewport({ width: 800, height: 400, zoom: 2 })
+  const surface = Object.assign(new EventTarget(), {
+    ownerDocument: { defaultView: new EventTarget() },
+    getBoundingClientRect: () => ({ left: 15, top: 20 })
+  })
+  let frame: RenderSnapshot
+  const engine = createGraphEngine({
+    viewport,
+    graph: {
+      nodes: [
+        {
+          id: 'card',
+          position: { x: 10, y: 20 },
+          attributes: { 'graphora:nodeSize': size, other: 'kept' }
+        },
+        { id: 'dom', position: { x: 0, y: 0 } }
+      ]
+    },
+    renderer: {
+      mount() {},
+      unmount() {},
+      resize() {},
+      render(snapshot) {
+        frame = snapshot
+      },
+      pick: () => null
+    }
+  })
+  engine.updateNodeMeasurements([{ id: 'dom', width: 200, height: 40 }])
+  const history = createEditHistory(engine.store)
+  let overlay: GraphLayer
+  const onCancel = vi.fn()
+  const tools = createDiagramTools({
+    renderer: {
+      addLayer(layer) {
+        overlay = layer
+        return {
+          id: layer.id,
+          enabled: true,
+          disposed: false,
+          enable() {},
+          disable() {},
+          dispose() {}
+        }
+      }
+    },
+    history,
+    container: surface as unknown as HTMLElement,
+    grid: () => 10,
+    rectangles,
+    onCancel
+  })
+  const installed = installGraphExtension(engine, tools)
+  engine.setInteractionState({ selectedNodeIds: ['card', 'dom'] })
+  const draw = () => {
+    engine.render()
+    if (overlay.type !== 'canvas') throw new Error('Expected canvas overlay')
+    overlay.draw(
+      new Proxy({}, { get: () => () => {} }) as CanvasRenderingContext2D,
+      {
+        viewport,
+        snapshot: frame,
+        worldToScreen: (p) => worldToScreen(viewport, p),
+        screenToWorld: (p) => p,
+        invalidate() {}
+      }
+    )
+  }
+  draw()
+  const corner = tools.getHandles().find((h) => h.corner === 'nw')!.point
+  const pointer = (type: string, dx = 0, dy = 0) =>
+    surface.dispatchEvent(
+      Object.assign(new Event(type, { cancelable: true }), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        clientX: 15 + corner.x + 3 + dx,
+        clientY: 20 + corner.y + 2 + dy
+      })
+    )
+  const node = () => engine.store.getNode('card')!
+  const close = () => {
+    installed.dispose()
+    history.dispose()
+    engine.destroy()
+  }
+  return {
+    engine,
+    history,
+    tools,
+    installed,
+    surface,
+    onCancel,
+    pointer,
+    node,
+    draw,
+    close
+  }
+}
+
+it('previews a corner drag at zoom with grab offset, then commits size and center in one undoable step', () => {
+  const f = fixture()
+  expect(f.tools.getHandles().map((h) => [h.id, h.corner])).toEqual(
+    ['nw', 'ne', 'se', 'sw'].map((c) => ['card', c])
+  )
+  const before = f.node()
+  f.pointer('pointerdown')
+  f.pointer('pointermove', -40, -20)
+  f.draw()
+  expect(f.node()).toBe(before)
+  f.pointer('pointerup', -40, -20)
+  expect(f.node()).toMatchObject({
+    position: { x: 0, y: 15 },
+    attributes: {
+      'graphora:nodeSize': { width: 220, height: 50 },
+      other: 'kept'
+    }
+  })
+  expect(f.history.getState().undoCount).toBe(1)
+  expect(f.history.undo().ok).toBe(true)
+  expect(f.node()).toEqual(before)
+  expect(f.history.redo().ok).toBe(true)
+  expect(f.node().position).toEqual({ x: 0, y: 15 })
+  f.close()
+})
+
+it.each([
+  'pointercancel',
+  'lostpointercapture',
+  'Escape',
+  'blur',
+  'disable',
+  'source-change'
+])('discards the preview on %s', (reason) => {
+  const f = fixture()
+  f.pointer('pointerdown')
+  f.pointer('pointermove', -40, -20)
+  switch (reason) {
+    case 'Escape':
+      f.surface.ownerDocument.defaultView.dispatchEvent(
+        Object.assign(new Event('keydown'), { key: 'Escape' })
+      )
+      break
+    case 'blur':
+      f.surface.ownerDocument.defaultView.dispatchEvent(new Event('blur'))
+      break
+    case 'disable':
+      f.installed.disable()
+      break
+    case 'source-change':
+      f.engine.store.applyBatch([
+        { type: 'update-node-label', id: 'card', label: 'Newer' }
+      ])
+      break
+    default:
+      f.pointer(reason)
+  }
+  f.pointer('pointerup', -40, -20)
+  expect(f.onCancel).toHaveBeenCalledTimes(1)
+  expect(f.node()).toMatchObject({
+    position: { x: 10, y: 20 },
+    attributes: { 'graphora:nodeSize': { width: 200, height: 40 } }
+  })
+  if (reason === 'source-change') expect(f.node().label).toBe('Newer')
+  expect(f.history.getState().undoCount).toBe(0)
+  f.close()
+})
+
+it('uses the same world grid, limits and source aspect ratio from an accessible control', () => {
+  const f = fixture({
+    minWidth: 100,
+    maxWidth: 300,
+    minHeight: 10,
+    maxHeight: 50,
+    preserveAspectRatio: true
+  })
+  expect(f.tools.resizeRectangle('dom', { width: 80, height: 20 })).toBe(false)
+  expect(
+    f.tools.resizeRectangle('card', { width: 340, height: 44 }, 'ne')
+  ).toBe(true)
+  expect(f.node()).toMatchObject({
+    position: { x: 35, y: 15 },
+    attributes: { 'graphora:nodeSize': { width: 250, height: 50 } }
+  })
+  f.close()
+})
+
+it.each([
+  ['nw', 0, 10],
+  ['ne', 20, 10],
+  ['sw', 0, 30],
+  ['se', 20, 30]
+] as const)(
+  'keeps the opposite corner fixed at %s after independent snapping',
+  (corner, x, y) => {
+    const f = fixture({
+      minWidth: 100,
+      maxWidth: 220,
+      minHeight: 30,
+      maxHeight: 100
+    })
+    expect(
+      f.tools.resizeRectangle('card', { width: 278, height: 56 }, corner)
+    ).toBe(true)
+    expect(f.node()).toMatchObject({
+      position: { x, y },
+      attributes: { 'graphora:nodeSize': { width: 220, height: 60 } }
+    })
+    f.close()
+  }
+)
+
+it('keeps an unrelated source update independent of the resize undo entry', () => {
+  const f = fixture()
+  f.pointer('pointerdown')
+  f.pointer('pointermove', -40, -20)
+  f.engine.store.updateNodeAttributes('dom', { revision: 2 })
+  f.pointer('pointerup', -40, -20)
+  expect(f.history.undo().ok).toBe(true)
+  expect(f.engine.store.getNode('dom')!.attributes.revision).toBe(2)
+  expect(f.node().position).toEqual({ x: 10, y: 20 })
+  f.close()
+})
+
+it('ignores a click without motion and an impossible ratio constraint', () => {
+  const f = fixture({ preserveAspectRatio: true, minWidth: 400, maxHeight: 20 })
+  f.pointer('pointerdown')
+  f.pointer('pointerup')
+  expect(f.tools.resizeRectangle('card', { width: 400, height: 20 })).toBe(
+    false
+  )
+  expect(f.history.getState().undoCount).toBe(0)
+  f.close()
+})

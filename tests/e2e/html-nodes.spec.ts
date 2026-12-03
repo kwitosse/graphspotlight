@@ -315,3 +315,77 @@ test('vanilla cards share measurement, important-item LOD and size-aware layout 
     await page.locator('[data-graphora-html-node]').count()
   ).toBeLessThanOrEqual(2)
 })
+
+test('exports two typed card projections and omits live DOM state', async ({
+  page
+}) => {
+  await page.goto('/react/html-nodes/')
+  for (const id of ['api', 'worker']) {
+    await expect(card(page, id)).toBeVisible()
+    await expect.poll(() => aligned(page, id)).toBeLessThan(1)
+  }
+  await card(page, 'api').getByRole('textbox').fill('only in the DOM')
+  await page.getByRole('button', { name: 'Export card artwork' }).click()
+  for (const id of ['card-png', 'card-svg'])
+    await expect(page.locator('#' + id)).toHaveAttribute(
+      'data-omitted',
+      /measured-cards/
+    )
+  const output = await page.evaluate(
+    async (scene: State) => {
+      const url = (id: string) =>
+        document.querySelector<HTMLAnchorElement>(id)!.href
+      const [svgText, bitmap] = await Promise.all([
+        fetch(url('#card-svg')).then((r) => r.text()),
+        fetch(url('#card-png')).then(async (r) =>
+          createImageBitmap(await r.blob())
+        )
+      ])
+      const svg = new DOMParser().parseFromString(svgText, 'image/svg+xml')
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(bitmap, 0, 0)
+      bitmap.close()
+      const { width, height, zoom, center } = scene.viewport
+      const pixels = ['api', 'worker'].map((id) => {
+        const { position } = scene.nodes.find((n) => n.id === id)!
+        const x = width / 2 + (position.x - center.x + 45) * zoom
+        const y = height / 2 + (position.y - center.y + 8) * zoom
+        return Array.from(
+          ctx.getImageData(
+            (x * canvas.width) / width,
+            (y * canvas.height) / height,
+            1,
+            1
+          ).data
+        )
+      })
+      return {
+        pixels,
+        fills: Array.from(
+          svg.querySelectorAll('rect[width="128"][height="32"]'),
+          (rect) => rect.getAttribute('fill')
+        ),
+        text: Array.from(
+          svg.querySelectorAll('text'),
+          (item) => item.textContent
+        ),
+        includesDraft: svgText.includes('only in the DOM'),
+        embedded: svg.querySelectorAll(
+          'image, foreignObject, script, parsererror'
+        ).length
+      }
+    },
+    await state(page)
+  )
+  expect(output.pixels).toEqual([
+    [20, 101, 78, 255],
+    [134, 84, 34, 255]
+  ])
+  expect(output.fills).toEqual(expect.arrayContaining(['#14654e', '#865422']))
+  expect(output.text).toEqual(expect.arrayContaining(['API', 'Worker']))
+  expect(output.includesDraft).toBe(false)
+  expect(output.embedded).toBe(0)
+})

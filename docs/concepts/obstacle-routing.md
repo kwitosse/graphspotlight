@@ -81,8 +81,13 @@ and positions remain unchanged; successful results and diagnostics are immutable
 
 ## Fixed ports on measured rectangles
 
-Resolve connection sides by application edge ID. Each supplied side fixes the
-midpoint of that side. The router searches available sides for an unspecified end.
+The callback receives the visible edge ID in the layout snapshot. A collapsed
+group can supply a synthetic edge ID. For typed group connections, the
+application can derive the side from the visible edge's relationship provenance.
+A lookup containing only original IDs leaves an unmatched group edge automatic.
+
+Each supplied side fixes the midpoint of that side. The router searches
+available sides for an unspecified end.
 
 ```ts
 const router = createObstacleRouter({

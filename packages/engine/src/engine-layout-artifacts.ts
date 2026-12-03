@@ -1,3 +1,4 @@
+import { getSourceNodeSize } from '@graphspotlight/core'
 import type { EngineState } from './engine-state.js'
 import {
   type CreateLayoutGeometryOptions,
@@ -118,7 +119,9 @@ export function setLayoutGeometry<NodeData, EdgeData>(
   if (nextGeometry !== null) {
     const nodes = new Map(nextGeometry.nodes.map((node) => [node.key, node]))
     for (const node of viewSnapshot.nodes) {
-      const measurement = runtime.nodeMeasurements.get(node.key)
+      const measurement =
+        getSourceNodeSize(node.attributes) ??
+        runtime.nodeMeasurements.get(node.key)
       const supplied = nodes.get(node.key)
       if (
         measurement &&

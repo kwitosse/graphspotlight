@@ -5,6 +5,7 @@ import {
   createSemanticZoomController,
   installGraphExtension,
   type SemanticZoomController,
+  type GraphViewGrouping,
   type GraphViewFilter
 } from '@graphspotlight/engine'
 import {
@@ -110,8 +111,16 @@ async function main(): Promise<void> {
       edges: [
         {
           id: 'web-api',
+          attributes: { relationship: 'call' },
           source: 'web',
           target: 'api',
+          data: { production: true }
+        },
+        {
+          id: 'docs-api-message',
+          source: 'docs',
+          target: 'api',
+          attributes: { relationship: 'message' },
           data: { production: true }
         },
         {
@@ -304,7 +313,11 @@ async function main(): Promise<void> {
           return
         }
       } else {
-        const result = engine.setViewGroups({ groups, collapsedGroupIds })
+        const result = engine.setViewGroups({
+          groups,
+          collapsedGroupIds,
+          edgeTypeAttribute: 'relationship'
+        } satisfies GraphViewGrouping)
         if (!result.ok) {
           status.value = String(result.error)
           return
@@ -572,6 +585,20 @@ async function main(): Promise<void> {
       x: event.clientX - bounds.left,
       y: event.clientY - bounds.top
     })
+    if (
+      picked?.type === 'edge' &&
+      picked.provenance.kind === 'aggregate' &&
+      picked.provenance.relationship
+    ) {
+      const { attribute, value, count, sourceEdgeIds } =
+        picked.provenance.relationship
+      engine.setInteractionState({ selectedEdgeIds: [picked.edgeId] })
+      history.record()
+      refreshHistory()
+      engine.render()
+      status.value = `Picked ${attribute} ${value ?? 'Unclassified'} (${count}): ${sourceEdgeIds.join(', ')}`
+      return
+    }
     if (picked?.type !== 'node') {
       return
     }
@@ -646,6 +673,16 @@ async function main(): Promise<void> {
       container.dataset.webX = point.x.toFixed(2)
       container.dataset.webY = point.y.toFixed(2)
     }
-    status.value = `${label}: ${view.nodes.length} visible of ${source.nodes.length} source nodes`
+    const relationships = view.provenance.edges.flatMap((edge) =>
+      edge.kind === 'aggregate' && edge.relationship
+        ? [
+            `${edge.relationship.value ?? 'Unclassified'} (${edge.relationship.count}): ${edge.relationship.sourceEdgeIds.join(', ')}`
+          ]
+        : []
+    )
+    status.value = [
+      `${label}: ${view.nodes.length} visible of ${source.nodes.length} source nodes`,
+      ...relationships
+    ].join(' · ')
   }
 }
