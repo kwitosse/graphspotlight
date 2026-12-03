@@ -17,7 +17,7 @@ import type {
 } from './viewport.js'
 
 export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
-  readonly frame?: GraphRendererFrameCapability
+  readonly frame?: GraphRendererFrameCapability | undefined
   mount(container: HTMLElement): void
   unmount(): void
   destroy?(): void
