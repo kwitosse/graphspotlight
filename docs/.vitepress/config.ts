@@ -201,6 +201,10 @@ export default defineConfig({
             text: 'Accessibility and input',
             link: '/concepts/accessibility-and-input.html'
           },
+          {
+            text: 'Native graph companion',
+            link: '/concepts/graph-companion.html'
+          },
           { text: 'React adapter', link: '/concepts/react.html' },
           { text: 'Vue binding', link: '/concepts/vue.html' },
           { text: 'Svelte and Angular', link: '/concepts/svelte-angular.html' },

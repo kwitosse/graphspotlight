@@ -747,6 +747,33 @@ targets.push({
     test: 'catalog.spec.ts#annotation-ledger'
   })
 })
+for (const [id, title, description] of [
+  [
+    'distinguish-connections',
+    'Distinguish same-label connections',
+    'Distinguish same-label edges and names that match generated qualifiers, then focus and select an exact connection.'
+  ],
+  [
+    'page-results',
+    'Page through graph results',
+    'Compare the full native lists with pages of 25 rows, search for the last link, and repeatedly remove the tail of the graph.'
+  ]
+]) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/graph-companion.ts',
+    verifyTypeEvidence: true,
+    story: claim({
+      id: 'graph-companion--' + id,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search:
+        'native semantic accessible graph companion lists keyboard focus selection page size parallel edges',
+      test: 'graph-companion.spec.ts#' + id
+    })
+  })
+}
 targets.push({
   relative: 'apps/storybook/src/recipes/binding-lifecycle.tsx',
   verifyTypeEvidence: true,

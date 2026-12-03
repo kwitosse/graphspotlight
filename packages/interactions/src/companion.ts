@@ -1,3 +1,6 @@
+import type { GraphEdge } from '@graphspotlight/core'
+import { edgeNames, resultEdgeNames } from './companion-names.js'
+import { companionSource } from './companion-source.js'
 import type { GraphExploration, ExplorationItem } from './exploration.js'
 
 /** Mount an optional semantic alternative alongside the Canvas; never owns the engine.
@@ -6,8 +9,21 @@ import type { GraphExploration, ExplorationItem } from './exploration.js'
 export function attachGraphCompanion(
   container: HTMLElement,
   controller: GraphExploration,
-  options: { readonly label?: string; readonly searchLabel?: string } = {}
+  options: {
+    readonly label?: string
+    readonly searchLabel?: string
+    /** Maximum result rows per page. Omit to show all matches. */
+    readonly pageSize?: number
+  } = {}
 ): () => void {
+  const { pageSize } = options
+  if (
+    pageSize !== undefined &&
+    (!Number.isSafeInteger(pageSize) || pageSize < 1)
+  )
+    throw new RangeError(
+      'Graph companion pageSize must be a positive safe integer.'
+    )
   const document = container.ownerDocument
   const root = document.createElement('section')
   root.setAttribute('aria-label', options.label ?? 'Graph items')
@@ -23,6 +39,33 @@ export function attachGraphCompanion(
   status.setAttribute('aria-atomic', 'true')
   const lists = new Map<'node' | 'edge', HTMLUListElement>()
   root.append(label, status)
+  const pager = pageSize === undefined ? null : document.createElement('div')
+  let previous: HTMLButtonElement | undefined
+  let next: HTMLButtonElement | undefined
+  let page = 0
+  let query: string | undefined
+  const previousPage = () => {
+    page--
+    render()
+  }
+  const nextPage = () => {
+    page++
+    render()
+  }
+  if (pager) {
+    pager.setAttribute('role', 'group')
+    pager.setAttribute('aria-label', 'Result pages')
+    previous = document.createElement('button')
+    previous.type = 'button'
+    previous.textContent = 'Previous page'
+    previous.addEventListener('click', previousPage)
+    next = document.createElement('button')
+    next.type = 'button'
+    next.textContent = 'Next page'
+    next.addEventListener('click', nextPage)
+    pager.append(previous, next)
+    root.append(pager)
+  }
   for (const [type, title] of [
     ['node', 'Nodes'],
     ['edge', 'Edges']
@@ -45,26 +88,79 @@ export function attachGraphCompanion(
     }
   >()
   const cleanupRows = new Map<string, () => void>()
+  const source = companionSource(controller)
+  let edges: readonly GraphEdge[] | undefined
+  let names: ReturnType<typeof edgeNames> = new Map()
+  let restoringFocus = false
   const onInput = () => controller.setQuery(search.value)
   search.addEventListener('input', onInput)
   container.append(root)
 
+  function activeElement() {
+    const tree = root.getRootNode() as Document | ShadowRoot
+    return (tree.activeElement as HTMLElement | null) ?? null
+  }
+
   function render() {
     const state = controller.getState()
+    const active = activeElement()
+    if (query !== state.query) {
+      query = state.query
+      page = 0
+    }
     if (search.value !== state.query) search.value = state.query
-    if (status.textContent !== state.announcement)
-      status.textContent = state.announcement
-    const nextKeys = new Set(state.items.map((item) => item.key))
+    if (source) {
+      const current = source.edges()
+      if (current !== edges) names = edgeNames(current)
+      edges = current
+    } else names = resultEdgeNames(state.items)
+    const total = state.items.length
+    let items = state.items
+    let announcement = state.announcement
+    const focusedName =
+      state.focus?.type === 'edge' && names.get(String(state.focus.edgeId))
+    if (focusedName) {
+      const plain = ` Focused ${focusedName.label}.`
+      const qualified = ` Focused ${focusedName.title}.`
+      const index = announcement.lastIndexOf(plain)
+      announcement =
+        index < 0
+          ? announcement + qualified
+          : announcement.slice(0, index) +
+            qualified +
+            announcement.slice(index + plain.length)
+    }
+
+    let fallback: HTMLElement | undefined
+    if (pageSize !== undefined && previous && next) {
+      page = Math.min(page, Math.max(0, Math.ceil(total / pageSize) - 1))
+      const start = page * pageSize
+      const end = Math.min(start + pageSize, total)
+      items = state.items.slice(start, end)
+      const range = `${total === 0 ? 0 : start + 1}–${end} of ${total} matches`
+      const summary = `${total} matches`
+      announcement = announcement.startsWith(summary + ': ')
+        ? range + announcement.slice(summary.length)
+        : `${range}. ${announcement}`
+      previous.disabled = page === 0
+      next.disabled = end === total
+      if (active === previous && previous.disabled)
+        fallback = next.disabled ? search : next
+      if (active === next && next.disabled)
+        fallback = previous.disabled ? search : previous
+    }
+    if (status.textContent !== announcement) status.textContent = announcement
+    const nextKeys = new Set(items.map((item) => item.key))
     for (const [key, row] of rows) {
       if (nextKeys.has(key)) continue
-      const ownedFocus = row.element.contains(document.activeElement)
+      if (row.element.contains(active)) fallback = search
       cleanupRows.get(key)?.()
       cleanupRows.delete(key)
       row.element.remove()
       rows.delete(key)
-      if (ownedFocus) search.focus()
     }
-    for (const item of state.items) {
+    let focusedRow: HTMLLIElement | undefined
+    for (const item of items) {
       let row = rows.get(item.key)
       if (!row) {
         const element = document.createElement('li')
@@ -78,7 +174,9 @@ export function attachGraphCompanion(
         const reason = document.createElement('span')
         element.append(button, selectionLabel, reason)
         const created = { element, button, checkbox, reason, item }
-        const focus = () => controller.focus(created.item.target)
+        const focus = () => {
+          if (!restoringFocus) controller.focus(created.item.target)
+        }
         const select = () =>
           controller.select(created.item.target, checkbox.checked)
         button.addEventListener('focus', focus)
@@ -94,51 +192,62 @@ export function attachGraphCompanion(
         lists.get(item.target.type)!.append(element)
       }
       row.item = item
-      row.button.textContent = item.label
+      const name =
+        item.target.type === 'edge' && names.get(String(item.target.edgeId))
+      const title = name ? name.title : item.label
+      if (row.button.textContent !== title) row.button.textContent = title
       row.button.setAttribute(
         'aria-label',
-        `Focus ${item.target.type} ${item.label}`
+        `Focus ${item.target.type} ${title}`
       )
       row.checkbox.setAttribute(
         'aria-label',
-        `Select ${item.target.type} ${item.label}`
+        `Select ${item.target.type} ${title}`
       )
       row.checkbox.checked = item.selected
       row.element.dataset.focused = String(item.focused)
-      if (!item.visible && row.element.contains(document.activeElement))
-        search.focus()
+      if (row.element.contains(active)) {
+        if (item.visible) focusedRow = row.element
+        else fallback = search
+      }
       row.button.disabled = !item.visible
       row.checkbox.disabled = !item.visible
       row.reason.textContent =
         item.hiddenReason === null ? '' : ` ${item.hiddenReason}`
     }
-    // Reconcile source ordering only when it changed, retaining keyed controls.
-    // Moving a focused element may blur it in browsers, so restore that same control.
+    // Moving a keyed row may blur its control even if the row survives.
     for (const [type, list] of lists) {
       let anchor = list.firstElementChild
-      for (const item of state.items.filter(
-        (item) => item.target.type === type
-      )) {
+      for (const item of items.filter((item) => item.target.type === type)) {
         const row = rows.get(item.key)!
-        if (row.element !== anchor) {
-          const active = document.activeElement
-          const ownedFocus = row.element.contains(active)
-          list.insertBefore(row.element, anchor)
-          if (ownedFocus && active !== null && 'focus' in active)
-            (active as HTMLElement).focus({ preventScroll: true })
-        }
+        if (row.element !== anchor) list.insertBefore(row.element, anchor)
         anchor = row.element.nextElementSibling
+      }
+    }
+    if (fallback) fallback.focus()
+    else if (active && focusedRow && activeElement() !== active) {
+      restoringFocus = true
+      try {
+        active.focus({ preventScroll: true })
+      } finally {
+        restoringFocus = false
       }
     }
   }
   const unsubscribe = controller.subscribe(render)
+  const unsubscribeSource = source?.subscribe(() => {
+    if (source.edges() !== edges) render()
+  })
   render()
   let disposed = false
   return () => {
     if (disposed) return
     disposed = true
     unsubscribe()
+    unsubscribeSource?.()
     search.removeEventListener('input', onInput)
+    previous?.removeEventListener('click', previousPage)
+    next?.removeEventListener('click', nextPage)
     for (const cleanup of cleanupRows.values()) cleanup()
     cleanupRows.clear()
     rows.clear()
