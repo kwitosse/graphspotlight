@@ -4,29 +4,32 @@ import {
   type CsvGraphExportOptions,
   type CsvGraphExportResult
 } from '@graphspotlight/adapter-csv'
-import type { RawGraph } from '@graphspotlight/core'
+import {
+  createGraphStore,
+  snapshotToRawGraph,
+  type RawGraph
+} from '@graphspotlight/core'
 
-const source: RawGraph = {
+const source = createGraphStore({
   nodes: [
-    { id: '001', label: 'Gateway' },
-    { id: '002', label: '=Orders' },
+    { id: 42, label: 'Gateway' },
+    { id: '001', label: '=Orders' },
     { id: '003', label: 'Archive' }
   ],
   edges: [
-    { id: 'request', source: '001', target: '002' },
-    { id: 'backup', source: '002', target: '003', directed: false }
+    { id: 'backup', source: '003', target: 42, directed: false },
+    { source: '42', target: '001' },
+    { source: 42, target: '001', directed: false }
   ]
-}
+}).snapshot()
 
 export function visibleCsvGraph(hideArchive: boolean): RawGraph {
-  const nodes = source.nodes.filter(({ id }) => !hideArchive || id !== '003')
-  const ids = new Set(nodes.map(({ id }) => id))
-  return {
-    nodes,
-    edges: source.edges?.filter(
-      (edge) => ids.has(edge.source) && ids.has(edge.target)
-    )
-  }
+  const nodes = source.nodes.filter(({ key }) => !hideArchive || key !== '003')
+  const keys = new Set(nodes.map(({ key }) => key))
+  const edges = source.edges.filter(
+    ({ sourceKey, targetKey }) => keys.has(sourceKey) && keys.has(targetKey)
+  )
+  return snapshotToRawGraph({ ...source, nodes, edges })
 }
 
 export function exportCsvSelection(
@@ -34,7 +37,10 @@ export function exportCsvSelection(
   hideArchive: boolean,
   options: CsvGraphExportOptions = {}
 ) {
-  const graph = scope === 'source' ? source : visibleCsvGraph(hideArchive)
+  const graph =
+    scope === 'source'
+      ? snapshotToRawGraph(source)
+      : visibleCsvGraph(hideArchive)
   const { delimiter, spreadsheetSafe } = options
   const tables: CsvGraphExportResult = serializeCsvGraph(graph, {
     delimiter,

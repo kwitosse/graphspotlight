@@ -1,10 +1,47 @@
 import { describe, expect, it } from 'vitest'
-import { createGraphStore, type RawGraph } from '@graphspotlight/core'
+import {
+  compareGraphSnapshots,
+  createGraphStore,
+  snapshotToRawGraph,
+  type RawGraph
+} from '@graphspotlight/core'
 import {
   parseCsvGraph,
   parseCsvTable,
   serializeCsvGraph
 } from '@graphspotlight/adapter-csv'
+import { exportCsvSelection } from '../apps/storybook/src/recipes/csv-export'
+
+describe('CSV export recipe', () => {
+  it.each([false, true])(
+    'matches mixed-type endpoints with Hide Archive set to %s',
+    (hideArchive) => {
+      const result = exportCsvSelection('visible', hideArchive)
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(
+        result.graph.edges?.map(({ source, target }) => [source, target])
+      ).toEqual([
+        ...(hideArchive ? [] : [['003', '42']]),
+        ['42', '001'],
+        ['42', '001']
+      ])
+    }
+  )
+
+  it('keeps the generated ID of a parallel edge after earlier rows are filtered out', () => {
+    const source = exportCsvSelection('source', true)
+    const visible = exportCsvSelection('visible', true)
+    expect(source.ok && visible.ok).toBe(true)
+    if (!source.ok || !visible.ok) return
+    const peerId = (result: typeof source) =>
+      result.graph.edges?.find(
+        ({ source, directed }) => source === '42' && !directed
+      )?.id
+    expect(peerId(source)).toBe('__edge:42->001:2')
+    expect(peerId(visible)).toBe(peerId(source))
+  })
+})
 
 describe('serializeCsvGraph', () => {
   const graph: RawGraph = {
@@ -122,6 +159,89 @@ describe('serializeCsvGraph', () => {
       ok: true,
       graph: { edges: [{ id: '+edge', source: '=node', label: '@name' }] }
     })
+  })
+
+  it.each([
+    {
+      graph: {
+        nodes: [{ id: -1 }, { id: "'-1" }],
+        edges: [{ source: -1, target: "'-1" }]
+      },
+      code: 'DUPLICATE_NODE_ID',
+      table: 'nodes',
+      itemType: 'node'
+    },
+    {
+      graph: {
+        nodes: [{ id: 'root' }],
+        edges: [
+          { id: -1, source: 'root', target: 'root' },
+          { id: "'-1", source: 'root', target: 'root' }
+        ]
+      },
+      code: 'DUPLICATE_EDGE_ID',
+      table: 'edges',
+      itemType: 'edge'
+    }
+  ])(
+    'rejects a transformed ID collision in $table without returning either table',
+    ({ graph, code, table, itemType }) => {
+      const plain = serializeCsvGraph(graph)
+      expect(plain.ok && parseCsvGraph(plain).ok).toBe(true)
+      const safe = serializeCsvGraph(graph, { spreadsheetSafe: true })
+      expect(safe).toMatchObject({
+        ok: false,
+        issues: [
+          {
+            code,
+            table,
+            itemType,
+            itemId: "'-1",
+            field: 'id',
+            message: expect.stringContaining('Spreadsheet protection')
+          }
+        ],
+        issuesTruncated: false
+      })
+      expect(safe).not.toHaveProperty('nodes')
+      expect(safe).not.toHaveProperty('edges')
+    }
+  )
+
+  it('preserves generated edge ID bytes and reimports the ID as explicit', () => {
+    const graph: RawGraph = {
+      nodes: [
+        { id: '001', label: '' },
+        { id: '002', label: '' }
+      ],
+      edges: [{ source: '001', target: '002', label: '' }]
+    }
+    const before = createGraphStore(graph).snapshot()
+    const exported = serializeCsvGraph(graph)
+    expect(exported.ok).toBe(true)
+    if (!exported.ok) return
+    const restored = parseCsvGraph(exported)
+    expect(restored.ok).toBe(true)
+    if (!restored.ok) return
+    const after = createGraphStore(restored.graph).snapshot()
+    expect(before.edges[0]).toMatchObject({
+      id: '__edge:001->002:0',
+      generatedId: true
+    })
+    expect(after.edges[0]).toMatchObject({
+      id: before.edges[0].id,
+      generatedId: false
+    })
+    expect(serializeCsvGraph(restored.graph)).toEqual(exported)
+    expect(() => compareGraphSnapshots(before, after)).toThrow(
+      /requires explicit stable edge IDs/
+    )
+
+    const materialized = createGraphStore(snapshotToRawGraph(before)).snapshot()
+    const compared = compareGraphSnapshots(materialized, after, {
+      equalEdgeData: () => true
+    })
+    expect(compared.edgeIds.unchanged).toEqual([before.edges[0].id])
   })
 
   it('rejects an invalid graph or options without partial tables', () => {

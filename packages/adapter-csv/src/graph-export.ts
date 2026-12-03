@@ -1,6 +1,7 @@
 import {
   createGraphStore,
   GraphError,
+  type GraphId,
   type RawGraph
 } from '@graphspotlight/core'
 import { CsvIssues } from './issues.js'
@@ -54,30 +55,8 @@ export function serializeCsvGraph(
 
   const nodes = store.getNodes()
   const edges = store.getEdges()
-  for (const node of nodes) {
-    if (!String(node.id).trim()) {
-      issues.add({
-        code: 'INVALID_NODE',
-        message: 'CSV node ID must not be empty or whitespace-only.',
-        table: 'nodes',
-        itemType: 'node',
-        itemId: node.id,
-        field: 'id'
-      })
-    }
-  }
-  for (const edge of edges) {
-    if (!String(edge.id).trim()) {
-      issues.add({
-        code: 'INVALID_EDGE',
-        message: 'CSV edge ID must not be empty or whitespace-only.',
-        table: 'edges',
-        itemType: 'edge',
-        itemId: edge.id,
-        field: 'id'
-      })
-    }
-  }
+  validateExportIds(nodes, 'node', spreadsheetSafe, issues)
+  validateExportIds(edges, 'edge', spreadsheetSafe, issues)
   if (issues.failed) return issues.failure()
 
   const row = (cells: string[]) =>
@@ -92,7 +71,7 @@ export function serializeCsvGraph(
       text:
         [
           row(Object.values(nodeColumns)),
-          ...nodes.map((node) => row([String(node.id), node.label ?? '']))
+          ...nodes.map((node) => row([node.key, node.label ?? '']))
         ].join('\r\n') + '\r\n'
     },
     edges: {
@@ -102,9 +81,9 @@ export function serializeCsvGraph(
           row(Object.values(edgeColumns)),
           ...edges.map((edge) =>
             row([
-              String(edge.id),
-              String(edge.source),
-              String(edge.target),
+              edge.key,
+              edge.sourceKey,
+              edge.targetKey,
               String(edge.directed),
               edge.label ?? ''
             ])
@@ -114,6 +93,50 @@ export function serializeCsvGraph(
   }
 }
 
+function validateExportIds(
+  records: readonly { id: GraphId; key: string }[],
+  itemType: 'node' | 'edge',
+  spreadsheetSafe: boolean,
+  issues: CsvIssues
+): void {
+  const table = itemType === 'node' ? 'nodes' : 'edges'
+  const transformedIds = spreadsheetSafe
+    ? new Map<string, GraphId>()
+    : undefined
+  for (const { id, key } of records) {
+    if (!key.trim()) {
+      issues.add({
+        code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
+        message: `CSV ${itemType} ID must not be empty or whitespace-only.`,
+        table,
+        itemType,
+        itemId: id,
+        field: 'id'
+      })
+      continue
+    }
+    if (!transformedIds) continue
+    const transformed = protectSpreadsheetCell(key)
+    const previous = transformedIds.get(transformed)
+    if (previous === undefined) {
+      transformedIds.set(transformed, id)
+      continue
+    }
+    issues.add({
+      code: itemType === 'node' ? 'DUPLICATE_NODE_ID' : 'DUPLICATE_EDGE_ID',
+      message: `Spreadsheet protection gives ${itemType} IDs ${JSON.stringify(previous)} and ${JSON.stringify(id)} the same CSV value ${JSON.stringify(transformed)}.`,
+      table,
+      itemType,
+      itemId: id,
+      field: 'id'
+    })
+  }
+}
+
+function protectSpreadsheetCell(value: string): string {
+  return /^(?:[\t\r\n]|\s*[=+@\-＝＋＠－])/u.test(value) ? "'" + value : value
+}
+
 function encodeCell(
   value: string,
   delimiter: string,
@@ -121,10 +144,7 @@ function encodeCell(
 ): string {
   // Quoting protects the CSV structure. The apostrophe protects text cells
   // from spreadsheet formula interpretation when the caller opts in.
-  const cell =
-    spreadsheetSafe && /^(?:[\t\r\n]|\s*[=+@\-＝＋＠－])/u.test(value)
-      ? "'" + value
-      : value
+  const cell = spreadsheetSafe ? protectSpreadsheetCell(value) : value
   return cell.includes(delimiter) || /["\r\n]/.test(cell)
     ? '"' + cell.replaceAll('"', '""') + '"'
     : cell

@@ -81,18 +81,23 @@ try {
       assert.ok(installed.startsWith(process.cwd() + '/node_modules/'), installed)
     }
     const source = exportCsvSelection('source', true)
+    const unfiltered = exportCsvSelection('visible', false)
     const visible = exportCsvSelection('visible', true, { delimiter: ';' })
     const spreadsheet = exportCsvSelection('visible', true, { spreadsheetSafe: true })
-    assert.ok(source.ok && visible.ok && spreadsheet.ok)
-    assert.deepEqual(source.graph.nodes.map(({id}) => id), ['001', '002', '003'])
-    assert.deepEqual(source.graph.edges.map(({id, source, target, directed}) => [id, source, target, directed]), [
-      ['request', '001', '002', true], ['backup', '002', '003', false]
-    ])
-    assert.deepEqual(visible.graph.nodes.map(({id}) => id), ['001', '002'])
-    assert.deepEqual(visible.graph.edges.map(({id}) => id), ['request'])
-    assert.equal(visible.nodes.text, 'id;label\\r\\n001;Gateway\\r\\n002;=Orders\\r\\n')
+    assert.ok(source.ok && unfiltered.ok && visible.ok && spreadsheet.ok)
+    const parallel = [
+      ['__edge:42->001:1', '42', '001', true],
+      ['__edge:42->001:2', '42', '001', false]
+    ]
+    const topology = ({graph}) => graph.edges.map(({id, source, target, directed}) => [id, source, target, directed])
+    assert.deepEqual(source.graph.nodes.map(({id}) => id), ['42', '001', '003'])
+    assert.deepEqual(topology(source), [['backup', '003', '42', false], ...parallel])
+    assert.equal(unfiltered.edges.text, source.edges.text)
+    assert.deepEqual(visible.graph.nodes.map(({id}) => id), ['42', '001'])
+    assert.deepEqual(topology(visible), parallel)
+    assert.equal(visible.nodes.text, 'id;label\\r\\n42;Gateway\\r\\n001;=Orders\\r\\n')
     assert.equal(spreadsheet.graph.nodes[1].label, "'=Orders")
-    console.log('CSV packed consumer passed: installed declarations, both scopes and opt-in spreadsheet mode')
+    console.log('CSV packed consumer passed: installed declarations, mixed IDs, stable parallel edges and opt-in spreadsheet mode')
   `
     ],
     consumer

@@ -129,10 +129,11 @@ belong to the consumer. [Generated adapter API](../api/reference/modules/_graphs
 ## Export two CSV tables
 
 Choose the scope before calling `serializeCsvGraph`. Pass your source `RawGraph`
-or construct one from visible nodes and edges. Keep only edges whose two
-endpoints are present. If a live store generated edge IDs, take its snapshot
-and call `snapshotToRawGraph` from core before filtering to carry those IDs into
-the subset.
+or take a snapshot of the full graph before filtering. Keep the matching nodes
+and retain edges whose `sourceKey` and `targetKey` both match a retained node's
+`key`. Convert the filtered snapshot with `snapshotToRawGraph` to carry its
+edge IDs into the subset. This preserves the full graph's IDs when filtering
+would otherwise change the order of edges with missing IDs.
 
 ```ts
 import { parseCsvGraph, serializeCsvGraph } from '@graphspotlight/adapter-csv'
@@ -169,11 +170,20 @@ the core default. Missing labels and empty labels both produce empty cells and
 reimport as empty strings. Positions, attributes and application data are outside
 the fixed columns.
 
+In the default export, a generated edge ID survives reimport byte for byte.
+The CSV carries the ID as an explicit cell, so the reimported snapshot has
+`generatedId: false` for that edge. `compareGraphSnapshots` requires explicit
+edge IDs on both snapshots and rejects the original snapshot with generated
+IDs. To compare using the assigned IDs, create a new snapshot from
+`snapshotToRawGraph(originalSnapshot)` before comparing.
+
 Use `{ spreadsheetSafe: true }` for spreadsheet delivery. It prefixes an
 apostrophe to cells that begin with tab, CR or LF, or with `=`, `+`, `-` or `@`
 after optional whitespace, including full-width variants. This deliberately
 changes the exported text and can affect identifiers. Leave the option off
-for machine reimport. Quoting protects the table structure in either mode.
+for machine reimport. If the transformed IDs collide within either table,
+export returns `DUPLICATE_NODE_ID` or `DUPLICATE_EDGE_ID` without either table.
+Quoting protects the table structure in either mode.
 
 Try the <a href="../../storybook/?path=/story/csv-export--export-tables" target="_self">Storybook export</a>
 or run `node scripts/check-csv-export-consumer.mjs` from an installed checkout

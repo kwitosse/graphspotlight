@@ -21,10 +21,6 @@ test('CSV export validates and downloads source and filtered view tables', async
   const downloadNodes = page.getByRole('link', { name: 'Download nodes.csv' })
   const downloadEdges = page.getByRole('link', { name: 'Download edges.csv' })
 
-  await page.getByRole('checkbox', { name: 'Hide Archive' }).check()
-  await expect(
-    page.getByText('Visible services: Gateway, =Orders')
-  ).toBeVisible()
   await exportButton.click()
   await expect(downloadNodes).toHaveCount(0)
 
@@ -42,13 +38,24 @@ test('CSV export validates and downloads source and filtered view tables', async
     return [await readCsv(nodes), await readCsv(edges)]
   }
 
+  const unfilteredTables = [
+    'id,label\r\n42,Gateway\r\n001,=Orders\r\n003,Archive\r\n',
+    'id,source,target,directed,label\r\nbackup,003,42,false,\r\n__edge:42->001:1,42,001,true,\r\n__edge:42->001:2,42,001,false,\r\n'
+  ]
+
+  await scope.selectOption('visible')
+  await exportButton.click()
+  await expect(page.getByText('Reimported 3 nodes and 3 edges.')).toBeVisible()
+  expect(await downloadTables()).toEqual(unfilteredTables)
+
+  await page.getByRole('checkbox', { name: 'Hide Archive' }).check()
+  await expect(
+    page.getByText('Visible services: Gateway, =Orders')
+  ).toBeVisible()
   await scope.selectOption('source')
   await exportButton.click()
-  await expect(page.getByText('Reimported 3 nodes and 2 edges.')).toBeVisible()
-  expect(await downloadTables()).toEqual([
-    'id,label\r\n001,Gateway\r\n002,=Orders\r\n003,Archive\r\n',
-    'id,source,target,directed,label\r\nrequest,001,002,true,\r\nbackup,002,003,false,\r\n'
-  ])
+  await expect(page.getByText('Reimported 3 nodes and 3 edges.')).toBeVisible()
+  expect(await downloadTables()).toEqual(unfilteredTables)
 
   await scope.selectOption('visible')
   await expect(downloadNodes).toHaveCount(0)
@@ -59,9 +66,9 @@ test('CSV export validates and downloads source and filtered view tables', async
     })
     .check()
   await exportButton.click()
-  await expect(page.getByText('Reimported 2 nodes and 1 edge.')).toBeVisible()
+  await expect(page.getByText('Reimported 2 nodes and 2 edges.')).toBeVisible()
   expect(await downloadTables()).toEqual([
-    "id;label\r\n001;Gateway\r\n002;'=Orders\r\n",
-    'id;source;target;directed;label\r\nrequest;001;002;true;\r\n'
+    "id;label\r\n42;Gateway\r\n001;'=Orders\r\n",
+    'id;source;target;directed;label\r\n__edge:42->001:1;42;001;true;\r\n__edge:42->001:2;42;001;false;\r\n'
   ])
 })
