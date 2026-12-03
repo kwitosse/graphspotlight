@@ -60,7 +60,10 @@ export function createHopRingLayer(
         // The start is a diamond at the center. Its 0-hop label is in the legend.
         if (radius === 0) continue
         const label = hopLabel(ring.distance)
-        const labelY = center.y - radius
+        // Keep the inner label above the start and the others away from the route.
+        const labelAngle = ring.distance === 1 ? -Math.PI / 2 : -Math.PI / 4
+        const labelX = center.x + radius * Math.cos(labelAngle)
+        const labelY = center.y + radius * Math.sin(labelAngle)
         context.strokeStyle = palette.line
         context.setLineDash(ring.unreachable ? [5, 5] : [])
         context.beginPath()
@@ -68,9 +71,9 @@ export function createHopRingLayer(
         context.stroke()
         const width = context.measureText(label).width + 10
         context.fillStyle = palette.background
-        context.fillRect(center.x - width / 2, labelY - 8, width, 16)
+        context.fillRect(labelX - width / 2, labelY - 8, width, 16)
         context.fillStyle = palette.text
-        context.fillText(label, center.x, labelY)
+        context.fillText(label, labelX, labelY)
       }
     }
   }

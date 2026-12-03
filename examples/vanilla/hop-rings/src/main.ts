@@ -14,7 +14,14 @@ const status = document.querySelector<HTMLOutputElement>('#route-status')!
 const route = document.querySelector<HTMLOListElement>('#route-edges')!
 const legend = document.querySelector<HTMLDListElement>('#ring-members')!
 
-const renderer = new DemoShellRenderer({ labels: { mode: 'all' } })
+const renderer = new DemoShellRenderer({
+  labels: {
+    mode: 'placement',
+    minZoom: 0,
+    placementGap: 20,
+    collisionPadding: 1.5
+  }
+})
 const engine = createGraphEngine({
   graph: network,
   renderer,
@@ -54,7 +61,8 @@ engine.mount(graph)
 function fitRings(): void {
   const width = graph.clientWidth
   const height = graph.clientHeight
-  const padding = 24
+  // Keep room inside the canvas for labels placed beside the outer nodes.
+  const padding = 30
   if (width <= 2 * padding || height <= 2 * padding) return
   engine.resize({ width, height })
   const { center, rings } = view.component
@@ -76,11 +84,9 @@ function fitRings(): void {
   )
 }
 
-function paintRoute(): void {
-  const path = view.pathTo(target.value)
+function paintRoute(startId: string, targetId: string): void {
+  const path = view.pathTo(targetId)
   const pathEdges = new Set(path?.edgeIds)
-  const startId = start.value
-  const targetId = target.value
   engine.setStyleRules({
     nodes: [
       {
@@ -98,7 +104,7 @@ function paintRoute(): void {
       {
         id: 'shortest-path',
         when: (edge) => pathEdges.has(edge.id),
-        appearance: { edge: { stroke: '#1d4ed8', strokeWidth: 3.5 } }
+        appearance: { edge: { stroke: '#1d4ed8', strokeWidth: 3 } }
       }
     ]
   })
@@ -115,8 +121,7 @@ function paintRoute(): void {
     : `${name(targetId)} is unreachable from ${name(startId)} along outgoing links.`
 }
 
-function paintStart(next = createHopView(snapshot, start.value)): void {
-  view = next
+function paintRings(): void {
   engine.applyLayoutResult(view.layout)
   fitRings()
   legend.replaceChildren(
@@ -128,15 +133,29 @@ function paintStart(next = createHopView(snapshot, start.value)): void {
       return [heading, members]
     })
   )
-  paintRoute()
 }
 
-start.addEventListener('change', () => paintStart())
-target.addEventListener('change', paintRoute)
+function paintSelection(): void {
+  const startId = start.value
+  const targetId = target.value
+  if (view.component.rootKey !== startId) {
+    view = createHopView(snapshot, startId)
+    paintRings()
+  }
+  paintRoute(startId, targetId)
+}
+
+start.addEventListener('change', paintSelection)
+target.addEventListener('change', paintSelection)
 reset.addEventListener('click', () => {
   start.value = initialStart
   target.value = initialTarget
-  paintStart()
+  paintSelection()
+})
+window.addEventListener('pageshow', () => {
+  // The browser can restore both select values after dispatching pageshow.
+  requestAnimationFrame(paintSelection)
 })
 new ResizeObserver(fitRings).observe(graph)
-paintStart(view)
+paintRings()
+paintSelection()
