@@ -24,22 +24,36 @@ await withPackedConsumer(
       path.join(consumer, 'recipes/public-type-values.ts'),
       types.source
     )
+    const compilerArgs = [
+      'node_modules/typescript/bin/tsc',
+      '--strict',
+      '--skipLibCheck',
+      '--target',
+      'ES2022',
+      '--module',
+      'NodeNext',
+      '--moduleResolution',
+      'NodeNext',
+      '--lib',
+      'ES2022,DOM',
+      '--jsx',
+      'react-jsx'
+    ]
+    const exactOptionalRecipe = 'analysis-freshness.ts'
     run(
       process.execPath,
       [
-        'node_modules/typescript/bin/tsc',
-        '--strict',
-        '--skipLibCheck',
-        '--target',
-        'ES2022',
-        '--module',
-        'NodeNext',
-        '--moduleResolution',
-        'NodeNext',
-        '--lib',
-        'ES2022,DOM',
-        '--jsx',
-        'react-jsx',
+        ...compilerArgs,
+        '--exactOptionalPropertyTypes',
+        '--noEmit',
+        'recipes/' + exactOptionalRecipe
+      ],
+      consumer
+    )
+    run(
+      process.execPath,
+      [
+        ...compilerArgs,
         '--outDir',
         'compiled',
         ...files.map((file) => 'recipes/' + file),
@@ -100,6 +114,7 @@ await withPackedConsumer(
     const report = {
       revision: run('git', ['rev-parse', 'HEAD']).trim(),
       compiled: files,
+      exactOptionalPropertyTypes: [exactOptionalRecipe],
       checkedValueSets: types.rows.size,
       runtime: JSON.parse(probe)
     }

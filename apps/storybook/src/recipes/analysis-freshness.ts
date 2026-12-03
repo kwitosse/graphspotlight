@@ -108,16 +108,16 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
         target: 'store',
         options: { capacity: () => 3, projection: 'directed' }
       },
-      {
-        kind: 'cycles',
-        scope,
-        cycleEvidence: showCycles
-          ? {
+      showCycles
+        ? {
+            kind: 'cycles',
+            scope,
+            cycleEvidence: {
               maxRoutesPerComponent: 1,
               maxEdgeVisits: mode === 'cycle-budget' ? 1 : 100
             }
-          : undefined
-      },
+          }
+        : { kind: 'cycles', scope },
       { kind: 'critical-connections', scope, projection: 'undirected' },
       {
         kind: 'communities',
