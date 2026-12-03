@@ -21,8 +21,14 @@ Copy `recipe.ts` into a consumer that already uses `@graphspotlight/core`,
 `@graphspotlight/analytics`, `@graphspotlight/layouts` and
 `@graphspotlight/renderer`. Pass the same snapshot and existing start ID to
 `createHopView` whenever the start changes. Apply its `layout` to the engine and
-register `createHopRingLayer` once on your canvas renderer. Give the layer a
-callback returning the active `component` and the colors for your surface.
+register both layers returned by `createHopRingLayers` on your canvas renderer.
+Give the factory callbacks for the active `component` and surface colors, and
+set `theme.label.visible` to `false` when creating the engine so the overlay
+owns labels.
+The overlay tests a fixed set of positions for each label. Ring labels stay on
+their rings, and each text box clears the visible node symbols and earlier
+labels. For denser data, the HTML legend still lists services and hop distances
+when a label has no clear position on the canvas.
 
 Use `view.pathTo(destinationId)` to read the ordered node and edge IDs. Give
 the original edges in `edgeIds` a heavier stroke. The traversal picks the first

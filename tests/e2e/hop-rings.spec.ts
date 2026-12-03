@@ -156,7 +156,7 @@ test('supports keyboard rerooting, legend and reset on a narrow reduced-motion v
 })
 
 type Box = { left: number; right: number; top: number; bottom: number }
-type Shape = 'diamond' | 'square'
+type Shape = 'circle' | 'diamond' | 'square'
 type GraphPaint = {
   markers: { shape: Shape; bounds: Box }[]
   labels: { text: string; bounds: Box }[]
@@ -166,12 +166,21 @@ type ObservedCanvas = HTMLCanvasElement & { hopPaint?: GraphPaint }
 async function observeGraphPaint(page: Page) {
   await page.addInitScript(() => {
     const prototype = CanvasRenderingContext2D.prototype
-    const { beginPath, clearRect, closePath, fillText, lineTo, moveTo } =
-      prototype
+    const {
+      arc,
+      beginPath,
+      clearRect,
+      closePath,
+      fill,
+      fillText,
+      lineTo,
+      moveTo
+    } = prototype
     const paths = new WeakMap<
       CanvasRenderingContext2D,
       { x: number; y: number }[]
     >()
+    const circles = new WeakMap<CanvasRenderingContext2D, Box>()
     function record(context: CanvasRenderingContext2D): GraphPaint {
       const canvas = context.canvas as ObservedCanvas
       return (canvas.hopPaint ??= { markers: [], labels: [] })
@@ -182,7 +191,26 @@ async function observeGraphPaint(page: Page) {
     }
     prototype.beginPath = function () {
       paths.set(this, [])
+      circles.delete(this)
       beginPath.call(this)
+    }
+    prototype.arc = function (...args) {
+      const [x, y, radius, startAngle, endAngle] = args
+      if (endAngle - startAngle >= 2 * Math.PI) {
+        const extent = radius + this.lineWidth / 2
+        circles.set(this, {
+          left: x - extent,
+          right: x + extent,
+          top: y - extent,
+          bottom: y + extent
+        })
+      }
+      arc.apply(this, args)
+    }
+    prototype.fill = function (...args: unknown[]) {
+      const bounds = circles.get(this)
+      if (bounds) record(this).markers.push({ shape: 'circle', bounds })
+      Reflect.apply(fill, this, args)
     }
     prototype.moveTo = function (x, y) {
       paths.get(this)?.push({ x, y })
@@ -230,7 +258,7 @@ async function observeGraphPaint(page: Page) {
 }
 
 for (const width of [320, 1440]) {
-  test(`keeps service labels clear of route markers and ring labels at ${width}px`, async ({
+  test(`keeps every hop selection readable at ${width}px`, async ({
     page
   }, testInfo) => {
     await page.setViewportSize({ width, height: width === 320 ? 750 : 900 })
@@ -238,6 +266,14 @@ for (const width of [320, 1440]) {
     await observeGraphPaint(page)
     await page.goto('/vanilla/hop-rings/index.html')
     const canvas = page.locator('#graph canvas')
+    const start = page.getByLabel('Start service')
+    const destination = page.getByLabel('Destination service')
+    const options = await start
+      .locator('option')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => (node as HTMLOptionElement).value)
+      )
+    expect(options).toHaveLength(7)
     const services = [
       'Audit',
       'Catalog',
@@ -247,50 +283,104 @@ for (const width of [320, 1440]) {
       'Payments',
       'Warehouse'
     ]
+    const failures: string[] = []
 
-    await expect
-      .poll(() =>
-        canvas.evaluate((element: ObservedCanvas, names) => {
-          const paint = element.hopPaint
-          const labels =
-            paint?.labels.filter(({ text }) => names.includes(text)) ?? []
-          const markers = paint?.markers ?? []
-          const rings =
-            paint?.labels.filter(({ text }) => !names.includes(text)) ?? []
-          const obstacles = [
-            ...markers.map(({ shape, bounds }) => ({ text: shape, bounds })),
-            ...rings
-          ]
-          return {
-            markers: markers.map(({ shape }) => shape).sort(),
-            labels: labels.map(({ text }) => text).sort(),
-            rings: rings.map(({ text }) => text).sort(),
-            overlaps: obstacles.flatMap(({ text: obstacle, bounds: box }) =>
-              labels
-                .filter(
-                  ({ bounds: label }) =>
-                    label.left < box.right &&
-                    label.right > box.left &&
-                    label.top < box.bottom &&
-                    label.bottom > box.top
-                )
-                .map(({ text }) => `${text} / ${obstacle}`)
-            )
-          }
-        }, services)
+    for (const root of options) {
+      await start.selectOption(root)
+      const expectedRings = (
+        await page.locator('#ring-members dt').allTextContents()
       )
-      .toEqual({
-        markers: ['diamond', 'square'],
-        labels: services,
-        rings: ['1 hop', '2 hops', '3 hops', 'Unreachable'],
-        overlaps: []
-      })
+        .filter((label) => label !== '0 hops')
+        .sort()
+      for (const target of options) {
+        await destination.selectOption(target)
+        const paint = await canvas.evaluate(async (element: ObservedCanvas) => {
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          })
+          return element.hopPaint!
+        })
+        const nodeLabels = paint.labels.filter(({ text }) =>
+          services.includes(text)
+        )
+        const ringLabels = paint.labels.filter(
+          ({ text }) => !services.includes(text)
+        )
+        const prefix = `${root} → ${target}`
+        const expectedShapes =
+          root === target
+            ? [
+                'circle',
+                'circle',
+                'circle',
+                'circle',
+                'circle',
+                'circle',
+                'diamond'
+              ]
+            : [
+                'circle',
+                'circle',
+                'circle',
+                'circle',
+                'circle',
+                'diamond',
+                'square'
+              ]
+        if (
+          paint.markers
+            .map(({ shape }) => shape)
+            .sort()
+            .join() !== expectedShapes.join()
+        ) {
+          failures.push(`${prefix}: missing node shapes`)
+        }
+        if (
+          nodeLabels
+            .map(({ text }) => text)
+            .sort()
+            .join() !== services.join()
+        ) {
+          failures.push(
+            `${prefix}: missing service labels (${services.filter((name) => !nodeLabels.some(({ text }) => text === name)).join(', ')})`
+          )
+        }
+        if (
+          ringLabels
+            .map(({ text }) => text)
+            .sort()
+            .join() !== expectedRings.join()
+        ) {
+          failures.push(`${prefix}: missing ring labels`)
+        }
+        const obstacles = paint.markers.map(({ shape, bounds }) => ({
+          text: shape,
+          bounds
+        }))
+        for (const { text, bounds } of paint.labels) {
+          for (const { text: other, bounds: box } of obstacles) {
+            if (
+              bounds.left < box.right &&
+              bounds.right > box.left &&
+              bounds.top < box.bottom &&
+              bounds.bottom > box.top
+            ) {
+              failures.push(`${prefix}: ${text} overlaps ${other}`)
+            }
+          }
+          obstacles.push({ text, bounds })
+        }
+      }
+    }
+    expect(failures).toEqual([])
 
+    await start.selectOption('catalog')
+    await destination.selectOption('payments')
     const screenshot = await page.screenshot({
       fullPage: true,
       path: testInfo.outputPath(`hop-rings-${width}px.png`)
     })
-    await testInfo.attach(`Hop rings at ${width}px`, {
+    await testInfo.attach(`Catalog to Payments at ${width}px`, {
       body: screenshot,
       contentType: 'image/png'
     })

@@ -3,7 +3,7 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import { fitBounds } from '@graphspotlight/renderer'
 import { DemoShellRenderer, demoPaint } from '../../../shared/demo-shell.js'
 import { initialStart, initialTarget, network } from './network.js'
-import { createHopRingLayer, createHopView, hopLabel } from './recipe.js'
+import { createHopRingLayers, createHopView, hopLabel } from './recipe.js'
 import './style.css'
 
 const graph = document.querySelector<HTMLDivElement>('#graph')!
@@ -14,14 +14,7 @@ const status = document.querySelector<HTMLOutputElement>('#route-status')!
 const route = document.querySelector<HTMLOListElement>('#route-edges')!
 const legend = document.querySelector<HTMLDListElement>('#ring-members')!
 
-const renderer = new DemoShellRenderer({
-  labels: {
-    mode: 'placement',
-    minZoom: 0,
-    placementGap: 20,
-    collisionPadding: 1.5
-  }
-})
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   graph: network,
   renderer,
@@ -29,7 +22,7 @@ const engine = createGraphEngine({
     backgroundColor: '#ffffff',
     node: { radius: 14, fill: '#dce6ef', stroke: '#475569', strokeWidth: 2 },
     edge: { stroke: '#64748b', strokeWidth: 1.25, arrow: { end: true } },
-    label: { fill: '#172033', fontSize: 12, fontWeight: '600' }
+    label: { visible: false }
   }
 })
 const snapshot = engine.snapshot()
@@ -46,16 +39,15 @@ start.value = initialStart
 target.value = initialTarget
 
 let view = createHopView(snapshot, start.value)
-renderer.addLayer(
-  createHopRingLayer(
-    () => view.component,
-    () => ({
-      line: demoPaint('#64748b', '#8e9db3'),
-      text: demoPaint('#334155', '#e3eaf4'),
-      background: demoPaint('#ffffff', '#171d29')
-    })
-  )
-)
+for (const layer of createHopRingLayers(
+  () => view.component,
+  () => ({
+    line: demoPaint('#64748b', '#8e9db3'),
+    text: demoPaint('#334155', '#e3eaf4'),
+    background: demoPaint('#ffffff', '#171d29')
+  })
+))
+  renderer.addLayer(layer)
 engine.mount(graph)
 
 function fitRings(): void {
