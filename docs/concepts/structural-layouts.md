@@ -169,3 +169,56 @@ button loads the cyclic fixture and exposes its reference edge. Changing presets
 is an application data action, separate from the layouts, which never drop edges.
 
 [Try real measured bodies, rerooting and an exact pin](../../vanilla/structural-layouts/index.html).
+
+### Compact sibling subtrees
+
+Set `subtreePacking: 'compact'` on a strict tree or forest. The default
+`'interval'` reserves a whole cross-axis interval for each subtree.
+Compact packing compares padded card extents at each shared depth, so a branch
+can use space beside a wider part of another branch at a different depth.
+
+```ts
+const layout = createTreeLayout({
+  subtreePacking: 'compact',
+  nodeGap: 24,
+  levelGap: 54,
+  componentGap: 96
+})
+
+// Run after the HTML card layer has reported its measurements to the engine.
+await engine.startLayout(layout, {
+  measureNodes: { padding: 4 },
+  fitToView: { padding: 22 }
+}).finished
+```
+
+On each rank, subtrees follow Tree's canonical sibling key order, left to right
+in TB and BT and top to bottom in LR and RL. To express a domain order, provide
+stable node IDs whose canonical keys sort in that order. `nodeGap` separates padded bodies on
+the same rank, `levelGap` separates adjacent occupied ranks within a tree, and
+`componentGap` separates the bounding boxes of the trees in a forest. Compact
+packing reserves at least one world unit for each padded body width. The bounds
+of a nonempty compact result are at least one world unit wide.
+
+The same topology and measurements produce the same positions even if the
+input arrays are reordered. Adding a sibling can shift existing branches while
+preserving their relative order. The option uses the strict topology validator
+for all traversal modes and rejects `mode: 'spanning'`. Tree returns positions
+and bounds for the renderer to draw.
+
+The [comparison story](../../storybook/iframe.html?id=layout-demos--vanilla-subtree-packing&viewMode=story)
+uses 11 HTML cards with measured widths of 88–179 and heights of 40–64 world
+units. The table compares padded node bounds with top-to-bottom direction,
+24 units for node spacing, 54 for rank spacing and 4 for card padding. The first
+three rows were measured on `main` at `76c8f0af` before adding compact packing.
+
+| Layout                   | Width × height |    Area | Canonical sibling order   | Overlapping card pairs |
+| ------------------------ | -------------: | ------: | ------------------------- | ---------------------: |
+| Tree, default intervals  |    1,141 × 410 | 467,810 | Preserved                 |                      0 |
+| Hierarchical             |    918.5 × 410 | 376,585 | Reordered                 |                      0 |
+| ELK, model order enabled |    907.5 × 410 | 372,075 | Preserved on this fixture |                      0 |
+| Tree, compact            |      916 × 410 | 375,560 | Preserved                 |                      0 |
+
+On this fixture, compact Tree reduces the bounding area by 19.7%. The tree
+regression also checks that the straight edges clear every unrelated padded card
+in both Tree modes.

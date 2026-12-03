@@ -5,6 +5,7 @@ import type {
   LayoutResult,
   LayoutRunContext
 } from './types.js'
+import { compactTreeCenters } from './tree-contours.js'
 import {
   STRUCTURAL_CLEARANCE,
   compareKeys,
@@ -26,6 +27,8 @@ export interface TreeLayoutOptions extends StructuralLayoutOptions {
   readonly rootIds?: readonly GraphId[]
   readonly direction?: TreeLayoutDirection
   readonly levelGap?: number
+  /** Pack measured sibling contours by rank in strict forests. Defaults to whole-subtree intervals. */
+  readonly subtreePacking?: 'interval' | 'compact'
 }
 export interface TreeComponentDiagnostic {
   readonly nodeKeys: readonly string[]
@@ -66,6 +69,9 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
   private readonly rootIds: readonly GraphId[]
   private readonly direction: TreeLayoutDirection
   private readonly levelGap: number
+  private readonly subtreePacking: NonNullable<
+    TreeLayoutOptions['subtreePacking']
+  >
   private diagnostics: TreeLayoutDiagnostics | null = null
   constructor(options: TreeLayoutOptions = {}) {
     this.common = normalizeStructuralOptions(options)
@@ -73,6 +79,13 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     this.traversal = options.traversal ?? 'outgoing'
     this.direction = options.direction ?? 'TB'
     this.levelGap = structuralGap(options.levelGap ?? 64, 'Tree level gap')
+    this.subtreePacking = options.subtreePacking ?? 'interval'
+    if (this.subtreePacking !== 'interval' && this.subtreePacking !== 'compact')
+      throw new TypeError(
+        'Tree subtreePacking must be "interval" or "compact".'
+      )
+    if (this.subtreePacking === 'compact' && this.mode !== 'strict')
+      throw new TypeError('Compact subtree packing requires strict tree mode.')
     const roots = options.rootIds ?? []
     if (
       !['strict', 'spanning'].includes(this.mode) ||
@@ -228,30 +241,38 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     if (this.mode === 'strict' && references.length)
       throw new Error('Strict tree contains non-tree structural edges.')
     const horizontal = this.direction === 'LR' || this.direction === 'RL',
+      compact = this.subtreePacking === 'compact',
       gap = this.common.nodeGap + STRUCTURAL_CLEARANCE
+    const bodyWidth = (width: number) => (compact ? Math.max(1, width) : width)
     const crossSpan = (key: string) => {
       const g = graph.byKey.get(key)!.geometry
       return horizontal
         ? g.size.height + g.padding.top + g.padding.bottom
-        : g.size.width + g.padding.left + g.padding.right
+        : bodyWidth(g.size.width + g.padding.left + g.padding.right)
     }
     const primarySpan = (key: string) => {
       const g = graph.byKey.get(key)!.geometry
       return horizontal
-        ? g.size.width + g.padding.left + g.padding.right
+        ? bodyWidth(g.size.width + g.padding.left + g.padding.right)
         : g.size.height + g.padding.top + g.padding.bottom
     }
     const widths = new Map<string, number>(),
       childWidths = new Map<string, number>()
-    for (let index = queue.length - 1; index >= 0; index--) {
-      const key = queue[index],
-        descendants = children.get(key)!
-      let total = 0
-      for (const child of descendants) total = span(total + widths.get(child)!)
-      if (descendants.length > 1)
-        total = span(total + (descendants.length - 1) * gap)
-      childWidths.set(key, total)
-      widths.set(key, span(Math.max(crossSpan(key), total)))
+    const compactCenters = compact
+      ? compactTreeCenters(queue, roots, children, crossSpan, gap)
+      : null
+    if (!compactCenters) {
+      for (let index = queue.length - 1; index >= 0; index--) {
+        const key = queue[index],
+          descendants = children.get(key)!
+        let total = 0
+        for (const child of descendants)
+          total = span(total + widths.get(child)!)
+        if (descendants.length > 1)
+          total = span(total + (descendants.length - 1) * gap)
+        childWidths.set(key, total)
+        widths.set(key, span(Math.max(crossSpan(key), total)))
+      }
     }
     const rootsByComponent = new Map<number, string[]>()
     for (const root of roots) {
@@ -304,25 +325,10 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
         previous = center
         previousDepth = d
       }
-      const pending: Array<{ key: string; left: number }> = []
-      let left = 0
-      for (const [index, root] of componentRoots.entries()) {
-        pending.push({ key: root, left })
-        left = span(
-          left +
-            widths.get(root)! +
-            (index + 1 < componentRoots.length ? gap : 0)
-        )
-      }
-      const anchor = world(
-        widths.get(componentRoots[0])! / 2,
-        0,
-        componentRoots[0]
-      )
-      for (let index = 0; index < pending.length; index++) {
-        const { key, left: subtreeLeft } = pending[index],
-          width = widths.get(key)!,
-          p = world(subtreeLeft + width / 2, rank.get(depth.get(key)!)!, key)
+      const root = componentRoots[0]
+      const anchor = world(compactCenters ? 0 : widths.get(root)! / 2, 0, root)
+      const place = (key: string, cross: number) => {
+        const p = world(cross, rank.get(depth.get(key)!)!, key)
         positions.set(
           key,
           structuralPoint(
@@ -330,10 +336,29 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
             this.common.origin.y + p.y - anchor.y
           )
         )
-        let childLeft = subtreeLeft + (width - childWidths.get(key)!) / 2
-        for (const child of children.get(key)!) {
-          pending.push({ key: child, left: childLeft })
-          childLeft += widths.get(child)! + gap
+      }
+      if (compactCenters) {
+        for (const key of component) place(key, compactCenters.get(key)!)
+      } else {
+        const pending: Array<{ key: string; left: number }> = []
+        let left = 0
+        for (const [index, rootKey] of componentRoots.entries()) {
+          pending.push({ key: rootKey, left })
+          left = span(
+            left +
+              widths.get(rootKey)! +
+              (index + 1 < componentRoots.length ? gap : 0)
+          )
+        }
+        for (let index = 0; index < pending.length; index++) {
+          const { key, left: subtreeLeft } = pending[index],
+            width = widths.get(key)!
+          place(key, subtreeLeft + width / 2)
+          let childLeft = subtreeLeft + (width - childWidths.get(key)!) / 2
+          for (const child of children.get(key)!) {
+            pending.push({ key: child, left: childLeft })
+            childLeft += widths.get(child)! + gap
+          }
         }
       }
       components.push(
@@ -362,7 +387,16 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       fixedNodeKeys: finished.fixedNodeKeys,
       pointNodeKeys: graph.pointNodeKeys
     })
-    return finished.result
+    const { result } = finished
+    const bounds = result.bounds
+    if (compact && bounds && bounds.width < 1) {
+      const minX = bounds.minX - (1 - bounds.width) / 2
+      return Object.freeze({
+        ...result,
+        bounds: Object.freeze({ ...bounds, minX, maxX: minX + 1, width: 1 })
+      })
+    }
+    return result
   }
 }
 export function createTreeLayout<N = unknown, E = unknown>(

@@ -255,6 +255,40 @@
       ]
     },
     {
+      "id": "vanilla-subtree-packing",
+      "title": "Compact Subtree Packing",
+      "section": "vanilla",
+      "task": "layout-styling",
+      "description": "Compare whole-subtree intervals and compact packing using the same measured HTML service cards.",
+      "features": [
+        "subtree-packing",
+        "tree-layout",
+        "measured-layout",
+        "html-overlay",
+        "canvas-renderer"
+      ],
+      "path": "examples/vanilla/subtree-packing",
+      "sourcePath": "examples/vanilla/subtree-packing/src/recipe.ts",
+      "previewPath": "../vanilla/subtree-packing/index.html",
+      "buildScript": "examples:build:subtree-packing",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/structural-layouts.html",
+      "prompt": "Switch to Compact by level. Compare the padded card bounds and follow the arrows through both branches.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Uses a fictional storefront tree with eleven differently sized HTML cards."
+      },
+      "apiLinks": [
+        {
+          "label": "Tree layout options",
+          "path": "/docs/api/reference/interfaces/_graphspotlight_layouts.TreeLayoutOptions.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-structural-layouts",
       "title": "Measured Structural Layouts",
       "section": "vanilla",
