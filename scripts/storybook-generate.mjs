@@ -604,7 +604,7 @@ targets.push({
   })
 })
 targets.push({
-  relative: 'apps/storybook/src/EdgeLabelOrientation.stories.tsx',
+  relative: 'apps/storybook/src/recipes/edge-label-orientation.ts',
   verifyTypeEvidence: true,
   story: claim({
     id: 'edge-label-orientation--path-midpoint',

@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test'
 
 test('path-midpoint toggles the painted dependency label', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = CanvasRenderingContext2D.prototype.strokeRect
+    CanvasRenderingContext2D.prototype.strokeRect = function (...rect) {
+      const rotated = Math.abs(this.getTransform().b) > 0.01
+      if (rotated && this.strokeStyle === '#64748b' && this.lineWidth === 1)
+        this.canvas.dataset.paintedEdgeLabelBorder = 'true'
+      return original.apply(this, rect)
+    }
+  })
   await page.goto(
     '/storybook/iframe.html?id=edge-label-orientation--path-midpoint&viewMode=story'
   )
@@ -12,6 +21,7 @@ test('path-midpoint toggles the painted dependency label', async ({ page }) => {
   await expect(canvas).toBeVisible()
   const pixels = () =>
     canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+  await expect(canvas).toHaveAttribute('data-painted-edge-label-border', 'true')
   const diagonal = await pixels()
   await toggle.uncheck()
   await expect.poll(pixels).not.toBe(diagonal)
