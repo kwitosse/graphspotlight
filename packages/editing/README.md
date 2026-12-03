@@ -99,6 +99,20 @@ with the connections between them and paste them with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example on node drop. See the
 clipboard and snapping spec.
 
+## Align and distribute nodes
+
+Call `planNodeArrangement(engine, request)` with selected source node IDs,
+an axis and optional fixed IDs. Use `kind: 'align'` with a selected
+`anchorId` and `align: 'start'` or `'center'` to align measured left/top
+edges or centers. Use `kind: 'distribute'` with at least three nodes to
+space their measured edges evenly between fixed outer nodes.
+
+Pass the successful plan to `history.commitNodeArrangement(plan)` for one
+undoable edit or `commitNodeArrangement(engine.store, plan)` for an atomic
+store batch. The world-space `plan.guide` supports a host-drawn visual
+guide. The editing guide in the repository explains fixed-node rules and
+links to the copyable Canvas and keyboard recipe.
+
 ## Resize, bend points, labels and palette
 
 ```ts

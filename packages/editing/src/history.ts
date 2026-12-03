@@ -10,6 +10,11 @@ import type {
   InternalGraphId
 } from '@graphspotlight/core'
 import type { EdgeEditPlan, EdgeEditCommitResult } from './connections.js'
+import {
+  arrangementIsCurrent,
+  type NodeArrangementFailure,
+  type NodeArrangementPlan
+} from './node-arrangement.js'
 
 /** Recorded state of one touched item before and after an entry. */
 interface ItemChange<T> {
@@ -79,6 +84,12 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   ): GraphBatchMutationResult
   /** Commit a validated edge edit plan as one undoable step. */
   commit(plan: EdgeEditPlan<NodeData, EdgeData>): EdgeEditCommitResult
+  /** Commit a current node arrangement as one undoable step. */
+  commitNodeArrangement(
+    plan: NodeArrangementPlan
+  ):
+    | { readonly ok: true; readonly result: GraphBatchMutationResult }
+    | NodeArrangementFailure
   /** Record arbitrary store mutations, such as a node drag, as one step. */
   begin(label: string): EditTransaction
   undo(): EditHistoryResult
@@ -435,7 +446,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     return entry
   }
 
-  const begin = (label: string): EditTransaction => {
+  const begin = (label: string, announce = true): EditTransaction => {
     assertUsable()
     if (typeof label !== 'string' || label === '')
       throw new TypeError('History labels must be nonempty strings.')
@@ -447,7 +458,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       edgeIds: new Map()
     }
     open = transaction
-    notify()
+    if (announce) notify()
     let finished = false
     return Object.freeze({
       label,
@@ -512,9 +523,10 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 
   const apply = (
     label: string,
-    operations: readonly GraphBatchOperation<NodeData, EdgeData>[]
+    operations: readonly GraphBatchOperation<NodeData, EdgeData>[],
+    announce = true
   ): GraphBatchMutationResult => {
-    const transaction = begin(label)
+    const transaction = begin(label, announce)
     try {
       const result = store.applyBatch(operations, {
         id: `graphora-history:${label}`
@@ -555,6 +567,32 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     getState: state,
     apply,
     commit,
+    commitNodeArrangement(plan: NodeArrangementPlan) {
+      assertUsable()
+      if (open !== null || restoring)
+        return {
+          ok: false as const,
+          reason: 'busy' as const,
+          message: 'Finish the current edit first.'
+        }
+      if (!arrangementIsCurrent(store, plan))
+        return {
+          ok: false as const,
+          reason: 'stale' as const,
+          message:
+            'The source graph or its measured geometry changed after planning.'
+        }
+      const label =
+        plan.guide.kind === 'align' ? 'Align nodes' : 'Distribute nodes'
+      return {
+        ok: true as const,
+        // Keep validation and the batch together. Observers first see the
+        // finished transaction, without a chance to invalidate its plan.
+        result: plan.operations.length
+          ? apply(label, plan.operations, false)
+          : store.applyBatch([])
+      }
+    },
     begin,
     undo: () => step('undo'),
     redo: () => step('redo'),
