@@ -679,6 +679,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/offscreen-neighborhood.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'offscreen-neighborhood--follow-neighbor',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Follow an offscreen neighbor',
+    description:
+      'Discover direct neighbors beyond the current view and bring one into frame at the same zoom.',
+    search:
+      'offscreen neighbor viewport edge hint keyboard disclosure canvas projection pan zoom parallel edges',
+    test: 'offscreen-neighborhood.spec.ts#offscreen-neighborhood'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/layout-workbench.ts',
   verifyTypeEvidence: true,
   story: claim({
