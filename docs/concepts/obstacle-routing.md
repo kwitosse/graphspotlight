@@ -71,10 +71,38 @@ Routes avoid the open interiors of rectangles expanded by measured padding and
 `clearance`. Endpoint legs can cross their own rectangle. Cardinal anchors need
 no ports. Parallel/reciprocal edges prefer stable outer lanes; constrained cases
 use cardinal detours. `laneSpacing: 0` permits shared lanes. Layout constraints,
-ports, optimized crossing counts, edge-edge collision avoidance and globally
+arbitrary port offsets, optimized crossing counts, edge-edge collision avoidance and globally
 optimal diagram aesthetics are outside this bounded stage. Self-loops use distinct
 anchors around their own rectangle. Overlapping bodies can leave no valid exit.
 
 The router requires finite positioned nodes and complete, current measurements.
 It rejects invalid options, stale geometry and unrepresentable bounds. Source data
 and positions remain unchanged; successful results and diagnostics are immutable.
+
+## Fixed ports on measured rectangles
+
+The callback receives the visible edge ID in the layout snapshot. A collapsed
+group can supply a synthetic edge ID. For typed group connections, the
+application can derive the side from the visible edge's relationship provenance.
+A lookup containing only original IDs leaves an unmatched group edge automatic.
+
+Each supplied side fixes the midpoint of that side. The router searches
+available sides for an unspecified end.
+
+```ts
+const router = createObstacleRouter({
+  portSides: (id) =>
+    id === 'calls' ? { source: 'right', target: 'top' } : undefined
+})
+```
+
+Use the router as the sole owner of the end segments. Explicit renderer
+anchors override these segments and are outside the obstacle check.
+
+After a port assignment changes, run the layout again. After movement or resize,
+refresh measured geometry before running it. A blocked connector yields
+`no-path` and the replacement contains no route for that edge. Canvas, picking
+and SVG then use the ordinary fallback edge, which can cross an obstacle.
+Inspect diagnostics when an application must distinguish successful routes.
+Constrained parallel edges can share a path. A loop pinned to the same midpoint
+at both ends has no supported route.

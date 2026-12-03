@@ -19,7 +19,30 @@ import type {
 } from './types.js'
 import { freezeLayoutResult } from './utils.js'
 
+export type ObstaclePortSide = 'top' | 'right' | 'bottom' | 'left'
+
+export interface ObstaclePortSides {
+  readonly source?: ObstaclePortSide
+  readonly target?: ObstaclePortSide
+}
+
+const sideNames: readonly ObstaclePortSide[] = [
+  'top',
+  'right',
+  'bottom',
+  'left'
+]
+
+function sideIndex(side: ObstaclePortSide | undefined): number | undefined {
+  if (side === undefined) return undefined
+  const index = sideNames.indexOf(side)
+  if (index < 0) throw new RangeError('Unknown obstacle port side.')
+  return index
+}
+
 export interface ObstacleRouterOptions {
+  /** Resolve application-owned constraints once per edge at the start of each run. */
+  readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined
   readonly clearance?: number
   readonly laneSpacing?: number
   readonly maxGridPoints?: number
@@ -56,7 +79,8 @@ export class ObstacleRouter<
     edgeRoutes: true,
     labelPlacements: false
   })
-  readonly options: Required<ObstacleRouterOptions>
+  readonly options: Required<Omit<ObstacleRouterOptions, 'portSides'>> &
+    Pick<ObstacleRouterOptions, 'portSides'>
   private generation = 0
   private disposed = false
   private cache = new Map<string, CachedRoute>()
@@ -65,6 +89,7 @@ export class ObstacleRouter<
 
   constructor(options: ObstacleRouterOptions = {}) {
     this.options = Object.freeze({
+      ...options,
       clearance: options.clearance ?? 8,
       laneSpacing: options.laneSpacing ?? 12,
       maxGridPoints: options.maxGridPoints ?? 40000,
@@ -191,12 +216,17 @@ export class ObstacleRouter<
       throw new RangeError('Routing coordinate span is not finite.')
     const byKey = new Map(boxes.map((box) => [box.key, box]))
     const edges = snapshot.edges
-      .map((edge) => ({
-        id: edge.id,
-        key: edge.key,
-        sourceKey: edge.sourceKey,
-        targetKey: edge.targetKey
-      }))
+      .map((edge) => {
+        const sides = this.options.portSides?.(edge.id)
+        return {
+          sourceSide: sideIndex(sides?.source),
+          targetSide: sideIndex(sides?.target),
+          id: edge.id,
+          key: edge.key,
+          sourceKey: edge.sourceKey,
+          targetKey: edge.targetKey
+        }
+      })
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
     const groups = new Map<string, string[]>()
     const lanes = new Map<string, number>()
@@ -250,7 +280,13 @@ export class ObstacleRouter<
         JSON.stringify([edge.sourceKey, edge.targetKey].sort())
       )!
       const lane = lanes.get(edge.key)!
-      const identity = JSON.stringify([edge.id, source, target])
+      const identity = JSON.stringify([
+        edge.id,
+        source,
+        target,
+        edge.sourceSide,
+        edge.targetSide
+      ])
       let status: ObstacleEdgeDiagnostic['status'] = 'no-path'
       try {
         if (
@@ -269,7 +305,11 @@ export class ObstacleRouter<
           status = 'reused'
         } else {
           let points: readonly Point[] | null = null
-          if (siblings.length > 1 || source.key === target.key) {
+          if (
+            edge.sourceSide === undefined &&
+            edge.targetSide === undefined &&
+            (siblings.length > 1 || source.key === target.key)
+          ) {
             const top = minY - this.options.laneSpacing * (lane + 1)
             const start = anchors(source)[0]
             const end =
@@ -315,7 +355,9 @@ export class ObstacleRouter<
             target,
             boxes,
             budget,
-            siblings.length > 1 ? lane : undefined
+            siblings.length > 1 ? lane : undefined,
+            edge.sourceSide,
+            edge.targetSide
           )
           if (points && validRoute(points, source, target, boxes, budget)) {
             route = Object.freeze({

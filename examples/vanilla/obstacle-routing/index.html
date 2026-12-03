@@ -20,6 +20,10 @@
         ><button id="cancel">Cancel routing</button
         ><output id="status" role="status">Routing…</output>
         <label
+          ><input id="fixed-ports" type="checkbox" /> Route calls from bottom to
+          bottom</label
+        >
+        <label
           >Display detail
           <select id="detail">
             <option value="off">Off</option>
@@ -40,6 +44,9 @@
         /></label>
         <button id="export">Export current view</button>
         <a id="download" download="graphora.png" hidden>Download PNG</a>
+        <a id="download-svg" download="obstacle-routing.svg" hidden
+          >Download SVG</a
+        >
       </header>
       <div
         role="group"

@@ -392,6 +392,12 @@
       "The computed GPU positions contained a non-finite number."
     ]
   ],
+  "@graphspotlight/layouts#ObstaclePortSide": [
+    ["top", "Route through the top midpoint of the measured rectangle."],
+    ["right", "Route through the right midpoint of the measured rectangle."],
+    ["bottom", "Route through the bottom midpoint of the measured rectangle."],
+    ["left", "Route through the left midpoint of the measured rectangle."]
+  ],
   "@graphspotlight/layouts#CircularLayoutDirection": [
     ["clockwise", "Place nodes clockwise around the circle."],
     ["counterclockwise", "Place nodes counterclockwise around the circle."]
