@@ -126,6 +126,69 @@ The adapter runs synchronously and exposes `maxCharacters`, `maxRows`,
 `maxColumns` and `maxIssues` options. Workbook, coercion and fetching concerns
 belong to the consumer. [Generated adapter API](../api/reference/modules/_graphspotlight_adapter-csv.html).
 
+## Export two CSV tables
+
+Choose the scope before calling `serializeCsvGraph`. Pass your source `RawGraph`
+or take a snapshot of the full graph before filtering. Keep the matching nodes
+and retain edges whose `sourceKey` and `targetKey` both match a retained node's
+`key`. Convert the filtered snapshot with `snapshotToRawGraph` to carry its
+edge IDs into the subset. This preserves the full graph's IDs when filtering
+would otherwise change the order of edges with missing IDs.
+
+```ts
+import { parseCsvGraph, serializeCsvGraph } from '@graphspotlight/adapter-csv'
+
+const options = { delimiter: ';' }
+const exported = serializeCsvGraph(chosenGraph, options)
+if (exported.ok) {
+  // Save exported.nodes.text and exported.edges.text as separate UTF-8 files.
+  const reimported = parseCsvGraph(exported, options)
+  console.log(reimported)
+} else {
+  console.log(exported.issues)
+}
+```
+
+| Table       | Columns in order                              |
+| ----------- | --------------------------------------------- |
+| `nodes.csv` | `id`, `label`                                 |
+| `edges.csv` | `id`, `source`, `target`, `directed`, `label` |
+
+Both files include headers even when empty. Records follow the input array order.
+The default delimiter is comma and records end in CRLF. Fields containing
+delimiters, quotes or line breaks are quoted, and quotes inside cells are doubled.
+The returned `columns` map matches the headers. Use the same delimiter when
+reimporting and raise the parser's per-table limits if needed for a large export.
+
+String IDs and endpoint text, including leading zeros and surrounding whitespace,
+survive reimport. Numeric IDs use core's string key, so number `1` reimports as
+string `"1"`. Missing edge IDs become core-generated IDs based on the supplied
+graph's edge order. Empty or whitespace-only IDs and invalid graphs return
+diagnostics without tables. Source and target order stays intact, including on
+undirected edges. Direction is written as `true` or `false`, with `true` for
+the core default. Missing labels and empty labels both produce empty cells and
+reimport as empty strings. Positions, attributes and application data are outside
+the fixed columns.
+
+In the default export, a generated edge ID survives reimport byte for byte.
+The CSV carries the ID as an explicit cell, so the reimported snapshot has
+`generatedId: false` for that edge. `compareGraphSnapshots` requires explicit
+edge IDs on both snapshots and rejects the original snapshot with generated
+IDs. To compare using the assigned IDs, create a new snapshot from
+`snapshotToRawGraph(originalSnapshot)` before comparing.
+
+Use `{ spreadsheetSafe: true }` for spreadsheet delivery. It prefixes an
+apostrophe to cells that begin with tab, CR or LF, or with `=`, `+`, `-` or `@`
+after optional whitespace, including full-width variants. This deliberately
+changes the exported text and can affect identifiers. Leave the option off
+for machine reimport. If the transformed IDs collide within either table,
+export returns `DUPLICATE_NODE_ID` or `DUPLICATE_EDGE_ID` without either table.
+Quoting protects the table structure in either mode.
+
+Try the <a href="../../storybook/?path=/story/csv-export--export-tables" target="_self">Storybook export</a>
+or run `node scripts/check-csv-export-consumer.mjs` from an installed checkout
+to exercise the same recipe against isolated local tarballs.
+
 ## Map a JSON API response
 
 A REST or database API needs no adapter package. Keep fetching, authentication,

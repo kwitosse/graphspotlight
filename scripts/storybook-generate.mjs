@@ -510,6 +510,21 @@ const csvDiagnostics = claim({
   test: 'catalog.spec.ts#csv-import-diagnostics'
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/csv-export.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'csv-export--export-tables',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Export source or visible graph to CSV',
+    description:
+      'Filter a graph, choose the export scope, then export and reimport the node and edge CSV tables.',
+    search: 'CSV export roundtrip source filtered view delimiter spreadsheet',
+    test: 'csv-export.spec.ts#csv-export',
+    links: ['../docs/guides/csv-import.html#export-two-csv-tables']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/csv-diagnostics.ts',
   story: csvDiagnostics,
   verifyTypeEvidence: true

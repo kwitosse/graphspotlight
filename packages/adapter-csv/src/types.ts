@@ -81,3 +81,19 @@ export interface CsvGraphInput {
   readonly nodes: { readonly text: string; readonly columns: CsvNodeColumns }
   readonly edges?: { readonly text: string; readonly columns: CsvEdgeColumns }
 }
+
+export interface CsvGraphExportOptions {
+  /** A single character supported by the CSV parser. Defaults to comma. */
+  readonly delimiter?: string
+  /** Prefix potential spreadsheet formulas with an apostrophe. Changes cell text. */
+  readonly spreadsheetSafe?: boolean
+}
+
+/** Successful exports always include both tables and their import mappings. */
+export type CsvGraphExportResult =
+  | {
+      readonly ok: true
+      readonly nodes: CsvGraphInput['nodes']
+      readonly edges: NonNullable<CsvGraphInput['edges']>
+    }
+  | CsvFailure

@@ -4,6 +4,7 @@ export const csvAdapterPackageDependencies = ['@graphspotlight/core'] as const
 
 export { parseCsvTable } from './parser.js'
 export { parseCsvGraph } from './graph-import.js'
+export { serializeCsvGraph } from './graph-export.js'
 export type {
   CsvValues,
   CsvRow,
@@ -16,5 +17,7 @@ export type {
   CsvGraphResult,
   CsvNodeColumns,
   CsvEdgeColumns,
-  CsvGraphInput
+  CsvGraphInput,
+  CsvGraphExportOptions,
+  CsvGraphExportResult
 } from './types.js'
