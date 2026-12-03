@@ -25,6 +25,11 @@ export type {
   GraphInvestigationResult,
   GraphInvestigationProjection
 } from './investigations.js'
+export type {
+  DependencyCycleEvidence,
+  DependencyCycleEvidenceOptions,
+  DependencyCycleRoute
+} from './cycle-evidence.js'
 
 export const analyticsPackageArea = 'analytics'
 

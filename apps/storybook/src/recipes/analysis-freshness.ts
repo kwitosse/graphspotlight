@@ -15,7 +15,8 @@ import {
 } from '@graphspotlight/analytics'
 import { createGraphEngine } from '@graphspotlight/engine'
 
-export type AnalysisCase = 'visible' | 'source' | 'limited' | 'stale'
+export type AnalysisCase =
+  'visible' | 'source' | 'limited' | 'stale' | 'cycles' | 'cycle-budget'
 
 function investigationRow({
   key,
@@ -32,6 +33,7 @@ function investigationRow({
 }
 
 export function inspectAnalysisFreshness(mode: AnalysisCase) {
+  const showCycles = mode === 'cycles' || mode === 'cycle-budget'
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -70,7 +72,13 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
           source: 'relay',
           target: 'audit',
           data: { latency: 1 }
-        }
+        },
+        ...(showCycles
+          ? [
+              { id: 'retry', source: 'store', target: 'relay' },
+              { id: 'replay', source: 'store', target: 'relay' }
+            ]
+          : [])
       ]
     }
   })
@@ -100,7 +108,16 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
         target: 'store',
         options: { capacity: () => 3, projection: 'directed' }
       },
-      { kind: 'cycles', scope },
+      showCycles
+        ? {
+            kind: 'cycles',
+            scope,
+            cycleEvidence: {
+              maxRoutesPerComponent: 1,
+              maxEdgeVisits: mode === 'cycle-budget' ? 1 : 100
+            }
+          }
+        : { kind: 'cycles', scope },
       { kind: 'critical-connections', scope, projection: 'undirected' },
       {
         kind: 'communities',
@@ -111,12 +128,29 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
       { kind: 'ranking', scope, topK: 2, options: { damping: 0.8 } }
     ]
     const comparisons = work.map((request) => {
-      const { kind, message, nodeIds } = investigateGraph(
+      const { kind, message, nodeIds, cycleEvidence } = investigateGraph(
         source,
         visible,
         request
       )
-      return { kind, message, nodeIds }
+      if (!cycleEvidence) return { kind, message, nodeIds }
+      const { routes, edgeVisits, workLimitReached, componentLimitReached } =
+        cycleEvidence
+      return {
+        kind,
+        message,
+        nodeIds,
+        cycleEvidence: {
+          routes: routes.map(({ componentIndex, nodeIds, edgeIds }) => ({
+            componentIndex,
+            nodeIds,
+            edgeIds
+          })),
+          edgeVisits,
+          workLimitReached,
+          componentLimitReached
+        }
+      }
     })
     const token: GraphQueryScalar = 'storage'
     const where: GraphQueryCondition = {

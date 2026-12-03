@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createGraphStore } from '@graphspotlight/core'
 import {
   investigateGraph,
-  projectGraphInvestigation
+  projectGraphInvestigation,
+  type DependencyCycleEvidenceOptions
 } from '@graphspotlight/analytics'
 import { investigationGraph } from '../examples/shared/investigation-data.js'
 
@@ -207,5 +208,146 @@ describe('exact graph investigations', () => {
         scope: 'unknown'
       } as never)
     ).toThrow('scope')
+  })
+})
+
+describe('dependency cycle evidence', () => {
+  const snapshot = createGraphStore({
+    nodes: [{ id: 'b' }, { id: 2 }, { id: 'sink' }, { id: 'loop' }],
+    edges: [
+      { id: 'forward', source: 'b', target: 2 },
+      { id: 'return', source: 2, target: 'b' },
+      { id: 9, source: 'b', target: '2' },
+      { id: 'descendant', source: 2, target: 'sink' },
+      { id: 'self', source: 'loop', target: 'loop' }
+    ]
+  }).snapshot()
+
+  const cycles = (cycleEvidence?: DependencyCycleEvidenceOptions) =>
+    investigateGraph(snapshot, snapshot, {
+      kind: 'cycles',
+      scope: 'source',
+      cycleEvidence
+    })
+  const first = {
+    componentIndex: 0,
+    nodeIds: [2, 'b', 2],
+    edgeIds: ['return', 'forward']
+  }
+  const second = { ...first, edgeIds: ['return', 9] }
+  const self = {
+    componentIndex: 1,
+    nodeIds: ['loop', 'loop'],
+    edgeIds: ['self']
+  }
+
+  it('returns stable closed routes with exact parallel edge IDs and a self-loop', () => {
+    const result = cycles({})
+    expect(result.cycleEvidence).toMatchObject({
+      routes: [first, second, self],
+      workLimitReached: false,
+      componentLimitReached: false
+    })
+    expect(cycles({})).toEqual(result)
+    expect(result.details).toEqual(cycles().details)
+    expect(result.edgeIds).toEqual(cycles().edgeIds)
+    expect(result.rows).toEqual(cycles().rows)
+    expect(cycles()).not.toHaveProperty('cycleEvidence')
+    expect(Object.isFrozen(result.cycleEvidence)).toBe(true)
+    expect(Object.isFrozen(result.cycleEvidence!.routes)).toBe(true)
+    expect(Object.isFrozen(result.cycleEvidence!.routes[0].edgeIds)).toBe(true)
+  })
+
+  it('reports capped components and still visits later components', () => {
+    const result = cycles({ maxRoutesPerComponent: 1 })
+    expect(result.cycleEvidence).toMatchObject({
+      routes: [first, self],
+      workLimitReached: false,
+      componentLimitReached: true
+    })
+    expect(result.message).toContain('per-component route limit reached')
+  })
+
+  it('stops inside a return-path search and keeps only fully closed evidence', () => {
+    const result = cycles({ maxEdgeVisits: 3 })
+    expect(result.cycleEvidence).toMatchObject({
+      routes: [first],
+      edgeVisits: 3,
+      workLimitReached: true,
+      componentLimitReached: false
+    })
+    expect(result.message).toContain(
+      'Partial cycle evidence: edge visit budget reached'
+    )
+    expect(cycles({ maxEdgeVisits: 1 }).cycleEvidence?.routes).toEqual([])
+    const full = cycles({}).cycleEvidence!
+    expect(cycles({ maxEdgeVisits: full.edgeVisits }).cycleEvidence).toEqual(
+      full
+    )
+    expect(() => cycles({ maxEdgeVisits: 0 })).toThrow('maxEdgeVisits')
+    expect(() => cycles({ maxRoutesPerComponent: Infinity })).toThrow(
+      'maxRoutesPerComponent'
+    )
+  })
+
+  it('uses the chosen scope and performs no evidence search for a DAG', () => {
+    const visible = createGraphStore({
+      nodes: [{ id: 'b' }, { id: 2 }],
+      edges: [{ id: 'forward', source: 'b', target: 2 }]
+    }).snapshot()
+    const result = investigateGraph(snapshot, visible, {
+      kind: 'cycles',
+      scope: 'visible',
+      cycleEvidence: { maxEdgeVisits: 1 }
+    })
+    expect(result.cycleEvidence).toEqual({
+      routes: [],
+      edgeVisits: 0,
+      workLimitReached: false,
+      componentLimitReached: false
+    })
+    expect(result.message).toBe('No dependency cycles in the chosen scope.')
+  })
+
+  it('uses distinct undirected edges and follows the only legal orientation of a mixed cycle', () => {
+    const mixed = createGraphStore({
+      nodes: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id })),
+      edges: [
+        { id: 'single', source: 'e', target: 'd', directed: false },
+        { id: 'link', source: 'a', target: 'b', directed: false },
+        { id: 'forward', source: 'a', target: 'c' },
+        { id: 'back', source: 'c', target: 'b' },
+        { id: 'parallel', source: 'b', target: 'a', directed: false }
+      ]
+    }).snapshot()
+    const result = investigateGraph(mixed, mixed, {
+      kind: 'cycles',
+      scope: 'source',
+      cycleEvidence: {}
+    })
+    expect(result.edgeIds).toContain('single')
+    expect(result.cycleEvidence?.routes).toEqual([
+      {
+        componentIndex: 0,
+        nodeIds: ['a', 'b', 'a'],
+        edgeIds: ['link', 'parallel']
+      },
+      {
+        componentIndex: 0,
+        nodeIds: ['a', 'c', 'b', 'a'],
+        edgeIds: ['forward', 'back', 'link']
+      }
+    ])
+    const reverseSeed = createGraphStore({
+      nodes: mixed.nodes.map(({ id }) => ({ id })),
+      edges: mixed.edges.filter((edge) => edge.id !== 'parallel')
+    }).snapshot()
+    expect(
+      investigateGraph(reverseSeed, reverseSeed, {
+        kind: 'cycles',
+        scope: 'source',
+        cycleEvidence: {}
+      }).cycleEvidence?.routes
+    ).toEqual([result.cycleEvidence!.routes[1]])
   })
 })

@@ -23,7 +23,8 @@ export const InvestigateDependencies = {
         <p>
           Find a weighted path and query storage services. Compare visible and
           source scope after hiding a relay, and see which results become stale
-          after editing the topology.
+          after editing the topology. Inspect exact closed routes with a
+          per-component limit.
         </p>
         <div className="catalog-controls">
           <label>
@@ -39,6 +40,10 @@ export const InvestigateDependencies = {
                 Filter a source-scope investigation
               </option>
               <option value="limited">Limit query to one result</option>
+              <option value="cycles">Limit cycle evidence to one route</option>
+              <option value="cycle-budget">
+                Stop cycle evidence at the visit budget
+              </option>
               <option value="stale">Edit the topology after analysis</option>
             </select>
           </label>

@@ -16,7 +16,13 @@
           aria-label="Service dependency graph"
           class="demo-stage"
         ></div>
-        <aside id="results" aria-label="Analysis output"></aside>
+        <aside id="analysis-output" aria-label="Analysis output">
+          <section id="cycle-evidence" aria-labelledby="cycle-heading" hidden>
+            <h2 id="cycle-heading" tabindex="-1">Cycle routes</h2>
+            <ol></ol>
+          </section>
+          <div id="results"></div>
+        </aside>
       </div>
       <p>
         Compute exact results independently from selection. Source scope retains
@@ -42,7 +48,12 @@
           Top 3 routes</button
         ><button type="button" data-analysis="maximum-flow">
           Maximum flow and minimum cut</button
-        ><button type="button" data-analysis="cycles">Dependency cycles</button
+        ><button
+          type="button"
+          data-analysis="cycles"
+          aria-controls="cycle-evidence"
+        >
+          Dependency cycles</button
         ><button type="button" data-analysis="critical-connections">
           Undirected critical connections</button
         ><button type="button" data-analysis="communities">

@@ -1,5 +1,10 @@
 import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
 import {
+  collectDependencyCycleEvidence,
+  type DependencyCycleEvidence,
+  type DependencyCycleEvidenceOptions
+} from './cycle-evidence.js'
+import {
   weightedShortestPath,
   analyzeDependencies,
   analyzeUndirectedConnectivity,
@@ -47,7 +52,11 @@ export type GraphInvestigationRequest<E = unknown> = {
       readonly target: GraphId
       readonly options?: MaximumFlowOptions<E>
     }
-  | { readonly kind: 'cycles' }
+  | {
+      readonly kind: 'cycles'
+      /** Supply an options object to collect representative closed routes. */
+      readonly cycleEvidence?: DependencyCycleEvidenceOptions
+    }
   | { readonly kind: 'critical-connections'; readonly projection: 'undirected' }
   | {
       readonly kind: 'communities'
@@ -79,6 +88,8 @@ export interface GraphInvestigationResult {
   readonly edgeIds: readonly GraphId[]
   readonly rows: readonly GraphInvestigationRow[]
   readonly message: string
+  /** Present only for cycle investigations that request evidence. */
+  readonly cycleEvidence?: DependencyCycleEvidence
   readonly details:
     | WeightedPath
     | KShortestPathsResult
@@ -130,6 +141,7 @@ export function investigateGraph<N, E>(
   let nodeIds: readonly GraphId[] = [],
     edgeIds: readonly GraphId[] = []
   let details: GraphInvestigationResult['details'] = null
+  let cycleEvidence: DependencyCycleEvidence | undefined
   let message = ''
   const descriptions = new Map<string, string>()
   switch (request.kind) {
@@ -220,6 +232,27 @@ export function investigateGraph<N, E>(
       message = analysis.acyclic
         ? 'No dependency cycles in the chosen scope.'
         : `${analysis.cyclicComponents.length} cyclic components; ${edgeIds.length} exact cycle edges.`
+      if (request.cycleEvidence !== undefined) {
+        cycleEvidence = collectDependencyCycleEvidence(
+          graph,
+          analysis.cyclicComponents,
+          request.cycleEvidence
+        )
+        const { routes, workLimitReached, componentLimitReached } =
+          cycleEvidence
+        if (!analysis.acyclic)
+          message += routes.length
+            ? ` ${routes.length} representative cycle ${routes.length === 1 ? 'route' : 'routes'}.`
+            : ' No closed route with distinct edges found.'
+        const limits = [
+          ...(workLimitReached ? ['edge visit budget reached'] : []),
+          ...(componentLimitReached
+            ? ['per-component route limit reached']
+            : [])
+        ]
+        if (limits.length)
+          message += ` Partial cycle evidence: ${limits.join(' and ')}.`
+      }
       break
     }
     case 'critical-connections': {
@@ -316,6 +349,7 @@ export function investigateGraph<N, E>(
     edgeIds,
     rows: Object.freeze(rows.map((row) => Object.freeze(row))),
     message,
+    ...(cycleEvidence && { cycleEvidence }),
     details: freezeDetails(details)
   })
 }

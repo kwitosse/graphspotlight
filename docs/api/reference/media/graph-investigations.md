@@ -59,6 +59,49 @@ algorithm or changes source data, selection, focus or camera. Position-only sour
 edits conservatively require recomputation. Supply snapshots from the same source
 lineage: store versions are local, not global identifiers for unrelated graphs.
 
+## Inspect a closed dependency route
+
+```ts
+const cycles = investigateGraph(engine.snapshot(), engine.viewSnapshot(), {
+  kind: 'cycles',
+  scope: 'source',
+  cycleEvidence: { maxRoutesPerComponent: 3, maxEdgeVisits: 200_000 }
+})
+
+for (const route of cycles.cycleEvidence?.routes ?? []) {
+  // edgeIds[i] connects nodeIds[i] to nodeIds[i + 1].
+  console.log(route.componentIndex, route.nodeIds, route.edgeIds)
+}
+```
+
+An empty `cycleEvidence` options object uses the defaults above. The original
+component diagnostics, flat rows and exact component edge IDs remain available.
+Each route points to an index in `details.cyclicComponents` and repeats its first
+node at the end. A self-loop uses one edge. Directed edges follow their stored
+direction, and undirected edges can be crossed either way. A route may use two
+different parallel edges. Traversing one undirected edge out and back cannot
+produce a route, even though the reciprocal arcs form a dependency component.
+
+The search takes candidate edges in snapshot order within each component and
+uses the first shortest return path in that order. Each additional route
+supplies at least one previously unwitnessed edge. The route starts at its
+smallest normalized node key. All-undirected routes choose the orientation with
+the smaller first edge key. The list is representative by design.
+
+The budget counts each uncovered candidate entered and each return-path arc
+examined after linear component analysis and adjacency setup. The route cap
+skips remaining candidates in that component and continues to later components.
+The global visit budget stops the whole search. `componentLimitReached` and
+`workLimitReached` report those conditions, and `message` announces partial
+evidence. Only fully closed routes are returned, including after a budget stop.
+
+In the [Vanilla example](../../vanilla/investigations/index.html), run
+**Dependency cycles**, then use Tab to reach a button under **Cycle routes**.
+Enter or Space highlights that exact route and focuses its first edge. A route
+whose source is stale or whose edges are hidden stays visible for reference and
+is disabled. The example computes the routes when requested and uses the current
+projection to decide whether they can be activated.
+
 ## Native and React result lists
 
 Visible-scope analysis can explicitly return synthetic group IDs. Their rows
