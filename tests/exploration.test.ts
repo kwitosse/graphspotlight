@@ -272,12 +272,12 @@ describe('source-aware graph exploration', () => {
     engine.destroy()
   })
 
-  it('bounds additional text scans after an exact miss even for mixed multiword queries', () => {
+  it('checks each raw term once and retains supporting exact hits beyond 4 MiB', () => {
     const engine = createGraphEngine({
       graph: { nodes: [{ id: 'service', label: 'Gateway' }], edges: [] }
     })
     const graph = engine.snapshot()
-    const context = `zone ${'x'.repeat(4 * 1024 * 1024)} trunk`
+    const context = `${'x'.repeat(4 * 1024 * 1024)} tail`
     const includes = String.prototype.includes
     function inspect(query: string, fuzzy: boolean) {
       const fullTextChecks: string[] = []
@@ -297,29 +297,24 @@ describe('source-aware graph exploration', () => {
         spy.mockRestore()
       }
     }
-    expect(inspect('gatway zone', true)).toEqual({
+    for (const query of [
+      'tail gatway',
+      'gatway tail',
+      'tail gateway',
+      'gateway tail'
+    ]) {
+      expect(inspect(query, true)).toEqual({
+        fullTextChecks: query.split(' '),
+        keys: ['node:service']
+      })
+    }
+    for (const query of ['tail gateway', 'gateway tail']) {
+      expect(inspect(query, false)).toEqual(inspect(query, true))
+    }
+    expect(inspect('gatway tail', false)).toEqual({
       fullTextChecks: ['gatway'],
-      keys: ['node:service']
-    })
-    expect(inspect('zone gatway', true)).toEqual({
-      fullTextChecks: ['zone', 'gatway'],
-      keys: ['node:service']
-    })
-    expect(inspect('trunk gatway', true)).toEqual({
-      fullTextChecks: ['trunk', 'gatway'],
       keys: []
     })
-    expect(inspect('gatway trunk', true)).toEqual({
-      fullTextChecks: ['gatway'],
-      keys: []
-    })
-    expect(inspect('gateway trunk', true)).toEqual({
-      fullTextChecks: ['gateway', 'trunk'],
-      keys: ['node:service']
-    })
-    expect(inspect('gateway trunk', false)).toEqual(
-      inspect('gateway trunk', true)
-    )
     engine.destroy()
   })
 
@@ -349,6 +344,34 @@ describe('source-aware graph exploration', () => {
       'node:only-in-id-A\u030A'
     ])
     expect(keys('Å', true)).toEqual(['node:short'])
+    engine.destroy()
+  })
+
+  it('ranks NFC and NFD label matches identically with an exact term at the end of long context', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'typo', label: 'Cafè' },
+          { id: 'composed', label: 'Café' },
+          { id: 'decomposed', label: 'Cafe\u0301' }
+        ],
+        edges: []
+      }
+    })
+    const graph = engine.snapshot()
+    const nodeText = () => `${'x'.repeat(4096)} tail`
+    const keys = (query: string, fuzzy: boolean) =>
+      searchGraph(graph, query, { fuzzy, nodeText }).map(({ key }) => key)
+    const ranked = ['node:composed', 'node:decomposed', 'node:typo']
+    for (const [label, exact] of [
+      ['Café', 'node:composed'],
+      ['Cafe\u0301', 'node:decomposed']
+    ]) {
+      for (const query of [`tail ${label}`, `${label} tail`]) {
+        expect(keys(query, false)).toEqual([exact])
+        expect(keys(query, true)).toEqual(ranked)
+      }
+    }
     engine.destroy()
   })
 

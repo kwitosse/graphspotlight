@@ -23,10 +23,10 @@ returns all items allowed by the predicates in snapshot order.
 Typo matching considers terms of 3–32 code points made of letters, numbers or
 combining marks. Up to eight terms and 256 UTF-16 code units per query are
 eligible. The fallback checks up to 1,000 nonempty explicit labels of at most
-256 UTF-16 code units. It checks at most the first 4,096 UTF-16 code units of the
-lowercased combined search text for supporting exact terms. The regular exact
-search still covers the full snapshot and full search text. Results retain their
-original node and edge IDs, including duplicate labels and parallel edges.
+256 UTF-16 code units. Each term is checked once against the full search text
+for each eligible item before the fallback. The fallback reuses those exact hits
+and compares the remaining terms only with the explicit label. Results retain
+their original node and edge IDs, including duplicate labels and parallel edges.
 
 Try the <a href="/storybook/?path=/story/fuzzy-search--find-by-label" target="_self">keyboard recipe</a>
 and copy its source to show the ranked results in a single list. The native

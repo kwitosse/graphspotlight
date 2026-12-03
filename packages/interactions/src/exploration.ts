@@ -26,7 +26,6 @@ export interface GraphSearchResult {
 
 const maxFuzzyLabels = 1_000
 const maxFuzzyTextLength = 256
-const maxFuzzyContextLength = 4_096
 const labelWord = /^[\p{L}\p{M}\p{N}]+$/u
 
 function normalizeLabelText(text: string) {
@@ -54,7 +53,7 @@ function withinOneEdit(left: readonly string[], right: readonly string[]) {
   return true
 }
 
-function createFuzzyLabelMatcher(query: string, tokens: readonly string[]) {
+function createFuzzyLabelMatcher(query: string) {
   const normalizedTokens = normalizeLabelText(query).trim().split(/\s+/)
   const terms = normalizedTokens.map((normalized) => {
     const letters = Array.from(normalized)
@@ -66,19 +65,15 @@ function createFuzzyLabelMatcher(query: string, tokens: readonly string[]) {
   })
   let remaining = maxFuzzyLabels
 
-  return (lower: string, label: string | undefined, firstMissing: number) => {
+  return (label: string | undefined, exactTokens: readonly boolean[]) => {
     if (!remaining || !label || label.length > maxFuzzyTextLength) return
     remaining--
     const normalizedLabel = normalizeLabelText(label)
-    const context = lower.slice(0, maxFuzzyContextLength)
-    // Reuse the exact prefix when it was checked against the same context.
-    // With truncated context, check any earlier tokens within that same bound.
-    const start = lower.length <= maxFuzzyContextLength ? firstMissing : 0
     let words: string[][] | undefined
     let rank: 'exact' | 'approximate' = 'exact'
-    for (let index = start; index < tokens.length; index++) {
+    for (let index = 0; index < exactTokens.length; index++) {
       if (
-        (index !== firstMissing && context.includes(tokens[index])) ||
+        exactTokens[index] ||
         normalizedLabel.includes(normalizedTokens[index])
       )
         continue
@@ -108,14 +103,17 @@ export function searchGraph<NodeData, EdgeData>(
     query.length <= maxFuzzyTextLength &&
     tokens.length > 0 &&
     tokens.length <= 8
-      ? createFuzzyLabelMatcher(query, tokens)
+      ? createFuzzyLabelMatcher(query)
       : undefined
   const matches = (text: string, label: string | undefined) => {
     if (!tokens.length) return exact
     const lower = text.toLowerCase()
-    const firstMissing = tokens.findIndex((token) => !lower.includes(token))
-    if (firstMissing === -1) return exact
-    const rank = fuzzyMatch?.(lower, label, firstMissing)
+    if (!fuzzyMatch)
+      return tokens.every((token) => lower.includes(token)) ? exact : undefined
+    // Capture every raw hit so the label fallback never scans the source text.
+    const exactTokens = tokens.map((token) => lower.includes(token))
+    if (exactTokens.every(Boolean)) return exact
+    const rank = fuzzyMatch(label, exactTokens)
     if (rank === 'exact') return exact
     if (rank === 'approximate') return approximate
     return undefined
