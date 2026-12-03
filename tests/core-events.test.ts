@@ -40,6 +40,38 @@ function eventSummary(
 }
 
 describe('graph events', () => {
+  it('publishes the graph replacement revision before listeners can interrupt delivery', () => {
+    const store = createGraphStore()
+    expect(store.getGraphReplacementVersion()).toBe(0)
+    store.addNode({ id: 'existing' })
+    expect(store.getGraphReplacementVersion()).toBe(0)
+    expect(() =>
+      store.loadGraph({ nodes: [{ id: 'a' }, { id: 'a' }] })
+    ).toThrow()
+    expect(store.getGraphReplacementVersion()).toBe(0)
+
+    for (const action of ['load', 'clear'] as const) {
+      const eventType = action === 'load' ? 'graph:loaded' : 'graph:cleared'
+      const expectedVersion = store.getVersion() + 1
+      const failure = new Error('Replacement event interrupted')
+      const stop = store.on(eventType, ({ version }) => {
+        expect(version).toBe(expectedVersion)
+        expect(store.getGraphReplacementVersion()).toBe(version)
+        throw failure
+      })
+      expect(() =>
+        action === 'load'
+          ? store.loadGraph({ nodes: [{ id: 'loaded' }] })
+          : store.clear()
+      ).toThrow(failure)
+      expect(store.getGraphReplacementVersion()).toBe(expectedVersion)
+      expect(store.getNodes().map(({ id }) => id)).toEqual(
+        action === 'load' ? ['loaded'] : []
+      )
+      stop()
+    }
+  })
+
   it('subscribes to a specific event type only', () => {
     const store = createGraphStore({ nodes: [{ id: 'a' }] })
     const nodeEvents: string[] = []

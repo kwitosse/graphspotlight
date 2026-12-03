@@ -10,6 +10,11 @@ import type {
   InternalGraphId
 } from '@graphspotlight/core'
 import type { EdgeEditPlan, EdgeEditCommitResult } from './connections.js'
+import {
+  arrangementIsCurrent,
+  type NodeArrangementFailure,
+  type NodeArrangementPlan
+} from './node-arrangement.js'
 
 /** Recorded state of one touched item before and after an entry. */
 interface ItemChange<T> {
@@ -68,7 +73,8 @@ export interface EditHistoryOptions {
  * made outside the history to other items do not block undo; a change to an
  * item an entry touched makes that entry a conflict, which is refused and
  * dropped instead of overwriting newer data. Loading or clearing the graph
- * resets the history.
+ * resets the history, including during an undo or redo. Nested undo or redo
+ * calls from store listeners return a busy result while a restore publishes.
  */
 export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   getState(): EditHistoryState
@@ -79,6 +85,12 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   ): GraphBatchMutationResult
   /** Commit a validated edge edit plan as one undoable step. */
   commit(plan: EdgeEditPlan<NodeData, EdgeData>): EdgeEditCommitResult
+  /** Commit a current node arrangement as one undoable step of position changes. */
+  commitNodeArrangement(
+    plan: NodeArrangementPlan
+  ):
+    | { readonly ok: true; readonly result: GraphBatchMutationResult }
+    | NodeArrangementFailure
   /** Record arbitrary store mutations, such as a node drag, as one step. */
   begin(label: string): EditTransaction
   undo(): EditHistoryResult
@@ -326,22 +338,44 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     nodeIds: Map<InternalGraphId, GraphId>
     edgeIds: Map<InternalGraphId, GraphId>
   } | null = null
+  let pendingArrangement: EditHistoryEntry | null = null
   let restoring = false
   let disposed = false
+  let replacementVersion = store.getGraphReplacementVersion()
+  let replacementPending = false
+  const recording = () => open !== null || pendingArrangement !== null
 
-  const state = (): EditHistoryState =>
-    Object.freeze({
+  const synchronizeReplacement = () => {
+    const current = store.getGraphReplacementVersion()
+    if (current === replacementVersion) return
+    replacementVersion = current
+    replacementPending = true
+    undoStack = []
+    redoStack = []
+    open = null
+    pendingArrangement = null
+  }
+
+  const state = (): EditHistoryState => {
+    synchronizeReplacement()
+    return Object.freeze({
       canUndo: undoStack.length > 0,
       canRedo: redoStack.length > 0,
       undoLabel: undoStack.at(-1)?.label ?? null,
       redoLabel: redoStack.at(-1)?.label ?? null,
       undoCount: undoStack.length,
       redoCount: redoStack.length,
-      recording: open !== null
+      recording: recording()
     })
+  }
   const notify = () => {
     const current = state()
+    replacementPending = false
     for (const listener of [...listeners]) listener(current)
+  }
+  const notifyReplacement = () => {
+    synchronizeReplacement()
+    if (replacementPending) notify()
   }
   const touchNode = (id: GraphId) => {
     const node =
@@ -355,16 +389,9 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   }
 
   const unsubscribe = store.onAny((event: GraphEvent<NodeData, EdgeData>) => {
-    if (restoring) return
-    if (event.type === 'graph:loaded' || event.type === 'graph:cleared') {
-      // A wholesale replacement invalidates every recorded step.
-      undoStack = []
-      redoStack = []
-      if (open) open = null
-      notify()
+    notifyReplacement()
+    if (restoring || open === null || event.version <= replacementVersion)
       return
-    }
-    if (open === null) return
     switch (event.type) {
       case 'node:added':
       case 'node:updated':
@@ -392,6 +419,12 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 
   const assertUsable = () => {
     if (disposed) throw new Error('Edit history is disposed.')
+  }
+
+  const record = (entry: EditHistoryEntry) => {
+    undoStack.push(entry)
+    if (undoStack.length > limit) undoStack.shift()
+    redoStack = []
   }
 
   const close = (): EditHistoryEntry | null => {
@@ -428,18 +461,18 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       nodes: Object.freeze(nodes),
       edges: Object.freeze(edges)
     })
-    undoStack.push(entry)
-    if (undoStack.length > limit) undoStack.shift()
-    redoStack = []
+    record(entry)
     notify()
     return entry
   }
 
   const begin = (label: string): EditTransaction => {
     assertUsable()
+    synchronizeReplacement()
     if (typeof label !== 'string' || label === '')
       throw new TypeError('History labels must be nonempty strings.')
-    if (open !== null) throw new Error('A history transaction is already open.')
+    if (restoring || recording())
+      throw new Error('A history transaction is already open.')
     const transaction = {
       label,
       before: store.snapshot(),
@@ -452,11 +485,13 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     return Object.freeze({
       label,
       end() {
+        synchronizeReplacement()
         if (finished || open !== transaction) return null
         finished = true
         return close()
       },
       rollback() {
+        synchronizeReplacement()
         if (finished || open !== transaction) return
         finished = true
         const entry = close()
@@ -489,24 +524,51 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 
   const step = (direction: 'undo' | 'redo'): EditHistoryResult => {
     assertUsable()
-    if (open !== null)
+    synchronizeReplacement()
+    if (restoring || recording())
       return {
         ok: false,
         reason: 'busy',
         message: 'Finish the current edit first.'
       }
-    const stack = direction === 'undo' ? undoStack : redoStack
-    const entry = stack.pop()
+    const undoing = direction === 'undo'
+    const stack = undoing ? undoStack : redoStack
+    const entry = stack.at(-1)
     if (entry === undefined)
       return {
         ok: false,
         reason: 'empty',
         message: direction === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.'
       }
-    const result = restore(entry, direction)
-    if (result.ok) (direction === 'undo' ? redoStack : undoStack).push(entry)
-    else if (direction === 'undo') redoStack = []
-    notify()
+    const finish = (applied: boolean) => {
+      // A thrown replacement listener can prevent event delivery entirely.
+      notifyReplacement()
+      // A reset while publishing replaced this stack, even if the new graph
+      // has the same IDs and positions.
+      if (stack !== (undoing ? undoStack : redoStack)) return
+      stack.pop()
+      if (applied) (undoing ? redoStack : undoStack).push(entry)
+      else if (undoing) redoStack = []
+      notify()
+    }
+
+    const version = store.getVersion()
+    let result: EditHistoryResult
+    try {
+      result = restore(entry, direction)
+    } catch (error) {
+      // Batch publication advances the version before calling listeners.
+      // Keep the original stack on an error that preceded publication.
+      if (store.getVersion() > version) {
+        try {
+          finish(true)
+        } catch {
+          // Preserve the original store listener exception.
+        }
+      }
+      throw error
+    }
+    finish(result.ok)
     return result
   }
 
@@ -555,6 +617,68 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     getState: state,
     apply,
     commit,
+    commitNodeArrangement(plan: NodeArrangementPlan) {
+      assertUsable()
+      synchronizeReplacement()
+      if (recording() || restoring)
+        return {
+          ok: false as const,
+          reason: 'busy' as const,
+          message: 'Finish the current edit first.'
+        }
+      if (!arrangementIsCurrent(store, plan))
+        return {
+          ok: false as const,
+          reason: 'stale' as const,
+          message:
+            'The source graph, measured geometry or node pins changed after planning.'
+        }
+      if (!plan.operations.length)
+        return { ok: true as const, result: store.applyBatch([]) }
+
+      const label =
+        plan.guide.kind === 'align' ? 'Align nodes' : 'Distribute nodes'
+      // Snapshot the exact records the position batch will publish. Later
+      // writes from store listeners belong to their own edits.
+      const entry: EditHistoryEntry = {
+        label,
+        nodes: plan.operations.map(({ id, position }) => {
+          const before = store.getNode(id)!
+          return {
+            id,
+            before,
+            after: { ...before, position, needsLayout: position === null }
+          }
+        }),
+        edges: []
+      }
+      pendingArrangement = entry
+      const finish = () => {
+        notifyReplacement()
+        if (pendingArrangement !== entry) return
+        pendingArrangement = null
+        // A listener can throw after the store advances its version.
+        if (store.getVersion() > plan.baseVersion) {
+          record(entry)
+          notify()
+        }
+      }
+      let result: GraphBatchMutationResult
+      try {
+        result = store.applyBatch(plan.operations, {
+          id: `graphora-history:${label}`
+        })
+      } catch (error) {
+        try {
+          finish()
+        } catch {
+          // Preserve the original store listener exception.
+        }
+        throw error
+      }
+      finish()
+      return { ok: true as const, result }
+    },
     begin,
     undo: () => step('undo'),
     redo: () => step('redo'),
@@ -571,6 +695,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       if (disposed) return
       disposed = true
       open = null
+      pendingArrangement = null
       undoStack = []
       redoStack = []
       listeners.clear()
