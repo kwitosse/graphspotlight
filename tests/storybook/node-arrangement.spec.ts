@@ -79,7 +79,7 @@ test('node arrangement uses native keys, preserves world coordinates and rejects
   await page.getByRole('checkbox', { name: 'Ingress (anchor)' }).press('Space')
   await button('Simulate a concurrent move').press('Enter')
   await expect(report).toHaveText(
-    'The source graph or its measured geometry changed after planning.'
+    'The source graph, measured geometry or node pins changed after planning.'
   )
   expect((await state()).nodes[1].position).toEqual({ x: -50, y: -46 })
   await page.keyboard.press('ControlOrMeta+z')

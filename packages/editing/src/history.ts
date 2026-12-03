@@ -84,7 +84,7 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   ): GraphBatchMutationResult
   /** Commit a validated edge edit plan as one undoable step. */
   commit(plan: EdgeEditPlan<NodeData, EdgeData>): EdgeEditCommitResult
-  /** Commit a current node arrangement as one undoable step. */
+  /** Commit a current node arrangement as one undoable step of position changes. */
   commitNodeArrangement(
     plan: NodeArrangementPlan
   ):
@@ -337,8 +337,10 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     nodeIds: Map<InternalGraphId, GraphId>
     edgeIds: Map<InternalGraphId, GraphId>
   } | null = null
+  let pendingArrangement: EditHistoryEntry | null = null
   let restoring = false
   let disposed = false
+  const recording = () => open !== null || pendingArrangement !== null
 
   const state = (): EditHistoryState =>
     Object.freeze({
@@ -348,7 +350,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       redoLabel: redoStack.at(-1)?.label ?? null,
       undoCount: undoStack.length,
       redoCount: redoStack.length,
-      recording: open !== null
+      recording: recording()
     })
   const notify = () => {
     const current = state()
@@ -371,7 +373,8 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       // A wholesale replacement invalidates every recorded step.
       undoStack = []
       redoStack = []
-      if (open) open = null
+      open = null
+      pendingArrangement = null
       notify()
       return
     }
@@ -403,6 +406,12 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 
   const assertUsable = () => {
     if (disposed) throw new Error('Edit history is disposed.')
+  }
+
+  const record = (entry: EditHistoryEntry) => {
+    undoStack.push(entry)
+    if (undoStack.length > limit) undoStack.shift()
+    redoStack = []
   }
 
   const close = (): EditHistoryEntry | null => {
@@ -439,18 +448,16 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       nodes: Object.freeze(nodes),
       edges: Object.freeze(edges)
     })
-    undoStack.push(entry)
-    if (undoStack.length > limit) undoStack.shift()
-    redoStack = []
+    record(entry)
     notify()
     return entry
   }
 
-  const begin = (label: string, announce = true): EditTransaction => {
+  const begin = (label: string): EditTransaction => {
     assertUsable()
     if (typeof label !== 'string' || label === '')
       throw new TypeError('History labels must be nonempty strings.')
-    if (open !== null) throw new Error('A history transaction is already open.')
+    if (recording()) throw new Error('A history transaction is already open.')
     const transaction = {
       label,
       before: store.snapshot(),
@@ -458,7 +465,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       edgeIds: new Map()
     }
     open = transaction
-    if (announce) notify()
+    notify()
     let finished = false
     return Object.freeze({
       label,
@@ -500,7 +507,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 
   const step = (direction: 'undo' | 'redo'): EditHistoryResult => {
     assertUsable()
-    if (open !== null)
+    if (recording())
       return {
         ok: false,
         reason: 'busy',
@@ -523,10 +530,9 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 
   const apply = (
     label: string,
-    operations: readonly GraphBatchOperation<NodeData, EdgeData>[],
-    announce = true
+    operations: readonly GraphBatchOperation<NodeData, EdgeData>[]
   ): GraphBatchMutationResult => {
-    const transaction = begin(label, announce)
+    const transaction = begin(label)
     try {
       const result = store.applyBatch(operations, {
         id: `graphora-history:${label}`
@@ -569,7 +575,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     commit,
     commitNodeArrangement(plan: NodeArrangementPlan) {
       assertUsable()
-      if (open !== null || restoring)
+      if (recording() || restoring)
         return {
           ok: false as const,
           reason: 'busy' as const,
@@ -580,18 +586,52 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
           ok: false as const,
           reason: 'stale' as const,
           message:
-            'The source graph or its measured geometry changed after planning.'
+            'The source graph, measured geometry or node pins changed after planning.'
         }
+      if (!plan.operations.length)
+        return { ok: true as const, result: store.applyBatch([]) }
+
       const label =
         plan.guide.kind === 'align' ? 'Align nodes' : 'Distribute nodes'
-      return {
-        ok: true as const,
-        // Keep validation and the batch together. Observers first see the
-        // finished transaction, without a chance to invalidate its plan.
-        result: plan.operations.length
-          ? apply(label, plan.operations, false)
-          : store.applyBatch([])
+      // Snapshot the exact records the position batch will publish. Later
+      // writes from store listeners belong to their own edits.
+      const entry: EditHistoryEntry = {
+        label,
+        nodes: plan.operations.map(({ id, position }) => {
+          const before = store.getNode(id)!
+          return {
+            id,
+            before,
+            after: { ...before, position, needsLayout: position === null }
+          }
+        }),
+        edges: []
       }
+      pendingArrangement = entry
+      const finish = () => {
+        if (pendingArrangement !== entry) return
+        pendingArrangement = null
+        // A listener can throw after the store advances its version.
+        if (store.getVersion() > plan.baseVersion) {
+          record(entry)
+          notify()
+        }
+      }
+      let result: GraphBatchMutationResult
+      try {
+        result = store.applyBatch(plan.operations, {
+          id: `graphora-history:${label}`
+        })
+      } catch (error) {
+        try {
+          finish()
+        } catch {
+          // Preserve the original store listener exception.
+        }
+        throw error
+      }
+      finish()
+      return { ok: true as const, result }
     },
     begin,
     undo: () => step('undo'),
@@ -609,6 +649,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       if (disposed) return
       disposed = true
       open = null
+      pendingArrangement = null
       undoStack = []
       redoStack = []
       listeners.clear()

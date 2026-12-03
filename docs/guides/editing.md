@@ -121,11 +121,13 @@ if (result.ok) {
   use the engine's world-space body rectangles, including source sizes and
   runtime measurements. Each command changes a single axis. Unselected
   nodes, labels and edges are outside the overlap check.
-- Commit while the graph and selected measurements are current.
+- Commit while the graph, selected measurements and node pins are current.
+  Make a fresh plan if a simulation locks or releases a selected node.
   `commitNodeArrangement(engine.store, plan)` is the atomic store-only
   entry point. The history entry point records one undo step for all moves.
   Repeating a satisfied command leaves the graph and history unchanged.
-  Subsequent changes to a moved node cause undo to report a conflict.
+  A change to a moved node after the batch, including from a synchronous
+  listener, causes undo to report a conflict.
 
 Wire commands to native buttons and call `bindHistoryKeys` on their containing
 element for undo and redo. The recipe projects the plan's alignment guide onto

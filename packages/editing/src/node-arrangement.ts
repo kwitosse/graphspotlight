@@ -68,9 +68,9 @@ const start = (body: Body, axis: Axis) =>
   body.center[axis] - halfExtent(body, axis)
 const end = (body: Body, axis: Axis) =>
   body.center[axis] + halfExtent(body, axis)
-const near = (a: number, b: number) =>
+const near = (a: number, b: number, scale: number) =>
   Number.isFinite(a - b) &&
-  Math.abs(a - b) <= 4 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b))
+  Math.abs(a - b) <= 4 * Number.EPSILON * Math.max(1, scale)
 const fail = (
   reason: NodeArrangementFailure['reason'],
   message: string
@@ -125,6 +125,8 @@ export function planNodeArrangement<N, E>(
     return fail('invalid-anchor', 'The alignment anchor must be selected.')
 
   const fixed = new Set(request.fixedNodeIds?.map(String))
+  const isFixed = (key: string, id: GraphId) =>
+    key === anchor || fixed.has(key) || !engine.canDragNode(id)
   const geometry = readGeometry(engine)
   if (
     geometry?.version !== baseVersion ||
@@ -157,7 +159,7 @@ export function planNodeArrangement<N, E>(
       center: node.position,
       width: size.width,
       height: size.height,
-      fixed: key === anchor || fixed.has(key) || !engine.canDragNode(node.id)
+      fixed: isFixed(key, node.id)
     }
     if (
       ![
@@ -178,15 +180,20 @@ export function planNodeArrangement<N, E>(
   let guide: NodeArrangementPlan['guide']
   if (kind === 'align') {
     const reference = bodies.find((body) => body.key === anchor)!
+    const origin = reference.center[axis]
+    const referenceHalf = halfExtent(reference, axis)
     const coordinate =
-      request.align === 'center'
-        ? reference.center[axis]
-        : start(reference, axis)
+      request.align === 'center' ? origin : origin - referenceHalf
     for (const body of bodies) {
       if (body.fixed) continue
-      const target =
-        coordinate + (request.align === 'center' ? 0 : halfExtent(body, axis))
-      if (!near(body.center[axis], target)) centers.set(body.key, target)
+      const half = halfExtent(body, axis)
+      const offset = request.align === 'center' ? 0 : half - referenceHalf
+      const target = origin + offset
+      if (
+        body.center[axis] !== target &&
+        !near(body.center[axis] - origin, offset, Math.max(half, referenceHalf))
+      )
+        centers.set(body.key, target)
     }
     if (alignmentOverlaps(bodies, axis, centers))
       return fail(
@@ -196,18 +203,27 @@ export function planNodeArrangement<N, E>(
     guide = { kind, axis, coordinate }
   } else {
     bodies.sort((left, right) => {
-      const difference = start(left, axis) - start(right, axis)
+      const difference =
+        left.center[axis] -
+        right.center[axis] -
+        (halfExtent(left, axis) - halfExtent(right, axis))
       return difference || (left.key < right.key ? -1 : 1)
     })
     const first = bodies[0]
     const last = bodies[bodies.length - 1]
     const inner = bodies.slice(1, -1)
-    const available = start(last, axis) - end(first, axis)
+    const origin = first.center[axis]
+    const endpointSpace = halfExtent(first, axis) + halfExtent(last, axis)
+    const available = last.center[axis] - origin - endpointSpace
     const occupied = inner.reduce(
       (total, body) => total + 2 * halfExtent(body, axis),
       0
     )
-    const gap = near(available, occupied)
+    const gap = near(
+      available,
+      occupied,
+      Math.max(Math.abs(available), occupied)
+    )
       ? 0
       : (available - occupied) / (bodies.length - 1)
     if (!Number.isFinite(gap))
@@ -221,18 +237,21 @@ export function planNodeArrangement<N, E>(
         'The selected bodies do not fit between the two endpoints.'
       )
 
-    let cursor = end(first, axis)
+    // Keep the gaps and offsets local until writing a world center.
+    let cursor = halfExtent(first, axis)
     for (const body of inner) {
-      const target = cursor + gap + halfExtent(body, axis)
-      if (!near(body.center[axis], target)) {
+      const half = halfExtent(body, axis)
+      const offset = cursor + gap + half
+      if (!near(body.center[axis] - origin, offset, Math.max(gap, half))) {
         if (body.fixed)
           return fail(
             'fixed-spacing',
             'A fixed interior node prevents equal spacing.'
           )
-        centers.set(body.key, target)
+        const target = origin + offset
+        if (body.center[axis] !== target) centers.set(body.key, target)
       }
-      cursor = target + halfExtent(body, axis)
+      cursor = offset + half
     }
     guide = { kind, axis, gap }
   }
@@ -279,7 +298,7 @@ export function planNodeArrangement<N, E>(
           current.sourceKeys.has(body.key) &&
           size?.width === body.width &&
           size.height === body.height &&
-          (!centers.has(body.key) || engine.canDragNode(body.id))
+          body.fixed === isFixed(body.key, body.id)
         )
       })
     )
@@ -298,15 +317,17 @@ function alignmentOverlaps(
   for (const [index, a] of ordered.entries()) {
     const movedA = centers.get(a.key)
     const centerA = movedA ?? a.center[axis]
+    const halfA = halfExtent(a, axis)
     for (let next = index + 1; next < ordered.length; next++) {
       const b = ordered[next]
       if (start(b, other) >= end(a, other)) break
       const movedB = centers.get(b.key)
       if (movedA === undefined && movedB === undefined) continue
       const centerB = movedB ?? b.center[axis]
+      const halfB = halfExtent(b, axis)
       if (
-        Math.abs(centerA - centerB) <
-        halfExtent(a, axis) + halfExtent(b, axis)
+        centerA - halfA < centerB + halfB &&
+        centerB - halfB < centerA + halfA
       )
         return true
     }
@@ -324,7 +345,7 @@ export function commitNodeArrangement<N, E>(
   if (!arrangementIsCurrent(store, plan))
     return fail(
       'stale',
-      'The source graph or its measured geometry changed after planning.'
+      'The source graph, measured geometry or node pins changed after planning.'
     )
   return {
     ok: true,
