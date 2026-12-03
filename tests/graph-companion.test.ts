@@ -83,7 +83,13 @@ describe('native graph companion', () => {
   it('keeps parallel IDs distinct when their whitespace is normalized', () => {
     const window = new Window()
     const container = window.document.body as unknown as HTMLElement
-    const ids = ['', 'empty string', 'x y', 'x  y', 'Unicode code points empty']
+    const ids = [
+      '',
+      'empty string',
+      'x y',
+      'x  y',
+      'Unicode code points no characters'
+    ]
     const engine = createGraphEngine({
       graph: {
         nodes: [{ id: 'A' }, { id: 'B' }],

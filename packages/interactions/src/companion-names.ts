@@ -25,7 +25,7 @@ function edgeId(id: string, counts: ReadonlyMap<string, number>) {
       id,
       (char) =>
         `U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
-    ).join(' ') || 'empty'
+    ).join(' ') || 'no characters'
   return prefix + codePoints
 }
 
