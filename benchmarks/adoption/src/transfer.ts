@@ -6,25 +6,20 @@ export interface CapturedWorkerExchange {
 export interface WorkerTransferTiming {
   /** Main-thread time spent inside postMessage (structured-clone serialize). */
   readonly requestPostMessageMs: number
-  /** Before postMessage on main until the echo Worker has read event.data. */
-  readonly requestTransferMs: number
-  /** Echo Worker postMessage until main has read event.data. */
-  readonly resultTransferMs: number
+  /** Post the captured request and await the Worker's small acknowledgement. */
+  readonly requestReplayRoundTripMs: number
+  /** Post a small command and await the stored, full response payload. */
+  readonly resultReplayRoundTripMs: number
 }
 
 type EchoReply =
-  | { readonly type: 'received'; readonly receivedAt: number }
-  | { readonly type: 'stored' }
-  | {
-      readonly type: 'result'
-      readonly sentAt: number
-      readonly payload: unknown
-    }
+  | { readonly type: 'pong' | 'received' | 'stored' }
+  | { readonly type: 'result'; readonly payload: unknown }
 
 /**
  * Replays the exact captured request and result payloads through an echo
- * Worker. Both sides use performance.timeOrigin + performance.now(), so the
- * cross-thread intervals share one clock.
+ * Worker. Each round trip starts and ends on the main thread's monotonic
+ * clock. The warm-up and the response preload are outside both intervals.
  */
 export async function measureWorkerTransfer(
   exchange: CapturedWorkerExchange
@@ -36,27 +31,28 @@ export async function measureWorkerTransfer(
   try {
     // Warm the Worker so module startup is not part of the transfer.
     await roundTrip(worker, { type: 'ping' })
-    const beforePost = now()
     const replyPromise = nextReply(worker)
     const postStartedAt = performance.now()
     worker.postMessage({ type: 'request', payload: exchange.request })
     const requestPostMessageMs = performance.now() - postStartedAt
     const received = await replyPromise
+    const requestReplayRoundTripMs = performance.now() - postStartedAt
     if (received.type !== 'received')
       throw new Error('Echo Worker did not acknowledge the request.')
 
     await roundTrip(worker, { type: 'store', payload: exchange.response })
     const resultPromise = nextReply(worker)
+    const sendStartedAt = performance.now()
     worker.postMessage({ type: 'send' })
     const result = await resultPromise
-    const resultReadAt = now()
+    const resultReplayRoundTripMs = performance.now() - sendStartedAt
     if (result.type !== 'result')
       throw new Error('Echo Worker did not return the stored result.')
 
     return {
       requestPostMessageMs,
-      requestTransferMs: received.receivedAt - beforePost,
-      resultTransferMs: resultReadAt - result.sentAt
+      requestReplayRoundTripMs,
+      resultReplayRoundTripMs
     }
   } finally {
     worker.terminate()
@@ -70,7 +66,7 @@ function nextReply(worker: Worker): Promise<EchoReply> {
       (event: MessageEvent<EchoReply>) => {
         // Reading data forces deserialization before the timestamp.
         const data = event.data
-        if (data.type === 'result') void (data.payload as object | undefined)
+        if (data.type === 'result') void data.payload
         resolve(data)
       },
       { once: true }
@@ -87,8 +83,4 @@ async function roundTrip(worker: Worker, message: unknown): Promise<void> {
   const reply = nextReply(worker)
   worker.postMessage(message)
   await reply
-}
-
-function now(): number {
-  return performance.timeOrigin + performance.now()
 }
