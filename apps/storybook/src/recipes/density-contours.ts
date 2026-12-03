@@ -52,13 +52,21 @@ export function sampleDensity(grid: DensityGrid) {
 }
 
 type Samples = Extract<ReturnType<typeof sampleDensity>, { kind: 'samples' }>
-type Crossing = { point: WorldPoint; neighbors: number[] }
+type Link = { to: number; through?: WorldPoint }
+type Crossing = { point: WorldPoint; links: Link[] }
 
 /** Closed, piecewise-linear isolines through interpolated cell-center samples. */
 export function traceDensity(samples: Samples, level: number): WorldPoint[][] {
   if (!Number.isFinite(level) || level <= 0) return []
   const { values, columns, rows, left, top, step } = samples
   const crossings = new Map<number, Crossing>()
+
+  function samplePoint(index: number, dx = 0, dy = 0): WorldPoint {
+    return {
+      x: (left + (index % columns) + 0.5 + dx) * step,
+      y: (top + Math.floor(index / columns) + 0.5 + dy) * step
+    }
+  }
 
   // The shared lattice edge is the identity, even when a crossing is exactly
   // at a vertex. Neighbors thus agree without rounding world coordinates.
@@ -70,16 +78,17 @@ export function traceDensity(samples: Samples, level: number): WorldPoint[][] {
     const id = a * 2 + Number(vertical)
     if (!crossings.has(id)) {
       const t = (level - values[a]) / (values[b] - values[a])
-      const x = left + (a % columns) + 0.5 + (vertical ? 0 : t)
-      const y = top + Math.floor(a / columns) + 0.5 + (vertical ? t : 0)
-      crossings.set(id, { point: { x: x * step, y: y * step }, neighbors: [] })
+      crossings.set(id, {
+        point: samplePoint(a, vertical ? 0 : t, vertical ? t : 0),
+        links: []
+      })
     }
     return id
   }
 
-  function connect(a: number, b: number) {
-    crossings.get(a)!.neighbors.push(b)
-    crossings.get(b)!.neighbors.push(a)
+  function connect(a: number, b: number, through?: WorldPoint) {
+    crossings.get(a)!.links.push({ to: b, through })
+    crossings.get(b)!.links.push({ to: a, through })
   }
 
   for (let row = 0; row < rows - 1; row++) {
@@ -103,7 +112,15 @@ export function traceDensity(samples: Samples, level: number): WorldPoint[][] {
         connect(a, nwSe ? b : d)
         connect(c, nwSe ? d : b)
       } else if (b !== undefined) {
-        connect(a, b)
+        const corners = [nw, ne, se, sw]
+        const below = corners.findIndex((index) => values[index] < level)
+        // Three level-valued corners and a lower corner form two level edges
+        // meeting at the opposite corner. A chord would cut below the level.
+        const through =
+          corners.filter((index) => values[index] === level).length === 3
+            ? samplePoint(corners[(below + 2) % 4])
+            : undefined
+        connect(a, b, through)
       }
     }
   }
@@ -112,38 +129,61 @@ export function traceDensity(samples: Samples, level: number): WorldPoint[][] {
   const rings: WorldPoint[][] = []
   for (const start of crossings.keys()) {
     if (visited.has(start)) continue
-    const points: WorldPoint[] = []
+    const walk: WorldPoint[] = []
     let previous: number | undefined
     let current = start
     do {
       visited.add(current)
-      const { point, neighbors } = crossings.get(current)!
-      const last = points.at(-1)
-      if (last?.x !== point.x || last.y !== point.y) points.push(point)
-      const next = neighbors[0] === previous ? neighbors[1] : neighbors[0]
+      const { point, links } = crossings.get(current)!
+      const link = links[0].to === previous ? links[1] : links[0]
+      walk.push(point)
+      if (link.through) walk.push(link.through)
       previous = current
-      current = next
+      current = link.to
     } while (current !== start)
-    const first = points[0]
-    const last = points.at(-1)!
-    if (first.x === last.x && first.y === last.y) points.pop()
-    // A level that touches only a point or edge has no ring to stroke.
-    let twiceArea = 0
-    for (let i = 1; i < points.length - 1; i++) {
-      const a = points[i]
-      const b = points[i + 1]
-      twiceArea +=
-        (a.x - first.x) * (b.y - first.y) - (a.y - first.y) * (b.x - first.x)
+    walk.push(walk[0])
+
+    // Exact contacts can revisit a vertex while following distinct lattice
+    // edges. Close each cycle there and discard point contacts and retraces.
+    const path: WorldPoint[] = []
+    const indices = new Map<string, number>()
+    const vertex = ({ x, y }: WorldPoint) => `${x}:${y}`
+    for (const point of walk) {
+      const key = vertex(point)
+      const index = indices.get(key)
+      if (index === undefined) {
+        indices.set(key, path.length)
+        path.push(point)
+        continue
+      }
+      const first = path[index]
+      let twiceArea = 0
+      for (let i = index + 1; i < path.length - 1; i++) {
+        const a = path[i]
+        const b = path[i + 1]
+        twiceArea +=
+          (a.x - first.x) * (b.y - first.y) - (a.y - first.y) * (b.x - first.x)
+      }
+      if (twiceArea !== 0) rings.push(path.slice(index))
+      for (const removed of path.splice(index + 1))
+        indices.delete(vertex(removed))
     }
-    if (twiceArea !== 0) rings.push(points)
   }
   return rings
 }
 
 export type DensityMode = 'contours' | 'cells' | 'graph'
+export type DensityFrame =
+  | { mode: 'cells' | 'graph'; message: string }
+  | {
+      mode: 'contours'
+      message: string
+      outer: boolean
+      coreLevel: number | null
+    }
 
 export function createDensityContours<NodeData = unknown, EdgeData = unknown>(
-  onReport: (message: string) => void
+  onReport: (frame: DensityFrame) => void
 ) {
   let mode: DensityMode = 'contours'
   let coreLevel = 8
@@ -158,10 +198,10 @@ export function createDensityContours<NodeData = unknown, EdgeData = unknown>(
         core?: { level: number; rings: WorldPoint[][] }
       }
     | undefined
-  const report = (message: string) => {
-    if (lastReport === message) return
-    lastReport = message
-    onReport(message)
+  const report = (frame: DensityFrame) => {
+    if (lastReport === frame.message) return
+    lastReport = frame.message
+    onReport(frame)
   }
   const layer: CanvasGraphLayer<NodeData, EdgeData> = {
     id: 'host-density-contours',
@@ -170,7 +210,7 @@ export function createDensityContours<NodeData = unknown, EdgeData = unknown>(
     coordinates: 'screen',
     draw(context, { snapshot, viewport, worldToScreen }) {
       if (mode === 'graph') {
-        report('Graph only. Density is hidden.')
+        report({ mode: 'graph', message: 'Graph only. Density is hidden.' })
         return
       }
       const size = 2 ** Math.round(Math.log2(cellSize / viewport.zoom))
@@ -185,18 +225,20 @@ export function createDensityContours<NodeData = unknown, EdgeData = unknown>(
       const cellSummary = `${grid.nodeCount} nodes in ${grid.cells.length} cells, up to ${grid.maxValue} per cell. World cell width ${grid.worldCellSize}.`
       if (mode === 'cells') {
         paintDensityGrid(context, grid, viewport)
-        report(`Density cells. ${cellSummary}`)
+        report({ mode: 'cells', message: `Density cells. ${cellSummary}` })
         return
       }
 
       const samples = (cache.samples ??= sampleDensity(grid))
       if (samples.kind !== 'samples') {
         paintDensityGrid(context, grid, viewport)
-        report(
-          samples.kind === 'budget'
-            ? `Density cells shown. Contours exceed the ${contourSampleLimit}-sample limit. Zoom out to try again. ${cellSummary}`
-            : 'Density cells shown. No visible density to outline.'
-        )
+        report({
+          mode: 'cells',
+          message:
+            samples.kind === 'budget'
+              ? `Density cells shown. Contours exceed the ${contourSampleLimit}-sample limit. Zoom out to try again. ${cellSummary}`
+              : 'Density cells shown. No visible density to outline.'
+        })
         return
       }
       const outer = (cache.outer ??= traceDensity(samples, outerContour.level))
@@ -209,15 +251,17 @@ export function createDensityContours<NodeData = unknown, EdgeData = unknown>(
       const { rings: core } = cache.core
       if (!outer.length && !core.length) {
         paintDensityGrid(context, grid, viewport)
-        report(
-          `Density cells shown. No closed contour at these levels. ${cellSummary}`
-        )
+        report({
+          mode: 'cells',
+          message: `Density cells shown. No closed contour at these levels. ${cellSummary}`
+        })
         return
       }
       for (const { rings, color, dash } of [
         { rings: outer, ...outerContour },
         { rings: core, ...coreContour }
       ]) {
+        if (!rings.length) continue
         context.beginPath()
         for (const ring of rings) {
           const start = worldToScreen(ring[0])
@@ -236,9 +280,12 @@ export function createDensityContours<NodeData = unknown, EdgeData = unknown>(
       }
       const ringCount = (count: number) =>
         `${count} ${count === 1 ? 'ring' : 'rings'}`
-      report(
-        `Dashed at ${outerContour.level}: ${ringCount(outer.length)}. Solid at ${coreLevel}: ${ringCount(core.length)}. ${cellSummary}`
-      )
+      report({
+        mode: 'contours',
+        message: `Dashed at ${outerContour.level}: ${ringCount(outer.length)}. Solid at ${coreLevel}: ${ringCount(core.length)}. ${cellSummary}`,
+        outer: outer.length > 0,
+        coreLevel: core.length > 0 ? coreLevel : null
+      })
     }
   }
   return {

@@ -7,7 +7,8 @@ import {
 import {
   createViewport,
   type GraphRenderer,
-  type RenderSnapshot
+  type RenderSnapshot,
+  type WorldPoint
 } from '@graphspotlight/renderer'
 import { densityContourGraph } from '../apps/storybook/src/recipes/density-contour-fixture'
 import {
@@ -39,7 +40,7 @@ function samples(input: DensityGrid) {
   return result
 }
 
-function fixtureGrid() {
+function fixtureGrid(graph = densityContourGraph()) {
   let frame: RenderSnapshot | undefined
   const renderer: GraphRenderer = {
     mount() {},
@@ -51,7 +52,7 @@ function fixtureGrid() {
     pick: () => null
   }
   const engine = createGraphEngine({
-    graph: densityContourGraph(),
+    graph,
     renderer,
     viewport: createViewport({ zoom: 0.75 })
   })
@@ -61,6 +62,17 @@ function fixtureGrid() {
   } finally {
     engine.destroy()
   }
+}
+
+function area(ring: WorldPoint[]) {
+  return (
+    Math.abs(
+      ring.reduce((sum, point, i) => {
+        const next = ring[(i + 1) % ring.length]
+        return sum + point.x * next.y - next.x * point.y
+      }, 0)
+    ) / 2
+  )
 }
 
 describe('host density contour recipe', () => {
@@ -88,6 +100,88 @@ describe('host density contour recipe', () => {
       ])
     )
     expect(traceDensity(ridge, 10)).toEqual([])
+  })
+
+  it('does not close a false hotspot around three cells exactly at the level', () => {
+    const graph = {
+      nodes: [
+        [0, 0],
+        [1, 0],
+        [0, 1]
+      ].flatMap(([column, row]) =>
+        Array.from({ length: 4 }, (_, i) => ({
+          id: `${column}:${row}:${i}`,
+          position: { x: column * 32 + i + 1, y: row * 32 + 1 }
+        }))
+      ),
+      edges: []
+    }
+    const input = fixtureGrid(graph)
+    expect(input.worldCellSize).toBe(32)
+    expect(
+      input.cells.map(({ column, row, value }) => [column, row, value])
+    ).toEqual([
+      [0, 0, 4],
+      [1, 0, 4],
+      [0, 1, 4]
+    ])
+    // In this square the interpolant is 4 * (1 - x*y). Its interior is below 4.
+    expect(traceDensity(samples(input), 4)).toEqual([])
+  })
+
+  it('keeps the full square when all four corners are exactly at the level', () => {
+    const rings = traceDensity(
+      samples(
+        grid([
+          [0, 0, 4],
+          [1, 0, 4],
+          [0, 1, 4],
+          [1, 1, 4]
+        ])
+      ),
+      4
+    )
+    expect(rings).toHaveLength(1)
+    expect(rings[0]).toHaveLength(4)
+    expect(rings[0]).toEqual(
+      expect.arrayContaining([
+        { x: 0.5, y: 0.5 },
+        { x: 1.5, y: 0.5 },
+        { x: 0.5, y: 1.5 },
+        { x: 1.5, y: 1.5 }
+      ])
+    )
+  })
+
+  it('keeps a hole in an exact plateau and separates plateaus touching at a corner', () => {
+    const plateau = Array.from(
+      { length: 25 },
+      (_, i) => [i % 5, Math.floor(i / 5), i === 12 ? 0 : 4] as const
+    )
+    expect(
+      traceDensity(samples(grid(plateau)), 4)
+        .map(area)
+        .sort((a, b) => a - b)
+    ).toEqual([4, 16])
+
+    const cornerContact = samples(
+      grid([
+        [0, 0, 4],
+        [1, 0, 4],
+        [0, 1, 4],
+        [1, 1, 4],
+        [2, 1, 4],
+        [1, 2, 4],
+        [2, 2, 4]
+      ])
+    )
+    const rings = traceDensity(cornerContact, 4)
+    expect(rings.map(area)).toEqual([1, 1])
+    expect(
+      rings[0].filter((point) =>
+        rings[1].some(({ x, y }) => x === point.x && y === point.y)
+      )
+    ).toEqual([{ x: 1.5, y: 1.5 }])
   })
 
   it('resolves both saddle orientations and exact ties consistently', () => {

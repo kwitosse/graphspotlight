@@ -8,6 +8,7 @@ import {
   coreContour,
   createDensityContours,
   outerContour,
+  type DensityFrame,
   type DensityMode
 } from './recipes/density-contours'
 import source from './recipes/density-contours?raw'
@@ -29,7 +30,7 @@ export const CompareHotspots = {
     }>()
     const [mode, setMode] = useState<DensityMode>('contours')
     const [coreLevel, setCoreLevel] = useState(8)
-    const [density, setDensity] = useState('')
+    const [density, setDensity] = useState<DensityFrame>()
     const [picked, setPicked] = useState('None')
     const [selected, setSelected] = useState('None')
 
@@ -162,18 +163,22 @@ export const CompareHotspots = {
             Reset camera
           </button>
         </div>
-        {mode === 'cells' ? (
+        {density?.mode === 'cells' ? (
           <p>Darker cells contain more nodes.</p>
-        ) : mode === 'contours' ? (
+        ) : density?.mode === 'contours' ? (
           <ul aria-label="Contour legend">
-            <li>
-              <LegendLine color={outerContour.color} style="dashed" /> Dashed
-              outline at {outerContour.level} nodes per cell
-            </li>
-            <li>
-              <LegendLine color={coreContour.color} style="solid" /> Solid core
-              at {coreLevel} nodes per cell
-            </li>
+            {density.outer && (
+              <li>
+                <LegendLine color={outerContour.color} style="dashed" /> Dashed
+                outline at {outerContour.level} nodes per cell
+              </li>
+            )}
+            {density.coreLevel !== null && (
+              <li>
+                <LegendLine color={coreContour.color} style="solid" /> Solid
+                core at {density.coreLevel} nodes per cell
+              </li>
+            )}
           </ul>
         ) : null}
         <div className="catalog-preview catalog-canvas">
@@ -187,7 +192,7 @@ export const CompareHotspots = {
           />
         </div>
         <p id="density-contour-result" role="status">
-          {density}
+          {density?.message}
         </p>
         <p role="status">
           Picked {picked}. Selected {selected}.

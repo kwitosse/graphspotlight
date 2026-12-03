@@ -93,8 +93,17 @@ the host changes the mode or threshold.
 ```ts
 import { createDensityContours } from './density-contours'
 
-const density = createDensityContours((message) => {
-  legendStatus.textContent = message
+const density = createDensityContours((frame) => {
+  legendStatus.textContent = frame.message
+  cellLegend.hidden = frame.mode !== 'cells'
+  contourLegend.hidden = frame.mode !== 'contours'
+  if (frame.mode === 'contours') {
+    outerKey.hidden = !frame.outer
+    coreKey.textContent =
+      frame.coreLevel === null
+        ? ''
+        : `Solid core at ${frame.coreLevel} nodes per cell`
+  }
 })
 const handle = canvasRenderer.addLayer(density.layer)
 
@@ -116,7 +125,10 @@ objects are pickable in all three modes.
 The recipe places each count at its world-space cell center. Empty cells and
 a one-cell border contribute zero. Marching squares linearly interpolates
 the crossings and joins shared lattice edges. Ambiguous squares use the
-bilinear saddle, with a fixed northwest–southeast tie rule. Outlines
+bilinear saddle, with a fixed northwest–southeast tie rule. When three
+corners equal the threshold and the fourth lies below it, the path follows
+the two level edges. A square with four equal corners can contribute a
+plateau, and point contacts and retraced edges contribute no area. Outlines
 approximate an interpolated count field. Zoom can change the world cell
 width and the counts per cell, so compare thresholds at the same grid size.
 
@@ -127,7 +139,9 @@ array. The recipe caches the grid for the current node snapshot and zoom
 bucket, and caches the world paths for that grid. Pan, resize and device
 pixel ratio changes reproject those paths through the renderer. An oversized
 sample area, empty grid or absence of any closed outline falls back to cells
-with a text status. The host can also choose **Graph only**.
+with a text status. Use the completed frame's mode and contour levels for
+the legend so it also follows automatic fallback and recovery. The host
+can also choose **Graph only**.
 
 ## Viewport Model
 

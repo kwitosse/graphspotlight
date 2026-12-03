@@ -8,7 +8,22 @@ async function openStory(page: Page) {
   // completes. Backing-store sizing is asserted separately.
   await page.addInitScript(() => {
     const prototype = CanvasRenderingContext2D.prototype
-    const { beginPath, moveTo, stroke, closePath } = prototype
+    const { beginPath, moveTo, stroke, closePath, clearRect } = prototype
+    prototype.clearRect = function (x, y, width, height) {
+      const scale = this.getTransform().a
+      if (
+        x === 0 &&
+        y === 0 &&
+        Math.round(width * scale) === this.canvas.width &&
+        Math.round(height * scale) === this.canvas.height
+      ) {
+        const { dataset } = this.canvas
+        dataset.frameNumber = String(Number(dataset.frameNumber ?? 0) + 1)
+        delete dataset.outerContour
+        delete dataset.coreContour
+      }
+      return clearRect.call(this, x, y, width, height)
+    }
     type Point = { x: number; y: number }
     const paths = new WeakMap<
       CanvasRenderingContext2D,
@@ -78,6 +93,9 @@ test('density-contours compares thresholds and preserves graph picking and selec
     .toBe(1)
   await threshold.selectOption('20')
   await expect(status).toContainText('Solid at 20: 0 rings.')
+  await expect(legend.getByText(/Solid core/)).toHaveCount(0)
+  await expect(canvas).not.toHaveAttribute('data-core-contour', /./)
+  await expect(canvas).toHaveAttribute('data-outer-contour', /./)
 
   const readPick = page.getByRole('status').filter({ hasText: /^Picked/ })
   const box = (await canvas.boundingBox())!
@@ -186,6 +204,29 @@ for (const dpr of [1, 2]) {
       await expect(status).toContainText(
         'Contours exceed the 2048-sample limit.'
       )
+      const legend = page.getByRole('list', { name: 'Contour legend' })
+      const cellLegend = page.getByText('Darker cells contain more nodes.')
+      const frameNumber = async () =>
+        Number(await canvas.getAttribute('data-frame-number'))
+      const checkCellFallback = async () => {
+        await expect(view).toHaveValue('contours')
+        await expect(status).toContainText(
+          'Contours exceed the 2048-sample limit.'
+        )
+        await expect(legend).toHaveCount(0)
+        await expect(cellLegend).toBeVisible()
+        await expect(canvas).not.toHaveAttribute('data-outer-contour', /./)
+        await expect(canvas).not.toHaveAttribute('data-core-contour', /./)
+      }
+      await checkCellFallback()
+      const beforeResize = await frameNumber()
+      await page.setViewportSize({ width: 620, height: 740 })
+      await expect.poll(frameNumber).toBeGreaterThan(beforeResize)
+      await checkCellFallback()
+      const beforeThreshold = await frameNumber()
+      await page.getByLabel('Core threshold').selectOption('12')
+      await expect.poll(frameNumber).toBeGreaterThan(beforeThreshold)
+      await checkCellFallback()
       const fallback = await canvas.evaluate((element: HTMLCanvasElement) =>
         element.toDataURL()
       )
@@ -197,10 +238,16 @@ for (const dpr of [1, 2]) {
         )
       ).toBe(fallback)
       await view.selectOption('contours')
+      await checkCellFallback()
+      const beforeRecovery = await frameNumber()
       await page.getByRole('button', { name: 'Reset camera' }).click()
+      await expect.poll(frameNumber).toBeGreaterThan(beforeRecovery)
       await expect(status).toContainText(
-        'Dashed at 4: 2 rings. Solid at 8: 2 rings.'
+        'Dashed at 4: 2 rings. Solid at 12: 1 ring.'
       )
+      await expect(cellLegend).toHaveCount(0)
+      await expect(legend).toContainText('Solid core at 12 nodes per cell')
+      await expect.poll(async () => (await read()).core.closed).toBe(1)
     })
   })
 }
