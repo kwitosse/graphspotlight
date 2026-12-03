@@ -10,17 +10,23 @@ const spokenText = (text: string) => text.trim().replace(/\s+/g, ' ')
 const edgeLabel = ({ label, source, target, id, directed }: GraphEdge) =>
   label ?? `${source} ${directed ? '→' : '—'} ${target} (${id})`
 
-// Name suffixes are visible as well as spoken. Spell out whitespace only when
-// native name normalization would make two source IDs sound the same.
+// Reserve a prefix for IDs that would collide after accessible name normalization.
 function edgeId(id: string, counts: ReadonlyMap<string, number>) {
-  if ((counts.get(spokenText(id)) ?? 0) < 2 && spokenText(id)) return id
-  return (
+  const normalized = spokenText(id)
+  const prefix = 'Unicode code points '
+  if (
+    normalized &&
+    !normalized.startsWith(prefix) &&
+    counts.get(normalized) === 1
+  )
+    return id
+  const codePoints =
     Array.from(
       id,
       (char) =>
         `U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
-    ).join(' ') || 'empty string'
-  )
+    ).join(' ') || 'empty'
+  return prefix + codePoints
 }
 
 export function edgeNames(edges: readonly GraphEdge[]): Map<string, EdgeName> {

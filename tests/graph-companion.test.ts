@@ -79,4 +79,36 @@ describe('native graph companion', () => {
       engine.destroy()
     }
   })
+
+  it('keeps parallel IDs distinct when their whitespace is normalized', () => {
+    const window = new Window()
+    const container = window.document.body as unknown as HTMLElement
+    const ids = ['', 'empty string', 'x y', 'x  y', 'Unicode code points empty']
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [{ id: 'A' }, { id: 'B' }],
+        edges: ids.map((id) => ({
+          id,
+          source: 'A',
+          target: 'B',
+          label: 'Supplies'
+        }))
+      }
+    })
+    const exploration = createGraphExploration(engine)
+    const dispose = attachGraphCompanion(container, exploration)
+    try {
+      const names = Array.from(
+        container.querySelectorAll('[data-graphora-item^="edge:"] button'),
+        (button) =>
+          button.getAttribute('aria-label')?.replace(/\s+/g, ' ').trim()
+      )
+      expect(names).toHaveLength(ids.length)
+      expect(new Set(names).size).toBe(ids.length)
+    } finally {
+      dispose()
+      exploration.destroy()
+      engine.destroy()
+    }
+  })
 })
