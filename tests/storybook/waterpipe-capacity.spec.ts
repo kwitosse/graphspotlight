@@ -7,7 +7,7 @@ test('waterpipe-capacity is discoverable from the guide and the catalog and is c
   context,
   page
 }) => {
-  await page.goto('/docs/concepts/graph-investigations.html')
+  await page.goto('/docs/concepts/custom-canvas-visuals.html')
   await page
     .getByRole('link', { name: 'live Waterpipe capacity story' })
     .click()
