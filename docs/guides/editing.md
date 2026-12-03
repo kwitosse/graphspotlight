@@ -86,7 +86,7 @@ Escape cancels it.
 
 ## Align and distribute selected nodes
 
-[Run the arrangement story and copy its Canvas guide and keyboard controls](../../storybook/?path=/story/node-arrangement--arrange-selected-nodes).
+<a href="../../storybook/?path=/story/node-arrangement--arrange-selected-nodes" target="_self">Run the arrangement story and copy its Canvas guide and keyboard controls</a>.
 
 ```ts
 import { createEditHistory, planNodeArrangement } from '@graphspotlight/editing'
