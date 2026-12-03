@@ -73,7 +73,8 @@ export interface EditHistoryOptions {
  * made outside the history to other items do not block undo; a change to an
  * item an entry touched makes that entry a conflict, which is refused and
  * dropped instead of overwriting newer data. Loading or clearing the graph
- * resets the history.
+ * resets the history, including during an undo or redo. Nested undo or redo
+ * calls from store listeners return a busy result while a restore publishes.
  */
 export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   getState(): EditHistoryState
@@ -368,7 +369,6 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   }
 
   const unsubscribe = store.onAny((event: GraphEvent<NodeData, EdgeData>) => {
-    if (restoring) return
     if (event.type === 'graph:loaded' || event.type === 'graph:cleared') {
       // A wholesale replacement invalidates every recorded step.
       undoStack = []
@@ -378,7 +378,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       notify()
       return
     }
-    if (open === null) return
+    if (restoring || open === null) return
     switch (event.type) {
       case 'node:added':
       case 'node:updated':
@@ -457,7 +457,8 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     assertUsable()
     if (typeof label !== 'string' || label === '')
       throw new TypeError('History labels must be nonempty strings.')
-    if (recording()) throw new Error('A history transaction is already open.')
+    if (restoring || recording())
+      throw new Error('A history transaction is already open.')
     const transaction = {
       label,
       before: store.snapshot(),
@@ -507,24 +508,48 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 
   const step = (direction: 'undo' | 'redo'): EditHistoryResult => {
     assertUsable()
-    if (recording())
+    if (restoring || recording())
       return {
         ok: false,
         reason: 'busy',
         message: 'Finish the current edit first.'
       }
-    const stack = direction === 'undo' ? undoStack : redoStack
-    const entry = stack.pop()
+    const undoing = direction === 'undo'
+    const stack = undoing ? undoStack : redoStack
+    const entry = stack.at(-1)
     if (entry === undefined)
       return {
         ok: false,
         reason: 'empty',
         message: direction === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.'
       }
-    const result = restore(entry, direction)
-    if (result.ok) (direction === 'undo' ? redoStack : undoStack).push(entry)
-    else if (direction === 'undo') redoStack = []
-    notify()
+    const finish = (applied: boolean) => {
+      // A reset while publishing replaced this stack, even if the new graph
+      // has the same IDs and positions.
+      if (stack !== (undoing ? undoStack : redoStack)) return
+      stack.pop()
+      if (applied) (undoing ? redoStack : undoStack).push(entry)
+      else if (undoing) redoStack = []
+      notify()
+    }
+
+    const version = store.getVersion()
+    let result: EditHistoryResult
+    try {
+      result = restore(entry, direction)
+    } catch (error) {
+      // Batch publication advances the version before calling listeners.
+      // Keep the original stack on an error that preceded publication.
+      if (store.getVersion() > version) {
+        try {
+          finish(true)
+        } catch {
+          // Preserve the original store listener exception.
+        }
+      }
+      throw error
+    }
+    finish(result.ok)
     return result
   }
 

@@ -425,4 +425,88 @@ describe('public node arrangement', () => {
     history.dispose()
     engine.destroy()
   })
+  it('accepts a pinned interior node at the exact world position produced by distribution', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [1000, 1020, 1060, 1100].map((x, index) => ({
+          id: index,
+          position: { x, y: 0 }
+        })),
+        edges: []
+      }
+    })
+    engine.updateNodeMeasurements(
+      [0, 1, 2, 3].map((id) => ({ id, width: 10, height: 10 }))
+    )
+    const request = {
+      kind: 'distribute',
+      axis: 'x',
+      nodeIds: [0, 1, 2, 3]
+    } as const
+    expect(
+      commitNodeArrangement(engine.store, planned(engine, request)).ok
+    ).toBe(true)
+    expect(engine.store.getNode(1)?.position?.x).toBe(1033.3333333333333)
+
+    const pinnedRequest = { ...request, fixedNodeIds: [1] }
+    expect(planned(engine, pinnedRequest).operations).toEqual([])
+    engine.store.updateNodePosition(2, { x: 1060, y: 0 })
+    expect(
+      planned(engine, pinnedRequest).operations.map(({ id }) => id)
+    ).toEqual([2])
+
+    engine.store.updateNodePosition(1, { x: 1033.3333333333335, y: 0 })
+    expect(planNodeArrangement(engine, pinnedRequest)).toMatchObject({
+      ok: false,
+      reason: 'fixed-spacing'
+    })
+    engine.destroy()
+  })
+
+  it('detects a 0.125 world-unit overlap on either axis at translated origins', () => {
+    for (const origin of [0, 2 ** 50, -(2 ** 50)]) {
+      for (const axis of ['x', 'y'] as const) {
+        const point = (x: number, y: number) =>
+          axis === 'x'
+            ? { x: origin + x, y: origin + y }
+            : { x: origin + y, y: origin + x }
+        const engine = createGraphEngine({
+          graph: {
+            nodes: [
+              { id: 'anchor', position: point(0, -90) },
+              { id: 'moving', position: point(-60, 0) },
+              { id: 'pinned', position: point(40, 0) }
+            ],
+            edges: []
+          }
+        })
+        engine.updateNodeMeasurements(
+          ['anchor', 'moving', 'pinned'].map((id) => ({
+            id,
+            width: 40.125,
+            height: 40.125
+          }))
+        )
+        const request = {
+          kind: 'align',
+          align: 'center',
+          axis,
+          nodeIds: ['anchor', 'moving', 'pinned'],
+          anchorId: 'anchor',
+          fixedNodeIds: ['pinned']
+        } as const
+        expect(planNodeArrangement(engine, request)).toMatchObject({
+          ok: false,
+          reason: 'overlap'
+        })
+        // Put the overlap on the sweep axis as well.
+        engine.store.updateNodePosition('pinned', point(0, 40))
+        expect(planNodeArrangement(engine, request)).toMatchObject({
+          ok: false,
+          reason: 'overlap'
+        })
+        engine.destroy()
+      }
+    }
+  })
 })

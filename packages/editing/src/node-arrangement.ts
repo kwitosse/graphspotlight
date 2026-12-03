@@ -68,6 +68,8 @@ const start = (body: Body, axis: Axis) =>
   body.center[axis] - halfExtent(body, axis)
 const end = (body: Body, axis: Axis) =>
   body.center[axis] + halfExtent(body, axis)
+const compareStarts = (a: Body, b: Body, axis: Axis) =>
+  a.center[axis] - b.center[axis] - (halfExtent(a, axis) - halfExtent(b, axis))
 const near = (a: number, b: number, scale: number) =>
   Number.isFinite(a - b) &&
   Math.abs(a - b) <= 4 * Number.EPSILON * Math.max(1, scale)
@@ -203,10 +205,7 @@ export function planNodeArrangement<N, E>(
     guide = { kind, axis, coordinate }
   } else {
     bodies.sort((left, right) => {
-      const difference =
-        left.center[axis] -
-        right.center[axis] -
-        (halfExtent(left, axis) - halfExtent(right, axis))
+      const difference = compareStarts(left, right, axis)
       return difference || (left.key < right.key ? -1 : 1)
     })
     const first = bodies[0]
@@ -242,14 +241,17 @@ export function planNodeArrangement<N, E>(
     for (const body of inner) {
       const half = halfExtent(body, axis)
       const offset = cursor + gap + half
-      if (!near(body.center[axis] - origin, offset, Math.max(gap, half))) {
+      const target = origin + offset
+      if (
+        body.center[axis] !== target &&
+        !near(body.center[axis] - origin, offset, Math.max(gap, half))
+      ) {
         if (body.fixed)
           return fail(
             'fixed-spacing',
             'A fixed interior node prevents equal spacing.'
           )
-        const target = origin + offset
-        if (body.center[axis] !== target) centers.set(body.key, target)
+        centers.set(body.key, target)
       }
       cursor = offset + half
     }
@@ -306,6 +308,10 @@ export function planNodeArrangement<N, E>(
   return { ok: true, plan }
 }
 
+/** Compare the projected intervals in local units, including roundoff at contact. */
+const positiveOverlap = (centerDelta: number, totalHalfExtent: number) =>
+  totalHalfExtent - Math.abs(centerDelta) > 4 * Number.EPSILON * totalHalfExtent
+
 function alignmentOverlaps(
   bodies: readonly Body[],
   axis: Axis,
@@ -313,21 +319,23 @@ function alignmentOverlaps(
 ): boolean {
   if (centers.size === 0) return false
   const other = axis === 'x' ? 'y' : 'x'
-  const ordered = [...bodies].sort((a, b) => start(a, other) - start(b, other))
+  const ordered = [...bodies].sort((a, b) => compareStarts(a, b, other))
   for (const [index, a] of ordered.entries()) {
     const movedA = centers.get(a.key)
     const centerA = movedA ?? a.center[axis]
     const halfA = halfExtent(a, axis)
+    const otherHalfA = halfExtent(a, other)
     for (let next = index + 1; next < ordered.length; next++) {
       const b = ordered[next]
-      if (start(b, other) >= end(a, other)) break
+      const delta = b.center[other] - a.center[other]
+      const combined = otherHalfA + halfExtent(b, other)
+      if (delta >= combined) break
       const movedB = centers.get(b.key)
       if (movedA === undefined && movedB === undefined) continue
       const centerB = movedB ?? b.center[axis]
-      const halfB = halfExtent(b, axis)
       if (
-        centerA - halfA < centerB + halfB &&
-        centerB - halfB < centerA + halfA
+        positiveOverlap(delta, combined) &&
+        positiveOverlap(centerB - centerA, halfA + halfExtent(b, axis))
       )
         return true
     }
