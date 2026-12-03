@@ -85,6 +85,7 @@ const checkedDemoSources = new Set([
   'performance-medium-graph',
   'react-callbacks',
   'vanilla-bounded-traversal',
+  'vanilla-centrality-comparison',
   'vanilla-composable-filters',
   'vanilla-edge-editing',
   'vanilla-elk-layout',

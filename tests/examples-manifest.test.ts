@@ -35,6 +35,7 @@ const allowedFeatures = new Set([
   'runtime-diagnostics',
   'batch-mutations',
   'bounded-traversal',
+  'bounded-centrality',
   'bounded-viewport',
   'rectangle-navigation',
   'csv-import',

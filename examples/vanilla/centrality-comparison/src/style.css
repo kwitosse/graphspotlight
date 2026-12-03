@@ -1,0 +1,35 @@
+.centrality-scroll {
+  overflow-x: auto;
+}
+
+#graph {
+  min-width: 620px;
+  height: clamp(235px, 40vh, 360px);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  padding-block: 0.4rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--product-line);
+  text-align: right;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+tr[data-leader] {
+  background: var(--product-surface-raised, var(--product-surface));
+  font-weight: 700;
+}

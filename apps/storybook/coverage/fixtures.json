@@ -93,6 +93,7 @@
   "theme-presets": "visuals",
   "transitive-reduction": "explore",
   "tree-layout": "layout",
+  "unweighted-centrality": "explore",
   "viewport-model": "edit",
   "visual-presets": "visuals",
   "waterpipe-units": "visuals",

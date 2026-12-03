@@ -251,6 +251,69 @@ finite weights, although extreme ratios can underflow to zero at machine
 precision. Records and arrays are frozen. Results do not subscribe to engine
 updates; recompute after relevant topology or weight changes.
 
+## Compare Shortest-Path Centrality
+
+[Open the centrality comparison](../../vanilla/centrality-comparison/index.html)
+or [copy its analytics recipe](../../source/examples/vanilla/centrality-comparison/src/recipe.ts.html).
+Degree counts local edge incidences. PageRank estimates where repeated link
+following concentrates. Betweenness measures how often a node mediates shortest
+routes between other nodes. Harmonic reachability measures how near the targets
+reachable from a node are.
+
+```ts
+import { analyzeUnweightedCentrality } from '@graphspotlight/analytics'
+
+const result = analyzeUnweightedCentrality(snapshot, {
+  direction: 'out',
+  maxNodes: 500,
+  maxEdges: 5000,
+  maxWork: 500000
+})
+
+if (result.status === 'complete') {
+  console.table(result.scores)
+} else {
+  console.log('Centrality incomplete', result.reason, result.work)
+}
+```
+
+The projection follows `out` by default, reverses directed edges for `in`, and
+treats every edge as undirected for `both`. Undirected edges work both ways in all
+modes. Every arc costs one hop. Self-loops are discarded and parallel edges
+collapse to one arc per ordered endpoint pair after projection. Thus an extra
+parallel link can affect degree and PageRank while the two shortest-path measures
+give it the same influence as a single connection.
+
+For a snapshot with `n` nodes, `betweenness` sums each ordered pair's fraction of
+shortest paths through the node, excluding pairs with the node as an endpoint.
+The divisor is `(n - 1) × (n - 2)`, also for bidirectional projections since
+both orientations of each pair are counted. For `n < 3` the value is zero.
+`harmonicReachability` sums `1 / distance` from the node to each other reachable
+node in the chosen direction, divided by `n - 1`. For `n < 2` the value is zero.
+Unreachable pairs add zero to both measures. The divisors include disconnected
+nodes and isolates, so scores refer to the full supplied scope. The result
+preserves snapshot order and canonical IDs, using floating-point arithmetic.
+
+| Option     |   Default | Hard ceiling |
+| ---------- | --------: | -----------: |
+| `maxNodes` |     1,024 |        1,024 |
+| `maxEdges` |    20,000 |       20,000 |
+| `maxWork`  | 2,000,000 |   10,000,000 |
+
+The input caps apply before indexing and count raw edges, including loops and
+duplicates. Work is charged for each input node and edge indexed, each search
+started, each reached node and projected arc inspected during the forward and
+reverse passes, and each output row. The reverse pass excludes the source.
+Each charge precedes the corresponding work. A run can complete exactly at its
+limit. Invalid direction or budgets throw `GraphError` with `INVALID_GRAPH`.
+
+The function uses O(V + E) additional storage bounded by the input caps, and
+worst-case O(V × (V + E)) work subject to the work cap. Work units describe
+graph operations. Elapsed time can vary. An incomplete result reports the
+first exhausted budget in `reason` and exposes no scores. Run after an explicit
+analysis action or when the analyzed topology changes. Reuse the result for
+sorting, styling and drawing.
+
 ## Hide Redundant Dependency Edges
 
 `reduceTransitiveEdges` computes the transitive reduction of one explicitly
