@@ -619,6 +619,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'waterpipe-capacity--move-the-bottleneck',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Change link capacity and see the bottleneck',
+    description:
+      'Adjust a directed link with a slider and see maximum flow and minimum cut update in a fixed Waterpipe graph.',
+    search:
+      'waterpipe bottleneck kapazitätsengpass capacity maximum flow minimum cut',
+    test: 'waterpipe-capacity.spec.ts#waterpipe-capacity'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-label-orientation.ts',
   verifyTypeEvidence: true,
   story: claim({

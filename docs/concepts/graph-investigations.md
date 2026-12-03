@@ -100,6 +100,10 @@ separate application-owned capacity per edge. The
 its existing search/path/neighborhood controls. Physical screen-reader testing
 remains separate from automated DOM and browser semantics checks.
 
+Try the <a href="../../storybook/?path=/story/waterpipe-capacity--move-the-bottleneck" target="_self">live Waterpipe capacity story</a>
+to change a link's capacity and see the maximum flow and minimum cut update
+in place. The story includes a copyable React example.
+
 ## Couple the graph and table
 
 Both examples include **Graph and table**. Search by ID, label or edge
