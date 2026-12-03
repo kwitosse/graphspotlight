@@ -78,6 +78,7 @@ test('analysis freshness compares hidden nodes, query limits and stale topology'
     cycleEvidence: {
       componentLimitReached: true,
       workLimitReached: false,
+      edgeVisits: 2,
       routes: [
         {
           componentIndex: 0,
@@ -85,6 +86,20 @@ test('analysis freshness compares hidden nodes, query limits and stale topology'
           edgeIds: ['commit', 'retry']
         }
       ]
+    }
+  })
+  const budget = await run('cycle-budget')
+  expect(
+    budget.comparisons.find(({ kind }: { kind: string }) => kind === 'cycles')
+  ).toMatchObject({
+    message: expect.stringContaining(
+      'Partial cycle evidence: edge visit budget reached'
+    ),
+    cycleEvidence: {
+      componentLimitReached: false,
+      workLimitReached: true,
+      edgeVisits: 1,
+      routes: []
     }
   })
   const stale = await run('stale')

@@ -41,6 +41,9 @@ export const InvestigateDependencies = {
               </option>
               <option value="limited">Limit query to one result</option>
               <option value="cycles">Limit cycle evidence to one route</option>
+              <option value="cycle-budget">
+                Stop cycle evidence at the visit budget
+              </option>
               <option value="stale">Edit the topology after analysis</option>
             </select>
           </label>

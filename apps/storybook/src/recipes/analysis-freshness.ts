@@ -15,7 +15,8 @@ import {
 } from '@graphspotlight/analytics'
 import { createGraphEngine } from '@graphspotlight/engine'
 
-export type AnalysisCase = 'visible' | 'source' | 'limited' | 'stale' | 'cycles'
+export type AnalysisCase =
+  'visible' | 'source' | 'limited' | 'stale' | 'cycles' | 'cycle-budget'
 
 function investigationRow({
   key,
@@ -32,6 +33,7 @@ function investigationRow({
 }
 
 export function inspectAnalysisFreshness(mode: AnalysisCase) {
+  const showCycles = mode === 'cycles' || mode === 'cycle-budget'
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -71,7 +73,7 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
           target: 'audit',
           data: { latency: 1 }
         },
-        ...(mode === 'cycles'
+        ...(showCycles
           ? [
               { id: 'retry', source: 'store', target: 'relay' },
               { id: 'replay', source: 'store', target: 'relay' }
@@ -109,8 +111,12 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
       {
         kind: 'cycles',
         scope,
-        cycleEvidence:
-          mode === 'cycles' ? { maxRoutesPerComponent: 1 } : undefined
+        cycleEvidence: showCycles
+          ? {
+              maxRoutesPerComponent: 1,
+              maxEdgeVisits: mode === 'cycle-budget' ? 1 : 100
+            }
+          : undefined
       },
       { kind: 'critical-connections', scope, projection: 'undirected' },
       {
@@ -127,7 +133,24 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
         visible,
         request
       )
-      return { kind, message, nodeIds, cycleEvidence }
+      if (!cycleEvidence) return { kind, message, nodeIds }
+      const { routes, edgeVisits, workLimitReached, componentLimitReached } =
+        cycleEvidence
+      return {
+        kind,
+        message,
+        nodeIds,
+        cycleEvidence: {
+          routes: routes.map(({ componentIndex, nodeIds, edgeIds }) => ({
+            componentIndex,
+            nodeIds,
+            edgeIds
+          })),
+          edgeVisits,
+          workLimitReached,
+          componentLimitReached
+        }
+      }
     })
     const token: GraphQueryScalar = 'storage'
     const where: GraphQueryCondition = {

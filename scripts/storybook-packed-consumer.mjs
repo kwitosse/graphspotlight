@@ -84,7 +84,8 @@ await withPackedConsumer(
           "assert.equal(inspectSemanticPublication('aggregation', true).rejection.diagnostic.field, 'weight');\n" +
           "assert.equal(inspectGeoPreflight(false).adapter.status, 'detached'); assert.equal(inspectGeoPreflight(true).rejection.kind, 'options');\n" +
           "const cycle = inspectAnalysisFreshness('cycles').comparisons.find(({kind}) => kind === 'cycles').cycleEvidence;\n" +
-          "assert.equal(cycle.componentLimitReached, true); assert.deepEqual(cycle.routes, [{componentIndex: 0, nodeIds: ['relay', 'store', 'relay'], edgeIds: ['commit', 'retry']}]);\n" +
+          "assert.equal(cycle.componentLimitReached, true); assert.equal(cycle.edgeVisits, 2); assert.deepEqual(cycle.routes, [{componentIndex: 0, nodeIds: ['relay', 'store', 'relay'], edgeIds: ['commit', 'retry']}]);\n" +
+          "const budget = inspectAnalysisFreshness('cycle-budget').comparisons.find(({kind}) => kind === 'cycles').cycleEvidence; assert.deepEqual(budget, {routes: [], edgeVisits: 1, workLimitReached: true, componentLimitReached: false});\n" +
           'const exportProof = await inspectExportFormats(chromium.executablePath());\n' +
           'assert.ok(Object.values(exportProof.limits).every((value) => Number.isSafeInteger(value) && value > 0));\n' +
           "assert.deepEqual(exportProof.phases, ['launching', 'connecting', 'rendering', 'printing', 'complete']);\n" +
