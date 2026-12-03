@@ -101,6 +101,82 @@ it('keeps painted square and measured rectangle corners visible', () => {
   ).toEqual(['square-outside', 'measured-outside'])
 })
 
+it.each([
+  {
+    shape: 'diamond',
+    strokeWidth: 0,
+    inside: [
+      [4, 4],
+      [10, 10],
+      [20, 0]
+    ],
+    outside: [
+      [16, 16],
+      [11, 10],
+      [20.25, 0]
+    ]
+  },
+  {
+    shape: 'diamond',
+    strokeWidth: 4,
+    inside: [
+      [11, 11],
+      [22.75, 0]
+    ],
+    outside: [
+      [12, 11],
+      [23, 0]
+    ]
+  },
+  {
+    shape: 'rounded-rect',
+    strokeWidth: 0,
+    inside: [
+      [18, 18],
+      [20, 15]
+    ],
+    outside: [
+      [19, 19],
+      [20.25, 0]
+    ]
+  },
+  {
+    shape: 'rounded-rect',
+    strokeWidth: 4,
+    inside: [
+      [19, 19],
+      [22, 15]
+    ],
+    outside: [
+      [20, 20],
+      [22.25, 0]
+    ]
+  }
+] as const)(
+  'follows the $shape contour at a corner with a $strokeWidth px stroke',
+  ({ shape, strokeWidth, inside, outside }) => {
+    const viewport = createViewport({ width: 390, height: 320, zoom: 2 })
+    const snapshot = scene(
+      [
+        ...inside.map(
+          ([x, y], i) => [`inside-${i}`, 390 + x, 320 + y] as const
+        ),
+        ...outside.map(
+          ([x, y], i) => [`outside-${i}`, 390 + x, 320 + y] as const
+        )
+      ],
+      viewport
+    )
+    const nodes = snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, shape, strokeWidth }
+    }))
+    expect(
+      offscreenNeighbors({ ...snapshot, nodes }, 'a').map(({ id }) => id)
+    ).toEqual(outside.map((_, i) => `outside-${i}`))
+  }
+)
+
 it('uses the supplied screen bounds for a custom body', () => {
   const snapshot = scene([['custom', 316, 216]])
   const customBounds = new Map([

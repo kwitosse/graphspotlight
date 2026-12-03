@@ -25,6 +25,52 @@ async function readScene(page: Page): Promise<Scene> {
 }
 
 for (const width of [390, 1280]) {
+  test(`offscreen-neighborhood matches painted corner pixels at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto(path + '&args=corners:true')
+    const graph = page.getByRole('region', { name: 'Network graph' })
+    await expect
+      .poll(() =>
+        graph.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+          const context = canvas.getContext('2d')!
+          const size = 12
+          // Edges are transparent in this scene. Red pixels belong to node bodies.
+          function painted(x: number, y: number) {
+            const pixels = context.getImageData(x, y, size, size).data
+            for (let i = 0; i < pixels.length; i += 4) {
+              if (
+                pixels[i] > pixels[i + 1] + 12 &&
+                pixels[i] > pixels[i + 2] + 12
+              )
+                return true
+            }
+            return false
+          }
+          return [
+            painted(0, 0),
+            painted(canvas.width - size, 0),
+            painted(0, canvas.height - size),
+            painted(canvas.width - size, canvas.height - size)
+          ]
+        })
+      )
+      .toEqual([false, true, false, true])
+    await expect(graph.getByRole('button')).toHaveCount(2)
+    await expect(
+      graph.getByRole('button', { name: 'Center on Offscreen diamond' })
+    ).toBeVisible()
+    await expect(
+      graph.getByRole('button', { name: 'Center on Offscreen rounded node' })
+    ).toBeVisible()
+    const { neighbors } = await readScene(page)
+    expect(neighbors.map(({ id }) => id)).toEqual([
+      'diamond-outside',
+      'rounded-outside'
+    ])
+  })
+
   test(`offscreen-neighborhood shows horizontal neighbors on the right after panning at ${width}px`, async ({
     page
   }) => {

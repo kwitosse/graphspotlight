@@ -10,8 +10,14 @@ export default {
 
 export const FollowNeighbor = {
   name: 'Follow an offscreen neighbor',
-  args: { dense: false },
-  render: function OffscreenNeighborhood({ dense }: { dense: boolean }) {
+  args: { dense: false, corners: false },
+  render: function OffscreenNeighborhood({
+    dense,
+    corners
+  }: {
+    dense: boolean
+    corners: boolean
+  }) {
     const host = useRef<HTMLDivElement>(null)
     const recipe = useRef<ReturnType<typeof mountOffscreenNeighborhood>>()
     const [target, setTarget] = useState<string | null>(null)
@@ -23,14 +29,14 @@ export const FollowNeighbor = {
         host.current,
         setTarget,
         setScene,
-        dense
+        corners ? 'corners' : dense
       )
       recipe.current = mounted
       return () => {
         recipe.current = undefined
         mounted.dispose()
       }
-    }, [dense])
+    }, [corners, dense])
 
     return (
       <Chrome>

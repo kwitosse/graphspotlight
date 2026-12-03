@@ -3,6 +3,7 @@ import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
   createViewport,
+  GRAPHORA_STYLE_ATTRIBUTE,
   worldToScreen,
   type GraphRegionNode,
   type HtmlGraphLayer,
@@ -46,34 +47,38 @@ function builtInBodyIntersects(
   viewport: ViewportState
 ) {
   const { width, height, zoom } = viewport
+  // All built-in bodies are symmetric and monotone along both axes. The
+  // closest point of the viewport to the center decides the intersection.
+  const dx = Math.max(0, -point.x, point.x - width)
+  const dy = Math.max(0, -point.y, point.y - height)
   const halfStroke = node.style.strokeWidth / 2
-  const shape = node.style.shape ?? 'circle'
-  const rectangle = node.boundary === 'rectangle'
   const radius = node.radius * zoom
-  if (!rectangle && shape === 'circle') {
-    const dx = point.x - clamp(point.x, 0, width)
-    const dy = point.y - clamp(point.y, 0, height)
-    return Math.hypot(dx, dy) <= radius + halfStroke
-  }
+  const halfWidth = (node.size.width * zoom) / 2
+  const halfHeight = (node.size.height * zoom) / 2
+  if (node.boundary === 'rectangle')
+    return dx <= halfWidth + halfStroke && dy <= halfHeight + halfStroke
 
-  // Use an enclosing rectangle for angular and measured bodies. It includes
-  // the full miter at a diamond vertex and is conservative at rounded corners.
-  const measured = rectangle || shape === 'rounded-rect'
-  const strokeExtent =
-    !rectangle && shape === 'diamond' ? Math.SQRT2 * halfStroke : halfStroke
-  const halfWidth =
-    (measured ? (node.size.width * zoom) / 2 : radius) + strokeExtent
-  const halfHeight =
-    (measured ? (node.size.height * zoom) / 2 : radius) + strokeExtent
-  return intersectsViewport(
-    {
-      minX: point.x - halfWidth,
-      maxX: point.x + halfWidth,
-      minY: point.y - halfHeight,
-      maxY: point.y + halfHeight
-    },
-    viewport
-  )
+  switch (node.style.shape) {
+    case 'square':
+      return Math.max(dx, dy) <= radius + halfStroke
+    case 'diamond':
+      // Canvas uses a miter join. Offset each 45-degree edge by half the stroke.
+      return dx + dy <= radius + Math.SQRT2 * halfStroke
+    case 'rounded-rect': {
+      // Match the Canvas corner radius. The outer stroke grows the rounded
+      // contour around the same corner centers.
+      const corner = Math.min(halfWidth, halfHeight) / 4
+      return (
+        Math.hypot(
+          Math.max(0, dx - halfWidth + corner),
+          Math.max(0, dy - halfHeight + corner)
+        ) <=
+        corner + halfStroke
+      )
+    }
+    default:
+      return Math.hypot(dx, dy) <= radius + halfStroke
+  }
 }
 
 export function offscreenNeighbors(
@@ -414,6 +419,7 @@ interface NeighborLayerOptions {
   maxHints: number
   /**
    * For custom visuals, supply CSS-pixel bounds enclosing each full painted body.
+   * A hint is shown only when the entire supplied rectangle is outside the viewport.
    * Use renderer.getCustomNodeBounds(snapshot) for declared Canvas visual bounds,
    * or supply application bounds when drawing extends beyond those rectangles.
    */
@@ -482,13 +488,79 @@ export function createOffscreenNeighborLayer(options: NeighborLayerOptions) {
 const initialCamera = { center: { x: 0, y: 0 }, zoom: 1 }
 const anchor = 'router'
 
+function cornerNeighborhood(width: number, height: number) {
+  const cornerNodes = [
+    ['diamond-outside', 'Offscreen diamond', -1, -1, 16, 'diamond', 20, 0],
+    ['diamond-visible', 'Visible diamond', 1, -1, 4, 'diamond', 20, 0],
+    [
+      'rounded-outside',
+      'Offscreen rounded node',
+      -1,
+      1,
+      23,
+      'rounded-rect',
+      24,
+      0
+    ],
+    [
+      'rounded-stroke',
+      'Visible rounded stroke',
+      1,
+      1,
+      23,
+      'rounded-rect',
+      24,
+      8
+    ]
+  ] as const
+  return {
+    nodes: [
+      { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
+      ...cornerNodes.map(
+        ([
+          id,
+          label,
+          horizontal,
+          vertical,
+          offset,
+          shape,
+          radius,
+          strokeWidth
+        ]) => ({
+          id,
+          label,
+          position: {
+            x: horizontal * (width / 2 + offset),
+            y: vertical * (height / 2 + offset)
+          },
+          attributes: {
+            [GRAPHORA_STYLE_ATTRIBUTE]: {
+              shape,
+              radius,
+              strokeWidth,
+              fill: '#a51535',
+              stroke: '#a51535'
+            }
+          }
+        })
+      )
+    ],
+    edges: cornerNodes.map(([id]) => ({
+      id: `${id}-link`,
+      source: anchor,
+      target: id
+    }))
+  }
+}
+
 export function mountOffscreenNeighborhood(
   host: HTMLElement,
   onCameraTarget: (label: string | null) => void,
   onScene: (scene: unknown) => void,
-  dense = false
+  scenario: boolean | 'corners' = false
 ) {
   const renderer = new CanvasGraphRenderer()
+  const corners = scenario === 'corners'
   const services = Array.from({ length: 20 }, (_, index) => ({
     id: `service-${index + 1}`,
     label: `Service ${index + 1}`,
@@ -500,40 +572,47 @@ export function mountOffscreenNeighborhood(
     theme: {
       backgroundColor: '#edf3f9',
       node: { shape: 'circle', fill: '#d4e4f8', stroke: '#224d76', radius: 18 },
-      edge: { stroke: '#58718a', strokeWidth: 2 }
+      edge: { stroke: corners ? 'transparent' : '#58718a', strokeWidth: 2 },
+      label: { visible: !corners }
     },
-    graph: dense
-      ? {
-          nodes: [
-            { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
-            ...services
-          ],
-          edges: services.map(({ id }) => ({
-            id: `${id}-link`,
-            source: anchor,
-            target: id
-          }))
-        }
-      : {
-          nodes: [
-            { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
-            { id: 'desk', label: 'Help desk', position: { x: -76, y: 56 } },
-            { id: 'relay', label: 'Relay', position: { x: 67, y: 166 } },
-            { id: 'archive', label: 'Archive', position: { x: 820, y: 0 } },
-            { id: 'gateway', label: 'Gateway', position: { x: 960, y: 0 } },
-            { id: 'backup', label: 'Backup', position: { x: -820, y: 40 } },
-            { id: 'retired', label: 'Retired', position: { x: -900, y: -450 } }
-          ],
-          edges: [
-            { id: 'desk-link', source: anchor, target: 'desk' },
-            { id: 'relay-link', source: anchor, target: 'relay' },
-            { id: 'archive-primary', source: anchor, target: 'archive' },
-            { id: 'archive-secondary', source: anchor, target: 'archive' },
-            { id: 'gateway-link', source: anchor, target: 'gateway' },
-            { id: 'backup-link', source: 'backup', target: anchor },
-            { id: 'retired-link', source: anchor, target: 'retired' }
-          ]
-        }
+    graph: corners
+      ? cornerNeighborhood(host.clientWidth, host.clientHeight)
+      : scenario
+        ? {
+            nodes: [
+              { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
+              ...services
+            ],
+            edges: services.map(({ id }) => ({
+              id: `${id}-link`,
+              source: anchor,
+              target: id
+            }))
+          }
+        : {
+            nodes: [
+              { id: anchor, label: 'Router', position: { x: 0, y: 0 } },
+              { id: 'desk', label: 'Help desk', position: { x: -76, y: 56 } },
+              { id: 'relay', label: 'Relay', position: { x: 67, y: 166 } },
+              { id: 'archive', label: 'Archive', position: { x: 820, y: 0 } },
+              { id: 'gateway', label: 'Gateway', position: { x: 960, y: 0 } },
+              { id: 'backup', label: 'Backup', position: { x: -820, y: 40 } },
+              {
+                id: 'retired',
+                label: 'Retired',
+                position: { x: -900, y: -450 }
+              }
+            ],
+            edges: [
+              { id: 'desk-link', source: anchor, target: 'desk' },
+              { id: 'relay-link', source: anchor, target: 'relay' },
+              { id: 'archive-primary', source: anchor, target: 'archive' },
+              { id: 'archive-secondary', source: anchor, target: 'archive' },
+              { id: 'gateway-link', source: anchor, target: 'gateway' },
+              { id: 'backup-link', source: 'backup', target: anchor },
+              { id: 'retired-link', source: anchor, target: 'retired' }
+            ]
+          }
   })
   engine.setViewFilters([
     {
