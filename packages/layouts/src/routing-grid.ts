@@ -107,21 +107,33 @@ export async function searchRoute(
   target: RoutingBox,
   boxes: readonly RoutingBox[],
   budget: RoutingBudget,
-  lane?: number
+  lane?: number,
+  sourceSide?: number,
+  targetSide?: number
 ): Promise<readonly Point[] | null> {
   if (budget.gridTooLarge) throw new RoutingWorkLimit()
   const sourceAnchors = anchors(source)
   const targetAnchors = anchors(target)
   const loop = source.key === target.key
+  const constrained = sourceSide !== undefined || targetSide !== undefined
+  const preferredLane = loop ? (lane ?? 3) : lane
+  const startIndex = constrained ? sourceSide : preferredLane
+  const endIndex = constrained
+    ? targetSide
+    : preferredLane === undefined
+      ? undefined
+      : preferredLane + 2
   const starts =
-    loop || lane !== undefined
-      ? [sourceAnchors[(lane ?? 3) % 4]]
-      : sourceAnchors
-  const ends = loop
-    ? [targetAnchors[((lane ?? 3) + 2) % 4]]
-    : lane !== undefined
-      ? [targetAnchors[(lane + 2) % 4]]
-      : targetAnchors
+    startIndex === undefined ? sourceAnchors : [sourceAnchors[startIndex % 4]]
+  const ends =
+    endIndex === undefined ? targetAnchors : [targetAnchors[endIndex % 4]]
+  // A zero-length stub has no direction. A same-port loop would only retrace it.
+  if (
+    (sourceSide !== undefined && samePoint(source.center, starts[0])) ||
+    (targetSide !== undefined && samePoint(target.center, ends[0])) ||
+    (loop && constrained && sourceSide === targetSide)
+  )
+    return null
   const xs = [
     ...new Set(
       boxes
@@ -147,6 +159,12 @@ export async function searchRoute(
   })
   const goals = new Set(
     ends
+      .filter(
+        (anchor) =>
+          !loop ||
+          sourceSide === undefined ||
+          !samePoint(anchor, sourceAnchors[sourceSide])
+      )
       .filter((anchor) =>
         clearSegment(anchor, target.center, boxes, budget, [target.key])
       )
@@ -156,6 +174,12 @@ export async function searchRoute(
   const previous = new Map<number, number>()
   const queue = new MinQueue()
   for (const start of starts) {
+    if (
+      loop &&
+      targetSide !== undefined &&
+      samePoint(start, targetAnchors[targetSide])
+    )
+      continue
     if (!clearSegment(source.center, start, boxes, budget, [source.key]))
       continue
     const index = id(start)

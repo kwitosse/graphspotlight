@@ -71,7 +71,7 @@
   "vanilla-obstacle-routing": {
     "title": "Route edges around a blocker",
     "description": "Connections bend around service boxes that block a direct path.",
-    "prompt": "Choose Move blocker onto route and watch the blue edge."
+    "prompt": "Pin the calls edge to the bottom of both services, then move the blocker onto its route."
   },
   "vanilla-exploration": {
     "title": "Select the same node in a graph and list",
@@ -81,7 +81,7 @@
   "vanilla-composable-filters": {
     "title": "Filter a graph and keep positions",
     "description": "Switching views hides services while leaving their source records intact.",
-    "prompt": "Choose Frontend only, then All active."
+    "prompt": "Collapse frontend to inspect the call and message separately, then choose Frontend only."
   },
   "vanilla-temporal-infrastructure": {
     "title": "See a network change over time",

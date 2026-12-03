@@ -17,6 +17,10 @@ test('nested groups collapse, pick source provenance, filter and restore rendere
     .getByRole('button', { name: 'Collapse frontend', exact: true })
     .click()
   await expect(graph).toHaveAttribute('data-visible-count', '2')
+  await expect(page.locator('#status')).toContainText('call (1): web-api')
+  await expect(page.locator('#status')).toContainText(
+    'message (1): docs-api-message'
+  )
   await expect
     .poll(() => canvas.evaluate((c) => (c as HTMLCanvasElement).toDataURL()))
     .not.toBe(initial)

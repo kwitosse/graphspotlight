@@ -23,7 +23,7 @@ export class RenderRecordCache<N, E> {
       record: RenderNode<N>
       baseStyle: NodeStyleInput | undefined
       interaction: InteractionRenderState
-      measurement: GraphNodeMeasurement | undefined
+      measurement: Pick<GraphNodeMeasurement, 'width' | 'height'> | undefined
     }
   >()
   readonly edges = new WeakMap<

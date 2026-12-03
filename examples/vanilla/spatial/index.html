@@ -13,10 +13,16 @@
         If Leaf C fails, which devices lose their uplink and where are they?
         Select it, show its dependents and read their heights in metres.
       </p>
+      <p><a href="?fixture=height">Compare surveyed device heights</a></p>
       <output id="status" aria-live="polite"></output>
       <div class="layout">
         <div class="stage">
           <div id="spatial"></div>
+          <section id="elevation" hidden aria-label="Side elevation">
+            <h2>Side elevation · height above ground floor</h2>
+            <div id="height-scale"></div>
+            <p>Devices without a measured height remain in the device list.</p>
+          </section>
           <div
             id="diagram"
             class="inactive"
@@ -54,7 +60,8 @@
             view</label
           >
           <label
-            ><input type="radio" name="view" value="2d" /> 2D diagram</label
+            ><input type="radio" name="view" value="2d" />
+            <span id="flat-label">2D diagram</span></label
           >
         </fieldset>
         <fieldset>

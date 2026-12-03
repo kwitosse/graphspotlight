@@ -1,5 +1,6 @@
 import type {
   GraphBounds,
+  GraphId,
   GraphEdge,
   GraphNode,
   GraphSnapshot,
@@ -52,6 +53,12 @@ export type ViewEdgeProvenance =
   | ProjectionViewEdgeProvenance
   | {
       readonly kind: 'aggregate'
+      readonly relationship?: {
+        readonly attribute: string
+        readonly value: string | null
+        readonly count: number
+        readonly sourceEdgeIds: readonly GraphId[]
+      }
       readonly aggregation?: EdgeAggregationSummary
       readonly visibleKey: string
       readonly sourceNodeKeys: readonly []

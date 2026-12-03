@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -93,79 +93,16 @@ export async function prepareVerifiedFamily(directory, candidate) {
   return { packages, fingerprint }
 }
 
-async function runCandidate(directory, expectedFingerprint) {
-  const candidate = JSON.parse(
-    await readFile(path.join(directory, 'candidate.json'), 'utf8')
-  )
-  const { packages, fingerprint } = await prepareVerifiedFamily(
-    directory,
-    candidate
-  )
-  if (expectedFingerprint === undefined) {
-    process.stdout.write('Candidate SHA-256: ' + fingerprint + '\n')
-    return
-  }
-  assert.equal(
-    fingerprint,
-    expectedFingerprint,
-    'Candidate family differs from the reviewed artifact'
-  )
-  const registry = '--registry=https://registry.npmjs.org'
-  const lookup = (entry) => {
-    const result = spawnSync(
-      'npm',
-      [
-        'view',
-        entry.name + '@' + entry.version,
-        'dist.integrity',
-        '--json',
-        '--prefer-online',
-        registry
-      ],
-      { encoding: 'utf8' }
-    )
-    if (result.error) throw result.error
-    const data = JSON.parse(result.stdout || 'null')
-    if (result.status === 0 && typeof data === 'string') return data
-    if (result.status === 1 && data?.error?.code === 'E404') return undefined
-    throw new Error(
-      'Registry lookup failed for ' + entry.name + ': ' + result.stderr.trim()
-    )
-  }
-  const publish = (entry) => {
-    const result = spawnSync(
-      'npm',
-      [
-        'publish',
-        entry.archive,
-        '--access',
-        'public',
-        '--tag',
-        candidate.distTag,
-        '--provenance',
-        registry
-      ],
-      { stdio: 'inherit' }
-    )
-    if (result.error) throw result.error
-    assert.equal(result.status, 0, 'npm publish failed for ' + entry.name)
-  }
-  process.stdout.write(
-    JSON.stringify(await publishVerifiedFamily(packages, lookup, publish)) +
-      '\n'
-  )
-}
-
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const [mode, directory, fingerprint] = process.argv.slice(2)
+  const [mode, directory] = process.argv.slice(2)
+  assert.equal(mode, '--inspect', 'Only offline inspection is enabled')
   assert.ok(directory, 'Candidate artifacts are required')
-  if (mode === '--publish') assert.match(fingerprint ?? '', /^[0-9a-f]{64}$/)
-  else assert.equal(mode, '--inspect', 'Use the confirmed release workflow')
-  await runCandidate(
-    path.resolve(directory),
-    mode === '--publish' ? fingerprint : undefined
+  const candidate = JSON.parse(
+    await readFile(path.join(directory, 'candidate.json'), 'utf8')
   )
+  const { fingerprint } = await prepareVerifiedFamily(directory, candidate)
+  process.stdout.write('Candidate SHA-256: ' + fingerprint + '\n')
 }

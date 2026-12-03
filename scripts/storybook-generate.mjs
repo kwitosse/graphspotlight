@@ -85,6 +85,7 @@ const checkedDemoSources = new Set([
   'performance-medium-graph',
   'react-callbacks',
   'vanilla-bounded-traversal',
+  'vanilla-composable-filters',
   'vanilla-edge-editing',
   'vanilla-elk-layout',
   'vanilla-exploration',
@@ -889,7 +890,7 @@ targets.push({
     task: 'edit',
     title: 'Check which ports can connect',
     description:
-      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and diagram handles.',
+      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and four resize handles on an app-owned rectangle.',
     search:
       'editing port capacity controller connection accessible keyboard programmatic read only handles history',
     test: 'catalog.spec.ts#connection-workbench'

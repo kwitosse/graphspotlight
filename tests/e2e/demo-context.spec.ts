@@ -143,3 +143,35 @@ for (const dataset of ['commerce', 'workspace']) {
     await expect(canvas).toHaveCount(1)
   })
 }
+
+test('a preview with an unavailable source fits on a narrow screen', async ({
+  page
+}) => {
+  await page.goto('/vanilla/integration-inspector/')
+  const nav = page.getByRole('navigation', { name: 'Example documentation' })
+  const source = nav.getByRole('link', { name: 'View source' })
+  // A public projection may replace the private source link with plain text.
+  if (await source.count()) {
+    await source.evaluate((link) => {
+      const notice = document.createElement('span')
+      notice.textContent = 'Source is not available in this preview.'
+      link.replaceWith(notice)
+    })
+  }
+  const notice = nav.getByText('Source is not available in this preview.')
+  const disclosure = nav.locator('.example-context')
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(notice).toBeVisible()
+    for (const open of [false, true]) {
+      await disclosure.evaluate((element, value) => {
+        element.toggleAttribute('open', value)
+      }, open)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
+      const bounds = await notice.boundingBox()
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width)
+    }
+  }
+})

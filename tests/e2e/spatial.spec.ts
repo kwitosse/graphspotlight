@@ -345,3 +345,41 @@ test('saved view link restores camera, projection and selection and ignores bad 
   expect(kept.selected).toBeNull()
   expect(kept.projection).toBe('orthographic')
 })
+
+test('compares measured devices and retains the unknown record across views', async ({
+  page
+}) => {
+  await page.goto('/vanilla/spatial/index.html?fixture=height&first=elevation')
+  const host = page.locator('#spatial')
+  const elevation = page.getByRole('region', { name: 'Side elevation' })
+  const details = page.locator('#details')
+  const lower = elevation.getByRole('button', { name: 'Aster · 18 m' })
+  await lower.focus()
+  await lower.press('Enter')
+  await expect(details).toContainText('SYS-417')
+  await elevation.getByRole('button', { name: 'Cedar · 24 m' }).press('Enter')
+  await expect(details).toContainText('SYS-209')
+  await expect(details).toContainText('24 m')
+  await page.getByLabel('3D view').check()
+  await page.getByRole('button', { name: 'Top', exact: true }).click()
+  const canvas = host.locator('canvas')
+  await canvas.scrollIntoViewIfNeeded()
+  const box = (await canvas.boundingBox())!
+  const point = (await state(host)).selectedScreen!
+  const pick = () => page.mouse.click(box.x + point.x, box.y + point.y)
+  await pick()
+  const first = (await state(host)).selected
+  await pick()
+  expect(new Set([first, (await state(host)).selected])).toEqual(
+    new Set(['SYS-417', 'SYS-209'])
+  )
+  const list = page.getByRole('list', { name: 'Devices' })
+  await list.getByRole('button', { name: 'Beacon' }).press('Enter')
+  await expect(details).toContainText('SYS-583')
+  await expect(details).toContainText('Not placed')
+  await expect.poll(async () => (await state(host)).selected).toBe('SYS-583')
+  expect((await state(host)).selectedPosition).toBeNull()
+  await page.getByLabel('2D side elevation').check()
+  await expect(elevation.getByRole('button')).toHaveCount(2)
+  await expect(details).toContainText('SYS-583')
+})
