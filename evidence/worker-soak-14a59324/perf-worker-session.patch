@@ -1,0 +1,51 @@
+diff --git a/benchmarks/adoption/src/graphora.ts b/benchmarks/adoption/src/graphora.ts
+index 67ab6ea9..74018597 100644
+--- a/benchmarks/adoption/src/graphora.ts
++++ b/benchmarks/adoption/src/graphora.ts
+@@ -27,7 +27,7 @@ import { measureWorkerTransfer, type CapturedWorkerExchange } from './transfer'
+ 
+ const PADDING = 24
+ 
+-runAdoptionPage(
++const startCycle = () => runAdoptionPage(
+   {
+     name: 'graphora',
+     version: 'workspace',
+@@ -168,6 +168,18 @@ runAdoptionPage(
+         context
+       )
+     )
++    if (context.nodeCount >= 1000) {
++      const canvas = context.container.querySelector('canvas')!
++      const surface = canvas.getContext('2d')!
++      const pixels = () => surface.getImageData(0, 0, canvas.width, canvas.height).data
++      const before = pixels()
++      engine.render()
++      const after = pixels()
++      const equal = before.every((value, index) => value === after[index])
++      if (!equal) throw new Error('Resting pan raster differs from manual repaint')
++      details.panRestingPixelBytes = before.length
++      details.panRestingPixelMatch = equal
++    }
+     engine.setViewport(fitted)
+     await afterTwoAnimationFrames()
+     context.mark('zoom')
+@@ -194,6 +206,9 @@ runAdoptionPage(
+     if (!target?.position) throw new Error('Pick target has no position.')
+     const point = worldToScreen(fitted, target.position)
+     const iterations = 5
++    const [firstPick, firstPickMs] = timed(() => renderer.pick(point))
++    if (firstPick?.type !== 'node') throw new Error('First pick missed a node')
++    measurements.firstPickMs = firstPickMs
+     const hitStartedAt = performance.now()
+     for (let index = 0; index < iterations; index++) {
+       const picked = renderer.pick(point)
+@@ -245,6 +260,8 @@ runAdoptionPage(
+     }
+   }
+ )
++Object.assign(window, { startCycle })
++startCycle()
+ 
+ interface ExchangeCapture {
+   readonly captured: Promise<CapturedWorkerExchange>

@@ -1,0 +1,52 @@
+{
+  "sha256": "0d3faae3cff0775f563ff6d6452ec624263f01b94095abc4d748429d002d949e",
+  "seconds": 600.001,
+  "browser": "149.0.7827.55",
+  "fixtureSha256": "a1d55170e76892e0e6ec2d3aab3e0ef19658e1b1da744af7eca76357a069964e",
+  "cycles": 20,
+  "workers": {
+    "force": 20,
+    "echo": 20,
+    "closed": 40
+  },
+  "errors": [],
+  "layoutMs": {
+    "median": 290.3,
+    "p95": 324.7,
+    "min": 285.89999997615814,
+    "max": 333
+  },
+  "echoRequestMs": {
+    "median": -1.35,
+    "p95": 1.5,
+    "min": -4.10009765625,
+    "max": 1.699951171875
+  },
+  "echoResultMs": {
+    "median": 3.95,
+    "p95": 6.7,
+    "min": 1.300048828125,
+    "max": 7
+  },
+  "disposedPostGcUsedHeapBytes": {
+    "first": 1893752,
+    "last": 2568444,
+    "median": 2555208.0,
+    "p95": 2569228,
+    "min": 1893752,
+    "max": 2573568
+  },
+  "disposedPostGcDomNodes": {
+    "median": 26.0,
+    "p95": 26,
+    "min": 26,
+    "max": 26
+  },
+  "endState": {
+    "canvas": 0,
+    "children": 0
+  },
+  "activeWorkersAfterEveryDispose": 0,
+  "listenersAfterEveryDispose": 0,
+  "scope": "Worker transfer times are echo replays of the captured request and result. CDP forces GC before memory checkpoints."
+}
