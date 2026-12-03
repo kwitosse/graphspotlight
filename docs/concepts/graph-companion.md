@@ -19,8 +19,9 @@ detach()
 ```
 
 Omit `pageSize` to display every match. A supplied size must be a positive
-safe integer. One page covers both node and edge results. The companion groups
-each page into its node and edge lists. The status announces the range and total
+safe integer. One page covers both node and edge results in controller order.
+Within each page, the native node list comes first in the Tab order, followed
+by the native edge list. The status announces the range and total
 matches, including hidden matches. Search still queries the entire source
 through the controller. Paging bounds rendered rows and their keyboard stops.
 The controller still computes and counts all matches.
@@ -35,10 +36,12 @@ neither button is available. Tab follows normal document order.
 When source edges share a label, the companion adds their endpoints and
 direction to the visible button text, the accessible control names and the
 focused-edge status. Same-label parallel edges also show their stable edge IDs.
-These details stay attached to the edge across search, visibility changes and
-reordering. Unique edge labels keep their short names. Applications that provide
-a structural controller without the SDK factory get an ID qualifier for repeated
-edge labels in the current result set.
+The companion checks the completed names across all source edges. When two
+names still match, it qualifies the generated name with the stable edge ID.
+Unique source labels keep their short names. These details stay attached to the
+edge across search, visibility changes and reordering. With a structural
+controller, the companion checks the current result set and uses stable IDs to
+qualify repeated labels.
 
 Try the <a href="/storybook/?path=/story/graph-companion--distinguish-connections" target="_self">same-label connections</a>
 and <a href="/storybook/?path=/story/graph-companion--page-results" target="_self">1,999-result paging</a>

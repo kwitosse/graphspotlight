@@ -121,7 +121,7 @@ export function attachGraphCompanion(
       state.focus?.type === 'edge' && names.get(String(state.focus.edgeId))
     if (focusedName) {
       const plain = ` Focused ${focusedName.label}.`
-      const qualified = ` Focused ${focusedName.label}, ${focusedName.qualifier}.`
+      const qualified = ` Focused ${focusedName.title}.`
       const index = announcement.lastIndexOf(plain)
       announcement =
         index < 0
@@ -194,7 +194,7 @@ export function attachGraphCompanion(
       row.item = item
       const name =
         item.target.type === 'edge' && names.get(String(item.target.edgeId))
-      const title = name ? `${item.label}, ${name.qualifier}` : item.label
+      const title = name ? name.title : item.label
       if (row.button.textContent !== title) row.button.textContent = title
       row.button.setAttribute(
         'aria-label',

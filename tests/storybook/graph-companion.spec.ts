@@ -18,10 +18,12 @@ test('distinguish-connections keeps visible and accessible names tied to each ed
   const status = region.getByRole('status')
   const search = region.getByRole('searchbox')
   const labels = [
-    'Supplies, from A to B, edge ID ab-primary',
+    'Supplies, from A to B [edge ID ab-primary]',
     'Supplies, from A to B, edge ID ab-secondary',
-    'Supplies, from A to C',
-    'Supplies, from B to A'
+    'Supplies, from A to C [edge ID ac]',
+    'Supplies, from B to A',
+    'Supplies, from A to B, edge ID ab-primary [edge ID extended-target]',
+    'Supplies, from A to C'
   ]
   const focus = (label: string) =>
     region.getByRole('button', { name: `Focus edge ${label}`, exact: true })
@@ -38,7 +40,7 @@ test('distinguish-connections keeps visible and accessible names tied to each ed
   await search.fill('Supplies')
   await page.keyboard.press('Tab')
   await expect(primary).toBeFocused()
-  await expect(status).toContainText('edge ID ab-primary')
+  await expect(status).toContainText(`Focused ${labels[0]}.`)
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await expect(second).toBeFocused()
@@ -59,7 +61,7 @@ test('distinguish-connections keeps visible and accessible names tied to each ed
   await expect(check).toBeChecked()
   await expect(
     region.getByRole('list', { name: 'Edges' }).getByRole('listitem').first()
-  ).toHaveAttribute('data-graphora-item', 'edge:ba')
+  ).toHaveAttribute('data-graphora-item', 'edge:literal-ac')
   await clickWithoutMovingFocus(
     page.getByRole('button', { name: 'Hide second parallel edge' })
   )
@@ -185,4 +187,12 @@ test('page-results reaches the last exact edge and reconciles focus and shrinkin
   await clickWithoutMovingFocus(clear)
   await expect(remove).toBeFocused()
   await expect(status).toContainText('1–25 of 1975 matches')
+  await page.keyboard.press('Enter')
+  await expect(status).toContainText('1–25 of 1951 matches')
+  await search.fill('link-975')
+  await expect(rows).toHaveCount(0)
+  await search.fill('link-951')
+  await expect(
+    region.getByRole('button', { name: 'Focus edge Link 951' })
+  ).toHaveCount(1)
 })

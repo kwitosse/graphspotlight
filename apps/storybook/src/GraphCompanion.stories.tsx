@@ -42,7 +42,7 @@ function CompanionStory({ large = false }: { large?: boolean }) {
       <p>
         {large
           ? 'Browse 1,000 nodes and 999 links. Try searching for link-999 from the first page.'
-          : 'Four connections share the label Supplies. Tab to the second A-to-B connection, then use Space on its checkbox.'}
+          : 'Several connections share the label Supplies, and one label matches a generated name. Tab to the second A-to-B connection, then use Space on its checkbox.'}
       </p>
       <div className="catalog-controls">
         {large ? (

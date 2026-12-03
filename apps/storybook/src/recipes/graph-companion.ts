@@ -9,9 +9,10 @@ export function mountGraphCompanion(
   fixture: 'connections' | 'large',
   pageSize?: number
 ) {
+  const extendedEndpoint = 'B, edge ID ab-primary'
   const nodes =
     fixture === 'connections'
-      ? ['A', 'B', 'C'].map((id) => ({ id }))
+      ? ['A', 'B', 'C', extendedEndpoint].map((id) => ({ id }))
       : Array.from({ length: 1000 }, (_, index) => ({
           id: `node-${index + 1}`
         }))
@@ -44,6 +45,20 @@ export function mountGraphCompanion(
             source: 'B',
             target: 'A',
             label: 'Supplies',
+            directed: true
+          },
+          {
+            id: 'extended-target',
+            source: 'A',
+            target: extendedEndpoint,
+            label: 'Supplies',
+            directed: true
+          },
+          {
+            id: 'literal-ac',
+            source: 'B',
+            target: 'C',
+            label: 'Supplies, from A to C',
             directed: true
           },
           {
@@ -104,7 +119,7 @@ export function mountGraphCompanion(
       )
     },
     removeTail() {
-      engine.loadGraph({ nodes, edges: edges.slice(0, -24) })
+      engine.loadGraph({ nodes, edges: engine.snapshot().edges.slice(0, -24) })
     },
     remount(size?: number) {
       detach()

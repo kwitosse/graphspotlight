@@ -750,12 +750,12 @@ for (const [id, title, description] of [
   [
     'distinguish-connections',
     'Distinguish same-label connections',
-    'Identify four same-label edges by direction, endpoints and parallel edge IDs, then focus and select an exact connection.'
+    'Distinguish same-label edges and names that match generated qualifiers, then focus and select an exact connection.'
   ],
   [
     'page-results',
     'Page through graph results',
-    'Compare the full native lists with pages of 25 rows, and search all matches for the last link.'
+    'Compare the full native lists with pages of 25 rows, search for the last link, and repeatedly remove the tail of the graph.'
   ]
 ]) {
   targets.push({

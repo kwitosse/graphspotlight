@@ -27,17 +27,32 @@ export function createGraphExploration<NodeData, EdgeData>(
   const notifySource = () => {
     for (const listener of [...listeners]) listener()
   }
-  const subscribe = options.subscribe
-  const controller = createController(host, {
-    ...options,
-    subscribe: subscribe
-      ? (refresh) =>
-          subscribe.call(options, () => {
-            refresh()
-            notifySource()
-          })
-      : undefined
-  })
+  let edges: readonly GraphEdge[] = []
+  let queued = false
+  const controller = createController(
+    {
+      snapshot() {
+        const snapshot = host.snapshot()
+        if (edges !== snapshot.edges) {
+          edges = snapshot.edges
+          // A host subscription can refresh internally. Wait for reconciliation
+          // before publishing a source-only change to the companion.
+          if (!queued && listeners.size > 0) {
+            queued = true
+            queueMicrotask(() => {
+              queued = false
+              notifySource()
+            })
+          }
+        }
+        return snapshot
+      },
+      getViewState: () => host.getViewState(),
+      getInteractionState: () => host.getInteractionState(),
+      setInteractionState: (state) => host.setInteractionState(state)
+    },
+    options
+  )
   const exploration: GraphExploration = {
     ...controller,
     refresh() {
@@ -50,7 +65,7 @@ export function createGraphExploration<NodeData, EdgeData>(
     }
   }
   companionSources.set(exploration, {
-    edges: () => host.snapshot().edges,
+    edges: () => edges,
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
