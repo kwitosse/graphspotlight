@@ -1307,6 +1307,21 @@ targets.push({
     test: 'shared-corridors.spec.ts#shared-corridors'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/revision-playback.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'revision-playback--play-revisions',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Play graph revisions without losing context',
+    description:
+      'Step through four revisions on one graph and inspect stable IDs, remembered coordinates, selection and camera.',
+    search:
+      'revision playback comparison reconcile sequence topology motion pause reset versions position memory',
+    test: 'revision-playback.spec.ts#revision-playback'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
