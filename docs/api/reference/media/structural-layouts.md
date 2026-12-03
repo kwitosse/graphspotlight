@@ -206,7 +206,7 @@ preserving their relative order. The option uses the strict topology validator
 for all traversal modes and rejects `mode: 'spanning'`. Tree returns positions
 and bounds for the renderer to draw.
 
-The [comparison story](../../storybook/iframe.html?id=layout-demos--vanilla-subtree-packing&viewMode=story)
+The <a href="../../storybook/?path=/story/layout-demos--vanilla-subtree-packing" target="_self">comparison story</a>
 uses 11 HTML cards with measured widths of 88–179 and heights of 40–64 world
 units. The table compares padded node bounds with top-to-bottom direction,
 24 units for node spacing, 54 for rank spacing and 4 for card padding. The first
@@ -221,4 +221,5 @@ three rows were measured on `main` at `76c8f0af` before adding compact packing.
 
 On this fixture, compact Tree reduces the bounding area by 19.7%. The tree
 regression also checks that the straight edges clear every unrelated padded card
-in both Tree modes.
+in both Tree modes. Reversing the input arrays in ELK changes sibling order on
+this fixture. Compact Tree keeps the canonical order under that permutation.

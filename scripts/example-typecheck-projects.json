@@ -20,7 +20,6 @@
   "examples/vanilla/dependency-flow/tsconfig.json",
   "examples/react/dependency-flow/tsconfig.json",
   "examples/vanilla/structural-layouts/tsconfig.json",
-  "examples/vanilla/subtree-packing/tsconfig.json",
   "examples/vanilla/version-comparison/tsconfig.json",
   "examples/performance/combined-quality/tsconfig.json",
   "examples/vanilla/force-layout/tsconfig.json",
@@ -55,5 +54,6 @@
   "examples/performance/layout-comparison/tsconfig.json",
   "examples/performance/neighborhood-view/tsconfig.json",
   "examples/react/minimap-appearance/tsconfig.json",
-  "examples/vanilla/hop-rings/tsconfig.json"
+  "examples/vanilla/hop-rings/tsconfig.json",
+  "examples/vanilla/subtree-packing/tsconfig.json"
 ]
