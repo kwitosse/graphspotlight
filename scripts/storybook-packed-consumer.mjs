@@ -16,8 +16,8 @@ await withPackedConsumer(
       path.join(root, 'examples/vanilla/subtree-packing/src/recipe.ts'),
       path.join(consumer, 'recipes/subtree-packing.ts')
     )
-    const files = (await readdir(recipes)).filter((file) =>
-      /\.tsx?$/.test(file)
+    const files = (await readdir(path.join(consumer, 'recipes'))).filter(
+      (file) => /\.tsx?$/.test(file)
     )
     assert.ok(files.length)
     const types = publicTypeValues(
