@@ -3,10 +3,10 @@
 > Historical benchmark harness. Results apply to the recorded revisions and browser profiles.
 > It adds three things to the existing primitive and combined-quality harnesses:
 
-1. **Parse/normalize and Worker transfer split** for Graphora: `JSON.parse`,
+1. **Parse/normalize, Worker layout and payload replay** for Graphora: `JSON.parse`,
    `validateRawGraph`, `createGraphStore` (normalize derived as store load
    minus validate), engine create, mount, Worker layout total, request and
-   result transfer, derived Worker compute, apply.
+   result replay round trips, apply.
 2. **10,000/50,000-node stress tiers** with a clear abort limit.
 3. **A comparison with Sigma.js and Cytoscape.js** on byte-identical fixture
    text, verified by SHA-256 per scenario.
@@ -76,14 +76,26 @@ Options: `--libraries graphora,sigma,cytoscape`, `--layout preset,worker`,
   dispose. The runner polls with plain `evaluate` calls and screenshots
   through CDP because Playwright's `waitForFunction` and locator screenshots
   add page listeners that would show up in the counters.
-- **Worker transfer.** The Graphora page wraps `Worker.prototype.postMessage`
-  for one call to capture the real layout request and reply without changing
-  library code. After the measured phases, both payloads are replayed through
-  an echo Worker. `requestTransferMs` runs from before `postMessage` on the
-  main thread until the Worker has read `event.data`; `resultTransferMs` from
-  the Worker's `postMessage` until main has read `event.data`. Both sides use
-  `performance.timeOrigin + performance.now()`. `layoutWorkerDerivedMs` is
-  layout total minus both transfers, labelled as derived.
+- **Worker layout and replay.** `layoutTotalMs` measures the actual
+  `createBrowserWorkerForceLayout` run on the main thread, from before the
+  snapshot through delivery of the layout result. The page captures the SDK
+  request and reply, then replays their payloads through a warmed echo Worker.
+  Both replay intervals use main-thread `performance.now()` from just before
+  posting until the reply has been read. They include structured cloning,
+  scheduling and message handling on both legs.
+  - `requestReplayRoundTripMs` includes the full request out and a small
+    acknowledgement back. `requestPostMessageMs` measures the synchronous
+    call inside that interval.
+  - `resultReplayRoundTripMs` includes a small command out and the full result
+    back. The result is preloaded and acknowledged before this timer starts.
+  - The two replays are independent of the layout run. Worker compute remains
+    unmeasured.
+- **Historical JSONL.** Earlier `requestTransferMs` and `resultTransferMs`
+  subtracted timestamps from different clocks and could produce negative
+  durations. `layoutWorkerDerivedMs` also used these estimates. The report
+  labels all three as unreliable legacy values. Use the original
+  `layoutTotalMs` for end-to-end layout and collect fresh samples for either
+  round trip.
 - **Abort limit.** Each page has a budget (default 120 s) checked between
   phases. The runner adds a hard limit (budget + 30 s) for synchronous phases
   that cannot yield. A sample that exceeds either limit ends its cell with
@@ -107,7 +119,7 @@ Options: `--libraries graphora,sigma,cytoscape`, `--layout preset,worker`,
 - Picking is measured only for Graphora. Sigma 4 picks through a private GPU
   readback and Cytoscape through its internal renderer; neither has a public
   synchronous point query. Those cells say `n/a` with the reason.
-- Layout is not compared. The Graphora Worker split runs separately with
+- Layout is not compared. The Graphora Worker layout runs separately with
   `--layout worker` (force seed 82, 90/120 iterations as in the primitive
   harness).
 - The comparison covers ingestion, first draw, pan/zoom, dispose and memory.
@@ -119,7 +131,7 @@ Options: `--libraries graphora,sigma,cytoscape`, `--layout preset,worker`,
 - `src/fixture.ts`: shared fixture, positions and SHA-256.
 - `src/common.ts`: page protocol (`window.__ADOPTION__`), budget, boundaries.
 - `src/graphora.ts`, `src/sigma.ts`, `src/cytoscape.ts`: one page per library.
-- `src/transfer.ts`, `src/echo-worker.ts`: Worker transfer probe.
+- `src/transfer.ts`, `src/echo-worker.ts`: Worker payload replay probe.
 - `run.mjs`: runner. `summarize.mjs`: Markdown tables. `stats.mjs`: summaries
   (unit-tested in `tests/adoption-benchmark.test.ts`).
 - `results/`: dated raw JSONL behind the published report.
