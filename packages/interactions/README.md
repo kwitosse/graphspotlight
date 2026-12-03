@@ -386,7 +386,9 @@ companion UI and screen-reader validation.
 ## Reusable search and semantic companion
 
 `searchGraph(snapshot, query, options)` searches source IDs, labels and edge
-endpoints with optional domain text/predicate callbacks. `createGraphExploration`
+endpoints with optional domain text/predicate callbacks. Pass `{ fuzzy: true }`
+to `searchGraph` or `createGraphExploration` for bounded typo matching on label
+words after exact matches. `createGraphExploration`
 coordinates search, hidden-match explanations and independent logical
 focus/selection over a structural engine host. Wire source/view/interaction
 notifications to its `refresh` callback, or call it explicitly after changes.

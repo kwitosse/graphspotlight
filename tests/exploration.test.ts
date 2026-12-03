@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createGraphEngine, groupViewNodeId } from '@graphspotlight/engine'
 import {
   createGraphExploration,
@@ -138,6 +138,304 @@ describe('source-aware graph exploration', () => {
     expect(Object.isFrozen(result)).toBe(true)
     expect(Object.isFrozen(result[0].target)).toBe(true)
     expect(engine.snapshot()).toEqual(before)
+    engine.destroy()
+  })
+
+  it('ranks exact matches before typo matches and keeps duplicate labels and parallel edges distinct', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 0, label: 'Gateway' },
+          { id: 'secondary', label: 'Gateway' },
+          { id: 'gatgeway', label: 'Mirror' }
+        ],
+        edges: [
+          { id: 0, source: 0, target: 'secondary', label: 'Gateway' },
+          { id: 'backup', source: 0, target: 'secondary', label: 'Gateway' },
+          { id: 'gatgeway-route', source: 0, target: 'secondary' }
+        ]
+      }
+    })
+    const graph = engine.snapshot()
+    const exact = searchGraph(graph, 'gatgeway')
+    expect(exact.map(({ key }) => key)).toEqual([
+      'node:gatgeway',
+      'edge:gatgeway-route'
+    ])
+    expect(searchGraph(graph, 'gatgeway', { fuzzy: false })).toEqual(exact)
+    const results = searchGraph(graph, 'gatgeway', { fuzzy: true })
+    expect(results.map(({ key }) => key)).toEqual([
+      'node:gatgeway',
+      'edge:gatgeway-route',
+      'node:0',
+      'node:secondary',
+      'edge:0',
+      'edge:backup'
+    ])
+    expect(results[4]?.target).toEqual({ type: 'edge', edgeId: 0 })
+    expect(searchGraph(graph, 'gatgeway', { fuzzy: true })).toEqual(results)
+    expect(searchGraph(graph, '   ', { fuzzy: true })).toEqual(
+      searchGraph(graph, '')
+    )
+    const controller = createGraphExploration(engine, { fuzzy: true })
+    controller.setQuery('gatgeway')
+    expect(controller.getState().items.map(({ key }) => key)).toEqual(
+      results.map(({ key }) => key)
+    )
+    expect(controller.focus(results[4]!.target)).toBe(true)
+    expect(controller.select(results[5]!.target)).toBe(true)
+    expect(engine.getInteractionState()).toMatchObject({
+      focusedEdgeId: 0,
+      selectedEdgeIds: ['backup']
+    })
+    controller.destroy()
+    engine.destroy()
+  })
+
+  it('allows one Unicode edit per label word alongside exact tokens in other fields', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'service', label: 'Café Gateway 𐐨bc' },
+          { id: 'cafx', label: 'Telemetry' },
+          { id: 'private', data: 'Gateway' }
+        ],
+        edges: [{ id: 'path', source: 'cafx', target: 'private' }]
+      }
+    })
+    const graph = engine.snapshot()
+    const keys = (query: string) =>
+      searchGraph(graph, query, {
+        fuzzy: true,
+        nodeText: () => 'internal'
+      }).map(({ key }) => key)
+    for (const term of [
+      'gatway',
+      'gatewaay',
+      'gatxway',
+      'gateawy',
+      'gatewa',
+      'gat'
+    ]) {
+      expect(keys(`${term} SERVICE INTERNAL`)).toEqual(['node:service'])
+    }
+    expect(keys('CAFE\u0301 gateawy')).toEqual(['node:service'])
+    expect(keys('cafw gateawy')).toEqual(['node:service'])
+    expect(keys('𐐀bd')).toEqual(['node:service'])
+    expect(keys('gaetawy')).toEqual([])
+    expect(keys('gateawy missing')).toEqual([])
+    expect(keys('gt')).toEqual([])
+    expect(keys('cafy')).toEqual(['node:service'])
+    expect(keys('internl')).toEqual([])
+    expect(
+      searchGraph(graph, 'gatway', { fuzzy: true, nodeFilter: () => false })
+    ).toEqual([])
+    engine.destroy()
+  })
+
+  it('stops fuzzy work at fixed limits while still finding later exact matches', () => {
+    const term = 'x'.repeat(33)
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          ...Array.from({ length: 999 }, (_, index) => ({
+            id: index,
+            label: 'Other'
+          })),
+          { id: 'last-eligible', label: 'Gateway' },
+          { id: 'over-budget', label: 'Gateway' },
+          { id: 'long-label', label: `${'x'.repeat(256)} Gateway` },
+          { id: 'long-word', label: `${term.slice(0, -1)}y` },
+          { id: 'exact', label: 'Gatway a b c d e f g h' }
+        ],
+        edges: []
+      }
+    })
+    const graph = engine.snapshot()
+    const keys = (query: string) =>
+      searchGraph(graph, query, { fuzzy: true }).map(({ key }) => key)
+    expect(keys('gatway')).toEqual(['node:exact', 'node:last-eligible'])
+    expect(keys('gatway a b c d e f g h')).toEqual(['node:exact'])
+    expect(keys(`${' '.repeat(256)}gatway`)).toEqual(['node:exact'])
+    expect(
+      searchGraph(graph, 'gatway', {
+        fuzzy: true,
+        nodeFilter: ({ id }) => id === 'long-label'
+      })
+    ).toEqual([])
+    expect(
+      searchGraph(graph, term, {
+        fuzzy: true,
+        nodeFilter: ({ id }) => id === 'long-word'
+      })
+    ).toEqual([])
+    engine.destroy()
+  })
+
+  it('checks each raw term once and retains supporting exact hits beyond 4 MiB', () => {
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'service', label: 'Gateway' }], edges: [] }
+    })
+    const graph = engine.snapshot()
+    const context = `${'x'.repeat(4 * 1024 * 1024)} tail`
+    const includes = String.prototype.includes
+    function inspect(query: string, fuzzy: boolean) {
+      const fullTextChecks: string[] = []
+      const spy = vi
+        .spyOn(String.prototype, 'includes')
+        .mockImplementation(function (this: string, token, position) {
+          if (this.length >= context.length) fullTextChecks.push(token)
+          return includes.call(this, token, position)
+        })
+      try {
+        const results = searchGraph(graph, query, {
+          fuzzy,
+          nodeText: () => context
+        })
+        return { fullTextChecks, keys: results.map(({ key }) => key) }
+      } finally {
+        spy.mockRestore()
+      }
+    }
+    for (const query of [
+      'tail gatway',
+      'gatway tail',
+      'tail gateway',
+      'gateway tail'
+    ]) {
+      expect(inspect(query, true)).toEqual({
+        fullTextChecks: query.split(' '),
+        keys: ['node:service']
+      })
+    }
+    for (const query of ['tail gateway', 'gateway tail']) {
+      expect(inspect(query, false)).toEqual(inspect(query, true))
+    }
+    expect(inspect('gatway tail', false)).toEqual({
+      fullTextChecks: ['gatway'],
+      keys: []
+    })
+    engine.destroy()
+  })
+
+  it('short-circuits the exact scan whenever a label cannot use the fuzzy fallback', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'unlabeled' },
+          { id: 'oversized', label: 'x'.repeat(257) },
+          ...Array.from({ length: 999 }, (_, id) => ({ id, label: 'Other' })),
+          { id: 'last-eligible', label: 'Gateway' },
+          { id: 'over-budget', label: 'Gateway' }
+        ],
+        edges: []
+      }
+    })
+    const context = 'x'.repeat(4 * 1024 * 1024)
+    const terms = [
+      'fluxa',
+      'fluxb',
+      'fluxc',
+      'fluxd',
+      'fluxe',
+      'fluxf',
+      'fluxg',
+      'fluxh'
+    ]
+    const includes = String.prototype.includes
+    function inspect(fuzzy: boolean) {
+      const scans: Record<string, string[]> = {}
+      const spy = vi
+        .spyOn(String.prototype, 'includes')
+        .mockImplementation(function (this: string, term, position) {
+          if (this.length >= context.length) {
+            const id = this.slice(0, this.indexOf(' '))
+            const checked = (scans[id] ??= [])
+            checked.push(term)
+          }
+          return includes.call(this, term, position)
+        })
+      try {
+        const results = searchGraph(engine.snapshot(), terms.join(' '), {
+          fuzzy,
+          nodeText: ({ id }) => (typeof id === 'string' ? context : '')
+        })
+        return { results, scans }
+      } finally {
+        spy.mockRestore()
+      }
+    }
+    const standard = inspect(false)
+    expect(standard).toEqual({
+      results: [],
+      scans: {
+        unlabeled: ['fluxa'],
+        oversized: ['fluxa'],
+        'last-eligible': ['fluxa'],
+        'over-budget': ['fluxa']
+      }
+    })
+    expect(inspect(true)).toEqual({
+      results: [],
+      scans: { ...standard.scans, 'last-eligible': terms }
+    })
+    engine.destroy()
+  })
+
+  it('ranks canonical label equivalence in the exact tier only when opted in', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'typo', label: 'Cafè' },
+          { id: 'composed', label: 'Café' },
+          { id: 'decomposed', label: 'Cafe\u0301' },
+          { id: 'short', label: 'Å' },
+          { id: 'only-in-id-A\u030A', label: 'Unrelated' }
+        ],
+        edges: []
+      }
+    })
+    const graph = engine.snapshot()
+    const keys = (query: string, fuzzy = false) =>
+      searchGraph(graph, query, { fuzzy }).map(({ key }) => key)
+    expect(keys('CAFE\u0301')).toEqual(['node:decomposed'])
+    expect(keys('Café')).toEqual(['node:composed'])
+    const ranked = ['node:composed', 'node:decomposed', 'node:typo']
+    expect(keys('CAFE\u0301', true)).toEqual(ranked)
+    expect(keys('Café', true)).toEqual(ranked)
+    expect(keys('A\u030A', true)).toEqual([
+      'node:short',
+      'node:only-in-id-A\u030A'
+    ])
+    expect(keys('Å', true)).toEqual(['node:short'])
+    engine.destroy()
+  })
+
+  it('ranks NFC and NFD label matches identically with an exact term at the end of long context', () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'typo', label: 'Cafè' },
+          { id: 'composed', label: 'Café' },
+          { id: 'decomposed', label: 'Cafe\u0301' }
+        ],
+        edges: []
+      }
+    })
+    const graph = engine.snapshot()
+    const nodeText = () => `${'x'.repeat(4096)} tail`
+    const keys = (query: string, fuzzy: boolean) =>
+      searchGraph(graph, query, { fuzzy, nodeText }).map(({ key }) => key)
+    const ranked = ['node:composed', 'node:decomposed', 'node:typo']
+    for (const [label, exact] of [
+      ['Café', 'node:composed'],
+      ['Cafe\u0301', 'node:decomposed']
+    ]) {
+      for (const query of [`tail ${label}`, `${label} tail`]) {
+        expect(keys(query, false)).toEqual([exact])
+        expect(keys(query, true)).toEqual(ranked)
+      }
+    }
     engine.destroy()
   })
 

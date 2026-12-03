@@ -12,6 +12,28 @@ and edge endpoints using all whitespace-separated terms, case-insensitively.
 limit matches. Pass a current snapshot each time. Neither search nor these
 predicates mutate source data or install graph-view filters.
 
+Pass `{ fuzzy: true }` to `searchGraph` or `createGraphExploration` to tolerate
+a single insertion, deletion, substitution or adjacent transposition per
+query term in explicit node and edge label words. The comparison uses lowercase
+NFC text and Unicode code points. Every query term must match. Exact substring
+results and canonically equivalent label matches rank ahead of one-edit matches.
+Each tier preserves snapshot order, with nodes before edges. A blank query
+returns all items allowed by the predicates in snapshot order.
+
+Typo matching considers terms of 3–32 code points made of letters, numbers or
+combining marks. Up to eight terms and 256 UTF-16 code units per query are
+eligible. The fallback checks up to 1,000 nonempty explicit labels of at most
+256 UTF-16 code units. Each term is checked once against the full search text
+for each eligible item before the fallback. The fallback reuses those exact hits
+and compares the remaining terms only with the explicit label. Results retain
+their original node and edge IDs, including duplicate labels and parallel edges.
+Items outside the label limits use the exact search, which stops at the first
+missing term.
+
+Try the <a href="/storybook/?path=/story/fuzzy-search--find-by-label" target="_self">keyboard recipe</a>
+and copy its source to show the ranked results in a single list. The native
+companion presents the order within separate node and edge lists.
+
 ```ts
 import {
   createGraphExploration,

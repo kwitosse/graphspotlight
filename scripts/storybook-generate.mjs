@@ -390,6 +390,21 @@ for (const [feature, demo] of Object.entries(features)) {
   )
 }
 
+targets.push({
+  relative: 'apps/storybook/src/recipes/fuzzy-search.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'fuzzy-search--find-by-label',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Find graph items with a typo',
+    description:
+      'Tab through exact node and edge matches before one-edit label matches, with duplicate labels and parallel links identified by source ID.',
+    search: 'search fuzzy typo keyboard label exact parallel edges identity',
+    test: 'fuzzy-search.spec.ts#fuzzy-search'
+  })
+})
+
 const spatial = claim({
   id: 'spatial-react--controlled-selection',
   kind: 'recipe',
