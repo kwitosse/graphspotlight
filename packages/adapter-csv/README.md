@@ -1,6 +1,6 @@
 # @graphspotlight/adapter-csv
 
-Optional, dependency-free CSV/TSV parsing and explicit table-to-graph mapping.
+Optional CSV/TSV parsing, explicit table-to-graph mapping and two-table export.
 Only the public `@graphspotlight/core` package is required; no browser, engine or
 spreadsheet runtime is imported.
 
@@ -53,6 +53,11 @@ This package accepts delimited text, including spreadsheet CSV exports. Native
 XLSX workbooks, file fetching, streaming, automatic type inference and graph
 reconciliation are separate concerns.
 
-See [the guide](../../docs/guides/csv-import.md),
-[example](../../examples/vanilla/csv-import/src/main.ts), and
-contract.
+`serializeCsvGraph(graph, options?)` returns `nodes` and `edges` tables with
+their import mappings. A successful result can be passed directly to
+`parseCsvGraph`. Use the same delimiter for both calls if you override comma.
+Choose the graph to pass in your app, for example the source or a visible view
+whose edges only connect included nodes. See the [CSV export guide](../../docs/guides/csv-import.md#export-two-csv-tables)
+for the columns, identity rules and opt-in spreadsheet mode.
+
+See the [import example](../../examples/vanilla/csv-import/src/main.ts).

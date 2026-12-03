@@ -126,6 +126,59 @@ The adapter runs synchronously and exposes `maxCharacters`, `maxRows`,
 `maxColumns` and `maxIssues` options. Workbook, coercion and fetching concerns
 belong to the consumer. [Generated adapter API](../api/reference/modules/_graphspotlight_adapter-csv.html).
 
+## Export two CSV tables
+
+Choose the scope before calling `serializeCsvGraph`. Pass your source `RawGraph`
+or construct one from visible nodes and edges. Keep only edges whose two
+endpoints are present. If a live store generated edge IDs, take its snapshot
+and call `snapshotToRawGraph` from core before filtering to carry those IDs into
+the subset.
+
+```ts
+import { parseCsvGraph, serializeCsvGraph } from '@graphspotlight/adapter-csv'
+
+const options = { delimiter: ';' }
+const exported = serializeCsvGraph(chosenGraph, options)
+if (exported.ok) {
+  // Save exported.nodes.text and exported.edges.text as separate UTF-8 files.
+  const reimported = parseCsvGraph(exported, options)
+  console.log(reimported)
+} else {
+  console.log(exported.issues)
+}
+```
+
+| Table       | Columns in order                              |
+| ----------- | --------------------------------------------- |
+| `nodes.csv` | `id`, `label`                                 |
+| `edges.csv` | `id`, `source`, `target`, `directed`, `label` |
+
+Both files include headers even when empty. Records follow the input array order.
+The default delimiter is comma and records end in CRLF. Fields containing
+delimiters, quotes or line breaks are quoted, and quotes inside cells are doubled.
+The returned `columns` map matches the headers. Use the same delimiter when
+reimporting and raise the parser's per-table limits if needed for a large export.
+
+String IDs and endpoint text, including leading zeros and surrounding whitespace,
+survive reimport. Numeric IDs use core's string key, so number `1` reimports as
+string `"1"`. Missing edge IDs become core-generated IDs based on the supplied
+graph's edge order. Empty or whitespace-only IDs and invalid graphs return
+diagnostics without tables. Source and target order stays intact, including on
+undirected edges. Direction is written as `true` or `false`, with `true` for
+the core default. Missing labels and empty labels both produce empty cells and
+reimport as empty strings. Positions, attributes and application data are outside
+the fixed columns.
+
+Use `{ spreadsheetSafe: true }` for spreadsheet delivery. It prefixes an
+apostrophe to cells that begin with tab, CR or LF, or with `=`, `+`, `-` or `@`
+after optional whitespace, including full-width variants. This deliberately
+changes the exported text and can affect identifiers. Leave the option off
+for machine reimport. Quoting protects the table structure in either mode.
+
+Try the <a href="../../storybook/?path=/story/csv-export--export-tables" target="_self">Storybook export</a>
+or run `node scripts/check-csv-export-consumer.mjs` from an installed checkout
+to exercise the same recipe against isolated local tarballs.
+
 ## Map a JSON API response
 
 A REST or database API needs no adapter package. Keep fetching, authentication,
