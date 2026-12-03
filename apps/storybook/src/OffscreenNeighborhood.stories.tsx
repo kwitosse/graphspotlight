@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from 'react'
+import { Chrome, Source } from './Chrome'
+import { mountOffscreenNeighborhood } from './recipes/offscreen-neighborhood'
+import source from './recipes/offscreen-neighborhood?raw'
+
+export default {
+  title: 'Navigation and minimap/Offscreen neighbors',
+  id: 'offscreen-neighborhood'
+}
+
+export const FollowNeighbor = {
+  name: 'Follow an offscreen neighbor',
+  render: function OffscreenNeighborhood() {
+    const host = useRef<HTMLDivElement>(null)
+    const recipe = useRef<ReturnType<typeof mountOffscreenNeighborhood>>()
+    const [target, setTarget] = useState<string | null>(null)
+    const [scene, setScene] = useState<unknown>(null)
+
+    useEffect(() => {
+      if (!host.current) return
+      const mounted = mountOffscreenNeighborhood(
+        host.current,
+        setTarget,
+        setScene
+      )
+      recipe.current = mounted
+      return () => {
+        recipe.current = undefined
+        mounted.dispose()
+      }
+    }, [])
+
+    return (
+      <Chrome>
+        <h1>Follow an offscreen neighbor</h1>
+        <p>
+          Router is the selected anchor. Choose a neighbor at the graph edge to
+          bring it into view at the current zoom.
+        </p>
+        <div className="catalog-controls">
+          <button type="button" onClick={() => recipe.current?.reset()}>
+            Reset camera
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              defaultChecked
+              onChange={(event) =>
+                recipe.current?.setTracked(event.target.checked)
+              }
+            />{' '}
+            Track Router
+          </label>
+        </div>
+        <div
+          ref={host}
+          className="catalog-preview catalog-canvas"
+          style={{ height: 320 }}
+          role="region"
+          aria-label="Network graph"
+          tabIndex={0}
+        />
+        <p role="status">
+          {target
+            ? `Camera centered on ${target}.`
+            : 'Choose a named neighbor.'}
+        </p>
+        <details>
+          <summary>Inspect scene state</summary>
+          <pre aria-label="Scene state" tabIndex={0}>
+            {JSON.stringify(scene, null, 2)}
+          </pre>
+        </details>
+        <Source source={source} />
+      </Chrome>
+    )
+  }
+}
