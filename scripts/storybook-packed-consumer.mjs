@@ -67,6 +67,7 @@ await withPackedConsumer(
           "import { inspectGraphologyExport, inspectGraphologyPull } from './compiled/graphology-contracts.js';\n" +
           "import { inspectSemanticPublication } from './compiled/semantic-publishing.js';\n" +
           "import { inspectGeoPreflight } from './compiled/geo-preflight.js';\n" +
+          "import { inspectAnalysisFreshness } from './compiled/analysis-freshness.js';\n" +
           "assert.ok(realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/core'))).startsWith(process.cwd() + '/node_modules/'));\n" +
           'assert.equal(inspectGraphJson(graphJsonPresets.Valid).nodeCount, 2);\n' +
           "assert.equal(inspectGraphJson(graphJsonPresets['Missing edge target']).code, 'MISSING_EDGE_TARGET');\n" +
@@ -82,6 +83,8 @@ await withPackedConsumer(
           "assert.equal(inspectSemanticPublication('projection', false).exactProjectedEdgeFound, true);\n" +
           "assert.equal(inspectSemanticPublication('aggregation', true).rejection.diagnostic.field, 'weight');\n" +
           "assert.equal(inspectGeoPreflight(false).adapter.status, 'detached'); assert.equal(inspectGeoPreflight(true).rejection.kind, 'options');\n" +
+          "const cycle = inspectAnalysisFreshness('cycles').comparisons.find(({kind}) => kind === 'cycles').cycleEvidence;\n" +
+          "assert.equal(cycle.componentLimitReached, true); assert.deepEqual(cycle.routes, [{componentIndex: 0, nodeIds: ['relay', 'store', 'relay'], edgeIds: ['commit', 'retry']}]);\n" +
           'const exportProof = await inspectExportFormats(chromium.executablePath());\n' +
           'assert.ok(Object.values(exportProof.limits).every((value) => Number.isSafeInteger(value) && value > 0));\n' +
           "assert.deepEqual(exportProof.phases, ['launching', 'connecting', 'rendering', 'printing', 'complete']);\n" +
@@ -89,7 +92,7 @@ await withPackedConsumer(
           "assert.equal(exportProof.manifest.pdf.widthMm, 150); assert.equal(exportProof.manifest.pdf.heightMm, 105); assert.equal(exportProof.manifest.pdf.pagination, 'single-page-fit');\n" +
           "const letterProof = await inspectExportFormats(chromium.executablePath(), undefined, 'letter'); assert.equal(letterProof.manifest.pdf.widthMm, 215.9); assert.equal(letterProof.manifest.pdf.heightMm, 279.4); assert.equal(letterProof.manifest.networkRequests, 0);\n" +
           "assert.deepEqual(exportProof.artifacts.map(({format}) => format), ['png', 'svg', 'pdf']); assert.ok(exportProof.artifacts.every(({byteLength, sha256}) => byteLength > 200 && /^[0-9a-f]{64}$/.test(sha256)));\n" +
-          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'export-job'], positions: output.positions.length, headless: { custom: exportProof, letter: letterProof } }));"
+          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'analysis-freshness', 'export-job'], positions: output.positions.length, headless: { custom: exportProof, letter: letterProof } }));"
       ],
       consumer
     )

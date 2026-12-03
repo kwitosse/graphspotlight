@@ -2,6 +2,8 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   investigateGraph,
   projectGraphInvestigation,
+  type DependencyCycleRoute,
+  type GraphInvestigationProjection,
   type GraphInvestigationRequest,
   type GraphInvestigationResult,
   type InvestigationScope
@@ -63,10 +65,19 @@ const table = attachInvestigationTable(
 )
 let result: GraphInvestigationResult | null = null
 let error: string | null = null
+let activeCycle: DependencyCycleRoute | null = null
+let displayedCycles: readonly DependencyCycleRoute[] | undefined
+const cycleEvidence = document.querySelector<HTMLElement>('#cycle-evidence')!
+const cycleList = cycleEvidence.querySelector('ol')!
+const cycleHeading = cycleEvidence.querySelector('h2')!
+const cycleControl = document.querySelector<HTMLButtonElement>(
+  '[data-analysis="cycles"]'
+)!
 const presenter = attachGraphResultList(
   document.querySelector<HTMLElement>('#results')!,
   {
     onActivate(target) {
+      activeCycle = null
       table.focus(target)
       table.select(target)
       refresh()
@@ -93,6 +104,55 @@ for (const id of ['from', 'to']) {
 }
 const value = (id: string) =>
   document.querySelector<HTMLSelectElement>(`#${id}`)!.value
+
+function updateCycleRoutes(
+  projection: GraphInvestigationProjection | null,
+  currentView: boolean
+) {
+  const routes = result?.cycleEvidence?.routes
+  if (displayedCycles !== routes) {
+    if (cycleList.contains(document.activeElement)) cycleControl.focus()
+    activeCycle = null
+    displayedCycles = routes
+    cycleEvidence.hidden = !routes?.length
+    cycleList.replaceChildren(
+      ...(routes ?? []).map((route) => {
+        const item = document.createElement('li')
+        const button = document.createElement('button')
+        const steps = route.edgeIds.map(
+          (id, i) => ` —[${id}]→ ${route.nodeIds[i + 1]}`
+        )
+        button.type = 'button'
+        button.textContent = `Component ${route.componentIndex + 1}: ${route.nodeIds[0]}${steps.join('')}`
+        button.addEventListener('click', () => {
+          activeCycle = activeCycle === route ? null : route
+          if (activeCycle)
+            table.focus({ type: 'edge', edgeId: route.edgeIds[0] })
+          refresh()
+        })
+        item.append(button)
+        return item
+      })
+    )
+  }
+  if (!routes?.length) return
+  const available = new Set(
+    projection?.rows.filter((row) => row.available).map((row) => row.key)
+  )
+  const buttons = cycleList.querySelectorAll('button')
+  routes.forEach((route, index) => {
+    const button = buttons[index]
+    const enabled =
+      currentView &&
+      projection?.staleReason === null &&
+      route.edgeIds.every((id) => available.has(`edge:${id}`))
+    if (!enabled && activeCycle === route) activeCycle = null
+    if (!enabled && button === document.activeElement) cycleHeading.focus()
+    button.disabled = !enabled
+    button.setAttribute('aria-pressed', String(activeCycle === route))
+  })
+}
+
 function refresh() {
   const source = engine.snapshot()
   const view = engine.getViewState()
@@ -101,10 +161,17 @@ function refresh() {
   const projection = result
     ? projectGraphInvestigation(result, source, visible)
     : null
+  updateCycleRoutes(projection, view.status === 'current')
   const nextNodes =
-    view.status === 'current' ? (projection?.highlightedNodeIds ?? []) : []
+    view.status === 'current'
+      ? (activeCycle?.nodeIds.slice(0, -1) ??
+        projection?.highlightedNodeIds ??
+        [])
+      : []
   const nextEdges =
-    view.status === 'current' ? (projection?.highlightedEdgeIds ?? []) : []
+    view.status === 'current'
+      ? (activeCycle?.edgeIds ?? projection?.highlightedEdgeIds ?? [])
+      : []
   const rows =
     view.status === 'stale'
       ? projection?.rows.map((row) => ({
@@ -212,13 +279,15 @@ function run(kind: GraphInvestigationRequest['kind'], invalid = false) {
               ? { ...common, kind, projection: 'undirected' }
               : kind === 'ranking'
                 ? { ...common, kind, topK: 5 }
-                : { ...common, kind }
+                : { ...common, kind, cycleEvidence: {} }
   try {
     result = investigateGraph(engine.snapshot(), engine.viewSnapshot(), request)
   } catch (cause) {
     error = cause instanceof Error ? cause.message : String(cause)
   }
   refresh()
+  if (kind === 'cycles' && !error && result?.cycleEvidence?.routes.length)
+    cycleHeading.focus()
 }
 for (const button of Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-analysis]')

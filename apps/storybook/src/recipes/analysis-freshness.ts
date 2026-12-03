@@ -15,7 +15,7 @@ import {
 } from '@graphspotlight/analytics'
 import { createGraphEngine } from '@graphspotlight/engine'
 
-export type AnalysisCase = 'visible' | 'source' | 'limited' | 'stale'
+export type AnalysisCase = 'visible' | 'source' | 'limited' | 'stale' | 'cycles'
 
 function investigationRow({
   key,
@@ -70,7 +70,13 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
           source: 'relay',
           target: 'audit',
           data: { latency: 1 }
-        }
+        },
+        ...(mode === 'cycles'
+          ? [
+              { id: 'retry', source: 'store', target: 'relay' },
+              { id: 'replay', source: 'store', target: 'relay' }
+            ]
+          : [])
       ]
     }
   })
@@ -100,7 +106,12 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
         target: 'store',
         options: { capacity: () => 3, projection: 'directed' }
       },
-      { kind: 'cycles', scope },
+      {
+        kind: 'cycles',
+        scope,
+        cycleEvidence:
+          mode === 'cycles' ? { maxRoutesPerComponent: 1 } : undefined
+      },
       { kind: 'critical-connections', scope, projection: 'undirected' },
       {
         kind: 'communities',
@@ -111,12 +122,12 @@ export function inspectAnalysisFreshness(mode: AnalysisCase) {
       { kind: 'ranking', scope, topK: 2, options: { damping: 0.8 } }
     ]
     const comparisons = work.map((request) => {
-      const { kind, message, nodeIds } = investigateGraph(
+      const { kind, message, nodeIds, cycleEvidence } = investigateGraph(
         source,
         visible,
         request
       )
-      return { kind, message, nodeIds }
+      return { kind, message, nodeIds, cycleEvidence }
     })
     const token: GraphQueryScalar = 'storage'
     const where: GraphQueryCondition = {

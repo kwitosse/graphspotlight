@@ -996,9 +996,9 @@ targets.push({
     task: 'explore',
     title: 'Track analysis results across filtering and edits',
     description:
-      'Compare visible- and source-scope investigations and queries, inspect reduction work and query limits, and distinguish filter changes from an actual topology edit.',
+      'Compare visible- and source-scope investigations, inspect bounded cycle routes and query limits, and distinguish filter changes from an actual topology edit.',
     search:
-      'analytics investigate query budget source visible stale filtering weighted path reduction what if topology freshness',
+      'analytics investigate query budget source visible stale filtering weighted path cycle evidence closed routes reduction what if topology freshness',
     test: 'analysis-freshness.spec.ts#analysis-freshness'
   })
 })

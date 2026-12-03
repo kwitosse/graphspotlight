@@ -68,6 +68,25 @@ test('analysis freshness compares hidden nodes, query limits and stale topology'
     message: expect.stringContaining('Result limit reached'),
     matches: []
   })
+  const cycles = await run('cycles')
+  expect(
+    cycles.comparisons.find(({ kind }: { kind: string }) => kind === 'cycles')
+  ).toMatchObject({
+    message: expect.stringContaining(
+      'Partial cycle evidence: per-component route limit reached'
+    ),
+    cycleEvidence: {
+      componentLimitReached: true,
+      workLimitReached: false,
+      routes: [
+        {
+          componentIndex: 0,
+          nodeIds: ['relay', 'store', 'relay'],
+          edgeIds: ['commit', 'retry']
+        }
+      ]
+    }
+  })
   const stale = await run('stale')
   expect(stale).toMatchObject({
     investigation: { status: 'stale', staleReason: 'source' },

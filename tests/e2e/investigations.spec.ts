@@ -8,6 +8,7 @@ async function state(page: Page) {
     staleReason: string | null
     resultEdgeIds: string[]
     highlightedEdgeIds: string[]
+    focusedEdgeId: string | null
     selectedNodeIds: string[]
     selectedEdgeIds: string[]
     error: string | null
@@ -111,14 +112,39 @@ test('native cycle, bridge, community and ranking rows expose algorithm diagnost
   page
 }) => {
   await page.goto('/vanilla/investigations/')
-  await page
-    .getByRole('button', { name: 'Dependency cycles', exact: true })
-    .click()
+  const runCycles = page.getByRole('button', {
+    name: 'Dependency cycles',
+    exact: true
+  })
+  await runCycles.focus()
+  await page.keyboard.press('Enter')
   expect((await state(page)).resultEdgeIds).toEqual([
     'orders-payments',
     'payments-ledger',
     'ledger-orders'
   ])
+  const route = page
+    .getByRole('region', { name: 'Cycle routes' })
+    .getByRole('button')
+  await expect(route).toHaveText(
+    'Component 1: ledger —[ledger-orders]→ orders —[orders-payments]→ payments —[payments-ledger]→ ledger'
+  )
+  await page.keyboard.press('Tab')
+  await expect(route).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(route).toBeFocused()
+  await expect(route).toHaveAttribute('aria-pressed', 'true')
+  expect(await state(page)).toMatchObject({
+    focusedEdgeId: 'ledger-orders',
+    highlightedEdgeIds: ['ledger-orders', 'orders-payments', 'payments-ledger'],
+    selectedEdgeIds: []
+  })
+  await page.keyboard.press('Enter')
+  await expect(route).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Hide Commerce team' }).click()
+  await expect(route).toBeDisabled()
+  await page.getByRole('button', { name: 'Hide Commerce team' }).click()
+  await expect(route).toBeEnabled()
   await page
     .getByRole('button', {
       name: 'Undirected critical connections',

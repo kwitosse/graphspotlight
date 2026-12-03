@@ -52,15 +52,24 @@ button:disabled {
   background: light-dark(white, var(--product-surface));
   border: 1px solid light-dark(#cbd5e1, var(--product-line));
 }
-#results {
+#analysis-output {
   max-height: 540px;
   overflow: auto;
   border: 1px solid light-dark(#cbd5e1, var(--product-line));
   padding: 14px;
   background: light-dark(white, var(--product-surface));
 }
-.graphora-result-list li {
+.graphora-result-list li,
+#cycle-evidence li {
   margin: 10px 0;
+}
+#cycle-evidence button {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+#cycle-evidence button[aria-pressed='true'] {
+  border-color: currentColor;
+  font-weight: 600;
 }
 .graphora-result-list span {
   display: block;
@@ -81,7 +90,7 @@ button:disabled {
   #graph {
     height: 390px;
   }
-  #results {
+  #analysis-output {
     max-height: none;
   }
 }
