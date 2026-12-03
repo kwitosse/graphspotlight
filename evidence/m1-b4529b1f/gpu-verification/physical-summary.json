@@ -1,0 +1,1758 @@
+{
+  "runs": [
+    {
+      "file": "physical-comparison.json",
+      "sha256": "c3931ca1dcb6f860a32f26b24ed1d491400da566c2022f8c54f2b0b09cc5771c",
+      "families": {
+        "revision": "b4529b1f08389f9f45e58a4dc8c540b704ed1a6d",
+        "packages": [
+          {
+            "name": "@graphspotlight/core",
+            "version": "0.1.0-alpha.0",
+            "sha256": "67c6dde2ea0b92e20d82b745f5ebe4bfeb2a2fe9c3e09c5996ae19d6ceaa3587"
+          },
+          {
+            "name": "@graphspotlight/engine",
+            "version": "0.1.0-alpha.0",
+            "sha256": "5a6664165d21d0ab5b9bc9a6965beb5c58f304c2d2b671926150be397ac4da77"
+          },
+          {
+            "name": "@graphspotlight/interactions",
+            "version": "0.1.0-alpha.0",
+            "sha256": "202d54f8d4f41b88451b0afc3bb38de33b5145768f3ae5c6176accbf3005c3e9"
+          },
+          {
+            "name": "@graphspotlight/layer-density",
+            "version": "0.1.0-alpha.0",
+            "sha256": "f106d60b3f69b23932483ee519da60b1cbe97cd8bae6c864075f544d17b87bdd"
+          },
+          {
+            "name": "@graphspotlight/layout-webgl",
+            "version": "0.1.0-alpha.0",
+            "sha256": "d0e4b3c47889f642665f96ae1033c3942e7c5e703fd637306229830f49d2ee44"
+          },
+          {
+            "name": "@graphspotlight/layouts",
+            "version": "0.1.0-alpha.0",
+            "sha256": "1b9a2ac563776941522884ff5487c0ffed4d5fae517f97ffa6a94474b9104285"
+          },
+          {
+            "name": "@graphspotlight/renderer",
+            "version": "0.1.0-alpha.0",
+            "sha256": "4f44a59ab4b394e5151d357a93b9f03484270eeadce636325b3d317a870c987a"
+          },
+          {
+            "name": "@graphspotlight/renderer-webgl",
+            "version": "0.1.0-alpha.0",
+            "sha256": "d5e2e3fd767960c38e0a8b42e36e1cfa97c10282dec162aec0002d2833d23c52"
+          }
+        ]
+      },
+      "browser": "158.0.8127.89",
+      "node": "v22.23.5",
+      "macOS": "15.5",
+      "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Version 15.5 (Build 24F74))",
+      "load1min": {
+        "p50": 3.83,
+        "p95": 5.11,
+        "min": 3.02,
+        "max": 5.44
+      },
+      "systemBusyPct": {
+        "p50": 31,
+        "p95": 41,
+        "min": 21,
+        "max": 66
+      },
+      "cpuBaseline": {
+        "jsBytes": 169109,
+        "gpuModules": 0,
+        "emittedWorkers": 0
+      },
+      "warmup": 3,
+      "repetitions": 21,
+      "seed": 20260910,
+      "solverSeed": 82,
+      "forceIterations": 80,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "lifecycleVerified": true,
+      "cases": [
+        {
+          "kind": "renderer",
+          "nodes": 100,
+          "backend": "canvas",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 1.7,
+            "p95": 1.8,
+            "min": 1.3,
+            "max": 1.9
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 3.9,
+            "p95": 4,
+            "min": 3.6,
+            "max": 4
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 1.6,
+            "p95": 1.8,
+            "min": 1.6,
+            "max": 1.8
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 3.8,
+            "p95": 3.9,
+            "min": 3.7,
+            "max": 4
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 16.6,
+            "p95": 17.2,
+            "min": 16.2,
+            "max": 17.3
+          },
+          "afterHeapMiB": {
+            "p50": 12.81,
+            "p95": 14.92,
+            "min": 12.36,
+            "max": 14.97
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 86.56,
+            "p95": 92.8,
+            "min": 81.31,
+            "max": 95.83
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 100,
+          "backend": "webgl",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 1,
+            "p95": 1.1,
+            "min": 0.9,
+            "max": 1.1
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 3.8,
+            "p95": 3.9,
+            "min": 3.6,
+            "max": 4
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 1.4,
+            "p95": 1.5,
+            "min": 1.2,
+            "max": 1.6
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 4.2,
+            "p95": 4.4,
+            "min": 3.9,
+            "max": 4.5
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 17.2,
+            "p95": 18.1,
+            "min": 16.7,
+            "max": 19.5
+          },
+          "afterHeapMiB": {
+            "p50": 4.72,
+            "p95": 5.81,
+            "min": 4.33,
+            "max": 5.82
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 80.02,
+            "p95": 89.53,
+            "min": 78.88,
+            "max": 89.53
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 100,
+          "backend": "cpuMain",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 14.2,
+            "p95": 15.7,
+            "min": 13.9,
+            "max": 16.1
+          },
+          "meanEdgeLength": {
+            "p50": 68.03,
+            "p95": 68.03,
+            "min": 68.03,
+            "max": 68.03
+          },
+          "boundsDiagonal": {
+            "p50": 727.5,
+            "p95": 727.5,
+            "min": 727.5,
+            "max": 727.5
+          },
+          "positionHash": "4765bdae3240080ee760efbee5a53e8ba66d5650e6aaa8d6d0d00de9a4072857",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 8.34,
+            "p95": 11.98,
+            "min": 4.11,
+            "max": 13.88
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 82.94,
+            "p95": 87.3,
+            "min": 77.16,
+            "max": 87.3
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 100,
+          "backend": "cpuWorker",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 29.2,
+            "p95": 30.6,
+            "min": 27.4,
+            "max": 30.8
+          },
+          "meanEdgeLength": {
+            "p50": 68.03,
+            "p95": 68.03,
+            "min": 68.03,
+            "max": 68.03
+          },
+          "boundsDiagonal": {
+            "p50": 727.5,
+            "p95": 727.5,
+            "min": 727.5,
+            "max": 727.5
+          },
+          "positionHash": "4765bdae3240080ee760efbee5a53e8ba66d5650e6aaa8d6d0d00de9a4072857",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 9.17,
+            "p95": 12.87,
+            "min": 4.47,
+            "max": 14.55
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 82.94,
+            "p95": 87.3,
+            "min": 77.09,
+            "max": 87.3
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 100,
+          "backend": "gpu",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 50.8,
+            "p95": 51.4,
+            "min": 50.2,
+            "max": 51.7
+          },
+          "meanEdgeLength": {
+            "p50": 68.19,
+            "p95": 68.19,
+            "min": 68.19,
+            "max": 68.19
+          },
+          "boundsDiagonal": {
+            "p50": 732.3,
+            "p95": 732.3,
+            "min": 732.3,
+            "max": 732.3
+          },
+          "positionHash": "0ea6d32fce4d4e6e872864b74724c4fee51182b25841a0a6a7624b43a0e42e08",
+          "stages": {
+            "setupMs": {
+              "p50": 4.5,
+              "p95": 4.9,
+              "min": 4.2,
+              "max": 5
+            },
+            "uploadMs": {
+              "p50": 0.2,
+              "p95": 0.4,
+              "min": 0.1,
+              "max": 0.4
+            },
+            "computeMs": {
+              "p50": 45.3,
+              "p95": 45.4,
+              "min": 44.5,
+              "max": 45.6
+            },
+            "readbackMs": {
+              "p50": 0.2,
+              "p95": 0.3,
+              "min": 0.1,
+              "max": 0.4
+            },
+            "totalMs": {
+              "p50": 50.3,
+              "p95": 50.9,
+              "min": 49.7,
+              "max": 51.1
+            }
+          },
+          "afterHeapMiB": {
+            "p50": 9.37,
+            "p95": 13.65,
+            "min": 4.05,
+            "max": 13.66
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 82.94,
+            "p95": 87.33,
+            "min": 77.11,
+            "max": 87.33
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 500,
+          "backend": "canvas",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 2.6,
+            "p95": 2.7,
+            "min": 2.3,
+            "max": 3
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 5.5,
+            "p95": 5.8,
+            "min": 4.9,
+            "max": 5.8
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 2.6,
+            "p95": 2.9,
+            "min": 2.2,
+            "max": 2.9
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 6,
+            "p95": 6.2,
+            "min": 4.9,
+            "max": 6.4
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 19,
+            "p95": 20.7,
+            "min": 18.5,
+            "max": 21.6
+          },
+          "afterHeapMiB": {
+            "p50": 13.77,
+            "p95": 17.77,
+            "min": 4.44,
+            "max": 17.77
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 83.16,
+            "p95": 86.94,
+            "min": 77.22,
+            "max": 87.14
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 500,
+          "backend": "webgl",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 1.7,
+            "p95": 1.8,
+            "min": 1.5,
+            "max": 1.8
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 4.5,
+            "p95": 4.7,
+            "min": 4.2,
+            "max": 4.8
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 3.1,
+            "p95": 3.3,
+            "min": 2.9,
+            "max": 3.3
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 5.6,
+            "p95": 6,
+            "min": 5.2,
+            "max": 6.2
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 18.6,
+            "p95": 20.4,
+            "min": 17.9,
+            "max": 24.6
+          },
+          "afterHeapMiB": {
+            "p50": 6.99,
+            "p95": 20.17,
+            "min": 4.22,
+            "max": 22.21
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 78.47,
+            "p95": 80.44,
+            "min": 72.67,
+            "max": 81.08
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 500,
+          "backend": "cpuMain",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 93.9,
+            "p95": 96.6,
+            "min": 93,
+            "max": 98.9
+          },
+          "meanEdgeLength": {
+            "p50": 76.15,
+            "p95": 76.15,
+            "min": 76.15,
+            "max": 76.15
+          },
+          "boundsDiagonal": {
+            "p50": 1891.51,
+            "p95": 1891.51,
+            "min": 1891.51,
+            "max": 1891.51
+          },
+          "positionHash": "0fefd9e22259a0927f1345c63061853fff1ce45cb14f7aa164a158c96ed3e63a",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 23.15,
+            "p95": 45.09,
+            "min": 8.14,
+            "max": 47.96
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 71.83,
+            "p95": 74.48,
+            "min": 70.72,
+            "max": 75.2
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 500,
+          "backend": "cpuWorker",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 123,
+            "p95": 128.9,
+            "min": 120.6,
+            "max": 130.5
+          },
+          "meanEdgeLength": {
+            "p50": 76.15,
+            "p95": 76.15,
+            "min": 76.15,
+            "max": 76.15
+          },
+          "boundsDiagonal": {
+            "p50": 1891.51,
+            "p95": 1891.51,
+            "min": 1891.51,
+            "max": 1891.51
+          },
+          "positionHash": "0fefd9e22259a0927f1345c63061853fff1ce45cb14f7aa164a158c96ed3e63a",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 24.26,
+            "p95": 49.14,
+            "min": 12.08,
+            "max": 51.91
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 71.83,
+            "p95": 74.48,
+            "min": 70.72,
+            "max": 75.19
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 500,
+          "backend": "gpu",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 95.7,
+            "p95": 109,
+            "min": 91,
+            "max": 109.7
+          },
+          "meanEdgeLength": {
+            "p50": 76.27,
+            "p95": 76.27,
+            "min": 76.27,
+            "max": 76.27
+          },
+          "boundsDiagonal": {
+            "p50": 1919.9,
+            "p95": 1919.9,
+            "min": 1919.9,
+            "max": 1919.9
+          },
+          "positionHash": "905edbd1a1e9ab8deb590b0eb66e251719a16eba98e5a8cfab379bed59df0440",
+          "stages": {
+            "setupMs": {
+              "p50": 4.6,
+              "p95": 5.6,
+              "min": 4.2,
+              "max": 5.7
+            },
+            "uploadMs": {
+              "p50": 0.4,
+              "p95": 0.4,
+              "min": 0.2,
+              "max": 0.5
+            },
+            "computeMs": {
+              "p50": 89.9,
+              "p95": 102.2,
+              "min": 84.6,
+              "max": 102.6
+            },
+            "readbackMs": {
+              "p50": 0.4,
+              "p95": 0.5,
+              "min": 0.2,
+              "max": 0.5
+            },
+            "totalMs": {
+              "p50": 95,
+              "p95": 108.2,
+              "min": 90.3,
+              "max": 108.9
+            }
+          },
+          "afterHeapMiB": {
+            "p50": 25.06,
+            "p95": 31.73,
+            "min": 10.13,
+            "max": 55.88
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 71.83,
+            "p95": 74.56,
+            "min": 70.75,
+            "max": 74.97
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 1000,
+          "backend": "canvas",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 3.6,
+            "p95": 3.8,
+            "min": 3.5,
+            "max": 3.8
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 6.6,
+            "p95": 6.8,
+            "min": 6.5,
+            "max": 6.9
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 3.2,
+            "p95": 3.3,
+            "min": 3.1,
+            "max": 3.4
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 6.4,
+            "p95": 6.6,
+            "min": 6.2,
+            "max": 6.6
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 25.1,
+            "p95": 26.1,
+            "min": 24.4,
+            "max": 26.4
+          },
+          "afterHeapMiB": {
+            "p50": 8.91,
+            "p95": 24.24,
+            "min": 5.86,
+            "max": 24.26
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 85.59,
+            "p95": 86.28,
+            "min": 81.41,
+            "max": 86.56
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 1000,
+          "backend": "webgl",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 3.4,
+            "p95": 3.6,
+            "min": 3.2,
+            "max": 3.7
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 5.9,
+            "p95": 6.2,
+            "min": 5.6,
+            "max": 6.2
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 5.1,
+            "p95": 5.6,
+            "min": 4.6,
+            "max": 5.7
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 7.4,
+            "p95": 7.8,
+            "min": 6.8,
+            "max": 8
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 23.9,
+            "p95": 25,
+            "min": 23.4,
+            "max": 25.6
+          },
+          "afterHeapMiB": {
+            "p50": 13.78,
+            "p95": 18.2,
+            "min": 8.34,
+            "max": 30.64
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 79.28,
+            "p95": 79.88,
+            "min": 78.17,
+            "max": 80.09
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 1000,
+          "backend": "cpuMain",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 201.8,
+            "p95": 213.4,
+            "min": 200.3,
+            "max": 218.2
+          },
+          "meanEdgeLength": {
+            "p50": 77.17,
+            "p95": 77.17,
+            "min": 77.17,
+            "max": 77.17
+          },
+          "boundsDiagonal": {
+            "p50": 2769.01,
+            "p95": 2769.01,
+            "min": 2769.01,
+            "max": 2769.01
+          },
+          "positionHash": "df2c5ab9aa2a4262cd3c8ee0ce3309b5989481889e89d10241766448986f1ef5",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 21.39,
+            "p95": 69.6,
+            "min": 2.65,
+            "max": 70.45
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 71.92,
+            "p95": 72.09,
+            "min": 71.69,
+            "max": 72.48
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 1000,
+          "backend": "cpuWorker",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 239.2,
+            "p95": 246.9,
+            "min": 235.3,
+            "max": 248.7
+          },
+          "meanEdgeLength": {
+            "p50": 77.17,
+            "p95": 77.17,
+            "min": 77.17,
+            "max": 77.17
+          },
+          "boundsDiagonal": {
+            "p50": 2769.01,
+            "p95": 2769.01,
+            "min": 2769.01,
+            "max": 2769.01
+          },
+          "positionHash": "df2c5ab9aa2a4262cd3c8ee0ce3309b5989481889e89d10241766448986f1ef5",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 21.73,
+            "p95": 68.59,
+            "min": 2.74,
+            "max": 78.52
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 71.86,
+            "p95": 72.09,
+            "min": 71.69,
+            "max": 72.48
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 1000,
+          "backend": "gpu",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 113.3,
+            "p95": 129.4,
+            "min": 92.8,
+            "max": 143.2
+          },
+          "meanEdgeLength": {
+            "p50": 76.2,
+            "p95": 76.2,
+            "min": 76.2,
+            "max": 76.2
+          },
+          "boundsDiagonal": {
+            "p50": 2744.71,
+            "p95": 2744.71,
+            "min": 2744.71,
+            "max": 2744.71
+          },
+          "positionHash": "dbfb4ab59274503b08d1e413c2866eca72fdc312acad18c30b14b195003ca70f",
+          "stages": {
+            "setupMs": {
+              "p50": 4.7,
+              "p95": 5.9,
+              "min": 4.3,
+              "max": 6.1
+            },
+            "uploadMs": {
+              "p50": 0.6,
+              "p95": 0.8,
+              "min": 0.3,
+              "max": 1.3
+            },
+            "computeMs": {
+              "p50": 105.7,
+              "p95": 121.1,
+              "min": 85.6,
+              "max": 135
+            },
+            "readbackMs": {
+              "p50": 0.5,
+              "p95": 0.7,
+              "min": 0.3,
+              "max": 0.7
+            },
+            "totalMs": {
+              "p50": 112.5,
+              "p95": 128.3,
+              "min": 92.1,
+              "max": 142.3
+            }
+          },
+          "afterHeapMiB": {
+            "p50": 19.17,
+            "p95": 52.42,
+            "min": 4.47,
+            "max": 60.5
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 71.86,
+            "p95": 72.09,
+            "min": 71.69,
+            "max": 72.19
+          }
+        }
+      ]
+    },
+    {
+      "file": "physical-control.json",
+      "sha256": "1ce97170b8e5d9862c1867615c4b28e8072672f2da3841289f535c68ac792412",
+      "families": {
+        "revision": "b4529b1f08389f9f45e58a4dc8c540b704ed1a6d",
+        "packages": [
+          {
+            "name": "@graphspotlight/core",
+            "version": "0.1.0-alpha.0",
+            "sha256": "67c6dde2ea0b92e20d82b745f5ebe4bfeb2a2fe9c3e09c5996ae19d6ceaa3587"
+          },
+          {
+            "name": "@graphspotlight/engine",
+            "version": "0.1.0-alpha.0",
+            "sha256": "5a6664165d21d0ab5b9bc9a6965beb5c58f304c2d2b671926150be397ac4da77"
+          },
+          {
+            "name": "@graphspotlight/interactions",
+            "version": "0.1.0-alpha.0",
+            "sha256": "202d54f8d4f41b88451b0afc3bb38de33b5145768f3ae5c6176accbf3005c3e9"
+          },
+          {
+            "name": "@graphspotlight/layer-density",
+            "version": "0.1.0-alpha.0",
+            "sha256": "f106d60b3f69b23932483ee519da60b1cbe97cd8bae6c864075f544d17b87bdd"
+          },
+          {
+            "name": "@graphspotlight/layout-webgl",
+            "version": "0.1.0-alpha.0",
+            "sha256": "d0e4b3c47889f642665f96ae1033c3942e7c5e703fd637306229830f49d2ee44"
+          },
+          {
+            "name": "@graphspotlight/layouts",
+            "version": "0.1.0-alpha.0",
+            "sha256": "1b9a2ac563776941522884ff5487c0ffed4d5fae517f97ffa6a94474b9104285"
+          },
+          {
+            "name": "@graphspotlight/renderer",
+            "version": "0.1.0-alpha.0",
+            "sha256": "4f44a59ab4b394e5151d357a93b9f03484270eeadce636325b3d317a870c987a"
+          },
+          {
+            "name": "@graphspotlight/renderer-webgl",
+            "version": "0.1.0-alpha.0",
+            "sha256": "d5e2e3fd767960c38e0a8b42e36e1cfa97c10282dec162aec0002d2833d23c52"
+          }
+        ]
+      },
+      "browser": "158.0.8127.89",
+      "node": "v22.23.5",
+      "macOS": "15.5",
+      "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Version 15.5 (Build 24F74))",
+      "load1min": {
+        "p50": 4.57,
+        "p95": 7.82,
+        "min": 2.06,
+        "max": 8.33
+      },
+      "systemBusyPct": {
+        "p50": 35,
+        "p95": 63,
+        "min": 21,
+        "max": 77
+      },
+      "cpuBaseline": {
+        "jsBytes": 169109,
+        "gpuModules": 0,
+        "emittedWorkers": 0
+      },
+      "warmup": 3,
+      "repetitions": 21,
+      "seed": 20260910,
+      "solverSeed": 82,
+      "forceIterations": 80,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "lifecycleVerified": true,
+      "cases": [
+        {
+          "kind": "renderer",
+          "nodes": 100,
+          "backend": "canvas",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 1.6,
+            "p95": 1.7,
+            "min": 1.4,
+            "max": 1.7
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 3.9,
+            "p95": 4,
+            "min": 3.2,
+            "max": 4.1
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 1.6,
+            "p95": 1.7,
+            "min": 1.3,
+            "max": 1.8
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 3.8,
+            "p95": 3.9,
+            "min": 3.1,
+            "max": 3.9
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 16.7,
+            "p95": 17.7,
+            "min": 16.3,
+            "max": 19.1
+          },
+          "afterHeapMiB": {
+            "p50": 12.8,
+            "p95": 14.93,
+            "min": 12.33,
+            "max": 14.94
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 83.53,
+            "p95": 85.44,
+            "min": 79.48,
+            "max": 85.45
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 100,
+          "backend": "webgl",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 1,
+            "p95": 1.1,
+            "min": 0.4,
+            "max": 1.1
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 3.8,
+            "p95": 3.9,
+            "min": 2.4,
+            "max": 4
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 1.4,
+            "p95": 1.4,
+            "min": 0.5,
+            "max": 1.6
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 4.1,
+            "p95": 4.4,
+            "min": 2.4,
+            "max": 4.4
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 17.2,
+            "p95": 19.1,
+            "min": 16.8,
+            "max": 19.1
+          },
+          "afterHeapMiB": {
+            "p50": 4.71,
+            "p95": 5.8,
+            "min": 4.37,
+            "max": 5.82
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 77.64,
+            "p95": 78.86,
+            "min": 72.81,
+            "max": 78.91
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 100,
+          "backend": "cpuMain",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 14.3,
+            "p95": 16.2,
+            "min": 13.8,
+            "max": 16.2
+          },
+          "meanEdgeLength": {
+            "p50": 68.03,
+            "p95": 68.03,
+            "min": 68.03,
+            "max": 68.03
+          },
+          "boundsDiagonal": {
+            "p50": 727.5,
+            "p95": 727.5,
+            "min": 727.5,
+            "max": 727.5
+          },
+          "positionHash": "4765bdae3240080ee760efbee5a53e8ba66d5650e6aaa8d6d0d00de9a4072857",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 8.31,
+            "p95": 12.01,
+            "min": 3.5,
+            "max": 13.85
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 75.56,
+            "p95": 80.28,
+            "min": 75.17,
+            "max": 80.28
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 100,
+          "backend": "cpuWorker",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 29.6,
+            "p95": 31,
+            "min": 28,
+            "max": 32
+          },
+          "meanEdgeLength": {
+            "p50": 68.03,
+            "p95": 68.03,
+            "min": 68.03,
+            "max": 68.03
+          },
+          "boundsDiagonal": {
+            "p50": 727.5,
+            "p95": 727.5,
+            "min": 727.5,
+            "max": 727.5
+          },
+          "positionHash": "4765bdae3240080ee760efbee5a53e8ba66d5650e6aaa8d6d0d00de9a4072857",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 9.21,
+            "p95": 12.9,
+            "min": 4.44,
+            "max": 14.52
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 75.66,
+            "p95": 80.28,
+            "min": 75.17,
+            "max": 80.31
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 100,
+          "backend": "gpu",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 51,
+            "p95": 51.5,
+            "min": 50.6,
+            "max": 51.8
+          },
+          "meanEdgeLength": {
+            "p50": 68.19,
+            "p95": 68.19,
+            "min": 68.19,
+            "max": 68.19
+          },
+          "boundsDiagonal": {
+            "p50": 732.3,
+            "p95": 732.3,
+            "min": 732.3,
+            "max": 732.3
+          },
+          "positionHash": "0ea6d32fce4d4e6e872864b74724c4fee51182b25841a0a6a7624b43a0e42e08",
+          "stages": {
+            "setupMs": {
+              "p50": 4.6,
+              "p95": 5.2,
+              "min": 4.2,
+              "max": 5.3
+            },
+            "uploadMs": {
+              "p50": 0.3,
+              "p95": 0.3,
+              "min": 0.1,
+              "max": 0.4
+            },
+            "computeMs": {
+              "p50": 45.3,
+              "p95": 45.6,
+              "min": 44.7,
+              "max": 45.7
+            },
+            "readbackMs": {
+              "p50": 0.2,
+              "p95": 0.2,
+              "min": 0.1,
+              "max": 0.2
+            },
+            "totalMs": {
+              "p50": 50.4,
+              "p95": 50.9,
+              "min": 50.1,
+              "max": 51.2
+            }
+          },
+          "afterHeapMiB": {
+            "p50": 9.31,
+            "p95": 13.58,
+            "min": 3.87,
+            "max": 13.64
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 75.67,
+            "p95": 80.3,
+            "min": 75.17,
+            "max": 80.31
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 500,
+          "backend": "canvas",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 2.5,
+            "p95": 2.7,
+            "min": 2.3,
+            "max": 3.1
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 5.4,
+            "p95": 6.1,
+            "min": 4.4,
+            "max": 6.2
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 2.6,
+            "p95": 3.1,
+            "min": 2,
+            "max": 3.2
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 5.7,
+            "p95": 6.7,
+            "min": 4.5,
+            "max": 7.2
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 19.3,
+            "p95": 20.6,
+            "min": 18.5,
+            "max": 20.7
+          },
+          "afterHeapMiB": {
+            "p50": 13.77,
+            "p95": 17.77,
+            "min": 4.44,
+            "max": 17.77
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 77.39,
+            "p95": 81.59,
+            "min": 71.36,
+            "max": 81.73
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 500,
+          "backend": "webgl",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 1.7,
+            "p95": 1.7,
+            "min": 1.3,
+            "max": 1.8
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 4.4,
+            "p95": 4.5,
+            "min": 3.5,
+            "max": 4.6
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 3,
+            "p95": 3.3,
+            "min": 2.1,
+            "max": 3.3
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 5.4,
+            "p95": 5.6,
+            "min": 4.4,
+            "max": 5.8
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 19.4,
+            "p95": 22.1,
+            "min": 17.9,
+            "max": 23.6
+          },
+          "afterHeapMiB": {
+            "p50": 5.97,
+            "p95": 10.73,
+            "min": 5.9,
+            "max": 20.17
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 74.23,
+            "p95": 75.84,
+            "min": 69.28,
+            "max": 75.91
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 500,
+          "backend": "cpuMain",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 93.9,
+            "p95": 102.6,
+            "min": 92.7,
+            "max": 103
+          },
+          "meanEdgeLength": {
+            "p50": 76.15,
+            "p95": 76.15,
+            "min": 76.15,
+            "max": 76.15
+          },
+          "boundsDiagonal": {
+            "p50": 1891.51,
+            "p95": 1891.51,
+            "min": 1891.51,
+            "max": 1891.51
+          },
+          "positionHash": "0fefd9e22259a0927f1345c63061853fff1ce45cb14f7aa164a158c96ed3e63a",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 23.18,
+            "p95": 45.18,
+            "min": 2.44,
+            "max": 48.03
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 70.61,
+            "p95": 71.92,
+            "min": 69.91,
+            "max": 73.45
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 500,
+          "backend": "cpuWorker",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 125.6,
+            "p95": 129,
+            "min": 120.3,
+            "max": 129.5
+          },
+          "meanEdgeLength": {
+            "p50": 76.15,
+            "p95": 76.15,
+            "min": 76.15,
+            "max": 76.15
+          },
+          "boundsDiagonal": {
+            "p50": 1891.51,
+            "p95": 1891.51,
+            "min": 1891.51,
+            "max": 1891.51
+          },
+          "positionHash": "0fefd9e22259a0927f1345c63061853fff1ce45cb14f7aa164a158c96ed3e63a",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 27.29,
+            "p95": 49.23,
+            "min": 4.02,
+            "max": 51.99
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 70.61,
+            "p95": 71.97,
+            "min": 69.91,
+            "max": 73.14
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 500,
+          "backend": "gpu",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 94.1,
+            "p95": 105.2,
+            "min": 90.8,
+            "max": 109.6
+          },
+          "meanEdgeLength": {
+            "p50": 76.27,
+            "p95": 76.27,
+            "min": 76.27,
+            "max": 76.27
+          },
+          "boundsDiagonal": {
+            "p50": 1919.9,
+            "p95": 1919.9,
+            "min": 1919.9,
+            "max": 1919.9
+          },
+          "positionHash": "905edbd1a1e9ab8deb590b0eb66e251719a16eba98e5a8cfab379bed59df0440",
+          "stages": {
+            "setupMs": {
+              "p50": 4.4,
+              "p95": 5.4,
+              "min": 4.2,
+              "max": 5.6
+            },
+            "uploadMs": {
+              "p50": 0.3,
+              "p95": 0.5,
+              "min": 0.2,
+              "max": 0.5
+            },
+            "computeMs": {
+              "p50": 88.4,
+              "p95": 98.2,
+              "min": 84.1,
+              "max": 102.5
+            },
+            "readbackMs": {
+              "p50": 0.3,
+              "p95": 0.4,
+              "min": 0.2,
+              "max": 0.5
+            },
+            "totalMs": {
+              "p50": 93.4,
+              "p95": 104.4,
+              "min": 90.1,
+              "max": 108.7
+            }
+          },
+          "afterHeapMiB": {
+            "p50": 23.06,
+            "p95": 32.23,
+            "min": 8.12,
+            "max": 55.96
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 70.48,
+            "p95": 71.97,
+            "min": 69.66,
+            "max": 72.03
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 1000,
+          "backend": "canvas",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 3.7,
+            "p95": 4.9,
+            "min": 3.2,
+            "max": 5.1
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 6.7,
+            "p95": 9,
+            "min": 5.8,
+            "max": 9.5
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 3.2,
+            "p95": 3.3,
+            "min": 2.8,
+            "max": 3.4
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 6.4,
+            "p95": 6.6,
+            "min": 5.5,
+            "max": 6.6
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 25.4,
+            "p95": 27.9,
+            "min": 24.3,
+            "max": 29
+          },
+          "afterHeapMiB": {
+            "p50": 8.88,
+            "p95": 24.26,
+            "min": 5.86,
+            "max": 24.31
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 79.16,
+            "p95": 83.5,
+            "min": 74.64,
+            "max": 83.92
+          }
+        },
+        {
+          "kind": "renderer",
+          "nodes": 1000,
+          "backend": "webgl",
+          "n": 21,
+          "pan_renderP95Ms": {
+            "p50": 3.4,
+            "p95": 3.6,
+            "min": 2.8,
+            "max": 3.7
+          },
+          "pan_renderAndSyncP95Ms": {
+            "p50": 5.8,
+            "p95": 6.1,
+            "min": 5.1,
+            "max": 6.1
+          },
+          "pan_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "zoom_renderP95Ms": {
+            "p50": 4.7,
+            "p95": 5.3,
+            "min": 3.4,
+            "max": 5.3
+          },
+          "zoom_renderAndSyncP95Ms": {
+            "p50": 7,
+            "p95": 7.6,
+            "min": 5.7,
+            "max": 7.6
+          },
+          "zoom_frameIntervalP95Ms": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "min": 16.7,
+            "max": 16.8
+          },
+          "firstRenderMs": {
+            "p50": 24.4,
+            "p95": 27.3,
+            "min": 23.3,
+            "max": 30.8
+          },
+          "afterHeapMiB": {
+            "p50": 13.83,
+            "p95": 18.16,
+            "min": 7.81,
+            "max": 18.19
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 76.47,
+            "p95": 77.81,
+            "min": 68.81,
+            "max": 77.84
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 1000,
+          "backend": "cpuMain",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 201.3,
+            "p95": 215.2,
+            "min": 200,
+            "max": 215.6
+          },
+          "meanEdgeLength": {
+            "p50": 77.17,
+            "p95": 77.17,
+            "min": 77.17,
+            "max": 77.17
+          },
+          "boundsDiagonal": {
+            "p50": 2769.01,
+            "p95": 2769.01,
+            "min": 2769.01,
+            "max": 2769.01
+          },
+          "positionHash": "df2c5ab9aa2a4262cd3c8ee0ce3309b5989481889e89d10241766448986f1ef5",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 22.18,
+            "p95": 46.16,
+            "min": 2.64,
+            "max": 80.86
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 69.5,
+            "p95": 70.14,
+            "min": 66.67,
+            "max": 70.31
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 1000,
+          "backend": "cpuWorker",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 239.2,
+            "p95": 248.8,
+            "min": 235.4,
+            "max": 249.2
+          },
+          "meanEdgeLength": {
+            "p50": 77.17,
+            "p95": 77.17,
+            "min": 77.17,
+            "max": 77.17
+          },
+          "boundsDiagonal": {
+            "p50": 2769.01,
+            "p95": 2769.01,
+            "min": 2769.01,
+            "max": 2769.01
+          },
+          "positionHash": "df2c5ab9aa2a4262cd3c8ee0ce3309b5989481889e89d10241766448986f1ef5",
+          "stages": {},
+          "afterHeapMiB": {
+            "p50": 22.8,
+            "p95": 48.31,
+            "min": 7.71,
+            "max": 54.25
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 69.5,
+            "p95": 70.14,
+            "min": 66.67,
+            "max": 70.17
+          }
+        },
+        {
+          "kind": "layout",
+          "nodes": 1000,
+          "backend": "gpu",
+          "n": 21,
+          "elapsedMs": {
+            "p50": 112.3,
+            "p95": 133.1,
+            "min": 92.5,
+            "max": 143.8
+          },
+          "meanEdgeLength": {
+            "p50": 76.2,
+            "p95": 76.2,
+            "min": 76.2,
+            "max": 76.2
+          },
+          "boundsDiagonal": {
+            "p50": 2744.71,
+            "p95": 2744.71,
+            "min": 2744.71,
+            "max": 2744.71
+          },
+          "positionHash": "dbfb4ab59274503b08d1e413c2866eca72fdc312acad18c30b14b195003ca70f",
+          "stages": {
+            "setupMs": {
+              "p50": 4.5,
+              "p95": 6.2,
+              "min": 4.3,
+              "max": 6.5
+            },
+            "uploadMs": {
+              "p50": 0.5,
+              "p95": 0.7,
+              "min": 0.3,
+              "max": 0.7
+            },
+            "computeMs": {
+              "p50": 106.1,
+              "p95": 124.4,
+              "min": 85.2,
+              "max": 137.2
+            },
+            "readbackMs": {
+              "p50": 0.5,
+              "p95": 0.7,
+              "min": 0.3,
+              "max": 0.7
+            },
+            "totalMs": {
+              "p50": 111.6,
+              "p95": 132.1,
+              "min": 91.7,
+              "max": 142.9
+            }
+          },
+          "afterHeapMiB": {
+            "p50": 25.34,
+            "p95": 62.49,
+            "min": 4.39,
+            "max": 70.62
+          },
+          "sampledGpuProcessPeakRssMiB": {
+            "p50": 69.5,
+            "p95": 70.14,
+            "min": 66.31,
+            "max": 70.14
+          }
+        }
+      ]
+    }
+  ]
+}
