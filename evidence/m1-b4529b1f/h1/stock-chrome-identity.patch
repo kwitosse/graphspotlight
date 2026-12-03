@@ -1,0 +1,29 @@
+diff --git a/scripts/performance-interactive-comparison.mjs b/scripts/performance-interactive-comparison.mjs
+index d257b136..81a6b7b5 100644
+--- a/scripts/performance-interactive-comparison.mjs
++++ b/scripts/performance-interactive-comparison.mjs
+@@ -37,10 +37,7 @@ const deviceScaleFactor = 1
+ const workload = { frames: 40, seed: 20260910, readback: 'off' }
+ const warmupRuns = 1
+ const channel = process.env.GRAPHORA_CHROME_CHANNEL ?? 'chrome'
+-const launchArgs =
+-  os.platform() === 'darwin'
+-    ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal']
+-    : []
++const launchArgs = []
+ const pagePath = '/performance/renderer-comparison/'
+ const limit = 120_000
+ const write = (row) => process.stdout.write(`${JSON.stringify(row)}\n`)
+@@ -76,7 +73,12 @@ try {
+     headless: true,
+     args: launchArgs
+   })
++  const system = await browser.newBrowserCDPSession()
++  const reported = (await system.send('SystemInfo.getInfo')).gpu.auxAttributes?.glRenderer
++  assert.match(reported ?? '', /ANGLE Metal Renderer: Apple M1/i)
++  await system.detach()
+   write({
++    glRenderer: reported,
+     type: 'environment',
+     startedAt: new Date().toISOString(),
+     load: os.loadavg(),
