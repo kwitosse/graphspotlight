@@ -1088,6 +1088,42 @@
       ]
     },
     {
+      "id": "vanilla-hop-rings",
+      "title": "Explore hop distances",
+      "section": "vanilla",
+      "description": "Find the shortest directed route between two services and see which destinations are reachable in each hop ring.",
+      "features": [
+        "hop-rings",
+        "radial-layout",
+        "directed-graph",
+        "custom-layers"
+      ],
+      "path": "examples/vanilla/hop-rings",
+      "sourcePath": "examples/vanilla/hop-rings/src/recipe.ts",
+      "previewPath": "../vanilla/hop-rings/index.html",
+      "buildScript": "examples:build:hop-rings",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/hop-rings.html",
+      "prompt": "Change the start service, then select a destination to see its shortest route.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Seven fictional services connected by directed links, including a parallel retry link."
+      },
+      "apiLinks": [
+        {
+          "label": "Traversal path",
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.getTraversalPath.html"
+        },
+        {
+          "label": "Radial layout",
+          "path": "/docs/api/reference/functions/_graphspotlight_layouts.createRadialLayout.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-bounded-traversal",
       "title": "Bounded Dependency Exploration",
       "section": "vanilla",

@@ -48,6 +48,7 @@ export const tasks = [
       ['react-dependency-flow', 'Dependencies'],
       ['vanilla-investigations', 'Dependencies'],
       ['vanilla-bounded-traversal', 'Dependencies'],
+      ['vanilla-hop-rings', 'Dependencies'],
       ['vanilla-investigation-story', 'Dependencies'],
       ['vanilla-what-if', 'Compare graphs'],
       ['vanilla-version-comparison', 'Compare graphs'],

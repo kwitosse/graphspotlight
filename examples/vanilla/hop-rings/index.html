@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
+    <title>Graphora · Hop Rings</title>
+  </head>
+  <body class="demo-shell">
+    <main class="demo hop-demo">
+      <header class="demo-header">
+        <div>
+          <h1>Explore hop distances</h1>
+          <p class="demo-lead">
+            Each outgoing link in this fictional service network counts as one
+            hop.
+          </p>
+        </div>
+      </header>
+      <div class="demo-toolbar">
+        <label for="start">Start service</label>
+        <select id="start"></select>
+        <label for="target">Destination service</label>
+        <select id="target"></select>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <div class="demo-layout">
+        <div
+          class="demo-stage"
+          id="graph"
+          role="img"
+          aria-label="Directed service graph with labeled hop rings and the selected route"
+        ></div>
+        <aside class="demo-panel" aria-label="Route and ring details">
+          <section aria-labelledby="route-heading">
+            <h2 id="route-heading">Shortest route</h2>
+            <output
+              id="route-status"
+              for="start target"
+              aria-atomic="true"
+            ></output>
+            <ol id="route-edges" aria-label="Route edge IDs" hidden></ol>
+          </section>
+          <details class="demo-diagnostics" open>
+            <summary>Ring legend</summary>
+            <div class="demo-diagnostics-body">
+              <p>
+                A diamond marks the start, and a square marks a different
+                destination. Thick arrows show the shortest route. A dashed ring
+                groups unreachable services.
+              </p>
+              <dl id="ring-members"></dl>
+            </div>
+          </details>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
