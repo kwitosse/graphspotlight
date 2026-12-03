@@ -3,7 +3,8 @@ import type {
   RenderEdge,
   RenderLabel,
   RenderNode,
-  RenderSnapshot
+  RenderSnapshot,
+  RenderSize
 } from './contract.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
@@ -12,6 +13,10 @@ import {
 } from './edge-geometry.js'
 import {
   createLabelPriority,
+  edgeLabelFrame,
+  labelCollisionBox,
+  labelBoxesOverlap,
+  rotatedLabelSize,
   loopCenter,
   pathAnchorCandidates,
   placeLabelsWithGeometry,
@@ -74,6 +79,10 @@ export interface RenderLabelLayoutOptions
 export interface PositionedRenderLabel extends RenderLabel {
   /** Center of the complete measured block, including halo/backing padding. */
   readonly screenPoint: ScreenPoint
+  /** Upright rotation in radians in screen coordinates. */
+  readonly rotation?: number
+  /** Axis-aligned extent of the rotated block, when it has a rotation. */
+  readonly screenExtent?: RenderSize
   readonly textLayout: LabelTextLayout
   /** Resolved halo stroke width in CSS pixels shared by Canvas and SVG. */
   readonly haloWidth?: number
@@ -221,6 +230,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
     return result
   }
+  const orientation = (size: RenderSize, angle: number | undefined) =>
+    angle === undefined
+      ? {}
+      : { rotation: angle, screenExtent: rotatedLabelSize(size, angle) }
   if (mode === 'placement') {
     const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
     const fixedOffset = (label: RenderLabel) =>
@@ -270,10 +283,18 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           .filter((item) => item.status === 'placed')
           .map((item) => {
             const label = byId.get(item.id)!
+            const placedLabel =
+              item.fallback === 'owner'
+                ? { ...label, layoutCenter: undefined }
+                : label
             return Object.freeze({
               ...label,
               screenPoint: item.screenCenter!,
               layoutCenter: item.worldCenter!,
+              ...orientation(
+                layout(label),
+                edgeLabelFrame(placedLabel, options, geometries)?.angle
+              ),
               textLayout: layout(label),
               haloWidth: haloWidth(label)
             })
@@ -366,10 +387,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     .filter((label) => eligible(label, mode === 'automatic'))
     .map((label) => {
       const block = layout(label)
-      const point = anchor(label, block)
+      const frame = edgeLabelFrame(label, options, geometries)
+      const point = frame?.point ?? anchor(label, block)
       return Object.freeze({
         ...label,
         screenPoint: Object.freeze(point),
+        ...orientation(block, frame?.angle),
         textLayout: block,
         haloWidth: haloWidth(label)
       })
@@ -386,8 +409,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const occupied = new Map<number, LabelRectangle[]>()
   const labels = candidates.filter((label) => {
     const padding = options.collisionPadding ?? 3
-    const halfWidth = label.textLayout.width / 2
-    const halfHeight = label.textLayout.height / 2
+    const extent = label.screenExtent ?? label.textLayout
+    const halfWidth = extent.width / 2
+    const halfHeight = extent.height / 2
     const x = label.screenPoint.x
     const y = label.screenPoint.y
     if (
@@ -398,27 +422,19 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     )
       return false
 
-    const bounds = {
-      left: x - halfWidth - padding,
-      right: x + halfWidth + padding,
-      top: y - halfHeight - padding,
-      bottom: y + halfHeight + padding
-    }
+    const bounds = labelCollisionBox(
+      label.screenPoint,
+      label.textLayout,
+      label.rotation ?? 0,
+      padding
+    )
     const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
     const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
     // Only compare labels within overlapping viewport rows.
     if (priorityOf(label) === 0 && !isAuthored(label)) {
       for (let row = firstRow; row <= lastRow; row++) {
         if (
-          occupied
-            .get(row)
-            ?.some(
-              (other) =>
-                bounds.left < other.right &&
-                bounds.right > other.left &&
-                bounds.top < other.bottom &&
-                bounds.bottom > other.top
-            )
+          occupied.get(row)?.some((other) => labelBoxesOverlap(bounds, other))
         )
           return false
       }

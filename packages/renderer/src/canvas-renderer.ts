@@ -762,13 +762,14 @@ export class CanvasGraphRenderer<
       report = resolved.placementReport
       paintedLabels = resolved.labels
       for (const label of resolved.labels) {
+        const extent = label.screenExtent ?? label.textLayout
         if (
           inViewport(
             {
-              minX: label.screenPoint.x - label.textLayout.width / 2,
-              maxX: label.screenPoint.x + label.textLayout.width / 2,
-              minY: label.screenPoint.y - label.textLayout.height / 2,
-              maxY: label.screenPoint.y + label.textLayout.height / 2
+              minX: label.screenPoint.x - extent.width / 2,
+              maxX: label.screenPoint.x + extent.width / 2,
+              minY: label.screenPoint.y - extent.height / 2,
+              maxY: label.screenPoint.y + extent.height / 2
             },
             width,
             height
@@ -1194,8 +1195,9 @@ export class CanvasGraphRenderer<
       geometries,
       scene.labelContext
     ).labels) {
-      const halfWidth = label.textLayout.width / 2,
-        height = label.textLayout.height
+      const extent = label.screenExtent ?? label.textLayout
+      const halfWidth = extent.width / 2,
+        height = extent.height
       boxes.push({
         minX: label.screenPoint.x - halfWidth,
         maxX: label.screenPoint.x + halfWidth,
@@ -1568,6 +1570,11 @@ export class CanvasGraphRenderer<
     }
 
     context.save()
+    if (label.rotation) {
+      context.translate(label.screenPoint.x, label.screenPoint.y)
+      context.rotate(label.rotation)
+      context.translate(-label.screenPoint.x, -label.screenPoint.y)
+    }
     context.fillStyle = label.style.fill
     context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
     context.textAlign = 'center'
@@ -1582,6 +1589,20 @@ export class CanvasGraphRenderer<
         label.textLayout.height
       )
       context.fillStyle = label.style.fill
+    }
+    if (
+      label.style.backgroundStroke &&
+      label.textLayout.width >= 1 &&
+      label.textLayout.height >= 1
+    ) {
+      context.strokeStyle = label.style.backgroundStroke
+      context.lineWidth = 1
+      context.strokeRect(
+        label.screenPoint.x - label.textLayout.width / 2 + 0.5,
+        label.screenPoint.y - label.textLayout.height / 2 + 0.5,
+        label.textLayout.width - 1,
+        label.textLayout.height - 1
+      )
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor
     const halo = label.haloWidth ?? resolveLabelHaloWidth(label)

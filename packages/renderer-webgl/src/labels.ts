@@ -41,8 +41,9 @@ export class CanvasLabelPainter {
   ): number {
     let painted = 0
     for (const label of labels) {
-      const halfWidth = label.textLayout.width / 2
-      const halfHeight = label.textLayout.height / 2
+      const extent = label.screenExtent ?? label.textLayout
+      const halfWidth = extent.width / 2
+      const halfHeight = extent.height / 2
       if (
         label.screenPoint.x + halfWidth < 0 ||
         label.screenPoint.x - halfWidth > width ||
@@ -94,6 +95,11 @@ export class CanvasLabelPainter {
     if (!label.style.visible || label.text.length === 0) return false
     const context = this.context
     context.save()
+    if (label.rotation) {
+      context.translate(label.screenPoint.x, label.screenPoint.y)
+      context.rotate(label.rotation)
+      context.translate(-label.screenPoint.x, -label.screenPoint.y)
+    }
     context.fillStyle = label.style.fill
     context.font = fontOf(label)
     context.textAlign = 'center'
@@ -108,6 +114,20 @@ export class CanvasLabelPainter {
         label.textLayout.height
       )
       context.fillStyle = label.style.fill
+    }
+    if (
+      label.style.backgroundStroke &&
+      label.textLayout.width >= 1 &&
+      label.textLayout.height >= 1
+    ) {
+      context.strokeStyle = label.style.backgroundStroke
+      context.lineWidth = 1
+      context.strokeRect(
+        label.screenPoint.x - label.textLayout.width / 2 + 0.5,
+        label.screenPoint.y - label.textLayout.height / 2 + 0.5,
+        label.textLayout.width - 1,
+        label.textLayout.height - 1
+      )
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor
     const halo = label.haloWidth ?? 3

@@ -293,6 +293,8 @@ export interface ResolvedLabelStyle {
   readonly lineHeight?: number
   readonly ellipsis?: string
   readonly direction?: 'ltr' | 'rtl'
+  /** One CSS-pixel border drawn inside the measured label block. */
+  readonly backgroundStroke?: string
   readonly backgroundFill?: string
   readonly backgroundPadding?: number
   readonly fill: string

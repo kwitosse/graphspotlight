@@ -123,6 +123,7 @@ const fields = {
     'lineHeight',
     'ellipsis',
     'direction',
+    'backgroundStroke',
     'backgroundFill',
     'backgroundPadding'
   ],

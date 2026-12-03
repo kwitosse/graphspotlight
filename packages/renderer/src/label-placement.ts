@@ -21,6 +21,8 @@ import {
 } from './viewport.js'
 
 export interface LabelPlacementOptions {
+  /** Rotate ordinary edge labels at the rendered path's arc-length midpoint. */
+  readonly edgeOrientation?: 'horizontal' | 'along-path'
   readonly minZoom?: number
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
@@ -255,9 +257,9 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       record('budget')
       continue
     }
-    const size = measure(label)
+    const measured = measure(label)
     if (
-      ![size.width, size.height].every(
+      ![measured.width, measured.height].every(
         (value) => Number.isFinite(value) && value >= 0
       )
     )
@@ -269,6 +271,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       checks++
       return true
     }
+    const frame = edgeLabelFrame(label, options, geometries, allowCheck)
+    const size = rotatedLabelSize(measured, frame?.angle ?? 0)
     const edgeGap = () =>
       gap +
       padding +
@@ -278,25 +282,27 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       !label.layoutCenter &&
       label.ownerType === 'edge' &&
       label.pathAnchor !== undefined
-    const generated = label.layoutCenter
-      ? [worldToScreen(snapshot.viewport, label.layoutCenter)]
-      : label.ownerType === 'node'
-        ? nodeCandidates(nodeBoxes.get(label.ownerKey)!, size, gap + padding)
-        : anchored
-          ? pathAnchorCandidates(
-              sampled(geometries.get(label.ownerKey)!),
-              size,
-              edgeGap(),
-              label.pathAnchor!,
-              allowCheck,
-              loopCenter(geometries.get(label.ownerKey)!)
-            )
-          : edgeCandidates(
-              sampled(geometries.get(label.ownerKey)!),
-              size,
-              edgeGap(),
-              allowCheck
-            )
+    const generated = frame
+      ? [frame.point]
+      : label.layoutCenter
+        ? [worldToScreen(snapshot.viewport, label.layoutCenter)]
+        : label.ownerType === 'node'
+          ? nodeCandidates(nodeBoxes.get(label.ownerKey)!, size, gap + padding)
+          : anchored
+            ? pathAnchorCandidates(
+                sampled(geometries.get(label.ownerKey)!),
+                size,
+                edgeGap(),
+                label.pathAnchor!,
+                allowCheck,
+                loopCenter(geometries.get(label.ownerKey)!)
+              )
+            : edgeCandidates(
+                sampled(geometries.get(label.ownerKey)!),
+                size,
+                edgeGap(),
+                allowCheck
+              )
     const preferred = context.preferredCenters?.get(label.id)
     if (preferred && ![preferred.x, preferred.y].every(Number.isFinite))
       throw new RangeError('Preferred label centers must be finite.')
@@ -313,7 +319,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         )
       : null
     const candidates =
-      preferred && !label.layoutCenter && !anchored
+      preferred && !frame && !label.layoutCenter && !anchored
         ? [worldToScreen(snapshot.viewport, preferred), ...generated]
         : onPath
           ? [...generated, ...onPath]
@@ -321,7 +327,12 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     let placed = false
     for (const center of candidates) {
       if (!checkBudget()) break
-      const bounds = rectangle(center, size, padding)
+      const bounds = labelCollisionBox(
+        center,
+        measured,
+        frame?.angle ?? 0,
+        padding
+      )
       if (
         context.clipToViewport !== false &&
         (bounds.left < 0 ||
@@ -343,7 +354,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
             break
           }
           checks++
-          if (overlaps(bounds, box)) {
+          if (labelBoxesOverlap(bounds, box)) {
             blocked = true
             break
           }
@@ -352,6 +363,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       }
       if (blocked) continue
       for (const path of onPath?.has(center) ? [] : paths) {
+        if (frame && path.geometry === geometries.get(label.ownerKey)) continue
         if (!checkBudget()) {
           blocked = true
           break
@@ -687,6 +699,8 @@ export function loopCenter(
   return geometry.kind === 'loop' ? geometry.center : undefined
 }
 interface PathFrame {
+  /** Fraction of the sampled parameter interval, including within-segment interpolation. */
+  readonly parameter: number
   readonly x: number
   readonly y: number
   /** Unit tangent in source-to-target direction; (1, 0) for degenerate paths. */
@@ -700,7 +714,7 @@ function pathFrame(
 ): PathFrame {
   if (points.length < 2) {
     const point = points[0] ?? { x: 0, y: 0 }
-    return { x: point.x, y: point.y, tx: 1, ty: 0 }
+    return { x: point.x, y: point.y, tx: 1, ty: 0, parameter: 0 }
   }
   let low = 1,
     high = cumulative.length - 1
@@ -722,18 +736,160 @@ function pathFrame(
   const dx = b.x - a.x,
     dy = b.y - a.y,
     length = Math.hypot(dx, dy)
-  if (length === 0) return { x: a.x, y: a.y, tx: 1, ty: 0 }
+  if (length === 0) return { x: a.x, y: a.y, tx: 1, ty: 0, parameter: 0 }
   const t = Math.max(0, Math.min(1, (target - cumulative[next]) / length))
   return {
     x: a.x + dx * t,
     y: a.y + dy * t,
+    parameter: (next + t) / (points.length - 1),
     tx: dx / length,
     ty: dy / length
   }
 }
-function overlaps(a: LabelRectangle, b: LabelRectangle): boolean {
+export function rotatedLabelSize(size: RenderSize, angle: number): RenderSize {
+  if (!angle) return size
+  const c = Math.abs(Math.cos(angle)),
+    s = Math.abs(Math.sin(angle))
+  return {
+    width: c * size.width + s * size.height,
+    height: s * size.width + c * size.height
+  }
+}
+
+export function edgeLabelFrame(
+  label: RenderLabel,
+  options: LabelPlacementOptions,
+  geometries: ReadonlyMap<string, EdgePathGeometry>,
+  allowCheck?: () => boolean
+) {
+  if (
+    options.edgeOrientation !== 'along-path' ||
+    label.ownerType !== 'edge' ||
+    label.pathAnchor ||
+    label.screenOffset ||
+    label.layoutCenter
+  )
+    return undefined
+  const geometry = geometries.get(label.ownerKey)
+  if (!geometry) return undefined
+  const points = samplePath(geometry)
+  const cumulative = [0]
+  for (let i = 1; i < points.length; i++) {
+    if (allowCheck && !allowCheck()) return undefined
+    cumulative.push(
+      cumulative[i - 1] +
+        Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y)
+    )
+  }
+  const frame = pathFrame(
+    points,
+    cumulative,
+    cumulative[cumulative.length - 1] / 2
+  )
+  let { x, y, tx, ty } = frame
+  if (geometry.kind === 'loop') {
+    tx = geometry.center.y - y
+    ty = x - geometry.center.x
+  } else if (geometry.kind === 'quadratic') {
+    // Sample lengths locate the half-length parameter; evaluate the original
+    // Bézier there so the tangent does not depend on which chord ended first.
+    const t = frame.parameter
+    const { source, control, target } = geometry
+    const ax = source.x + t * (control.x - source.x)
+    const ay = source.y + t * (control.y - source.y)
+    const bx = control.x + t * (target.x - control.x)
+    const by = control.y + t * (target.y - control.y)
+    x = ax + t * (bx - ax)
+    y = ay + t * (by - ay)
+    tx = bx - ax
+    ty = by - ay
+  }
+  let angle = Math.atan2(ty, tx)
+  if (angle > Math.PI / 2) angle -= Math.PI
+  if (angle <= -Math.PI / 2) angle += Math.PI
+  return { point: { x, y }, angle }
+}
+
+// Keep orientation on accepted bounds during owner-fallback placement without
+// changing the public rectangle or its serialized form.
+const axes = Symbol('label axes')
+interface CollisionBox extends LabelRectangle {
+  readonly [axes]?: {
+    readonly c: number
+    readonly s: number
+    readonly w: number
+    readonly h: number
+    readonly center: ScreenPoint
+  }
+}
+export function labelCollisionBox(
+  center: ScreenPoint,
+  size: RenderSize,
+  angle: number,
+  padding: number
+): CollisionBox {
+  if (!angle) return rectangle(center, size, padding)
+  const padded = {
+    width: size.width + 2 * padding,
+    height: size.height + 2 * padding
+  }
+  return {
+    ...rectangle(center, rotatedLabelSize(padded, angle)),
+    [axes]: {
+      c: Math.cos(angle),
+      s: Math.sin(angle),
+      w: padded.width / 2,
+      h: padded.height / 2,
+      center
+    }
+  }
+}
+export function labelBoxesOverlap(a: CollisionBox, b: CollisionBox): boolean {
+  if (
+    a.left >= b.right ||
+    a.right <= b.left ||
+    a.top >= b.bottom ||
+    a.bottom <= b.top
+  )
+    return false
+  if (!a[axes] && !b[axes]) return true
+  const frame = (box: CollisionBox) =>
+    box[axes] ?? {
+      c: 1,
+      s: 0,
+      w: (box.right - box.left) / 2,
+      h: (box.bottom - box.top) / 2,
+      center: { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }
+    }
+  const first = frame(a),
+    second = frame(b)
+  const dx = second.center.x - first.center.x,
+    dy = second.center.y - first.center.y
+  const overlapsAxis = (x: number, y: number) => {
+    const radius = (f: typeof first) =>
+      f.w * Math.abs(f.c * x + f.s * y) + f.h * Math.abs(-f.s * x + f.c * y)
+    const reach = radius(first) + radius(second)
+    const distance = Math.abs(dx * x + dy * y)
+    // An edge contact is clear, as in the horizontal fast path. Allow only
+    // screen-coordinate rounding noise when projecting rotated rectangles.
+    const tolerance =
+      8 *
+      Number.EPSILON *
+      Math.max(
+        1,
+        reach,
+        Math.abs(first.center.x),
+        Math.abs(first.center.y),
+        Math.abs(second.center.x),
+        Math.abs(second.center.y)
+      )
+    return distance < reach - tolerance
+  }
   return (
-    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+    overlapsAxis(first.c, first.s) &&
+    overlapsAxis(-first.s, first.c) &&
+    overlapsAxis(second.c, second.s) &&
+    overlapsAxis(-second.s, second.c)
   )
 }
 export function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
@@ -770,7 +926,7 @@ export function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
 function pathIntersects(
   geometry: EdgePathGeometry,
   points: readonly ScreenPoint[],
-  bounds: LabelRectangle,
+  bounds: CollisionBox,
   stroke: number,
   allowCheck: () => boolean
 ): boolean {
@@ -785,15 +941,37 @@ function pathIntersects(
         ? geometry.radius * (1 - Math.cos(Math.PI / 32))
         : 0
   const padding = stroke + error
-  const expanded = {
-    left: bounds.left - padding,
-    right: bounds.right + padding,
-    top: bounds.top - padding,
-    bottom: bounds.bottom + padding
+  const orientation = bounds[axes]
+  const local = (p: ScreenPoint) => {
+    if (!orientation) return p
+    const dx = p.x - orientation.center.x,
+      dy = p.y - orientation.center.y
+    return {
+      x: dx * orientation.c + dy * orientation.s,
+      y: -dx * orientation.s + dy * orientation.c
+    }
   }
+  const box = orientation
+    ? {
+        left: -orientation.w,
+        right: orientation.w,
+        top: -orientation.h,
+        bottom: orientation.h
+      }
+    : bounds
+  const expanded = {
+    left: box.left - padding,
+    right: box.right + padding,
+    top: box.top - padding,
+    bottom: box.bottom + padding
+  }
+  if (points.length < 2) return false
+  let previous = local(points[0])
   for (let i = 1; i < points.length; i++) {
-    if (!allowCheck() || segmentIntersects(points[i - 1], points[i], expanded))
-      return true
+    if (!allowCheck()) return true
+    const next = local(points[i])
+    if (segmentIntersects(previous, next, expanded)) return true
+    previous = next
   }
   return false
 }
