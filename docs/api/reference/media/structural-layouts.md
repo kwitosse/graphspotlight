@@ -206,7 +206,7 @@ preserving their relative order. The option uses the strict topology validator
 for all traversal modes and rejects `mode: 'spanning'`. Tree returns positions
 and bounds for the renderer to draw.
 
-The <a href="../../storybook/?path=/story/layout-demos--vanilla-subtree-packing" target="_self">comparison story</a>
+The <a href="../../storybook/?path=/story/visuals-demos--vanilla-subtree-packing" target="_self">comparison story</a>
 uses 11 HTML cards with measured widths of 88–179 and heights of 40–64 world
 units. The table compares padded node bounds with top-to-bottom direction,
 24 units for node spacing, 54 for rank spacing and 4 for card padding. The first

@@ -4,7 +4,7 @@ test('compares compact packing with the default on measured HTML cards', async (
   page
 }) => {
   await page.goto(
-    '/storybook/iframe.html?id=layout-demos--vanilla-subtree-packing&viewMode=story'
+    '/storybook/iframe.html?id=visuals-demos--vanilla-subtree-packing&viewMode=story'
   )
   const example = page.frameLocator('iframe.catalog-frame')
   const graph = example.locator('#graph')
