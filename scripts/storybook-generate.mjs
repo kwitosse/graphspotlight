@@ -970,6 +970,33 @@ targets.push({
     test: 'catalog.spec.ts#geo-frame'
   })
 })
+for (const [id, title, description] of [
+  [
+    'open-locations',
+    'Open nearby and overlapping map locations',
+    'Open projected groups with a map click or a keyboard and choose a source location from a paginated list.'
+  ],
+  [
+    'measure-fixture',
+    'Measure synthetic map location groups',
+    'Measure camera and overlay updates for 1,024 synthetic locations with 64 location groups.'
+  ]
+]) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/geo-clusters.ts',
+    verifyTypeEvidence: true,
+    story: claim({
+      id: 'geo-clusters--' + id,
+      kind: 'recipe',
+      task: 'integration',
+      title,
+      description,
+      search:
+        'MapLibre clustering location groups overlapping dateline source selection keyboard',
+      test: 'geo-clusters.spec.ts#geo-clusters'
+    })
+  })
+}
 targets.push({
   relative: 'apps/storybook/src/recipes/connection-workbench.ts',
   verifyTypeEvidence: true,

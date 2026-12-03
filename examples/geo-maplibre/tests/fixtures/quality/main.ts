@@ -301,6 +301,29 @@ async function runQuality(runLifecycle: boolean) {
       remainedGeographic
     }
 
+    const beforeCluster = geo.getState().revision!.sequence
+    geo.setClustering({ radiusPx: 24, spiderfyMax: 0 })
+    map.jumpTo({ center: [180, 0], zoom: 3 })
+    const clustered = await ready(beforeCluster)
+    const [cluster] = clustered.clusters
+    const center = geo.projectGeo(cluster!.anchor)
+    const eastPoint = point(map, east)
+    const westPoint = point(map, { ...west, longitude: west.longitude + 360 })
+    const pickedCluster = geo.pickGeo(center)?.cluster
+    map.jumpTo({ center: [0, 0], zoom: 3 })
+    const acrossWorld = await ready(clustered.revision!.sequence)
+    const clustering = {
+      members: pickedCluster?.members,
+      id: pickedCluster?.id,
+      anchor: pickedCluster?.anchor,
+      center,
+      projectedMean: {
+        x: (eastPoint.x + westPoint.x) / 2,
+        y: (eastPoint.y + westPoint.y) / 2
+      },
+      acrossWorldGroups: acrossWorld.clusters.length
+    }
+
     const initialDisposed = current.dispose()
     current = undefined
     await nextFrame()
@@ -340,6 +363,7 @@ async function runQuality(runLifecycle: boolean) {
         color
       },
       races,
+      clustering,
       initialDisposed,
       beforeLoops,
       lifecycles,

@@ -60,7 +60,8 @@ edges remain omitted with reasons. Dateline relationships are cut at the world s
 use schematic loops. Default single-world mode requires world copies disabled;
 explicit `worldPolicy: 'nearest'` requires the application to enable MapLibre
 world copies for compact dateline fit. See the package README for the contract.
-There is no geographic clustering, jitter, routing or member-anchor inference.
+Geographic routing and member-anchor inference are outside this adapter. The
+optional location groups below use the same flat map projection.
 
 Map movement does not alter source positions or engine camera center/zoom.
 Actual host resize may update engine viewport dimensions through its public API.
@@ -110,6 +111,61 @@ and allocation limits, not supported-size/FPS or native-memory claims.
 For an example in this checkout, the [geographic infrastructure guide](geographic-infrastructure.md)
 covers the Vanilla and React apps, including fallback and local verification.
 The standalone SDK includes those examples and their test workspace.
+
+## Open location groups and choose a source location
+
+Set `clustering: { radiusPx: 40 }` when creating the adapter or use
+`geo.setClustering({ radiusPx: 40 })` on an existing attachment. Pair the
+cluster marker with a native list outside the map canvas. Use
+`onClusterClick` to open the list from the marker and the list's buttons to
+reach every original member with a keyboard. Applications can reserve camera
+movement for a separate explicit `fitGeoCluster` action.
+
+```ts
+import { attachGeoClusterList } from '@graphspotlight/adapter-maplibre/maplibre'
+
+const input = geo.attachInput({
+  surface: overlayHost,
+  callbacks: () => ({
+    onClusterClick: ({ cluster }) => groups.open(cluster)
+  })
+})
+const groups = attachGeoClusterList(groupsHost, {
+  adapter: geo,
+  onSelect: (nodeId) =>
+    input.activate({ type: 'node', nodeId }, { origin: 'companion' })
+})
+
+// Dispose the list before retiring the input and adapter.
+groups.dispose()
+input.dispose()
+```
+
+Each cluster reports its original IDs in stable key order. Groups use the
+current view's visible source provenance. When the view changes the members of
+an open group, open the updated group to see its current choices. The list
+pages groups and members twelve at a time, including groups too large to fan
+out. It retains keyboard focus across transient frames and rejects a click
+while the presentation is waiting. Opening a group changes focus in the list.
+Choosing a member uses the same source selection intent as other companion
+controls. Use the source graph to look up that member's original relationships.
+
+At the dateline, grouping uses the world copies drawn by the adapter. With
+`worldPolicy: 'nearest'`, +178.3° and −178.3° are close together around 180°.
+Around Greenwich their drawn copies are on opposite sides of the map. The
+default single-world policy uses its fixed world seam. The radius is measured
+at a quantized zoom with hysteresis, so small zoom changes around a step
+boundary preserve membership.
+
+The Storybook location-group variations contain a copyable local Mercator
+fixture. The interaction variation includes 15 exactly coincident docks, a
+pair straddling the dateline and a separate relay. The measurement variation
+uses 1,024 locations and 1,024 edges arranged as 64 groups of 16. It measures
+25 synchronous updates alternating between zooms 3 and 3.1 and map centers
+180° and 180.2° in a 720 × 360 CSS-pixel Canvas at DPR 1. The elapsed time
+includes local background drawing, GraphSpotlight projection and Canvas
+submission, and cluster list publication. It does not measure GPU compositing,
+tile loading, or general frame rates.
 
 ## Compose native map input and source exploration
 

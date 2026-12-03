@@ -1,11 +1,7 @@
 import type { GraphId } from '@graphspotlight/core'
 import type { ScreenPoint } from '@graphspotlight/renderer'
 import { canonicalLongitude } from './relationships.js'
-import {
-  GeoAdapterError,
-  type GeoCoordinate,
-  type MapLibreHost
-} from './maplibre-types.js'
+import { GeoAdapterError, type GeoCoordinate } from './maplibre-types.js'
 
 /**
  * Optional screen-distance clustering of geographic anchors. Presentation only:
@@ -93,6 +89,7 @@ export interface ClusterInput {
   readonly id: GraphId
   readonly longitude: number
   readonly latitude: number
+  readonly position: ScreenPoint
 }
 
 export interface ClusterPlan {
@@ -105,7 +102,6 @@ export interface ClusterPlan {
   readonly anchors: ReadonlyMap<string, ScreenPoint>
 }
 
-const WORLD = 512
 const mercatorY = (latitude: number) => {
   const s = Math.sin((latitude * Math.PI) / 180)
   return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)
@@ -114,35 +110,28 @@ const latitudeFromY = (y: number) =>
   (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI
 
 /**
- * Deterministic greedy clustering in Mercator world pixels at the cluster
- * zoom: independent of panning, ordered by internal key, grid-bucketed.
+ * Deterministic greedy clustering on the same flat projection as the nodes,
+ * with distances normalized to the hysteretic zoom step.
  */
 export function planClusters(
   points: readonly ClusterInput[],
   config: ClusterConfig,
   zoom: number,
-  host: MapLibreHost,
+  mapZoom: number,
+  maxZoom: number,
   center: number,
-  worldPolicy: 'single' | 'nearest',
   reserved: (key: string) => boolean,
   guard: () => void
 ): ClusterPlan {
-  const scale = WORLD * 2 ** zoom,
+  const scale = 2 ** (zoom - mapZoom),
     cell = config.radiusPx,
     sorted = [...points].sort((a, b) =>
       a.key < b.key ? -1 : a.key > b.key ? 1 : 0
     ),
     world = sorted.map((p) => ({
       p,
-      x:
-        ((canonicalLongitude(
-          p.longitude,
-          worldPolicy === 'nearest' ? center : 0
-        ) +
-          180) /
-          360) *
-        scale,
-      y: mercatorY(p.latitude) * scale
+      x: p.position.x * scale,
+      y: p.position.y * scale
     })),
     grid = new Map<string, number[]>()
   world.forEach((item, index) => {
@@ -156,7 +145,7 @@ export function planClusters(
     collapsed = new Map<string, string>(),
     offsets = new Map<string, ScreenPoint>(),
     anchors = new Map<string, ScreenPoint>(),
-    atMaxZoom = host.getZoom() >= host.getMaxZoom() - 1e-6
+    atMaxZoom = mapZoom >= maxZoom - 1e-6
   for (let seed = 0; seed < world.length; seed++) {
     if (assigned[seed]) continue
     const origin = world[seed]!,
@@ -177,9 +166,9 @@ export function planClusters(
     guard()
     const items = members.map((index) => world[index]!.p),
       first = items[0]!
-    // Unwrap around the first member so a dateline cluster never averages through Greenwich.
+    // Use the same world copies as the published positions.
     const unwrapped = items.map((item) =>
-        canonicalLongitude(item.longitude, first.longitude)
+        canonicalLongitude(item.longitude, center)
       ),
       meanLongitude =
         unwrapped.reduce((sum, value) => sum + value, 0) / unwrapped.length,
@@ -206,17 +195,10 @@ export function planClusters(
       suffix = 0
     while (reserved(key))
       key = JSON.stringify(['geo-cluster', first.key, ++suffix])
-    const projected = host.project({
-      lng: canonicalLongitude(
-        anchor.longitude,
-        worldPolicy === 'nearest' ? center : 0
-      ),
-      lat: anchor.latitude
+    const point = Object.freeze({
+      x: items.reduce((sum, item) => sum + item.position.x, 0) / items.length,
+      y: items.reduce((sum, item) => sum + item.position.y, 0) / items.length
     })
-    guard()
-    if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y))
-      throw new GeoAdapterError('unsupported', 'projection-range')
-    const point = Object.freeze({ x: projected.x, y: projected.y })
     anchors.set(key, point)
     if (spiderfied) {
       const ring = 18 + 3 * items.length

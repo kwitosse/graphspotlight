@@ -66,6 +66,11 @@ export * from './maplibre-input-types.js'
 export * from './maplibre-saved-mode-types.js'
 export * from './maplibre-export-types.js'
 export type { GeoClusteringOptions, GeoCluster } from './maplibre-cluster.js'
+export { attachGeoClusterList } from './maplibre-cluster-list.js'
+export type {
+  GeoClusterListHandle,
+  GeoClusterListOptions
+} from './maplibre-cluster-list.js'
 
 let sequence = 0
 const wrappedRenderers = new WeakSet<object>()

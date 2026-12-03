@@ -102,6 +102,20 @@ for (const dpr of [1, 2])
         longitude: 179,
         latitude: 0
       })
+      expect(result.clustering).toMatchObject({
+        members: ['east', 'west'],
+        anchor: { longitude: -180, latitude: 0 },
+        acrossWorldGroups: 0
+      })
+      expect(result.clustering.id).toBeTruthy()
+      expect(result.clustering.center.x).toBeCloseTo(
+        result.clustering.projectedMean.x,
+        5
+      )
+      expect(result.clustering.center.y).toBeCloseTo(
+        result.clustering.projectedMean.y,
+        5
+      )
       expect(result.initialDisposed).toEqual({
         children: 0,
         resources: zeroOwned
