@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  createNeighborLoader,
   GraphStore,
-  reconcileGraph,
   type GraphBatchOperation,
   type GraphBatchOptions,
   type GraphId,
@@ -56,7 +56,7 @@ const messages: Record<Phase, string> = {
 type Readout = ReturnType<ReturnType<typeof createLazyGroupRecipe>['read']>
 type Opening = {
   readonly finished: Promise<void>
-  readonly controller: AbortController
+  graph?: RawGraph
 }
 type PublishedReply = {
   readonly nodeIds: readonly GraphId[]
@@ -137,6 +137,29 @@ export function createLazyGroupRecipe(
   let reply: PublishedReply | undefined
   const grouping = () => engine.getViewConfiguration().grouping
   const group = () => grouping()?.groups.find(isBilling)
+
+  // Only the loader's validated upsert passes through this adapter. Its
+  // snapshots, root identity and mutation events all come from the live store.
+  const loaderStore = new Proxy(store, {
+    get(target, key) {
+      if (key === 'applyBatch') return publishBatch
+      const member: unknown = Reflect.get(target, key, target)
+      return typeof member === 'function' ? member.bind(target) : member
+    }
+  })
+  const loader = createNeighborLoader({
+    store: loaderStore,
+    async transport(context) {
+      const attempt = opening
+      requests++
+      publish(read())
+      context.signal.throwIfAborted()
+      const graph = await transport(context)
+      if (attempt && opening === attempt && !context.signal.aborted)
+        attempt.graph = graph
+      return graph
+    }
+  })
 
   function relinquishSource() {
     reply?.ownedNodes.clear()
@@ -229,53 +252,51 @@ export function createLazyGroupRecipe(
     )
   }
 
-  function publishReply(attempt: Opening, graph: RawGraph) {
-    let published = false
-    let staged: PublishedReply | undefined
-    // Reconcile validates and plans the upsert first. Reserve membership before
-    // the source batch so every observer sees arriving nodes inside Billing.
-    reconcileGraph(
-      {
-        snapshot: () => store.snapshot(),
-        getVersion: () => store.getVersion(),
-        applyBatch(operations, options) {
-          const version = store.getVersion()
-          const nodeIds = graph.nodes
-            .filter(({ id }) => String(id) !== root)
-            .map(({ id }) => store.getNode(id)?.id ?? id)
-          const existing = new Set(group()?.nodeIds?.map(String))
-          const added = nodeIds.filter((id) => !existing.has(String(id)))
-          const current: PublishedReply = {
-            nodeIds,
-            edges: graph.edges ?? [],
-            addedMembership: new Set(added.map(String)),
-            ownedNodes: new Set(),
-            ownedEdges: new Set()
-          }
-          reply = staged = current
-          if (nodeIds.length) setMembership((ids) => [...ids, ...added], true)
-          if (opening !== attempt || !group() || version !== store.getVersion())
-            return store.applyBatch([])
-
-          current.publishingAt = version + 1
-          try {
-            const result = store.applyBatch(operations, options)
-            published = true
-            return result
-          } finally {
-            delete current.publishingAt
-          }
-        }
-      },
-      graph,
-      { mode: 'upsert' }
-    )
-    if (!published) {
-      // Membership publication can itself call host observers.
-      if (staged && reply === staged) releaseReply()
-      return 'cancelled'
+  function publishBatch(
+    operations: readonly GraphBatchOperation[],
+    options?: GraphBatchOptions
+  ) {
+    const attempt = opening
+    const current = group()
+    if (!attempt?.graph || !current) {
+      loader.cancel(root)
+      return store.applyBatch([])
     }
-    return staged?.nodeIds.length ? 'ready' : 'empty'
+
+    const version = store.getVersion()
+    const nodeIds = attempt.graph.nodes
+      .filter(({ id }) => String(id) !== root)
+      .map(({ id }) => store.getNode(id)?.id ?? id)
+    const existing = new Set(current.nodeIds?.map(String))
+    const added = nodeIds.filter((id) => !existing.has(String(id)))
+    const staged: PublishedReply = {
+      nodeIds,
+      edges: attempt.graph.edges ?? [],
+      addedMembership: new Set(added.map(String)),
+      ownedNodes: new Set(),
+      ownedEdges: new Set()
+    }
+    reply = staged
+    try {
+      if (nodeIds.length) setMembership((ids) => [...ids, ...added], true)
+      // A membership observer can cancel or change the source synchronously.
+      if (opening !== attempt || !group() || version !== store.getVersion()) {
+        if (opening === attempt) loader.cancel(root)
+        if (reply === staged) releaseReply()
+        return store.applyBatch([])
+      }
+      staged.publishingAt = version + 1
+      return store.applyBatch(operations, options)
+    } catch (error) {
+      if (
+        reply === staged &&
+        (staged.publishingAt === undefined || version === store.getVersion())
+      )
+        releaseReply()
+      throw error
+    } finally {
+      delete staged.publishingAt
+    }
   }
 
   function releaseReply(removeRoot = false) {
@@ -348,26 +369,11 @@ export function createLazyGroupRecipe(
       return Promise.resolve()
 
     const attempt: Opening = {
-      controller: new AbortController(),
       finished: Promise.resolve().then(() => finishOpening(attempt))
     }
     opening = attempt
     report('loading')
     return attempt.finished
-  }
-
-  function fetchReply(nodeId: GraphId, requestId: number, signal: AbortSignal) {
-    return new Promise<RawGraph | undefined>((resolve, reject) => {
-      const cancel = () => resolve(undefined)
-      signal.addEventListener('abort', cancel, { once: true })
-      Promise.resolve()
-        .then(() => {
-          signal.throwIfAborted()
-          return transport({ nodeId, requestId, signal })
-        })
-        .then(resolve, reject)
-        .finally(() => signal.removeEventListener('abort', cancel))
-    })
   }
 
   async function finishOpening(attempt: Opening) {
@@ -376,27 +382,19 @@ export function createLazyGroupRecipe(
       if (!hasCurrentMembers()) {
         releaseReply()
         if (opening !== attempt) return
-        const node = store.getNode(root)
-        if (!node) {
+        if (!store.getNode(root)) {
           report('cancelled')
           return
         }
-        const { signal } = attempt.controller
-        const requestId = ++requests
-        publish(read())
-        signal.throwIfAborted()
-        const graph = await fetchReply(node.id, requestId, signal)
-        if (opening !== attempt || !graph) return
-        if (!group()) {
-          report('cancelled')
-          return
-        }
-        const result = publishReply(attempt, graph)
-        // Let source observers finish cancellation/removal before any expansion.
-        await Promise.resolve()
+        const result = await loader.load(root)
         if (opening !== attempt) return
-        if (result !== 'ready') {
-          report(result)
+        if (result.status === 'error') throw result.error
+        if (result.status === 'cancelled' || !group()) {
+          report('cancelled')
+          return
+        }
+        if (!reply?.nodeIds.length) {
+          report('empty')
           return
         }
       }
@@ -427,9 +425,8 @@ export function createLazyGroupRecipe(
   }
 
   function stopOpening() {
-    const attempt = opening
     opening = undefined
-    attempt?.controller.abort()
+    loader.cancel(root)
     const job = placement
     placement = undefined
     job?.cancel()
@@ -490,6 +487,7 @@ export function createLazyGroupRecipe(
     },
     dispose() {
       stopOpening()
+      loader.dispose()
       unsubscribe.forEach((off) => off())
       local.dispose()
       engine.destroy()

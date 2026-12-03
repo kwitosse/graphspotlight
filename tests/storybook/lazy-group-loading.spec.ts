@@ -60,7 +60,7 @@ test('lazy-group-loading retries by keyboard, opens locally and copies the runni
   await page.getByText('Copyable example', { exact: true }).click()
   const code = await page.locator('details code').textContent()
   expect(code).toContain('export function LazyGroupExample()')
-  expect(code).toContain('reconcileGraph')
+  expect(code).toContain('createNeighborLoader')
   expect(code).toContain('createLocalGroupLayoutController')
   await page.getByRole('button', { name: 'Copy code' }).click()
   await expect(

@@ -108,6 +108,128 @@ describe('lazy group host recipe', () => {
     expect(recipe.read().visibleNodes).toContain('current')
   })
 
+  it('aborts a stale reply and preserves host data written to the root during transport', async () => {
+    const { store } = recipe.engine
+    store.updateNodeData('billing-api', { revision: 1 })
+    const opening = recipe.open()
+    await drain()
+    const request = recipe.requests[0]!
+    store.updateNodeData('billing-api', { revision: 2 })
+    const abortedBeforeResponse = request.signal.aborted
+    request.resolve({
+      nodes: [
+        { id: 'billing-api', data: { revision: 1 } },
+        { id: 'stale-worker' }
+      ],
+      edges: [
+        { id: 'billing-stale', source: 'billing-api', target: 'stale-worker' }
+      ]
+    })
+    await opening
+    await drain()
+
+    expect({
+      abortedBeforeResponse,
+      data: store.getNode('billing-api')?.data,
+      worker: store.getNode('stale-worker')?.id,
+      edge: store.getEdge('billing-stale')?.id,
+      phase: recipe.read().phase
+    }).toEqual({
+      abortedBeforeResponse: true,
+      data: { revision: 2 },
+      worker: undefined,
+      edge: undefined,
+      phase: 'cancelled'
+    })
+  })
+
+  it('drops a planned upsert when a membership observer changes the root before source publication', async () => {
+    const { engine } = recipe
+    const { store } = engine
+    store.updateNodeData('billing-api', { revision: 1 })
+    const off = engine.onLifecycle('view:changed', () => {
+      const billing = engine
+        .getViewConfiguration()
+        .grouping?.groups.find(({ id }) => id === 'billing')
+      if (!billing?.nodeIds?.includes('worker')) return
+      off()
+      store.updateNodeData('billing-api', { revision: 2 })
+    })
+    const opening = recipe.open()
+    await drain()
+    recipe.requests[0]!.resolve({
+      nodes: [{ id: 'billing-api', data: { revision: 1 } }, { id: 'worker' }],
+      edges: [{ id: 'billing-worker', source: 'billing-api', target: 'worker' }]
+    })
+    await opening
+
+    expect(recipe.requests[0]!.signal.aborted).toBe(true)
+    expect(store.getNode('billing-api')?.data).toEqual({ revision: 2 })
+    expect(store.getNode('worker')).toBeUndefined()
+    expect(store.getEdge('billing-worker')).toBeUndefined()
+    expect(recipe.read()).toMatchObject({
+      phase: 'cancelled',
+      groups: [
+        { id: 'billing', collapsed: true, sourceNodeKeys: ['billing-api'] }
+      ]
+    })
+  })
+
+  it('bounds unsettled transports and admits new work when aborted transports settle', async () => {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const opening = recipe.open()
+      await drain()
+      recipe.cancel()
+      await opening
+    }
+    expect(recipe.requests).toHaveLength(4)
+    expect(recipe.requests.every(({ signal }) => signal.aborted)).toBe(true)
+    expect(recipe.read()).toMatchObject({
+      phase: 'error',
+      detail: expect.stringMatching(/capacity/i),
+      requests: 4
+    })
+
+    recipe.requests[0]!.resolve(members('stale'))
+    recipe.requests[1]!.reject(new Error('aborted transport settled'))
+    await drain()
+    expect(recipe.engine.store.getNode('stale')).toBeUndefined()
+
+    const first = recipe.open()
+    await drain()
+    expect(recipe.requests).toHaveLength(5)
+    recipe.cancel()
+    await first
+
+    const second = recipe.open()
+    await drain()
+    expect(recipe.requests).toHaveLength(6)
+    recipe.requests[5]!.resolve(members('current'))
+    await second
+    expect(recipe.read()).toMatchObject({ phase: 'opened', requests: 6 })
+    expect(recipe.engine.store.getNode('current')?.position).not.toBeNull()
+  })
+
+  it.each(['direct', 'batch'] as const)(
+    'keeps the request current when only positions change by %s update',
+    async (mode) => {
+      const opening = recipe.open()
+      await drain()
+      const { store } = recipe.engine
+      const position = { x: 45, y: -40 }
+      if (mode === 'direct') store.updateNodePosition('billing-api', position)
+      else
+        store.applyBatch([
+          { type: 'update-node-position', id: 'billing-api', position }
+        ])
+      expect(recipe.requests[0]!.signal.aborted).toBe(false)
+      recipe.requests[0]!.resolve(members('worker'))
+      await opening
+      expect(recipe.read()).toMatchObject({ phase: 'opened', requests: 1 })
+      expect(store.getNode('billing-api')?.position).toEqual(position)
+    }
+  )
+
   it('removes the group and rejects a late response even when transport ignores abort', async () => {
     const initial = recipe.read()
     const opening = recipe.open()
