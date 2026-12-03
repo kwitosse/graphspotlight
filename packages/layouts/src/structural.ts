@@ -107,7 +107,8 @@ export function normalizeStructuralOptions(
 export function prepareStructuralGraph<N, E>(
   snapshot: LayoutInput<N, E>,
   context: LayoutRunContext | undefined,
-  options: StructuralOptions
+  options: StructuralOptions,
+  minimumPaddedWidth?: number
 ): StructuralGraph<N, E> {
   if (
     !Array.isArray(snapshot.nodes) ||
@@ -238,12 +239,13 @@ export function prepareStructuralGraph<N, E>(
       throw new Error('Structural label geometry references an unknown owner.')
   }
   const pointNodeKeys: string[] = []
+  let widened = false
   const nodes = [...sourceByKey.values()]
     .sort((a, b) => compareKeys(a.key, b.key))
     .map((source) => {
       const measured = measurements.get(source.key)
       if (!measured) pointNodeKeys.push(source.key)
-      const box =
+      let box =
         measured ??
         Object.freeze({
           id: source.id,
@@ -251,6 +253,20 @@ export function prepareStructuralGraph<N, E>(
           size: Object.freeze({ width: 0, height: 0 }),
           padding: Object.freeze({ left: 0, right: 0, top: 0, bottom: 0 })
         })
+      if (minimumPaddedWidth !== undefined) {
+        const paddedWidth =
+          box.size.width + box.padding.left + box.padding.right
+        if (paddedWidth < minimumPaddedWidth) {
+          box = Object.freeze({
+            ...box,
+            size: Object.freeze({
+              ...box.size,
+              width: box.size.width + (minimumPaddedWidth - paddedWidth)
+            })
+          })
+          widened = true
+        }
+      }
       const radius = Math.hypot(
         box.size.width / 2 + Math.max(box.padding.left, box.padding.right),
         box.size.height / 2 + Math.max(box.padding.top, box.padding.bottom)
@@ -295,7 +311,13 @@ export function prepareStructuralGraph<N, E>(
     outgoing,
     incoming,
     weak,
-    geometry,
+    // Pass the same reserved footprints to component packing as to placement.
+    geometry: widened
+      ? freezeLayoutGeometrySnapshot({
+          ...geometry,
+          nodes: nodes.map((node) => node.geometry)
+        })
+      : geometry,
     measured: context?.geometry !== undefined,
     pointNodeKeys: Object.freeze(pointNodeKeys),
     options

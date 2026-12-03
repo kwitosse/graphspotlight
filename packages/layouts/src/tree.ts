@@ -114,7 +114,13 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
   }
   run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext): LayoutResult {
     this.diagnostics = null
-    const graph = prepareStructuralGraph(snapshot, context, this.common)
+    const compact = this.subtreePacking === 'compact'
+    const graph = prepareStructuralGraph(
+      snapshot,
+      context,
+      this.common,
+      compact ? 1 : undefined
+    )
     const keyById = new Map(
       graph.nodes.map((node) => [String(node.source.id), node.source.key])
     )
@@ -241,19 +247,17 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     if (this.mode === 'strict' && references.length)
       throw new Error('Strict tree contains non-tree structural edges.')
     const horizontal = this.direction === 'LR' || this.direction === 'RL',
-      compact = this.subtreePacking === 'compact',
       gap = this.common.nodeGap + STRUCTURAL_CLEARANCE
-    const bodyWidth = (width: number) => (compact ? Math.max(1, width) : width)
     const crossSpan = (key: string) => {
       const g = graph.byKey.get(key)!.geometry
       return horizontal
         ? g.size.height + g.padding.top + g.padding.bottom
-        : bodyWidth(g.size.width + g.padding.left + g.padding.right)
+        : g.size.width + g.padding.left + g.padding.right
     }
     const primarySpan = (key: string) => {
       const g = graph.byKey.get(key)!.geometry
       return horizontal
-        ? bodyWidth(g.size.width + g.padding.left + g.padding.right)
+        ? g.size.width + g.padding.left + g.padding.right
         : g.size.height + g.padding.top + g.padding.bottom
     }
     const widths = new Map<string, number>(),
@@ -387,16 +391,7 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       fixedNodeKeys: finished.fixedNodeKeys,
       pointNodeKeys: graph.pointNodeKeys
     })
-    const { result } = finished
-    const bounds = result.bounds
-    if (compact && bounds && bounds.width < 1) {
-      const minX = bounds.minX - (1 - bounds.width) / 2
-      return Object.freeze({
-        ...result,
-        bounds: Object.freeze({ ...bounds, minX, maxX: minX + 1, width: 1 })
-      })
-    }
-    return result
+    return finished.result
   }
 }
 export function createTreeLayout<N = unknown, E = unknown>(

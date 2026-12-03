@@ -298,6 +298,85 @@ describe('compact subtree packing', () => {
     expect(createTreeLayout().run(graph, { geometry }).bounds!.width).toBe(0.25)
   })
 
+  describe.each(['TB', 'BT', 'LR', 'RL'] as const)(
+    'compact forest in %s',
+    (direction) => {
+      it.each([0, 5])(
+        'separates reserved widths with componentGap %s',
+        (componentGap) => {
+          const graph = createGraphStore({
+            nodes: [{ id: 'a' }, { id: 'b' }]
+          }).snapshot()
+          const noPadding = { top: 0, right: 0, bottom: 0, left: 0 }
+          const narrow = {
+            size: { width: 0.25, height: 10 },
+            padding: noPadding
+          }
+          const paddedNarrow = {
+            ...narrow,
+            padding: { ...noPadding, left: 0.125, right: 0.25 }
+          }
+          const wide = {
+            size: { width: 3.5, height: 14 },
+            padding: { top: 2, right: 1, bottom: 3, left: 0 }
+          }
+          const layout = createTreeLayout({
+            direction,
+            componentGap,
+            subtreePacking: 'compact'
+          })
+
+          for (const [bodies, reservedWidths] of [
+            [
+              [narrow, narrow],
+              [1, 1]
+            ],
+            [
+              [paddedNarrow, wide],
+              [0.625, 3.5]
+            ]
+          ] as const) {
+            const geometry: LayoutGeometrySnapshot = {
+              units: 'world',
+              provenance: {
+                graphVersion: graph.version,
+                styleRevision: 0,
+                metricsRevision: 1
+              },
+              nodes: graph.nodes.map(({ id, key }, index) => ({
+                id,
+                key,
+                ...bodies[index]
+              })),
+              labels: []
+            }
+            const result = layout.run(graph, { geometry })
+            const { a, b } = paddedBoxes(result, {
+              ...geometry,
+              nodes: geometry.nodes.map((node, index) => ({
+                ...node,
+                size: { ...node.size, width: reservedWidths[index] }
+              }))
+            })
+            expect(b.left - a.right).toBeGreaterThanOrEqual(componentGap)
+            expect(b.left - a.right).toBeCloseTo(componentGap)
+            const minY = Math.min(a.top, b.top)
+            const maxY = Math.max(a.bottom, b.bottom)
+            expect(result.bounds).toEqual({
+              minX: a.left,
+              maxX: b.right,
+              width: b.right - a.left,
+              minY,
+              maxY,
+              height: maxY - minY
+            })
+            expect(result.provenance).toEqual(geometry.provenance)
+          }
+        }
+      )
+    }
+  )
+
   it('rejects DAGs, cycles and unsupported options through the existing tree contract', () => {
     const { graph } = fixture()
     const layout = createPackingLayout('compact')
