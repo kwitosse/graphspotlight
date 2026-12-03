@@ -82,6 +82,53 @@ const overview = createDensityOverview({ maxZoom: 0.75, minNodes: 500 })
 canvasRenderer.addLayer(overview.layer)
 ```
 
+### Compare contours and density cells
+
+The <a href="../../storybook/?path=/story/density-contours--compare-hotspots" target="_self">density contours story</a>
+includes a copyable Canvas underlay built on `computeDensityGrid`. It uses the
+same unweighted node counts as `paintDensityGrid`. Copy the recipe from the story,
+register its layer on your Canvas renderer, and request a new frame whenever
+the host changes the mode or threshold.
+
+```ts
+import { createDensityContours } from './density-contours'
+
+const density = createDensityContours((message) => {
+  legendStatus.textContent = message
+})
+const handle = canvasRenderer.addLayer(density.layer)
+
+density.setCoreLevel(12)
+engine.render()
+
+// On host teardown:
+handle.dispose()
+```
+
+At overview zoom, the dashed contour at four nodes per cell outlines two
+hotspots separated by an empty region. Both have a solid core at eight.
+At twelve, only the west hotspot has a core. Use the outlines to follow the
+extent of each hotspot or find which one survives a higher threshold. Switch
+to **Density cells** for local variation or to identify the bin to inspect.
+Use the graph itself to inspect an individual node or link. The same graph
+objects are pickable in all three modes.
+
+The recipe places each count at its world-space cell center. Empty cells and
+a one-cell border contribute zero. Marching squares linearly interpolates
+the crossings and joins shared lattice edges. Ambiguous squares use the
+bilinear saddle, with a fixed northwest–southeast tie rule. Outlines
+approximate an interpolated count field. Zoom can change the world cell
+width and the counts per cell, so compare thresholds at the same grid size.
+
+The existing grid bins all visible nodes. The additional contour work
+visits at most 2,048 sample sites per level and keeps paths for only two
+levels. The host checks the padded bounds before allocating the sample
+array. The recipe caches the grid for the current node snapshot and zoom
+bucket, and caches the world paths for that grid. Pan, resize and device
+pixel ratio changes reproject those paths through the renderer. An oversized
+sample area, empty grid or absence of any closed outline falls back to cells
+with a text status. The host can also choose **Graph only**.
+
 ## Viewport Model
 
 The viewport is pure state:
