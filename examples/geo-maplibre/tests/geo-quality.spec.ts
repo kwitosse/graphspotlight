@@ -134,3 +134,91 @@ for (const dpr of [1, 2])
       expect(errors).toEqual([])
     })
   })
+
+test.describe('reentrant location groups', () => {
+  test.use({ hasTouch: true })
+
+  test('refreshes the focused list after a tap and a reentrant filter on selection', async ({
+    page
+  }) => {
+    await page.goto(`${origin}/tests/fixtures/quality/`)
+    await page.evaluate(async () => {
+      window.reentrantClusters =
+        await window.mountReentrantClusters('selection')
+    })
+    const groups = page.getByRole('region', { name: 'Map location groups' })
+    const initial = await page.evaluate(() => window.reentrantClusters.read())
+    expect(initial.members).toEqual(['control', 'east', 'west'])
+    await page.locator('.maplibregl-canvas').tap({ position: initial.marker! })
+    await expect(
+      groups.getByRole('button', { name: 'Select location "control"' })
+    ).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(
+      groups.getByRole('button', { name: 'Select location "east"' })
+    ).toBeFocused()
+    await page.keyboard.press('Enter')
+
+    await expect
+      .poll(() => page.evaluate(() => window.reentrantClusters.read()))
+      .toMatchObject({
+        status: 'ready',
+        nestedMembers: ['control', 'east'],
+        members: ['control', 'east'],
+        selected: ['east']
+      })
+    await expect(groups).toHaveAttribute('aria-busy', 'false')
+    const updated = groups.getByRole('button', {
+      name: 'Open group of 2: "control"'
+    })
+    await expect(updated).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(
+      groups.getByRole('button', { name: 'Select location "east"' })
+    ).toBeVisible()
+    await expect(
+      groups.getByRole('button', { name: 'Select location "west"' })
+    ).toHaveCount(0)
+    expect(
+      await page.evaluate(() => window.reentrantClusters.dispose())
+    ).toEqual({
+      resources: zeroOwned,
+      children: 0
+    })
+    await expect(groups).toHaveCount(0)
+  })
+
+  test('publishes keyboard buttons for a dateline group on its first reentrant frame', async ({
+    page
+  }) => {
+    await page.goto(`${origin}/tests/fixtures/quality/`)
+    await page.evaluate(async () => {
+      window.reentrantClusters = await window.mountReentrantClusters('dateline')
+    })
+    const groups = page.getByRole('region', { name: 'Map location groups' })
+    await expect(groups.getByRole('button')).toHaveCount(0)
+    await page.evaluate(() => window.reentrantClusters.showDateline())
+    await expect
+      .poll(() => page.evaluate(() => window.reentrantClusters.read()))
+      .toMatchObject({
+        status: 'ready',
+        nestedMembers: ['control', 'east'],
+        members: ['control', 'east']
+      })
+    await expect(groups).toHaveAttribute('aria-busy', 'false')
+    const group = groups.getByRole('button', {
+      name: 'Open group of 2: "control"'
+    })
+    await expect(group).toBeVisible()
+    await group.press('Enter')
+    await expect(
+      groups.getByRole('button', { name: 'Select location "control"' })
+    ).toBeFocused()
+    expect(
+      await page.evaluate(() => window.reentrantClusters.dispose())
+    ).toEqual({
+      resources: zeroOwned,
+      children: 0
+    })
+  })
+})

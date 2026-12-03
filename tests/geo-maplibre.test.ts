@@ -1702,6 +1702,84 @@ describe('scoped MapLibre facade', () => {
     })
     f.close()
   })
+  it('coalesces reentrant publications for still-subscribed observers', () => {
+    const f = fixture(),
+      removed = vi.fn(),
+      remaining = vi.fn()
+    f.map.emit('move')
+    let reenter = true
+    f.geo.subscribe((state) => {
+      if (state.status !== 'ready' || !reenter) return
+      reenter = false
+      remove()
+      f.engine.setViewFilters([
+        {
+          id: 'hide-b',
+          kind: 'node-filter',
+          predicate: (node) => node.id !== 'b'
+        }
+      ])
+      f.engine.render()
+    })
+    const remove = f.geo.subscribe(removed)
+    f.geo.subscribe(remaining)
+
+    f.map.emit('render')
+
+    expect(removed).not.toHaveBeenCalled()
+    expect(remaining).toHaveBeenCalledOnce()
+    expect(remaining).toHaveBeenCalledWith(f.geo.getState())
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.target.snapshots.at(-1)?.nodes.map((node) => node.id)).toEqual([
+      'a'
+    ])
+    f.close()
+  })
+
+  it('delivers reentrant disposal to remaining observers even if the earlier callback throws', () => {
+    const f = fixture(),
+      remaining = vi.fn()
+    f.geo.subscribe((state) => {
+      if (state.status !== 'waiting') return
+      f.geo.dispose()
+      throw Error('observer failure after disposal')
+    })
+    f.geo.subscribe(remaining)
+
+    f.map.emit('move')
+
+    expect(remaining).toHaveBeenCalledOnce()
+    expect(remaining).toHaveBeenCalledWith(f.geo.getState())
+    expect(f.geo.getState().status).toBe('disposed')
+    expect(f.map.listenerCount()).toBe(0)
+    f.close()
+  })
+
+  it('releases the geographic scope when observers keep invalidating their own publications', () => {
+    const f = fixture(),
+      remaining = vi.fn()
+    let passes = 0
+    const off = f.geo.subscribe((state) => {
+      if (state.status !== 'ready' && state.status !== 'waiting') return
+      passes++
+      f.map.emit(state.status === 'ready' ? 'move' : 'render')
+    })
+    f.geo.subscribe(remaining)
+
+    f.map.emit('move')
+
+    expect(passes).toBeGreaterThan(1)
+    expect(passes).toBeLessThanOrEqual(32)
+    expect(f.geo.getState().status).toBe('error')
+    expect(remaining).toHaveBeenCalledOnce()
+    expect(remaining).toHaveBeenCalledWith(f.geo.getState())
+    expect(f.map.listenerCount()).toBe(0)
+    f.timer.flush()
+    expect(f.timer.pending.size).toBe(0)
+    off()
+    f.close()
+  })
+
   it('closes resources after observer failure and can recover through explicit refresh', () => {
     const f = fixture(),
       off = f.geo.subscribe(() => {

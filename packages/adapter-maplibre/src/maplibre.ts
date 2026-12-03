@@ -72,6 +72,7 @@ export type {
   GeoClusterListOptions
 } from './maplibre-cluster-list.js'
 
+const maxStateNotificationPasses = 32
 let sequence = 0
 const wrappedRenderers = new WeakSet<object>()
 /** One optional renderer facade, borrowing one app-owned map. No MapLibre runtime import. */
@@ -234,20 +235,30 @@ export function createMapLibreAdapter<
     stateVersion++
     if (notifying) return
     notifying = true
-    const version = stateVersion,
-      current = state(),
-      errors: unknown[] = []
+    const errors: unknown[] = []
     try {
-      for (const listener of [...subscribers]) {
-        if (version !== stateVersion) break
-        try {
-          listener(current)
-        } catch (error) {
-          errors.push(error)
+      // Coalesce nested publications and restart with the newest snapshot.
+      for (let pass = 1; ; pass++) {
+        const version = stateVersion,
+          current = state()
+        for (const listener of [...subscribers]) {
+          if (version !== stateVersion) break
+          if (!subscribers.has(listener)) continue
+          try {
+            listener(current)
+          } catch (error) {
+            errors.push(error)
+          }
+        }
+        if (version === stateVersion || current.status === 'disposed') break
+        if (pass === maxStateNotificationPasses && !disposed) {
+          errors.push(new Error('Geo observer notifications did not settle.'))
+          break
         }
       }
     } finally {
       notifying = false
+      if (disposed) subscribers.clear()
     }
     if (errors.length) throw new AggregateError(errors, 'Geo observers failed.')
   }
@@ -286,6 +297,7 @@ export function createMapLibreAdapter<
     previous?.close()
   }
   const runtimeFailure = () => {
+    if (disposed) return
     hide()
     epoch++
     try {
@@ -1930,7 +1942,6 @@ export function createMapLibreAdapter<
       } catch (error) {
         errors.push(error)
       }
-      subscribers.clear()
       if (errors.length)
         throw new AggregateError(errors, 'Geo adapter disposal failed.')
     }

@@ -6,11 +6,12 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import {
+  attachGeoClusterList,
   createMapLibreAdapter,
   type GeoAdapterState,
   type GeoCoordinate
 } from '@graphspotlight/adapter-maplibre/maplibre'
-import type { RawGraph } from '@graphspotlight/core'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { cameraLongitudes, lifecycleCycles } from './contract'
@@ -379,9 +380,97 @@ async function runQuality(runLifecycle: boolean) {
   }
 }
 
+async function mountReentrantClusters(mode: 'selection' | 'dateline') {
+  setWorkerUrl(workerUrl)
+  const map = new NativeMap({
+    container: 'map',
+    style: localStyle(),
+    center: [mode === 'selection' ? 180 : 0, 0],
+    zoom: 3,
+    renderWorldCopies: true,
+    fadeDuration: 0,
+    attributionControl: false
+  })
+  await map.once('load')
+  const current = scene(map),
+    { geo, engine, ready } = current,
+    container = document.createElement('div'),
+    clustering = { radiusPx: 24, spiderfyMax: 0 }
+  document.body.append(container)
+  let armed = false,
+    nestedMembers: readonly GraphId[] | undefined
+  const off = geo.subscribe((state) => {
+    if (!armed || state.status !== 'ready' || !state.clusters.length) return
+    armed = false
+    engine.setViewFilters([
+      {
+        id: 'hide-west',
+        kind: 'node-filter',
+        predicate: (node) => node.id !== 'west'
+      }
+    ])
+    engine.render()
+    nestedMembers = geo.getState().clusters[0]?.members
+  })
+  const input = geo.attachInput({
+    surface: overlay,
+    callbacks: () => ({
+      onClusterClick: ({ cluster }) => list.open(cluster)
+    })
+  })
+  const list = attachGeoClusterList(container, {
+    adapter: geo,
+    onSelect(nodeId) {
+      input.activate({ type: 'node', nodeId }, { origin: 'companion' })
+      if (mode === 'selection' && nodeId === 'east') {
+        armed = true
+        // Deliver the next presentation from a native frame while the engine is idle.
+        map.jumpTo({ center: [180.1, 0] })
+      }
+    }
+  })
+
+  if (mode === 'selection') {
+    const before = (await ready(0)).revision!.sequence
+    geo.setClustering(clustering)
+    await ready(before)
+  } else await ready(0)
+
+  return {
+    showDateline() {
+      armed = true
+      map.jumpTo({ center: [180, 0] })
+      geo.setClustering(clustering)
+    },
+    read() {
+      const state = geo.getState(),
+        cluster = state.clusters[0]
+      return {
+        status: state.status,
+        members: cluster?.members,
+        nestedMembers,
+        selected: engine.getInteractionState().selectedNodeIds,
+        marker: cluster && geo.projectGeo(cluster.anchor)
+      }
+    },
+    dispose() {
+      list.dispose()
+      input.dispose()
+      off()
+      container.remove()
+      const retired = current.dispose()
+      map.remove()
+      return retired
+    }
+  }
+}
+
 declare global {
   interface Window {
     runGeoQuality: typeof runQuality
+    mountReentrantClusters: typeof mountReentrantClusters
+    reentrantClusters: Awaited<ReturnType<typeof mountReentrantClusters>>
   }
 }
 window.runGeoQuality = runQuality
+window.mountReentrantClusters = mountReentrantClusters
