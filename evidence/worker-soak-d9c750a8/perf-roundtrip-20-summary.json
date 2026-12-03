@@ -1,0 +1,52 @@
+{
+  "sha256": "1541936963d9196dece929dc317d556e418ec9c6977ad1e1f3dbc2f2f1e1ea88",
+  "seconds": 600.001,
+  "browser": "149.0.7827.55",
+  "fixtureSha256": "a1d55170e76892e0e6ec2d3aab3e0ef19658e1b1da744af7eca76357a069964e",
+  "cycles": 20,
+  "workers": {
+    "force": 20,
+    "echo": 20,
+    "closed": 40
+  },
+  "errors": [],
+  "layoutMs": {
+    "median": 287.55,
+    "p95": 294.5,
+    "min": 280.30000001192093,
+    "max": 297.30000001192093
+  },
+  "requestAckRoundTripMs": {
+    "median": 1.8,
+    "p95": 1.9,
+    "min": 1.7999999523162842,
+    "max": 1.9000000357627869
+  },
+  "commandResultRoundTripMs": {
+    "median": 1.1,
+    "p95": 1.2,
+    "min": 0.8999999761581421,
+    "max": 1.2000000476837158
+  },
+  "disposedPostGcUsedHeapBytes": {
+    "first": 1891896,
+    "last": 2556664,
+    "median": 2554018.0,
+    "p95": 2562072,
+    "min": 1891896,
+    "max": 2562716
+  },
+  "disposedPostGcDomNodes": {
+    "median": 26.0,
+    "p95": 26,
+    "min": 26,
+    "max": 26
+  },
+  "endState": {
+    "canvas": 0,
+    "children": 0
+  },
+  "activeWorkersAfterEveryDispose": 0,
+  "listenersAfterEveryDispose": 0,
+  "scope": "Both endpoints of each echo round trip are observed with performance.now() on the page; the response includes an ACK or command. CDP forces GC before memory checkpoints."
+}
