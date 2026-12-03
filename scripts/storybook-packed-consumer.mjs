@@ -3,11 +3,177 @@ import assert from 'node:assert/strict'
 import { cp, mkdir, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { build } from 'esbuild'
+import { chromium, expect } from '@playwright/test'
 import { withPackedConsumer } from './packed-consumer.mjs'
 import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 
 const recipes = path.join(root, 'apps/storybook/src/recipes')
+
+async function verifyInlineLabels(consumer) {
+  const bundle = await build({
+    absWorkingDir: consumer,
+    bundle: true,
+    write: false,
+    metafile: true,
+    stdin: {
+      resolveDir: consumer,
+      contents: `
+        import { GraphStore } from '@graphspotlight/core'
+        import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+        import { mountInlineNodeLabels } from './compiled/inline-node-labels.js'
+
+        class SharedLabelStore extends GraphStore {
+          applyBatch(operations, options) {
+            const change = operations[0]
+            // A shared label must also update its linked node atomically.
+            // The linked record is missing from this host's graph.
+            if (change?.type === 'update-node-label' && change.label?.startsWith('Shared ')) {
+              operations = [...operations, { ...change, id: 'linked-gateway' }]
+            }
+            return super.applyBatch(operations, options)
+          }
+        }
+
+        const host = document.querySelector('#graph')
+        const status = document.querySelector('[role=status]')
+        const gateway = { id: 'gateway', label: 'Gateway', position: { x: -75, y: 0 } }
+        const archive = { id: 'archive', label: 'Archive' }
+        const store = {
+          rejection: () => new SharedLabelStore({ nodes: [gateway] }),
+          unpositioned: () => new GraphStore({ nodes: [gateway, archive] }),
+          styled: () => new GraphStore({ nodes: [
+            gateway,
+            {
+              ...archive,
+              position: { x: 0, y: 0 },
+              attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { visible: false } }
+            },
+            {
+              id: 'muted', label: 'Muted', position: { x: 60, y: 0 },
+              attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { opacity: 0 } }
+            },
+            { id: 'relay', label: 'Relay', position: { x: 120, y: 0 } }
+          ] })
+        }[host.dataset.example]()
+        document.querySelector('#remove').addEventListener('click', () => store.removeNode('gateway'))
+        mountInlineNodeLabels(host, ({ message, gatewayLabel, version }) => {
+          status.textContent = message
+          host.dataset.label = gatewayLabel
+          host.dataset.version = String(version)
+        }, store)
+      `
+    }
+  })
+  const packedStore = Object.keys(bundle.metafile.inputs).find((file) =>
+    file.endsWith('/@graphspotlight/core/dist/graph-store.js')
+  )
+  assert.ok(packedStore?.startsWith('node_modules/'), packedStore)
+
+  const browser = await chromium.launch()
+  async function openFixture(example) {
+    const page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setContent(`
+      <div id="graph" role="region" aria-label="Graph" tabindex="0"
+        data-example="${example}" style="position:relative;width:500px;height:240px"></div>
+      <button id="remove" type="button">Remove Gateway</button>
+      <p role="status"></p>
+    `)
+    await page.addScriptTag({ content: bundle.outputFiles[0].text })
+    return {
+      page,
+      errors,
+      graph: page.getByRole('region', { name: 'Graph' }),
+      status: page.getByRole('status')
+    }
+  }
+  try {
+    const { page, errors, graph, status } = await openFixture('rejection')
+    const draft = page.getByRole('textbox', { name: 'Label for Gateway' })
+    const version = Number(await graph.getAttribute('data-version'))
+    await graph.focus()
+    await page.keyboard.press('F2')
+    await draft.fill('Shared dispatch')
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText(
+      'The store rejected the label change. Node id "linked-gateway" does not exist. Edit the draft and try again.'
+    )
+    await expect(draft).toBeFocused()
+    await expect(draft).toHaveValue('Shared dispatch')
+    await expect(graph).toHaveAttribute('data-label', 'Gateway')
+    await expect(graph).toHaveAttribute('data-version', String(version))
+
+    await draft.fill('Local dispatch')
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Label saved.')
+    await expect(graph).toBeFocused()
+    await expect(graph).toHaveAttribute('data-label', 'Local dispatch')
+    await expect(graph).toHaveAttribute('data-version', String(version + 1))
+    await expect(draft).toHaveCount(0)
+    assert.deepEqual(errors, [])
+    await page.close()
+
+    for (const useArrow of [false, true]) {
+      const { page, errors, graph, status } = await openFixture('unpositioned')
+      const draft = page.getByRole('textbox', { name: 'Label for Archive' })
+      await page.getByRole('button', { name: 'Remove Gateway' }).click()
+      await expect(graph).toHaveAttribute('data-label', 'Removed')
+      await page.keyboard.press('Shift+Tab')
+      await expect(graph).toBeFocused()
+      if (useArrow) {
+        await page.keyboard.press('ArrowRight')
+        await expect(status).toHaveText(
+          'Focused Archive. Press F2 to edit its label.'
+        )
+      }
+      await page.keyboard.press('F2')
+      await expect(draft).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(graph).toBeFocused()
+
+      // The engine presents the unpositioned node at world origin.
+      const canvas = graph.locator('canvas').first()
+      const bounds = await canvas.boundingBox()
+      assert.ok(bounds)
+      await canvas.dblclick({
+        position: { x: bounds.width / 2, y: bounds.height / 2 }
+      })
+      await expect(draft).toBeFocused()
+      assert.deepEqual(errors, [])
+      await page.close()
+    }
+
+    const styled = await openFixture('styled')
+    await styled.graph.focus()
+    await styled.page.keyboard.press('ArrowRight')
+    await expect(styled.status).toHaveText(
+      'Focused Relay. Press F2 to edit its label.'
+    )
+    await styled.page.keyboard.press('F2')
+    await expect(
+      styled.page.getByRole('textbox', { name: 'Label for Relay' })
+    ).toBeFocused()
+    assert.deepEqual(styled.errors, [])
+    return {
+      rejection: {
+        result: 'passed',
+        rejection: 'UNKNOWN_NODE_ID',
+        retry: 'saved'
+      },
+      keyboardVisibility: {
+        result: 'passed',
+        unpositioned: ['F2', 'ArrowRight + F2', 'double-click'],
+        excluded: ['visible: false', 'opacity: 0']
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
 await withPackedConsumer(
   root,
   async ({ consumer, run }) => {
@@ -111,12 +277,16 @@ await withPackedConsumer(
       ],
       consumer
     )
+    const runtime = JSON.parse(probe)
+    const inlineLabels = await verifyInlineLabels(consumer)
+    runtime.inlineLabelRejection = inlineLabels.rejection
+    runtime.inlineLabelKeyboardVisibility = inlineLabels.keyboardVisibility
     const report = {
       revision: run('git', ['rev-parse', 'HEAD']).trim(),
       compiled: files,
       exactOptionalPropertyTypes: [exactOptionalRecipe],
       checkedValueSets: types.rows.size,
-      runtime: JSON.parse(probe)
+      runtime
     }
     const evidence = path.join(root, 'dist/storybook-evidence')
     await mkdir(evidence, { recursive: true })

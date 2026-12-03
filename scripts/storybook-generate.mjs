@@ -985,6 +985,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/inline-node-labels.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'inline-node-labels--edit-visible-node',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Edit a label on the graph',
+    description:
+      'Edit a visible Canvas node label with a focused native input, preserve background zoom and handle concurrent host updates before saving.',
+    search:
+      'inline node label rename F2 IME focus filter remove double click zoom host conflict store version',
+    test: 'inline-node-labels.spec.ts#inline-node-labels'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/pointer-policy.ts',
   verifyTypeEvidence: true,
   story: claim({
