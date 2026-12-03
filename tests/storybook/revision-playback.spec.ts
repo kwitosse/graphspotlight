@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { RevisionPlaybackState } from '../../apps/storybook/src/recipes/revision-playback'
 
 const story =
@@ -57,6 +57,39 @@ async function graphPoint(page: Page, position: { x: number; y: number }) {
     x: box.x + box.width / 2 + (position.x - center.x) * zoom,
     y: box.y + box.height / 2 + (position.y - center.y) * zoom
   }
+}
+
+async function tabTo(page: Page, target: Locator, key = 'Tab') {
+  for (let tab = 0; tab < 12; tab++) {
+    await page.keyboard.press(key)
+    if (
+      await target.evaluate((item) => item.ownerDocument.activeElement === item)
+    )
+      break
+  }
+  await expect(target).toBeFocused()
+}
+
+async function startKeyboardPlayback(page: Page, record: Locator) {
+  await page.clock.install({ time: Date.UTC(2026, 0, 1) })
+  await open(page)
+  await page.clock.pauseAt(Date.UTC(2026, 0, 1, 0, 1))
+  await revision(page).selectOption('1')
+  await button(page, 'Play').focus()
+  await page.keyboard.press('Enter')
+  await expect(button(page, 'Pause')).toBeFocused()
+  await tabTo(page, record)
+  await page.keyboard.press('Enter')
+  await expect(record).toHaveAttribute('aria-pressed', 'true')
+}
+
+async function jumpToRevisions(page: Page, revisions: string[]) {
+  await revision(page).evaluate((select: HTMLSelectElement, values) => {
+    for (const value of values) {
+      select.value = value
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+  }, revisions)
 }
 
 test('revision-playback preserves dragged positions, camera and current selection across rapid jumps', async ({
@@ -123,12 +156,7 @@ test('revision-playback preserves dragged positions, camera and current selectio
   await page.mouse.click(formerArchive.x, formerArchive.y)
   expect((await readout(page)).selection.selectedNodeIds).toEqual([])
   await button(page, 'Node Gateway gateway').click()
-  await revision(page).evaluate((element: HTMLSelectElement) => {
-    for (const next of ['3', '1', '2', '3']) {
-      element.value = next
-      element.dispatchEvent(new Event('change', { bubbles: true }))
-    }
-  })
+  await jumpToRevisions(page, ['3', '1', '2', '3'])
   await expect(revision(page)).toHaveValue('3')
   await expect(exits(page).locator('[data-record-id="archive"]')).toHaveCount(0)
   const last = await readout(page)
@@ -222,6 +250,74 @@ test('revision-playback pauses the sequence and clears exit marks on pause and r
   await expect(revision(page)).toHaveValue('0')
   await expect(exits(page).locator('[data-record-id]')).toHaveCount(0)
   await expect(button(page, 'Previous revision')).toBeDisabled()
+})
+
+test('revision-playback keeps real keyboard focus across reclassification and rapid jumps', async ({
+  page
+}) => {
+  await startKeyboardPlayback(page, button(page, 'Node Worker worker'))
+  await page.clock.runFor(1400)
+  await expect(revision(page)).toHaveValue('2')
+  const changed = page.getByRole('region', { name: '~ Changed' })
+  const changedWorker = changed.getByRole('button', {
+    name: 'Node Write worker worker'
+  })
+  await expect(changedWorker).toHaveAttribute('aria-pressed', 'true')
+  expect((await readout(page)).selection).toMatchObject({
+    focusedNodeId: 'worker',
+    selectedNodeIds: ['worker']
+  })
+  await expect(changedWorker).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(
+    changed.getByRole('button', { name: 'Edge writes writes' })
+  ).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(changedWorker).toBeFocused()
+
+  await jumpToRevisions(page, ['3', '1', '2', '3'])
+  await expect(revision(page)).toHaveValue('3')
+  await expect(
+    page.getByRole('region', { name: '= Unchanged' }).getByRole('button', {
+      name: 'Node Write worker worker'
+    })
+  ).toBeFocused()
+
+  await tabTo(page, graph(page), 'Shift+Tab')
+  await jumpToRevisions(page, ['1', '2'])
+  await expect(revision(page)).toHaveValue('2')
+  await expect(changedWorker).toHaveAttribute('aria-pressed', 'true')
+  await expect(graph(page)).toBeFocused()
+})
+
+test('revision-playback moves real keyboard focus to the changes heading when a record leaves', async ({
+  page
+}) => {
+  await startKeyboardPlayback(page, button(page, 'Node Archive archive'))
+  await page.clock.runFor(1400)
+  await expect(revision(page)).toHaveValue('2')
+  await expect(
+    page.getByRole('heading', { name: 'Changes since the previous view' })
+  ).toBeFocused()
+  expect((await readout(page)).selection).toMatchObject({
+    focusedNodeId: null,
+    selectedNodeIds: []
+  })
+  await page.keyboard.press('Tab')
+  const queue = button(page, 'Node Queue queue')
+  await expect(queue).toBeFocused()
+
+  await page.clock.runFor(1400)
+  await expect(revision(page)).toHaveValue('3')
+  await expect(queue).toBeFocused()
+  await expect(button(page, 'Node Archive archive')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+  expect((await readout(page)).selection).toMatchObject({
+    focusedNodeId: null,
+    selectedNodeIds: []
+  })
 })
 
 test('revision-playback keeps a readable diff with reduced motion and forced colors', async ({

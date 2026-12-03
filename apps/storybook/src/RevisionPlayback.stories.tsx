@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  Component,
+  createRef,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
 import { Chrome, Source } from './Chrome'
 import {
   mountRevisionPlayback,
@@ -18,6 +25,58 @@ const statuses = [
   ['changed', '~ Changed'],
   ['unchanged', '= Unchanged']
 ] as const
+
+class RevisionChanges extends Component<{ children: ReactNode }> {
+  private readonly heading = createRef<HTMLHeadingElement>()
+  private readonly groups = createRef<HTMLDivElement>()
+
+  getSnapshotBeforeUpdate() {
+    const groups = this.groups.current
+    const element = groups?.ownerDocument.activeElement
+    const key = element?.getAttribute('data-revision-record')
+    return element && key && groups?.contains(element) ? { element, key } : null
+  }
+
+  componentDidUpdate(
+    _previousProps: Readonly<{ children: ReactNode }>,
+    _previousState: unknown,
+    focused: ReturnType<RevisionChanges['getSnapshotBeforeUpdate']>
+  ) {
+    const groups = this.groups.current
+    // A record that changes groups is remounted. Reclaim focus only if the
+    // commit detached the focused button and the document has no new target.
+    if (
+      !groups ||
+      !focused ||
+      focused.element.isConnected ||
+      groups.ownerDocument.activeElement !== groups.ownerDocument.body
+    )
+      return
+
+    const replacement = Array.from(
+      groups.querySelectorAll<HTMLButtonElement>('[data-revision-record]')
+    ).find((button) => button.dataset.revisionRecord === focused.key)
+    const target = replacement ?? this.heading.current
+    target?.focus()
+  }
+
+  render() {
+    return (
+      <>
+        <h2 ref={this.heading} tabIndex={-1}>
+          Changes since the previous view
+        </h2>
+        <div
+          ref={this.groups}
+          className="catalog-controls"
+          style={{ alignItems: 'start' }}
+        >
+          {this.props.children}
+        </div>
+      </>
+    )
+  }
+}
 
 export const PlayRevisions = {
   name: 'Play graph revisions without losing context',
@@ -121,8 +180,7 @@ export const PlayRevisions = {
         />
         {state && (
           <>
-            <h2>Changes since the previous view</h2>
-            <div className="catalog-controls" style={{ alignItems: 'start' }}>
+            <RevisionChanges>
               {statuses.map(([status, label]) => (
                 <section key={status} aria-labelledby={'revision-' + status}>
                   <h3 id={'revision-' + status}>{label}</h3>
@@ -149,6 +207,7 @@ export const PlayRevisions = {
                               {record.after ? (
                                 <button
                                   type="button"
+                                  data-revision-record={kind + ':' + record.id}
                                   aria-pressed={selected.includes(record.id)}
                                   onClick={() =>
                                     active.current?.select(kind, record.id)
@@ -171,7 +230,7 @@ export const PlayRevisions = {
                   </ul>
                 </section>
               ))}
-            </div>
+            </RevisionChanges>
             <details>
               <summary>Inspect camera, selection and source records</summary>
               <pre aria-label="Revision state" tabIndex={0}>
@@ -194,8 +253,9 @@ export const PlayRevisions = {
           The sequence compares each destination with the last displayed
           revision. Existing records keep their positions. Returning IDs recover
           their last coordinates, and first arrivals use the sample layout.
-          Selection and focus survive for IDs present in both revisions. Reset
-          restores the first layout and camera and clears selection and
+          Selection and focus survive for IDs present in both revisions. If a
+          focused record leaves, keyboard focus moves to the changes heading.
+          Reset restores the first layout and camera and clears selection and
           remembered positions.
         </p>
         <Source source={source} />
