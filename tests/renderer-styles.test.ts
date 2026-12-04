@@ -155,6 +155,39 @@ describe('renderer style resolution', () => {
     })
   })
 
+  it('canonicalizes empty interaction overlays after resolving style tokens', () => {
+    const empty = {
+      selection: { node: {}, edge: { arrow: {} }, label: {} },
+      drag: { edge: {} }
+    }
+
+    for (const mode of ['merge', 'replace'] as const) {
+      expect(resolveInteractionStyles(empty, mode)).toEqual(
+        resolveInteractionStyles({}, mode)
+      )
+    }
+    expect(
+      resolveInteractionStyles(
+        {
+          selection: {
+            node: { visible: false, strokeWidth: 0 },
+            edge: { arrow: { end: false }, strokeDash: [], endMarker: {} },
+            label: { fontWeight: '700' }
+          }
+        },
+        'replace'
+      ).selection
+    ).toEqual({
+      node: { visible: false, strokeWidth: 0 },
+      edge: {
+        arrow: { end: false },
+        strokeDash: [],
+        endMarker: { shape: 'triangle', size: 8 }
+      },
+      label: { fontWeight: '700' }
+    })
+  })
+
   it('applies edge selection and label overlays from the same interaction state', () => {
     const interaction = mergeInteractionRenderState({
       hoveredEdgeId: 'ab',

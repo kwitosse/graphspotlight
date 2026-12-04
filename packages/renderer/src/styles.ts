@@ -61,6 +61,9 @@ export interface InteractionStyleInput {
   readonly drag?: InteractionItemStyleInput
 }
 
+/** Use the built-in interaction defaults as a base, or only the supplied overlays. */
+export type InteractionStyleMode = 'merge' | 'replace'
+
 export interface ResolvedInteractionStyleSet {
   readonly dimmed: InteractionItemStyleInput
   readonly highlight: InteractionItemStyleInput
@@ -198,33 +201,19 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
 }
 
 export function resolveInteractionStyles(
-  input?: InteractionStyleInput
+  input?: InteractionStyleInput,
+  mode: InteractionStyleMode = 'merge'
 ): ResolvedInteractionStyleSet {
+  if (mode !== 'merge' && mode !== 'replace')
+    throw new TypeError('Interaction style mode must be merge or replace.')
+  const base = mode === 'merge' ? DEFAULT_INTERACTION_STYLES : undefined
   return deepFreeze({
-    dimmed: mergeInteractionItemStyle(
-      DEFAULT_INTERACTION_STYLES.dimmed,
-      input?.dimmed
-    ),
-    highlight: mergeInteractionItemStyle(
-      DEFAULT_INTERACTION_STYLES.highlight,
-      input?.highlight
-    ),
-    hover: mergeInteractionItemStyle(
-      DEFAULT_INTERACTION_STYLES.hover,
-      input?.hover
-    ),
-    focus: mergeInteractionItemStyle(
-      DEFAULT_INTERACTION_STYLES.focus,
-      input?.focus
-    ),
-    selection: mergeInteractionItemStyle(
-      DEFAULT_INTERACTION_STYLES.selection,
-      input?.selection
-    ),
-    drag: mergeInteractionItemStyle(
-      DEFAULT_INTERACTION_STYLES.drag,
-      input?.drag
-    )
+    dimmed: mergeInteractionItemStyle(base?.dimmed, input?.dimmed),
+    highlight: mergeInteractionItemStyle(base?.highlight, input?.highlight),
+    hover: mergeInteractionItemStyle(base?.hover, input?.hover),
+    focus: mergeInteractionItemStyle(base?.focus, input?.focus),
+    selection: mergeInteractionItemStyle(base?.selection, input?.selection),
+    drag: mergeInteractionItemStyle(base?.drag, input?.drag)
   })
 }
 
@@ -416,14 +405,18 @@ export function resolveLabelStyle(
 }
 
 function mergeInteractionItemStyle(
-  base: InteractionItemStyleInput,
+  base: InteractionItemStyleInput | undefined,
   input?: InteractionItemStyleInput
 ): InteractionItemStyleInput {
   return {
-    node: mergeOptionalNodeStyle(base.node, input?.node),
-    edge: mergeOptionalEdgeStyle(base.edge, input?.edge),
-    label: mergeOptionalLabelStyle(base.label, input?.label)
+    node: mergeOptionalNodeStyle(base?.node, input?.node),
+    edge: mergeOptionalEdgeStyle(base?.edge, input?.edge),
+    label: mergeOptionalLabelStyle(base?.label, input?.label)
   }
+}
+
+function nonemptyOverlay<T extends object>(overlay: T): T | undefined {
+  return Object.keys(overlay).length === 0 ? undefined : overlay
 }
 
 function mergeOptionalNodeStyle(
@@ -434,7 +427,7 @@ function mergeOptionalNodeStyle(
     return undefined
   }
 
-  return mergeNodeStyle(base ?? {}, input)
+  return nonemptyOverlay(mergeNodeStyle(base ?? {}, input))
 }
 
 function mergeOptionalEdgeStyle(
@@ -445,7 +438,11 @@ function mergeOptionalEdgeStyle(
     return undefined
   }
 
-  return mergeEdgeStyle(base ?? {}, input)
+  // Legacy arrows are partial overrides. Endpoint markers, in contrast,
+  // already carry their resolved geometry even when authored as {}.
+  const { arrow, ...edge } = mergeEdgeStyle(base ?? {}, input)
+  const arrowOverlay = arrow && nonemptyOverlay(arrow)
+  return nonemptyOverlay(arrowOverlay ? { ...edge, arrow: arrowOverlay } : edge)
 }
 
 function mergeOptionalLabelStyle(
@@ -456,7 +453,8 @@ function mergeOptionalLabelStyle(
     return undefined
   }
 
-  return rememberLabelTokens(mergeLabelStyle(base ?? {}, input))
+  const label = nonemptyOverlay(mergeLabelStyle(base ?? {}, input))
+  return label === undefined ? undefined : rememberLabelTokens(label)
 }
 
 function mergeNodeStyle<TBase extends NodeStyleInput>(

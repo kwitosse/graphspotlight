@@ -694,6 +694,20 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/runtime-interaction-styles.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'runtime-interaction-styles--switch-palette',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Switch an active interaction palette',
+    description:
+      'Merge, replace and restore the palette on a mounted graph with selection, hover and highlights.',
+    search: 'runtime theme interaction selection hover highlight label colors',
+    test: 'runtime-interaction-styles.spec.ts#switch-palette'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-presentation.ts',
   verifyTypeEvidence: true,
   story: claim({
