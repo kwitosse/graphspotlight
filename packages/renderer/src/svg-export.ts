@@ -148,6 +148,7 @@ export function svgSnapshotAtScale<N, E>(
 
 export function paintSvgSnapshot<N, E>(input: {
   snapshot: RenderSnapshot<N, E>
+  nativeNodes: RenderSnapshot<N, E>['nodes']
   edges: readonly RenderEdge<E>[]
   width: number
   height: number
@@ -376,7 +377,7 @@ export function paintSvgSnapshot<N, E>(input: {
     writer.append('</g>', 0)
   }
   layer('underlay')
-  for (const node of snapshot.nodes) {
+  for (const [index, node] of snapshot.nodes.entries()) {
     if (!node.style.visible || node.style.opacity <= 0) continue
     const custom = visuals?.nodes.get(node.key),
       center = worldToScreen(view, node.position)
@@ -397,7 +398,7 @@ export function paintSvgSnapshot<N, E>(input: {
           commands: path.commands,
           fill: paint?.fill ?? node.style.fill,
           stroke: paint?.stroke ?? node.style.stroke,
-          strokeWidth: node.style.strokeWidth,
+          strokeWidth: input.nativeNodes[index].style.strokeWidth,
           opacity: node.style.opacity
         }
       ])
