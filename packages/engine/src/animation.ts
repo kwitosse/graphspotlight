@@ -25,8 +25,8 @@ export interface GraphAnimationController extends GraphAnimationHandle {
 export function createAnimationController(
   options: GraphAnimationOptions,
   callbacks: {
-    frame(progress: number): void
-    complete(): void | false
+    frame(progress: number, final: boolean): void
+    complete(seal: () => void): void | false
     cancel(): void
   }
 ): GraphAnimationController {
@@ -98,6 +98,14 @@ export function createAnimationController(
     settled = true
     reject(error)
   }
+  const cancel = (): void => {
+    if (terminal) return
+    terminal = true
+    const errors = cleanup()
+    settled = true
+    if (errors.length) reject(errors[0])
+    else resolve(Object.freeze({ status: 'cancelled' }))
+  }
   const request = (): void => {
     let requesting = true,
       synchronous = false
@@ -126,14 +134,20 @@ export function createAnimationController(
           ? 1
           : Math.max(0, Math.min(1, (time - start) / duration))
       const progress = easing === 'linear' ? raw : raw * raw * (3 - 2 * raw)
-      callbacks.frame(progress)
+      callbacks.frame(progress, raw === 1)
       if (terminal) return
       if (raw === 1) {
+        const applied = callbacks.complete(() => {
+          terminal = true
+        })
+        if (settled) return
+        if (applied === false) {
+          cancel()
+          return
+        }
         terminal = true
-        const status =
-          callbacks.complete() === false ? 'cancelled' : 'completed'
         settled = true
-        resolve(Object.freeze({ status }))
+        resolve(Object.freeze({ status: 'completed' }))
       } else request()
     } catch (error) {
       fail(error)
@@ -150,21 +164,14 @@ export function createAnimationController(
           throw new Error('Animation timestamps must be finite.')
         if (duration === 0 || reduced) advance(start)
         else {
-          callbacks.frame(0)
+          callbacks.frame(0, false)
           if (!terminal) request()
         }
       } catch (error) {
         fail(error)
       }
     },
-    cancel() {
-      if (terminal) return
-      terminal = true
-      const errors = cleanup()
-      settled = true
-      if (errors.length) reject(errors[0])
-      else resolve(Object.freeze({ status: 'cancelled' }))
-    }
+    cancel
   })
 }
 
