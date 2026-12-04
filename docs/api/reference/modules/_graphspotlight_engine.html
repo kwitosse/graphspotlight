@@ -264,8 +264,10 @@ runnable example (<code>examples/vanilla/exploration/</code>).</p>
 edges by endpoints, direction and an app-owned scalar tuple. Optional pure
 <code>weight</code> callbacks supply finite signed contributions; immutable aggregate
 provenance records Count, compensated Sum and every original edge key/weight.
-Singletons stay original. Source data is unchanged, and source selection remains
-recoverable when aggregation is disabled. Weight-only edits retain direct summary
+Ungrouped singletons stay original. Disabling aggregation restores individual
+edges in an ungrouped view. With collapsed groups, disabling aggregation removes
+the metrics while keeping grouped edges. Disable grouping as well to expose the
+original edges allowed by the filters. Weight-only edits retain direct summary
 selection; membership changes retire it.</p>
 <p>Pass an aggregation as the fourth argument to
 <code>setViewConfiguration(filters, grouping, undefined, aggregation)</code> to summarize
@@ -276,7 +278,10 @@ semantic aggregation.</p>
 <p>Set <code>label</code> to a formatter or <code>false</code> to control the aggregate's primary
 label. An unconfigured grouped label keeps the existing grouping behavior.
 An edge style rule can hide the primary label while additional edge labels
-use their own visibility.</p>
+use their own visibility.
+Formatter failures report <code>GraphViewAggregationError.field === 'label'</code> and
+preserve the active view and configuration. Add <code>case 'label'</code> to exhaustive
+TypeScript handlers.</p>
 <p>Aggregation excludes simultaneous projection and activity flow on summaries.
 Saved-view persistence requires an app-owned aggregation codec. See the
 <a href="../media/reusable-exploration.md">exploration guide</a> for

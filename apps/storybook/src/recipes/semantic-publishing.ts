@@ -152,7 +152,7 @@ export const publicationModes = [
 export function inspectSemanticPublication(
   mode: (typeof publicationModes)[number],
   testFailure: boolean,
-  showGroupLabel: boolean
+  showGroupLabel = true
 ) {
   let keySourceVersion: number | undefined
   let eligibleLinks: number | undefined

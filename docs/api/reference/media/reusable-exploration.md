@@ -260,13 +260,16 @@ without changing source records.
 Selecting an original member paints its summary and keeps original selection
 intent. Selecting a summary selects its synthetic ID only. Weight-only edits
 retain direct summary selection/focus; changed membership retires it. Disable
-with `setViewEdgeAggregation(undefined)` to recover original relationships.
+with `setViewEdgeAggregation(undefined)` to recover original relationships in
+an ungrouped view. With collapsed groups, this call removes the metrics from
+the group edges. Then call `setViewGroups(undefined)` to show individual source
+edges allowed by the current filters.
 PNG/SVG export the visible summary and its full bucket metrics, including when
 only one original member is selected. Source serialization still exports originals.
 R17a activity flow excludes synthetic summaries.
 
-Grouping and virtual projection cannot be configured simultaneously with this
-first aggregation slice. Use the fourth argument of
+Virtual projection requires grouping and aggregation to be disabled. Use the
+fourth argument of
 `setViewConfiguration(filters, grouping, projection, aggregation)` to switch
 modes atomically; null explicitly disables a mode. Earlier calls preserve the
 aggregation configuration. SavedView v1 stores an optional

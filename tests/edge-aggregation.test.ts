@@ -439,6 +439,7 @@ describe('semantic original-edge aggregation', () => {
       sum: proof.aggregation.sum
     })
     const before = engine.viewSnapshot()
+    const beforeConfiguration = engine.getViewConfiguration()
     const failed = engine.setViewEdgeAggregation(
       config({
         label: () => {
@@ -451,6 +452,7 @@ describe('semantic original-edge aggregation', () => {
       error: { kind: 'callback', field: 'label' }
     })
     expect(engine.viewSnapshot()).toBe(before)
+    expect(engine.getViewConfiguration()).toEqual(beforeConfiguration)
     engine.destroy()
   })
   it('short-circuits stale callback work after source mutations and supports explicit recovery', () => {

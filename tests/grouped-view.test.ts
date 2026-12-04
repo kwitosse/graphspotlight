@@ -531,10 +531,11 @@ describe('collapsed group edge metadata', () => {
     expect(engine.setViewGroups(groups).ok).toBe(true)
 
     expect(engine.setViewEdgeAggregation(undefined).ok).toBe(true)
-    expect(engine.setViewGroups(groups).ok).toBe(true)
     expect(engine.viewSnapshot().edges).toEqual(grouped.edges)
     expect(engine.viewSnapshot().provenance).toEqual(grouped.provenance)
     expect(engine.viewSnapshot().edgeAggregationReport).toBeUndefined()
+    expect(engine.setViewGroups(undefined).ok).toBe(true)
+    expect(engine.viewSnapshot().edges).toEqual(engine.snapshot().edges)
     engine.destroy()
   })
 
