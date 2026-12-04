@@ -1,6 +1,7 @@
 import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphImageExportOptions,
+  RenderEdge,
   RenderLabel,
   RenderNode,
   RenderSnapshot
@@ -26,7 +27,10 @@ import {
   resolveEdgeMarkerGeometries
 } from './edge-decorations.js'
 import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
-import { resolveLabelHaloWidth } from './label-rendering.js'
+import {
+  authoredLabelFontSize,
+  resolveLabelHaloWidth
+} from './label-rendering.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
 import { traceNodeShape } from './node-shapes.js'
 import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
@@ -87,6 +91,7 @@ export interface SvgResolvedLabel extends RenderLabel {
   readonly rotation?: number
   readonly screenPoint: ScreenPoint
   readonly haloWidth?: number
+  readonly backgroundStrokeWidth?: number
   readonly textLayout: {
     readonly lines: readonly {
       readonly text: string
@@ -145,6 +150,7 @@ export function svgSnapshotAtScale<N, E>(
 
 export function paintSvgSnapshot<N, E>(input: {
   snapshot: RenderSnapshot<N, E>
+  edges: readonly RenderEdge<E>[]
   width: number
   height: number
   offset: number
@@ -233,7 +239,7 @@ export function paintSvgSnapshot<N, E>(input: {
     raster.push(Object.freeze(reference))
   }
   layer('background')
-  for (const edge of snapshot.edges) {
+  for (const edge of input.edges) {
     if (!edge.style.visible || edge.style.opacity <= 0) continue
     const geometry = geometries.get(edge.key)
     if (!geometry) continue
@@ -452,25 +458,30 @@ export function paintSvgSnapshot<N, E>(input: {
           fill: style.backgroundFill
         }
       ])
-    if (style.backgroundStroke && layout.width >= 1 && layout.height >= 1)
+    const borderWidth = label.backgroundStrokeWidth ?? 0
+    if (borderWidth > 0 && style.backgroundStroke)
       writer.primitives([
         {
           type: 'rect',
-          x: label.screenPoint.x - layout.width / 2 + 0.5,
-          y: label.screenPoint.y - layout.height / 2 + 0.5,
-          width: layout.width - 1,
-          height: layout.height - 1,
+          x: label.screenPoint.x - (layout.width - borderWidth) / 2,
+          y: label.screenPoint.y - (layout.height - borderWidth) / 2,
+          width: layout.width - borderWidth,
+          height: layout.height - borderWidth,
           fill: 'none',
           stroke: style.backgroundStroke,
-          strokeWidth: 1
+          strokeWidth: borderWidth
         }
       ])
+    const fontSize = authoredLabelFontSize(label)
+    const scale = style.fontSize / fontSize
+    const x = num(label.screenPoint.x / scale)
+    const transform = scale === 1 ? '' : ` transform="scale(${num(scale)})"`
     writer.append(
-      `<text x="${num(label.screenPoint.x)}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(style.fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num(label.haloWidth ?? resolveLabelHaloWidth(label))}" stroke-linejoin="round" paint-order="stroke fill">`
+      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
     )
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num(label.screenPoint.x)}" y="${num(label.screenPoint.y + line.baseline)}">${escapeSvg(line.text)}</tspan>`
+        `<tspan x="${x}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(line.text)}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

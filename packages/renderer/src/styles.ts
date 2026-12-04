@@ -494,6 +494,7 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...numberProp(input, 'maxLines'),
     ...numberProp(input, 'lineHeight'),
     ...numberProp(input, 'backgroundPadding'),
+    ...numberProp(input, 'backgroundStrokeWidth'),
     ...stringProp(input, 'ellipsis'),
     ...stringProp(input, 'backgroundStroke'),
     ...stringProp(input, 'backgroundFill'),

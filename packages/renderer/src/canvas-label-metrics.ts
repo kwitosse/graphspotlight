@@ -1,5 +1,6 @@
 import type { RenderLabel } from './contract.js'
 import type { LabelTextMetrics } from './label-layout.js'
+import { authoredLabelFontSize } from './label-rendering.js'
 
 const MAX_ENTRIES = 2048
 const MAX_KEY_UNITS = 262144
@@ -64,8 +65,8 @@ export class CanvasLabelMetricsCache {
       this.canvas.ownerDocument?.documentElement?.lang ?? ''
     let prefix = ''
     let previous: TextState | undefined
-    return (text, label) => {
-      context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+    const read = (text: string, label: RenderLabel, fontSize: number) => {
+      context.font = `${label.style.fontWeight} ${fontSize}px ${label.style.fontFamily}`
       context.textAlign = 'center'
       context.textBaseline = 'alphabetic'
       context.direction = label.style.direction ?? 'ltr'
@@ -152,6 +153,23 @@ export class CanvasLabelMetricsCache {
       this.entries.set(key, result)
       this.units += key.length
       return result
+    }
+    return (text, label) => {
+      const fontSize = authoredLabelFontSize(label)
+      const metrics = read(text, label, fontSize)
+      if (label.style.fontSize === fontSize) return metrics
+      const scale = label.style.fontSize / fontSize
+      const extent = (value: number | undefined) =>
+        value === undefined ? undefined : value * scale
+      return {
+        width: metrics.width * scale,
+        actualBoundingBoxAscent: extent(metrics.actualBoundingBoxAscent),
+        actualBoundingBoxDescent: extent(metrics.actualBoundingBoxDescent),
+        actualBoundingBoxLeft: extent(metrics.actualBoundingBoxLeft),
+        actualBoundingBoxRight: extent(metrics.actualBoundingBoxRight),
+        fontBoundingBoxAscent: extent(metrics.fontBoundingBoxAscent),
+        fontBoundingBoxDescent: extent(metrics.fontBoundingBoxDescent)
+      }
     }
   }
 

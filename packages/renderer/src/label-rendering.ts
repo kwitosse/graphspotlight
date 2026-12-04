@@ -53,6 +53,15 @@ export interface NodeLabelSizeOptions {
   /** Largest font scale. Default 1.6. */
   readonly max?: number
 }
+/** CSS-pixel limits on labels authored in world units. */
+export interface WorldLabelSizeOptions {
+  /** Minimum font size. By default it follows zoom without a minimum. */
+  readonly minPixels?: number
+  /** Maximum font size. By default it follows zoom without a maximum. */
+  readonly maxPixels?: number
+  /** Minimum background border width, limited by the measured label box. */
+  readonly minBackgroundStrokePixels?: number
+}
 /** Readability of node labels against edges, node outlines and rings. */
 export interface NodeLabelPresentationOptions {
   /**
@@ -75,6 +84,8 @@ export interface RenderLabelLayoutOptions
   extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly mode?: 'all' | 'automatic' | 'placement'
   readonly pickable?: boolean
+  /** Scale native node and edge labels with zoom. Takes precedence over sizeToNode. */
+  readonly worldSize?: WorldLabelSizeOptions
 }
 export interface PositionedRenderLabel extends RenderLabel {
   /** Center of the complete measured block, including halo/backing padding. */
@@ -86,6 +97,30 @@ export interface PositionedRenderLabel extends RenderLabel {
   readonly textLayout: LabelTextLayout
   /** Resolved halo stroke width in CSS pixels shared by Canvas and SVG. */
   readonly haloWidth?: number
+  /** Background border width in CSS pixels, drawn inside the measured block. */
+  readonly backgroundStrokeWidth?: number
+}
+
+// Keep authored font metrics reusable while the CSS-pixel geometry varies.
+// Canvas and SVG transform the same authored font when painting world labels.
+const AUTHORED_FONT_SIZE = Symbol('authoredFontSize')
+type WorldSizedRenderLabel = RenderLabel & {
+  readonly [AUTHORED_FONT_SIZE]?: number
+}
+
+export function authoredLabelFontSize(label: WorldSizedRenderLabel): number {
+  return label[AUTHORED_FONT_SIZE] ?? label.style.fontSize
+}
+
+function backgroundStrokeWidth(
+  label: RenderLabel,
+  layout: LabelTextLayout
+): number {
+  if (!label.style.backgroundStroke) return 0
+  const width = label.style.backgroundStrokeWidth ?? 1
+  const limit = Math.min(layout.width, layout.height)
+  if (label.style.backgroundStrokeWidth === undefined && limit < width) return 0
+  return Math.min(width, limit)
 }
 
 /** Halo stroke width for a label; explicit option wins over the size default. */
@@ -163,6 +198,71 @@ function sizeNodeLabels<NodeData, EdgeData>(
   })
   return changed ? { ...snapshot, labels } : snapshot
 }
+
+function worldSizedLabels<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  options: WorldLabelSizeOptions
+): RenderSnapshot<NodeData, EdgeData> {
+  const { minPixels, maxPixels, minBackgroundStrokePixels } = options
+  for (const value of [minPixels, maxPixels, minBackgroundStrokePixels])
+    if (value !== undefined && (!Number.isFinite(value) || value < 0))
+      throw new RangeError(
+        'Label world size limits must be finite and nonnegative.'
+      )
+  if (
+    maxPixels !== undefined &&
+    (maxPixels <= 0 || maxPixels < (minPixels ?? 0))
+  )
+    throw new RangeError(
+      'Label world size requires a positive maximum at least as large as the minimum.'
+    )
+  const zoom = snapshot.viewport.zoom
+  if (
+    zoom === 1 &&
+    minPixels === undefined &&
+    maxPixels === undefined &&
+    minBackgroundStrokePixels === undefined
+  )
+    return snapshot
+  const minimum = minPixels ?? 0
+  const maximum = maxPixels ?? Infinity
+  const minimumBorder = minBackgroundStrokePixels ?? 0
+  return {
+    ...snapshot,
+    labels: snapshot.labels.map((label) => {
+      const style = label.style
+      if (!style.visible || !label.text) return label
+      const fontSize = Math.min(
+        maximum,
+        Math.max(minimum, style.fontSize * zoom)
+      )
+      const scale = fontSize / style.fontSize
+      const border = style.backgroundStrokeWidth ?? 1
+      const scaledBorder =
+        border > 0 ? Math.max(minimumBorder, border * scale) : border
+      if (scale === 1 && scaledBorder === border) return label
+      return {
+        ...label,
+        [AUTHORED_FONT_SIZE]: style.fontSize,
+        style: {
+          ...style,
+          fontSize,
+          lineHeight:
+            style.lineHeight === undefined
+              ? undefined
+              : style.lineHeight * scale,
+          maxWidth:
+            style.maxWidth === undefined ? undefined : style.maxWidth * scale,
+          backgroundPadding:
+            style.backgroundPadding === undefined
+              ? undefined
+              : style.backgroundPadding * scale,
+          backgroundStrokeWidth: scaledBorder
+        }
+      }
+    })
+  }
+}
 export interface RenderLabelLayouts {
   readonly labels: readonly PositionedRenderLabel[]
   readonly placementReport: LabelPlacementReport | null
@@ -186,8 +286,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const mode = options.mode ?? 'automatic'
   if (mode !== 'placement' && snapshot.labels.length === 0)
     return EMPTY_LABEL_LAYOUTS
-  const nodeSize = resolveNodeLabelSize(options.sizeToNode)
-  if (nodeSize !== null) snapshot = sizeNodeLabels(snapshot, nodeSize)
+  if (options.worldSize !== undefined)
+    snapshot = worldSizedLabels(snapshot, options.worldSize)
+  else {
+    const nodeSize = resolveNodeLabelSize(options.sizeToNode)
+    if (nodeSize !== null) snapshot = sizeNodeLabels(snapshot, nodeSize)
+  }
   const haloWidth = (label: RenderLabel) =>
     resolveLabelHaloWidth(label, options.haloWidth)
   if (
@@ -296,7 +400,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
                 edgeLabelFrame(placedLabel, options, geometries)?.angle
               ),
               textLayout: layout(label),
-              haloWidth: haloWidth(label)
+              haloWidth: haloWidth(label),
+              backgroundStrokeWidth: backgroundStrokeWidth(label, layout(label))
             })
           })
       ),
@@ -394,7 +499,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         screenPoint: Object.freeze(point),
         ...orientation(block, frame?.angle),
         textLayout: block,
-        haloWidth: haloWidth(label)
+        haloWidth: haloWidth(label),
+        backgroundStrokeWidth: backgroundStrokeWidth(label, block)
       })
     })
   if (mode !== 'automatic')

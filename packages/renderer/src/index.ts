@@ -308,6 +308,7 @@ export {
 export type {
   NodeLabelPresentationOptions,
   NodeLabelSizeOptions,
+  WorldLabelSizeOptions,
   PositionedRenderLabel,
   RenderLabelLayouts,
   RenderLabelLayoutOptions
