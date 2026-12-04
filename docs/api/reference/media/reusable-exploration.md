@@ -243,7 +243,12 @@ Grouping and virtual projection cannot be configured simultaneously with this
 first aggregation slice. Use the fourth argument of
 `setViewConfiguration(filters, grouping, projection, aggregation)` to switch
 modes atomically; null explicitly disables a mode. Earlier calls preserve the
-aggregation configuration. SavedView v1 stores an optional
+aggregation configuration. To switch to grouping and clear both modes in one
+call, use `engine.setViewConfiguration([], groups, null, null)`. This example
+also clears view filters by passing an empty array. Passing `undefined` or
+omitting either optional mode argument preserves that mode.
+
+SavedView v1 stores an optional
 `edgeAggregation: { id, codecId, config }`; register
 `edgeAggregationCodecs` and `edgeAggregationCodecId` when capturing active
 aggregation. Codecs persist app configuration, never callbacks. Restore decodes
