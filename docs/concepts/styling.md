@@ -75,7 +75,11 @@ const engine = createGraphEngine({
     label: { visible: true }
   },
   interactionStyles: {
-    hover: { node: { fill: '#38bdf8' } },
+    hover: {
+      node: { fill: '#38bdf8', stroke: '#0369a1', strokeWidth: 3 },
+      edge: { stroke: '#0369a1', strokeWidth: 4 },
+      label: { fill: '#0c4a6e' }
+    },
     selection: { node: { stroke: '#7c3aed', strokeWidth: 3 } }
   }
 })

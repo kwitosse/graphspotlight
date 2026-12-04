@@ -76,6 +76,86 @@ export type GraphSvgPrimitive = GraphSvgPaint &
       }
   )
 
+type SvgVectorPrimitive = Exclude<GraphSvgPrimitive, { type: 'image' }>
+const vectorCoordinates = {
+  rect: ['x', 'y', 'width', 'height', 'rx'],
+  circle: ['cx', 'cy', 'r'],
+  ellipse: ['cx', 'cy', 'rx', 'ry'],
+  line: ['x1', 'y1', 'x2', 'y2'],
+  polygon: [],
+  polyline: [],
+  path: [],
+  text: ['x', 'y', 'text', 'fontSize', 'fontFamily', 'textAnchor', 'direction']
+} satisfies Record<SvgVectorPrimitive['type'], readonly string[]>
+const vectorPaint = [
+  'fill',
+  'stroke',
+  'strokeWidth',
+  'strokeLineCap',
+  'strokeLineJoin',
+  'opacity',
+  'fillRule',
+  'strokeDashOffset'
+] satisfies (keyof GraphSvgPaint)[]
+
+/** Snapshot only known fields and bounded lists, including reactive arrays. */
+export function snapshotSvgVectors(
+  primitives: readonly SvgVectorPrimitive[]
+): readonly SvgVectorPrimitive[] {
+  let unitsRemaining = 8_000_000
+  const consume = (units: number) => {
+    unitsRemaining -= units
+    if (unitsRemaining < 0)
+      throw new RangeError('SVG companion exceeds the copy limit.')
+  }
+  const scalar = (value: unknown) => {
+    if (typeof value === 'string') consume(value.length)
+    else if (typeof value !== 'number')
+      throw new TypeError('SVG companion attributes must be scalar values.')
+    return value
+  }
+  const list = <T>(
+    value: unknown,
+    limit: number,
+    copy: (entry: unknown) => T
+  ): readonly T[] => {
+    if (!Array.isArray(value))
+      throw new TypeError('Expected an SVG companion array.')
+    const length = value.length
+    if (length > limit)
+      throw new RangeError('SVG companion array length limit exceeded.')
+    consume(length)
+    const values: T[] = []
+    for (let index = 0; index < length; index++) values.push(copy(value[index]))
+    return Object.freeze(values)
+  }
+  return list(primitives, 250000, (value) => {
+    if (!value || typeof value !== 'object')
+      throw new TypeError('Image SVG companions require vector primitives.')
+    const fields = value as Record<string, unknown>
+    const type = fields.type as SvgVectorPrimitive['type']
+    if (typeof type !== 'string' || !Object.hasOwn(vectorCoordinates, type))
+      throw new TypeError('Image SVG companions require vector primitives.')
+    const copy: Record<string, unknown> = { type }
+    for (const name of [...vectorCoordinates[type], ...vectorPaint]) {
+      const attribute = fields[name]
+      if (attribute !== undefined) copy[name] = scalar(attribute)
+    }
+    const dash = fields.strokeDash
+    if (dash !== undefined) copy.strokeDash = list(dash, 10000, scalar)
+    if (type === 'polygon' || type === 'polyline')
+      copy.points = list(fields.points, 10000, (point) =>
+        list(point, 2, scalar)
+      )
+    if (type === 'path')
+      copy.commands = list(fields.commands, 10000, (command) =>
+        list(command, 8, scalar)
+      )
+    // The writer validates the projected fields and precise SVG value ranges.
+    return Object.freeze(copy) as unknown as SvgVectorPrimitive
+  })
+}
+
 export function escapeSvg(value: string): string {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i)

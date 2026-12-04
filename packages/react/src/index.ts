@@ -281,6 +281,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   wheelZoomSensitivity: 0.002,
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
+  wheelLineStepFactor: false,
   pinchZoomSensitivity: 0.002,
   middleButtonPan: false,
   doubleClickZoom: false,
@@ -852,13 +853,14 @@ function listenRuntimeWheel(
   const wheel = (event: WheelEvent) => {
     if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
       return
+    const mode = event.deltaMode
     const bounds = surface.getBoundingClientRect()
     if (
       input.wheel(
         { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
         event.deltaY,
         event.ctrlKey,
-        { mode: event.deltaMode, pageHeight: surface.clientHeight }
+        { mode, pageHeight: surface.clientHeight }
       )
     )
       event.preventDefault()

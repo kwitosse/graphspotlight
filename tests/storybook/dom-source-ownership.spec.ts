@@ -69,6 +69,8 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
     panBounds.y + panPoint.y - 5,
     { steps: 4 }
   )
+  await expect(surface).toHaveCSS('cursor', 'grabbing')
+  await expect(report).toContainText('"panPhase": "started"')
   await page.keyboard.press('Escape')
   expect(await data()).toMatchObject({ escapeOwnedByGraph: true })
   const pointer = Number((await data()).activity.replace('capture ', ''))
@@ -82,7 +84,33 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
     panBounds.y + panPoint.y - 5
   )
   await expect(report).toContainText('"panEnded": "lost-pointer-capture"')
+  await expect(report).toContainText('"panPhase": "cancelled"')
+  await expect(surface).not.toHaveCSS('cursor', 'grabbing')
   await page.mouse.up({ button: 'middle' })
+
+  await action('Reset the camera')
+  const current = await data()
+  await page.mouse.click(
+    bounds.x + current.screenPoint.x,
+    bounds.y + current.screenPoint.y,
+    { button: 'right' }
+  )
+  expect((await data()).contextMenu).toEqual({
+    type: 'node:context-menu',
+    trigger: 'pointer'
+  })
+  await surface.press('Shift+F10')
+  expect((await data()).contextMenu?.trigger).toBe('keyboard')
+  const center = (await data()).viewport.center
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.move(
+    bounds.x + current.screenPoint.x + 45,
+    bounds.y + current.screenPoint.y,
+    { steps: 4 }
+  )
+  await page.mouse.up({ button: 'right' })
+  expect((await data()).viewport.center.x).toBeCloseTo(center.x - 45)
+  expect((await data()).contextMenu?.trigger).toBe('keyboard')
 
   await action('Replace the graph')
   expect(await data()).toMatchObject({

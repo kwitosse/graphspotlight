@@ -74,6 +74,8 @@ export interface GraphInputPolicy {
   readonly wheelZoomSensitivity?: number
   /** CSS pixels per line-mode wheel unit. Default 16. */
   readonly wheelLineHeightPx?: number
+  /** Fixed factor per nonzero non-pinch DOM line-mode event. Omit for continuous zoom. */
+  readonly wheelLineStepFactor?: false | number
   /** Exponential sensitivity per CSS pixel for browser-reported Ctrl+wheel pinch. */
   readonly pinchZoomSensitivity?: number
   /** Allow mouse button 1 to pan anywhere on the graph. Default false. */
@@ -127,6 +129,8 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   getInteractionState(): InteractionRenderState
   setInteractionState(state: InteractionRenderState): unknown
   pick?(point: Readonly<Point>): PickResult<N, E> | null
+  /** Focused node or edge used by keyboard context actions on a DOM surface. */
+  pickFocused?(): PickResult<N, E> | null
   canDragNode?(id: GraphId): boolean
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions
@@ -160,6 +164,12 @@ export interface GraphInputDoubleClickZoomEvent {
   readonly viewport: ViewportState
 }
 
+/** A moving pan has one start and one completion or cancellation. */
+export type GraphInputPanLifecycleEvent =
+  | { readonly phase: 'started' }
+  | { readonly phase: 'completed' }
+  | { readonly phase: 'cancelled'; readonly reason: string }
+
 export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly policy?: GraphInputPolicy | (() => GraphInputPolicy)
   readonly onCapture?: (pointerId: number, captured: boolean) => void
@@ -185,6 +195,7 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   ) => void
   /** Reports a cancelled, captured pan once after its input has been released. */
   readonly onPanCancel?: (reason: string) => void
+  readonly onPanLifecycle?: (event: GraphInputPanLifecycleEvent) => void
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
   readonly onDrag?: (event: GraphInputDragEvent<N>) => void
   readonly onDragEnd?: (event: GraphInputDragEvent<N>) => void
@@ -321,7 +332,17 @@ export function createGraphInputController<N, E>(
     release?.()
   }
   const beginGestureMotion = (reason: string): void => {
-    releaseGesture ??= host.acquireMotion?.(reason)
+    if (releaseGesture) return
+    const owner = gestureOwnerToken
+    const release = host.acquireMotion?.(reason)
+    if (
+      disposed ||
+      pointers.size === 0 ||
+      owner !== gestureOwnerToken ||
+      releaseGesture
+    )
+      release?.()
+    else releaseGesture = release
   }
   const viewportChanged = (next: ViewportState): boolean => {
     const previous = host.getViewport()
@@ -359,6 +380,17 @@ export function createGraphInputController<N, E>(
     }
   }
   let hoverLabel: LabelHit | undefined
+  let panStarted = false
+  const takePanEnd = (reason?: string) => {
+    if (!panStarted) return
+    panStarted = false
+    return () =>
+      options.onPanLifecycle?.(
+        reason === undefined
+          ? { phase: 'completed' }
+          : { phase: 'cancelled', reason }
+      )
+  }
   const policy = (): Required<GraphInputPolicy> => {
     const source =
       typeof options.policy === 'function'
@@ -377,6 +409,7 @@ export function createGraphInputController<N, E>(
       wheelZoomSensitivity: 0.002,
       wheelZoomDuringGesture: false,
       wheelLineHeightPx: 16,
+      wheelLineStepFactor: false as false | number,
       pinchZoomSensitivity: 0.002,
       middleButtonPan: false,
       doubleClickZoom: false as false | number,
@@ -400,6 +433,7 @@ export function createGraphInputController<N, E>(
     result.middleButtonPan = source.middleButtonPan ?? false
     result.doubleClickZoom = source.doubleClickZoom ?? false
     result.wheelLineHeightPx = source.wheelLineHeightPx ?? 16
+    result.wheelLineStepFactor = source.wheelLineStepFactor ?? false
     result.doubleClickZoomDurationMs = source.doubleClickZoomDurationMs ?? 0
     result.doubleClickZoomGraphUpdates =
       source.doubleClickZoomGraphUpdates ?? 'cancel'
@@ -412,6 +446,9 @@ export function createGraphInputController<N, E>(
           result.doubleClickZoom <= 1)) ||
       !Number.isFinite(result.wheelLineHeightPx) ||
       result.wheelLineHeightPx <= 0 ||
+      (result.wheelLineStepFactor !== false &&
+        (!Number.isFinite(result.wheelLineStepFactor) ||
+          result.wheelLineStepFactor <= 1)) ||
       !Number.isFinite(result.doubleClickZoomDurationMs) ||
       result.doubleClickZoomDurationMs < 0 ||
       !['cancel', 'continue'].includes(result.doubleClickZoomGraphUpdates) ||
@@ -459,7 +496,9 @@ export function createGraphInputController<N, E>(
   const sync = (state: Partial<InteractionRenderState>) =>
     host.setInteractionState({ ...host.getInteractionState(), ...state })
   const viewport = (next: ViewportState, reason = 'pan'): void => {
+    const owner = gestureOwnerToken
     if (viewportChanged(next)) beginGestureMotion(reason)
+    if (disposed || pointers.size === 0 || owner !== gestureOwnerToken) return
     host.setViewport(next)
     options.onViewportChange?.(host.getViewport())
   }
@@ -1163,6 +1202,7 @@ export function createGraphInputController<N, E>(
         errors.push(error)
       }
     }
+    const endPan = takePanEnd(reason)
     attempt(() => invalidatePendingRegion(reason))
     attempt(endGestureMotion)
     clearTimer()
@@ -1213,6 +1253,7 @@ export function createGraphInputController<N, E>(
     for (const id of ids)
       if (!pointers.has(id)) attempt(() => options.onCapture?.(id, false))
     if (wasPanning) attempt(() => options.onPanCancel?.(reason))
+    if (endPan) attempt(endPan)
     if (errors.length)
       throw new AggregateError(errors, 'Graph gesture cleanup failed.')
   }
@@ -1267,6 +1308,8 @@ export function createGraphInputController<N, E>(
         endDrag(first, 'pinch')
         if (disposed || !pointers.has(first.pointerId)) return false
         pan = DEFAULT_PAN_STATE
+        takePanEnd('pinch')?.()
+        if (disposed || !pointers.has(first.pointerId)) return false
         suppressClick = true
         longPressed = false
         pointers.set(input.pointerId, input)
@@ -1715,7 +1758,20 @@ export function createGraphInputController<N, E>(
           screenPoint: input.point,
           pointerId: input.pointerId
         }).state
-        if (pan.currentViewport !== null) viewport(pan.currentViewport)
+        if (pan.currentViewport !== null) {
+          const next = pan.currentViewport
+          if (!panStarted && options.onPanLifecycle && viewportChanged(next)) {
+            panStarted = true
+            options.onPanLifecycle({ phase: 'started' })
+            if (
+              disposed ||
+              !pointers.has(input.pointerId) ||
+              pan.currentViewport !== next
+            )
+              return false
+          }
+          viewport(next)
+        }
       }
       return true
     },
@@ -1749,28 +1805,41 @@ export function createGraphInputController<N, E>(
       }
       const p = policy(),
         wasPinch = pinch !== null
-      endGestureMotion()
-      pointers.delete(input.pointerId)
-      options.onCapture?.(input.pointerId, false)
-      clearTimer()
-      if (wasPinch) {
-        pinch = null
-        suppressClick = true
-        const remaining = [...pointers.values()][0]
-        if (remaining !== undefined && p.pan) beginPan(remaining)
-        start = remaining?.point ?? null
-        return true
+      const endPan = takePanEnd()
+      let click: boolean
+      let revision: number
+      let operation: typeof modifiedClickSelection
+      try {
+        endGestureMotion()
+        pointers.delete(input.pointerId)
+        options.onCapture?.(input.pointerId, false)
+        clearTimer()
+        if (wasPinch) {
+          pinch = null
+          suppressClick = true
+          const remaining = [...pointers.values()][0]
+          if (remaining !== undefined && p.pan) beginPan(remaining)
+          start = remaining?.point ?? null
+          return true
+        }
+        click =
+          !suppressClick &&
+          start !== null &&
+          Math.hypot(start.x - input.point.x, start.y - input.point.y) <=
+            p.dragThresholdPx
+        pan = DEFAULT_PAN_STATE
+        start = null
+        revision = gestureRevision
+        operation = modifiedClickSelection
+        endDrag(input)
+      } finally {
+        if (endPan && pointers.size === 0) {
+          clearTimer()
+          pan = DEFAULT_PAN_STATE
+          start = null
+        }
+        endPan?.()
       }
-      const click =
-        !suppressClick &&
-        start !== null &&
-        Math.hypot(start.x - input.point.x, start.y - input.point.y) <=
-          p.dragThresholdPx
-      pan = DEFAULT_PAN_STATE
-      start = null
-      const revision = gestureRevision
-      const operation = modifiedClickSelection
-      endDrag(input)
       if (click) commitClick(input, p, operation, revision)
       return true
     },
@@ -1878,19 +1947,34 @@ export function createGraphInputController<N, E>(
         const world = screenToWorld(current, held.point)
         dragGrab = { x: world.x - drag.delta.x, y: world.y - drag.delta.y }
       }
-      const next = zoomViewportByWheel(current, {
-        screenPoint: dragHeld ? held.point : point,
-        deltaY:
-          deltaY *
-          (units?.mode === 1
-            ? p.wheelLineHeightPx
-            : units?.mode === 2
-              ? units.pageHeight
-              : 1),
-        sensitivity: pinchWheel
-          ? p.pinchZoomSensitivity
-          : p.wheelZoomSensitivity
-      }).viewport
+      const screenPoint = dragHeld ? held.point : point
+      const step = p.wheelLineStepFactor
+      const next =
+        !pinchWheel &&
+        units?.mode === 1 &&
+        step !== false &&
+        Number.isFinite(deltaY) &&
+        deltaY !== 0
+          ? zoomAt(
+              current,
+              screenPoint,
+              deltaY < 0
+                ? Math.min(current.maxZoom, current.zoom * step)
+                : Math.max(current.minZoom, current.zoom / step)
+            )
+          : zoomViewportByWheel(current, {
+              screenPoint,
+              deltaY:
+                deltaY *
+                (units?.mode === 1
+                  ? p.wheelLineHeightPx
+                  : units?.mode === 2
+                    ? units.pageHeight
+                    : 1),
+              sensitivity: pinchWheel
+                ? p.pinchZoomSensitivity
+                : p.wheelZoomSensitivity
+            }).viewport
       if (viewportChanged(next)) {
         releaseWheel ??= host.acquireMotion?.('wheel')
         if (wheelIdle !== null) clearTimeout(wheelIdle)

@@ -13,9 +13,14 @@ assert.equal(
   'Run this command in the copied example.'
 )
 const required = new Set(
-  ['core', 'engine', 'interactions', 'layouts', 'renderer'].map(
-    (name) => '@graphspotlight/' + name
-  )
+  [
+    'core',
+    'engine',
+    'interactions',
+    'layouts',
+    'renderer',
+    'layer-minimap'
+  ].map((name) => '@graphspotlight/' + name)
 )
 const files = new Map()
 for (const filename of readdirSync(directory)) {

@@ -9,7 +9,7 @@ export interface EdgeAggregationContext<N = unknown, E = unknown> {
 export interface GraphViewEdgeAggregation<N = unknown, E = unknown> {
   /** Stable app-owned configuration identity; never inferred from callback text. */
   readonly id: string
-  /** Pure synchronous business key; copied as at most eight own scalar entries. */
+  /** Pure synchronous business key for ungrouped edges; at most eight own scalar entries. */
   readonly key: (
     edge: GraphEdge<E>,
     context: EdgeAggregationContext<N, E>
@@ -18,6 +18,9 @@ export interface GraphViewEdgeAggregation<N = unknown, E = unknown> {
     edge: GraphEdge<E>,
     context: EdgeAggregationContext<N, E>
   ) => number
+  /** Format an aggregate's primary label, or suppress it. */
+  readonly label?:
+    false | ((summary: EdgeAggregationSummary) => string | undefined)
   /** Eligible post-filter edges: default 20,000, hard ceiling 100,000. */
   readonly maxEdges?: number
   /** Distinct candidate buckets: default 20,000, hard ceiling 100,000. */
@@ -60,7 +63,7 @@ export class GraphViewAggregationError extends Error {
       'invalid' | 'callback' | 'unsupported' | 'stale' | 'limit' | 'collision',
     message: string,
     readonly edgeKey?: string,
-    readonly field?: 'key' | 'weight',
+    readonly field?: 'key' | 'weight' | 'label',
     cause?: unknown
   ) {
     super(message, { cause })
@@ -76,9 +79,9 @@ const limits = {
 } as const
 export { limits as aggregationLimits }
 export type NormalizedAggregation<N, E> = Required<
-  Omit<GraphViewEdgeAggregation<N, E>, 'weight'>
+  Omit<GraphViewEdgeAggregation<N, E>, 'weight' | 'label'>
 > &
-  Pick<GraphViewEdgeAggregation<N, E>, 'weight'>
+  Pick<GraphViewEdgeAggregation<N, E>, 'weight' | 'label'>
 export const compareEdgeKeys = (a: string, b: string) =>
   a < b ? -1 : a > b ? 1 : 0
 export function normalizeEdgeAggregation<N, E>(
@@ -95,7 +98,13 @@ export function normalizeEdgeAggregation<N, E>(
       'invalid',
       'Aggregation must be a plain configuration object.'
     )
-  const allowed = new Set(['id', 'key', 'weight', ...Object.keys(limits)])
+  const allowed = new Set([
+    'id',
+    'key',
+    'weight',
+    'label',
+    ...Object.keys(limits)
+  ])
   for (const name of Reflect.ownKeys(input)) {
     if (typeof name !== 'string' || !allowed.has(name))
       throw new GraphViewAggregationError(
@@ -114,17 +123,19 @@ export function normalizeEdgeAggregation<N, E>(
     Object.getOwnPropertyDescriptor(input, name)?.value
   const id = own('id'),
     key = own('key'),
-    weight = own('weight')
+    weight = own('weight'),
+    label = own('label')
   if (
     typeof id !== 'string' ||
     !id.trim() ||
     id.length > 1024 ||
     typeof key !== 'function' ||
-    (weight !== undefined && typeof weight !== 'function')
+    (weight !== undefined && typeof weight !== 'function') ||
+    (label !== undefined && label !== false && typeof label !== 'function')
   )
     throw new GraphViewAggregationError(
       'invalid',
-      'Aggregation needs a bounded nonempty id and synchronous key/optional weight callbacks.'
+      'Aggregation needs a bounded nonempty id, a key callback and optional weight/label callbacks or label: false.'
     )
   const budgets = {} as Record<keyof typeof limits, number>
   for (const name of Object.keys(limits) as (keyof typeof limits)[]) {
@@ -136,7 +147,7 @@ export function normalizeEdgeAggregation<N, E>(
       )
     budgets[name] = value
   }
-  return Object.freeze({ id, key, weight, ...budgets })
+  return Object.freeze({ id, key, weight, label, ...budgets })
 }
 export function sameEdgeAggregation<N, E>(
   a: GraphViewEdgeAggregation<N, E> | undefined,
@@ -147,6 +158,7 @@ export function sameEdgeAggregation<N, E>(
     a.id === b.id &&
     a.key === b.key &&
     a.weight === b.weight &&
+    a.label === b.label &&
     (Object.keys(limits) as (keyof typeof limits)[]).every(
       (name) => a[name] === b[name]
     )
@@ -254,6 +266,126 @@ function bucketIdentity(
     )
   return encoded
 }
+export function assertAggregationSourceBudget(source: GraphSnapshot) {
+  if (source.nodes.length > 20000 || source.edges.length > 100000)
+    throw new GraphViewAggregationError(
+      'limit',
+      'Aggregation source namespace exceeds hard indexing limits (20k nodes / 100k edges).'
+    )
+}
+
+function invokeAggregation<T>(
+  field: NonNullable<GraphViewAggregationError['field']>,
+  edgeKey: string | undefined,
+  guard: () => void,
+  invoke: () => T
+): T {
+  guard()
+  try {
+    const value = invoke()
+    guard()
+    return value
+  } catch (error) {
+    guard()
+    throw new GraphViewAggregationError(
+      'callback',
+      `Aggregation ${field} callback failed.`,
+      edgeKey,
+      field,
+      error
+    )
+  }
+}
+
+export function readAggregationWeight<N, E>(
+  edge: GraphEdge<E>,
+  weight: GraphViewEdgeAggregation<N, E>['weight'],
+  context: EdgeAggregationContext<N, E>,
+  guard: () => void
+): number {
+  const value = weight
+    ? invokeAggregation('weight', edge.key, guard, () => weight(edge, context))
+    : 1
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    Math.abs(value) > 1e12
+  )
+    throw new GraphViewAggregationError(
+      'invalid',
+      'Aggregation weight must be finite with magnitude at most 1e12.',
+      edge.key,
+      'weight'
+    )
+  return value
+}
+
+export interface AggregationWeights {
+  sum: number
+  correction: number
+  contributions: EdgeAggregationSummary['contributions'][number][]
+}
+
+export function appendAggregationWeight(
+  totals: AggregationWeights,
+  edgeKey: string,
+  weight: number
+) {
+  const corrected = weight - totals.correction
+  const next = totals.sum + corrected
+  totals.correction = next - totals.sum - corrected
+  totals.sum = next
+  if (!Number.isFinite(next) || !Number.isFinite(totals.correction))
+    throw new GraphViewAggregationError(
+      'invalid',
+      'Nonfinite aggregation sum.',
+      edgeKey,
+      'weight'
+    )
+  totals.contributions.push(Object.freeze({ edgeKey, weight }))
+}
+
+export function createAggregationSummary(
+  id: string,
+  key: readonly EdgeAggregationKeyPart[],
+  totals: AggregationWeights
+): EdgeAggregationSummary {
+  return Object.freeze({
+    id,
+    key,
+    count: totals.contributions.length,
+    sum: totals.sum === 0 ? 0 : totals.sum,
+    contributions: Object.freeze(totals.contributions)
+  })
+}
+
+export function aggregationAttribute(summary: EdgeAggregationSummary) {
+  const { id, key, count, sum } = summary
+  return Object.freeze({ id, key, count, sum })
+}
+
+export function formatAggregationLabel(
+  summary: EdgeAggregationSummary,
+  formatter: GraphViewEdgeAggregation['label'],
+  fallback: string | undefined,
+  guard: () => void
+): string | undefined {
+  if (formatter === false) return undefined
+  if (formatter === undefined) return fallback
+  const edgeKey = summary.contributions[0]?.edgeKey
+  const label = invokeAggregation('label', edgeKey, guard, () =>
+    formatter(summary)
+  )
+  if (label !== undefined && (typeof label !== 'string' || label.length > 4096))
+    throw new GraphViewAggregationError(
+      'invalid',
+      'An aggregation label must be a string of at most 4096 characters or undefined.',
+      edgeKey,
+      'label'
+    )
+  return label
+}
+
 export function evaluateEdgeAggregation<N, E>(
   source: GraphSnapshot<N, E>,
   nodes: readonly GraphNode<N>[],
@@ -262,11 +394,7 @@ export function evaluateEdgeAggregation<N, E>(
   guard: () => void
 ) {
   guard()
-  if (source.nodes.length > 20000 || source.edges.length > 100000)
-    throw new GraphViewAggregationError(
-      'limit',
-      'Aggregation source namespace exceeds hard indexing limits (20k nodes / 100k edges).'
-    )
+  assertAggregationSourceBudget(source)
   if (edges.length > config.maxEdges)
     throw new GraphViewAggregationError(
       'limit',
@@ -278,58 +406,24 @@ export function evaluateEdgeAggregation<N, E>(
       edges
     }),
     ordered = [...edges].sort((a, b) => compareEdgeKeys(a.key, b.key))
-  type Bucket = {
+  type Bucket = AggregationWeights & {
     a: string
     b: string
     directed: boolean
     key: readonly EdgeAggregationKeyPart[]
     edges: GraphEdge<E>[]
-    contributions: { readonly edgeKey: string; readonly weight: number }[]
-    sum: number
-    correction: number
   }
   const buckets = new Map<string, Bucket>()
   let retainedIdentityCharacters = 0
-  const invoke = (field: 'key' | 'weight', edge: GraphEdge<E>): unknown => {
-    guard()
-    try {
-      const result =
-        field === 'key'
-          ? config.key(edge, context)
-          : config.weight
-            ? config.weight(edge, context)
-            : 1
-      guard()
-      return result
-    } catch (error) {
-      guard()
-      throw new GraphViewAggregationError(
-        'callback',
-        `Aggregation ${field} callback failed.`,
-        edge.key,
-        field,
-        error
-      )
-    }
-  }
   for (const edge of ordered) {
     const { key, encoded } = keyTuple(
-      invoke('key', edge),
+      invokeAggregation('key', edge.key, guard, () =>
+        config.key(edge, context)
+      ),
       config.maxKeyCharacters,
       edge.key
     )
-    const weight = invoke('weight', edge)
-    if (
-      typeof weight !== 'number' ||
-      !Number.isFinite(weight) ||
-      Math.abs(weight) > 1e12
-    )
-      throw new GraphViewAggregationError(
-        'invalid',
-        'Aggregation weight must be finite with magnitude at most 1e12.',
-        edge.key,
-        'weight'
-      )
+    const weight = readAggregationWeight(edge, config.weight, context, guard)
     let a = edge.sourceKey,
       b = edge.targetKey
     if (!edge.directed && compareEdgeKeys(a, b) > 0) [a, b] = [b, a]
@@ -357,19 +451,8 @@ export function evaluateEdgeAggregation<N, E>(
       }
       buckets.set(identity, bucket)
     }
-    const corrected = weight - bucket.correction,
-      next = bucket.sum + corrected
-    bucket.correction = next - bucket.sum - corrected
-    bucket.sum = next
-    if (!Number.isFinite(next) || !Number.isFinite(bucket.correction))
-      throw new GraphViewAggregationError(
-        'invalid',
-        'Nonfinite aggregation sum.',
-        edge.key,
-        'weight'
-      )
+    appendAggregationWeight(bucket, edge.key, weight)
     bucket.edges.push(edge)
-    bucket.contributions.push(Object.freeze({ edgeKey: edge.key, weight }))
   }
   guard()
   const sourceKeys = new Set([
@@ -402,13 +485,7 @@ export function evaluateEdgeAggregation<N, E>(
       output.push(bucket.edges[0])
       continue
     }
-    const summary: EdgeAggregationSummary = Object.freeze({
-      id: config.id,
-      key: bucket.key,
-      count: bucket.edges.length,
-      sum: bucket.sum === 0 ? 0 : bucket.sum,
-      contributions: Object.freeze(bucket.contributions)
-    })
+    const summary = createAggregationSummary(config.id, bucket.key, bucket)
     output.push(
       Object.freeze({
         id: identity,
@@ -420,14 +497,14 @@ export function evaluateEdgeAggregation<N, E>(
         directed: bucket.directed,
         generatedId: false,
         index: output.length,
-        label: `${summary.count} relationships; sum ${summary.sum}`,
+        label: formatAggregationLabel(
+          summary,
+          config.label,
+          `${summary.count} relationships; sum ${summary.sum}`,
+          guard
+        ),
         attributes: Object.freeze({
-          'graphora:aggregation': Object.freeze({
-            id: summary.id,
-            key: summary.key,
-            count: summary.count,
-            sum: summary.sum
-          })
+          'graphora:aggregation': aggregationAttribute(summary)
         })
       })
     )

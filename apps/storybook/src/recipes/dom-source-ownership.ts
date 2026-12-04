@@ -6,6 +6,8 @@ import {
   isGraphWheelTarget,
   type GraphDomInputHandle,
   type GraphDomInputOptions,
+  type GraphInputHost,
+  type GraphInputPanLifecycleEvent,
   type GraphSourceUpdatePolicy,
   type GraphSourceUpdateResult
 } from '@graphspotlight/interactions'
@@ -33,10 +35,14 @@ export function mountDomSourceOwnership(
 ) {
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({ graph: initialGraph, renderer })
+  const inputHost: GraphInputHost = engine
+  let contextMenu: { type: string; trigger: string } | undefined
   let activity = 'ready'
   let updateResult: GraphSourceUpdateResult | undefined
   let dragStatus: string | undefined
   let panEnded: string | undefined
+  let panPhase: string | undefined
+  let panReason: string | undefined
   let targetPolicy: { pointer: boolean; wheel: boolean } | undefined
   let escapeOwnedByGraph: boolean | undefined
   let refreshes = 0
@@ -58,9 +64,13 @@ export function mountDomSourceOwnership(
       dragging: state.draggingNodeId,
       dragStatus,
       panEnded,
+      panPhase,
+      panReason,
       targetPolicy,
       escapeOwnedByGraph,
       focused: host.ownerDocument.activeElement === host,
+      focusedTarget: inputHost.pickFocused?.()?.type,
+      contextMenu,
       zoomPhases: zoomPhases.slice(-4)
     })
   }
@@ -96,6 +106,29 @@ export function mountDomSourceOwnership(
   const getOptions = (): GraphDomInputOptions => ({
     initialGraph,
     focusOnPointerDown: true,
+    rightButtonPan: true,
+    cursorFeedback: true,
+    onPanLifecycle(event: GraphInputPanLifecycleEvent) {
+      switch (event.phase) {
+        case 'started':
+          panPhase = event.phase
+          panReason = undefined
+          break
+        case 'completed':
+          panPhase = event.phase
+          break
+        case 'cancelled':
+          panPhase = event.phase
+          panReason = event.reason
+          break
+      }
+      report()
+    },
+    onContextMenu(event) {
+      event.nativeEvent.preventDefault()
+      contextMenu = { type: event.type, trigger: event.trigger }
+      report()
+    },
     onDeferredGraphUpdateError(error) {
       activity = error instanceof Error ? error.message : String(error)
       report()

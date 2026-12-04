@@ -40,7 +40,12 @@ export function readCases(filename, text, publicEntries) {
   )
   const apis = imports
     .map(({ moduleSpecifier }) => moduleSpecifier.text)
-    .filter((name) => name !== 'vitest' && name !== 'graphology')
+    .filter(
+      (name) =>
+        name !== 'vitest' &&
+        name !== 'graphology' &&
+        !(filename === 'tests/svg-export.test.ts' && name === 'vue')
+    )
   assert.ok(apis.length, filename + ': no SDK imports')
   for (const name of apis)
     assert.ok(publicEntries.has(name), filename + ': nonpublic import ' + name)

@@ -43,7 +43,13 @@ On those explicitly rectangular nodes, custom Canvas visuals decorate the solid
 base body; rectangle picking/culling and edge attachments remain authoritative.
 Unmeasured custom visuals keep the replacement and custom hit-test behavior above.
 
-For unmeasured custom visuals, optionally return
+Set `measuredBody: 'replace'` on a custom visual to opt into replacement
+painting and point picking on a measured rectangle. The measured rectangle
+continues to define layout sizes, edge attachments and default region selection.
+Canvas, bitmap export and SVG omit the built-in body for this visual. Supply
+an `svg` hook for vector export or select the raster export policy.
+
+For replacement visuals, optionally return
 `selectionBounds(node)` alongside `bounds(node)` to exclude decorative padding
 from rectangle or lasso selections using `nodeBounds: 'visual'`. These bounds
 are also finite rectangles in node-local world units and must fit the measured
@@ -102,6 +108,13 @@ channel is empty. The fill grows from the centerline toward both sides until
 it reaches the inner walls at 100%. Missing or non-finite values render as
 an empty pipe.
 
+Set `trackColor` and `fillColor` to plain colors or accessors receiving the
+edge and its clamped percentage. The track accessor receives `null` for a
+missing or non-finite value, so it can distinguish an unknown reading from
+0%. Set `fillDirection: 'source-to-target'` or `'target-to-source'` to fill
+along the length of the path. Both exporters use the same partial path for
+directional fills. The default `'center'` fills across the pipe's width.
+
 ```ts
 import {
   CanvasGraphRenderer,
@@ -115,6 +128,9 @@ const visuals = {
     utilization: 'utilization',
     width: 18,
     getWidth: (edge) => edge.data?.width,
+    trackColor: (_edge, percent) => (percent === null ? '#64748b' : '#0d2638'),
+    fillColor: (_edge, percent) => (percent >= 90 ? '#fb923c' : '#22d3ee'),
+    fillDirection: 'source-to-target',
     override: (edge) => (edge.id === 'maintenance' ? null : undefined)
   })
 }

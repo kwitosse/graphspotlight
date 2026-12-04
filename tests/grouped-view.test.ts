@@ -485,13 +485,20 @@ describe('collapsed group edge metadata', () => {
       weight: (edge: { data?: Reading }) => edge.data?.value ?? 0
     }
     const grouped = engine.viewSnapshot()
-    const rejected = engine.setViewEdgeAggregation(aggregation)
-    expect(rejected).toMatchObject({
-      ok: false,
-      error: { kind: 'unsupported' }
+    const summarized = engine.setViewEdgeAggregation(aggregation)
+    expect(summarized).toMatchObject({
+      ok: true,
+      snapshot: {
+        provenance: {
+          edges: expect.arrayContaining([
+            expect.objectContaining({
+              aggregation: expect.objectContaining({ sum: 150 })
+            })
+          ])
+        }
+      }
     })
     expect(key).not.toHaveBeenCalled()
-    expect(engine.viewSnapshot()).toBe(grouped)
 
     expect(engine.setViewGroups(undefined).ok).toBe(true)
     expect(engine.setViewEdgeAggregation(aggregation).ok).toBe(true)
@@ -521,14 +528,139 @@ describe('collapsed group edge metadata', () => {
         'graphora:aggregation': { id: 'readings', count: 4, sum: 150 }
       }
     })
-    expect(engine.setViewGroups(groups).ok).toBe(false)
-    expect(engine.viewSnapshot()).toBe(semantic)
+    expect(engine.setViewGroups(groups).ok).toBe(true)
 
     expect(engine.setViewEdgeAggregation(undefined).ok).toBe(true)
-    expect(engine.setViewGroups(groups).ok).toBe(true)
     expect(engine.viewSnapshot().edges).toEqual(grouped.edges)
     expect(engine.viewSnapshot().provenance).toEqual(grouped.provenance)
     expect(engine.viewSnapshot().edgeAggregationReport).toBeUndefined()
+    expect(engine.setViewGroups(undefined).ok).toBe(true)
+    expect(engine.viewSnapshot().edges).toEqual(engine.snapshot().edges)
+    engine.destroy()
+  })
+
+  it('weights the original crossing edges while preserving grouped direction, identities and metadata', () => {
+    const pairs = [
+      ['a1', 'b1', 1],
+      ['a2', 'b2', 2],
+      ['a3', 'b3', 3],
+      ['a1', 'b2', 4],
+      ['b1', 'a1', 9]
+    ] as const
+    const engine = createGraphEngine({
+      graph: {
+        nodes: ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((id, i) => ({
+          id,
+          position: { x: i * 60, y: 0 }
+        })),
+        edges: pairs.map(([source, target, w], i) => ({
+          id: 'e' + i,
+          source,
+          target,
+          data: { w },
+          label: 'Original ' + i
+        }))
+      }
+    })
+    const grouping = {
+      groups: [
+        { id: 'A', nodeIds: ['a1', 'a2', 'a3'] },
+        { id: 'B', nodeIds: ['b1', 'b2', 'b3'] }
+      ],
+      collapsedGroupIds: ['A', 'B']
+    }
+    const source = engine.snapshot()
+    const key = vi.fn((edge: (typeof source.edges)[number]) =>
+      [edge.source, edge.target].sort()
+    )
+    const weight = vi.fn(
+      (edge: (typeof source.edges)[number]) => edge.data?.w ?? 0
+    )
+    const config = {
+      id: 'g',
+      key,
+      weight,
+      label: (summary: { count: number; sum: number }) =>
+        `${summary.count} Links: ${summary.sum}`
+    }
+    const result = engine.setViewConfiguration([], grouping, undefined, config)
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw result.error
+    const summaries = result.snapshot.provenance.edges
+    const forward = summaries.find((p) => p.sourceEdgeKeys.includes('e0'))!
+    const reverse = summaries.find((p) => p.sourceEdgeKeys.includes('e4'))!
+    expect(forward).toMatchObject({
+      kind: 'aggregate',
+      sourceEdgeKeys: ['e0', 'e1', 'e2', 'e3'],
+      aggregation: {
+        id: 'g',
+        key: [],
+        count: 4,
+        sum: 10,
+        contributions: [1, 2, 3, 4].map((w, i) => ({
+          edgeKey: 'e' + i,
+          weight: w
+        }))
+      }
+    })
+    expect(reverse).toMatchObject({ aggregation: { count: 1, sum: 9 } })
+    expect(weight.mock.calls.map(([edge]) => edge)).toEqual(source.edges)
+    expect(weight.mock.calls[0][0]).toBe(source.edges[0])
+    expect(key).not.toHaveBeenCalled()
+    const displayed = () =>
+      engine.viewSnapshot().edges.find((e) => e.key === forward.visibleKey)
+    expect(displayed()?.label).toBe('4 Links: 10')
+    expect(displayed()?.attributes['graphora:aggregation']).toMatchObject({
+      count: 4,
+      sum: 10
+    })
+    expect(engine.refreshView().ok).toBe(true)
+    expect(engine.viewSnapshot().view).toEqual(result.snapshot.view)
+    expect(
+      engine.setViewFilters([
+        { id: 'one', kind: 'edge-filter', predicate: (e) => e.key === 'e0' }
+      ]).ok
+    ).toBe(true)
+    expect(displayed()).toMatchObject({
+      label: '1 Links: 1',
+      data: { w: 1 },
+      attributes: { 'graphora:aggregation': { count: 1, sum: 1 } }
+    })
+    expect(
+      engine.setViewGroups({ ...grouping, collapsedGroupIds: [] }).ok
+    ).toBe(true)
+    expect(engine.viewSnapshot().edges[0]).toBe(source.edges[0])
+    expect(engine.setViewGroups(grouping).ok).toBe(true)
+    expect(displayed()?.label).toBe('1 Links: 1')
+
+    const before = engine.viewSnapshot()
+    const rejected = engine.setViewEdgeAggregation({
+      ...config,
+      weight: () => NaN
+    })
+    expect(rejected).toMatchObject({
+      ok: false,
+      error: { kind: 'invalid', field: 'weight', edgeKey: 'e0' }
+    })
+    expect(engine.viewSnapshot()).toBe(before)
+    expect(engine.getViewConfiguration().edgeAggregation?.weight).toBe(weight)
+    expect(engine.snapshot()).toEqual(source)
+    expect(engine.setViewEdgeAggregation({ ...config, label: false }).ok).toBe(
+      true
+    )
+    expect(displayed()?.label).toBeUndefined()
+    const classified = engine.setViewGroups({
+      ...grouping,
+      edgeTypeAttribute: 'kind'
+    })
+    expect(classified.ok).toBe(true)
+    if (!classified.ok) throw classified.error
+    expect(classified.snapshot.provenance.edges[0]).toMatchObject({
+      relationship: { attribute: 'kind', value: null, count: 1 },
+      aggregation: { key: [null], count: 1, sum: 1 }
+    })
+    expect(engine.refreshView().ok).toBe(true)
+    expect(engine.viewSnapshot().view).toEqual(classified.snapshot.view)
     engine.destroy()
   })
 })

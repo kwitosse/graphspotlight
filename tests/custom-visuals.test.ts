@@ -10,6 +10,7 @@ import {
   traceEdgePath,
   freezeRenderSnapshot,
   resolveDisplayDetail,
+  resolveEdgeGeometries,
   type CanvasNodeVisual,
   type CanvasEdgeVisual,
   type RenderSnapshot
@@ -394,6 +395,50 @@ describe('custom Canvas visuals', () => {
       type: 'node',
       nodeId: 'a'
     })
+    renderer.destroy()
+  })
+
+  it('lets a measured replacement control painting and point picking without moving its edge boundary', () => {
+    const draw = vi.fn()
+    const replacement: CanvasNodeVisual = {
+      ...donut,
+      measuredBody: 'replace',
+      draw
+    }
+    class MeasuredReplacement implements CanvasNodeVisual {
+      get measuredBody() {
+        return replacement.measuredBody
+      }
+      bounds = donut.bounds
+      hitTest = donut.hitTest
+      draw = draw
+    }
+    const renderer = new CanvasGraphRenderer({
+      visuals: { node: () => replacement }
+    })
+    const context = mounted(renderer)
+    const snapshot = freezeRenderSnapshot({
+      ...fixture(),
+      nodes: fixture().nodes.map((node) => ({
+        ...node,
+        boundary: 'rectangle' as const
+      }))
+    })
+    renderer.render(snapshot)
+    expect(draw).toHaveBeenCalledTimes(2)
+    expect(context.fill).not.toHaveBeenCalled()
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot).type).toBe('canvas')
+    expect(renderer.pick({ x: 111, y: 100 }, snapshot)).toMatchObject({
+      type: 'node',
+      nodeId: 'a'
+    })
+    expect(renderer.pick({ x: 119, y: 119 }, snapshot).type).toBe('canvas')
+    expect(resolveEdgeGeometries(snapshot).get('ab')).toMatchObject({
+      source: { x: 120, y: 100 }
+    })
+    renderer.setVisuals({ node: () => new MeasuredReplacement() })
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot).type).toBe('canvas')
+    expect(renderer.pick({ x: 111, y: 100 }, snapshot).type).toBe('node')
     renderer.destroy()
   })
   it('captures prototype methods while retaining their application-owned receiver', () => {

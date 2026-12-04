@@ -2,7 +2,6 @@ import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphImageExportOptions,
   RenderLabel,
-  RenderNode,
   RenderSnapshot
 } from './contract.js'
 import type {
@@ -376,9 +375,8 @@ export function paintSvgSnapshot<N, E>(input: {
     if (!node.style.visible || node.style.opacity <= 0) continue
     const custom = visuals?.nodes.get(node.key),
       center = worldToScreen(view, node.position)
-    const measured =
-      (node as RenderNode & { boundary?: string }).boundary === 'rectangle'
-    if (!custom || measured) {
+    const managedVector = custom?.imageSvgLayers !== undefined
+    if (!custom?.replacesBody) {
       const paint = input.styleSample?.nodes.get(node.key)
       const path = new SvgPathBuilder()
       traceNodeShape(
@@ -387,16 +385,26 @@ export function paintSvgSnapshot<N, E>(input: {
         center,
         view.zoom
       )
-      writer.primitives([
-        {
-          type: 'path',
-          commands: path.commands,
-          fill: paint?.fill ?? node.style.fill,
-          stroke: paint?.stroke ?? node.style.stroke,
-          strokeWidth: node.style.strokeWidth,
-          opacity: node.style.opacity
-        }
-      ])
+      const base = {
+        type: 'path',
+        commands: path.commands,
+        fill: paint?.fill ?? node.style.fill,
+        stroke: paint?.stroke ?? node.style.stroke,
+        strokeWidth: node.style.strokeWidth,
+        opacity: node.style.opacity
+      } as const
+      if (
+        managedVector &&
+        node.style.opacity < 1 &&
+        node.style.strokeWidth > 0
+      ) {
+        writer.primitives([
+          { ...base, stroke: 'none' },
+          { ...base, fill: 'none' }
+        ])
+      } else {
+        writer.primitives([base])
+      }
     }
     if (!custom || !inViewport(custom.screenBounds, view.width, view.height))
       continue
@@ -410,7 +418,7 @@ export function paintSvgSnapshot<N, E>(input: {
     }
     const bounds = custom.context.bounds
     writer.append(
-      `<g transform="translate(${num(center.x)} ${num(center.y)}) scale(${num(view.zoom)})" opacity="${num(node.style.opacity)}" fill="${svgPaint(node.style.fill)}" stroke="${svgPaint(node.style.stroke)}" stroke-width="${num(node.style.strokeWidth / view.zoom)}">`
+      `<g transform="translate(${num(center.x)} ${num(center.y)}) scale(${num(view.zoom)})"${managedVector ? '' : ` opacity="${num(node.style.opacity)}"`} fill="${svgPaint(node.style.fill)}" stroke="${svgPaint(node.style.stroke)}" stroke-width="${num(node.style.strokeWidth / view.zoom)}">`
     )
     writer.append(
       `<svg x="${num(bounds.minX)}" y="${num(bounds.minY)}" width="${num(bounds.maxX - bounds.minX)}" height="${num(bounds.maxY - bounds.minY)}" viewBox="${num(bounds.minX)} ${num(bounds.minY)} ${num(bounds.maxX - bounds.minX)} ${num(bounds.maxY - bounds.minY)}" overflow="hidden">`

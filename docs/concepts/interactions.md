@@ -100,6 +100,26 @@ releases the gesture without a click; disposal removes listeners and restores
 and keyboard controls in the application. The React wrapper provides equivalent
 pointer behavior through its own callback integration.
 
+For a deployment that deliberately treats DOM line-mode wheel events as
+steps, pass `policy: { wheelLineStepFactor: 1.2 }` to `attachGraphInput`.
+Each nonzero vertical line-mode event applies one factor in its direction,
+anchored at the pointer. Browser line counts can combine hardware detents,
+and some devices emit pixel deltas. Use this option only where one line-mode
+event is the intended step. Pixel-mode and page-mode wheel events and
+browser-reported Ctrl+wheel pinch continue to use continuous input. Custom
+listeners should read `deltaMode` before `deltaY` for Firefox's wheel units.
+
+Edge auto-pan is opt-in for node dragging and region selection. Its speed ramps
+up within the edge zone. To cap it at 120 CSS pixels per second, configure:
+
+```ts
+const detach = attachGraphInput(container, engine, renderer, {
+  policy: { edgeAutoPan: { edgeZonePx: 24, speedPxPerSecond: 120 } }
+})
+```
+
+When enabled without a speed override, its maximum is 720 CSS pixels per second.
+
 See the dependency explorer for searchable DOM alternatives to canvas selection,
 neighbor details, filters, layout switching, and keyboard viewport controls.
 
@@ -139,6 +159,36 @@ browser event.
 Keyboard-triggered menus should provide the screen point where the menu should
 open, such as the focused item center or viewport center, and pass
 `{ trigger: 'keyboard' }`.
+
+On a focusable Vanilla surface, `attachGraphInput` can send the same intents
+through `onContextMenu`. Menu and Shift+F10 prefer the focused item, then the
+last clicked item if it is still under its anchor. A graph-owned touch
+long press uses the existing `policy.longPressMs` timer. Overlays and
+page-owned touches keep their own input.
+
+```ts
+const detach = attachGraphInput(surface, engine, renderer, {
+  rightButtonPan: true,
+  onContextMenu(event) {
+    event.nativeEvent.preventDefault()
+    openMenu(event)
+  }
+})
+```
+
+`rightButtonPan` defaults to false and respects `policy.pan` and
+`policy.dragThresholdPx`. A short right click requests a menu. Crossing the
+threshold pans without selecting a node, dragging it or opening its menu.
+When browsers emit the native menu on button-down, the opt-in defers the
+graph action until release and suppresses that early browser menu.
+
+Set `cursorFeedback: true` on `attachGraphInput` to show `pointer` over
+graph items and `grabbing` during a pan. The adapter restores the prior
+inline cursor when it releases ownership. Use `onPanLifecycle` for one
+`started` event when the camera moves and one `completed` or `cancelled`
+event. Cancellation carries a reason. The option covers ordinary pointer,
+single-touch and enabled secondary panning, and retains the existing
+`onPanCancel` contract.
 
 ## Tooltips
 
