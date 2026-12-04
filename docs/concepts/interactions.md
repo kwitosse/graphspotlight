@@ -162,6 +162,14 @@ threshold pans without selecting a node, dragging it or opening its menu.
 When browsers emit the native menu on button-down, the opt-in defers the
 graph action until release and suppresses that early browser menu.
 
+Set `cursorFeedback: true` on `attachGraphInput` to show `pointer` over
+graph items and `grabbing` during a pan. The adapter restores the prior
+inline cursor when it releases ownership. Use `onPanLifecycle` for one
+`started` event when the camera moves and one `completed` or `cancelled`
+event. Cancellation carries a reason. The option covers ordinary pointer,
+single-touch and enabled secondary panning, and retains the existing
+`onPanCancel` contract.
+
 ## Tooltips
 
 `tooltipEventFromPick` creates node, edge, or canvas tooltip intent payloads

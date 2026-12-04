@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createGraphInputController,
   type GraphInputPolicy,
+  type GraphInputHost,
   type GraphPointerInput
 } from '@graphspotlight/interactions'
 import {
@@ -38,7 +39,8 @@ const node: PickResult = {
 function setup(
   policy: GraphInputPolicy = {},
   picked: PickResult | null = null,
-  guardedPick?: () => PickResult | null
+  guardedPick?: () => PickResult | null,
+  acquireMotion?: GraphInputHost['acquireMotion']
 ) {
   let viewport = createViewport({
       width: 400,
@@ -52,6 +54,7 @@ function setup(
     onDragEnd = vi.fn(),
     onDragLifecycle = vi.fn(),
     onPanCancel = vi.fn(),
+    onPanLifecycle = vi.fn(),
     capture = vi.fn(),
     long = vi.fn(),
     hover = vi.fn(),
@@ -69,6 +72,7 @@ function setup(
   const controller = createGraphInputController(
     {
       ...(guardedPick === undefined ? {} : { pick: guardedPick }),
+      acquireMotion,
       getViewport: () => viewport,
       setViewport: (next) => {
         viewport = next
@@ -86,6 +90,7 @@ function setup(
       onDragEnd,
       onDragLifecycle,
       onPanCancel,
+      onPanLifecycle,
       onCapture: capture,
       onLongPress: long,
       onSelectionChange,
@@ -101,6 +106,7 @@ function setup(
     onDragEnd,
     onDragLifecycle,
     onPanCancel,
+    onPanLifecycle,
     capture,
     long,
     onSelectionChange,
@@ -109,6 +115,62 @@ function setup(
   }
 }
 describe('shared pointer gestures', () => {
+  it.each(['motion release', 'capture release'])(
+    'publishes one terminal pan event when %s throws',
+    (failure) => {
+      const fail = () => {
+        throw new Error(failure)
+      }
+      const input = setup({}, null, undefined, () =>
+        failure === 'motion release' ? fail : () => {}
+      )
+      if (failure === 'capture release')
+        input.capture.mockImplementation((_id, active) => {
+          if (!active) fail()
+        })
+      input.controller.pointerDown(touch(1, 60))
+      input.controller.pointerMove(touch(1, 110))
+      expect(() => input.controller.pointerUp(touch(1, 110))).toThrow(failure)
+      input.controller.dispose()
+      expect(input.onPanLifecycle.mock.calls).toEqual([
+        [{ phase: 'started' }],
+        [{ phase: 'completed' }]
+      ])
+    }
+  )
+
+  it('releases a primary motion handle returned after reentrant disposal', () => {
+    const release = vi.fn()
+    const input = setup({}, null, undefined, () => {
+      input.controller.dispose()
+      return release
+    })
+    input.controller.pointerDown(touch(1, 60))
+    input.controller.pointerMove(touch(1, 110))
+    expect(input.viewport().center).toEqual({ x: 0, y: 0 })
+    expect(release).toHaveBeenCalledOnce()
+    expect(input.onPanLifecycle.mock.calls).toEqual([
+      [{ phase: 'started' }],
+      [{ phase: 'cancelled', reason: 'disposed' }]
+    ])
+  })
+
+  it('reports one pan cancellation only after actual movement', () => {
+    const input = setup()
+    input.controller.pointerDown(touch(1, 60))
+    input.controller.pointerMove(touch(1, 62))
+    expect(input.onPanLifecycle).not.toHaveBeenCalled()
+    input.controller.pointerMove(touch(1, 100))
+    input.controller.pointerCancel(1, 'lost-pointer-capture')
+    input.controller.pointerCancel(1)
+    input.controller.pointerUp(touch(1, 100))
+    expect(input.onPanLifecycle.mock.calls).toEqual([
+      [{ phase: 'started' }],
+      [{ phase: 'cancelled', reason: 'lost-pointer-capture' }]
+    ])
+    expect(input.onPanCancel.mock.calls).toEqual([['lost-pointer-capture']])
+  })
+
   it('refreshes independent label metadata on one owner without owner-state churn', () => {
     const label = (id: string, text = id): PickResult => ({
       ...node,
