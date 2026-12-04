@@ -155,6 +155,7 @@ export function attachGraphInput<N, E>(
     point: ScreenPoint
   } | null = null
   let graphTouchMenu = false
+  let disposed = false
   let suppressRightMenu = false
   let keyboardMenu = false
   let rightPress: {
@@ -193,7 +194,7 @@ export function attachGraphInput<N, E>(
       options.onLongPress || options.onContextMenu
         ? (picked, input) => {
             options.onLongPress?.(picked, input)
-            if (options.onContextMenu && input.nativeEvent) {
+            if (!disposed && options.onContextMenu && input.nativeEvent) {
               graphTouchMenu = true
               publishMenu(picked, input.nativeEvent, 'pointer')
             }
@@ -318,6 +319,7 @@ export function attachGraphInput<N, E>(
       }
       if (options.focusOnPointerDown !== false)
         surface.focus?.({ preventScroll: true })
+      else event.preventDefault()
       return
     }
     handleGraphPointerDown(
@@ -477,7 +479,6 @@ export function attachGraphInput<N, E>(
   if (options.onContextMenu) surface.addEventListener('keydown', menuKey)
   if (options.onContextMenu || options.rightButtonPan)
     surface.addEventListener('contextmenu', contextMenu)
-  let disposed = false
   const detach = () => {
     if (disposed) return
     disposed = true

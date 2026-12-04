@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { Window } from 'happy-dom'
 import {
   attachGraphInput,
-  isGraphInputTarget
+  isGraphInputTarget,
+  type GraphDomInputOptions
 } from '@graphspotlight/interactions'
 import {
   createViewport,
@@ -27,7 +28,7 @@ class Surface extends EventTarget {
     this.capture = null
   }
 }
-function setup() {
+function setup(options: GraphDomInputOptions = {}) {
   const surface = new Surface()
   let viewport = createViewport({ width: 400, height: 300 })
   let interaction = DEFAULT_INTERACTION_RENDER_STATE
@@ -52,7 +53,7 @@ function setup() {
         worldPoint: { x: 0, y: 0 }
       })
     },
-    { onClick }
+    { onClick, ...options }
   )
   const send = (type: string, props: Record<string, unknown> = {}) => {
     const event = Object.assign(new Event(type, { cancelable: true }), {
@@ -72,6 +73,37 @@ function setup() {
 }
 
 describe('DOM graph input lifecycle', () => {
+  it('abandons a touch context menu when the host detaches inside long press', () => {
+    vi.useFakeTimers()
+    try {
+      const onContextMenu = vi.fn()
+      const onLongPress = vi.fn(() => input.dispose())
+      const input = setup({ onContextMenu, onLongPress })
+      input.send('pointerdown', { pointerType: 'touch' })
+      vi.advanceTimersByTime(600)
+      expect(onLongPress).toHaveBeenCalledOnce()
+      expect(onContextMenu).not.toHaveBeenCalled()
+      expect(input.surface.capture).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('suppresses native focus only for an accepted right pointer when configured', () => {
+    for (const focusOnPointerDown of [true, false]) {
+      const input = setup({ rightButtonPan: true, focusOnPointerDown })
+      const dispatch = (type: string, button: number) =>
+        input.send(type, { pointerType: 'mouse', button })
+      expect(dispatch('pointerdown', 2).defaultPrevented).toBe(
+        !focusOnPointerDown
+      )
+      expect(input.surface.capture).toBe(1)
+      dispatch('pointerup', 2)
+      expect(input.surface.capture).toBeNull()
+      input.dispose()
+    }
+  })
+
   it('accepts direct HTML canvases by DOM ownership and rejects overlays', async () => {
     const owner = new Window()
     try {
