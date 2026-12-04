@@ -246,6 +246,7 @@ export function mountPointerPolicy(
         wheelZoomSensitivity: 0.005,
         wheelZoomDuringGesture: true,
         wheelLineHeightPx: 18,
+        wheelLineStepFactor: 1.2,
         pinchZoomSensitivity: 0.01,
         middleButtonPan: true,
         doubleClickZoom: 1.35,
@@ -404,9 +405,10 @@ export function mountPointerPolicy(
   host.addEventListener(
     'wheel',
     (event) => {
+      const mode = event.deltaMode
       if (
         controller.wheel(point(event), event.deltaY, event.ctrlKey, {
-          mode: event.deltaMode,
+          mode,
           pageHeight: host.clientHeight
         })
       )

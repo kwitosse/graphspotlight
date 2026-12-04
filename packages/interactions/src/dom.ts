@@ -531,9 +531,11 @@ export function attachGraphInput<N, E>(
       !isGraphWheelTarget(surface, event.target)
     )
       return
+    // Firefox can normalize legacy delta getters until deltaMode is read.
+    const mode = event.deltaMode
     if (
       controller.wheel(point(event), event.deltaY, event.ctrlKey, {
-        mode: event.deltaMode,
+        mode,
         pageHeight: surface.clientHeight
       })
     )
