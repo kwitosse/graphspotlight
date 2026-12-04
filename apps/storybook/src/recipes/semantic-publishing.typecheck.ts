@@ -1,5 +1,5 @@
 import type { GraphViewAggregationError } from '@graphspotlight/engine'
-import { inspectSemanticPublication } from './semantic-publishing'
+import { inspectSemanticPublication } from './semantic-publishing.js'
 
 export function legacyHandler(field: GraphViewAggregationError['field']) {
   switch (field) {
