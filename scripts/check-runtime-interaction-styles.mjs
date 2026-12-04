@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { copyFile } from 'node:fs/promises'
+import { copyFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const baseline = process.argv.includes('--baseline')
 const evidence = await withPackedConsumer(
   root,
-  async ({ consumer }) => {
+  async ({ consumer, run }) => {
     await copyFile(
       path.join(
         root,
@@ -19,9 +19,34 @@ const evidence = await withPackedConsumer(
       ),
       path.join(consumer, 'recipe.ts')
     )
+    if (!baseline)
+      await copyFile(
+        path.join(root, 'scripts/runtime-interaction-palette-fixture.ts'),
+        path.join(consumer, 'region.ts')
+      )
+    await writeFile(
+      path.join(consumer, 'entry.ts'),
+      baseline
+        ? "export * from './recipe.js'"
+        : "export * from './recipe.js'; export * from './region.js'"
+    )
+    run(
+      process.execPath,
+      [
+        'node_modules/typescript/bin/tsc',
+        '--noEmit',
+        '--strict',
+        '--module',
+        'NodeNext',
+        '--target',
+        'ES2022',
+        'entry.ts'
+      ],
+      consumer
+    )
     const bundle = await build({
       absWorkingDir: consumer,
-      entryPoints: ['recipe.ts'],
+      entryPoints: ['entry.ts'],
       bundle: true,
       globalName: 'sdk',
       format: 'iife',
@@ -34,7 +59,10 @@ const evidence = await withPackedConsumer(
         const page = await browser.newPage({ deviceScaleFactor: dpr })
         await page.setContent('<main style="width:660px;height:320px"></main>')
         await page.addScriptTag({ content: bundle.outputFiles[0].text })
-        checks.push(await page.evaluate(check, baseline))
+        const rendering = await page.evaluate(check, baseline)
+        checks.push(
+          baseline ? rendering : { ...rendering, ...(await checkRegions(page)) }
+        )
         await page.close()
       }
       return { chromium: browser.version(), baseline, checks }
@@ -47,9 +75,11 @@ const evidence = await withPackedConsumer(
       '@graphspotlight/core',
       '@graphspotlight/engine',
       '@graphspotlight/layouts',
+      '@graphspotlight/interactions',
       '@graphspotlight/renderer',
       '@dagrejs/dagre',
-      'd3-force'
+      'd3-force',
+      'typescript'
     ]
   }
 )
@@ -219,4 +249,63 @@ async function check(baseline) {
   }
   destroy()
   return { dpr: devicePixelRatio, renderedZooms, initialSelectionWidth: 3 }
+}
+
+async function checkRegions(page) {
+  await page.evaluate(() => {
+    globalThis.paletteFixture = globalThis.sdk.mountRegionPalette(
+      globalThis.document.querySelector('main')
+    )
+  })
+  const surface = await page.locator('main').boundingBox()
+  assert.ok(surface)
+  const cases = []
+  for (const mode of ['merge', 'replace', 'reset', 'geometry']) {
+    await page.evaluate((mode) => globalThis.paletteFixture.prepare(mode), mode)
+    await page.keyboard.down('Shift')
+    await page.mouse.move(surface.x + 110, surface.y + 65)
+    await page.mouse.down()
+    await page.mouse.move(surface.x + 550, surface.y + 250, { steps: 5 })
+    assert.equal(
+      await page.evaluate(
+        () => globalThis.paletteFixture.regionResult().region?.phase
+      ),
+      'updated'
+    )
+    const unchanged = await page.evaluate(
+      (mode) => [
+        globalThis.paletteFixture.repeat(mode),
+        globalThis.paletteFixture.repeat(mode)
+      ],
+      mode
+    )
+    await page.mouse.up()
+    await page.keyboard.up('Shift')
+    const { region, nodes } = await page.evaluate(() =>
+      globalThis.paletteFixture.regionResult()
+    )
+    if (mode === 'geometry') {
+      assert.equal(unchanged[0], false)
+      assert.equal(region.phase, 'cancelled')
+      assert.equal(region.reason, 'styles-changed')
+      assert.deepEqual(nodes, ['0'])
+    } else {
+      assert.deepEqual(unchanged, [true, true])
+      assert.equal(region.phase, 'applied')
+      assert.equal(region.nodeHits, 6)
+      assert.deepEqual(nodes, ['0', '1', '2', '3', '4', '5'])
+    }
+    cases.push({ mode, phase: region.phase, nodes })
+  }
+  const markers = await page.evaluate(() => {
+    const result = globalThis.paletteFixture.markers()
+    globalThis.paletteFixture.destroy()
+    return result
+  })
+  assert.deepEqual(markers, {
+    theme: { shape: 'diamond', size: 23 },
+    size: { shape: 'triangle', size: 17 },
+    shape: { shape: 'bar', size: 8 }
+  })
+  return { regions: cases, markers }
 }

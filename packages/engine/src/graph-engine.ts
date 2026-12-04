@@ -573,7 +573,9 @@ export class GraphEngine<
 
   /**
    * Install a complete runtime palette. Merge uses SDK defaults as its base.
-   * Replace uses only the supplied overlays.
+   * Replace uses only the supplied overlays. A supplied endpoint marker gets
+   * the standard triangle and size-8 defaults for its omitted fields.
+   * An equivalent resolved palette leaves active region selection intact.
    */
   setInteractionStyles(
     styles: InteractionStyleInput,

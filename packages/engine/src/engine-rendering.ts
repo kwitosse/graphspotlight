@@ -106,11 +106,36 @@ export function updateInteractionStyles<NodeData, EdgeData>(
       'Style evaluation cannot change interaction styles reentrantly.'
     )
   const styles = resolve()
-  if (styles === runtime.interactionStyles) return
+  if (equalInteractionTokens(styles, runtime.interactionStyles)) return
   runtime.interactionStyles = styles
   runtime.renderSnapshotCache = null
   publishWithRegionInvalidation(runtime, 'styles-changed', () =>
     scheduleRenderIfMounted(runtime, 'interaction')
+  )
+}
+
+// Both palettes contain only validated, bounded style records and dash arrays.
+function equalInteractionTokens(left: unknown, right: unknown): boolean {
+  if (left === right) return true
+  if (
+    left === null ||
+    right === null ||
+    typeof left !== 'object' ||
+    typeof right !== 'object' ||
+    Array.isArray(left) !== Array.isArray(right)
+  )
+    return false
+  const keys = Object.keys(left)
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every(
+      (key) =>
+        Object.hasOwn(right, key) &&
+        equalInteractionTokens(
+          (left as Record<string, unknown>)[key],
+          (right as Record<string, unknown>)[key]
+        )
+    )
   )
 }
 
