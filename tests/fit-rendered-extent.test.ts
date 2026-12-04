@@ -120,6 +120,32 @@ describe('fitSceneExtents', () => {
 })
 
 describe('measured CSS extent search', () => {
+  it('keeps the affine lookup when its fit is below the label size cap', () => {
+    const view = { ...viewport, width: 300, maxZoom: 8 }
+    const box = (zoom: number) => ({
+      minX: 150 - zoom * 80,
+      maxX: 150 + zoom * 80,
+      minY: 100,
+      maxY: 130
+    })
+    const affine = fitAffineBounds([box(1)], [box(2)])!
+    const probes: number[] = []
+    const target = fitMeasuredScene(
+      view,
+      { padding: 30 },
+      ({ zoom }) => {
+        probes.push(zoom)
+        return box(zoom)
+      },
+      viewport.center,
+      undefined,
+      affine,
+      { minZoom: 0, maxZoom: 2.2 }
+    )
+    expect(target.zoom).toBe(1.5)
+    expect(probes).toEqual([8, 1.5])
+  })
+
   it.each(['clamp', 'extend'] as const)(
     'finds an interior fit only 1e-8 wide and bounds probe cost (%s)',
     (belowMinZoom) => {

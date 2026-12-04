@@ -484,7 +484,8 @@ export function fitMeasuredScene(
   } | null,
   origin: WorldPoint = viewport.center,
   panExtent?: WorldRectangle,
-  affine?: readonly AffineBounds[]
+  affine?: readonly AffineBounds[],
+  affineZoomRange?: { readonly minZoom: number; readonly maxZoom: number }
 ): ViewportState {
   const padding = normalizePadding(options.padding)
   validateAvailableArea(viewport, padding)
@@ -549,22 +550,31 @@ export function fitMeasuredScene(
   }
   let zoom = viewport.minZoom
   if (affine?.length) {
+    const fitFloor = measuredFitFloor(viewport.minZoom, options)
+    const inAffineRange = (candidate: number) =>
+      affineZoomRange === undefined ||
+      (candidate >= affineZoomRange.minZoom &&
+        candidate <= affineZoomRange.maxZoom)
     const interval = highestAffineFit(
       affine,
       viewport,
       padding,
-      [measuredFitFloor(viewport.minZoom, options), viewport.maxZoom],
+      [fitFloor, viewport.maxZoom],
       origin,
       panExtent
     )
     if (interval) {
       const [low, high] = interval
+      const middle = low / 2 + high / 2
       // Check the actual detached measurement as well as the analytic model.
       // At a tight boundary, cancellation in camera translation can add a few ulps.
-      if (overflow(high) <= 1e-8) zoom = high
-      else if (overflow(low / 2 + high / 2) <= 1e-8) zoom = low / 2 + high / 2
+      if (!inAffineRange(high))
+        zoom = searchMeasuredFitZoom(viewport, options, overflow)
+      else if (overflow(high) <= 1e-8) zoom = high
+      else if (inAffineRange(middle) && overflow(middle) <= 1e-8) zoom = middle
       else zoom = searchMeasuredFitZoom(viewport, options, overflow)
-    }
+    } else if (!inAffineRange(fitFloor) || !inAffineRange(viewport.maxZoom))
+      zoom = searchMeasuredFitZoom(viewport, options, overflow)
   } else zoom = searchMeasuredFitZoom(viewport, options, overflow)
   const bounds = at(zoom)
   return bounds ? cameraAt(zoom, bounds) : viewport
