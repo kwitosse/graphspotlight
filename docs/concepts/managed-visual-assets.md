@@ -123,6 +123,19 @@ contain or cover fitting. Bitmap exports include exactly the ready image or the
 current fallback. Exporting a fallback is not evidence that image loading
 succeeded: inspect the asset status when your application requires all images.
 
+### Transparent image nodes
+
+The image preset fills its rectangle with `#e2e8f0` by default. Pass
+`background: 'transparent'` to preserve transparent pixels and empty space
+around a contained image. The node's outline and the loading/error icon
+still follow their usual styles. SVG and bitmap exports can also set their
+own `backgroundColor: 'transparent'` to leave the graph background clear.
+
+On an explicitly measured node, the built-in body still shows underneath the
+image by default. Return `{ ...visual, measuredBody: 'replace' }` from the
+renderer resolver to show just the image visual and keep the measured geometry.
+This also opts into [custom point picking](custom-canvas-visuals.md).
+
 ## Reusable presets
 
 - `createCanvasRingVisual({ radius, innerRadius })` paints an annulus with a
