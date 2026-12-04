@@ -75,17 +75,33 @@ export function setDisplayDetail<NodeData, EdgeData>(
 
 export function setViewport<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  viewport: ViewportPartial
+  viewport: ViewportPartial,
+  zoomIntent = false
 ): ViewportState {
   assertActive(runtime)
-  runtime.viewportGeneration++
-  runtime.animation?.cancel()
+  const current = runtime.viewport
+  const takeover = runtime.layoutCameraTakeover
+  let camera: ViewportState | undefined
+  if (
+    takeover !== null &&
+    (zoomIntent ||
+      (viewport.zoom !== undefined && viewport.zoom !== current.zoom)) &&
+    (viewport.width ?? current.width) === current.width &&
+    (viewport.height ?? current.height) === current.height &&
+    (viewport.minZoom ?? current.minZoom) === current.minZoom &&
+    (viewport.maxZoom ?? current.maxZoom) === current.maxZoom
+  ) {
+    camera = constrainCamera(runtime, updateViewport(current, viewport))
+    takeover(++runtime.viewportGeneration)
+  } else {
+    runtime.viewportGeneration++
+    runtime.animation?.cancel()
+  }
 
   const previousViewport = runtime.viewport
-  runtime.viewport = constrainCamera(
-    runtime,
-    updateViewport(runtime.viewport, viewport)
-  )
+  runtime.viewport =
+    camera ??
+    constrainCamera(runtime, updateViewport(previousViewport, viewport))
   // Return this publication, not a successor installed by external callbacks.
   const publishedViewport = runtime.viewport
   if (!sameRegionViewport(previousViewport, runtime.viewport))
@@ -136,7 +152,7 @@ export function zoomToRectangle<NodeData, EdgeData>(
   options: FitBoundsOptions = {}
 ): ViewportState {
   assertActive(runtime)
-  return runtime.engine.setViewport(
+  return runtime.engine.setZoomViewport(
     fitWorldRectangle(runtime.viewport, rectangle, options)
   )
 }
@@ -147,7 +163,7 @@ export function fitToView<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  return runtime.engine.setViewport(
+  return runtime.engine.setZoomViewport(
     fitViewport(runtime, runtime.viewport, null, options)
   )
 }

@@ -1095,9 +1095,9 @@ targets.push({
     task: 'layout',
     title: 'Preview, apply and animate layout changes',
     description:
-      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step.',
+      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step with optional manual zoom and fit.',
     search:
-      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation',
+      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation zoom fit continue layout',
     test: 'layout-presentation.spec.ts#layout-presentation'
   })
 })

@@ -7,7 +7,8 @@ test('layout presentation previews and restores canonical positions, then advanc
     '/storybook/iframe.html?id=layout-presentation--layout-transaction&viewMode=story'
   )
   const report = page.getByRole('status')
-  const action = (name: string) => page.getByRole('button', { name }).click()
+  const action = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
   const data = async () => JSON.parse((await report.textContent()) ?? '{}')
   await action('Preview grid')
   await expect(report).toContainText('"status": "preview"')
@@ -72,5 +73,49 @@ test('layout presentation previews and restores canonical positions, then advanc
   expect(await data()).toMatchObject({
     viewport: { zoom: 2 },
     clock: { callbacks: 0 }
+  })
+})
+
+test('layout presentation yields the camera to wheel and fit only for the opt-in', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=layout-presentation--layout-transaction&viewMode=story'
+  )
+  const report = page.getByRole('status')
+  const action = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  const read = async () => JSON.parse((await report.textContent()) ?? '{}')
+
+  await action('Animate a layout')
+  await action('Advance 25 ms')
+  await action('Fit now')
+  await expect(report).toContainText('"action": "cancelled"')
+  expect(await read()).toMatchObject({
+    publications: 0,
+    sourcePosition: { y: -47 }
+  })
+
+  await action('Animate a layout with manual zoom and fit')
+  await action('Advance 25 ms')
+  const surface = page.getByRole('region', { name: 'Layout transaction graph' })
+  const beforeWheel = (await read()).viewport.zoom
+  await surface.locator('canvas').dispatchEvent('wheel', {
+    bubbles: true,
+    cancelable: true,
+    deltaY: 100
+  })
+  await action('Advance 25 ms')
+  expect((await read()).viewport.zoom).toBeLessThan(beforeWheel)
+  await action('Fit now')
+  const camera = (await read()).viewport
+  await action('Advance 25 ms')
+  expect(await read()).toMatchObject({ publications: 0, viewport: camera })
+  await action('Advance 25 ms')
+  await expect(report).toContainText('"action": "completed"')
+  expect(await read()).toMatchObject({
+    publications: 1,
+    sourcePosition: { y: 39 },
+    viewport: camera
   })
 })

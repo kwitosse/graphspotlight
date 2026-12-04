@@ -209,32 +209,278 @@ describe('engine layout and camera animation', () => {
     engine.destroy()
   })
 
-  it('keeps history undo authoritative over an in-flight layout target', async () => {
-    const { engine, drawing } = setup()
-    const history = createEditHistory(engine.store)
-    const edit = history.begin('Move node')
-    engine.store.updateNodePosition('a', { x: 20, y: 0 })
-    edit.end()
+  it.each([
+    'api zoom',
+    'wheel',
+    'clamped wheel',
+    'fit',
+    'fit at the same zoom',
+    'zoom rectangle'
+  ] as const)(
+    'lets opted-in %s take over the camera while layout completes once',
+    async (change) => {
+      const { engine, drawing } = setup()
+      if (change === 'clamped wheel' || change === 'fit at the same zoom')
+        engine.setViewport({ minZoom: 1, maxZoom: 1 })
+      const input = createGraphInputController(engine, drawing.renderer)
+      const time = clock()
+      const publications = vi.fn()
+      engine.on('node:positions-updated', publications)
+      const animation = engine.animateLayoutResult(
+        {
+          ...target,
+          bounds: {
+            minX: 100,
+            minY: 0,
+            maxX: 200,
+            maxY: 100,
+            width: 100,
+            height: 100
+          }
+        },
+        {
+          cameraUpdates: 'continue-layout',
+          fitToView: true,
+          durationMs: 100,
+          easing: 'linear',
+          scheduler: time.scheduler
+        }
+      )
+      time.advance(25)
+      const previous = engine.getViewport()
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 25, y: 25 })
+      if (change === 'wheel' || change === 'clamped wheel') {
+        expect(input.wheel({ x: 300, y: 200 }, -100)).toBe(true)
+        if (change === 'clamped wheel')
+          expect(engine.getViewport().zoom).toBe(previous.zoom)
+        else expect(engine.getViewport().zoom).toBeGreaterThan(previous.zoom)
+      } else if (change === 'zoom rectangle') {
+        engine.zoomToRectangle({ minX: 20, minY: 30, maxX: 140, maxY: 120 })
+      } else if (change === 'fit' || change === 'fit at the same zoom') {
+        engine.fitToView()
+        if (change === 'fit at the same zoom')
+          expect(engine.getViewport().zoom).toBe(previous.zoom)
+      } else {
+        engine.setViewport({ zoom: 1.4, center: { x: 7, y: 8 } })
+      }
+      const camera = engine.getViewport()
+      time.advance(25)
+      expect(engine.getViewport()).toEqual(camera)
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 50, y: 50 })
+      expect(publications).not.toHaveBeenCalled()
+      time.advance(50)
+      expect(await animation.finished).toEqual({ status: 'completed' })
+      expect(engine.getViewport()).toEqual(camera)
+      expect(engine.store.getNode('a')?.position).toEqual({ x: 100, y: 100 })
+      expect(publications).toHaveBeenCalledTimes(1)
+      input.dispose()
+      engine.destroy()
+    }
+  )
+
+  it.each([
+    'pan',
+    'resize',
+    'measurement',
+    'style geometry',
+    'source data',
+    'new positions',
+    'new layout',
+    'new camera animation'
+  ] as const)(
+    'cancels opted-in layout on %s after camera takeover',
+    async (change) => {
+      const { engine } = setup()
+      const time = clock()
+      const animation = engine.animateLayoutResult(target, {
+        cameraUpdates: 'continue-layout',
+        durationMs: 100,
+        scheduler: time.scheduler
+      })
+      time.advance(25)
+      engine.setZoomViewport({ zoom: 1.5 })
+      if (change === 'pan') engine.setViewport({ center: { x: 15, y: 25 } })
+      else if (change === 'resize') engine.resize({ width: 601, height: 400 })
+      else if (change === 'measurement')
+        engine.updateNodeMeasurements([{ id: 'a', width: 50, height: 20 }])
+      else if (change === 'style geometry')
+        engine.setStyleRules({
+          nodes: [{ id: 'new-radius', appearance: { node: { radius: 25 } } }]
+        })
+      else if (change === 'source data')
+        engine.store.updateNodeData('a', { status: 'changed' })
+      else if (change === 'new positions')
+        engine.updateNodePosition('a', { x: 9, y: 10 })
+      else if (change === 'new layout')
+        engine.applyLayoutResult({
+          positions: [{ id: 'a', key: 'a', position: { x: 9, y: 10 } }],
+          bounds: null
+        })
+      else
+        engine.animateViewport(
+          { zoom: 2 },
+          { scheduler: time.scheduler, reducedMotion: true }
+        )
+      const events = vi.fn()
+      engine.onAny(events)
+      time.advance(75)
+      expect(await animation.finished).toEqual({ status: 'cancelled' })
+      expect(engine.store.getNode('a')?.position).toEqual(
+        change === 'new positions' || change === 'new layout'
+          ? { x: 9, y: 10 }
+          : { x: 0, y: 0 }
+      )
+      expect(events).not.toHaveBeenCalled()
+      engine.destroy()
+    }
+  )
+
+  it('declines to publish if a render-scheduled observer claims positions during completion cleanup', async () => {
+    const { engine } = setup()
     const time = clock()
     const animation = engine.animateLayoutResult(target, {
+      cameraUpdates: 'continue-layout',
+      durationMs: 100,
+      scheduler: time.scheduler
+    })
+    time.advance(25)
+    engine.setZoomViewport({ zoom: 1.5 })
+    const cleanupMutation = vi.fn(() =>
+      engine.updateNodePosition('a', { x: 9, y: 10 })
+    )
+    const off = engine.onLifecycle('render:scheduled', ({ reason }) => {
+      if (reason !== 'manual') return
+      off()
+      cleanupMutation()
+    })
+    time.advance(75)
+    expect(cleanupMutation).toHaveBeenCalledTimes(1)
+    expect(await animation.finished).toEqual({ status: 'cancelled' })
+    expect(engine.store.getNode('a')?.position).toEqual({ x: 9, y: 10 })
+    engine.destroy()
+  })
+
+  it.each(['unmount', 'cancel', 'radius', 'font size'] as const)(
+    'does not publish the final layout or camera after reentrant %s',
+    async (change) => {
+      const { engine } = setup()
+      const time = clock()
+      const publication = vi.fn()
+      engine.on('node:positions-updated', publication)
+      const animation = engine.animateLayoutResult(
+        {
+          ...target,
+          bounds: {
+            minX: 0,
+            minY: 0,
+            maxX: 200,
+            maxY: 100,
+            width: 200,
+            height: 100
+          }
+        },
+        {
+          cameraUpdates: 'continue-layout',
+          durationMs: 100,
+          fitToView: true,
+          scheduler: time.scheduler
+        }
+      )
+      time.advance(25)
+      const unfinishedCamera = engine.getViewport()
+      const invalidate = vi.fn(() => {
+        if (change === 'unmount') engine.unmount()
+        else if (change === 'cancel') animation.cancel()
+        else
+          engine.setStyleRules({
+            nodes: [
+              {
+                id: 'geometry',
+                appearance:
+                  change === 'radius'
+                    ? { node: { radius: 29 } }
+                    : { label: { fontSize: 25 } }
+              }
+            ]
+          })
+      })
+      const off = engine.onLifecycle('render:scheduled', ({ reason }) => {
+        if (reason !== 'manual') return
+        off()
+        invalidate()
+        expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      })
+      time.advance(75)
+      expect(invalidate).toHaveBeenCalledTimes(1)
+      expect(await animation.finished).toEqual({ status: 'cancelled' })
+      expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      expect(engine.getViewport()).toEqual(unfinishedCamera)
+      expect(publication).not.toHaveBeenCalled()
+      expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  )
+
+  it('keeps paint-only rules and unchanged measurements during an opted-in layout', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    const measurements = [{ id: 'a', width: 50, height: 20 }]
+    engine.updateNodeMeasurements(measurements)
+    const animation = engine.animateLayoutResult(target, {
+      cameraUpdates: 'continue-layout',
       durationMs: 100,
       easing: 'linear',
       scheduler: time.scheduler
     })
     time.advance(25)
-    expect(drawing.painted().nodes[0].position).toEqual({ x: 40, y: 25 })
-    const events = vi.fn()
-    engine.onAny(events)
-    expect(history.undo().ok).toBe(true)
-    const publishedEvents = events.mock.calls.length
-    expect(publishedEvents).toBeGreaterThan(0)
-    time.advance(75)
-    expect(await animation.finished).toEqual({ status: 'cancelled' })
-    expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
-    expect(events).toHaveBeenCalledTimes(publishedEvents)
-    history.dispose()
+    engine.setZoomViewport({ zoom: 1.5 })
+    engine.updateNodeMeasurements(measurements)
+    engine.setStyleRules({
+      nodes: [{ id: 'paint', appearance: { node: { fill: '#012345' } } }]
+    })
+    time.advance(25)
+    expect(drawing.painted().nodes[0]).toMatchObject({
+      position: { x: 50, y: 50 },
+      style: { fill: '#012345' }
+    })
+    time.advance(50)
+    expect(await animation.finished).toEqual({ status: 'completed' })
+    expect(engine.store.getNode('a')?.position).toEqual({ x: 100, y: 100 })
     engine.destroy()
   })
+
+  it.each(['cancel', 'continue-layout'] as const)(
+    'keeps history undo authoritative with the %s policy',
+    async (cameraUpdates) => {
+      const { engine, drawing } = setup()
+      const history = createEditHistory(engine.store)
+      const edit = history.begin('Move node')
+      engine.store.updateNodePosition('a', { x: 20, y: 0 })
+      edit.end()
+      const time = clock()
+      const animation = engine.animateLayoutResult(target, {
+        cameraUpdates,
+        durationMs: 100,
+        easing: 'linear',
+        scheduler: time.scheduler
+      })
+      time.advance(25)
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 40, y: 25 })
+      if (cameraUpdates === 'continue-layout')
+        engine.setZoomViewport({ zoom: 1.5 })
+      const events = vi.fn()
+      engine.onAny(events)
+      expect(history.undo().ok).toBe(true)
+      const publishedEvents = events.mock.calls.length
+      expect(publishedEvents).toBeGreaterThan(0)
+      time.advance(75)
+      expect(await animation.finished).toEqual({ status: 'cancelled' })
+      expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      expect(events).toHaveBeenCalledTimes(publishedEvents)
+      history.dispose()
+      engine.destroy()
+    }
+  )
 
   it('keeps a camera animation through equivalent reloads and clearing absent groups', async () => {
     const { engine } = setup(),

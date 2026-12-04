@@ -39,6 +39,7 @@ import { fitViewportAfterLayout, constrainCamera } from './engine-camera.js'
 import { publishWithRegionInvalidation } from './engine-position-work.js'
 import { finishViewRefresh } from './engine-view.js'
 import type { GraphViewIdentity, GraphViewSnapshot } from './view.js'
+import type { ViewportState } from '@graphspotlight/renderer'
 import type {
   GraphSnapshot,
   InternalGraphId,
@@ -141,11 +142,28 @@ export function setLayoutGeometry<NodeData, EdgeData>(
   scheduleRenderIfMounted(runtime, 'layout')
 }
 
+interface LayoutAnimationPublication {
+  readonly current: () => boolean
+  readonly commit: () => ViewportState
+}
+
 export function applyLayoutResult<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   result: LayoutResult,
-  options: GraphEngineLayoutOptions = {}
-): GraphEngineLayoutApplication {
+  options?: GraphEngineLayoutOptions
+): GraphEngineLayoutApplication
+export function applyLayoutResult<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  result: LayoutResult,
+  options: GraphEngineLayoutOptions,
+  animation: LayoutAnimationPublication
+): GraphEngineLayoutApplication | null
+export function applyLayoutResult<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  result: LayoutResult,
+  options: GraphEngineLayoutOptions = {},
+  animation?: LayoutAnimationPublication
+): GraphEngineLayoutApplication | null {
   assertActive(runtime)
   cancelLayoutPreviews(runtime, 'superseded')
   const ownSimulationCommit =
@@ -157,14 +175,15 @@ export function applyLayoutResult<NodeData, EdgeData>(
       : null
   if (ownLayout) delete ownLayout.applyingResult
   runtime.simulationApplyingResult = null
-  const owner =
-    ownSimulationCommit || ownLayout !== null
+  let owner =
+    ownSimulationCommit || ownLayout !== null || animation !== undefined
       ? runtime.positionOwnerSequence
       : ++runtime.positionOwnerSequence
   if (ownLayout && (ownLayout.terminal || ownLayout.positionOwner !== owner))
     throw new Error('Layout publication lost position ownership.')
   if (!ownSimulationCommit) runtime.simulation?.cancel('layout-applied')
-  runtime.animation?.cancel()
+  if (animation === undefined) runtime.animation?.cancel()
+  else if (!animation.current()) return null
   assertActive(runtime)
   if (owner !== runtime.positionOwnerSequence)
     throw new Error('Layout application was superseded reentrantly.')
@@ -179,7 +198,7 @@ export function applyLayoutResult<NodeData, EdgeData>(
   )
   validateResultProvenance(result, geometryBefore)
   validateGeometryAwareBounds(result, snapshotBefore)
-  const nextViewport = fitViewportAfterLayout(
+  let nextViewport = fitViewportAfterLayout(
     runtime,
     runtime.viewport,
     result,
@@ -188,6 +207,13 @@ export function applyLayoutResult<NodeData, EdgeData>(
 
   let appliedVersion = snapshotBefore.version
   const previousExpectedPositionVersion = runtime.expectedLayoutPositionVersion
+  if (animation !== undefined) {
+    // Claim both position and camera publication after reentrant cleanup and
+    // validation. The mutation below does not call out before updating source.
+    if (!animation.current()) return null
+    nextViewport = animation.commit()
+    owner = ++runtime.positionOwnerSequence
+  }
   publishWithRegionInvalidation(runtime, 'layout-published', () => {
     runtime.renderSuppressionDepth += 1
     runtime.viewportGeneration++
@@ -315,6 +341,7 @@ export function invalidateNodeMeasurementGeometry<NodeData, EdgeData>(
   runtime.layoutGeometry = null
   runtime.layoutGeometryGeneration++
   clearLayoutArtifacts(runtime)
+  if (runtime.layoutCameraTakeover !== null) runtime.animation?.cancel()
   invalidateActiveLayoutsForGeometryChange(runtime)
   scheduleRenderIfMounted(runtime, 'manual')
 }
