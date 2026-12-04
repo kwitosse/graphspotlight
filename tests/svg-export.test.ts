@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGroupBackgroundLayer } from '@graphspotlight/engine'
+import {
+  createGraphEngine,
+  createGroupBackgroundLayer,
+  type GraphStyleRules
+} from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -129,6 +133,30 @@ function mounted(placement = false) {
   return { renderer, commands, canvases }
 }
 describe('standalone vector export', () => {
+  it('exports the presented style until an engine render publishes the new rules', () => {
+    const { renderer } = mounted()
+    const style = (fill: string): GraphStyleRules => ({
+      nodes: [{ id: 'paint', appearance: { node: { fill } } }]
+    })
+    const engine = createGraphEngine({
+      renderer,
+      viewport: createViewport({ width: 300, height: 200 }),
+      graph: { nodes: [{ id: 'a', position: { x: 0, y: 0 } }] },
+      styleRules: style('#123456')
+    })
+    try {
+      engine.render()
+      expect(renderer.exportSvg().svg).toContain('fill="#123456"')
+      engine.setStyleRules(style('#654321'))
+      expect(renderer.exportSvg().svg).toContain('fill="#123456"')
+      engine.render()
+      expect(renderer.exportSvg().svg).toContain('fill="#654321"')
+    } finally {
+      engine.destroy()
+      renderer.unmount()
+    }
+  })
+
   it('keeps explicit paths and the neighboring curves when a bundle has a route or port', () => {
     const base = fixture()
     const plain = base.edges[0]
