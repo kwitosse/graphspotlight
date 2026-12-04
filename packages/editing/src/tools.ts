@@ -80,8 +80,6 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
   }
   /** Enable corner handles for rectangles declared by the application. */
   readonly rectangles?: Omit<RectangleResizeOptions, 'aspectRatio'>
-  /** Alpha.2 opt-in with eight side and corner handles. Supply only one rectangle option. */
-  readonly resizeRectangles?: boolean | LegacyRectangleResizeOptions
   /** World radius limits for resizing. Default 8..240. */
   readonly minRadius?: number
   readonly maxRadius?: number
@@ -91,12 +89,20 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
   readonly onEdit?: (event: DiagramToolEvent) => void
   readonly onCancel?: (event: {
     readonly kind: DiagramToolKind
-    readonly reason:
-      | 'escape'
-      | 'pointer-cancel'
-      | 'disabled'
-      | 'source-change'
-      | 'graph-updated'
+    readonly reason: 'escape' | 'pointer-cancel' | 'disabled' | 'source-change'
+  }) => void
+}
+
+/** Diagram tools using the Alpha.2 rectangle handle and cancellation contract. */
+export interface LegacyDiagramToolsOptions<
+  N = unknown,
+  E = unknown
+> extends Omit<DiagramToolsOptions<N, E>, 'rectangles' | 'onCancel'> {
+  /** Opt into eight side and corner handles. False keeps rectangle resizing off. */
+  readonly resizeRectangles: boolean | LegacyRectangleResizeOptions
+  readonly onCancel?: (event: {
+    readonly kind: DiagramToolKind
+    readonly reason: 'escape' | 'pointer-cancel' | 'disabled' | 'graph-updated'
   }) => void
 }
 
@@ -112,16 +118,27 @@ export interface DiagramToolsController<
     size: { width: number; height: number },
     corner?: ResizeCorner
   ): boolean
+  /** Open the inline label editor for a node or edge. */
+  editLabel(itemType: 'node' | 'edge', id: GraphId): boolean
+  cancel(): boolean
+}
+
+/** Delta-based rectangle resizing for the explicit Alpha.2 opt-in. */
+export interface LegacyDiagramToolsController<
+  N = unknown,
+  E = unknown
+> extends Omit<DiagramToolsController<N, E>, 'resizeRectangle'> {
   /** Apply a world-unit delta to an Alpha.2 side or corner handle. */
   resizeRectangle(
     id: GraphId,
     handle: RectangleResizeHandle,
     delta: WorldPoint
   ): boolean
-  /** Open the inline label editor for a node or edge. */
-  editLabel(itemType: 'node' | 'edge', id: GraphId): boolean
-  cancel(): boolean
 }
+
+type ToolCancelReason = Parameters<
+  NonNullable<DiagramToolsOptions['onCancel']>
+>[0]['reason']
 
 interface ToolGesture {
   readonly pointerId: number
@@ -149,8 +166,18 @@ function styleOf(attributes: Readonly<GraphAttributes>): GraphAttributes {
  * pointer cancel restores the start state.
  */
 export function createDiagramTools<N = unknown, E = unknown>(
-  options: DiagramToolsOptions<N, E>
-): DiagramToolsController<N, E> {
+  options: LegacyDiagramToolsOptions<N, E> &
+    Partial<Record<'rectangles', never>>
+): LegacyDiagramToolsController<N, E>
+export function createDiagramTools<N = unknown, E = unknown>(
+  options: DiagramToolsOptions<N, E> &
+    Partial<Record<'resizeRectangles', never>>
+): DiagramToolsController<N, E>
+export function createDiagramTools<N = unknown, E = unknown>(
+  options:
+    | (DiagramToolsOptions<N, E> & Partial<Record<'resizeRectangles', never>>)
+    | (LegacyDiagramToolsOptions<N, E> & Partial<Record<'rectangles', never>>)
+): DiagramToolsController<N, E> | LegacyDiagramToolsController<N, E> {
   if (typeof options?.renderer?.addLayer !== 'function')
     throw new TypeError('Diagram tools need a renderer with addLayer().')
   if (typeof options.container?.addEventListener !== 'function')
@@ -433,10 +460,15 @@ export function createDiagramTools<N = unknown, E = unknown>(
     options.onEdit?.({ kind: 'resize', itemType: 'node', id: source.id })
     return true
   }
-  const finish = (
-    commit: boolean,
-    reason?: 'escape' | 'pointer-cancel' | 'disabled' | 'source-change'
-  ) => {
+  const notifyCancel = (kind: DiagramToolKind, reason: ToolCancelReason) => {
+    if (options.resizeRectangles !== undefined)
+      options.onCancel?.({
+        kind,
+        reason: reason === 'source-change' ? 'graph-updated' : reason
+      })
+    else options.onCancel?.({ kind, reason })
+  }
+  const finish = (commit: boolean, reason: ToolCancelReason = 'escape') => {
     if (rectangle) {
       const current = rectangle
       rectangle = null
@@ -447,14 +479,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         /* capture already released */
       }
       if (commit) commitRectangle(current.source, current.preview)
-      else
-        options.onCancel?.({
-          kind: 'resize',
-          reason:
-            reason === 'source-change' && 'resizeHandle' in current
-              ? 'graph-updated'
-              : (reason ?? 'escape')
-        })
+      else notifyCancel('resize', reason)
       invalidate()
       return true
     }
@@ -477,7 +502,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         })
     } else {
       current.transaction.rollback()
-      options.onCancel?.({ kind: current.kind, reason: reason ?? 'escape' })
+      notifyCancel(current.kind, reason)
     }
     invalidate()
     return true
@@ -712,7 +737,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       input.remove()
       if (restorePosition) container.style.position = previousPosition
       if (!commit || engine === null) {
-        options.onCancel?.({ kind: 'label', reason: 'escape' })
+        notifyCancel('label', 'escape')
         container.focus?.()
         return
       }
@@ -797,7 +822,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
   }
 
   let windowTarget: Window | null = null
-  const controller: DiagramToolsController<N, E> = {
+  const controller: DiagramToolsController<N, E> &
+    LegacyDiagramToolsController<N, E> = {
     id,
     category: 'behavior',
     activate(scope) {

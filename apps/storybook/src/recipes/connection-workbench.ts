@@ -4,6 +4,9 @@ import {
 } from '@graphspotlight/core'
 import {
   type LegacyRectangleResizeOptions,
+  type LegacyDiagramToolsOptions,
+  type DiagramToolsOptions,
+  type DiagramToolKind,
   type RectangleResizeHandle,
   type RectangleResizeOptions,
   type ResizeCorner,
@@ -257,16 +260,16 @@ export function mountConnectionWorkbench(
     maxHeight: nativeLimits.maxHeight,
     aspectRatio
   }
-  const diagram = createDiagramTools({
+  const diagramOptions: Omit<
+    DiagramToolsOptions<ServiceData>,
+    'onCancel' | 'rectangles'
+  > = {
     renderer,
     container: host,
     id: 'service-diagram-tools',
     ports,
     history,
     tools: { labels: true, bends: true, resize: true },
-    ...(legacyRectangle
-      ? { resizeRectangles: legacyLimits }
-      : { rectangles: nativeLimits }),
     minRadius: 14,
     maxRadius: 56,
     grid: () => 10,
@@ -274,13 +277,30 @@ export function mountConnectionWorkbench(
     onEdit({ kind, itemType, id }) {
       diagramEvent = { kind, itemType, id }
       inspect()
-    },
-    onCancel(event) {
-      diagramEvent = { cancelledTool: event.kind, reason: event.reason }
-      inspect()
     }
-  })
-  const diagramHandle = installGraphExtension(engine, diagram)
+  }
+  const reportCancellation = (kind: DiagramToolKind, reason: string) => {
+    diagramEvent = { cancelledTool: kind, reason }
+    inspect()
+  }
+  const modernDiagram: DiagramToolsOptions<ServiceData> = {
+    ...diagramOptions,
+    rectangles: nativeLimits,
+    onCancel(event) {
+      reportCancellation(event.kind, event.reason)
+    }
+  }
+  const legacyDiagram: LegacyDiagramToolsOptions<ServiceData> = {
+    ...diagramOptions,
+    resizeRectangles: legacyLimits,
+    onCancel(event) {
+      reportCancellation(event.kind, event.reason)
+    }
+  }
+  const diagram = legacyRectangle
+    ? { legacy: true as const, tools: createDiagramTools(legacyDiagram) }
+    : { legacy: false as const, tools: createDiagramTools(modernDiagram) }
+  const diagramHandle = installGraphExtension(engine, diagram.tools)
   const editing = createEdgeEditing({
     renderer,
     container: host,
@@ -372,7 +392,7 @@ export function mountConnectionWorkbench(
         width: backupSize.width,
         height: backupSize.height
       },
-      diagram: diagram
+      diagram: diagram.tools
         .getHandles()
         .map(({ id, kind, itemType, index, point, corner, resizeHandle }) => ({
           corner,
@@ -496,7 +516,7 @@ export function mountConnectionWorkbench(
       inspect()
     },
     cancelDiagramEdit() {
-      const cancelled = diagram.cancel()
+      const cancelled = diagram.tools.cancel()
       result = { cancelledLabel: cancelled }
       inspect()
     },
@@ -521,21 +541,25 @@ export function mountConnectionWorkbench(
       inspect()
     },
     resizeBackup(corner: ResizeCorner = 'se') {
-      if (legacyRectangle) {
+      if (diagram.legacy) {
         const node = engine.store.getNode('backup')
         const size = node && readAppNodeSize(node.attributes)
         const handle: RectangleResizeHandle = 'south-east'
         if (size)
-          diagram.resizeRectangle('backup', handle, {
+          diagram.tools.resizeRectangle('backup', handle, {
             x: 120 - size.width,
             y: 60 - size.height
           })
       } else
-        diagram.resizeRectangle('backup', { width: 120, height: 60 }, corner)
+        diagram.tools.resizeRectangle(
+          'backup',
+          { width: 120, height: 60 },
+          corner
+        )
       inspect()
     },
     openLabel() {
-      diagram.editLabel('node', 'backup')
+      diagram.tools.editLabel('node', 'backup')
     },
     dispose() {
       editingHandle.dispose()

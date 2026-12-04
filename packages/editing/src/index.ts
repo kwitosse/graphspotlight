@@ -83,6 +83,8 @@ export type {
   DiagramToolKind,
   DiagramToolsController,
   DiagramToolsOptions,
+  LegacyDiagramToolsController,
+  LegacyDiagramToolsOptions,
   NodePaletteOptions
 } from './tools.js'
 

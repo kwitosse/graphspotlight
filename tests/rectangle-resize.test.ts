@@ -10,7 +10,10 @@ import {
 import {
   createDiagramTools,
   createEditHistory,
-  type DiagramToolsOptions
+  type DiagramToolsController,
+  type DiagramToolsOptions,
+  type LegacyDiagramToolsController,
+  type LegacyDiagramToolsOptions
 } from '@graphspotlight/editing'
 import {
   createViewport,
@@ -19,11 +22,32 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
+type FixtureConfig = Pick<
+  DiagramToolsOptions,
+  'renderer' | 'container' | 'history' | 'grid'
+> & {
+  onCancel: ReturnType<typeof vi.fn>
+}
+
 function fixture(
-  options: Pick<DiagramToolsOptions, 'rectangles' | 'resizeRectangles'> = {
-    rectangles: {}
-  }
+  rectangleOptions: Pick<DiagramToolsOptions, 'rectangles'> = { rectangles: {} }
 ) {
+  return mountFixture((config) =>
+    createDiagramTools({ ...config, ...rectangleOptions })
+  )
+}
+
+function legacyFixture(
+  resizeRectangles: LegacyDiagramToolsOptions['resizeRectangles']
+) {
+  return mountFixture((config) =>
+    createDiagramTools({ ...config, resizeRectangles })
+  )
+}
+
+function mountFixture<
+  T extends DiagramToolsController | LegacyDiagramToolsController
+>(create: (configuration: FixtureConfig) => T) {
   const size = { width: 200, height: 40 }
   const viewport = createViewport({ width: 800, height: 400, zoom: 2 })
   const surface = Object.assign(new EventTarget(), {
@@ -57,7 +81,7 @@ function fixture(
   const history = createEditHistory(engine.store)
   let overlay: GraphLayer
   const onCancel = vi.fn()
-  const tools = createDiagramTools({
+  const tools = create({
     renderer: {
       addLayer(layer) {
         overlay = layer
@@ -74,7 +98,6 @@ function fixture(
     history,
     container: surface as unknown as HTMLElement,
     grid: () => 10,
-    ...options,
     onCancel
   })
   const installed = installGraphExtension(engine, tools)
@@ -190,7 +213,13 @@ it.each([
     position: { x: 10, y: 20 },
     attributes: { 'graphora:nodeSize': { width: 200, height: 40 } }
   })
-  if (reason === 'source-change') expect(f.node().label).toBe('Newer')
+  if (reason === 'source-change') {
+    expect(f.node().label).toBe('Newer')
+    expect(f.onCancel).toHaveBeenCalledWith({
+      kind: 'resize',
+      reason: 'source-change'
+    })
+  }
   expect(f.history.getState().undoCount).toBe(0)
   f.close()
 })
@@ -228,7 +257,7 @@ it('uses native grid, limits and source ratio from an accessible control', () =>
 })
 
 it('restores eight named handles, independent side deltas, the fixed opposite side and atomic undo', () => {
-  const f = fixture({ resizeRectangles: true })
+  const f = legacyFixture(true)
   const handles = f.tools.getHandles()
   expect(handles.map((h) => [h.id, h.resizeHandle, h.corner])).toEqual(
     [
@@ -262,7 +291,12 @@ it('restores eight named handles, independent side deltas, the fixed opposite si
   expect(f.node()).toEqual(before)
   expect(f.history.redo().ok).toBe(true)
   expect(f.tools.resizeRectangle('dom', 'east', { x: 40, y: 0 })).toBe(false)
-  expect(f.tools.resizeRectangle('card', { width: 10, height: 10 })).toBe(false)
+  expect(
+    Reflect.apply(f.tools.resizeRectangle, f.tools, [
+      'card',
+      { width: 10, height: 10 }
+    ])
+  ).toBe(false)
   expect(f.tools.resizeRectangle('card', 'east', { x: 7000, y: 0 })).toBe(true)
   expect(f.tools.resizeRectangle('card', 'north', { x: 0, y: 100 })).toBe(true)
   expect(readAppNodeSize(f.node().attributes)).toEqual({
@@ -273,7 +307,7 @@ it('restores eight named handles, independent side deltas, the fixed opposite si
 })
 
 it('honors fixed axes and optional initial ratio with named side operations', () => {
-  const fixed = fixture({ resizeRectangles: { minWidth: 200, maxWidth: 200 } })
+  const fixed = legacyFixture({ minWidth: 200, maxWidth: 200 })
   expect(fixed.tools.getHandles().map((h) => h.resizeHandle)).not.toContain(
     'east'
   )
@@ -289,7 +323,7 @@ it('honors fixed axes and optional initial ratio with named side operations', ()
   })
   fixed.close()
 
-  const ratio = fixture({ resizeRectangles: { aspectRatio: 'initial' } })
+  const ratio = legacyFixture({ aspectRatio: 'initial' })
   expect(ratio.tools.resizeRectangle('card', 'south', { x: 600, y: 22 })).toBe(
     true
   )
@@ -302,7 +336,7 @@ it('honors fixed axes and optional initial ratio with named side operations', ()
 })
 
 it('cancels legacy preview on lost mouse buttons and external record replacement', () => {
-  const f = fixture({ resizeRectangles: true })
+  const f = legacyFixture(true)
   const before = f.node()
   f.pointer('pointerdown')
   f.pointer('pointermove', -40, -20)
@@ -382,11 +416,13 @@ it('ignores a click without motion and an impossible ratio constraint', () => {
 
 it('rejects providing both rectangle option spellings', () => {
   expect(() =>
-    createDiagramTools({
-      renderer: { addLayer: vi.fn() },
-      container: new EventTarget() as HTMLElement,
-      rectangles: {},
-      resizeRectangles: {}
-    })
+    Reflect.apply(createDiagramTools, undefined, [
+      {
+        renderer: { addLayer: vi.fn() },
+        container: new EventTarget() as HTMLElement,
+        rectangles: {},
+        resizeRectangles: {}
+      }
+    ])
   ).toThrow('Supply only one')
 })

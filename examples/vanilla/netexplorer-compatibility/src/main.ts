@@ -53,15 +53,34 @@ function resizeProbe(host: HTMLElement) {
   try {
     engine.updateNodeMeasurements([{ id: 'measured', width: 200, height: 40 }])
     const config = { renderer, history, container: host }
+    engine.setInteractionState({ selectedNodeIds: ['tile', 'measured'] })
     const defaultController = createDiagramTools(config)
     const defaultInstallation = installGraphExtension(engine, defaultController)
     try {
+      engine.render()
       check(
-        !defaultController.resizeRectangle('tile', { width: 240, height: 60 }),
+        defaultController.getHandles().length === 0 &&
+          !defaultController.resizeRectangle('tile', {
+            width: 240,
+            height: 60
+          }),
         'Default must not opt in to app-owned rectangle resize'
       )
     } finally {
       defaultInstallation.dispose()
+    }
+    const modern = createDiagramTools({ ...config, rectangles: {} })
+    const modernInstallation = installGraphExtension(engine, modern)
+    let modernCorners: readonly (string | undefined)[]
+    try {
+      engine.render()
+      modernCorners = modern.getHandles().map(({ corner }) => corner)
+      check(
+        JSON.stringify(modernCorners) === '["nw","ne","se","sw"]',
+        'Expected four modern rectangle corners'
+      )
+    } finally {
+      modernInstallation.dispose()
     }
     const tools = createDiagramTools({
       ...config,
@@ -69,7 +88,6 @@ function resizeProbe(host: HTMLElement) {
     })
     const installed = installGraphExtension(engine, tools)
     try {
-      engine.setInteractionState({ selectedNodeIds: ['tile', 'measured'] })
       engine.render()
       const handles = tools
         .getHandles()
@@ -129,11 +147,10 @@ function resizeProbe(host: HTMLElement) {
       )
       let conflict = false
       try {
-        createDiagramTools({
-          ...config,
-          rectangles: {},
-          resizeRectangles: {}
-        })
+        // Exercise the runtime guard as a JavaScript caller can.
+        Reflect.apply(createDiagramTools, undefined, [
+          { ...config, rectangles: {}, resizeRectangles: {} }
+        ])
       } catch (error) {
         conflict = error instanceof TypeError
       }
@@ -143,6 +160,7 @@ function resizeProbe(host: HTMLElement) {
       )
       return {
         handles,
+        modernCorners,
         size,
         reopenedCenter: reopened.position,
         defaultDisabled: true,

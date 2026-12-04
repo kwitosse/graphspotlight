@@ -103,8 +103,15 @@ For an app-owned rectangle, store positive world dimensions under
   delta. The default limits per axis are 16 to 4096. To constrain a ratio,
   use `resizeRectangles: { aspectRatio: 'initial' }` or a positive number.
 
-Supply one option. Both apply size and center together as one undo step.
-A rectangle sized only through DOM measurement remains ineligible.
+Supply one option. The factory returns `DiagramToolsController` for the
+modern option and `LegacyDiagramToolsController` for the Alpha.2 option.
+Their `resizeRectangle` parameter tuples match the calls above. If the source
+changes during a resize, the modern cancellation reason is `source-change`
+and the Alpha.2 reason is `graph-updated`. Use `DiagramToolsOptions` or
+`LegacyDiagramToolsOptions` for a typed configuration.
+
+Both apply size and center together as one undo step. A rectangle sized only
+through DOM measurement remains ineligible.
 
 ## Align and distribute selected nodes
 

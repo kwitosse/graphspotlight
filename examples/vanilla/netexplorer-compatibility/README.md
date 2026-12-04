@@ -26,7 +26,10 @@ and `tools.resizeRectangle(id, 'north-east', { x: 40, y: -20 })` to apply
 a world-coordinate delta. The probe checks all eight named handles,
 a fixed opposite corner, a measured-only control, single-step Undo/Redo
 and JSON persistence. Modern users can keep `rectangles: {}` and the
-four-corner absolute size API.
+four-corner absolute size API. The [TypeScript fixture](src/consumer-types.ts)
+checks both controller parameter tuples and exhaustive cancellation callbacks
+with the installed SDK. In a source-change cancellation the modern controller
+reports `source-change` and the legacy controller reports `graph-updated`.
 
 ## Path labels
 
