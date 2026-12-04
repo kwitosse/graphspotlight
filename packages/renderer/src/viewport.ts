@@ -487,29 +487,32 @@ export function fitMeasuredScene(
   validateAvailableArea(viewport, padding)
   const availableWidth = viewport.width - padding.left - padding.right
   const availableHeight = viewport.height - padding.top - padding.bottom
-  const at = (zoom: number) =>
-    measure({
-      ...viewport,
-      center: origin,
-      minZoom: Math.min(viewport.minZoom, zoom),
-      zoom
-    })
-  const largest = at(viewport.maxZoom)
-  if (largest === null) return viewport
-  const zoom = searchFitZoom(
-    viewport,
-    options,
-    (zoom) => {
-      const bounds = zoom === viewport.maxZoom ? largest : at(zoom)
-      return (
-        bounds === null ||
-        (bounds.maxX - bounds.minX <= availableWidth &&
-          bounds.maxY - bounds.minY <= availableHeight)
+  const measurements = new Map<number, ReturnType<typeof measure>>()
+  const at = (zoom: number) => {
+    if (!measurements.has(zoom))
+      measurements.set(
+        zoom,
+        measure({
+          ...viewport,
+          center: origin,
+          minZoom: Math.min(viewport.minZoom, zoom),
+          zoom
+        })
       )
-    },
-    24
-  )
-  const bounds = zoom === viewport.maxZoom ? largest : at(zoom)
+    return measurements.get(zoom)!
+  }
+  if (at(viewport.maxZoom) === null) return viewport
+  const overflow = (zoom: number) => {
+    const bounds = at(zoom)
+    return bounds === null
+      ? -Infinity
+      : Math.max(
+          bounds.maxX - bounds.minX - availableWidth,
+          bounds.maxY - bounds.minY - availableHeight
+        )
+  }
+  const zoom = searchMeasuredFitZoom(viewport, options, overflow)
+  const bounds = at(zoom)
   if (!bounds) return viewport
   return setViewport(viewport, {
     zoom,
@@ -537,6 +540,70 @@ export function fitMeasuredScene(
   })
 }
 
+function searchMeasuredFitZoom(
+  { minZoom, maxZoom }: ViewportState,
+  options: FitBoundsOptions,
+  overflow: (zoom: number) => number
+): number {
+  const fits = (zoom: number) => overflow(zoom) <= 0
+  if (fits(maxZoom)) return maxZoom
+  if (fits(minZoom)) return lastFittingZoom(minZoom, maxZoom, fits, 24)
+
+  const canExtend = (options.belowMinZoom ?? 'extend') === 'extend'
+  const floor = canExtend
+    ? Math.max(Number.MIN_VALUE, minZoom / 2 ** 40)
+    : minZoom
+  if (floor < minZoom && fits(floor)) {
+    // Find a local bracket in powers of two so a very small target still
+    // gets the same relative precision as an ordinary fit.
+    let bad = 0
+    let good = 40
+    while (good - bad > 1) {
+      const middle = Math.floor((bad + good) / 2)
+      if (fits(Math.max(floor, minZoom / 2 ** middle))) good = middle
+      else bad = middle
+    }
+    return lastFittingZoom(
+      Math.max(floor, minZoom / 2 ** good),
+      minZoom / 2 ** bad,
+      fits,
+      24
+    )
+  }
+
+  // Fixed-size CSS bounds can move toward each other as their world anchors
+  // separate. Their affine sides form a convex overflow envelope, whose
+  // minimum can lie between two non-fitting ends. Narrow toward it instead
+  // of sampling a uniform grid. Reuse one probe per step, even when no fit
+  // is found. Non-affine custom measurements are checked at each probe.
+  const ratio = (Math.sqrt(5) - 1) / 2
+  let left = floor
+  let right = maxZoom
+  let first = right - (right - left) * ratio
+  let second = left + (right - left) * ratio
+  let firstOverflow = overflow(first)
+  let secondOverflow = overflow(second)
+  for (let step = 0; step <= 48; step++) {
+    if (secondOverflow <= 0) return lastFittingZoom(second, maxZoom, fits, 24)
+    if (firstOverflow <= 0) return lastFittingZoom(first, second, fits, 24)
+    if (!(left < first && first < second && second < right)) break
+    if (firstOverflow < secondOverflow) {
+      right = second
+      second = first
+      secondOverflow = firstOverflow
+      first = right - (right - left) * ratio
+      firstOverflow = overflow(first)
+    } else {
+      left = first
+      first = second
+      firstOverflow = secondOverflow
+      second = left + (right - left) * ratio
+      secondOverflow = overflow(second)
+    }
+  }
+  return minZoom
+}
+
 function searchFitZoom(
   viewport: ViewportState,
   options: FitBoundsOptions,
@@ -556,6 +623,15 @@ function searchFitZoom(
       if (step === 40 || low === 0) return viewport.minZoom
     }
   }
+  return lastFittingZoom(low, high, fits, iterations)
+}
+
+function lastFittingZoom(
+  low: number,
+  high: number,
+  fits: (zoom: number) => boolean,
+  iterations: number
+): number {
   for (let step = 0; step < iterations; step++) {
     const middle = (low + high) / 2
     if (fits(middle)) low = middle
