@@ -34,6 +34,28 @@ const initialGraph: RawGraph = {
   edges: [{ id: 'send', source: 'gateway', target: 'storage' }]
 }
 
+function describeAnchor(anchor: GraphItemAnchor | undefined) {
+  if (anchor?.type === 'node') {
+    const bounds = anchor.bounds
+    return {
+      type: anchor.type,
+      bounds: {
+        left: bounds.left,
+        top: bounds.top,
+        right: bounds.right,
+        bottom: bounds.bottom
+      }
+    }
+  }
+  if (anchor?.type === 'edge')
+    return {
+      type: anchor.type,
+      source: anchor.source,
+      target: anchor.target,
+      midpoint: anchor.midpoint
+    }
+}
+
 export function mountDomSourceOwnership(
   host: HTMLElement,
   publish: (value: unknown) => void
@@ -43,7 +65,13 @@ export function mountDomSourceOwnership(
   const inputHost: GraphInputHost = engine
   const geometry: GraphRenderer = renderer
   let contextMenu:
-    { type: string; trigger: string; anchor?: GraphItemAnchor } | undefined
+    | {
+        type: string
+        trigger: string
+        nativeType: string
+        anchor?: ReturnType<typeof describeAnchor>
+      }
+    | undefined
   let tooltip: GraphTooltipEvent | null = null
   let activity = 'ready'
   let updateResult: GraphSourceUpdateResult | undefined
@@ -79,7 +107,10 @@ export function mountDomSourceOwnership(
       focused: host.ownerDocument.activeElement === host,
       focusedTarget: inputHost.pickFocused?.()?.type,
       contextMenu,
-      tooltipAnchor: tooltip?.anchor,
+      tooltipAnchor: describeAnchor(tooltip?.anchor),
+      edgeAnchor: describeAnchor(
+        renderer.getItemAnchor({ type: 'edge', id: 'send' }, viewport)
+      ),
       zoomPhases: zoomPhases.slice(-4)
     })
   }
@@ -139,7 +170,8 @@ export function mountDomSourceOwnership(
       contextMenu = {
         type: event.type,
         trigger: event.trigger,
-        anchor: event.anchor
+        nativeType: event.nativeEvent.type,
+        anchor: describeAnchor(event.anchor)
       }
       report()
     },
