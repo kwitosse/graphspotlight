@@ -33,8 +33,10 @@ already accepted, and reports `fallback: 'owner'` for it. Application
 labels below their zoom threshold, offscreen candidates and unresolved conflicts
 are suppressed. Node/edge picking and source graph membership remain unchanged.
 
-The default `all` mode and existing `automatic` suppression mode remain available.
-`placement` is a separate opt-in policy for diagrams that need alternatives.
+The default policy uses `automatic` suppression. It applies `minZoom` to
+node labels and `edgeMinZoom` to edge labels. The `placement` mode also
+uses these thresholds. The `all` mode ignores both thresholds and still
+honors label and owner visibility and `showEdgeLabels`.
 
 ## Inspect and reuse results
 
@@ -107,3 +109,40 @@ new CanvasGraphRenderer({
   }
 })
 ```
+
+## World units for labels and edge strokes
+
+Use world units when labels and native edge widths should grow with the
+diagram. A floor keeps the overview legible and a font ceiling limits how
+much space a label takes when zoomed in.
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  labels: {
+    worldSize: { minPixels: 8, maxPixels: 44, minBackgroundStrokePixels: 0.75 }
+  },
+  worldEdgeStroke: { minPixels: 2 }
+})
+```
+
+`labels.worldSize` sets the native node and edge label font, including
+additional labels registered with `engine.setAdditionalLabels()`, to
+`clamp(fontSize × zoom, minPixels, maxPixels)`. Omit either limit for an open
+bound. Line height, maximum text width, background padding and
+`backgroundStrokeWidth` use the same proportion. The background border
+defaults to width 1 when it has a color; width 0 disables it. The optional
+border minimum applies inside the measured block. This policy takes precedence
+over `labels.sizeToNode` and is independent of node size. Explicit halo widths,
+placement gaps and screen offsets still use CSS pixels.
+
+Canvas drawing, label collision and placement, label picking and Canvas PNG
+and SVG export use the resolved sizes. PNG pixel ratio controls bitmap
+resolution. SVG graph or selection exports with an explicit `scale` resolve
+sizes at that scale. Supply label size tokens once through the graph style or
+theme and change the camera as usual.
+
+`worldEdgeStroke` is a separate Canvas option. For positive native stroke
+widths it uses `max(strokeWidth × zoom, minPixels)`, with a default floor of
+zero. A zero-width stroke stays hidden. Dashes, explicit markers, and sizing
+in custom edge painters such as Waterpipe keep their existing contracts.
+Omit both options to use CSS-pixel sizes.

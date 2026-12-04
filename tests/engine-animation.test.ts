@@ -100,6 +100,90 @@ function setup() {
 }
 
 describe('engine layout and camera animation', () => {
+  it.each([
+    {
+      change: 'paint',
+      appearance: { node: { fill: '#cc3344' }, label: { fill: '#123456' } },
+      status: 'completed'
+    },
+    {
+      change: 'node radius',
+      appearance: { node: { radius: 60 } },
+      status: 'cancelled'
+    },
+    {
+      change: 'label font size',
+      appearance: { label: { fontSize: 24 } },
+      status: 'cancelled'
+    }
+  ])(
+    'keeps the layout animation contract on a $change update',
+    async ({ appearance, status }) => {
+      const { engine, drawing } = setup()
+      const time = clock()
+      const animation = engine.animateLayoutResult(target, {
+        durationMs: 100,
+        easing: 'linear',
+        scheduler: time.scheduler
+      })
+      time.advance(25)
+      engine.render()
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 25, y: 25 })
+      engine.setStyleRules({ nodes: [{ id: 'during-animation', appearance }] })
+      engine.render()
+      if (status === 'completed') {
+        expect(drawing.painted().nodes[0].position).toEqual({ x: 25, y: 25 })
+        expect(drawing.painted().nodes[0].style.fill).toBe('#cc3344')
+      }
+      time.advance(75)
+      expect(await animation.finished).toEqual({ status })
+      expect(engine.store.getNode('a')?.position).toEqual(
+        status === 'completed' ? { x: 100, y: 100 } : { x: 0, y: 0 }
+      )
+      engine.destroy()
+    }
+  )
+
+  it('keeps interpolating layout positions after manual zoom takes over the camera', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      easing: 'linear',
+      scheduler: time.scheduler
+    })
+    time.advance(25)
+    engine.setViewport({ zoom: 1.6, center: { x: 4, y: 3 } })
+    time.advance(25)
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 50, y: 50 })
+    expect(engine.getViewport()).toMatchObject({
+      zoom: 1.6,
+      center: { x: 4, y: 3 }
+    })
+    time.advance(50)
+    expect(await animation.finished).toEqual({ status: 'completed' })
+    expect(engine.store.getNode('a')?.position).toEqual({ x: 100, y: 100 })
+    expect(engine.getViewport().zoom).toBe(1.6)
+    engine.destroy()
+  })
+
+  it('cancels an in-flight layout animation when measured node geometry changes', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      easing: 'linear',
+      scheduler: time.scheduler
+    })
+    time.advance(25)
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 25, y: 25 })
+    engine.updateNodeMeasurements([{ id: 'a', width: 50, height: 20 }])
+    time.advance(75)
+    expect(await animation.finished).toEqual({ status: 'cancelled' })
+    expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+    engine.destroy()
+  })
+
   it('keeps a camera animation through equivalent reloads and clearing absent groups', async () => {
     const { engine } = setup(),
       time = clock()

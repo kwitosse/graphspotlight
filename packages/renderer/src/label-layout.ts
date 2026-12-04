@@ -46,6 +46,9 @@ export function layoutLabelText(
     style.fontSize <= 0 ||
     !Number.isFinite(padding) ||
     padding < 0 ||
+    (style.backgroundStrokeWidth !== undefined &&
+      (!Number.isFinite(style.backgroundStrokeWidth) ||
+        style.backgroundStrokeWidth < 0)) ||
     !Number.isSafeInteger(maxLines) ||
     maxLines < 1 ||
     maxLines > 256 ||

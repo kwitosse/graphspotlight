@@ -23,7 +23,9 @@ import {
 export interface LabelPlacementOptions {
   /** Rotate ordinary edge labels at the rendered path's arc-length midpoint. */
   readonly edgeOrientation?: 'horizontal' | 'along-path'
+  /** Node label threshold for automatic/placement policies. Ignored in all mode. */
   readonly minZoom?: number
+  /** Edge label threshold for automatic/placement policies. Ignored in all mode. */
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
   readonly collisionPadding?: number

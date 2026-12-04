@@ -172,7 +172,7 @@ export function startAnimation<NodeData, EdgeData>(
       if (
         runtime.destroyed ||
         runtime.animation !== controller ||
-        cameraIntent !== runtime.viewportGeneration ||
+        (target === null && cameraIntent !== runtime.viewportGeneration) ||
         state.status !== 'current' ||
         (!continueOnGraphUpdates &&
           (state.snapshot.sourceVersion !== source.sourceVersion ||
@@ -187,7 +187,7 @@ export function startAnimation<NodeData, EdgeData>(
         )
       if (
         runtime.animation !== controller ||
-        cameraIntent !== runtime.viewportGeneration
+        (target === null && cameraIntent !== runtime.viewportGeneration)
       ) {
         const release = releaseMotion
         releaseMotion = undefined
@@ -211,24 +211,25 @@ export function startAnimation<NodeData, EdgeData>(
           })
         )
       }
-      runtime.viewport = constrainCamera(
-        runtime,
-        updateViewport(runtime.viewport, {
-          center: {
-            x: interpolate(
-              initialViewport.center.x,
-              viewport.center.x,
-              progress
-            ),
-            y: interpolate(
-              initialViewport.center.y,
-              viewport.center.y,
-              progress
-            )
-          },
-          zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
-        })
-      )
+      if (cameraIntent === runtime.viewportGeneration)
+        runtime.viewport = constrainCamera(
+          runtime,
+          updateViewport(runtime.viewport, {
+            center: {
+              x: interpolate(
+                initialViewport.center.x,
+                viewport.center.x,
+                progress
+              ),
+              y: interpolate(
+                initialViewport.center.y,
+                viewport.center.y,
+                progress
+              )
+            },
+            zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
+          })
+        )
       runtime.renderSnapshotCache = null
       invalidateRegion(runtime, 'position-frame')
       if (runtime.mounted) runtime.engine.render()

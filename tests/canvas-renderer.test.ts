@@ -1341,7 +1341,21 @@ describe('CanvasGraphRenderer', () => {
         { mode: 'automatic' }
       )
     ).toEqual([])
-    expect(resolveVisibleLabelIds(snapshot, { mode: 'all' })).toHaveLength(3)
+    expect(
+      resolveVisibleLabelIds(snapshot, {
+        mode: 'all',
+        minZoom: 10,
+        edgeMinZoom: 10
+      })
+    ).toEqual(['node:a:label', 'node:b:label', 'edge:ab:label'])
+    expect(
+      resolveVisibleLabelIds(snapshot, {
+        mode: 'all',
+        minZoom: 10,
+        edgeMinZoom: 10,
+        showEdgeLabels: false
+      })
+    ).toEqual(['node:a:label', 'node:b:label'])
   })
 
   it('uses conservative wide-character bounds in the pure collision policy', () => {
@@ -1376,6 +1390,56 @@ describe('CanvasGraphRenderer', () => {
         collisionPadding: 0
       })
     ).toEqual(['node:a:label'])
+  })
+
+  it('uses world-sized label bounds for collision decisions', () => {
+    const base = createSnapshot()
+    const first = {
+      ...base.labels[0],
+      text: '0123456789',
+      style: { ...base.labels[0].style, fontSize: 12 }
+    }
+    const secondPosition = { x: 76, y: 0 }
+    const snapshot = {
+      ...base,
+      viewport: { ...base.viewport, zoom: 0.5 },
+      nodes: [
+        ...base.nodes,
+        {
+          ...base.nodes[0],
+          id: 'other',
+          key: 'other',
+          position: secondPosition
+        }
+      ],
+      labels: [
+        first,
+        {
+          ...first,
+          id: 'other:label',
+          ownerId: 'other',
+          ownerKey: 'other',
+          position: secondPosition
+        }
+      ]
+    }
+    const measure = (text: string, label: typeof first) => ({
+      width: (text.length * label.style.fontSize) / 2
+    })
+    const options = {
+      mode: 'automatic' as const,
+      minZoom: 0,
+      collisionPadding: 0
+    }
+    expect(
+      resolveRenderLabelLayouts(snapshot, measure, options).labels
+    ).toHaveLength(1)
+    const { labels } = resolveRenderLabelLayouts(snapshot, measure, {
+      ...options,
+      worldSize: {}
+    })
+    expect(labels).toHaveLength(2)
+    expect(labels.map(({ textLayout }) => textLayout.width)).toEqual([33, 33])
   })
 
   it('uses Canvas text metrics when suppressing colliding rendered labels', () => {
