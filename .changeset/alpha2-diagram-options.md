@@ -5,7 +5,7 @@
 '@graphspotlight/renderer-webgl': minor
 ---
 
-Restore the Vue 2.7 Alpha.2 opt-in diagram options. `resizeRectangles` exposes
-eight named handles and accepts world-unit deltas. An edge label can opt into
-Alpha.2 midpoint orientation, allow overlap with earlier labels and set the
-width of a centered backing stroke.
+Support the NetExplorer pilot diagram options. `resizeRectangles` exposes eight
+named handles and accepts world-unit deltas. An edge label can opt into
+midpoint orientation with top-to-bottom reading on vertical paths, allow
+overlap with earlier labels and set the width of a centered backing stroke.

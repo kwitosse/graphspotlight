@@ -835,7 +835,7 @@ export function edgeLabelFrame(
       },
       angle:
         geometry.radius > 0 && sweep !== 0
-          ? legacyUprightAngle(-Math.sin(theta), Math.cos(theta))
+          ? midpointUprightAngle(-Math.sin(theta), Math.cos(theta))
           : 0
     }
   }
@@ -843,7 +843,7 @@ export function edgeLabelFrame(
     const { source, target } = geometry
     return {
       point: { x: (source.x + target.x) / 2, y: (source.y + target.y) / 2 },
-      angle: legacyUprightAngle(target.x - source.x, target.y - source.y)
+      angle: midpointUprightAngle(target.x - source.x, target.y - source.y)
     }
   }
   const points =
@@ -884,16 +884,17 @@ export function edgeLabelFrame(
     tx = bx - ax
     ty = by - ay
   }
-  if (legacy) return { point: { x, y }, angle: legacyUprightAngle(tx, ty) }
+  if (legacy) return { point: { x, y }, angle: midpointUprightAngle(tx, ty) }
   let angle = Math.atan2(ty, tx)
   if (angle > Math.PI / 2) angle -= Math.PI
   if (angle <= -Math.PI / 2) angle += Math.PI
   return { point: { x, y }, angle }
 }
 
-function legacyUprightAngle(x: number, y: number) {
+function midpointUprightAngle(x: number, y: number) {
   if (x === 0 && y === 0) return 0
-  if (Math.abs(x) <= 1e-12 * Math.abs(y)) return -Math.PI / 2
+  // Vertical labels read top to bottom in either edge direction.
+  if (Math.abs(x) <= 1e-12 * Math.abs(y)) return Math.PI / 2
   return x < 0 ? Math.atan2(-y, -x) : Math.atan2(y, x)
 }
 

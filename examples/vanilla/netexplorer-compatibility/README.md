@@ -1,10 +1,9 @@
 # NetExplorer SDK compatibility
 
 The synthetic probe exercises B1, B2 and B2x through public SDK imports.
-The reference archive is GraphSpotlight Vue 2.7 Pilot Alpha.2, build
-`73d8379baf19302a159e0e4155f16ff8bbe33377`, SHA-256
-`6ad069286de148e6aef59a51e2aeccb5d950ffe268c14884c58faf46c4220e6f`.
-The separate `2200a9c144dc` pilot remains unverified.
+The reading direction follows the accepted NetExplorer pilot
+(`2200a9c144dc`, H1–H29 handoff). The old package itself and the
+guest/host Mac comparison remain unverified here.
 
 ```sh
 pnpm build
@@ -32,9 +31,9 @@ four-corner absolute size API.
 ## Path labels
 
 - `label.rotation: 'along-edge'` aligns one label at the midpoint.
-  A vertical label has rotation −90° with this option and +90° under the
-  native renderer-wide option. `label.rotation: 'none'` opts an individual
-  label out of rotation.
+  Both this option and the native renderer-wide `labels.edgeOrientation:
+'along-path'` read top to bottom (+90°) for a vertical edge in either
+  source-to-target direction. `label.rotation: 'none'` keeps a label horizontal.
 - `label.pathLabelOverlap: 'allow'` lets this along-edge label cross prior
   label boxes. It still contributes its own collision box. In placement mode
   it still needs to clear unrelated paths and other obstacles.
@@ -44,3 +43,16 @@ four-corner absolute size API.
 
 The browser probe exercises Canvas, picking, PNG and SVG at DPR 1 and 2.
 The WebGL text overlay consumes the same label layout.
+
+## Historical Alpha.2 comparison
+
+The separate GraphSpotlight Vue 2.7 Pilot Alpha.2 archive, build
+`73d8379baf19302a159e0e4155f16ff8bbe33377`, was verified against SHA-256
+`6ad069286de148e6aef59a51e2aeccb5d950ffe268c14884c58faf46c4220e6f`
+and run separately in Chromium. That package painted a vertical along-edge
+label at −90°. The current probe verifies the NetExplorer reading direction.
+
+The archived 45° case measured a 5 CSS pixel text-baseline distance from the
+path midpoint. The same probe measured 4 CSS pixels with the compatibility
+build. The backing-area pixel counts matched in that probe across three zooms
+and DPR 1 and 2.

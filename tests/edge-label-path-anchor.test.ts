@@ -794,57 +794,70 @@ describe('path-anchored edge labels', () => {
 })
 
 describe('pilot edge label compatibility', () => {
-  it('honors a per-label opt-in and keeps native vertical orientation', () => {
-    const result = frame({
-      graph: {
-        nodes: [
-          { id: 'a', position: { x: -100, y: 80 } },
-          { id: 'b', position: { x: -100, y: -80 } },
-          { id: 'c', position: { x: 100, y: -80 } },
-          { id: 'd', position: { x: 100, y: 80 } }
-        ],
-        edges: [
-          {
-            id: 'vertical',
-            label: 'vertical',
-            source: 'a',
-            target: 'b',
-            attributes: pilotLabelStyle
-          },
-          { id: 'plain', label: 'plain', source: 'c', target: 'd' }
-        ]
-      },
-      additionalLabels: []
-    })
-    const { labels } = resolveRenderLabelLayouts(result, measure, {
-      mode: 'all'
-    })
-    expect(labels.map(({ ownerId, rotation }) => [ownerId, rotation])).toEqual([
-      ['vertical', -Math.PI / 2],
-      ['plain', undefined]
-    ])
-    expect(labels[0].backgroundBorderWidth).toBe(6)
-    expect(labels[1].backgroundBorderWidth).toBeUndefined()
-    const native = resolveRenderLabelLayouts(result, measure, {
-      mode: 'all',
-      edgeOrientation: 'along-path'
-    }).labels
-    expect(native.map((label) => label.rotation)).toEqual([
-      -Math.PI / 2,
-      Math.PI / 2
-    ])
-    const pilot = labels[0]
-    const borderOnly = {
-      x: pilot.screenPoint.x + pilot.textLayout.height / 2 + 2,
-      y: pilot.screenPoint.y
+  it.each([
+    ['top to bottom', 'top', 'bottom'],
+    ['bottom to top', 'bottom', 'top']
+  ] as const)(
+    'uses +90° for both opt-ins on a vertical path %s',
+    (_, source, target) => {
+      const result = frame({
+        graph: {
+          nodes: [
+            { id: 'alias-top', position: { x: -100, y: -80 } },
+            { id: 'alias-bottom', position: { x: -100, y: 80 } },
+            { id: 'native-top', position: { x: 100, y: -80 } },
+            { id: 'native-bottom', position: { x: 100, y: 80 } }
+          ],
+          edges: [
+            {
+              id: 'vertical',
+              label: 'vertical',
+              source: 'alias-' + source,
+              target: 'alias-' + target,
+              attributes: pilotLabelStyle
+            },
+            {
+              id: 'plain',
+              label: 'plain',
+              source: 'native-' + source,
+              target: 'native-' + target
+            }
+          ]
+        },
+        additionalLabels: []
+      })
+      const { labels } = resolveRenderLabelLayouts(result, measure, {
+        mode: 'all'
+      })
+      expect(
+        labels.map(({ ownerId, rotation }) => [ownerId, rotation])
+      ).toEqual([
+        ['vertical', Math.PI / 2],
+        ['plain', undefined]
+      ])
+      expect(labels[0].backgroundBorderWidth).toBe(6)
+      expect(labels[1].backgroundBorderWidth).toBeUndefined()
+      const native = resolveRenderLabelLayouts(result, measure, {
+        mode: 'all',
+        edgeOrientation: 'along-path'
+      }).labels
+      expect(native.map((label) => label.rotation)).toEqual([
+        Math.PI / 2,
+        Math.PI / 2
+      ])
+      const pilot = labels[0]
+      const borderOnly = {
+        x: pilot.screenPoint.x + pilot.textLayout.height / 2 + 2,
+        y: pilot.screenPoint.y
+      }
+      expect(pickRenderLabel(borderOnly, result, labels)?.label.ownerId).toBe(
+        'vertical'
+      )
+      expect(
+        pickRenderLabel({ ...borderOnly, x: borderOnly.x + 2 }, result, labels)
+      ).toBeNull()
     }
-    expect(pickRenderLabel(borderOnly, result, labels)?.label.ownerId).toBe(
-      'vertical'
-    )
-    expect(
-      pickRenderLabel({ ...borderOnly, x: borderOnly.x + 2 }, result, labels)
-    ).toBeNull()
-  })
+  )
 
   it('gives the pilot midpoint and explicit horizontal opt-out precedence over native orientation', () => {
     const result = frame({

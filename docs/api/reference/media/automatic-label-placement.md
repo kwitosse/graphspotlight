@@ -42,11 +42,12 @@ and an upright tangent for ordinary edge labels. Exactly vertical paths use
 positioning rules. Renderer-wide `labels.pathLabelOverlap: 'allow'` lets
 eligible native path labels overlap and pass over other eligible paths.
 
-To retain the Alpha.2 behavior, set options in each label's style.
+Set these options in each label's style to use the NetExplorer pilot controls.
 
 - `label.rotation: 'along-edge'` centers that label on the geometry, including
-  when an authored anchor also exists. Exactly vertical labels use −90° in
-  either edge direction. `label.rotation: 'none'` keeps that label horizontal.
+  when an authored anchor also exists. Exactly vertical labels use +90° so
+  text reads from top to bottom in either edge direction.
+  `label.rotation: 'none'` keeps that label horizontal.
 - `label.pathLabelOverlap: 'allow'` lets this along-edge label pass over
   earlier label boxes. Its box still participates in later collision checks.
   Placement still checks unrelated paths, nodes, markers, obstacles, clipping

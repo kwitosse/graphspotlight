@@ -163,15 +163,17 @@ function labelGraph(
   marked: boolean,
   width: number,
   overlap: boolean,
-  vertical = false
+  vertical?: 'top-to-bottom' | 'bottom-to-top'
 ): RawGraph {
   const secondX = overlap ? -220 : 100
+  const startY = vertical === 'bottom-to-top' ? 80 : -80
+  const endY = -startY
   return {
     nodes: [
-      { id: 'a', position: { x: -220, y: -80 } },
-      { id: 'b', position: { x: vertical ? -220 : -60, y: 80 } },
-      { id: 'c', position: { x: secondX, y: -80 } },
-      { id: 'd', position: { x: secondX + (vertical ? 0 : 160), y: 80 } }
+      { id: 'a', position: { x: -220, y: startY } },
+      { id: 'b', position: { x: vertical ? -220 : -60, y: endY } },
+      { id: 'c', position: { x: secondX, y: startY } },
+      { id: 'd', position: { x: secondX + (vertical ? 0 : 160), y: endY } }
     ],
     edges: [
       {
@@ -290,14 +292,23 @@ function runLabelCases(host: HTMLElement, dpr: number) {
     { ...all, edgeOrientation: 'along-path' },
     dpr
   )
-  const vertical = labelsProbe(
-    host,
-    labelGraph(true, 6, false, true),
-    { ...all, edgeOrientation: 'along-path' },
-    dpr
-  )
   const angles = (probe: typeof ordinary) =>
     probe.rendered.map(({ rotation }) => rotation)
+  const vertical = (['top-to-bottom', 'bottom-to-top'] as const).map(
+    (direction) => {
+      const graph = labelGraph(true, 6, false, direction)
+      const perLabel = angles(labelsProbe(host, graph, all, dpr))
+      const native = angles(
+        labelsProbe(host, graph, { ...all, edgeOrientation: 'along-path' }, dpr)
+      )
+      check(
+        perLabel[0] === 90 && perLabel[1] === 0 && native[1] === 90,
+        'Expected top-to-bottom text for both vertical opt-ins when the edge runs ' +
+          direction
+      )
+      return { direction, alongEdge: perLabel[0], alongPath: native[1] }
+    }
+  )
   check(JSON.stringify(angles(ordinary)) === '[0,0]', 'Ordinary labels changed')
   check(
     JSON.stringify(angles(legacy)) === '[45,0]',
@@ -312,10 +323,6 @@ function runLabelCases(host: HTMLElement, dpr: number) {
       thin.borderWidth === 1 &&
       legacy.png !== thin.png,
     'Expected the explicit border width in SVG and PNG'
-  )
-  check(
-    JSON.stringify(angles(vertical)) === '[-90,90]',
-    'Vertical compatibility sign changed'
   )
   check(noBorder.borderWidth === null, 'A zero-width border should be hidden')
   check(legacy.physicalWidth === 720 * dpr, 'PNG backing size differs from DPR')
@@ -413,7 +420,7 @@ function runLabelCases(host: HTMLElement, dpr: number) {
       ordinary: angles(ordinary),
       pilotAlias: angles(legacy),
       rendererWide: angles(global),
-      verticalLegacyAndNative: angles(vertical)
+      vertical
     },
     borderWidth: {
       requested: 6,

@@ -293,7 +293,7 @@ export interface ResolvedLabelStyle {
   readonly lineHeight?: number
   readonly ellipsis?: string
   readonly direction?: 'ltr' | 'rtl'
-  /** Alpha.2 per-edge orientation. Along-edge uses the geometric midpoint. */
+  /** Per-edge orientation. Along-edge uses the midpoint and +90° on vertical paths. */
   readonly rotation?: 'none' | 'along-edge'
   /** Alpha.2 per-label policy for an along-edge label crossing other labels. */
   readonly pathLabelOverlap?: 'avoid' | 'allow'
