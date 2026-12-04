@@ -108,6 +108,13 @@ channel is empty. The fill grows from the centerline toward both sides until
 it reaches the inner walls at 100%. Missing or non-finite values render as
 an empty pipe.
 
+Set `trackColor` and `fillColor` to plain colors or accessors receiving the
+edge and its clamped percentage. The track accessor receives `null` for a
+missing or non-finite value, so it can distinguish an unknown reading from
+0%. Set `fillDirection: 'source-to-target'` or `'target-to-source'` to fill
+along the length of the path. Both exporters use the same partial path for
+directional fills. The default `'center'` fills across the pipe's width.
+
 ```ts
 import {
   CanvasGraphRenderer,
@@ -121,6 +128,9 @@ const visuals = {
     utilization: 'utilization',
     width: 18,
     getWidth: (edge) => edge.data?.width,
+    trackColor: (_edge, percent) => (percent === null ? '#64748b' : '#0d2638'),
+    fillColor: (_edge, percent) => (percent >= 90 ? '#fb923c' : '#22d3ee'),
+    fillDirection: 'source-to-target',
     override: (edge) => (edge.id === 'maintenance' ? null : undefined)
   })
 }
