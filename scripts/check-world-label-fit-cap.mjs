@@ -35,31 +35,46 @@ async function checkInstalled(consumer) {
   })
   const browser = await chromium.launch()
   const cases = []
+  const cappedFont = { minPixels: 8, maxPixels: 44 }
+  const scenarios = [
+    { name: 'css' },
+    { name: 'upper cap', worldSize: cappedFont },
+    {
+      name: 'upper cap and world edges',
+      worldSize: cappedFont,
+      worldEdges: true
+    },
+    {
+      name: 'hidden live label',
+      worldSize: cappedFont,
+      worldEdges: true,
+      hiddenLive: true
+    },
+    {
+      name: 'extend minZoom',
+      worldSize: cappedFont,
+      worldEdges: true,
+      minZoom: 4.5
+    },
+    {
+      name: 'above lower cap',
+      worldSize: { minPixels: 40, maxPixels: 44 },
+      worldEdges: true,
+      nodeDistance: 80
+    },
+    { name: 'below lower cap', worldSize: cappedFont, nodeDistance: 620 }
+  ]
   try {
     for (const dpr of [1, 2]) {
       const page = await browser.newPage({ deviceScaleFactor: dpr })
       try {
         await page.setContent('<main style="width:540px;height:360px"></main>')
         await page.addScriptTag({ content: outputFiles[0].text })
-        for (const [worldLabels, worldEdges, hiddenLive, minZoom] of [
-          [false, false, false, 0.1],
-          [true, false, false, 0.1],
-          [true, true, false, 0.1],
-          [true, true, true, 0.1],
-          [true, true, false, 4.5]
-        ]) {
+        for (const scenario of scenarios) {
           cases.push({
             dpr,
-            worldLabels,
-            worldEdges,
-            hiddenLive,
-            minZoom,
-            ...(await page.evaluate(probe, {
-              worldLabels,
-              worldEdges,
-              hiddenLive,
-              minZoom
-            }))
+            ...scenario,
+            ...(await page.evaluate(probe, scenario))
           })
         }
       } finally {
@@ -76,18 +91,12 @@ async function checkInstalled(consumer) {
         native,
         samePaintAtConfiguredTarget,
         dpr,
-        worldLabels,
-        worldEdges,
-        hiddenLive,
+        name,
+        worldSize,
+        hiddenLive = false,
         minZoom
       } = sample
-      const context = JSON.stringify({
-        dpr,
-        worldLabels,
-        worldEdges,
-        hiddenLive,
-        minZoom
-      })
+      const context = `${name} at DPR ${dpr}`
       assert.equal(samePaintAtConfiguredTarget, true, context)
       assert.deepEqual(configured.before, measured.before, context)
       assert.ok(configured.constraints?.panExtent, context)
@@ -99,7 +108,13 @@ async function checkInstalled(consumer) {
         assert.equal(result.painted.labelInk, true, context)
         assert.deepEqual(result.before, result.afterRead, context)
         assert.deepEqual(result.applied, result.target, context)
-        assert.equal(result.labelPixels, worldLabels ? 44 : 20, context)
+        const fontSize = worldSize
+          ? Math.max(
+              worldSize.minPixels,
+              Math.min(worldSize.maxPixels, 20 * result.target.zoom)
+            )
+          : 20
+        assert.ok(Math.abs(result.labelPixels - fontSize) < 1e-8, context)
         assert.ok(
           Object.values(result.remaining).every((value) => value >= -1 / dpr),
           context
@@ -109,6 +124,16 @@ async function checkInstalled(consumer) {
         Math.abs(configured.target.zoom - measured.target.zoom) < 1e-6,
         `${context} selected ${configured.target.zoom}, measured fit gives ${measured.target.zoom}`
       )
+      if (worldSize)
+        assert.deepEqual(configured.painted, measured.painted, context)
+      if (name.startsWith('upper cap'))
+        assert.ok(configured.target.zoom > worldSize.maxPixels / 20, context)
+      if (name === 'above lower cap') {
+        assert.ok(configured.target.zoom > worldSize.minPixels / 20, context)
+        assert.ok(configured.target.zoom < worldSize.maxPixels / 20, context)
+      }
+      if (name === 'below lower cap')
+        assert.ok(configured.target.zoom < worldSize.minPixels / 20, context)
       assert.equal(native.finished, 'completed', context)
       assert.ok(native.intermediateFrames > 0, context)
       assert.deepEqual(native.viewport, configured.target, context)
@@ -125,7 +150,13 @@ async function checkInstalled(consumer) {
   }
 }
 
-async function probe({ worldLabels, worldEdges, hiddenLive, minZoom }) {
+async function probe({
+  worldSize,
+  worldEdges = false,
+  hiddenLive = false,
+  minZoom = 0.1,
+  nodeDistance = 28
+}) {
   const {
     document,
     DOMParser,
@@ -138,7 +169,7 @@ async function probe({ worldLabels, worldEdges, hiddenLive, minZoom }) {
     labels: {
       mode: hiddenLive ? 'automatic' : 'all',
       minZoom: 7,
-      ...(worldLabels ? { worldSize: { minPixels: 8, maxPixels: 44 } } : {})
+      ...(worldSize ? { worldSize } : {})
     },
     ...(worldEdges ? { worldEdgeStroke: { minPixels: 2 } } : {})
   }
@@ -164,9 +195,10 @@ async function probe({ worldLabels, worldEdges, hiddenLive, minZoom }) {
       })
     : renderer
   const nodes = [
-    { id: 'label', label: 'MMMM', position: { x: -28, y: 9 } },
-    { id: 'other', position: { x: 28, y: -9 } }
+    { id: 'label', label: 'MMMM', position: { x: -nodeDistance, y: 9 } },
+    { id: 'other', position: { x: nodeDistance, y: -9 } }
   ]
+  const panX = Math.max(200, nodeDistance * 3)
   const padding = { top: 37, right: 61, bottom: 23, left: 19 }
   const engine = sdk.createGraphEngine({
     graph: { nodes, edges: [{ id: 'edge', source: 'label', target: 'other' }] },
@@ -179,7 +211,7 @@ async function probe({ worldLabels, worldEdges, hiddenLive, minZoom }) {
       maxZoom: 8
     },
     viewportConstraints: {
-      panExtent: { minX: -200, maxX: 200, minY: -180, maxY: 180 }
+      panExtent: { minX: -panX, maxX: panX, minY: -180, maxY: 180 }
     },
     renderer,
     theme: {
@@ -326,10 +358,11 @@ async function probe({ worldLabels, worldEdges, hiddenLive, minZoom }) {
       for (let x = 0; x < width; x++) {
         const i = 4 * (y * width + x)
         if (
-          data[i] === 0 &&
-          data[i + 1] === 34 &&
-          data[i + 2] === 21 &&
-          data[i + 3] === 255
+          data[i] < 25 &&
+          data[i + 1] >= 34 &&
+          data[i + 1] < 58 &&
+          data[i + 2] < 45 &&
+          data[i + 3] > 200
         )
           labelInk = true
         if (

@@ -120,7 +120,10 @@ describe('fitSceneExtents', () => {
 })
 
 describe('measured CSS extent search', () => {
-  it('keeps the affine lookup when its fit is below the label size cap', () => {
+  it.each([
+    { name: 'CSS labels', segment: undefined },
+    { name: 'capped world labels', segment: { minZoom: 1, maxZoom: 2.2 } }
+  ])('keeps the affine lookup on a single segment ($name)', ({ segment }) => {
     const view = { ...viewport, width: 300, maxZoom: 8 }
     const box = (zoom: number) => ({
       minX: 150 - zoom * 80,
@@ -140,7 +143,7 @@ describe('measured CSS extent search', () => {
       viewport.center,
       undefined,
       affine,
-      { minZoom: 0, maxZoom: 2.2 }
+      segment
     )
     expect(target.zoom).toBe(1.5)
     expect(probes).toEqual([8, 1.5])

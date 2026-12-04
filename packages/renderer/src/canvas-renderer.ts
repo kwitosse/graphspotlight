@@ -1195,25 +1195,30 @@ export class CanvasGraphRenderer<
         displayDetail: undefined
       })
       const affineZoomRange = { minZoom: 0, maxZoom: Infinity }
-      const fontCap = this.labelOptions.worldSize?.maxPixels
-      const trackFontCap =
-        fontCap === undefined
+      const { minPixels: fontFloor = 0, maxPixels: fontCap = Infinity } =
+        this.labelOptions.worldSize ?? {}
+      const trackFontLimits =
+        fontFloor === fontCap || (fontFloor === 0 && fontCap === Infinity)
           ? undefined
           : (label: PositionedRenderLabel) => {
-              const capZoom =
-                fontCap / (label.authoredFontSize ?? label.style.fontSize)
-              // The affine model samples zooms 1 and 2. Its limits come from
-              // the labels included in fit, which can include hidden live labels.
-              if (capZoom <= 1)
-                affineZoomRange.minZoom = Math.max(
-                  affineZoomRange.minZoom,
-                  capZoom
-                )
-              else
-                affineZoomRange.maxZoom = Math.min(
-                  affineZoomRange.maxZoom,
-                  capZoom
-                )
+              const fontSize = label.authoredFontSize ?? label.style.fontSize
+              // Intersect the segments that start at or contain the first
+              // sample (zoom 1), including labels hidden in the live view.
+              for (const limitZoom of [
+                fontFloor / fontSize,
+                fontCap / fontSize
+              ]) {
+                if (limitZoom <= 1)
+                  affineZoomRange.minZoom = Math.max(
+                    affineZoomRange.minZoom,
+                    limitZoom
+                  )
+                else
+                  affineZoomRange.maxZoom = Math.min(
+                    affineZoomRange.maxZoom,
+                    limitZoom
+                  )
+              }
             }
       const boxesAt = (zoom: number) =>
         this.imageExportBoxes(
@@ -1226,7 +1231,7 @@ export class CanvasGraphRenderer<
           }),
           metrics,
           true,
-          zoom === 1 ? trackFontCap : undefined
+          zoom === 1 ? trackFontLimits : undefined
         )
       let affine: ReturnType<typeof fitAffineBounds>
       if (this.hasAffineFitGeometry(snapshot)) {
