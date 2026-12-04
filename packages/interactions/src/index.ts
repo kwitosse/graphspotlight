@@ -194,6 +194,7 @@ export type {
   GraphInputControllerOptions,
   GraphInputDragEvent,
   GraphInputDragLifecycleEvent,
+  GraphInputPanLifecycleEvent,
   GraphInputDoubleClickZoomEvent
 } from './pointer-controller.js'
 export type { GraphInputHost } from './dom.js'
