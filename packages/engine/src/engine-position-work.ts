@@ -95,7 +95,7 @@ export function animateLayoutResult<NodeData, EdgeData>(
 
 export function animateViewport<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  target: Pick<ViewportPartial, 'center' | 'zoom'>,
+  target: Pick<ViewportPartial, 'center' | 'zoom' | 'minZoom' | 'maxZoom'>,
   options: GraphEngineViewportAnimationOptions = {}
 ): GraphAnimationHandle {
   assertActive(runtime)
@@ -104,12 +104,24 @@ export function animateViewport<NodeData, EdgeData>(
     !['cancel', 'continue'].includes(options.graphUpdates)
   )
     throw new TypeError('Invalid camera animation graphUpdates policy.')
+  if (
+    options.useTargetZoomLimits !== undefined &&
+    typeof options.useTargetZoomLimits !== 'boolean'
+  )
+    throw new TypeError('useTargetZoomLimits must be a boolean.')
+  const useLimits =
+    options.useTargetZoomLimits ?? runtime.fitViewportTargets.has(target)
   return startAnimation(
     runtime,
     null,
-    updateViewport(runtime.viewport, target),
+    updateViewport(runtime.viewport, {
+      center: target.center,
+      zoom: target.zoom,
+      ...(useLimits ? { minZoom: target.minZoom, maxZoom: target.maxZoom } : {})
+    }),
     options,
-    options.graphUpdates === 'continue'
+    options.graphUpdates === 'continue',
+    useLimits
   )
 }
 
@@ -118,7 +130,8 @@ export function startAnimation<NodeData, EdgeData>(
   target: LayoutResult | null,
   viewport: ViewportState,
   options: GraphEngineLayoutAnimationOptions,
-  continueOnGraphUpdates = false
+  continueOnGraphUpdates = false,
+  useTargetZoomLimits = false
 ): GraphAnimationHandle {
   const cameraIntent = ++runtime.viewportGeneration
   viewport = constrainCamera(runtime, viewport)
@@ -211,6 +224,7 @@ export function startAnimation<NodeData, EdgeData>(
           })
         )
       }
+      const zoom = interpolate(initialViewport.zoom, viewport.zoom, progress)
       runtime.viewport = constrainCamera(
         runtime,
         updateViewport(runtime.viewport, {
@@ -226,7 +240,19 @@ export function startAnimation<NodeData, EdgeData>(
               progress
             )
           },
-          zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
+          zoom,
+          ...(useTargetZoomLimits
+            ? {
+                minZoom:
+                  progress === 1
+                    ? viewport.minZoom
+                    : Math.min(initialViewport.minZoom, zoom),
+                maxZoom:
+                  progress === 1
+                    ? viewport.maxZoom
+                    : Math.max(initialViewport.maxZoom, zoom)
+              }
+            : {})
         })
       )
       runtime.renderSnapshotCache = null

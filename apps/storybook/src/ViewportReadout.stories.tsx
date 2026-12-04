@@ -13,7 +13,9 @@ export default {
 
 const controls: [CameraAction, string][] = [
   ['fit centers', 'Fit node centers'],
+  ['measure fit', 'Measure painted fit'],
   ['fit rendered', 'Fit painted nodes and labels'],
+  ['animate fit', 'Animate fit below the zoom floor'],
   ['pan', 'Pan by 45 × −25 px'],
   ['zoom', 'Zoom about an anchor'],
   ['reset', 'Reset camera']

@@ -10,9 +10,11 @@ import type {
 } from '@graphspotlight/core'
 
 import type {
+  FitBoundsOptions,
   ScreenPoint,
   ViewportSize,
   ViewportPadding,
+  WorldRectangle,
   ViewportState,
   WorldPoint
 } from './viewport.js'
@@ -31,6 +33,12 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   ): void
   exportImage?(options?: GraphImageExportOptions): GraphImageExport
   exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport
+  /** Measure a fitted camera without painting or changing the current scene. */
+  getRenderedFitViewport?(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    options?: FitBoundsOptions,
+    panExtent?: WorldRectangle
+  ): ViewportState | undefined
   pick(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>

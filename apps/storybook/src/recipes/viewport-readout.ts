@@ -1,21 +1,27 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
-  fitSceneExtents,
   panBy,
   screenToWorld,
   worldToScreen,
   zoomAt,
   type GraphRenderFrame,
+  type GraphRenderer,
   type RenderSnapshot,
-  type SceneExtentItem,
   type ViewportEvent,
   type ViewportEventBase,
-  type ViewportPadding
+  type ViewportPadding,
+  type ViewportState
 } from '@graphspotlight/renderer'
 
 export type CameraAction =
-  'fit centers' | 'fit rendered' | 'pan' | 'zoom' | 'reset'
+  | 'fit centers'
+  | 'fit rendered'
+  | 'measure fit'
+  | 'animate fit'
+  | 'pan'
+  | 'zoom'
+  | 'reset'
 
 class ExtentCanvas extends CanvasGraphRenderer {
   latest?: RenderSnapshot
@@ -59,13 +65,8 @@ export function mountViewportReadout(
   host: HTMLElement,
   publish: (result: unknown) => void
 ) {
-  const textMetrics = host.ownerDocument
-    .createElement('canvas')
-    .getContext('2d')
-  if (!textMetrics)
-    throw new Error('A Canvas context is needed to measure labels.')
-  textMetrics.font = '14px system-ui'
   const renderer = new ExtentCanvas()
+  const capabilities: GraphRenderer = renderer
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -92,8 +93,8 @@ export function mountViewportReadout(
   engine.mount(host)
   engine.render()
 
-  function read(action: string, event?: ViewportEvent) {
-    engine.render()
+  function read(action: string, event?: ViewportEvent, target?: ViewportState) {
+    if (action !== 'measure fit') engine.render()
     const viewport = engine.getViewport()
     const nodes = renderer.latest?.nodes.map((node) => ({
       id: node.id,
@@ -102,6 +103,7 @@ export function mountViewportReadout(
     publish({
       action,
       event: event && eventRow(event),
+      target,
       viewport,
       usableArea: {
         left: padding.left,
@@ -116,7 +118,29 @@ export function mountViewportReadout(
   read('ready')
   return {
     update(action: CameraAction) {
+      if (action === 'measure fit') {
+        const snapshot = renderer.latest
+        if (snapshot && capabilities.getRenderedFitViewport)
+          read(
+            action,
+            undefined,
+            renderer.getRenderedFitViewport(snapshot, { padding })
+          )
+        return
+      }
       const previousViewport = engine.getViewport()
+      if (action === 'animate fit') {
+        engine.setViewport({ minZoom: 4 })
+        const target = engine.getFitViewport({ padding })
+        const animation = engine.animateViewport(
+          { ...target },
+          { durationMs: 250, useTargetZoomLimits: true }
+        )
+        void animation.finished.then(({ status }) => {
+          if (status === 'completed') read(action, undefined, target)
+        })
+        return
+      }
       let event: ViewportEvent
       if (action === 'fit centers') {
         const viewport = engine.fitToView({ padding, extent: 'positions' })
@@ -127,19 +151,8 @@ export function mountViewportReadout(
           previousViewport
         }
       } else if (action === 'fit rendered') {
-        const scene: SceneExtentItem[] =
-          renderer.latest?.nodes.map((node) => ({
-            center: node.position,
-            halfWidth: node.size.width / 2,
-            halfHeight: node.size.height / 2,
-            labelBelow: {
-              width: textMetrics.measureText(node.label ?? '').width,
-              height: 22
-            }
-          })) ?? []
-        const viewport = engine.setViewport(
-          fitSceneExtents(previousViewport, scene, { padding })
-        )
+        const target = engine.getFitViewport({ padding })
+        const viewport = engine.setViewport(target)
         event = {
           type: 'viewport:fit',
           bounds: engine.store.getBounds(),
