@@ -807,7 +807,11 @@ export function attachNodePalette<N = unknown, E = unknown>(
     const id = freshId(node.id)
     const operation = {
       type: 'add-node' as const,
-      node: { ...node, id, position: node.position ?? position }
+      node: {
+        ...node,
+        id,
+        position: node.position === undefined ? position : node.position
+      }
     }
     if (options.history) options.history.apply('Add node', [operation])
     else engine.store.applyBatch([operation])

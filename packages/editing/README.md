@@ -48,7 +48,9 @@ accepts the same `edgeZonePx` and `speedPxPerSecond` settings as graph input.
 
 `isEdgeEditable` also controls which selected or hovered edges expose reconnect
 handles. A read-only edge reserves only its endpoint on the node outline during
-selection or hover, so dragging the node body still works.
+selection or when the pointer reaches it directly from the edge hover. Port
+actions and node-body drags remain available. Reconnect and delete check
+`isEdgeEditable` again after confirmation resolves.
 
 ## Host-owned edits
 
@@ -133,8 +135,9 @@ attachNodePalette(paletteElement, {
 ```
 
 The palette places the node at the world position returned by `createNode`.
-Omit that property to use the pointer drop point or the viewport center for
-Enter and Space. Duplicate IDs still receive a suffix and a history-backed
+Omit that property or return `undefined` to use the pointer drop point or
+the viewport center for Enter and Space. Invalid positions, including `null`,
+follow the store's validation. Duplicate IDs still receive a suffix and a history-backed
 insertion is one undo step.
 
 For a resizable rectangle, give the source node a world-space center and

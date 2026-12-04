@@ -1,10 +1,67 @@
 import { describe, expect, it } from 'vitest'
-import { Window } from 'happy-dom'
+import { BrowserErrorCaptureEnum, Window } from 'happy-dom'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { createViewport } from '@graphspotlight/renderer'
 import { attachNodePalette, createEditHistory } from '@graphspotlight/editing'
 
 describe('node palette placement', () => {
+  it.each([false, true])(
+    'rejects an explicit null position without edits (history: %s)',
+    async (withHistory) => {
+      const window = new Window({
+        settings: { errorCapture: BrowserErrorCaptureEnum.disabled }
+      })
+      const palette = window.document.createElement('div')
+      const container = window.document.createElement('div')
+      const button = window.document.createElement('button')
+      button.dataset.graphoraPaletteItem = 'relay'
+      palette.append(button)
+      window.document.body.append(palette, container)
+      container.getBoundingClientRect = () => new window.DOMRect(0, 0, 400, 300)
+      const engine = createGraphEngine({ graph: { nodes: [] } })
+      const history = withHistory ? createEditHistory(engine.store) : undefined
+      const added: (string | number)[] = []
+      const detach = attachNodePalette(palette as never, {
+        container: container as never,
+        engine,
+        history,
+        createNode: () => ({ id: 'relay', position: null as never }),
+        onAdd: (id) => added.push(id)
+      })
+      try {
+        const source = engine.snapshot()
+        expect(() =>
+          button.dispatchEvent(
+            new window.MouseEvent('click', { bubbles: true })
+          )
+        ).toThrow(expect.objectContaining({ code: 'INVALID_POSITION' }))
+        button.dispatchEvent(
+          new window.PointerEvent('pointerdown', {
+            bubbles: true,
+            pointerId: 1
+          })
+        )
+        expect(() =>
+          window.dispatchEvent(
+            new window.PointerEvent('pointerup', {
+              pointerId: 1,
+              clientX: 100,
+              clientY: 100
+            })
+          )
+        ).toThrow(expect.objectContaining({ code: 'INVALID_POSITION' }))
+        expect(engine.snapshot()).toEqual(source)
+        expect(history?.getState().undoCount ?? 0).toBe(0)
+        expect(added).toEqual([])
+      } finally {
+        detach()
+        history?.dispose()
+        engine.destroy()
+        await window.happyDOM.close()
+      }
+    }
+  )
+
   it('preserves factory positions and uses the gesture point when the factory omits one', async () => {
     const window = new Window()
     const palette = window.document.createElement('div')

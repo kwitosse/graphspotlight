@@ -37,7 +37,9 @@ to pan during pointer connection and reconnect gestures near the edge. It
 accepts the same <code>edgeZonePx</code> and <code>speedPxPerSecond</code> settings as graph input.</p>
 <p><code>isEdgeEditable</code> also controls which selected or hovered edges expose reconnect
 handles. A read-only edge reserves only its endpoint on the node outline during
-selection or hover, so dragging the node body still works.</p>
+selection or when the pointer reaches it directly from the edge hover. Port
+actions and node-body drags remain available. Reconnect and delete check
+<code>isEdgeEditable</code> again after confirmation resolves.</p>
 <h2 id="host-owned-edits" class="tsd-anchor-link">Host-owned edits<a href="#host-owned-edits" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Supply <code>onProposal</code> to receive validated, version-bound plans. The controller
 uses the usual port rules, can await <code>confirm</code>, and leaves the SDK store and
@@ -92,8 +94,9 @@ links to the copyable Canvas and keyboard recipe.</p>
 </code><button type="button">Copy</button></pre>
 
 <p>The palette places the node at the world position returned by <code>createNode</code>.
-Omit that property to use the pointer drop point or the viewport center for
-Enter and Space. Duplicate IDs still receive a suffix and a history-backed
+Omit that property or return <code>undefined</code> to use the pointer drop point or
+the viewport center for Enter and Space. Invalid positions, including <code>null</code>,
+follow the store's validation. Duplicate IDs still receive a suffix and a history-backed
 insertion is one undo step.</p>
 <p>For a resizable rectangle, give the source node a world-space center and
 <code>attributes: { 'graphora:nodeSize': { width: 200, height: 40 } }</code>. Positive,
