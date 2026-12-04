@@ -1679,7 +1679,8 @@ export class CanvasGraphRenderer<
       label.style.maxLines === undefined &&
       label.style.lineHeight === undefined &&
       label.style.backgroundFill === undefined &&
-      label.style.backgroundPadding === undefined
+      label.style.backgroundPadding === undefined &&
+      label.style.backgroundInsets === undefined
     ) {
       const belowNode =
         label.ownerType === 'node' && label.layoutCenter === undefined

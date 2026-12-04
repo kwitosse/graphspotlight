@@ -218,6 +218,48 @@ describe('renderer style resolution', () => {
     expect(first.fontSize).toBe(19)
   })
 
+  it('resolves asymmetric insets without caching host-owned nested inputs', () => {
+    const theme = resolveRenderTheme({
+      label: { backgroundInsets: { top: 6 } }
+    })
+    const sides = { left: 4 }
+    const input = {
+      ownerType: 'node' as const,
+      ownerId: 'a',
+      theme,
+      style: Object.freeze({ backgroundInsets: sides })
+    }
+
+    const before = resolveLabelStyle(input)
+    sides.left = 9
+    expect(before.backgroundInsets).toEqual({ top: 6, left: 4 })
+    expect(resolveLabelStyle(input).backgroundInsets).toEqual({
+      top: 6,
+      left: 9
+    })
+
+    let left = 5
+    const observed = {
+      ...input,
+      style: Object.freeze({
+        backgroundInsets: Object.freeze({
+          get left() {
+            return left
+          }
+        })
+      })
+    }
+    expect(resolveLabelStyle(observed).backgroundInsets).toEqual({
+      top: 6,
+      left: 5
+    })
+    left = 11
+    expect(resolveLabelStyle(observed).backgroundInsets).toEqual({
+      top: 6,
+      left: 11
+    })
+  })
+
   it('reads inherited label getters from a frozen class on every resolution', () => {
     let size = 13
     class DynamicLabelStyle {

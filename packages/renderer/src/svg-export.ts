@@ -93,6 +93,7 @@ export interface SvgResolvedLabel extends RenderLabel {
   readonly textLayout: {
     readonly lines: readonly {
       readonly text: string
+      readonly x: number
       readonly baseline: number
       readonly width: number
     }[]
@@ -479,7 +480,7 @@ export function paintSvgSnapshot<N, E>(input: {
     )
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${x}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(line.text)}</tspan>`
+        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(line.text)}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

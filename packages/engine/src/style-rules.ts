@@ -13,6 +13,7 @@ import {
   normalizeStrokeDash,
   normalizeEdgeMarker,
   type ResolvedEdgeMarkerStyle,
+  type ResolvedLabelStyle,
   type EdgeStyleInput,
   type LabelStyleInput,
   type NodeStyleInput,
@@ -126,8 +127,10 @@ const fields = {
     'backgroundStroke',
     'backgroundStrokeWidth',
     'backgroundFill',
-    'backgroundPadding'
+    'backgroundPadding',
+    'backgroundInsets'
   ],
+  labelInsets: ['top', 'right', 'bottom', 'left'],
   arrow: ['end', 'size'],
   marker: ['shape', 'size']
 } as const
@@ -142,6 +145,18 @@ function tokens(
     if (!(fields[kind] as readonly string[]).includes(key))
       throw new TypeError(`Unknown ${kind} token: ${key}.`)
     if (value === undefined) continue
+    if (key === 'backgroundInsets') {
+      result[key] = Object.freeze(tokens(value, 'labelInsets'))
+      continue
+    }
+    if (kind === 'labelInsets') {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+        throw new TypeError(
+          'Label background insets must be finite and nonnegative.'
+        )
+      result[key] = value
+      continue
+    }
     if (key === 'startMarker' || key === 'endMarker') {
       result[key] = tokens(value, 'marker')
       continue
@@ -390,6 +405,30 @@ export function evaluateStyleRules<N, E>(
 function equalFields<T>(a: T, b: T, fields: readonly (keyof T)[]): boolean {
   return fields.every((field) => a[field] === b[field])
 }
+function equalLabelGeometry(
+  a: ResolvedLabelStyle,
+  b: ResolvedLabelStyle
+): boolean {
+  return (
+    equalFields(a, b, [
+      'fontFamily',
+      'fontSize',
+      'fontWeight',
+      'visible',
+      'maxWidth',
+      'maxLines',
+      'lineHeight',
+      'ellipsis',
+      'direction',
+      'backgroundPadding'
+    ]) &&
+    equalFields(
+      a.backgroundInsets ?? {},
+      b.backgroundInsets ?? {},
+      fields.labelInsets
+    )
+  )
+}
 /** Compare stable geometry-sensitive tokens; transient interaction overlays are absent. */
 export function equalStyleGeometry<N, E>(
   snapshot: GraphSnapshot<N, E>,
@@ -409,7 +448,7 @@ export function equalStyleGeometry<N, E>(
       return false
     if (
       node.label !== undefined &&
-      !equalFields(
+      !equalLabelGeometry(
         resolveLabelStyle({
           ...input,
           ownerId: node.id,
@@ -421,19 +460,7 @@ export function equalStyleGeometry<N, E>(
           ownerId: node.id,
           ownerType: 'node',
           baseStyle: b.nodes.get(node.key)?.label
-        }),
-        [
-          'fontFamily',
-          'fontSize',
-          'fontWeight',
-          'visible',
-          'maxWidth',
-          'maxLines',
-          'lineHeight',
-          'ellipsis',
-          'direction',
-          'backgroundPadding'
-        ]
+        })
       )
     )
       return false
@@ -462,7 +489,7 @@ export function equalStyleGeometry<N, E>(
       return false
     if (
       edge.label !== undefined &&
-      !equalFields(
+      !equalLabelGeometry(
         resolveLabelStyle({
           ...input,
           ownerId: edge.id,
@@ -474,19 +501,7 @@ export function equalStyleGeometry<N, E>(
           ownerId: edge.id,
           ownerType: 'edge',
           baseStyle: b.edges.get(edge.key)?.label
-        }),
-        [
-          'fontFamily',
-          'fontSize',
-          'fontWeight',
-          'visible',
-          'maxWidth',
-          'maxLines',
-          'lineHeight',
-          'ellipsis',
-          'direction',
-          'backgroundPadding'
-        ]
+        })
       )
     )
       return false

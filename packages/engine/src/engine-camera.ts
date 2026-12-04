@@ -280,7 +280,10 @@ function estimateNodeLabelBlock(
         )
       : 1
   const width = Math.min(natural, style.maxWidth ?? natural)
-  const background = (style.backgroundPadding ?? 0) * 2
+  const padding = style.backgroundPadding ?? 0
+  const insets = style.backgroundInsets
+  const horizontal = (insets?.left ?? padding) + (insets?.right ?? padding)
+  const vertical = (insets?.top ?? padding) + (insets?.bottom ?? padding)
   const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
   // Gap below the body covers the Canvas label anchor before and after VIS-04
   // (#354): half the node outline plus max(5, 0.4em), which is never smaller
@@ -290,7 +293,7 @@ function estimateNodeLabelBlock(
     Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
   const halo = Math.max(3, style.fontSize / 3)
   return {
-    width: width + background + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
-    height: gap + lines * lineHeight + background + halo + offsetY
+    width: width + horizontal + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
+    height: gap + lines * lineHeight + vertical + halo + offsetY
   }
 }

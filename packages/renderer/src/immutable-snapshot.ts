@@ -56,9 +56,20 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
               ...(label.pathAnchor === undefined
                 ? {}
                 : { pathAnchor: Object.freeze({ ...label.pathAnchor }) }),
-              style: Object.isFrozen(label.style)
-                ? label.style
-                : Object.freeze({ ...label.style }),
+              style:
+                Object.isFrozen(label.style) &&
+                Object.isFrozen(label.style.backgroundInsets)
+                  ? label.style
+                  : Object.freeze({
+                      ...label.style,
+                      ...(label.style.backgroundInsets === undefined
+                        ? {}
+                        : {
+                            backgroundInsets: Object.freeze({
+                              ...label.style.backgroundInsets
+                            })
+                          })
+                    }),
               ...(label.layoutCenter === undefined
                 ? {}
                 : { layoutCenter: point(label.layoutCenter) })
