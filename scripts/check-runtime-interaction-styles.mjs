@@ -260,8 +260,20 @@ async function checkRegions(page) {
   const surface = await page.locator('main').boundingBox()
   assert.ok(surface)
   const cases = []
-  for (const mode of ['merge', 'replace', 'reset', 'geometry']) {
-    await page.evaluate((mode) => globalThis.paletteFixture.prepare(mode), mode)
+  for (const [mode, emptyLabel] of [
+    ['merge', false],
+    ['replace', false],
+    ['reset', false],
+    ['geometry', false],
+    ['merge', true],
+    ['replace', true],
+    ['reset', true]
+  ]) {
+    await page.evaluate(
+      ([mode, emptyLabel]) =>
+        globalThis.paletteFixture.prepare(mode, emptyLabel),
+      [mode, emptyLabel]
+    )
     await page.keyboard.down('Shift')
     await page.mouse.move(surface.x + 110, surface.y + 65)
     await page.mouse.down()
@@ -272,12 +284,27 @@ async function checkRegions(page) {
       ),
       'updated'
     )
-    const unchanged = await page.evaluate(
-      (mode) => [
-        globalThis.paletteFixture.repeat(mode),
-        globalThis.paletteFixture.repeat(mode)
-      ],
-      mode
+    const { unchanged, paints } = await page.evaluate(
+      async ([mode, emptyLabel]) => {
+        const frames = () =>
+          new Promise((resolve) =>
+            globalThis.requestAnimationFrame(() =>
+              globalThis.requestAnimationFrame(resolve)
+            )
+          )
+        await frames()
+        const before = globalThis.paletteFixture.paintCount()
+        const unchanged = [
+          globalThis.paletteFixture.repeat(mode, emptyLabel),
+          globalThis.paletteFixture.repeat(mode, emptyLabel)
+        ]
+        await frames()
+        return {
+          unchanged,
+          paints: globalThis.paletteFixture.paintCount() - before
+        }
+      },
+      [mode, emptyLabel]
     )
     await page.mouse.up()
     await page.keyboard.up('Shift')
@@ -286,16 +313,18 @@ async function checkRegions(page) {
     )
     if (mode === 'geometry') {
       assert.equal(unchanged[0], false)
+      assert.ok(paints > 0)
       assert.equal(region.phase, 'cancelled')
       assert.equal(region.reason, 'styles-changed')
       assert.deepEqual(nodes, ['0'])
     } else {
       assert.deepEqual(unchanged, [true, true])
+      assert.equal(paints, 0)
       assert.equal(region.phase, 'applied')
       assert.equal(region.nodeHits, 6)
       assert.deepEqual(nodes, ['0', '1', '2', '3', '4', '5'])
     }
-    cases.push({ mode, phase: region.phase, nodes })
+    cases.push({ mode, emptyLabel, paints, phase: region.phase, nodes })
   }
   const markers = await page.evaluate(() => {
     const result = globalThis.paletteFixture.markers()

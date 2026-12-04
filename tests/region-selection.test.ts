@@ -131,9 +131,17 @@ function setup(
   }
 }
 describe('bounded region selection and endpoint policy', () => {
-  it.each(['merge', 'replace', 'reset', 'geometry change'] as const)(
-    'handles %s palettes during a six-node Shift rectangle',
-    (change) => {
+  it.each([
+    ['merge', false],
+    ['replace', false],
+    ['reset', false],
+    ['geometry change', false],
+    ['merge', true],
+    ['replace', true],
+    ['reset', true]
+  ] as const)(
+    'handles %s palettes during a six-node Shift rectangle (empty label: %s)',
+    (change, emptyLabel) => {
       const test = setup({ nodeMatch: 'touching' })
       const { engine, controller, events } = test
       const nodes = Array.from({ length: 6 }, (_, index) => ({
@@ -142,10 +150,11 @@ describe('bounded region selection and endpoint policy', () => {
       }))
       engine.loadGraph({ nodes, edges: [] })
       engine.setInteractionState({ selectedNodeIds: ['0'] })
-      const palette = (): InteractionStyleInput => ({
+      const palette = (empty = false): InteractionStyleInput => ({
         selection: {
           node: { radius: 16 },
-          edge: { endMarker: { size: 17 }, strokeDash: [4, 2] }
+          edge: { endMarker: { size: 17 }, strokeDash: [4, 2] },
+          ...(empty ? { label: {} } : {})
         }
       })
       if (change !== 'reset')
@@ -153,16 +162,22 @@ describe('bounded region selection and endpoint policy', () => {
           palette(),
           change === 'replace' ? 'replace' : 'merge'
         )
-      else engine.setInteractionStyles({})
+      else
+        engine.setInteractionStyles(
+          emptyLabel ? { selection: { label: {} } } : {}
+        )
       const active = engine.getInteractionStyles()
       controller.pointerDown(point(100, 90))
       controller.pointerMove(point(300, 250))
       expect(events.mock.calls.at(-1)![0]).toMatchObject({ phase: 'updated' })
       for (let repeat = 0; repeat < 2; repeat++) {
-        if (change === 'reset') engine.resetInteractionStyles()
-        else if (change === 'geometry change')
+        if (change === 'reset') {
+          engine.resetInteractionStyles()
+          if (emptyLabel)
+            engine.setInteractionStyles({ selection: { label: {} } })
+        } else if (change === 'geometry change')
           engine.setInteractionStyles({ selection: { node: { radius: 24 } } })
-        else engine.setInteractionStyles(palette(), change)
+        else engine.setInteractionStyles(palette(emptyLabel), change)
       }
       controller.pointerUp(point(300, 250))
       if (change === 'geometry change') {
