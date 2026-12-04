@@ -772,9 +772,9 @@ targets.push({
     task: 'explore',
     title: 'Trace a summary edge back to its source',
     description:
-      'Identify the shortest authorized witness or each contribution to combined billing traffic. Reject invalid replacement configurations with the published view intact.',
+      'Identify a shortest witness or each weighted contribution to parallel and collapsed-group traffic. Format or hide the group label, and verify that rejected replacements preserve the view.',
     search:
-      'view projection edge aggregation source witness adjacency limits traffic',
+      'view projection edge aggregation source witness adjacency limits traffic collapsed groups label',
     test: 'catalog.spec.ts#semantic-publication'
   })
 })

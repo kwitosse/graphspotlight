@@ -8,6 +8,7 @@ import {
   type GraphEngineOptions,
   type GraphViewEdgeAggregation,
   type GraphViewFilter,
+  type GraphViewGrouping,
   type GraphViewProjection,
   type GraphViewSnapshot
 } from '@graphspotlight/engine'
@@ -64,10 +65,11 @@ function inspectView(snapshot: GraphViewSnapshot<undefined, ServiceLink>) {
   return {
     sourceVersion,
     view: view && { id: view.id, version: view.version },
-    edgeIds: snapshot.edges.map(({ id, source, target }) => ({
+    edgeIds: snapshot.edges.map(({ id, source, target, label }) => ({
       id,
       source,
-      target
+      target,
+      label
     })),
     provenance: provenance.edges.map((entry) => {
       const common = {
@@ -141,9 +143,16 @@ function inspectView(snapshot: GraphViewSnapshot<undefined, ServiceLink>) {
   }
 }
 
+export const publicationModes = [
+  'projection',
+  'aggregation',
+  'grouped'
+] as const
+
 export function inspectSemanticPublication(
-  mode: 'projection' | 'aggregation',
-  testFailure: boolean
+  mode: (typeof publicationModes)[number],
+  testFailure: boolean,
+  showGroupLabel = true
 ) {
   let keySourceVersion: number | undefined
   let eligibleLinks: number | undefined
@@ -177,6 +186,22 @@ export function inspectSemanticPublication(
     maxKeyCharacters: 128,
     maxIdentityCharacters: 1024
   }
+  const grouping: GraphViewGrouping = {
+    groups: [
+      { id: 'entry', nodeIds: ['gateway'] },
+      { id: 'backoffice', nodeIds: ['billing'] }
+    ],
+    collapsedGroupIds: ['entry', 'backoffice']
+  }
+  const configuredAggregation: GraphViewEdgeAggregation<
+    undefined,
+    ServiceLink
+  > = {
+    ...aggregation,
+    ...(mode === 'grouped'
+      ? { label: showGroupLabel ? ({ sum }) => `Requests: ${sum}` : false }
+      : {})
+  }
   const input: GraphEngineOptions<undefined, ServiceLink> = {
     graph: {
       nodes: ['gateway', 'queue', 'billing'].map((id) => ({
@@ -186,8 +211,10 @@ export function inspectSemanticPublication(
       edges: [...links]
     },
     viewFilters: [hideQueue],
+    viewGroups: mode === 'grouped' ? grouping : undefined,
     viewProjection: mode === 'projection' ? projection : undefined,
-    viewEdgeAggregation: mode === 'aggregation' ? aggregation : undefined
+    viewEdgeAggregation:
+      mode !== 'projection' ? configuredAggregation : undefined
   }
   const engine = createGraphEngine(input)
   const original = engine.snapshot()
@@ -206,7 +233,7 @@ export function inspectSemanticPublication(
             viaNodeIds: ['unregistered']
           })
         : engine.setViewEdgeAggregation({
-            ...aggregation,
+            ...configuredAggregation,
             weight: (edge) => {
               if (edge.id === 'http-2')
                 throw new Error('Missing audited request count')
