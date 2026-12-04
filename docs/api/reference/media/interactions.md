@@ -100,6 +100,15 @@ releases the gesture without a click; disposal removes listeners and restores
 and keyboard controls in the application. The React wrapper provides equivalent
 pointer behavior through its own callback integration.
 
+For a deployment that deliberately treats DOM line-mode wheel events as
+steps, pass `policy: { wheelLineStepFactor: 1.2 }` to `attachGraphInput`.
+Each nonzero vertical line-mode event applies one factor in its direction,
+anchored at the pointer. Browser line counts can combine hardware detents,
+and some devices emit pixel deltas. Use this option only where one line-mode
+event is the intended step. Pixel-mode and page-mode wheel events and
+browser-reported Ctrl+wheel pinch continue to use continuous input. Custom
+listeners should read `deltaMode` before `deltaY` for Firefox's wheel units.
+
 See the dependency explorer for searchable DOM alternatives to canvas selection,
 neighbor details, filters, layout switching, and keyboard viewport controls.
 

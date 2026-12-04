@@ -255,6 +255,28 @@ describe('shared pointer gestures', () => {
     input.controller.dispose()
   })
 
+  it('makes line-mode stepping explicit and keeps pixel, page and pinch deltas continuous', () => {
+    const input = setup({ wheelLineStepFactor: 1.25, wheelLineHeightPx: 16 })
+    const point = { x: 70, y: 80 }
+    const anchor = screenToWorld(input.viewport(), point)
+    const wheel = (delta: number, mode: number, pinch = false) =>
+      input.controller.wheel(point, delta, pinch, { mode, pageHeight: 100 })
+    wheel(-3, 1)
+    expect(input.viewport().zoom).toBe(1.25)
+    expect(screenToWorld(input.viewport(), point).x).toBeCloseTo(anchor.x)
+    wheel(1, 1)
+    expect(input.viewport().zoom).toBe(1)
+    wheel(-0.5, 0)
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.001))
+    wheel(-1, 2)
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.201))
+    wheel(-3, 1, true)
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.297))
+    wheel(0, 1)
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.297))
+    input.controller.dispose()
+  })
+
   it('opts into middle-button pan and background double-click zoom', () => {
     const mouse = (x: number) => ({
       ...touch(1, x),

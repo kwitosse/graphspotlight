@@ -158,6 +158,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   wheelZoomSensitivity: 0.002,
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
+  wheelLineStepFactor: false,
   pinchZoomSensitivity: 0.002,
   middleButtonPan: false,
   doubleClickZoom: false,
@@ -513,9 +514,10 @@ export const Graph = defineComponent({
               !isGraphWheelTarget(surface, wheel.target)
             )
               return
+            const mode = wheel.deltaMode
             if (
               input.wheel(point(wheel), wheel.deltaY, wheel.ctrlKey, {
-                mode: wheel.deltaMode,
+                mode,
                 pageHeight: surface.clientHeight
               })
             )

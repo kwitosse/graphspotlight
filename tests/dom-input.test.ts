@@ -132,4 +132,30 @@ describe('DOM graph input lifecycle', () => {
     expect(input.viewport().zoom).toBe(zoom)
     expect(input.onClick).not.toHaveBeenCalled()
   })
+
+  it('reads the wheel unit before the compatibility delta', () => {
+    const input = setup()
+    const reads: string[] = []
+    const event = new Event('wheel', { cancelable: true })
+    Object.defineProperties(event, {
+      clientX: { value: 100 },
+      clientY: { value: 100 },
+      deltaMode: {
+        get() {
+          reads.push('mode')
+          return 1
+        }
+      },
+      deltaY: {
+        get() {
+          reads.push('delta')
+          return reads[0] === 'mode' ? -3 : -48
+        }
+      }
+    })
+    input.surface.dispatchEvent(event)
+    expect(reads).toEqual(['mode', 'delta'])
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.096))
+    input.dispose()
+  })
 })

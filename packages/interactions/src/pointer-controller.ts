@@ -74,6 +74,8 @@ export interface GraphInputPolicy {
   readonly wheelZoomSensitivity?: number
   /** CSS pixels per line-mode wheel unit. Default 16. */
   readonly wheelLineHeightPx?: number
+  /** Fixed factor per nonzero non-pinch DOM line-mode event. Omit for continuous zoom. */
+  readonly wheelLineStepFactor?: false | number
   /** Exponential sensitivity per CSS pixel for browser-reported Ctrl+wheel pinch. */
   readonly pinchZoomSensitivity?: number
   /** Allow mouse button 1 to pan anywhere on the graph. Default false. */
@@ -377,6 +379,7 @@ export function createGraphInputController<N, E>(
       wheelZoomSensitivity: 0.002,
       wheelZoomDuringGesture: false,
       wheelLineHeightPx: 16,
+      wheelLineStepFactor: false as false | number,
       pinchZoomSensitivity: 0.002,
       middleButtonPan: false,
       doubleClickZoom: false as false | number,
@@ -400,6 +403,7 @@ export function createGraphInputController<N, E>(
     result.middleButtonPan = source.middleButtonPan ?? false
     result.doubleClickZoom = source.doubleClickZoom ?? false
     result.wheelLineHeightPx = source.wheelLineHeightPx ?? 16
+    result.wheelLineStepFactor = source.wheelLineStepFactor ?? false
     result.doubleClickZoomDurationMs = source.doubleClickZoomDurationMs ?? 0
     result.doubleClickZoomGraphUpdates =
       source.doubleClickZoomGraphUpdates ?? 'cancel'
@@ -412,6 +416,9 @@ export function createGraphInputController<N, E>(
           result.doubleClickZoom <= 1)) ||
       !Number.isFinite(result.wheelLineHeightPx) ||
       result.wheelLineHeightPx <= 0 ||
+      (result.wheelLineStepFactor !== false &&
+        (!Number.isFinite(result.wheelLineStepFactor) ||
+          result.wheelLineStepFactor <= 1)) ||
       !Number.isFinite(result.doubleClickZoomDurationMs) ||
       result.doubleClickZoomDurationMs < 0 ||
       !['cancel', 'continue'].includes(result.doubleClickZoomGraphUpdates) ||
@@ -1878,19 +1885,34 @@ export function createGraphInputController<N, E>(
         const world = screenToWorld(current, held.point)
         dragGrab = { x: world.x - drag.delta.x, y: world.y - drag.delta.y }
       }
-      const next = zoomViewportByWheel(current, {
-        screenPoint: dragHeld ? held.point : point,
-        deltaY:
-          deltaY *
-          (units?.mode === 1
-            ? p.wheelLineHeightPx
-            : units?.mode === 2
-              ? units.pageHeight
-              : 1),
-        sensitivity: pinchWheel
-          ? p.pinchZoomSensitivity
-          : p.wheelZoomSensitivity
-      }).viewport
+      const screenPoint = dragHeld ? held.point : point
+      const step = p.wheelLineStepFactor
+      const next =
+        !pinchWheel &&
+        units?.mode === 1 &&
+        step !== false &&
+        Number.isFinite(deltaY) &&
+        deltaY !== 0
+          ? zoomAt(
+              current,
+              screenPoint,
+              deltaY < 0
+                ? Math.min(current.maxZoom, current.zoom * step)
+                : Math.max(current.minZoom, current.zoom / step)
+            )
+          : zoomViewportByWheel(current, {
+              screenPoint,
+              deltaY:
+                deltaY *
+                (units?.mode === 1
+                  ? p.wheelLineHeightPx
+                  : units?.mode === 2
+                    ? units.pageHeight
+                    : 1),
+              sensitivity: pinchWheel
+                ? p.pinchZoomSensitivity
+                : p.wheelZoomSensitivity
+            }).viewport
       if (viewportChanged(next)) {
         releaseWheel ??= host.acquireMotion?.('wheel')
         if (wheelIdle !== null) clearTimeout(wheelIdle)
